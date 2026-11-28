@@ -77,10 +77,10 @@ public static class RichTextDocumentConverter
     public const string NoDescriptionTitle = "no description";
 
     /// <summary>Smallest a picture is drawn in the editor, whatever size it declares.</summary>
-    public const double MinEditorImageSize = 16;
+    public const double MinEditorImageSize = TheIdeaPlace.Editor.EditorMetrics.MinImageSize;
 
     /// <summary>Widest a picture is drawn in the editor; the message keeps its real size.</summary>
-    public const double MaxEditorImageWidth = 480;
+    public const double MaxEditorImageWidth = TheIdeaPlace.Editor.EditorMetrics.MaxImageWidth;
 
     /// <summary>
     /// Supplies the picture for a <c>src</c> while a document is being built — the compose
@@ -194,15 +194,7 @@ public static class RichTextDocumentConverter
         Application.Current?.TryFindResource(Theming.ThemeKeys.FontFamilyMono) as FontFamily ?? FallbackCodeFont;
 
     /// <summary>Heading visual sizes relative to the editor's default 13px body text.</summary>
-    public static double HeadingFontSize(int level) => level switch
-    {
-        1 => 24,
-        2 => 19,
-        3 => 16,
-        4 => 14,
-        5 => 13,
-        _ => 12,
-    };
+    public static double HeadingFontSize(int level) => TheIdeaPlace.Editor.EditorMetrics.HeadingFontSize(level);
 
     /// <summary>True when the tag marks a code block ("PRE" or "PRE:language").</summary>
     public static bool IsPreTag(string? tag) =>

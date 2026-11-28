@@ -56,6 +56,7 @@ public partial class ComposeWindow
 
     private void InitializePlainBody(ConfigModel config)
     {
+        WireEditMenuToNewEditor();
         // What this window actually gets goes on record for bug reports: the setting can change
         // while the window is open, and the new editor may fail to start.
         bool wanted = NewEditorAllowed && config.UseNewEditor;
@@ -264,6 +265,41 @@ public partial class ComposeWindow
         }
         _newEditor.SetText(_vm.Body);
         _syncedBody = _newEditor.Text;
+    }
+
+    /// <summary>
+    /// The Edit menu's Undo, Redo, Cut, Copy, Paste and Select All are WPF's own editing commands.
+    /// WPF routes them to the focused element and enables each item only if something answers. The
+    /// new editor is not a WPF text control, so nothing answered: with the caret in the body all six
+    /// items were unavailable and choosing one did nothing (found by a keyboard case, #1124). The
+    /// window answers for it here and passes each on as the key it stands for. In To, Subject and
+    /// the previous editors the text box answers first, as before.
+    /// </summary>
+    private void WireEditMenuToNewEditor()
+    {
+        void Bind(System.Windows.Input.RoutedUICommand command, System.Windows.Input.Key key)
+        {
+            CommandBindings.Add(new System.Windows.Input.CommandBinding(command,
+                (_, e) =>
+                {
+                    if (e.OriginalSource is not WinUiEditorHost host) return;
+                    e.Handled = true;
+                    host.PerformKey(key, System.Windows.Input.ModifierKeys.Control);
+                    host.Focus();
+                },
+                (_, e) =>
+                {
+                    if (e.OriginalSource is not WinUiEditorHost) return;
+                    e.CanExecute = true;
+                    e.Handled = true;
+                }));
+        }
+        Bind(System.Windows.Input.ApplicationCommands.Undo, System.Windows.Input.Key.Z);
+        Bind(System.Windows.Input.ApplicationCommands.Redo, System.Windows.Input.Key.Y);
+        Bind(System.Windows.Input.ApplicationCommands.Cut, System.Windows.Input.Key.X);
+        Bind(System.Windows.Input.ApplicationCommands.Copy, System.Windows.Input.Key.C);
+        Bind(System.Windows.Input.ApplicationCommands.Paste, System.Windows.Input.Key.V);
+        Bind(System.Windows.Input.ApplicationCommands.SelectAll, System.Windows.Input.Key.A);
     }
 
     /// <summary>

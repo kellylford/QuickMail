@@ -34,9 +34,23 @@ internal sealed class App : IDisposable
         info.ArgumentList.Add("/debug");
         var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {exe}.");
         var app = new App(process);
-        var main = app.WaitForWindow(w => w.Current.Name.EndsWith("- QuickMail", StringComparison.Ordinal)
-                                          && !w.Current.Name.Contains("Message", StringComparison.Ordinal), 60,
-            "QuickMail's main window");
+        AutomationElement main;
+        try
+        {
+            // Three minutes: the first start of an exe a PC has never run took over a minute in a
+            // clean test VM, and a run that gives up at 60 seconds tests nothing.
+            main = app.WaitForWindow(w => w.Current.Name.EndsWith("- QuickMail", StringComparison.Ordinal)
+                                          && !w.Current.Name.Contains("Message", StringComparison.Ordinal), 180,
+                "QuickMail's main window");
+        }
+        catch (TimeoutException)
+        {
+            // Do not leave it running: it inherited this tool's output, and a runner that waits
+            // for that output to close then waits for as long as QuickMail stays open.
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            process.Dispose();
+            throw;
+        }
         app._main = main;
         BringToFront(main, "QuickMail's main window");
         Thread.Sleep(1500);

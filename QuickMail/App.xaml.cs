@@ -298,6 +298,13 @@ public partial class App : Application
 
         LogService.Configure(profile.ProfileDir);
 
+        // The message editor is a self-contained component and has no log of its own (#1124):
+        // it writes to whatever the app gives it here.
+        TheIdeaPlace.Editor.EditorLog.Sink = LogService.Log;
+        TheIdeaPlace.Editor.EditorLog.ErrorSink = LogService.Log;
+        TheIdeaPlace.Editor.EditorLog.DebugSink = LogService.Debug;
+        TheIdeaPlace.Editor.EditorLog.DebugEnabledProbe = () => LogService.DebugMode;
+
         // Point the journal at the profile now; whether it actually records is decided below from
         // the ConnectionDiagnostics setting (off by default).
         ConnectionJournal.Configure(profile.ProfileDir);

@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using QuickMail.Helpers;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Services;
 
 /// <summary>
@@ -34,7 +36,7 @@ internal sealed class WindowsSpellChecker : IWordSpeller
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
         {
-            LogService.Log($"Windows spell checker is not available: {ex.Message}");
+            EditorLog.Write($"Windows spell checker is not available: {ex.Message}");
         }
     }
 
@@ -58,7 +60,7 @@ internal sealed class WindowsSpellChecker : IWordSpeller
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException)
         {
-            LogService.Log($"Windows spell checker failed to check a line: {ex.Message}");
+            EditorLog.Write($"Windows spell checker failed to check a line: {ex.Message}");
         }
         return result;
     }
@@ -80,7 +82,7 @@ internal sealed class WindowsSpellChecker : IWordSpeller
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException)
         {
-            LogService.Log($"Windows spell checker failed to suggest: {ex.Message}");
+            EditorLog.Write($"Windows spell checker failed to suggest: {ex.Message}");
         }
         return result;
     }

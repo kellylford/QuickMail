@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using Microsoft.UI.Dispatching;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Controls;
 
 /// <summary>
@@ -67,7 +69,7 @@ internal static class WinUiRuntime
         ComponentDispatcher.ThreadFilterMessage -= FilterMessage;
 #pragma warning disable CA1031 // the process is ending: whatever this throws must not stop the rest of App.OnExit
         try { _controller?.ShutdownQueue(); }
-        catch (Exception ex) { Services.LogService.Log("Shutting down the WinUI dispatcher queue failed", ex); }
+        catch (Exception ex) { EditorLog.Write("Shutting down the WinUI dispatcher queue failed", ex); }
 #pragma warning restore CA1031
         _controller = null;
         _app = null;
@@ -95,7 +97,7 @@ internal static class WinUiRuntime
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Services.LogService.Log("A key in the message body raised an error", ex);
+            EditorLog.Write("A key in the message body raised an error", ex);
             WinUiEditorHost.ReportKeyError(ex);
             handled = true;
             return;
@@ -144,7 +146,7 @@ internal static class WinUiRuntime
             // survive an error in one event.
             UnhandledException += (_, e) =>
             {
-                Services.LogService.Log("WinUI reported an unhandled error: " + e.Message, e.Exception);
+                EditorLog.Write("WinUI reported an unhandled error: " + e.Message, e.Exception);
                 e.Handled = true;
             };
             Resources.MergedDictionaries.Add(new Microsoft.UI.Xaml.Controls.XamlControlsResources());

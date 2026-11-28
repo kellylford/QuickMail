@@ -14,6 +14,8 @@ using Microsoft.UI.Xaml.Hosting;
 using QuickMail.Helpers;
 using WinUiAutomation = Microsoft.UI.Xaml.Automation.AutomationProperties;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Controls;
 
 /// <summary>
@@ -102,7 +104,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             }
             catch (InvalidOperationException ex)
             {
-                Services.LogService.Debug($"New editor: recording focus with WPF: {ex.Message}");
+                EditorLog.Debug($"New editor: recording focus with WPF: {ex.Message}");
             }
         };
         // While an input method is composing text, every key is its: QuickMail takes none.
@@ -131,7 +133,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Services.LogService.Log($"New editor: handling '{what}' raised an error", ex);
+            EditorLog.Write($"New editor: handling '{what}' raised an error", ex);
             KeyFailed?.Invoke(ex);
         }
     }
@@ -196,7 +198,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             wanted.TakeFocusNow();
             if (wanted.IslandHasFocus)
             {
-                Services.LogService.Debug("New editor: a key arrived before focus reached the editor; focus and the key went to it.");
+                EditorLog.Debug("New editor: a key arrived before focus reached the editor; focus and the key went to it.");
                 focus = GetFocus();
                 msg.hwnd = focus;
                 return wanted;
@@ -228,7 +230,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
                 showing.TakeFocusNow();
                 if (showing.IslandHasFocus)
                 {
-                    Services.LogService.Debug("New editor: a key arrived in the hidden editor; focus and the key went to the one showing.");
+                    EditorLog.Debug("New editor: a key arrived in the hidden editor; focus and the key went to the one showing.");
                     s_wanted = showing;
                     msg.hwnd = GetFocus();
                     focus = msg.hwnd;
@@ -239,7 +241,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             {
                 if (msg.message == WM_KEYDOWN)
                 {
-                    Services.LogService.Debug("New editor: a key arrived in a hidden editor; dropped, and focus is being put right.");
+                    EditorLog.Debug("New editor: a key arrived in a hidden editor; dropped, and focus is being put right.");
                     host.FocusStrayed?.Invoke();
                 }
                 return true;
@@ -256,7 +258,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             host.TakeFocusNow();
             var now = GetFocus();
             bool mended = host.IslandHasFocus;
-            Services.LogService.Debug($"New editor: focus was on window {DescribeWindow(focus)}, not on the editor's island; " +
+            EditorLog.Debug($"New editor: focus was on window {DescribeWindow(focus)}, not on the editor's island; " +
                                       $"moved to {DescribeWindow(now)} (island has focus now: {mended}).");
             // Only to the island: a key sent to any other window in the host goes nowhere.
             if (mended && now != IntPtr.Zero) msg.hwnd = now;
@@ -276,8 +278,8 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             // is typing, not a command.
             if (TypesCharacter(vk, msg.lParam)) return false;
         }
-        if (Services.LogService.DebugMode && vk is not (VK_CONTROL or VK_SHIFT))
-            Services.LogService.Debug($"New editor: key {key} ({modifiers}) in the {(host.Rich != null ? "HTML" : "plain")} editor.");
+        if (EditorLog.DebugEnabled && vk is not (VK_CONTROL or VK_SHIFT))
+            EditorLog.Debug($"New editor: key {key} ({modifiers}) in the {(host.Rich != null ? "HTML" : "plain")} editor.");
 
         if (host.KeyRouter is { } router && router(key, modifiers)) return true;
 
@@ -307,6 +309,17 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         if (msg.message == WM_KEYDOWN) TranslateMessage(ref msg);
         DispatchMessage(ref msg);
         return true;
+    }
+
+    /// <summary>
+    /// Carries out a key as if it had been pressed in the editor: the owner's router first, then
+    /// the editor's own editing combinations. For a menu item or toolbar button that stands for a
+    /// key (Edit, Undo is Ctrl+Z), so the command and the key cannot come to differ.
+    /// </summary>
+    public bool PerformKey(Key key, ModifierKeys modifiers)
+    {
+        if (KeyRouter is { } router && router(key, modifiers)) return true;
+        return TryEditingChord(key, modifiers);
     }
 
     /// <summary>
@@ -630,7 +643,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         }
         catch (Exception ex) when (ex is COMException or ObjectDisposedException or InvalidOperationException)
         {
-            Services.LogService.Debug($"Releasing the editor island: {ex.Message}");
+            EditorLog.Debug($"Releasing the editor island: {ex.Message}");
         }
     }
 
@@ -876,7 +889,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         }
         catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
         {
-            Services.LogService.Log("Dropping files on the message body failed", ex);
+            EditorLog.Write("Dropping files on the message body failed", ex);
         }
         finally
         {
@@ -1048,11 +1061,11 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         bool inEditor = IslandHasFocus && _editor.FocusState != Microsoft.UI.Xaml.FocusState.Unfocused;
         if (!inEditor)
         {
-            if (attempt > 0) Services.LogService.Debug($"New editor: focus was not in the editor (look {attempt}); putting it there.");
+            if (attempt > 0) EditorLog.Debug($"New editor: focus was not in the editor (look {attempt}); putting it there.");
             TakeFocusNow();
         }
         if (attempt < 3) ScheduleSettle(attempt + 1);
-        else if (!inEditor) Services.LogService.Log("New editor: the message body did not take focus after several tries.");
+        else if (!inEditor) EditorLog.Write("New editor: the message body did not take focus after several tries.");
     }
 
     /// <summary>

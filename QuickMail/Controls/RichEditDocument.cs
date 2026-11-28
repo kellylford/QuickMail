@@ -10,6 +10,8 @@ using Microsoft.UI.Xaml.Controls;
 using QuickMail.Helpers;
 using QuickMail.Services;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Controls;
 
 /// <summary>
@@ -74,7 +76,7 @@ internal sealed class RichEditDocument
 
     private string BaseFont => _editor.FontFamily?.Source ?? "Segoe UI";
 
-    private static float HeadingSize(int level) => (float)(RichTextDocumentConverter.HeadingFontSize(level) * 0.75);
+    private static float HeadingSize(int level) => (float)(EditorMetrics.HeadingFontSize(level) * 0.75);
 
     private string Raw()
     {
@@ -384,7 +386,7 @@ internal sealed class RichEditDocument
             slots.Add(new Slot(regionEnd, 0, -1, 0));
         if (slots.Count != paragraphs.Count)
         {
-            LogService.Log($"New editor: {paragraphs.Count} paragraphs were written but {slots.Count} were found; " +
+            EditorLog.Write($"New editor: {paragraphs.Count} paragraphs were written but {slots.Count} were found; " +
                            "the text is in place without its formatting.");
             // Never leave a picture's stand-in character in a message.
             for (int i = Math.Min(regionEnd, raw.Length) - 1; i >= start; i--)
@@ -489,7 +491,7 @@ internal sealed class RichEditDocument
         try { range.Link = "\"" + address.Replace("\"", "%22", StringComparison.Ordinal) + "\""; }
         catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.COMException)
         {
-            LogService.Debug($"New editor: could not set a link to {address}: {ex.Message}");
+            EditorLog.Debug($"New editor: could not set a link to {address}: {ex.Message}");
         }
     }
 
@@ -550,14 +552,14 @@ internal sealed class RichEditDocument
             height = height * info.Width.Value / Math.Max(1, width);
             width = info.Width.Value;
         }
-        if (width > RichTextDocumentConverter.MaxEditorImageWidth)
+        if (width > EditorMetrics.MaxImageWidth)
         {
-            height = height * RichTextDocumentConverter.MaxEditorImageWidth / width;
-            width = RichTextDocumentConverter.MaxEditorImageWidth;
+            height = height * EditorMetrics.MaxImageWidth / width;
+            width = EditorMetrics.MaxImageWidth;
         }
         // Never too small to see: a picture sized 1 by 1 would go out unnoticed (#729).
-        width = Math.Max(width, RichTextDocumentConverter.MinEditorImageSize);
-        height = Math.Max(height, RichTextDocumentConverter.MinEditorImageSize);
+        width = Math.Max(width, EditorMetrics.MinImageSize);
+        height = Math.Max(height, EditorMetrics.MinImageSize);
 
         var range = Doc.GetRange(from, to);
         range.SetText(TextSetOptions.None, string.Empty);
