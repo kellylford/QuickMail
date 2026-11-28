@@ -213,6 +213,36 @@ public class BugReportServiceTests
         Assert.DoesNotContain("quickmail.log", text, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// A report names the full version, so one from a test build says which one
+    /// ("0.8.77-test.110.1") rather than the base version every test build shares. The version
+    /// is injected because a test run's own assembly carries only the bare base version.
+    /// </summary>
+    [Fact]
+    public void BuildReportText_NamesTheFullVersion()
+    {
+        using var service = new BugReportService(
+            new FakeCredentialService(),
+            new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)),
+            RelayUrl, "relay-key", appVersion: "0.8.77-test.110.1");
+
+        var text = service.BuildReportText(SampleReport());
+
+        var line = Assert.Single(text.Split('\n'), l => l.StartsWith("- QuickMail version: ", StringComparison.Ordinal));
+        Assert.Equal("- QuickMail version: 0.8.77-test.110.1", line.TrimEnd('\r'));
+    }
+
+    /// <summary>Without an injected version, a report names the running build's full version.</summary>
+    [Fact]
+    public void BuildReportText_DefaultsToTheRunningFullVersion()
+    {
+        var service = MakeService(_ => new HttpResponseMessage(HttpStatusCode.OK), out _);
+
+        var text = service.BuildReportText(SampleReport());
+
+        Assert.Contains($"- QuickMail version: {QuickMail.Helpers.AppVersion.Full}", text, StringComparison.Ordinal);
+    }
+
     /// <summary>How a message opens depends on the WebView2 runtime, so a report says which one (#959).</summary>
     [Fact]
     public void BuildReportText_NamesTheWebView2Runtime()
