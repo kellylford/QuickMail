@@ -1533,14 +1533,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _muteSounds;
 
-    // Running version for the Help "running version" entry, e.g. "0.7.9" (or "0.7.9.1" for a
-    // hotfix). Shared with the About dialog and update check via AppVersion; deliberately not the
-    // informational/product version, which the SDK can suffix with a git commit hash.
+    // Numeric running version, e.g. "0.7.9" (or "0.7.9.1" for a hotfix), for everything here that
+    // stores, compares or parses it: LastRunVersion, the update-installed notice, the native-ARM
+    // notice. Deliberately not the informational version, which a test build suffixes with
+    // "-test.<run>.<attempt>" and which Version.TryParse would reject.
     private static readonly string CurrentVersion = Helpers.AppVersion.Display;
 
     // Resting state of the update entry: no newer release, so surface the running version instead
-    // (issue #169) so the Help menu always answers "what am I running?".
-    private static readonly string NoUpdateText = $"No updates available — running version {CurrentVersion}";
+    // (issue #169) so the Help menu always answers "what am I running?". Display text only, so it
+    // uses the full version: a test build reads "0.8.77-test.110.1" here, as in the About dialog.
+    private static readonly string NoUpdateText = $"No updates available — running version {Helpers.AppVersion.Full}";
 
     // Help-menu label for the update entry. Always shown so users know the check exists and is
     // available on demand; NoUpdateText is the resting state, replaced with the version

@@ -213,6 +213,21 @@ public class BugReportServiceTests
         Assert.DoesNotContain("quickmail.log", text, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// A report names the full version, so one from a test build says which one
+    /// ("0.8.77-test.110.1") rather than the base version every test build shares.
+    /// </summary>
+    [Fact]
+    public void BuildReportText_NamesTheFullVersion()
+    {
+        var service = MakeService(_ => new HttpResponseMessage(HttpStatusCode.OK), out _);
+
+        var text = service.BuildReportText(SampleReport());
+
+        var line = Assert.Single(text.Split('\n'), l => l.StartsWith("- QuickMail version: ", StringComparison.Ordinal));
+        Assert.Equal($"- QuickMail version: {QuickMail.Helpers.AppVersion.Full}", line.TrimEnd('\r'));
+    }
+
     /// <summary>How a message opens depends on the WebView2 runtime, so a report says which one (#959).</summary>
     [Fact]
     public void BuildReportText_NamesTheWebView2Runtime()

@@ -184,7 +184,7 @@ public partial class BugReportService : IBugReportService, IDisposable
         }
 
         sb.AppendLine().AppendLine("### Environment");
-        sb.AppendLine($"- QuickMail version: {Helpers.AppVersion.Display}");
+        sb.AppendLine($"- QuickMail version: {Helpers.AppVersion.Full}");
         sb.AppendLine($"- OS: {Environment.OSVersion.VersionString}");
         sb.AppendLine($"- .NET runtime: {Environment.Version}");
         sb.AppendLine($"- WebView2 runtime: {WebView2RuntimeVersion.Value}");

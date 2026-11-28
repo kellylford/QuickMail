@@ -11,7 +11,7 @@ public partial class AboutDialog : Window
     public AboutDialog()
     {
         InitializeComponent();
-        VersionText.Text = $"Version {Helpers.AppVersion.Display}";
+        VersionText.Text = $"Version {Helpers.AppVersion.Full}";
         Loaded += (_, _) => LicenseLink.Focus();
     }
 
