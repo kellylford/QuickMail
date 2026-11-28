@@ -267,6 +267,19 @@ public partial class ComposeWindow
     }
 
     /// <summary>
+    /// Asked once the window has a handle and before its first layout: will Windows create the
+    /// child window the new editor sits in? If not, the previous editor goes back now. Left to
+    /// layout, the failure is thrown out of <c>Show()</c> and the message window never opens.
+    /// </summary>
+    private void CheckNewEditorCanBeHosted()
+    {
+        if (_newEditor == null) return;
+        var window = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (!WinUiEditorHost.CanHostIn(window))
+            OnNewEditorHostingFailed(new WinUiEditorHost.ContainerFailedException());
+    }
+
+    /// <summary>
     /// The island could not be created at the window's first layout. Put the WPF editor back with
     /// the text the view model holds, so the window still has a body.
     /// </summary>

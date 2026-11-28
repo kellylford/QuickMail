@@ -577,6 +577,17 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
     /// </summary>
     public event Action<Exception>? HostingFailed;
 
+    /// <summary>Windows would not create the plain child window the island sits in.</summary>
+    public sealed class ContainerFailedException : InvalidOperationException
+    {
+        public ContainerFailedException()
+            : base("The message editor's container window could not be created.") { }
+
+        public ContainerFailedException(string message) : base(message) { }
+
+        public ContainerFailedException(string message, Exception innerException) : base(message, innerException) { }
+    }
+
     /// <summary>
     /// Lets go of the owner when its window has closed. WPF disposes an HwndHost only when its
     /// dispatcher shuts down, so without this every closed message would keep its editor, its
@@ -875,12 +886,36 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
 
     // ── Hosting ──────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Whether Windows will create the plain child window an editor sits in, inside the given
+    /// top-level window. An owner asks this before an editor is laid out, and uses its other
+    /// editor when the answer is no.
+    ///
+    /// <para>It has to be asked beforehand because of where the real attempt happens.
+    /// <see cref="BuildWindowCore"/> must hand HwndHost a window, so it can only throw. For the
+    /// first editor of a window that throw comes out of <c>Window.Show()</c>: the window never
+    /// appears at all, and with the caller awaiting nothing, neither does any message. Forced in
+    /// the test VM, Ctrl+N simply did nothing. For an editor added to a window that is already
+    /// showing, the throw comes out of adding it to the tree, where the owner can catch it.</para>
+    /// </summary>
+    public static bool CanHostIn(IntPtr window)
+    {
+        if (window == IntPtr.Zero) return true;   // not known yet: the caller asks again once it is
+        var probe = CreateWindowEx(0, "Static", "", WS_CHILD,
+            0, 0, 1, 1, window, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (probe == IntPtr.Zero) return false;
+        DestroyWindow(probe);
+        return true;
+    }
+
     protected override HandleRef BuildWindowCore(HandleRef hwndParent)
     {
         _container = CreateWindowEx(0, "Static", "", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN,
             0, 0, 100, 100, hwndParent.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        // CanHostIn said yes a moment ago if this fails. HwndHost has to be given a window, so
+        // there is nothing to do here but throw; see CanHostIn for where that goes.
         if (_container == IntPtr.Zero)
-            throw new InvalidOperationException("The message editor's container window could not be created.");
+            throw new ContainerFailedException();
         try
         {
             _source = new DesktopWindowXamlSource();

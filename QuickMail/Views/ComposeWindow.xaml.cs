@@ -318,6 +318,7 @@ public partial class ComposeWindow : Window
         base.OnSourceInitialized(e);
         if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource src)
             src.AddHook(SuppressMenuActivationHook);
+        CheckNewEditorCanBeHosted();
     }
 
     private IntPtr SuppressMenuActivationHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

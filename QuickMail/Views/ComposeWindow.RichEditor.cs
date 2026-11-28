@@ -145,6 +145,10 @@ public partial class ComposeWindow
         return false;
     }
 
+    // Set once the new editor could not be had for HTML in this window. Asking again on every
+    // switch to HTML would fail the same way, log it again and count it again in bug reports.
+    private bool _newRichUnavailable;
+
     /// <summary>
     /// Makes the hosted rich editor if the new editor is in use and it does not exist yet. False
     /// leaves HTML mode to the WPF editor.
@@ -153,6 +157,18 @@ public partial class ComposeWindow
     {
         if (_newRich != null) return true;
         if (!UsesNewEditor) return false;
+        if (_newRichUnavailable) return false;
+
+        // Before the window has a handle this says yes, and CheckNewEditorCanBeHosted asks again
+        // for both editors once it does.
+        if (!WinUiEditorHost.CanHostIn(new System.Windows.Interop.WindowInteropHelper(this).Handle))
+        {
+            LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor",
+                new WinUiEditorHost.ContainerFailedException());
+            MessageEditorStatus.NoteHtmlFellBack();
+            _newRichUnavailable = true;
+            return false;
+        }
 
         WinUiEditorHost host;
         try
@@ -174,11 +190,31 @@ public partial class ComposeWindow
         {
             LogService.Log("The new message editor could not start for HTML mode; using the standard editor", ex);
             MessageEditorStatus.NoteHtmlFellBack();
+            _newRichUnavailable = true;
             return false;
         }
 
         System.Windows.Controls.Grid.SetRow(host, System.Windows.Controls.Grid.GetRow(BodyBox));
-        BodyEditorGrid.Children.Add(host);
+        try
+        {
+            // In a window that is already showing, this is where the editor's own window is made:
+            // WPF builds an HwndHost's window as it joins the tree, not at the next layout.
+            BodyEditorGrid.Children.Add(host);
+        }
+#pragma warning disable CA1031 // whatever stops the editor's window being made, HTML mode goes to the WPF editor
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            // CanHostIn said yes and Windows then said no. Forced in the test VM, this used to
+            // come out of the key that asked for HTML as "That did not work", every time it was
+            // pressed, leaving no way into HTML at all.
+            BodyEditorGrid.Children.Remove(host);
+            host.Close();
+            LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor", ex);
+            MessageEditorStatus.NoteHtmlFellBack();
+            _newRichUnavailable = true;
+            return false;
+        }
         _newRich = host;
 
         host.TextChanged += OnNewRichTextChanged;
