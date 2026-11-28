@@ -24,9 +24,10 @@ public static class AppVersion
 {
     public static string Display { get; } = Compute();
 
+    // Compute() rather than Display, so this does not depend on the two being declared in order.
     public static string Full { get; } = FullFrom(
         typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
-        Display);
+        Compute());
 
     private static string Compute()
     {

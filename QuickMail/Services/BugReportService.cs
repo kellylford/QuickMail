@@ -34,6 +34,8 @@ public partial class BugReportService : IBugReportService, IDisposable
     private readonly string _relayUrl;
     private readonly string _relayKey;
     private readonly HttpClient _http;
+    // The version a report names: AppVersion.Full, so a test build says which one (0.8.77-test.110.1).
+    private readonly string _appVersion;
     private readonly CancellationTokenSource _cts = new();
     private bool _disposed;
 
@@ -44,15 +46,18 @@ public partial class BugReportService : IBugReportService, IDisposable
     // Internal overload so tests can substitute a fake HttpMessageHandler instead of hitting the
     // real relay, and pin the relay coordinates. RelayUrl/RelayKey are baked in at build time
     // (empty in most builds, real values on release CI), so tests must inject known values rather
-    // than depend on whichever the build happens to carry.
+    // than depend on whichever the build happens to carry. appVersion likewise lets a test give
+    // the report a test build's version, which a test run's own assembly never carries.
     internal BugReportService(
         ICredentialService credentials,
         HttpMessageHandler handler,
         string? relayUrl = null,
-        string? relayKey = null)
+        string? relayKey = null,
+        string? appVersion = null)
     {
         _relayUrl = relayUrl ?? RelayUrl;
         _relayKey = relayKey ?? RelayKey;
+        _appVersion = appVersion ?? Helpers.AppVersion.Full;
 
         PurgeLegacyToken(credentials);
 
@@ -184,7 +189,7 @@ public partial class BugReportService : IBugReportService, IDisposable
         }
 
         sb.AppendLine().AppendLine("### Environment");
-        sb.AppendLine($"- QuickMail version: {Helpers.AppVersion.Full}");
+        sb.AppendLine($"- QuickMail version: {_appVersion}");
         sb.AppendLine($"- OS: {Environment.OSVersion.VersionString}");
         sb.AppendLine($"- .NET runtime: {Environment.Version}");
         sb.AppendLine($"- WebView2 runtime: {WebView2RuntimeVersion.Value}");

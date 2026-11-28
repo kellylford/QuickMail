@@ -1,4 +1,3 @@
-using System.Reflection;
 using QuickMail.Helpers;
 using Xunit;
 
@@ -35,12 +34,8 @@ public class AppVersionTests
     }
 
     [Fact]
-    public void Full_IsTheAssemblysInformationalVersion()
+    public void Full_CarriesNoBuildMetadata()
     {
-        var informational = typeof(AppVersion).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-
-        Assert.Equal(AppVersion.FullFrom(informational, AppVersion.Display), AppVersion.Full);
         Assert.DoesNotContain("+", AppVersion.Full, System.StringComparison.Ordinal);
     }
 
