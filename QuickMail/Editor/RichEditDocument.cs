@@ -7,8 +7,6 @@ using System.Text;
 using System.Windows.Media.Imaging;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Controls;
-using QuickMail.Helpers;
-using QuickMail.Services;
 
 namespace TheIdeaPlace.Editor;
 
@@ -53,7 +51,7 @@ internal sealed class RichEditDocument
 
     private readonly RichEditBox _editor;
     private readonly Func<string, BitmapSource?> _resolveImage;
-    private readonly List<(ITextRange Range, ComposeImage Info)> _images = new();
+    private readonly List<(ITextRange Range, EditorImage Info)> _images = new();
 
     // Where inline code was loaded, so its font can be put back (see MendFonts). Ranges move
     // with the text around them.
@@ -541,7 +539,7 @@ internal sealed class RichEditDocument
         format.SetIndents(0, LevelIndent * (quoteDepth + listLevel), quoteDepth);
     }
 
-    private void InsertImageAt(int from, int to, ComposeImage info)
+    private void InsertImageAt(int from, int to, EditorImage info)
     {
         var bitmap = _resolveImage(info.Src);
         double width = bitmap?.PixelWidth ?? 64, height = bitmap?.PixelHeight ?? 48;
@@ -805,7 +803,7 @@ internal sealed class RichEditDocument
             : text;
 
     private static void AddRuns(RichParagraph paragraph, string raw, int from, int to, FormatRun format, string? link,
-        Dictionary<int, ComposeImage> pictures)
+        Dictionary<int, EditorImage> pictures)
     {
         int textStart = from;
         void Flush(int upTo)
@@ -839,9 +837,9 @@ internal sealed class RichEditDocument
     /// empty range at or before it (a deleted selection leaves its pictures' ranges at its start),
     /// in the order the pictures were remembered.
     /// </summary>
-    private Dictionary<int, ComposeImage> PicturePositions(string raw)
+    private Dictionary<int, EditorImage> PicturePositions(string raw)
     {
-        var positions = new Dictionary<int, ComposeImage>();
+        var positions = new Dictionary<int, EditorImage>();
         foreach (var (range, info) in _images)
         {
             int at = range.StartPosition;
@@ -870,12 +868,12 @@ internal sealed class RichEditDocument
     }
 
     /// <summary>The Content-IDs and other sources of the pictures in the body now.</summary>
-    public IEnumerable<ComposeImage> Pictures() => PicturePositions(Raw()).Values;
+    public IEnumerable<EditorImage> Pictures() => PicturePositions(Raw()).Values;
 
     // ─────────────────────────────── Pictures ────────────────────────────────
 
     /// <summary>Puts a picture in place of the selection; the caret ends after it.</summary>
-    public void InsertImage(ComposeImage info)
+    public void InsertImage(EditorImage info)
     {
         Doc.BeginUndoGroup();
         try
@@ -892,7 +890,7 @@ internal sealed class RichEditDocument
     /// The picture just after the caret, else just before it, with where it is; null when there
     /// is none. Just after is where the caret sits when a screen reader reads the picture.
     /// </summary>
-    public (int Position, ComposeImage Info)? ImageAtCaret()
+    public (int Position, EditorImage Info)? ImageAtCaret()
     {
         var raw = Raw();
         var pictures = PicturePositions(raw);
@@ -903,7 +901,7 @@ internal sealed class RichEditDocument
     }
 
     /// <summary>True while the picture that was at <paramref name="position"/> is still that picture.</summary>
-    public bool IsImageAt(int position, ComposeImage info) =>
+    public bool IsImageAt(int position, EditorImage info) =>
         PicturePositions(Raw()).TryGetValue(position, out var now) && ReferenceEquals(now, info);
 
     public void RemoveImage(int position)
@@ -917,7 +915,7 @@ internal sealed class RichEditDocument
     /// Changes a picture's description. The object cannot be renamed in place, so it is drawn
     /// again with the new alternative text, as one undo step.
     /// </summary>
-    public void ReplaceImage(int position, ComposeImage info)
+    public void ReplaceImage(int position, EditorImage info)
     {
         Doc.BeginUndoGroup();
         try
@@ -935,7 +933,7 @@ internal sealed class RichEditDocument
     }
 
     /// <summary>Draws pictures whose bytes have arrived since the body was loaded (a reply's quoted pictures).</summary>
-    public void RedrawPictures(Func<ComposeImage, bool> arrived)
+    public void RedrawPictures(Func<EditorImage, bool> arrived)
     {
         var raw = Raw();
         var selection = Doc.Selection;

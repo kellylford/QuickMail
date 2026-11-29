@@ -112,9 +112,9 @@ public partial class ComposeWindow
     /// <summary>The Content-IDs of the pictures in the editor now, for the view model's reply/forward fetch.</summary>
     private HashSet<string> EditorPictureIds() =>
         NewRich is { } rich
-            ? rich.Pictures().Select(p => p.ContentId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ? rich.Pictures().Select(p => p.ContentId()).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase)
             : EditorPictures()
-            .Select(c => ((ComposeImage)c.Tag).ContentId)
+            .Select(c => ((ComposeImage)c.Tag).ContentId())
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

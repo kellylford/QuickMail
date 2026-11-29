@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using QuickMail.Helpers;
 
 namespace TheIdeaPlace.Editor;
 
@@ -14,7 +13,7 @@ internal enum RichListKind { None, Bullet, Numbered }
 /// </summary>
 internal sealed record RichRun(
     string Text, bool Bold = false, bool Italic = false, bool Underline = false,
-    bool Strike = false, bool Code = false, string? Link = null, ComposeImage? Image = null)
+    bool Strike = false, bool Code = false, string? Link = null, EditorImage? Image = null)
 {
     public bool IsLineBreak => Image is null && Text == RichBody.LineBreak;
 

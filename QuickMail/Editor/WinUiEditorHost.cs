@@ -11,7 +11,6 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
-using QuickMail.Helpers;
 using WinUiAutomation = Microsoft.UI.Xaml.Automation.AutomationProperties;
 
 namespace TheIdeaPlace.Editor;
