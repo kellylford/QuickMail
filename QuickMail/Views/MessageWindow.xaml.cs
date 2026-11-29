@@ -26,7 +26,7 @@ namespace QuickMail.Views;
 /// Each instance owns its own WebView2 process.
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_loadCts is cancelled and replaced in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
-public partial class MessageWindow : Window
+public partial class MessageWindow : Window, IParksMessageBodyFocus
 {
     private readonly MessageWindowViewModel _vm;
     private bool _webViewReady;
@@ -421,7 +421,7 @@ public partial class MessageWindow : Window
                     case "ctrl-shift-w": RelayGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-t": RelayGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-l": RelayGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift); break;
-                    case "ctrl-shift-p": Dispatcher.InvokeAsync(OpenCommandPalette, DispatcherPriority.Input); break;
+                    case "ctrl-shift-p": RelayCommandPalette(); break;
                     case "ctrl-s":       RelayGesture(Key.S, ModifierKeys.Control); break;
                     case "ctrl-p":       RelayGesture(Key.P, ModifierKeys.Control); break;
                     case "f12":          RelayGesture(Key.F12, ModifierKeys.None); break;
@@ -912,7 +912,7 @@ public partial class MessageWindow : Window
     private MessageSaveUi? _messageSaveUi;
 
     /// <summary>This window's Save As / Print dialogs and PDF renderer (#728), owned by this window.</summary>
-    internal MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _sharedEnv, MoveFocusOutOfMessageBody);
+    internal MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _sharedEnv);
 
     /// <summary>
     /// Before a modal dialog, parks focus on the Date header field if it is in the message body (or
@@ -925,6 +925,7 @@ public partial class MessageWindow : Window
         var inBody = MessageBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         DateField.Focus();
+        // Back in the way Tab and F6 enter the body; see MainWindow.MoveFocusOutOfMessageBody for why.
         return FocusMessageBodyHost;
     }
 
@@ -1057,20 +1058,57 @@ public partial class MessageWindow : Window
         return TextEditingGestures.SwallowWhenUnavailable(key, mod);
     }
 
-    /// <summary>A gesture relayed out of the message body: run what the registry has on it, once input settles.</summary>
+    /// <summary>
+    /// A gesture relayed out of the message body: run what the registry has on it, once input settles.
+    /// A synchronous failure is logged and reported (#1123), rather than kept in the InvokeAsync operation
+    /// where nothing sees it. Save, Save As and Print are AsyncRelayCommands, whose async failures rethrow
+    /// on the dispatcher to App's handler. Both boxes go through SafeModal, which parks body focus.
+    /// </summary>
     private void RelayGesture(Key key, ModifierKeys modifiers) =>
-        Dispatcher.InvokeAsync(() =>
+        Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
         {
             if (_localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
                 command.Execute();
-        }, DispatcherPriority.Input);
+        }, this), DispatcherPriority.Input);
+
+    /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>
+    private void RelayCommandPalette() =>
+        Dispatcher.InvokeAsync(() => WindowOpenGuard.Run("command palette", OpenCommandPalette,
+            (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this)),
+            DispatcherPriority.Input);
+
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
     private void OpenCommandPalette()
     {
         var prev = Keyboard.FocusedElement as IInputElement;
+        // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
+        var fromMessageBody = MessageBody.IsKeyboardFocusWithin || prev is null || ReferenceEquals(prev, this);
         var palette = new CommandPaletteWindow(_localRegistry) { Owner = this };
-        palette.ShowDialog();
-        prev?.Focus();
+
+        if (!fromMessageBody)
+        {
+            SafeModal.ShowDialog(palette);
+            prev?.Focus();
+            return;
+        }
+
+        // From inside the message body the palette is modeless, as the main window's is: opened modally
+        // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
+        // describes. Focus goes back into the body, the way Tab and F6 enter it, once a chosen command,
+        // queued before the palette closes, has run, unless that command put focus somewhere of its own.
+        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsActive) return;
+            if (palette.CommandChosen)
+            {
+                var focused = Keyboard.FocusedElement;
+                var untouched = focused is null || ReferenceEquals(focused, this) || MessageBody.IsKeyboardFocusWithin;
+                if (!untouched) return;
+            }
+            FocusMessageBodyHost();
+        }, DispatcherPriority.Input);
+        palette.ShowModeless();
     }
 
     private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -1143,7 +1181,7 @@ public partial class MessageWindow : Window
         {
             var (title, sections) = AttachmentPropertiesBuilder.Build(attachment);
             var win = new PropertiesWindow(new PropertiesViewModel(title, sections)) { Owner = this };
-            win.ShowDialog();
+            SafeModal.ShowDialog(win);
             e.Handled = true;
         }
     }

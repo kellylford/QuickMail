@@ -371,6 +371,23 @@ Every rule here was a real failure first. `Tools/EditorHostSpike/README.md` has 
 These rules prevent a class of crashes (`STATUS_CALLBACK_RETURNED_THREAD_APT_CHANGED`) that
 occur when parent-window UI is mutated while a modal dialog's message loop is still running.
 
+### Every modal goes through `SafeModal`
+
+Show message boxes and modal dialogs with `SafeModal.MessageBox`, `SafeModal.ShowDialog` or
+`SafeModal.Run` (`Views/SafeModal.cs`), never `MessageBox.Show` or `.ShowDialog()` directly. It moves
+keyboard focus out of the active window's WebView2 message body before the modal loop starts, and
+afterwards puts it back the way Tab enters the body. With NVDA the reader then carries on from where
+they were (measured in the VM, #1123). That replaced four site-by-site fixes of the same freeze
+(#676, #728).
+
+- A dialog with editable text opened over a message is still made modeless (below). `SafeModal` is for
+  the modal boxes that remain.
+- A box raised on behalf of a message window is owned by the window the user is in
+  (`SafeModal.OwnerFor`).
+- `ModalSiteTests` scans every .cs file under QuickMail/ and fails on any direct call. A file whose
+  modals can never open over a body (it hosts no WebView2) can be allowlisted with its exact count and
+  a reason. A file that hosts a WebView2 can't.
+
 ### Prefer modeless `Show()` for dialogs launched over a window with a live WebView2 — especially if they contain an editable text field
 
 `ShowDialog()` runs a **nested message loop** on the UI thread. When such a dialog is opened

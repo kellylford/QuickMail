@@ -88,7 +88,7 @@ public partial class MainWindow
             Title = "Import Settings",
             Filter = $"QuickMail settings (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}|All files (*.*)|*.*",
         };
-        if (dialog.ShowDialog(this) != true) { BackOut(); return; }
+        if (SafeModal.ShowDialog(dialog, this) != true) { BackOut(); return; }
 
         ImportSettingsViewModel vm;
         try
@@ -97,7 +97,7 @@ public partial class MainWindow
         }
         catch (SettingsBundleException ex)
         {
-            MessageBox.Show(this, ex.Message, "Import Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SafeModal.MessageBox(this, ex.Message, "Import Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
             restoreTo?.Focus();
             BackOut();
             return;
@@ -106,7 +106,7 @@ public partial class MainWindow
         {
             // A profile file here that cannot be read stops the preview; the import would stop on it too.
             LogService.Log("Import settings: preview", ex);
-            MessageBox.Show(this, $"The import could not be prepared. {ex.Message}", "Import Settings",
+            SafeModal.MessageBox(this, $"The import could not be prepared. {ex.Message}", "Import Settings",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
             restoreTo?.Focus();
             BackOut();
@@ -149,7 +149,7 @@ public partial class MainWindow
             RequestExit();
             return;
         }
-        MessageBox.Show(this,
+        SafeModal.MessageBox(this,
             "QuickMail could not restart itself. Your settings will be imported the next time QuickMail starts: close it and open it again.",
             "Import Settings", MessageBoxButton.OK, MessageBoxImage.Information);
     }
