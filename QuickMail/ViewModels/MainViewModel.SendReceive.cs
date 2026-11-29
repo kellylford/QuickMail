@@ -86,9 +86,16 @@ public partial class MainViewModel
     /// </summary>
     private async Task<string> CheckInboxesForNewMailAsync()
     {
-        // The same folder-list pass F5 makes: it is what brings back an account that dropped and has
-        // since come back, so it is in the connected set below.
+        // The same folder-list pass F5 makes: it is what brings back a server account that dropped and
+        // has since come back, so it is in the connected set below.
         await RefreshAllFolderListsAsync();
+
+        // A POP3 account's folder list comes from the local store, so the pass above cannot bring one
+        // back (#1137). Like other mail programs' Send/Receive, try to connect every one that is not
+        // connected — never signed in this session, or dropped since — so it is checked below too.
+        var disconnectedStore = DisconnectedStoreAccounts(includeRefused: true);
+        if (disconnectedStore.Count > 0)
+            await ConnectAccountsOnceAsync(disconnectedStore, "send-receive-connect");
 
         // Accounts and the folder cache are UI-thread-owned; read them before leaving it.
         var jobs = new List<(AccountModel Account, MailFolderModel Inbox)>();
@@ -117,19 +124,21 @@ public partial class MainViewModel
                     ? _syncService.SyncOneFolderOnlineAsync(job.Account, job.Inbox, cts.Token)
                     : _syncService.SyncFolderFullAsync(job.Account, job.Inbox, cts.Token));
                 var arrived = known is null ? incoming : incoming.Where(m => !known.Contains(m.MessageId)).ToList();
-                return (job.Account, Incoming: incoming, Arrived: arrived, Reached: true);
+                return (job.Account, InboxName: job.Inbox.FullName, Incoming: incoming, Arrived: arrived, Reached: true, Error: (Exception?)null);
             }
             catch (Exception ex)
             {
                 LogService.Log($"Send and Receive: {job.Account.AccountLabel} Inbox", ex);
                 IReadOnlyList<MailMessageSummary> none = [];
-                return (job.Account, Incoming: none, Arrived: none, Reached: false);
+                return (job.Account, InboxName: job.Inbox.FullName, Incoming: none, Arrived: none, Reached: false, Error: (Exception?)ex);
             }
         }));
 
         var newCount = 0;
-        foreach (var (account, incoming, arrived, reached) in results)
+        foreach (var (account, inboxName, incoming, arrived, reached, error) in results)
         {
+            // A POP3 account's collection is its server's word; for every other account this does nothing.
+            ApplyCollectOutcome(account.Id, inboxName, reached, error, "send-receive-collect");
             if (!reached) { unreachable.Add(account.AccountLabel); continue; }
             newCount += arrived.Count;
             if (incoming.Count == 0) continue;

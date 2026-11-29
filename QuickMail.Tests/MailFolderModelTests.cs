@@ -29,7 +29,7 @@ public class MailFolderModelTests
     [Fact]
     public void AccountTotal_ExcludesSuppressedFolders()
     {
-        // Mirrors ApplyAccountStatus / ApplyFolderCounts: the virtual folders don't add to the total,
+        // Mirrors MarkAccountConnected / ApplyFolderCounts: the virtual folders don't add to the total,
         // so it isn't inflated by All Mail's superset or the Important/Inbox overlap.
         var folders = new[]
         {

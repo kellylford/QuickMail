@@ -540,6 +540,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 From          = AddressListFormat.Full(s.Envelope?.From),
                 To            = AddressListFormat.Full(s.Envelope?.To),
                 Cc            = AddressListFormat.Full(s.Envelope?.Cc),
+                Bcc           = AddressListFormat.Full(s.Envelope?.Bcc),
                 ReplyTo       = AddressListFormat.Full(s.Envelope?.ReplyTo),
                 Subject       = s.Envelope?.Subject ?? "(no subject)",
                 Date          = s.Envelope?.Date ?? DateTimeOffset.MinValue,

@@ -68,10 +68,13 @@ public static class RichTextBlockEditing
             paragraph.Tag = "H" + level;
             paragraph.FontSize = RichTextDocumentConverter.HeadingFontSize(level);
             paragraph.FontWeight = FontWeights.Bold;
+            // The space above a heading that the sent message has too (#1130).
+            paragraph.Margin = RichTextDocumentConverter.HeadingMargin(level);
             return;
         }
         if (paragraph.Tag is string tag && tag != RichTextDocumentConverter.TagHr)
             paragraph.Tag = null;
+        paragraph.ClearValue(Block.MarginProperty);
         paragraph.ClearValue(TextElement.FontSizeProperty);
         paragraph.ClearValue(TextElement.FontWeightProperty);
         paragraph.ClearValue(TextElement.FontFamilyProperty);

@@ -160,7 +160,7 @@ public sealed class ConnectionTruthProbe : IDisposable
         {
             // Racing Dispose must not throw at the caller. Pre-fix this token was read inside the
             // Task.Run lambda, so the same race only faulted a background task; reading it here
-            // moved the throw onto ApplyAccountStatus's thread.
+            // moved the throw onto the caller's thread (MainViewModel.MarkAccountDisconnected).
             cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
         }
         catch (ObjectDisposedException) { return; }

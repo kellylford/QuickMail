@@ -43,6 +43,114 @@ public sealed class Pop3ProtocolTests : IDisposable
         return store;
     }
 
+    // ── Which calls reach the server (#1137) ─────────────────────────────────────
+
+    [Fact]
+    public async Task OnlyAnInboxFetchFromASignedInAccountReachesTheServer()
+    {
+        // The app's online/offline verdict and the account list are fed only from calls that reached
+        // the server. For POP3 that is the Inbox fetch, which collects; everything else is the store.
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-reaches");
+        using var pop = new Pop3MailService(NewStore());
+
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));   // not signed in yet
+
+        await pop.ConnectAsync(account, "pw", ct);
+
+        Assert.True(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        Assert.False(pop.CallReachesServer(account.Id, null));                           // the folder list
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.SentFolder));
+    }
+
+    [Fact]
+    public async Task InOnlineModeNoPop3CallReachesTheServer()
+    {
+        // --online has no store to collect into, so even a signed-in account's Inbox fetch returns
+        // without contacting the server (DownloadNewMessagesAsync).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-online");
+        using var pop = new Pop3MailService(NewStore(), onlineMode: true);
+
+        await pop.ConnectAsync(account, "pw", ct);
+
+        Assert.True(pop.IsConnected(account.Id));
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        Assert.False(pop.CallReachesServer(account.Id, null));
+    }
+
+    [Fact]
+    public async Task AFailedUidlListingThrowsRatherThanReportingTheCachedInbox()
+    {
+        // The sync reads this listing to see what is new on the server. Handing back the cached half
+        // when the session failed made a sync with the server down "succeed" with nothing new (#1137).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-uidl-fails");
+        using var pop = new Pop3MailService(NewStore());
+        await pop.ConnectAsync(account, "pw", ct);
+
+        PointAtAClosedPort(account);   // the registration holds this object: the server "goes away"
+
+        await Assert.ThrowsAnyAsync<Exception>(
+            () => pop.GetFolderMessageIdDatesAsync(account.Id, Pop3MailService.InboxFolder, ct));
+    }
+
+    [Fact]
+    public async Task AFailedConnectDropsTheEarlierRegistration()
+    {
+        // After the server or password changed, the old registration would go on collecting with the
+        // old settings, and an Inbox fetch would count as the new server answering (#1137).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-reconnect-fails");
+        using var pop = new Pop3MailService(NewStore());
+        await pop.ConnectAsync(account, "pw", ct);
+        Assert.True(pop.IsConnected(account.Id));
+
+        PointAtAClosedPort(account);
+        await Assert.ThrowsAnyAsync<Exception>(() => pop.ConnectAsync(account, "pw", ct));
+
+        Assert.False(pop.IsConnected(account.Id));
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+    }
+
+    [Fact]
+    public async Task TwoConnectsForOneAccountTakeTurnsAndLeaveOneRegistration()
+    {
+        // Connects take the maildrop lock like every other session, so two for one account never hold
+        // two sessions at once (a server refuses the second with [IN-USE], which would read as a
+        // refused sign-in), and one registration is left. GreenMail cannot report its open sessions;
+        // that the two are serialized is shown by Pop3SignInRefusalTests.TwoConnectsForOneAccountNeverHoldTwoSessions,
+        // whose server records when each session started and signed in. This checks the real server
+        // is left with one working registration.
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-two-connects");
+        using var pop = new Pop3MailService(NewStore());
+
+        await Task.WhenAll(pop.ConnectAsync(account, "pw", ct), pop.ConnectAsync(account, "pw", ct));
+
+        Assert.True(pop.IsConnected(account.Id));
+        Assert.True(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        // And the account still works: the lock was released by both.
+        Assert.NotNull(await pop.GetFolderMessageIdDatesAsync(account.Id, Pop3MailService.InboxFolder, ct));
+    }
+
+    /// <summary>Points the account at a loopback port nothing listens on, so a connection is refused at once.</summary>
+    private static void PointAtAClosedPort(AccountModel account)
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        account.Pop3Host = "127.0.0.1";
+        account.Pop3Port = port;
+        account.Pop3UseSsl = false;
+    }
+
     // ── Collecting mail ──────────────────────────────────────────────────────────
 
     [Fact]

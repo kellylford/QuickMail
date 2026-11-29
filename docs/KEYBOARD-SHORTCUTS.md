@@ -27,6 +27,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | Ctrl+R | `mail.reply` | Reply |
 | Ctrl+Shift+R | `mail.replyAll` | Reply All |
 | Ctrl+Shift+F | `mail.forward` | Forward |
+| *(unassigned)* | `mail.editAsNew` | Edit as New Message — a new message with the selected message's recipients, subject, body and attachments (#1151). Message menu. Message window: `message.editAsNew` |
 | Delete | `mail.delete` | Delete |
 | Ctrl+Shift+M | `mail.archive` | Move to Archive (the account's Archive folder). Message window: `message.archive`, which closes the window as Delete does (#1010) |
 | Ctrl+Q | `mail.markRead` | Mark as Read |
