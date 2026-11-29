@@ -1391,7 +1391,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     /// <param name="forSending">
     /// True for the message that is sent (or queued to send): in HTML mode the empty lines at the
-    /// very end of the body are left off, as Outlook and Gmail do, so a final Enter is not a blank
+    /// very end of the body are left off, so a final Enter is not a blank
     /// line for the recipient. A draft keeps them (#1130).
     /// </param>
     internal ComposeModel BuildComposeModel(Guid accountId, bool forSending = false)

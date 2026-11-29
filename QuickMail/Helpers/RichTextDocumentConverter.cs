@@ -1097,8 +1097,8 @@ public static class RichTextDocumentConverter
     /// <remarks>
     /// One line is one line (#1130). Each paragraph is a line of its own, as Enter makes it in the
     /// editor, so paragraphs are joined by a single line break; an empty paragraph is one empty
-    /// line; each list item and table row is a line. This is how Gmail writes the text/plain part
-    /// of an HTML message, whose editor also makes one block per line. Switching HTML → Plain Text
+    /// line; each list item and table row is a line. Modeled on Gmail, whose editor also makes one
+    /// block per line and writes one line per block in the text/plain part. Switching HTML → Plain Text
     /// → HTML, or the other way, therefore neither adds nor removes a line. It used to put a blank
     /// line between every two paragraphs, while empty paragraphs vanished in
     /// <see cref="HtmlStripper"/>'s collapsing of blank lines.
