@@ -36,6 +36,8 @@
     <!-- Internal for now: the public surface is designed when the test app needs it (#1124 step 4). -->
     <InternalsVisibleTo Include="QuickMail" />
     <InternalsVisibleTo Include="QuickMail.Tests" />
+    <!-- Temporary: Editor Test uses the internals until the public surface exists (#1124 step 4). -->
+    <InternalsVisibleTo Include="EditorTest" />
   </ItemGroup>
 
   <ItemGroup>

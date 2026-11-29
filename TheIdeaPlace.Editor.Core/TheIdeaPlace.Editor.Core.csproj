@@ -24,6 +24,8 @@
     <InternalsVisibleTo Include="TheIdeaPlace.Editor" />
     <InternalsVisibleTo Include="QuickMail" />
     <InternalsVisibleTo Include="QuickMail.Tests" />
+    <!-- Temporary: Editor Test uses the internals until the public surface exists (#1124 step 4). -->
+    <InternalsVisibleTo Include="EditorTest" />
   </ItemGroup>
 
   <ItemGroup>
