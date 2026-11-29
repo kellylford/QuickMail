@@ -327,6 +327,9 @@ public partial class MainViewModel
     {
         UpdateConnectionStatusText();
         if (!Accounts.Any(a => a.Id == accountId)) return;
+        // Posted from the service's thread: a later report may have changed the verdict before this
+        // ran. Act only on the verdict as it stands, or a stale event would flip the account back.
+        if (_connectivity != null && (_connectivity.AccountState(accountId) == AccountConnectivity.Offline) == online) return;
 
         // The service is where this came from, so it is not told again (ServerEvidence.None).
         if (online)

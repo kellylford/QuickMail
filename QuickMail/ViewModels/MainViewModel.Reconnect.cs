@@ -111,7 +111,14 @@ public partial class MainViewModel
 
             if (parent is { IsConnected: false })
             {
-                var (parentOk, parentFailure) = await ConnectAndApplyAsync(parent, "reconnect-command");
+                var (parentOk, parentFailure, parentRemoved) = await ConnectAndApplyAsync(parent, "reconnect-command");
+                if (parentRemoved)
+                {
+                    SetStatusEvenIfUnchanged(
+                        $"Could not reconnect {label}: the account it belongs to is no longer in QuickMail.",
+                        AnnouncementCategory.Result);
+                    return;
+                }
                 if (!parentOk)
                 {
                     SetStatusEvenIfUnchanged(
@@ -121,7 +128,12 @@ public partial class MainViewModel
                 }
             }
 
-            var (ok, failure) = await ConnectAndApplyAsync(account, "reconnect-command");
+            var (ok, failure, removed) = await ConnectAndApplyAsync(account, "reconnect-command");
+            if (removed)
+            {
+                SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+                return;
+            }
             SetStatusEvenIfUnchanged(
                 ok ? $"{label} reconnected." : $"Could not reconnect {label}. {ReconnectFailureReason(account, failure)}".TrimEnd(),
                 AnnouncementCategory.Result);
@@ -232,18 +244,18 @@ public partial class MainViewModel
     /// tree, and its new-mail watcher — the same steps the automatic reconnect takes. On failure,
     /// also returns what kind of failure it was, read before ApplyConnectResult consumes it.
     /// </summary>
-    private async Task<(bool Connected, ConnectFailureKind? Failure)> ConnectAndApplyAsync(AccountModel account, string source)
+    private async Task<(bool Connected, ConnectFailureKind? Failure, bool Removed)> ConnectAndApplyAsync(AccountModel account, string source)
     {
         var result = await Task.Run(() => ConnectOneAccountAsync(account, maxAttempts: 1));
         ConnectFailureKind? failure = _lastConnectFailure.TryGetValue(account.Id, out var kind) ? kind : null;
-        // Removed while connecting: neither show nor cache it.
-        if (FindAccount(result.Id) == null) return (false, failure);
+        // Removed while connecting: neither show nor cache it, and say so rather than "could not reconnect".
+        if (FindAccount(result.Id) == null) return (false, failure, true);
         ApplyConnectResult(result.Id, result.Folders, source);
-        if (result.Folders == null) return (false, failure);
+        if (result.Folders == null) return (false, failure, false);
 
         if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
         WireUpWatchers();
-        return (true, null);
+        return (true, null, false);
     }
 
     /// <summary>The sentence that follows "Could not reconnect X." — what the connect ran into.</summary>

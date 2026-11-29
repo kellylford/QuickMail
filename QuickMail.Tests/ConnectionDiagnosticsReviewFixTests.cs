@@ -325,7 +325,7 @@ public class ConnectionDiagnosticsSecondRoundTests : IDisposable
     [Fact]
     public async Task RepeatedStatusFlapsDoNotProbeEveryTime()
     {
-        // ApplyAccountStatus has many callers and the folder-count sweep can re-run every few
+        // MarkAccountDisconnected has many callers and the folder-count sweep can re-run every few
         // seconds. Without a rate limit each flap started a loop that probed immediately — an extra
         // authenticated connect per flap, against a host presumed to be refusing connections.
         var backend = new CountingProbe();

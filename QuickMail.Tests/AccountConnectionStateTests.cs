@@ -38,10 +38,29 @@ public sealed class AccountConnectionStateTests : IDisposable
     {
         private volatile bool _fail;
         private TaskCompletionSource? _hold;
+        private int _connects;
         public bool Fail { get => _fail; set => _fail = value; }
         public bool InLocalStore { get; init; }
+        /// <summary>As a Pop3MailService built for --online: nothing it does contacts the server.</summary>
+        public bool Online { get; init; }
+        /// <summary>Thrown by every connect while set.</summary>
+        public Exception? ConnectFailure { get; set; }
+        public int Connects => Volatile.Read(ref _connects);
 
         bool IMailService.FoldersLiveInLocalStore(Guid accountId) => InLocalStore;
+
+        // As Pop3MailService answers when InLocalStore: only a signed-in account's Inbox fetch, which
+        // collects, and nothing at all in --online.
+        bool IMailService.CallReachesServer(Guid accountId, string? folderName) =>
+            !InLocalStore || (!Online && folderName is not null
+                              && string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase)
+                              && IsConnected(accountId));
+
+        public override Task ConnectAsync(AccountModel account, string? password = null, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _connects);
+            return ConnectFailure is { } failure ? Task.FromException(failure) : base.ConnectAsync(account, password, ct);
+        }
 
         /// <summary>Makes the next listings wait until <see cref="Release"/>; returns a task that completes when one has started waiting.</summary>
         public Task HoldListings()
@@ -114,18 +133,20 @@ public sealed class AccountConnectionStateTests : IDisposable
         public Guid Id { get; } = Guid.NewGuid();
         public MainViewModel Vm { get; }
 
-        public Fixture(bool pop3 = false, BackendKind backend = BackendKind.ImapSmtp)
+        public Fixture(bool pop3 = false, BackendKind backend = BackendKind.ImapSmtp,
+                       bool onlineMode = false, AuthType auth = AuthType.OAuth2Microsoft)
         {
-            Mail = new Server { InLocalStore = pop3 };
+            Mail = new Server { InLocalStore = pop3, Online = onlineMode };
             AccountStore.Stored.Add(new AccountModel
             {
                 Id = Id, AccountName = "Work", Username = "work@example.com",
-                AuthType = AuthType.OAuth2Microsoft, BackendKind = backend, ImapHost = "mail.example.com",
+                AuthType = auth, BackendKind = backend, ImapHost = "mail.example.com",
             });
             Vm = new MainViewModel(
                 Mail, AccountStore, new StubCredentialService(), new StubLocalStoreService(),
                 new StubOAuthService(), Sync, new StubConfigService(), new StubCommandRegistry(),
                 new StubViewService(), new StubRuleService(), new StubSmtpService(),
+                onlineMode: onlineMode,
                 changeNotifier: Notifier, truthProbe: Probe, connectivity: Connectivity);
             Vm.LoadAccountList();
             Vm.ConfirmationRequested = (_, _) => true;
@@ -153,6 +174,17 @@ public sealed class AccountConnectionStateTests : IDisposable
         {
             Vm.Dispose();
             Probe.Dispose();
+        }
+
+        /// <summary>Opens the account's Inbox and waits for the server half of the load to finish.</summary>
+        public async Task OpenInboxAsync()
+        {
+            var inbox = Vm.CachedFolders[Id].Single(f => f.FullName == "INBOX");
+            await Vm.SelectFolderCommand.ExecuteAsync(inbox);
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (Vm.IsBusy && DateTime.UtcNow < deadline)
+                await Task.Delay(20, TestContext.Current.CancellationToken);
+            Assert.False(Vm.IsBusy, "the folder load did not finish");
         }
     }
 
@@ -317,7 +349,7 @@ public sealed class AccountConnectionStateTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAccountWhoseServerSettingsChangedIsForgotten()
+    public async Task AnAccountWhoseServerSettingsChangedIsResetForTheReconnectPass()
     {
         using var f = new Fixture();
         await f.ConnectAsync();
@@ -326,10 +358,39 @@ public sealed class AccountConnectionStateTests : IDisposable
         f.Vm.LoadAccountList();
 
         // The connections it has are for the old server: out of the connected set, so the reconnect
-        // pass connects it again, and nothing the old server said is held against the new one.
-        Assert.False(f.Vm.IsAccountReady(f.Id));
-        Assert.False(f.Row!.IsConnected);
-        Assert.Equal(AccountConnectivity.Unknown, f.Connectivity.AccountState(f.Id));
+        // pass connects it again. The connectivity service keeps its verdict until that connect gives
+        // it a new one.
+        AssertDisconnected(f, AccountConnectivity.Online);
+        Assert.True(f.Connectivity.IsOnline);
+    }
+
+    [Fact]
+    public async Task FixingTheOnlyOfflineAccountsSettingsDoesNotSayBackOnline()
+    {
+        // Forgetting the account's verdict would leave the service with no account offline, and the
+        // app would announce "Back online." with nothing connected.
+        using var f = new Fixture();
+        await f.ConnectAsync();
+        f.Drop();
+        Assert.False(f.Connectivity.IsOnline);
+
+        f.AccountStore.Stored[0].ImapHost = "fixed.example.com";
+        f.Vm.LoadAccountList();
+
+        AssertDisconnected(f, AccountConnectivity.Offline);
+        Assert.False(f.Connectivity.IsOnline);
+    }
+
+    [Fact]
+    public async Task AConnectNeverAttemptedShowsDisconnectedAndSaysNothingAboutTheServer()
+    {
+        // A password account with no stored password: nothing reached the server.
+        using var f = new Fixture(auth: AuthType.Password);
+
+        await f.Vm.ConnectAllAccountsAsync();
+
+        AssertDisconnected(f, AccountConnectivity.Unknown);
+        Assert.Empty(f.Connectivity.Notes);
     }
 
     [Fact]
@@ -365,5 +426,122 @@ public sealed class AccountConnectionStateTests : IDisposable
         AssertConnected(f, AccountConnectivity.Online);
         Assert.Empty(changes);
         Assert.Equal(0, rowChanges);
+    }
+
+    // ── --online, Send and Receive and the periodic check (POP3) ─────────────────
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningAPop3InboxReportsTheServerOnlyWhenTheFetchCollected(bool onlineMode)
+    {
+        // In --online a POP3 Inbox fetch returns without contacting the server, so it must not tell
+        // the connectivity service anything: a "reachable" there could say "Back online." with every
+        // server down. Without --online the same fetch collects, and its word counts (the control).
+        using var f = new Fixture(pop3: true, onlineMode: onlineMode);
+        await f.ConnectAsync();
+
+        await f.OpenInboxAsync();
+
+        if (onlineMode)
+            Assert.DoesNotContain(f.Connectivity.Notes, n => n.Source == "folder-loaded");
+        else
+            Assert.Contains((f.Id, "folder-loaded", true), f.Connectivity.Notes);
+    }
+
+    [Fact]
+    public async Task SendAndReceiveConnectsAPop3AccountThatNeverSignedIn()
+    {
+        using var f = new Fixture(pop3: true);
+        Assert.False(f.Vm.IsAccountReady(f.Id));
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, f.Mail.Connects);
+        AssertConnected(f, AccountConnectivity.Online);
+        Assert.Contains((f.Id, "send-receive-connect", true), f.Connectivity.Notes);
+        Assert.Contains(f.Sync.FolderSyncs, s => s.AccountId == f.Id && s.Folder == "INBOX");
+    }
+
+    [Fact]
+    public async Task SendAndReceiveThatCannotConnectAPop3AccountSaysSo()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;   // another account keeps the app online
+        f.Mail.ConnectFailure = new System.Net.Sockets.SocketException(10060);
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        AssertDisconnected(f, AccountConnectivity.Offline);
+        Assert.Contains((f.Id, "send-receive-connect", false), f.Connectivity.Notes);
+        Assert.Equal("Could not check Work for new mail.", f.Vm.StatusText);
+    }
+
+    [Fact]
+    public async Task ThePeriodicCheckRetriesADroppedPop3Account()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;   // another account keeps the app online
+        var connectsBefore = f.Mail.Connects;
+
+        var connected = await f.Vm.RetryDisconnectedStoreAccountsAsync();
+
+        Assert.Equal(1, connected);
+        Assert.Equal(connectsBefore + 1, f.Mail.Connects);
+        AssertConnected(f, AccountConnectivity.Online);
+        Assert.Contains((f.Id, "periodic-check-connect", true), f.Connectivity.Notes);
+    }
+
+    [Fact]
+    public async Task ThePeriodicCheckLeavesReconnectingToTheOfflineRetryLoopWhileOffline()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        Assert.False(f.Connectivity.IsOnline);
+        var connectsBefore = f.Mail.Connects;
+
+        var connected = await f.Vm.RetryDisconnectedStoreAccountsAsync();
+
+        Assert.Equal(0, connected);
+        Assert.Equal(connectsBefore, f.Mail.Connects);
+        AssertDisconnected(f, AccountConnectivity.Offline);
+    }
+
+    [Fact]
+    public async Task ThePeriodicCheckDoesNotRetryAServerAccount()
+    {
+        // A server account's folder list reaches its server, so Refresh and the reconnect passes
+        // bring it back; the periodic check's retry is for POP3 accounts only.
+        using var f = new Fixture();
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        var connectsBefore = f.Mail.Connects;
+
+        Assert.Equal(0, await f.Vm.RetryDisconnectedStoreAccountsAsync());
+        Assert.Equal(connectsBefore, f.Mail.Connects);
+    }
+
+    [Fact]
+    public async Task ACollectionFailureReportedBackByTheServiceChangesTheRowOnce()
+    {
+        // The real feedback path: the owner tells the service, the service raises AccountOnlineChanged,
+        // and the view model's handler comes back to the owner, which has nothing left to change.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Connectivity.RaiseOnNote = true;
+        f.Sync.FullSyncArrivals = (_, _) => throw new System.Net.Sockets.SocketException(10060);
+        var rowChanges = 0;
+        f.Row!.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AccountModel.IsConnected)) rowChanges++; };
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        AssertDisconnected(f, AccountConnectivity.Offline);
+        Assert.Equal(1, rowChanges);
     }
 }

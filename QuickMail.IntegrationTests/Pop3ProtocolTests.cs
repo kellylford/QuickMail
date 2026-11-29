@@ -43,6 +43,44 @@ public sealed class Pop3ProtocolTests : IDisposable
         return store;
     }
 
+    // ── Which calls reach the server (#1137) ─────────────────────────────────────
+
+    [Fact]
+    public async Task OnlyAnInboxFetchFromASignedInAccountReachesTheServer()
+    {
+        // The app's online/offline verdict and the account list are fed only from calls that reached
+        // the server. For POP3 that is the Inbox fetch, which collects; everything else is the store.
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-reaches");
+        using var pop = new Pop3MailService(NewStore());
+
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));   // not signed in yet
+
+        await pop.ConnectAsync(account, "pw", ct);
+
+        Assert.True(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        Assert.False(pop.CallReachesServer(account.Id, null));                           // the folder list
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.SentFolder));
+    }
+
+    [Fact]
+    public async Task InOnlineModeNoPop3CallReachesTheServer()
+    {
+        // --online has no store to collect into, so even a signed-in account's Inbox fetch returns
+        // without contacting the server (DownloadNewMessagesAsync).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-online");
+        using var pop = new Pop3MailService(NewStore(), onlineMode: true);
+
+        await pop.ConnectAsync(account, "pw", ct);
+
+        Assert.True(pop.IsConnected(account.Id));
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        Assert.False(pop.CallReachesServer(account.Id, null));
+    }
+
     // ── Collecting mail ──────────────────────────────────────────────────────────
 
     [Fact]

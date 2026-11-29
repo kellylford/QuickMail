@@ -3830,8 +3830,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // calls don't stack handlers; it fires on the ThreadPool, so marshal UI work onto the UI thread.
                 if (_onReachabilityChanged != null)
                     _changeNotifier.AccountReachabilityChanged -= _onReachabilityChanged;
-                // The watcher talks to the server (IDLE, a poll, a POP3 collection), so its word is real
-                // evidence either way. The owner resolves the account by id and ignores a removed one.
+                // The watcher talks to the server (IMAP IDLE; Graph's delta poll raises no reachability
+                // events; POP3 has no watcher), so its word is real evidence either way. The owner
+                // resolves the account by id and ignores a removed one.
                 _onReachabilityChanged = (accountId, isReachable) => _ui.Post(() =>
                 {
                     if (isReachable)
@@ -3941,6 +3942,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // noticing, or an account that reconnected quietly, still drains within one poll.
                 await DrainOutboxQuietlyAsync(ct).ConfigureAwait(false);
 
+                // A POP3 account that is not connected is tried again here, once per interval, as
+                // other mail programs' scheduled checks try every account (#1137). It has no new-mail
+                // watcher, and while other accounts keep the app online nothing else retries it. While
+                // the app is offline the offline retry loop owns reconnecting, on its own backoff.
+                await RetryDisconnectedStoreAccountsAsync().ConfigureAwait(false);
+
                 // Snapshot EVERY non-excluded folder for EVERY account (all backends). Non-Inbox folders
                 // have no live watcher — Graph's delta poll and IMAP's IDLE both cover only the Inbox —
                 // so mail a server-side rule files into a custom folder at delivery is invisible until the
@@ -4003,6 +4010,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         var incoming = await _syncService.SyncFolderFullAsync(account, folder, ct)
                             .ConfigureAwait(false);
                         sweepNew += incoming.Count;
+                        // A POP3 Inbox sync is a collection: its server's word on the account (#1137).
+                        // Quiet for an account already connected.
+                        if (isInbox)
+                            _ui.Post(() => ApplyCollectOutcome(account.Id, folder.FullName, true, null, "periodic-check"));
 
                         if (folderTimer != null)
                         {
@@ -4033,7 +4044,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             });
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) { LogService.Log($"Sweep sync {account.AccountLabel}/{folder.FullName}", ex); }
+                    catch (Exception ex)
+                    {
+                        LogService.Log($"Sweep sync {account.AccountLabel}/{folder.FullName}", ex);
+                        if (isInbox)
+                            _ui.Post(() => ApplyCollectOutcome(account.Id, folder.FullName, false, ex, "periodic-check"));
+                    }
 
                     // Pace between folders so a full sweep of a large mailbox doesn't burst Graph into a
                     // 503 "application request queue is full". Sequential + a short gap keeps it gentle.
@@ -5313,7 +5329,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var (id, unread) in increments)
         {
             var account = Accounts.FirstOrDefault(a => a.Id == id);
-            if (account != null)
+            // A disconnected row shows no count, and keeps 0 until it connects (MarkAccountConnected).
+            if (account is { IsConnected: true })
                 account.TotalUnread += unread;
         }
     }
@@ -9229,7 +9246,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     if (failed > 0)
                     {
                         if (offlineFailures > 0)
-                            _connectivity?.NoteAccountUnreachable(detail.AccountId, "attachment-download-failed");
+                            NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed");
                         StatusText = offlineFailures == failed
                             ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
                             : $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).";
@@ -10100,7 +10117,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (!_cachedFolders.TryGetValue(accountId, out var cached)) return;
 
         var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-        if (account != null)
+        // A disconnected row shows no count and keeps 0 (MarkAccountDisconnected zeroes it on the
+        // change); MarkAccountConnected recounts from the cache when it comes back.
+        if (account is { IsConnected: true })
             account.TotalUnread = cached.Where(f => !f.SuppressUnreadCount).Sum(f => f.UnreadCount);
 
         // Refresh the count display on the existing nodes for this account — no rebuild, so the

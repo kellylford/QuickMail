@@ -172,6 +172,14 @@ public class Pop3MailService : IMailService
     /// </summary>
     public bool FoldersLiveInLocalStore(Guid accountId) => true;
 
+    /// <summary>
+    /// Only a fetch of the Inbox talks to the server, because that fetch collects
+    /// (<see cref="DownloadNewMessagesAsync"/>), and only once the account has signed in and there is
+    /// a store to collect into. Everything else, the folder list included, is read from the store.
+    /// </summary>
+    public bool CallReachesServer(Guid accountId, string? folderName) =>
+        !_onlineMode && folderName is not null && IsInbox(folderName) && _accounts.ContainsKey(accountId);
+
     // ── Folders ───────────────────────────────────────────────────────────────
 
     /// <summary>

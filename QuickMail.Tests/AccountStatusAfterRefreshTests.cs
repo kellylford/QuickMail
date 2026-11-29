@@ -36,6 +36,11 @@ public sealed class AccountStatusAfterRefreshTests
 
         bool IMailService.FoldersLiveInLocalStore(Guid accountId) => InLocalStore;
 
+        // As Pop3MailService answers: only a signed-in account's Inbox fetch, which collects.
+        bool IMailService.CallReachesServer(Guid accountId, string? folderName) =>
+            !InLocalStore || (folderName is not null && string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase)
+                              && IsConnected(accountId));
+
         public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default)
         {
             if (Fail) throw new System.Net.Sockets.SocketException(10060);
@@ -157,8 +162,10 @@ public sealed class AccountStatusAfterRefreshTests
     }
 
     [Fact]
-    public async Task SendAndReceiveBringsAPop3AccountBackWhenItsCollectionReachesTheServer()
+    public async Task SendAndReceiveReconnectsADroppedPop3AccountAndCollectsItsMail()
     {
+        // As other mail programs' Send/Receive tries every account: the folder list cannot bring a
+        // POP3 account back, so F9 connects it, then collects.
         var f = await new Fixture(pop3: true).ConnectedThenDroppedAsync();
         f.Connectivity.IsOnline = true;
 
@@ -167,6 +174,7 @@ public sealed class AccountStatusAfterRefreshTests
         Assert.Contains(f.Sync.FolderSyncs, s => s.AccountId == f.Account.Id && s.Folder == "INBOX");
         Assert.True(f.Account.IsConnected);
         Assert.True(f.Vm.IsAccountReady(f.Account.Id));
+        Assert.Contains((f.Account.Id, "send-receive-connect", true), f.Connectivity.Notes);
         Assert.Contains((f.Account.Id, "send-receive-collect", true), f.Connectivity.Notes);
         Assert.DoesNotContain(f.Connectivity.Notes, n => n.Source == "refresh-folder-lists");
         Assert.Equal(AccountConnectivity.Online, f.Connectivity.AccountState(f.Account.Id));
