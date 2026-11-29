@@ -127,6 +127,21 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
 
         public int UnreadRowsListed => Vm.Messages.Count(m => !m.IsRead);
 
+        /// <summary>
+        /// Counts AutomationName changes on the Inbox's nodes from now on. A count that changes without
+        /// it is one a screen reader never reads.
+        /// </summary>
+        public Func<int> CountInboxNameChanges()
+        {
+            var count = 0;
+            foreach (var node in InboxNodes)
+                node.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(FolderTreeNode.AutomationName)) Interlocked.Increment(ref count);
+                };
+            return () => Volatile.Read(ref count);
+        }
+
         public bool TreeSaysTheUnreadRowsListed() =>
             InboxNodes.Count > 0
             && InboxNodes.All(n => n.Folder!.UnreadCount == UnreadRowsListed
@@ -296,9 +311,12 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
         Msg("a4", Pop3MailService.InboxFolder, daysAgo: 5, isRead: true),
     ];
 
-    private static Task TreeCatchesUpAsync(Fixture f) =>
-        Until(f.TreeSaysTheUnreadRowsListed,
+    private static async Task TreeCatchesUpAsync(Fixture f, Func<int> nameChanges)
+    {
+        await Until(f.TreeSaysTheUnreadRowsListed,
             "the folder tree's Inbox count to equal the unread rows listed", state: f.TreeState);
+        Assert.True(nameChanges() > 0, "The Inbox node never raised AutomationName, so a screen reader would read the old count.");
+    }
 
     [Fact]
     public async Task SendAndReceive_ThatCollectsMail_PutsTheTreesCountOnTheUnreadRowsListed()
@@ -323,12 +341,14 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
         };
 
         await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+        // From here: the recount runs a second after the collection, so what raises it is the recount.
+        var nameChanges = f.CountInboxNameChanges();
         Assert.Equal("2 new messages.", f.Vm.StatusText);
         // The real sync service posts this during the sync; it is what adds the rows to the list.
         f.Sync.RaiseFolderSynced(arrivals);
 
         Assert.Equal(5, f.UnreadRowsListed);
-        await TreeCatchesUpAsync(f);
+        await TreeCatchesUpAsync(f, nameChanges);
     }
 
     [Theory]
@@ -350,10 +370,11 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
         Assert.Equal(3, f.UnreadRowsListed);
         Assert.True(f.TreeSaysTheUnreadRowsListed(), f.TreeState());
 
+        var nameChanges = f.CountInboxNameChanges();
         await f.Vm.MarkMessagesReadAsync([f.Vm.Messages.First(m => !m.IsRead)]);
 
         Assert.Equal(2, f.UnreadRowsListed);
-        await TreeCatchesUpAsync(f);
+        await TreeCatchesUpAsync(f, nameChanges);
     }
 
     // ── A folder load is not written back for a store-backed account ──────────

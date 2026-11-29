@@ -239,8 +239,7 @@ public partial class MainViewModel
         ApplyAccountStatus(account, result.Folders, source);
         if (result.Folders == null) return (false, failure);
 
-        SetCachedFolders(result.Id, result.Folders);
-        RebuildFolderListFromCache();
+        if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
         WireUpWatchers();
         return (true, null);
     }
