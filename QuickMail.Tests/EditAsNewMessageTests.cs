@@ -2,8 +2,8 @@
 //
 // A program that wants the user to send a file writes a .eml with the file attached and X-Unsent: 1, then
 // opens it in the mail program (mailto: cannot carry an attachment). Outlook, Thunderbird and Windows Mail
-// open it to edit and send; QuickMail opened it read-only. These tests use messages built here, with no
-// personal content: the reporter's sample had not arrived.
+// open it to edit and send; QuickMail opened it read-only. Most tests use messages built here, with no
+// personal content; the "reporter's own sample" tests use the exact file the reporter sent.
 
 using System;
 using System.Collections.Generic;
@@ -246,6 +246,78 @@ public sealed class EditAsNewMessageTests : IDisposable
         Assert.True(File.Exists(path));
         Assert.Equal(before, SHA256.HashData(await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken)));
         Assert.Equal(writtenBefore, File.GetLastWriteTimeUtc(path));
+    }
+
+    // ── The reporter's own sample ────────────────────────────────────────────────
+
+    /// <summary>
+    /// The sample the reporter sent, byte for byte, as A11yNotebook writes it when the user emails a note:
+    /// X-Unsent: 1, a subject, no From, To or Date, a one-line text body, and the note attached as
+    /// application/octet-stream with an RFC 2231 file name that has a space in it. It holds a generic
+    /// sample note and nothing personal; the reporter offered it as a test case.
+    /// </summary>
+    private static readonly string[] ReporterSampleLines =
+    [
+        "X-Unsent: 1",
+        "Subject: Sample note.md",
+        "MIME-Version: 1.0",
+        "Content-Type: multipart/mixed; boundary=\"a11y-notebook-74a20de4-b852-4ea6-9a74-41dab674af34\"",
+        "",
+        "--a11y-notebook-74a20de4-b852-4ea6-9a74-41dab674af34",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 7bit",
+        "",
+        "Attached: Sample note.md",
+        "",
+        "--a11y-notebook-74a20de4-b852-4ea6-9a74-41dab674af34",
+        "Content-Type: application/octet-stream",
+        "Content-Transfer-Encoding: base64",
+        "Content-Disposition: attachment; filename=\"Sample note.md\"; filename*=UTF-8''Sample%20note.md",
+        "",
+        "IyBTYW1wbGUgbm90ZQoKVGhpcyBpcyBhIHNhbXBsZSBub3RlIGNyZWF0ZWQgdG8gdGVzdCBob3cg",
+        "QTExeU5vdGVib29rJ3MgZW1haWxlZCBub3RlcyBvcGVuIGluIFF1aWNrTWFpbC4KCi0gRmlyc3Qg",
+        "c2FtcGxlIGxpbmUKLSBTZWNvbmQgc2FtcGxlIGxpbmUK",
+        "--a11y-notebook-74a20de4-b852-4ea6-9a74-41dab674af34--",
+    ];
+
+    private static byte[] ReporterSample() =>
+        Encoding.ASCII.GetBytes(string.Join("\r\n", ReporterSampleLines) + "\r\n");
+
+    [Fact]
+    public void ReporterSample_IsTheFileTheyEmailed()
+    {
+        // SHA-256 of the .eml inside sample-note-for-quickmail.zip, so this fixture can't drift from it.
+        Assert.Equal("e4d9abfc79fa520f4a9d2c74648e84399da985c1277c632bd39f4fe55b1ec165",
+            Convert.ToHexString(SHA256.HashData(ReporterSample())).ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task ReporterSample_OpensAsANewMessage_WithTheNoteAttached()
+    {
+        var f = CreateVm();
+        var path = await WriteFileAsync("sample-note-for-quickmail.eml", ReporterSample());
+
+        await f.Vm.OpenEmailFileAsync(path);
+
+        Assert.Empty(f.Windows);
+        var compose = Assert.Single(f.Composed);
+        Assert.Equal(ComposeKind.EditAsNew, compose.Kind);
+        Assert.Equal(Home, compose.AccountId);           // no From: the default account
+        Assert.True(string.IsNullOrWhiteSpace(compose.To)); // the user addresses it
+        Assert.Equal("Sample note.md", compose.Subject);
+        Assert.Equal(ComposeMode.PlainText, compose.Mode);
+        Assert.Equal("Attached: Sample note.md", compose.Body.Trim());
+
+        var note = Assert.Single(compose.Attachments);
+        Assert.Equal("Sample note.md", note.FileName);
+        Assert.NotNull(note.Content);
+        Assert.Equal(
+            "# Sample note\n\nThis is a sample note created to test how A11yNotebook's emailed notes open in QuickMail.\n\n" +
+            "- First sample line\n- Second sample line\n",
+            Encoding.UTF8.GetString(note.Content));
+
+        Assert.Null(compose.DraftMessageId);
+        Assert.Equal(0, f.Opened.Count);
     }
 
     [Theory]
