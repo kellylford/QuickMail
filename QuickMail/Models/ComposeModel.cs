@@ -13,6 +13,12 @@ public enum ComposeKind
     EditDraft,
     NewDraft,
     EditTemplate,
+    /// <summary>
+    /// A new message started from an existing one: Edit as New Message, or a .eml file marked
+    /// <c>X-Unsent: 1</c> (#1151). Titled and treated as a new message, but it keeps the original's
+    /// format and gets no signature added, since the body is already written.
+    /// </summary>
+    EditAsNew,
 }
 
 public class ComposeModel

@@ -49,13 +49,28 @@ public sealed class OpenedMessageService : IMailService
     /// Takes in a message's original bytes and returns it ready to show. Throws
     /// <see cref="FormatException"/> when the bytes are not an email.
     /// </summary>
-    public MailMessageDetail Open(byte[] original)
+    public MailMessageDetail Open(byte[] original) => Open(original, out _);
+
+    /// <summary>
+    /// As <see cref="Open(byte[])"/>, and says whether the message is one written to be sent rather than
+    /// read (<see cref="IsUnsent"/>), which opens in a compose window instead (#1151).
+    /// </summary>
+    public MailMessageDetail Open(byte[] original, out bool isUnsent)
     {
         var message = Parse(original);
+        isUnsent = IsUnsent(message);
         var id = Guid.NewGuid().ToString("N");
         _originals[id] = new Held(original, message);
         return Pop3MailService.BuildDetail(AccountId, id, message, FolderName, isRead: true);
     }
+
+    /// <summary>
+    /// True for a message marked <c>X-Unsent: 1</c>: how a Windows program hands the mail program a
+    /// message to address and send, since a <c>mailto:</c> link cannot carry an attachment (#1151).
+    /// Only the exact value 1 counts, as in Outlook; any other value, or none, is a message to read.
+    /// </summary>
+    internal static bool IsUnsent(MimeMessage message) =>
+        string.Equals(message.Headers["X-Unsent"]?.Trim(), "1", StringComparison.Ordinal);
 
     /// <summary>Lets go of a message once nothing shows it any more.</summary>
     public void Close(string messageId) => _originals.TryRemove(messageId, out _);
