@@ -5447,7 +5447,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // QuickMail's own POP3 session held the maildrop for the whole connect timeout (#1137).
                 // The server was never asked: not unreachable, not refused. The next check tries again.
                 LogService.Log($"ConnectAll/{account.AccountLabel}: {ex.Message}");
-                _lastConnectFailure[account.Id] = ConnectFailureKind.NotAttempted;
+                _lastConnectFailure[account.Id] = ConnectFailureKind.MaildropBusy;
                 return (account.Id, null);
             }
             catch (OperationCanceledException) when (attempt < maxAttempts)

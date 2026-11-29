@@ -66,6 +66,12 @@ public partial class MainViewModel
         ServerRefused,
         /// <summary>The server could not be reached.</summary>
         Transport,
+        /// <summary>
+        /// Not attempted because QuickMail's own POP3 session held the maildrop for the whole connect
+        /// timeout (a long collection). Says nothing about the server, like NotAttempted, but is not a
+        /// missing password or sign-in, so Reconnect says something else (#1137).
+        /// </summary>
+        MaildropBusy,
     }
 
     // Written by ConnectOneAccountAsync on a background thread, read by ApplyConnectResult on the UI

@@ -131,17 +131,13 @@ public class Pop3MailService : IMailService
         // a second concurrent session is refused by most servers ("-ERR [IN-USE]"), which would read as
         // the server refusing the sign-in.
         var sem = _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
-        try
-        {
-            await sem.WaitAsync(ct);
-        }
-        catch (OperationCanceledException ex)
-        {
-            // The connect's time ran out while QuickMail's own session held the maildrop (a long first
-            // collection, say). The server was never asked, so this must not read as the server being
-            // unreachable: the caller records it as a connect not attempted.
-            throw new MaildropBusyException(account.Id, ex);
-        }
+        // The wait has its own limit, shorter than any caller's connect timeout, so running out of it is
+        // told apart from a real cancellation: QuickMail's own session held the maildrop (a long first
+        // collection, say), the server was never asked, and the caller records a connect not attempted
+        // rather than an unreachable server. A cancellation of ct (the user cancelling, or the caller's
+        // own timeout) propagates as one.
+        if (!await sem.WaitAsync(MaildropLockWait, ct))
+            throw new MaildropBusyException();
         try
         {
             // The registration this call found. A failed probe removes that one only — under the lock
@@ -220,6 +216,13 @@ public class Pop3MailService : IMailService
     /// </summary>
     public bool CallReachesServer(Guid accountId, string? folderName) =>
         CallReachesServer(_onlineMode, folderName, signedIn: _accounts.ContainsKey(accountId));
+
+    /// <summary>
+    /// How long a connect waits for the account's maildrop lock before giving up as "busy". Shorter
+    /// than the 30-second first connect attempt, so it is never mistaken for that timeout. Settable so
+    /// tests do not wait.
+    /// </summary>
+    internal TimeSpan MaildropLockWait { get; set; } = TimeSpan.FromSeconds(20);
 
     /// <summary>
     /// The rule behind <see cref="CallReachesServer(Guid, string?)"/>, on its own so a test double
@@ -1442,7 +1445,7 @@ public class Pop3MailService : IMailService
                 // server's reply. That reply is the only way to tell a refused password from a mailbox
                 // in use or a server that is busy ([IN-USE], [LOGIN-DELAY], [SYS/TEMP]), which must be
                 // retried rather than left for the user (#1137, MainViewModel.IsRefusedSignIn).
-                throw new MailKit.Security.AuthenticationException($"{ex.Message} The server replied: {reply}", ex);
+                throw new MailKit.Security.AuthenticationException($"{ex.Message} The server replied: {WithoutSecret(reply, password)}", ex);
             }
             lastReply.Stop();   // signed in: nothing after this is needed, and a download is large
             return client;
@@ -1469,15 +1472,49 @@ public class Pop3MailService : IMailService
         public void LogConnect(Uri uri) { }
         public void LogClient(byte[] buffer, int offset, int count) { }
 
+        // A reply can arrive across reads ("-ERR [IN-" then "USE] locked"), so text after the last line
+        // break is kept until its line is complete. Capped: a sign-in reply is one short line.
+        private readonly System.Text.StringBuilder _partial = new();
+        private const int MaxLine = 1024;
+
         public void LogServer(byte[] buffer, int offset, int count)
         {
             if (_stopped || count <= 0) return;
-            var lines = System.Text.Encoding.ASCII.GetString(buffer, offset, Math.Min(count, 1024))
-                .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
-            if (lines.Length > 0) Text = lines[^1].Trim();
+            lock (_partial)
+            {
+                _partial.Append(System.Text.Encoding.ASCII.GetString(buffer, offset, count));
+                var text = _partial.ToString();
+                var lastBreak = text.LastIndexOf('\n');
+                if (lastBreak >= 0)
+                {
+                    var complete = text[..lastBreak].Split('\n');
+                    for (var i = complete.Length - 1; i >= 0; i--)
+                    {
+                        var line = complete[i].TrimEnd('\r').Trim();
+                        if (line.Length == 0) continue;
+                        Text = line.Length > MaxLine ? line[..MaxLine] : line;
+                        break;
+                    }
+                    text = text[(lastBreak + 1)..];
+                }
+                _partial.Clear().Append(text.Length > MaxLine ? text[^MaxLine..] : text);
+            }
         }
 
         public void Dispose() { }
+    }
+
+    /// <summary>
+    /// The server's reply with the password taken out, should a server ever echo it (plain or as the
+    /// base64 a SASL exchange carries). Defense in depth: the reply goes into an exception message,
+    /// which reaches the log and the status bar.
+    /// </summary>
+    internal static string WithoutSecret(string reply, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return reply;
+        var cleaned = reply.Replace(password, "***", StringComparison.Ordinal);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(password));
+        return cleaned.Replace(base64, "***", StringComparison.Ordinal);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -1518,10 +1555,10 @@ public class Pop3MailService : IMailService
 /// </summary>
 public sealed class MaildropBusyException : Exception
 {
-    public MaildropBusyException(Guid accountId, Exception inner)
-        : base($"POP3 account {accountId}: another session still holds the maildrop, so the connect was not attempted.", inner) { }
-
-    public MaildropBusyException() { }
+    // The message can reach the status bar (Select account shows "Connection failed: …"), so it names
+    // no account id.
+    public MaildropBusyException()
+        : base("QuickMail is still collecting mail from this account, so it did not connect again yet.") { }
     public MaildropBusyException(string message) : base(message) { }
     public MaildropBusyException(string message, Exception inner) : base(message, inner) { }
 }

@@ -306,6 +306,8 @@ public partial class MainViewModel
             => "The server could not be reached.",
         ConnectFailureKind.ServerRefused
             => "The server refused the connection. Check the account in Manage Accounts.",
+        ConnectFailureKind.MaildropBusy
+            => "QuickMail is still collecting mail from it. Try again in a moment.",
         _ => "",
     };
 }
