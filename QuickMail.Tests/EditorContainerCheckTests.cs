@@ -12,6 +12,8 @@ using System;
 using QuickMail.Controls;
 using Xunit;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 public class EditorContainerCheckTests

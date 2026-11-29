@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Models;
 
 /// <summary>Global application configuration plus optional per-account overrides.</summary>

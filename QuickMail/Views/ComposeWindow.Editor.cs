@@ -10,6 +10,8 @@ using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Views;
 
 // The Plain Text and Markdown body, behind IPlainTextEditor (#1099). With "Use the new message

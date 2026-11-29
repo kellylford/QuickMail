@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text;
 
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// The Windows clipboard's "HTML Format": a short header of byte offsets, then an HTML document

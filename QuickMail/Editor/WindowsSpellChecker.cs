@@ -5,9 +5,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using QuickMail.Helpers;
 
-using TheIdeaPlace.Editor;
-
-namespace QuickMail.Services;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// Windows' own spell checker (the Spell Checking API, <c>ISpellChecker</c>), which is also what

@@ -3,9 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using Microsoft.UI.Dispatching;
 
-using TheIdeaPlace.Editor;
-
-namespace QuickMail.Controls;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// Starts the WinUI side of the process the first time a <see cref="WinUiEditorHost"/> is made

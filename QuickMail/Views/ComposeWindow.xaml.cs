@@ -19,6 +19,8 @@ using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Views;
 
 [SuppressMessage("Design", "CA1001", Justification = "_suggestions is disposed in OnClosed; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]

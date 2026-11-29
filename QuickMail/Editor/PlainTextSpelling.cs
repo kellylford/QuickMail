@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>Checks the spelling of a piece of text. Windows' spell checker in the app; a fake in tests.</summary>
 internal interface IWordSpeller

@@ -10,9 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using QuickMail.Helpers;
 using QuickMail.Services;
 
-using TheIdeaPlace.Editor;
-
-namespace QuickMail.Controls;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// A formatted message body in the hosted WinUI editor (#1099, HTML mode): writing a body in,

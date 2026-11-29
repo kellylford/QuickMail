@@ -8,6 +8,8 @@ using Markdig;
 using Markdig.Extensions.EmphasisExtras;
 using QuickMail.Helpers;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Services;
 
 /// <summary>

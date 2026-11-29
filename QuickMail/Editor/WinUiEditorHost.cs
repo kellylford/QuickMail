@@ -14,9 +14,7 @@ using Microsoft.UI.Xaml.Hosting;
 using QuickMail.Helpers;
 using WinUiAutomation = Microsoft.UI.Xaml.Automation.AutomationProperties;
 
-using TheIdeaPlace.Editor;
-
-namespace QuickMail.Controls;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// The message body's editor (#1099): WinUI 3's <c>RichEditBox</c> in a XAML island, hosted in

@@ -7,6 +7,8 @@ using System.Windows.Documents;
 using QuickMail.Controls;
 using QuickMail.Services;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Views;
 
 /// <summary>
@@ -151,7 +153,7 @@ internal static class SpellScan
     {
         if (index < 0 || index >= text.Length) return false;
         var (start, end) = ExpandWord(text, index);
-        return Helpers.SpellingTokens.IsInAddress(text[start..end], index - start);
+        return TheIdeaPlace.Editor.SpellingTokens.IsInAddress(text[start..end], index - start);
     }
 
     // A whitespace-free run longer than this is not worth reading for an address: it bounds the
@@ -211,7 +213,7 @@ internal static class SpellScan
     internal static bool IsInAddress(TextRange range)
     {
         var (token, offset) = TokenAround(range);
-        return Helpers.SpellingTokens.IsInAddress(token, offset);
+        return TheIdeaPlace.Editor.SpellingTokens.IsInAddress(token, offset);
     }
 
     /// <summary>

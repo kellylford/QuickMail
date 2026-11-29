@@ -8,6 +8,8 @@ using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.Views;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 /// <summary>
@@ -205,7 +207,7 @@ public class NewEditorSupportTests
     [InlineData(System.Windows.Input.Key.E, System.Windows.Input.ModifierKeys.None, false)]         // the letter itself
     public void RichEditFormattingKeys_AreKeptFromTheEditor_AndEditingKeysAreNot(
         System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers, bool blocked) =>
-        Assert.Equal(blocked, QuickMail.Controls.WinUiEditorHost.IsRichEditFormattingKey(key, modifiers));
+        Assert.Equal(blocked, TheIdeaPlace.Editor.WinUiEditorHost.IsRichEditFormattingKey(key, modifiers));
 
     // ── The setting ──────────────────────────────────────────────────────────
 
