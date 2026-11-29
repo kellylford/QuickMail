@@ -1,6 +1,8 @@
 using System.Linq;
 using QuickMail.Helpers;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 /// <summary>
@@ -13,7 +15,7 @@ public class RichBodyModelTests
     private static string RoundTrip(string html)
     {
         var doc = RichTextDocumentConverter.FromHtml(html);
-        var rebuilt = RichBody.ToDocument(RichBody.Flatten(doc));
+        var rebuilt = FlowDocumentBody.ToDocument(FlowDocumentBody.Flatten(doc));
         return RichTextDocumentConverter.ToHtml(rebuilt);
     }
 
@@ -59,7 +61,7 @@ public class RichBodyModelTests
             "<table><tr><th>Head</th></tr><tr><td>Cell</td></tr></table>" +
             "<pre><code class=\"language-js\">a\nb\n</code></pre><hr />");
 
-        var flat = RichBody.Flatten(doc);
+        var flat = FlowDocumentBody.Flatten(doc);
 
         Assert.Equal(new[] { "Title", "Quoted", "Item", "Second", "Deeper", "Head", "Cell", "a\vb", RichBody.RuleText },
             flat.Select(p => p.Text).ToArray());
@@ -84,7 +86,7 @@ public class RichBodyModelTests
         var doc = RichTextDocumentConverter.FromHtml(
             "<p>plain <strong>bold</strong> <a href=\"https://example.com/\">a <em>link</em></a></p>");
 
-        var runs = RichBody.Flatten(doc).Single().Runs;
+        var runs = FlowDocumentBody.Flatten(doc).Single().Runs;
 
         Assert.Equal(new[] { "plain ", "bold", " ", "a ", "link" }, runs.Select(r => r.Text).ToArray());
         Assert.True(runs[1].Bold);
@@ -99,7 +101,7 @@ public class RichBodyModelTests
     {
         var doc = RichTextDocumentConverter.FromHtml("<p>See <img src=\"cid:abc\" alt=\"A chart\" width=\"10\" height=\"20\" /></p>");
 
-        var runs = RichBody.Flatten(doc).Single().Runs;
+        var runs = FlowDocumentBody.Flatten(doc).Single().Runs;
 
         var picture = Assert.Single(runs, r => r.Image is not null);
         Assert.Equal(RichBody.ObjectChar, picture.Text);
@@ -122,7 +124,7 @@ public class RichBodyModelTests
     [StaFact]
     public void ToDocument_OnNothing_IsOneEmptyParagraph()
     {
-        var doc = RichBody.ToDocument(System.Array.Empty<RichParagraph>());
+        var doc = FlowDocumentBody.ToDocument(System.Array.Empty<RichParagraph>());
         Assert.Single(doc.Blocks);
         Assert.Equal(string.Empty, RichTextDocumentConverter.ToHtml(doc).Replace("<p></p>", string.Empty));
     }

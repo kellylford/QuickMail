@@ -3,6 +3,8 @@ using QuickMail.Controls;
 using QuickMail.Helpers;
 using QuickMail.Views;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 /// <summary>

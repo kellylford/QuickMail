@@ -6,63 +6,9 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Helpers;
-
-internal enum RichListKind { None, Bullet, Numbered }
-
-/// <summary>
-/// A stretch of text with one set of character formatting. A line break inside a paragraph is a
-/// run whose text is <see cref="RichBody.LineBreak"/>; a picture is a run whose
-/// <see cref="Image"/> is set (its text is <see cref="RichBody.ObjectChar"/>).
-/// </summary>
-internal sealed record RichRun(
-    string Text, bool Bold = false, bool Italic = false, bool Underline = false,
-    bool Strike = false, bool Code = false, string? Link = null, ComposeImage? Image = null)
-{
-    public bool IsLineBreak => Image is null && Text == RichBody.LineBreak;
-
-    public bool SameFormatAs(RichRun other) =>
-        Bold == other.Bold && Italic == other.Italic && Underline == other.Underline
-        && Strike == other.Strike && Code == other.Code
-        && string.Equals(Link, other.Link, StringComparison.Ordinal);
-}
-
-/// <summary>
-/// One paragraph of a message body, with everything that makes it more than text written on it:
-/// heading level, code block, rule, list and level, how many quotes it is inside, and, for a table
-/// cell, which table and row.
-/// </summary>
-internal sealed class RichParagraph
-{
-    public List<RichRun> Runs { get; } = new();
-
-    /// <summary>1 to 6, or 0 for no heading.</summary>
-    public int Heading { get; set; }
-
-    public bool Pre { get; set; }
-    public string? PreLanguage { get; set; }
-    public bool Rule { get; set; }
-
-    public RichListKind List { get; set; }
-
-    /// <summary>0 for a top-level list item.</summary>
-    public int ListLevel { get; set; }
-
-    public int QuoteDepth { get; set; }
-
-    /// <summary>The table this cell is in (tables are numbered in document order), or -1.</summary>
-    public int Table { get; set; } = -1;
-
-    public int Row { get; set; }
-    public bool HeaderCell { get; set; }
-
-    /// <summary>"L", "C" or "R" for a cell with an alignment, else null.</summary>
-    public string? CellAlign { get; set; }
-
-    public bool IsCell => Table >= 0;
-
-    public string Text => string.Concat(Runs.Select(r => r.Text));
-}
 
 /// <summary>
 /// A message body as a flat list of paragraphs: the form in which it passes between QuickMail's
@@ -74,15 +20,8 @@ internal sealed class RichParagraph
 /// <para>Nothing here needs a window, so the two conversions are tested on their own: HTML that
 /// goes in must come back out the same.</para>
 /// </summary>
-internal static class RichBody
+internal static class FlowDocumentBody
 {
-    /// <summary>A line break inside a paragraph: RichEdit's soft break character.</summary>
-    public const string LineBreak = "\v";
-
-    /// <summary>Where a picture sits in a paragraph's text.</summary>
-    public static readonly string ObjectChar = ((char)0xFFFC).ToString();
-
-    public const string RuleText = "──────────";
 
     // ─────────────────────────── FlowDocument → paragraphs ───────────────────
 
@@ -144,7 +83,7 @@ internal static class RichBody
                             bool first = true;
                             foreach (var cellBlock in cell.Blocks.OfType<Paragraph>())
                             {
-                                if (!first) cellParagraph.Runs.Add(new RichRun(LineBreak));
+                                if (!first) cellParagraph.Runs.Add(new RichRun(RichBody.LineBreak));
                                 AddRuns(cellParagraph.Runs, cellBlock.Inlines, Baseline(cellBlock), link: null);
                                 first = false;
                             }
@@ -164,7 +103,7 @@ internal static class RichBody
         if (tag == RichTextDocumentConverter.TagHr)
         {
             result.Rule = true;
-            result.Runs.Add(new RichRun(RuleText));
+            result.Runs.Add(new RichRun(RichBody.RuleText));
             return result;
         }
         if (RichTextDocumentConverter.IsPreTag(tag))
@@ -192,18 +131,18 @@ internal static class RichBody
             switch (inline)
             {
                 case System.Windows.Documents.LineBreak:
-                    target.Add(new RichRun(LineBreak));
+                    target.Add(new RichRun(RichBody.LineBreak));
                     break;
 
                 case InlineUIContainer container when RichTextDocumentConverter.ImageOf(container) is { } image:
-                    target.Add(new RichRun(ObjectChar, Link: link, Image: image));
+                    target.Add(new RichRun(RichBody.ObjectChar, Link: link, Image: image));
                     break;
 
                 case Run run when run.Text.Length > 0:
                     var decorations = run.TextDecorations;
                     bool Has(TextDecorationLocation where) => decorations != null && decorations.Any(d => d.Location == where);
                     Append(target, new RichRun(
-                        Clean(run.Text),
+                        RichBody.Clean(run.Text),
                         Bold: run.FontWeight >= FontWeights.Bold && !baseline.Bold,
                         Italic: run.FontStyle == FontStyles.Italic && !baseline.Italic,
                         Underline: Has(TextDecorationLocation.Underline),
@@ -234,20 +173,6 @@ internal static class RichBody
             target.Add(run);
     }
 
-    /// <summary>
-    /// Text as the editor can hold it in one paragraph: no paragraph breaks, and none of the
-    /// characters the editor gives a meaning of its own (cell and row marks, the object character).
-    /// </summary>
-    internal static string Clean(string text)
-    {
-        if (text.AsSpan().IndexOfAny(Reserved) < 0) return text;
-        var sb = new StringBuilder(text.Length);
-        foreach (char c in text)
-            sb.Append(Array.IndexOf(Reserved, c) >= 0 ? ' ' : c);
-        return sb.ToString();
-    }
-
-    private static readonly char[] Reserved = { '\r', '\n', '\v', '\f', '\0', (char)0x0007, (char)0x2028, (char)0x2029, (char)0xE001, (char)0xFFF9, (char)0xFFFA, (char)0xFFFB, (char)0xFFFC };
 
     private static string PlainText(InlineCollection inlines)
     {
@@ -257,7 +182,7 @@ internal static class RichBody
             switch (inline)
             {
                 case System.Windows.Documents.LineBreak: sb.Append('\v'); break;
-                case Run run: sb.Append(Clean(run.Text)); break;
+                case Run run: sb.Append(RichBody.Clean(run.Text)); break;
                 case Span span: sb.Append(PlainText(span.Inlines)); break;
             }
         }
@@ -359,7 +284,7 @@ internal static class RichBody
     private static Paragraph BuildParagraph(RichParagraph p)
     {
         if (p.Rule)
-            return new Paragraph(new Run(RuleText)) { Tag = RichTextDocumentConverter.TagHr };
+            return new Paragraph(new Run(RichBody.RuleText)) { Tag = RichTextDocumentConverter.TagHr };
 
         var paragraph = new Paragraph();
         if (p.Pre)

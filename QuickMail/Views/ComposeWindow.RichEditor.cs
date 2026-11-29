@@ -13,6 +13,8 @@ using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Views;
 
 // HTML mode on the hosted WinUI editor (#1099). With the new editor in use, HTML messages are
@@ -22,7 +24,7 @@ namespace QuickMail.Views;
 // and remains what runs with the setting off, or if WinUI cannot start.
 //
 // The body goes in and out as RichParagraph lists: HTML -> FlowDocument (the existing converter)
-// -> RichBody.Flatten -> the editor, and back the same way, so what is sent is written by the
+// -> FlowDocumentBody.Flatten -> the editor, and back the same way, so what is sent is written by the
 // same code as before.
 public partial class ComposeWindow
 {
@@ -238,7 +240,7 @@ public partial class ComposeWindow
 
     /// <summary>The body from the hosted rich editor, in the three forms the view model takes.</summary>
     private static RichBodySnapshot SnapshotNewRich(RichEditDocument rich) =>
-        RichTextDocumentConverter.Snapshot(RichBody.ToDocument(rich.Read()));
+        RichTextDocumentConverter.Snapshot(FlowDocumentBody.ToDocument(rich.Read()));
 
     /// <summary>Loads HTML into the hosted rich editor. Not a user edit.</summary>
     private void LoadHtmlIntoNewRich(RichEditDocument rich, string html)
@@ -248,7 +250,7 @@ public partial class ComposeWindow
         _lastAnnouncedBlockType = null;
         try
         {
-            rich.Load(RichBody.Flatten(RichTextDocumentConverter.FromHtml(_newRichLoadedHtml)));
+            rich.Load(FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(_newRichLoadedHtml)));
             _newRichLoadedText = _newRich!.Text;
             // The editor reports the caret's move to the top later, after the flag below is
             // down, and "Normal text" was then spoken as every reply opened. The kind of
@@ -586,7 +588,7 @@ public partial class ComposeWindow
             var html = Clipboard.ContainsData(DataFormats.Html)
                 ? ClipboardHtml.ExtractFragment(Clipboard.GetData(DataFormats.Html) as string)
                 : null;
-            var paragraphs = html == null ? null : RichBody.Flatten(RichTextDocumentConverter.FromHtml(html));
+            var paragraphs = html == null ? null : FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(html));
             // No formatted text, or nothing but empty paragraphs: the clipboard's text is the copy
             // to take. In a table cell its lines go in as lines of the cell, since a paragraph
             // break there would be a new cell; anywhere else the editor pastes it.
@@ -626,7 +628,7 @@ public partial class ComposeWindow
         if (paragraphs.Count == 0) return false;
         try
         {
-            var document = RichBody.ToDocument(paragraphs);
+            var document = FlowDocumentBody.ToDocument(paragraphs);
             var data = new DataObject();
             data.SetData(DataFormats.Html, ClipboardHtml.Build(RichTextDocumentConverter.ToHtml(document)));
             data.SetData(DataFormats.UnicodeText, RichTextDocumentConverter.ToPlainText(document));
