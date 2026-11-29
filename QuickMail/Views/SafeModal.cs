@@ -28,14 +28,16 @@ internal static class SafeModal
     public static T Run<T>(Func<T> show)
     {
         var active = ActiveWindow();
-        return RunParked(active, active?.IsActive == true, show);
+        return RunParked(active, active?.IsActive == true, show, () => active?.IsActive == true);
     }
 
     /// <summary>
     /// <see cref="Run{T}"/> with the active window and its state given, so tests can check the order
-    /// without a real active window or a real modal.
+    /// without a real active window or a real modal. Focus is put back only if
+    /// <paramref name="stillActive"/> says the parked window is active again once the modal has closed:
+    /// putting it back into a window the user has left would pull them back there.
     /// </summary>
-    internal static T RunParked<T>(Window? active, bool isActive, Func<T> show)
+    internal static T RunParked<T>(Window? active, bool isActive, Func<T> show, Func<bool>? stillActive = null)
     {
         // Parking is a courtesy around the modal, never a reason for it not to show: App's last-chance
         // error box comes through here, from a window that may be in any state.
@@ -54,10 +56,21 @@ internal static class SafeModal
         }
         finally
         {
-            try { restore?.Invoke(); }
+            try
+            {
+                if (restore is not null && (stillActive?.Invoke() ?? true)) restore();
+            }
             catch (Exception ex) { LogService.Log("Could not return focus to the message body after a dialog", ex); }
         }
     }
+
+    /// <summary>
+    /// The owner for a box asked for on behalf of <paramref name="fallback"/>: the active window if there is
+    /// a visible one (a message window whose action the main window carries out), else the fallback. The
+    /// box then hands focus back, on closing, to the window the user was in.
+    /// </summary>
+    public static Window OwnerFor(Window fallback) =>
+        ActiveWindow() is { IsVisible: true } active ? active : fallback;
 
     /// <summary><see cref="Window.ShowDialog"/>, with message-body focus parked.</summary>
     public static bool? ShowDialog(Window dialog) => Run(dialog.ShowDialog);

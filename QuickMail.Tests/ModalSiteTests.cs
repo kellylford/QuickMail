@@ -9,62 +9,57 @@ using Xunit;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// Every modal QuickMail shows from a window that may host a WebView2 message body goes through
-/// <c>SafeModal</c>, which moves focus out of the body first (#1123). A modal loop over a focused WebView2
-/// with a screen reader running froze GrabAddresses and crashed the palette (#676). That was fixed site by
-/// site four times before this; the test is what keeps it to one mechanism.
+/// Every modal QuickMail shows goes through <c>SafeModal</c>, which moves focus out of a WebView2 message
+/// body first (#1123). A modal loop over a focused WebView2 with a screen reader running froze GrabAddresses
+/// and crashed the palette (#676). That was fixed site by site four times before this; the test is what
+/// keeps it to one mechanism.
 ///
-/// <para>Any <c>MessageBox.Show(</c> or <c>.ShowDialog(</c> in QuickMail/Views or App.xaml.cs fails unless
-/// it is <c>SafeModal.ShowDialog(…)</c>, sits inside a <c>SafeModal.Run(…)</c> in the same statement, is
-/// in SafeModal.cs itself, or its file is on <see cref="Allowlist"/> with a reason. Comments and string
-/// literals (regular, verbatim, interpolated, raw) are blanked before the search, so a mention in either
-/// is neither a hit nor an excuse.</para>
+/// <para>Every .cs file under QuickMail/ (Views, Helpers, Controls, App.xaml.cs and any subfolder) is
+/// scanned. A <c>MessageBox.Show</c> or <c>ShowDialog</c>, called or passed as a method group, fails
+/// unless it is <c>SafeModal.ShowDialog</c>, sits inside a <c>SafeModal.Run(…)</c> in the same statement,
+/// is in SafeModal.cs itself, or its file is on <see cref="Allowlist"/> with that exact number of sites
+/// and a reason, so a new site in an allowlisted file still fails. Comments and string literals
+/// (regular, verbatim, interpolated, raw) are blanked first, so a mention in either is neither a hit nor
+/// an excuse.</para>
 /// </summary>
 public class ModalSiteTests
 {
     /// <summary>
-    /// Files whose modals need not go through SafeModal, each with the reason. A window that hosts a
-    /// WebView2 belongs here only with that called out (see <see cref="AllowedWebView2Hosts"/>).
+    /// Files whose modals need not go through SafeModal: the path under QuickMail/, how many sites, and
+    /// why. No file that hosts a WebView2 may be here.
     /// </summary>
-    private static readonly Dictionary<string, string> Allowlist = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, (int Sites, string Reason)> Allowlist = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["AccountManagerDialog.xaml.cs"]          = "Modal dialog with no WebView2; its boxes open over itself.",
-        ["AddAccountDialog.xaml.cs"]              = "Modal dialog with no WebView2; its boxes open over itself.",
-        ["AddressBookWindow.xaml.cs"]             = "Opened modally over the main window; no WebView2, its boxes open over itself.",
-        ["AdvancedSearchWindow.xaml.cs"]          = "No WebView2; its dialog opens over itself.",
-        ["ComposeWindow.xaml.cs"]                 = "Compose hosts no WebView2 body (its editor is WPF). The editor work (#1099) owns this file.",
-        ["ComposeWindow.Images.cs"]               = "Compose hosts no WebView2 body. The editor work (#1099) owns this file.",
-        ["ConnectionDiagnosticsWindow.xaml.cs"]   = "No WebView2; its boxes open over itself.",
-        ["EventEditorWindow.xaml.cs"]             = "Calendar event editor; no WebView2.",
-        ["ExportSettingsWindow.xaml.cs"]          = "No WebView2; its boxes open over itself.",
-        ["FlagManagerWindow.xaml.cs"]             = "No WebView2; its boxes open over itself.",
-        ["FlagPickerWindow.xaml.cs"]              = "No WebView2; its dialog opens over itself.",
-        ["FolderPickerWindow.xaml.cs"]            = "No WebView2; its New Folder dialog opens over the picker.",
-        ["ForwardAttachmentDialogWindow.xaml.cs"] = "No WebView2; its box opens over itself.",
-        ["GoToDateWindow.xaml.cs"]                = "No WebView2; its box opens over itself.",
-        ["GroupManagerWindow.xaml.cs"]            = "No WebView2; its box opens over itself.",
-        ["ImportSettingsWindow.xaml.cs"]          = "No WebView2; its boxes open over itself.",
-        ["MarkdownPreviewWindow.xaml.cs"]         = "Compose's Markdown preview: hosts a WebView2 but has no message-body focus parking yet. Its palette is a follow-up for the editor work (#1099), which owns compose.",
-        ["RenameFolderWindow.xaml.cs"]            = "No WebView2; its box opens over itself.",
-        ["ReportBugWindow.xaml.cs"]               = "Modeless window with no WebView2; its box opens over itself.",
-        ["RowFieldsWindow.xaml.cs"]               = "No WebView2; its palette opens over itself.",
-        ["ServerRuleEditorWindow.xaml.cs"]        = "No WebView2; its boxes open over itself.",
-        ["SettingsDialog.xaml.cs"]                = "Modal Settings dialog with no WebView2; its boxes open over itself.",
-        ["SettingsImportedWindow.xaml.cs"]        = "No WebView2; its box opens over itself.",
-        ["SoundGalleryWindow.xaml.cs"]            = "No WebView2; its dialog opens over itself.",
-        ["SoundTutorialWindow.xaml.cs"]           = "No WebView2; its dialog opens over itself.",
-        ["SpellCheckDialog.xaml.cs"]              = "Opened from compose, which hosts no WebView2 body.",
-        ["ThemeManagerWindow.xaml.cs"]            = "No WebView2; its boxes open over itself.",
-        ["UiProbeDriver.cs"]                      = "ui-probe only (#180): opens a dialog to capture it, never in normal use.",
-        ["UnifiedRulesWindow.xaml.cs"]            = "No WebView2; its boxes open over itself.",
-        ["ViewManagerWindow.xaml.cs"]             = "No WebView2; its boxes open over itself.",
-        ["WatchedConversationsWindow.xaml.cs"]    = "No WebView2; its box opens over itself.",
-    };
-
-    /// <summary>Allowlisted files that do host a WebView2, each knowingly (see its reason above).</summary>
-    private static readonly HashSet<string> AllowedWebView2Hosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "MarkdownPreviewWindow.xaml.cs",
+        ["Views/AccountManagerDialog.xaml.cs"]          = (3, "Modal dialog with no WebView2; its boxes open over itself."),
+        ["Views/AddAccountDialog.xaml.cs"]              = (2, "Modal dialog with no WebView2; its boxes open over itself."),
+        ["Views/AddressBookWindow.xaml.cs"]             = (4, "Opened modally over the main window; no WebView2, its boxes open over itself."),
+        ["Views/AdvancedSearchWindow.xaml.cs"]          = (1, "No WebView2; its dialog opens over itself."),
+        ["Views/ComposeWindow.xaml.cs"]                 = (10, "Compose hosts no WebView2 body (its editor is WPF). The editor work (#1099) owns this file."),
+        ["Views/ComposeWindow.Images.cs"]               = (2, "Compose hosts no WebView2 body. The editor work (#1099) owns this file."),
+        ["Views/ConnectionDiagnosticsWindow.xaml.cs"]   = (2, "No WebView2; its boxes open over itself."),
+        ["Views/EventEditorWindow.xaml.cs"]             = (1, "Calendar event editor; no WebView2."),
+        ["Views/ExportSettingsWindow.xaml.cs"]          = (3, "No WebView2; its boxes open over itself."),
+        ["Views/FlagManagerWindow.xaml.cs"]             = (2, "No WebView2; its boxes open over itself."),
+        ["Views/FlagPickerWindow.xaml.cs"]              = (1, "No WebView2; its dialog opens over itself."),
+        ["Views/FolderPickerWindow.xaml.cs"]            = (1, "No WebView2; its New Folder dialog opens over the picker."),
+        ["Views/ForwardAttachmentDialogWindow.xaml.cs"] = (1, "No WebView2; its box opens over itself."),
+        ["Views/GoToDateWindow.xaml.cs"]                = (1, "No WebView2; its box opens over itself."),
+        ["Views/GroupManagerWindow.xaml.cs"]            = (1, "No WebView2; its box opens over itself."),
+        ["Views/ImportSettingsWindow.xaml.cs"]          = (3, "No WebView2; its boxes open over itself."),
+        ["Views/RenameFolderWindow.xaml.cs"]            = (1, "No WebView2; its box opens over itself."),
+        ["Views/ReportBugWindow.xaml.cs"]               = (1, "Modeless window with no WebView2; its box opens over itself."),
+        ["Views/RowFieldsWindow.xaml.cs"]               = (1, "No WebView2; its palette opens over itself."),
+        ["Views/ServerRuleEditorWindow.xaml.cs"]        = (2, "No WebView2; its boxes open over itself."),
+        ["Views/SettingsDialog.xaml.cs"]                = (7, "Modal Settings dialog with no WebView2; its boxes open over itself."),
+        ["Views/SettingsImportedWindow.xaml.cs"]        = (1, "No WebView2; its box opens over itself."),
+        ["Views/SoundGalleryWindow.xaml.cs"]            = (1, "No WebView2; its dialog opens over itself."),
+        ["Views/SoundTutorialWindow.xaml.cs"]           = (1, "No WebView2; its dialog opens over itself."),
+        ["Views/SpellCheckDialog.xaml.cs"]              = (1, "Opened from compose, which hosts no WebView2 body."),
+        ["Views/ThemeManagerWindow.xaml.cs"]            = (5, "No WebView2; its boxes open over itself."),
+        ["Views/UiProbeDriver.cs"]                      = (1, "ui-probe only (#180): opens a dialog to capture it, never in normal use."),
+        ["Views/UnifiedRulesWindow.xaml.cs"]            = (2, "No WebView2; its boxes open over itself."),
+        ["Views/ViewManagerWindow.xaml.cs"]             = (2, "No WebView2; its boxes open over itself."),
+        ["Views/WatchedConversationsWindow.xaml.cs"]    = (1, "No WebView2; its box opens over itself."),
     };
 
     /// <summary>The files that must have no unrouted modal at all: the WebView2 hosts and their helpers.</summary>
@@ -72,6 +67,7 @@ public class ModalSiteTests
     [InlineData("Views/MainWindow.xaml.cs")]
     [InlineData("Views/MainWindow.SettingsTransfer.cs")]
     [InlineData("Views/MessageWindow.xaml.cs")]
+    [InlineData("Views/MarkdownPreviewWindow.xaml.cs")]
     [InlineData("Views/MessageSaveUi.cs")]
     [InlineData("Views/FailureReport.cs")]
     [InlineData("App.xaml.cs")]
@@ -83,40 +79,51 @@ public class ModalSiteTests
     }
 
     [Fact]
-    public void EveryOtherModalInViews_IsRoutedOrItsFileIsAllowlisted()
+    public void EveryModalInTheApp_IsRoutedOrAllowlistedWithItsCount()
     {
         var failures = new List<string>();
-        foreach (var path in Directory.GetFiles(SourcePath("Views"), "*.cs").Order(StringComparer.Ordinal))
+        var root = SourcePath("");
+        foreach (var path in SourceFiles())
         {
-            var name = Path.GetFileName(path);
-            if (name.Equals("SafeModal.cs", StringComparison.OrdinalIgnoreCase)) continue;
+            var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+            if (relative.Equals("Views/SafeModal.cs", StringComparison.OrdinalIgnoreCase)) continue;
             var unrouted = UnroutedModals(File.ReadAllText(path));
-            if (unrouted.Count > 0 && !Allowlist.ContainsKey(name))
-                failures.Add($"{name}: line(s) {string.Join(", ", unrouted)}");
+            if (unrouted.Count == 0) continue;
+            if (!Allowlist.TryGetValue(relative, out var entry))
+                failures.Add($"{relative}: line(s) {string.Join(", ", unrouted)} (not allowlisted)");
+            else if (unrouted.Count != entry.Sites)
+                failures.Add($"{relative}: {unrouted.Count} sites at line(s) {string.Join(", ", unrouted)}, allowlisted for {entry.Sites}");
         }
         Assert.True(failures.Count == 0,
-            "Modal shown without SafeModal (route it through SafeModal, or allowlist the file with a reason):\n" +
+            "Modal shown without SafeModal (route it through SafeModal, or allowlist the file with its count and a reason):\n" +
             string.Join("\n", failures));
     }
 
     [Fact]
     public void TheAllowlist_IsCurrentAndKeepsOutWebView2Hosts()
     {
-        foreach (var (name, reason) in Allowlist)
+        foreach (var (relative, entry) in Allowlist)
         {
-            var path = Path.Combine(SourcePath("Views"), name);
-            Assert.True(File.Exists(path), $"Allowlisted {name} no longer exists; take it off the list.");
-            Assert.False(string.IsNullOrWhiteSpace(reason), $"{name} is allowlisted without a reason.");
-            Assert.True(UnroutedModals(File.ReadAllText(path)).Count > 0,
-                $"{name} has no unrouted modal any more; take it off the list.");
+            var path = SourcePath(relative);
+            Assert.True(File.Exists(path), $"Allowlisted {relative} no longer exists; take it off the list.");
+            Assert.False(string.IsNullOrWhiteSpace(entry.Reason), $"{relative} is allowlisted without a reason.");
+            Assert.True(entry.Sites > 0, $"{relative} is allowlisted for no sites.");
 
             var xaml = path.EndsWith(".xaml.cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : null;
             var hostsWebView2 = xaml is not null && File.Exists(xaml)
                                 && Regex.IsMatch(File.ReadAllText(xaml), @"<\w+:WebView2\b");
-            if (hostsWebView2)
-                Assert.True(AllowedWebView2Hosts.Contains(name),
-                    $"{name} hosts a WebView2, so its modals must go through SafeModal, not the allowlist.");
+            Assert.False(hostsWebView2,
+                $"{relative} hosts a WebView2, so its modals must go through SafeModal, not the allowlist.");
         }
+    }
+
+    private static IEnumerable<string> SourceFiles()
+    {
+        var sep = Path.DirectorySeparatorChar;
+        return Directory.GetFiles(SourcePath(""), "*.cs", SearchOption.AllDirectories)
+            .Where(p => !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)
+                        && !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal);
     }
 
     // ── The scanner, tested on its own so a blind spot cannot pass silently ─────────────────────────
@@ -125,10 +132,13 @@ public class ModalSiteTests
     [InlineData("dialog.ShowDialog();", 1)]
     [InlineData("MessageBox.Show(this, \"x\");", 1)]
     [InlineData("new AboutDialog { Owner = this }\n    .ShowDialog();", 1)]
+    [InlineData("Dispatcher.InvokeAsync(win.ShowDialog);", 1)]
+    [InlineData("Func<bool?> show = dialog.ShowDialog;", 1)]
     [InlineData("SafeModal.ShowDialog(dialog);", 0)]
     [InlineData("SafeModal.ShowDialog(dlg, this);", 0)]
     [InlineData("SafeModal.MessageBox(this, \"x\");", 0)]
     [InlineData("if (SafeModal.Run(() => dialog.ShowDialog()) != true) return;", 0)]
+    [InlineData("SafeModal.Run(dialog.ShowDialog);", 0)]
     [InlineData("// dialog.ShowDialog();", 0)]
     [InlineData("/* MessageBox.Show(x) */ var a = 1;", 0)]
     [InlineData("var s = \"MessageBox.Show(\";", 0)]
@@ -137,26 +147,28 @@ public class ModalSiteTests
     [InlineData("var s = \"\"\"\n  raw \" MessageBox.Show( \"\n  \"\"\";", 0)]
     [InlineData("var c = '\"'; dialog.ShowDialog();", 1)]
     [InlineData("SafeModal.Run(() => 1); dialog.ShowDialog();", 1)]
+    [InlineData("palette.ShowDialogue();", 0)]
     public void TheScanner_FindsOnlyRealUnroutedCalls(string code, int expected)
     {
         Assert.Equal(expected, UnroutedModals(code).Count);
     }
 
-    /// <summary>Line numbers of modal calls not routed through SafeModal.</summary>
+    /// <summary>Line numbers of modal calls, or method groups, not routed through SafeModal.</summary>
     internal static List<int> UnroutedModals(string source)
     {
         var code = BlankCommentsAndStrings(source);
         var hits = new List<int>();
-        foreach (Match m in Regex.Matches(code, @"MessageBox\s*\.\s*Show\s*\(|\.\s*ShowDialog\s*\("))
+        foreach (Match m in Regex.Matches(code, @"MessageBox\s*\.\s*Show\b|\.\s*ShowDialog\b"))
         {
             var before = code[..m.Index];
-            if (Regex.IsMatch(before, @"SafeModal\s*$")) continue;                 // SafeModal.ShowDialog(
+            if (Regex.IsMatch(before, @"SafeModal\s*$")) continue;                 // SafeModal.ShowDialog
             var statementStart = before.LastIndexOfAny([';', '{', '}']) + 1;
             if (Regex.IsMatch(code[statementStart..m.Index], @"SafeModal\s*\.\s*Run\s*\(")) continue;
             hits.Add(before.Count(c => c == '\n') + 1);
         }
         return hits;
     }
+
 
     /// <summary>
     /// The source with every comment and string or character literal replaced by spaces (newlines kept,

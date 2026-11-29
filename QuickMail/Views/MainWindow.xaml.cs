@@ -395,9 +395,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             SafeModal.MessageBox(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning)
             == MessageBoxResult.Yes;
         // No is the default here, and the box is owned so it cannot open behind another window: the
-        // question can come a server round trip after the key press (#999).
+        // question can come a server round trip after the key press (#999). These three can be asked
+        // for from a message window, so they are owned by the window the user is in (OwnerFor), which
+        // gets focus back when they close, rather than by this one.
         vm.DestructiveConfirmationRequested = (message, title) =>
-            SafeModal.MessageBox(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                             MessageBoxResult.No)
             == MessageBoxResult.Yes;
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -409,12 +411,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 FileName = suggestedName,
                 Title    = "Save Attachment",
             };
-            return SafeModal.ShowDialog(dlg, this) == true ? dlg.FileName : null;
+            return SafeModal.ShowDialog(dlg, SafeModal.OwnerFor(this)) == true ? dlg.FileName : null;
         };
         vm.SaveFolderPathRequested = title =>
         {
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = title };
-            return SafeModal.ShowDialog(dlg, this) == true ? dlg.FolderName : null;
+            return SafeModal.ShowDialog(dlg, SafeModal.OwnerFor(this)) == true ? dlg.FolderName : null;
         };
         vm.RulesManagerRequested += (_, _) => OpenRulesManager();
         vm.CreateRuleFromMessageRequested += (_, template) => OpenRulesManager(template);
@@ -2631,7 +2633,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                     || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
                     if (!untouched) return;
                 }
-                if (_vm.IsMessageOpen) FocusMessageBodyHost();
+                if (_vm.IsMessageOpen) RestoreMessageBodyFocus();   // where the reader was, not the first text (#1123)
                 else ReturnFocusToMessageList();
             }, DispatcherPriority.Input);
 
@@ -4762,6 +4764,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // push focus into the HTML document body so the user can read/navigate content.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        // Focus coming back after a dialog: the document keeps its own focus, so the reader stays where
+        // they were instead of being sent to the first text (see RestoreMessageBodyFocus).
+        if (_restoringBodyFocus) return;
+
         // While a message is opening, its own focus loop raised this (moving focus to the host) and
         // decides when the page is ready; focusing it here would land in a page still loading (#959).
         if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
@@ -6639,7 +6645,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void DeferWindowOpen(string what, Action open, DispatcherPriority priority, Window? over = null) =>
         Dispatcher.InvokeAsync(
-            () => WindowOpenGuard.Run(what, open, ex => ReportWindowOpenFailure(what, ex, over: over)),
+            () => WindowOpenGuard.Run(what, open, (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway, over)),
             priority);
 
     /// <summary>
@@ -8305,7 +8311,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // would otherwise stay listed and block shutdown (#252), and is reported over the address book.
         ComposeWindow? GetOrOpenCompose()
         {
-            if (pending?.IsLoaded == true) return pending;
+            if (pending is { IsLoaded: true } or { IsVisible: true }) return pending;   // on screen, as WindowOpenGuard judges it
             pending = WindowOpenGuard.Open("message window",
                 build: () =>
                 {
@@ -8856,7 +8862,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return FocusMessageBodyHost;
+        return RestoreMessageBodyFocus;
+    }
+
+    private bool _restoringBodyFocus;
+
+    /// <summary>
+    /// After a dialog: keyboard focus back into the message body WITHOUT the open-time script that
+    /// moves the document's focus to its first text. WPF focus on the WebView2 host hands focus to the
+    /// page as a programmatic move, which returns it to the element the page last had focused, so the
+    /// reader is where they were before the dialog, not at the top of the message (#1123).
+    /// </summary>
+    private void RestoreMessageBodyFocus()
+    {
+        if (!_vm.IsMessageOpen) return;
+        _restoringBodyFocus = true;
+        try { MessageBody.Focus(); }
+        finally { _restoringBodyFocus = false; }
     }
 
     /// <summary>

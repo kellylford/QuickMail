@@ -917,7 +917,22 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         var inBody = MessageBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         DateField.Focus();
-        return FocusMessageBodyHost;
+        return RestoreMessageBodyFocus;
+    }
+
+    private bool _restoringBodyFocus;
+
+    /// <summary>
+    /// After a dialog or the palette: keyboard focus back into the message body WITHOUT the open-time
+    /// script that moves the document's focus to its first text. WPF focus on the WebView2 host hands
+    /// focus to the page as a programmatic move, which returns it to the element the page last had
+    /// focused, so the reader is where they were, not at the top of the message (#1123).
+    /// </summary>
+    private void RestoreMessageBodyFocus()
+    {
+        _restoringBodyFocus = true;
+        try { MessageBody.Focus(); }
+        finally { _restoringBodyFocus = false; }
     }
 
     private void FocusMessageBodyHost()
@@ -935,6 +950,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         _f6FocusStop = 2;
+
+        // Focus coming back after a dialog: the document keeps its own focus (RestoreMessageBodyFocus).
+        if (_restoringBodyFocus) return;
 
         // While a message is opening, its own focus loop raised this (moving focus to the host) and
         // decides when the page is ready; focusing it here would land in a page still loading (#959).
@@ -1065,7 +1083,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>
     private void RelayCommandPalette() =>
         Dispatcher.InvokeAsync(() => WindowOpenGuard.Run("command palette", OpenCommandPalette,
-            ex => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this)),
+            (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this)),
             DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
@@ -1086,8 +1104,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
         // From inside the message body the palette is modeless, as the main window's is: opened modally
         // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
-        // describes. Focus goes back to the body once a chosen command, queued before the palette closes,
-        // has run, unless that command put focus somewhere of its own.
+        // describes. Focus goes back to the body, where the reader was, once a chosen command, queued
+        // before the palette closes, has run, unless that command put focus somewhere of its own.
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
         {
             if (!IsActive) return;
@@ -1097,7 +1115,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var untouched = focused is null || ReferenceEquals(focused, this) || MessageBody.IsKeyboardFocusWithin;
                 if (!untouched) return;
             }
-            FocusMessageBodyHost();
+            RestoreMessageBodyFocus();
         }, DispatcherPriority.Input);
         palette.ShowModeless();
     }

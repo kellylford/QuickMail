@@ -190,38 +190,75 @@ public class WindowOpenGuardTests
     /// so the address book uses it instead of opening a second one, and the report says it opened with an
     /// error rather than that it could not open.
     ///
-    /// <para>The failure is thrown straight after Show, while the window is visible. A first version threw
-    /// from the window's Loaded handler and pumped the dispatcher until it ran: that exception escaped to
-    /// the dispatcher outside the guard, after Show had returned: xUnit reported a FATAL ERROR and the CI
-    /// run hung. A
-    /// Loaded failure is therefore not the guard's to catch; it reaches App's DispatcherUnhandledException,
-    /// whose box goes through SafeModal.</para>
+    /// <para>Run on the Application's thread, so the guard's leftover sweep is live, and with no pumping:
+    /// the window is visible but not yet loaded (Loaded comes on a later dispatcher turn), so a guard that
+    /// judged "on screen" by IsLoaded alone would close it and this fails. A first version threw from the
+    /// window's Loaded handler: that exception escaped the guard to the dispatcher after Show had
+    /// returned, xUnit reported a FATAL ERROR and the CI run hung. A Loaded failure is therefore not the
+    /// guard's to catch; it reaches App's DispatcherUnhandledException, whose box goes through SafeModal.</para>
     /// </summary>
     [StaFact]
     public void AWindowOnScreenWhenItThrew_IsReturnedAndReportedAsOpened()
     {
-        var rec = new Recorder();
-        var result = WindowOpenGuard.Open("new message window",
-            build: () => new Window
-            {
-                Width = 40, Height = 40, Left = -4000, Top = -4000,
-                WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-            },
-            show: w =>
-            {
-                w.Show();
-                throw new InvalidOperationException("failed after show");
-            },
-            reportFailure: rec.Report,
-            log: rec.Log);
-        try
+        OnApplicationThread(() =>
         {
-            Assert.NotNull(result);
-            Assert.True(result.IsVisible, "The window that was on screen was closed.");
-            Assert.Equal("failed after show", Assert.Single(rec.Reported).Message);
-            Assert.Same(result, Assert.Single(rec.OpenedAnyway));
-        }
-        finally { result?.Close(); }
+            var rec = new Recorder();
+            var result = WindowOpenGuard.Open("new message window",
+                build: () => new Window
+                {
+                    Width = 40, Height = 40, Left = -4000, Top = -4000,
+                    WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+                },
+                show: w =>
+                {
+                    w.Show();
+                    throw new InvalidOperationException("failed after show");
+                },
+                reportFailure: rec.Report,
+                log: rec.Log);
+            try
+            {
+                Assert.NotNull(result);
+                Assert.Contains(result, ApplicationWindows());
+                Assert.True(result.IsVisible, "The window that was on screen was closed.");
+                Assert.Equal("failed after show", Assert.Single(rec.Reported).Message);
+                Assert.Same(result, Assert.Single(rec.OpenedAnyway));
+            }
+            finally { result?.Close(); }
+        });
+    }
+
+    /// <summary>
+    /// The same for a whole open run through <see cref="WindowOpenGuard.Run"/> (the Rules Manager, the sound
+    /// tutorial): a window it put on screen before throwing is handed to the report, so a window the user
+    /// can see is not reported as one that could not open, and it is left open.
+    /// </summary>
+    [StaFact]
+    public void ARunThatShowedItsWindowAndThenThrew_ReportsThatWindowAsOpened()
+    {
+        OnApplicationThread(() =>
+        {
+            var rec = new Recorder();
+            Window? shown = null;
+            var opened = WindowOpenGuard.Run("Rules Manager", () =>
+            {
+                shown = new Window
+                {
+                    Width = 40, Height = 40, Left = -4000, Top = -4000,
+                    WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+                };
+                shown.Show();
+                throw new InvalidOperationException("failed after show");
+            }, rec.Report, rec.Log);
+            try
+            {
+                Assert.False(opened);
+                Assert.NotNull(shown);
+                Assert.Same(shown, Assert.Single(rec.OpenedAnyway));
+                Assert.Contains(shown, ApplicationWindows());
+            }
+            finally { shown?.Close(); }
+        });
     }
 
     /// <summary>A reply with unsaved changes, whose "Save Draft?" prompt is recorded and answered Cancel.</summary>
@@ -414,6 +451,67 @@ public class SafeModalTests
     {
         public Action? MoveFocusOutOfMessageBody() => throw new InvalidOperationException("park failed");
     }
+
+    /// <summary>
+    /// When the modal closes and another window is the active one (the box was owned by another window,
+    /// or the user moved on), focus is not put back into the parked window: that would pull the user
+    /// back into a window they are not in.
+    /// </summary>
+    [StaFact]
+    public void FocusIsNotPutBackIntoAWindowThatIsNoLongerActive()
+    {
+        var events = new List<string>();
+        var window = new BodyWindow(events);
+        try
+        {
+            SafeModal.RunParked(window, isActive: true, () => { events.Add("modal"); return 0; }, stillActive: () => false);
+            Assert.Equal(["park", "modal"], events);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// A box the main window raises for a message window (Delete Permanently, Save Attachment) is owned by
+    /// the window the user is in, so that window, not the main one, gets focus back when it closes. Real
+    /// windows, really activated: input-gated, as every test that depends on activation is.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason, SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ABoxForASecondWindow_IsOwnedByTheWindowTheUserIsIn()
+    {
+        WpfTestHost.EnsureApplication();
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            Window Make() => new()
+            {
+                Width = 200, Height = 120, Left = 40, Top = 40,
+                WindowStyle = WindowStyle.ToolWindow, ShowInTaskbar = false,
+            };
+            var main = Make();
+            var second = Make();
+            try
+            {
+                main.Show();
+                second.Show();
+                second.Activate();
+                var deadline = DateTime.UtcNow.AddSeconds(5);
+                while (!second.IsActive && DateTime.UtcNow < deadline)
+                {
+                    var frame = new System.Windows.Threading.DispatcherFrame();
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+                        System.Windows.Threading.DispatcherPriority.Background, () => frame.Continue = false);
+                    System.Windows.Threading.Dispatcher.PushFrame(frame);
+                }
+                Assert.True(second.IsActive, "The second window never became active.");
+
+                Assert.Same(second, SafeModal.OwnerFor(main));
+            }
+            finally
+            {
+                second.Close();
+                main.Close();
+            }
+        });
+    }
 }
 
 /// <summary>
@@ -591,6 +689,43 @@ public class ComposeOpenCallSiteTests
         var fromBody = body[ret..];
         Assert.Contains("palette.ShowModeless();", fromBody, StringComparison.Ordinal);
         Assert.DoesNotContain("ShowDialog", fromBody, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// After a dialog, focus goes back into the body without the open-time first-text script, which would
+    /// move the reader to the top of the message (#1123 review): the park hands back the restore path, and
+    /// the GotKeyboardFocus handler stands aside while it runs.
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs")]
+    public void AfterADialog_FocusReturnsWithoutMovingTheReader(string file)
+    {
+        var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
+        Assert.Contains("return RestoreMessageBodyFocus;", park, StringComparison.Ordinal);
+        Assert.DoesNotContain("FocusMessageBodyHost", park, StringComparison.Ordinal);
+
+        var restore = MethodBody(file, "RestoreMessageBodyFocus");
+        Assert.Contains("_restoringBodyFocus = true;", restore, StringComparison.Ordinal);
+        Assert.DoesNotContain("TabInto", restore, StringComparison.Ordinal);
+
+        var got = Source(file);
+        var handler = got.IndexOf("void MessageBody_GotKeyboardFocus(", StringComparison.Ordinal);
+        Assert.True(handler >= 0, $"{file}: MessageBody_GotKeyboardFocus is gone.");
+        var body = BracedBlockAfter(got, handler);
+        var guard = body.IndexOf("if (_restoringBodyFocus) return;", StringComparison.Ordinal);
+        var script = body.IndexOf("FocusScriptFor", StringComparison.Ordinal);
+        var tryFocus = body.IndexOf("TryFocusDocumentAsync", StringComparison.Ordinal);
+        Assert.True(guard >= 0, $"{file}: GotKeyboardFocus does not stand aside for a restore.");
+        Assert.True(Math.Max(script, tryFocus) > guard, $"{file}: the restore guard must come before the first-text script.");
+    }
+
+    private static string MethodBodyOf(string file, string returnType, string methodName)
+    {
+        var source = Source(file);
+        var signature = Regex.Match(source, $@"private\s+{Regex.Escape(returnType)}\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
+        Assert.True(signature.Success, $"{methodName} not found in {file}: renamed or removed?");
+        return BracedBlockAfter(source, signature.Index + signature.Length - 1);
     }
 
     private static void AssertEveryComposeWindowIsBuiltInTheGuard(string method, string scope)

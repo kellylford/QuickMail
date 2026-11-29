@@ -53,20 +53,30 @@ public static class WindowOpenGuard
         {
             window = build();
             show(window);
-        }, ex => reportFailure(ex, OnScreen(window) ? window : null), log, beforeClose);
+        }, reportFailure, log, beforeClose, () => window);
         return opened || OnScreen(window) ? window : null;
     }
 
     /// <summary>
     /// Runs a whole open (a method that builds and shows its window itself). Returns false when it threw,
-    /// with the failure handled as for <see cref="Open{TWindow}"/>.
+    /// with the failure handled as for <see cref="Open{TWindow}"/>: <paramref name="reportFailure"/> gets
+    /// the window the open put on screen before it threw, if there is one, so a window the user can see is
+    /// not reported as one that could not open.
     /// </summary>
     public static bool Run(
         string what,
         Action open,
-        Action<Exception> reportFailure,
+        Action<Exception, Window?> reportFailure,
         Action<string, Exception>? log = null,
-        Action<Window>? beforeClose = null)
+        Action<Window>? beforeClose = null) => Run(what, open, reportFailure, log, beforeClose, known: null);
+
+    private static bool Run(
+        string what,
+        Action open,
+        Action<Exception, Window?> reportFailure,
+        Action<string, Exception>? log,
+        Action<Window>? beforeClose,
+        Func<Window?>? known)
     {
         log ??= LogService.Log;
         var before = OpenWindows();
@@ -78,8 +88,10 @@ public static class WindowOpenGuard
         catch (Exception ex)
         {
             log($"Could not open the {what}", ex);
-            CloseLeftovers(before, log, beforeClose);
-            reportFailure(ex);
+            var onScreen = CloseLeftovers(before, log, beforeClose);
+            // The window the caller built, if it is the one on screen; else whatever the open put there.
+            var opened = known?.Invoke() is { } built && OnScreen(built) ? built : onScreen;
+            reportFailure(ex, opened);
             return false;
         }
     }
@@ -98,10 +110,12 @@ public static class WindowOpenGuard
         return app.Windows.OfType<Window>().ToHashSet();
     }
 
-    private static void CloseLeftovers(HashSet<Window>? before, Action<string, Exception> log, Action<Window>? beforeClose)
+    /// <summary>Closes the new windows that never got on screen; returns a new one that did, if any.</summary>
+    private static Window? CloseLeftovers(HashSet<Window>? before, Action<string, Exception> log, Action<Window>? beforeClose)
     {
-        if (before is null || OpenWindows() is not { } now) return;
-        foreach (var window in now.Where(w => !before.Contains(w) && !OnScreen(w)))
+        if (before is null || OpenWindows() is not { } now) return null;
+        var created = now.Where(w => !before.Contains(w)).ToList();
+        foreach (var window in created.Where(w => !OnScreen(w)))
         {
             try
             {
@@ -110,5 +124,6 @@ public static class WindowOpenGuard
             }
             catch (Exception ex) { log("Could not close a window left by a failed open", ex); }
         }
+        return created.FirstOrDefault(OnScreen);
     }
 }
