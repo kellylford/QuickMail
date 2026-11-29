@@ -86,8 +86,8 @@ public partial class MainViewModel
     /// </summary>
     private async Task<string> CheckInboxesForNewMailAsync()
     {
-        // The same folder-list pass F5 makes: it is what brings back an account that dropped and has
-        // since come back, so it is in the connected set below.
+        // The same folder-list pass F5 makes: it is what brings back a server account that dropped and
+        // has since come back, so it is in the connected set below.
         await RefreshAllFolderListsAsync();
 
         // Accounts and the folder cache are UI-thread-owned; read them before leaving it.
@@ -95,7 +95,11 @@ public partial class MainViewModel
         var unreachable = new List<string>();
         foreach (var account in Accounts)
         {
-            var inbox = _connectedAccountIds.Contains(account.Id) && _cachedFolders.TryGetValue(account.Id, out var folders)
+            // A POP3 account's folder list came from the local store and could not bring it back
+            // (#1137). Its collection below is what asks its server, so one that has signed in this
+            // session is checked even while it shows disconnected, and the answer decides.
+            var eligible = _connectedAccountIds.Contains(account.Id) || CollectReachesServer(account.Id);
+            var inbox = eligible && _cachedFolders.TryGetValue(account.Id, out var folders)
                 ? folders.FirstOrDefault(IsInboxFolder)
                 : null;
             if (inbox != null) jobs.Add((account, inbox));
@@ -117,19 +121,20 @@ public partial class MainViewModel
                     ? _syncService.SyncOneFolderOnlineAsync(job.Account, job.Inbox, cts.Token)
                     : _syncService.SyncFolderFullAsync(job.Account, job.Inbox, cts.Token));
                 var arrived = known is null ? incoming : incoming.Where(m => !known.Contains(m.MessageId)).ToList();
-                return (job.Account, Incoming: incoming, Arrived: arrived, Reached: true);
+                return (job.Account, Incoming: incoming, Arrived: arrived, Reached: true, Error: (Exception?)null);
             }
             catch (Exception ex)
             {
                 LogService.Log($"Send and Receive: {job.Account.AccountLabel} Inbox", ex);
                 IReadOnlyList<MailMessageSummary> none = [];
-                return (job.Account, Incoming: none, Arrived: none, Reached: false);
+                return (job.Account, Incoming: none, Arrived: none, Reached: false, Error: (Exception?)ex);
             }
         }));
 
         var newCount = 0;
-        foreach (var (account, incoming, arrived, reached) in results)
+        foreach (var (account, incoming, arrived, reached, error) in results)
         {
+            ApplyCollectOutcome(account.Id, reached, error);
             if (!reached) { unreachable.Add(account.AccountLabel); continue; }
             newCount += arrived.Count;
             if (incoming.Count == 0) continue;
@@ -158,6 +163,29 @@ public partial class MainViewModel
             LogService.Log("Send and Receive: reading the cached Inbox", ex);
             return [];
         }
+    }
+
+    /// <summary>
+    /// Whether this account's Inbox sync is a POP3 collection that really talks to the server: its
+    /// folders live in the local store, it has signed in this session (until then a collection
+    /// returns what is stored), and there is a store to collect into (not --online).
+    /// </summary>
+    private bool CollectReachesServer(Guid accountId) =>
+        !OnlineMode && _imap.FoldersLiveInLocalStore(accountId) && _imap.IsConnected(accountId);
+
+    /// <summary>
+    /// What a POP3 collection says about the account (#1137): its server answered, or could not be
+    /// reached. A timeout says neither (slow, not necessarily gone; a large first collection can run
+    /// past it), and an account whose server is asked by its folder listing is decided there.
+    /// </summary>
+    private void ApplyCollectOutcome(Guid accountId, bool reached, Exception? error)
+    {
+        if (!CollectReachesServer(accountId)) return;
+        if (reached)
+            MarkAccountConnected(accountId, null, ServerEvidence.Reachable, "send-receive-collect");
+        else if (error is not null and not OperationCanceledException
+                 && ConnectionFailure.IsConnectionFailure(error, CancellationToken.None))
+            MarkAccountDisconnected(accountId, ServerEvidence.Unreachable, "send-receive-collect");
     }
 
     private static bool IsInboxFolder(MailFolderModel folder) =>

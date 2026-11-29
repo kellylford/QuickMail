@@ -14,7 +14,7 @@ namespace QuickMail.ViewModels;
 
 /// <summary>
 /// Offline detection (#637): the view model feeds <see cref="IConnectivityService"/> from every
-/// real outcome against a server (see <c>ApplyAccountStatus</c> and the fetch paths) and reacts to
+/// real outcome against a server (see MainViewModel.AccountConnection.cs and the fetch paths) and reacts to
 /// its verdict — reconnecting when the network returns, retrying on a backoff while it is not, and
 /// dropping an account from the connected set when it goes unreachable.
 /// </summary>
@@ -68,7 +68,7 @@ public partial class MainViewModel
         Transport,
     }
 
-    // Written by ConnectOneAccountAsync on a background thread, read by ApplyAccountStatus on the UI
+    // Written by ConnectOneAccountAsync on a background thread, read by ApplyConnectResult on the UI
     // thread, cleared on a successful connect.
     private readonly ConcurrentDictionary<Guid, ConnectFailureKind> _lastConnectFailure = new();
 
@@ -76,24 +76,6 @@ public partial class MainViewModel
         => ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None)
             ? ConnectFailureKind.Transport
             : ConnectFailureKind.ServerRefused;
-
-    /// <summary>
-    /// Feeds the connectivity service from a disconnected outcome, using what the connect recorded.
-    /// Callers other than the connect paths (the IDLE watcher's reachability event, a folder load
-    /// that failed) record nothing and are transport failures by construction.
-    /// </summary>
-    private void NoteConnectOutcome(Guid accountId, string source)
-    {
-        if (_connectivity == null) return;
-        if (!_lastConnectFailure.TryRemove(accountId, out var kind))
-            kind = ConnectFailureKind.Transport;
-        switch (kind)
-        {
-            case ConnectFailureKind.Transport:     _connectivity.NoteAccountUnreachable(accountId, source); break;
-            case ConnectFailureKind.ServerRefused: _connectivity.NoteAccountReachable(accountId, source);   break;
-            default: break;   // NotAttempted: no verdict either way
-        }
-    }
 
     /// <summary>A server on this machine needs no network; the no-network shortcut must not skip it.</summary>
     internal static bool IsLoopbackHost(string? host)
@@ -344,32 +326,24 @@ public partial class MainViewModel
     private void OnAccountOnlineChanged(Guid accountId, bool online)
     {
         UpdateConnectionStatusText();
-        var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-        if (account == null) return;
+        if (!Accounts.Any(a => a.Id == accountId)) return;
 
+        // The service is where this came from, so it is not told again (ServerEvidence.None).
         if (online)
         {
-            // Back: a folder listing or a message fetch just succeeded, so the backend session is
-            // live. Put the account back in the connected set and on its row — the mirror of the
-            // removal below, which used to have no counterpart.
+            // Back: a fetch that reached the server just succeeded, so the backend session is live.
+            // Put the account back in the connected set and on its row — the mirror of the removal
+            // below.
             if (!_connectedAccountIds.Contains(accountId)
                 && _imap.IsConnected(accountId)
                 && _cachedFolders.TryGetValue(accountId, out var folders))
-            {
-                _connectedAccountIds.Add(accountId);
-                ApplyAccountStatus(account, folders, "connectivity-online");
-                UpdateConnectionStatusText();
-            }
+                MarkAccountConnected(accountId, folders, ServerEvidence.None, "connectivity-online");
             return;
         }
 
-        // This is the one place an id leaves the connected set other than account removal: every
-        // reader of _connectedAccountIds wants "currently reachable", and a sweep or a watcher
+        // Every reader of _connectedAccountIds wants "currently reachable", and a sweep or a watcher
         // started against a dead account is wasted work at best.
-        _connectedAccountIds.Remove(accountId);
-        if (account.IsConnected)
-            ApplyAccountStatus(account, null, "connectivity-offline");
-        UpdateConnectionStatusText();
+        MarkAccountDisconnected(accountId, ServerEvidence.None, "connectivity-offline");
     }
 
     /// <summary>

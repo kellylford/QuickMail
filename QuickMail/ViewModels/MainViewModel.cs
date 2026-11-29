@@ -273,7 +273,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _startupFolderNeedsRetry;
 
     /// <summary>
-    /// Records an account's folder list, marks it connected, and persists it so the next launch can
+    /// Records an account's folder list and persists it so the next launch can
     /// resolve the startup folder and draw the tree before any network call (#516). Every write to
     /// <see cref="_cachedFolders"/> that comes from a live server fetch goes through here.
     /// The save is fire-and-forget: a failed cache write must never break the folder list in hand.
@@ -296,7 +296,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         folders = merged;
         _cachedFolders[accountId] = folders;
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
-        _connectedAccountIds.Add(accountId);
+        // Whether the account is connected is not decided here (#1137): a list from the local store
+        // (POP3) proves nothing about the server. Callers report what their result says through
+        // ApplyConnectResult / ApplyFolderListing (MainViewModel.AccountConnection.cs).
 
         // The merge changed counts on models the tree already shows; tell their nodes. A rebuild
         // would not: it compares each node's words before and after, and the counts on the shared
@@ -2228,6 +2230,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // cache happens to hold. (The handoff clears that cache of its pre-convert IMAP models, but the
         // startup-resume path does not go through the handoff, so this cannot rely on it being empty.)
         var (_, folders) = await ConnectOneAccountAsync(account);
+        // Removed while it was connecting: nothing to show, cache or remap.
+        if (!Accounts.Any(a => a.Id == accountId)) return;
+        // The account list says what the connect found, either way (#1137). This path never did, so
+        // a failed Graph connect left the row saying whatever it said before the conversion.
+        ApplyConnectResult(accountId, folders, "graph-conversion");
         if (folders is not { Count: > 0 }) return;
         SetCachedFolders(accountId, folders);
         var graphFolders = folders;
@@ -2287,14 +2294,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // true for them, and the false status sticks until the next restart.
         //
         // This was invisible to the status instrumentation because the state is lost by object
-        // replacement, not by assignment: ApplyAccountStatus is genuinely the only code that writes
-        // IsConnected, so no write is ever observed. See docs/planning/connection-drop-diagnostics.md.
+        // replacement, not by assignment. See docs/planning/connection-drop-diagnostics.md. Since
+        // #1137 the row's IsConnected is not carried from the old object at all: it is re-derived
+        // from the connected set (ReconcileConnectionStateAfterReload), which survives the reload.
         // Not ToDictionary: a duplicated id in accounts.json would throw, turning a tolerable data
         // oddity into a UI-thread crash on every Manage Accounts close. Last one wins, as before.
         var previous = new Dictionary<Guid, AccountModel>();
         foreach (var existing in Accounts) previous[existing.Id] = existing;
 
         var carried = 0;
+        var reconfigured = new HashSet<Guid>();
         foreach (var account in accounts)
         {
             if (!previous.TryGetValue(account.Id, out var prior)) continue;
@@ -2302,11 +2311,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Only carry status when the connection itself is unchanged. If the user just edited the
             // host, port, login or security settings, the pooled connections are for the OLD server:
             // reporting "connected" would vouch for a connection that no longer matches the account.
-            // Leaving it disconnected is both honest and useful — it puts the account into
-            // AccountsNeedingConnect so the reconnect pass actually re-establishes it.
-            if (!SameConnectionIdentity(prior, account)) continue;
+            // Forgetting it is both honest and useful — out of the connected set, it is in
+            // AccountsNeedingConnect, so the reconnect pass actually re-establishes it.
+            if (!SameConnectionIdentity(prior, account))
+            {
+                reconfigured.Add(account.Id);
+                continue;
+            }
 
-            account.IsConnected = prior.IsConnected;
             account.TotalUnread = prior.TotalUnread;
             carried++;
         }
@@ -2314,6 +2326,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var account in accounts)
             RegisterAccountBackend?.Invoke(account);
         Accounts = new ObservableCollection<AccountModel>(accounts);
+        ReconcileConnectionStateAfterReload(previous, accounts, reconfigured);
 
         // An account deleted while it was showing disconnected never receives a NoteConnected call,
         // so its verification loop would otherwise keep probing a mailbox the user has removed.
@@ -3817,14 +3830,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // calls don't stack handlers; it fires on the ThreadPool, so marshal UI work onto the UI thread.
                 if (_onReachabilityChanged != null)
                     _changeNotifier.AccountReachabilityChanged -= _onReachabilityChanged;
+                // The watcher talks to the server (IDLE, a poll, a POP3 collection), so its word is real
+                // evidence either way. The owner resolves the account by id and ignores a removed one.
                 _onReachabilityChanged = (accountId, isReachable) => _ui.Post(() =>
                 {
-                    var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-                    if (account != null)
-                    {
-                        var folders = isReachable && _cachedFolders.TryGetValue(accountId, out var f) ? f : null;
-                        ApplyAccountStatus(account, folders, "reachability-event");
-                    }
+                    if (isReachable)
+                        MarkAccountConnected(accountId,
+                            _cachedFolders.TryGetValue(accountId, out var f) ? f : null,
+                            ServerEvidence.Reachable, "reachability-event");
+                    else
+                        MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), "reachability-event");
                 });
                 _changeNotifier.AccountReachabilityChanged += _onReachabilityChanged;
             }
@@ -5235,9 +5250,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         foreach (var (id, folders) in results)
         {
-            var account = Accounts.FirstOrDefault(a => a.Id == id);
-            if (account != null)
-                ApplyAccountStatus(account, folders, "initial-connect");
+            // Removed (or the list reloaded without it) while connecting: neither show nor cache it.
+            if (!Accounts.Any(a => a.Id == id)) continue;
+            ApplyConnectResult(id, folders, "initial-connect");
             if (folders != null)
                 SetCachedFolders(id, folders);
         }
@@ -5257,65 +5272,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else if (!IsKnownOffline)
             StatusText = "No accounts could be connected.";
         SetConnectionPhase(ConnectionPhase.Idle);
-    }
-
-    /// <summary>
-    /// Sets IsConnected and TotalUnread on <paramref name="account"/> from the
-    /// just-fetched folder list.  TotalUnread is summed across all folders.
-    /// Pass <c>null</c> on connection failure to mark as disconnected.
-    /// </summary>
-    /// <param name="source">
-    /// Short tag naming the calling site (e.g. "reachability-event", "folder-load-failed").
-    /// The account list showing "disconnected" with no way to tell which of this method's nine
-    /// callers decided that is the symptom under investigation, so every transition is journaled
-    /// with its origin, and a flip to disconnected starts an independent reachability check.
-    /// </param>
-    private void ApplyAccountStatus(AccountModel account, List<MailFolderModel>? folders, string source)
-    {
-        var was = account.IsConnected;
-
-        if (folders == null)
-        {
-            account.IsConnected = false;
-            account.TotalUnread = 0;
-            if (was)
-            {
-                ConnectionJournal.Record(
-                    ConnectionEventKind.Status, account.AccountLabel, account.ImapHost,
-                    "ui-shows-disconnected",
-                    $"source={source} — the account list now shows this account as disconnected");
-            }
-            _truthProbe?.NoteDisconnected(account.Id, source);
-            // This is the one place the app's online/offline verdict is fed from (#637). Most callers
-            // report a real transport outcome; a connect that never reached the server (no stored
-            // password, a sign-in the user has to do) says nothing about the network, and a server
-            // that answered and refused is, by definition, reachable.
-            NoteConnectOutcome(account.Id, source);
-            return;
-        }
-
-        if (!was)
-        {
-            ConnectionJournal.Record(
-                ConnectionEventKind.Status, account.AccountLabel, account.ImapHost,
-                "ui-shows-connected", $"source={source}");
-        }
-        _truthProbe?.NoteConnected(account.Id, source);
-        _lastConnectFailure.TryRemove(account.Id, out _);
-        _connectivity?.NoteAccountReachable(account.Id, source);
-
-        account.IsConnected = true;
-        // A shared mailbox's queued mail goes out now (#614). One disconnected for want of a sign-in
-        // (its parent signed out) comes back without the network ever having gone, so the Outbox's
-        // own network-returned drain never runs for it. A drain of EVERY account, not just this
-        // one: only one drain runs at a time and any other that arrives meanwhile — the startup
-        // drain, the network-returned one — is skipped, which loses nothing only if the drain that
-        // is running covers all accounts. Shared mailboxes only, so ordinary connects add no drains.
-        if (!was && account.IsShared)
-            _outbox?.FlushAsync().LogFaults($"Outbox drain after {account.AccountLabel} connected");
-        // Exclude Gmail's virtual folders (All Mail / Important / Starred): their counts overlap the
-        // Inbox and labels, so summing them double-counts and inflates the account total (#227).
-        account.TotalUnread = folders.Where(f => !f.SuppressUnreadCount).Sum(f => f.UnreadCount);
     }
 
     /// <summary>
@@ -6127,8 +6083,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ReplaceCts(ref _connectCts, out var ct);
             await _imap.ConnectAsync(account, password, ct);
             var folderList = await _imap.GetFoldersAsync(account.Id, ct);
+            // Removed while connecting: neither show nor cache it.
+            if (!Accounts.Any(a => a.Id == account.Id)) return;
             var treeChanged = SetCachedFolders(account.Id, folderList);
-            ApplyAccountStatus(account, folderList, "select-account");
+            // ConnectAsync opened a real session (a POP3 one too), so this is a connect's result.
+            ApplyConnectResult(account.Id, folderList, "select-account");
             if (treeChanged) RebuildFolderListFromCache();
             // Start this account's new-mail watcher and refresh the status labels — a manual
             // sign-in/activation previously connected the account but never began polling it.
@@ -6469,7 +6428,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             var list = await FetchFolderListAsync(accountId, folder.FullName, token);
-            _connectivity?.NoteAccountReachable(accountId, "folder-loaded");
+            NoteFetchReachable(accountId, folder.FullName, "folder-loaded");
             if (!IsCurrentFolderLoad(version, folder))
                 return;
 
@@ -6500,7 +6459,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            _connectivity?.NoteOperationOutcome(accountId, ex, "folder-load-failed", ct);
+            NoteFetchOutcome(accountId, folder.FullName, ex, "folder-load-failed", ct);
             if (version == _folderLoadVersion)
                 StatusText = OfflineOrErrorStatus(ex,
                     () => OnlineMode ? $"Offline — could not load {folder.DisplayName}."
@@ -6572,7 +6531,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     detail = await _imap.GetMessageDetailAsync(
                         summary.AccountId, summary.FolderName, summary.MessageId, token);
-                    _connectivity?.NoteAccountReachable(summary.AccountId, "message-loaded");
+                    NoteFetchReachable(summary.AccountId, null, "message-loaded");
                 }
                 // A pre-from_addr cache row carries a bare display name where the sender's address
                 // belongs (issue #636); re-fetch it so the header and any reply get a real address.
@@ -6644,7 +6603,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            _connectivity?.NoteOperationOutcome(summary.AccountId, ex, "message-load-failed");
+            NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
             if (loadVersion == _messageLoadVersion)
                 StatusText = OfflineOrErrorStatus(ex,
                     () => "This message is not available offline.",
@@ -6769,22 +6728,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Re-fetches every account's folder list and rebuilds the tree only if its shape changed on the
-    /// server, so a manual refresh surfaces server-side folder changes. Every account whose listing
-    /// succeeds is marked connected, whether or not anything changed (#1137).
+    /// server, so a manual refresh surfaces server-side folder changes. An account whose server
+    /// answered is marked connected whether or not anything changed (#1137); a POP3 account's list
+    /// comes from the local store and proves nothing about its server, so its state is left alone.
     /// </summary>
     private async Task RefreshAllFolderListsAsync()
     {
         // Fetch every account's folder list concurrently — they're independent, and a single slow or
         // timed-out account shouldn't serialise the whole refresh (mirrors FetchAllMailAsync).
+        // Ids, not the AccountModel objects: Manage Accounts can replace every object during the
+        // await, and the owner resolves each id in the list as it is then.
         var fetches = Accounts.ToList().Select(async account =>
         {
+            var id = account.Id;
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                return (account, folders: (List<MailFolderModel>?)await _imap.GetFoldersAsync(account.Id, cts.Token));
+                return (id, folders: (List<MailFolderModel>?)await _imap.GetFoldersAsync(id, cts.Token));
             }
-            catch (OperationCanceledException) { return (account, folders: (List<MailFolderModel>?)null); }
-            catch (Exception ex) { LogService.Log($"RefreshFolderList {account.AccountLabel}", ex); return (account, folders: (List<MailFolderModel>?)null); }
+            catch (OperationCanceledException) { return (id, folders: (List<MailFolderModel>?)null); }
+            catch (Exception ex) { LogService.Log($"RefreshFolderList {account.AccountLabel}", ex); return (id, folders: (List<MailFolderModel>?)null); }
         });
         var results = await Task.WhenAll(fetches);
 
@@ -6792,28 +6755,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // tree's shape changed, so an ordinary refresh doesn't disturb focus. New counts reach the
         // tree through the merge either way (SetCachedFolders).
         var changed = false;
-        foreach (var (account, folders) in results)
+        foreach (var (id, folders) in results)
         {
-            if (folders == null) continue;
+            // A failed listing changes nothing: the account keeps the state it had. A removed account
+            // is neither cached (that would write its folders back to disk) nor reported.
+            if (folders == null || !Accounts.Any(a => a.Id == id)) continue;
 
-            // A successful GetFoldersAsync means this account IS connected — the client pool
-            // connects lazily on demand — so it is recorded whether or not the tree needs
-            // rebuilding. Since #516 the folder cache is restored from disk at launch, so an account
-            // that was down at startup and has come back returns a folder set identical to the
-            // persisted one. Marking connected only on a change left such an account absent from
-            // _connectedAccountIds for the rest of the session: no IDLE watcher and so no new-mail
-            // notifications, skipped by the sweep and by All Mail, undercounted in the status bar.
-            // SetCachedFolders puts it back in the connected set; ApplyAccountStatus puts it back on
-            // its row in the Accounts list and tells the connectivity service it answered. That second
-            // half once ran only on a change of shape too, so an account a reachability event had
-            // marked disconnected stayed "disconnected" after a refresh that reached it (#1137).
-            if (SetCachedFolders(account.Id, folders)) changed = true;
-            ApplyAccountStatus(account, folders, "refresh-folder-lists");
+            if (SetCachedFolders(id, folders)) changed = true;
+            // A successful GetFoldersAsync from a server means this account IS connected — the client
+            // pool connects lazily on demand. Since #516 the folder cache is restored from disk at
+            // launch, so an account that was down and has come back returns a folder set identical to
+            // the cached one; deciding this only on a change of shape left it "disconnected" (#1137).
+            ApplyFolderListing(id, folders, "refresh-folder-lists");
         }
         if (changed) RebuildFolderListFromCache();
-        // The connected count may have moved (an account back in the set) without the connectivity
-        // service raising anything, when it already had the account as reachable.
-        UpdateConnectionStatusText();
     }
 
     /// <summary>
@@ -9257,7 +9212,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                                 if (ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None))
                                     offlineFailures++;
                                 else
-                                    _connectivity?.NoteAccountReachable(detail.AccountId, "attachment-download-refused");
+                                    NoteFetchReachable(detail.AccountId, null, "attachment-download-refused");
                             }
                         }
                         else if (att.IsLoaded)
@@ -9402,7 +9357,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
                 catch (Exception ex)
                 {
-                    _connectivity?.NoteOperationOutcome(summary.AccountId, ex, "message-load-failed");
+                    NoteFetchOutcome(summary.AccountId, null, ex, "message-load-failed");
                     // Callers (Reply, Forward…) do nothing on null, so the user has to hear why here.
                     StatusText = OfflineOrErrorStatus(ex,
                         () => "This message is not available offline.",
@@ -9410,7 +9365,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     LogService.Log("EnsureDetail", ex);
                     return null;
                 }
-                _connectivity?.NoteAccountReachable(summary.AccountId, "message-loaded");
+                NoteFetchReachable(summary.AccountId, null, "message-loaded");
                 _localStore.UpsertDetailAsync(detail).LogFaults("local store: upsert detail");
             }
             else
@@ -9977,8 +9932,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _credentials.DeletePassword(a.Id);
             Accounts.Remove(a);
             _cachedFolders.Remove(a.Id);
-            _connectedAccountIds.Remove(a.Id);
-            _connectivity?.Forget(a.Id);
+            ForgetAccountConnection(a.Id);
         }
         // DeleteAccountDataAsync drops the account's persisted folders too, so a removed account
         // does not come back in the folder tree on the next launch (#516).
@@ -10042,9 +9996,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             using var cts   = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var folderList  = await _imap.GetFoldersAsync(accountId, cts.Token);
+            if (!Accounts.Any(a => a.Id == accountId)) return;   // removed meanwhile
             var treeChanged = SetCachedFolders(accountId, folderList);
-            var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-            if (account != null) ApplyAccountStatus(account, folderList, "folder-refresh");
+            ApplyFolderListing(accountId, folderList, "folder-refresh");
             if (treeChanged || alwaysRebuild) RebuildFolderListFromCache();
         }
         catch (Exception ex)
@@ -10191,9 +10145,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (Folders[i].AccountId == accountId && !Folders[i].IsHeader && ShouldRemove(Folders[i]))
                 Folders.RemoveAt(i);
 
-        // Re-sum the account's unread badge from the pruned folder list.
-        var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-        if (account != null) ApplyAccountStatus(account, _cachedFolders[accountId], "folder-deleted-resum");
+        // The account's unread badge was re-summed from the pruned list by SetCachedFolders
+        // (RefreshFolderCountDisplays). This used to go through the account-status update as well,
+        // which reported the account connected and its server reachable on the strength of a list
+        // the app had just edited itself (#1137).
     }
 
     /// <summary>
@@ -10307,8 +10262,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (IsModalDialogOpen?.Invoke() ?? true) _folderTreeRebuildPending = true;
                 else RebuildFolderListFromCache();
             }
-            var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-            if (account != null) ApplyAccountStatus(account, folderList, "folder-created");
+            ApplyFolderListing(accountId, folderList, "folder-created");
             StatusText = $"Folder '{name}' created.";
             // The cache's merged list, so the picker works on the models the tree and cache share.
             return _cachedFolders[accountId];
@@ -11237,7 +11191,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            _connectivity?.NoteOperationOutcome(detail.AccountId, ex, "attachment-download-failed");
+            NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
             LogService.Log("CopyAttachments", ex);
             Say(OfflineOrErrorStatus(ex,
                 () => "Attachments are not available offline.",
@@ -11823,7 +11777,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             catch (Exception ex)
             {
-                _connectivity?.NoteOperationOutcome(detail.AccountId, ex, "attachment-download-failed");
+                NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(ex,
                     () => "Attachments are not available offline.",
                     () => $"Download failed: {ex.Message}", CancellationToken.None);
@@ -11898,7 +11852,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     unreadable++;
                     firstFailure ??= ex;
-                    _connectivity?.NoteOperationOutcome(message.AccountId, ex, "attachment-download-failed");
+                    NoteFetchOutcome(message.AccountId, null, ex, "attachment-download-failed");
                     LogService.Log($"SaveAttachmentsOfMessages: could not read a message ({ex.GetType().Name})", ex);
                 }
             }
@@ -12000,7 +11954,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         {
                             notDownloaded++;
                             downloadFailure ??= ex;
-                            _connectivity?.NoteOperationOutcome(detail.AccountId, ex, "attachment-download-failed");
+                            NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                             LogService.Log("SaveAllAttachments: download", ex);
                             continue;
                         }
@@ -12065,7 +12019,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             catch (Exception ex)
             {
-                _connectivity?.NoteOperationOutcome(detail.AccountId, ex, "attachment-download-failed");
+                NoteFetchOutcome(detail.AccountId, null, ex, "attachment-download-failed");
                 StatusText = OfflineOrErrorStatus(ex,
                     () => "Attachments are not available offline.",
                     () => $"Download failed: {ex.Message}", CancellationToken.None);
@@ -12178,7 +12132,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var result = await ConnectOneAccountAsync(account);
                 _ui.Invoke(() =>
                 {
-                    ApplyAccountStatus(account, result.Folders, source);
+                    // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
+                    if (!Accounts.Any(a => a.Id == result.Id)) return;
+                    ApplyConnectResult(result.Id, result.Folders, source);
                     if (result.Folders != null)
                     {
                         connected++;

@@ -245,7 +245,7 @@ public partial class MainViewModel
                     // in place, so the rename itself may not register as a change, and a rename always
                     // rebuilds (or defers a rebuild of) the tree below.
                     SetCachedFolders(account.Id, list);
-                    ApplyAccountStatus(account, list, "folder-renamed");
+                    ApplyFolderListing(account.Id, list, "folder-renamed");
                     // The cache's merged list: what follows works on the models the tree shares.
                     fresh = _cachedFolders[account.Id];
                 }

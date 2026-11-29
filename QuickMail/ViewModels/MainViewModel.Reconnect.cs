@@ -17,7 +17,7 @@ namespace QuickMail.ViewModels;
 /// connects it first.
 ///
 /// Everything here runs on the UI thread: the command is invoked there, and no await in this file
-/// uses ConfigureAwait(false), so each continuation — ApplyAccountStatus, SetCachedFolders,
+/// uses ConfigureAwait(false), so each continuation — ApplyConnectResult, SetCachedFolders,
 /// WireUpWatchers, all UI-thread-owned — resumes on the dispatcher.
 /// </summary>
 public partial class MainViewModel
@@ -230,13 +230,15 @@ public partial class MainViewModel
     /// <summary>
     /// Connects one account, once, and brings the window up to date: its status, its folders in the
     /// tree, and its new-mail watcher — the same steps the automatic reconnect takes. On failure,
-    /// also returns what kind of failure it was, read before ApplyAccountStatus consumes it.
+    /// also returns what kind of failure it was, read before ApplyConnectResult consumes it.
     /// </summary>
     private async Task<(bool Connected, ConnectFailureKind? Failure)> ConnectAndApplyAsync(AccountModel account, string source)
     {
         var result = await Task.Run(() => ConnectOneAccountAsync(account, maxAttempts: 1));
         ConnectFailureKind? failure = _lastConnectFailure.TryGetValue(account.Id, out var kind) ? kind : null;
-        ApplyAccountStatus(account, result.Folders, source);
+        // Removed while connecting: neither show nor cache it.
+        if (FindAccount(result.Id) == null) return (false, failure);
+        ApplyConnectResult(result.Id, result.Folders, source);
         if (result.Folders == null) return (false, failure);
 
         if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
