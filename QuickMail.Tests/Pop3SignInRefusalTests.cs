@@ -2,8 +2,10 @@
 //
 // MainViewModel.IsRefusedSignIn decides from MailKit's exception whether a server refused the password
 // (stop retrying until the user acts) or answered with a transient reply ([IN-USE], [LOGIN-DELAY],
-// [SYS/TEMP]: retry as usual). That only works if MailKit's exception carries the server's reply text,
-// response code included. GreenMail runs with authentication disabled, so it cannot refuse a password;
+// [SYS/TEMP]: retry as usual). That needs the server's reply text, response code included. MailKit itself
+// reports a refused USER/PASS as just "Authentication failed." (found by these tests), so Pop3MailService
+// records the server's last line and adds it to the exception. GreenMail runs with authentication
+// disabled, so it cannot refuse a password;
 // these drive the real Pop3MailService and MailKit against a minimal POP3 server on loopback instead.
 // The same server counts its open sessions, which shows two connects for one account take turns.
 
@@ -90,6 +92,9 @@ public sealed class Pop3SignInRefusalTests
                                 // Recorded before the reply goes out, so the client cannot have moved on yet.
                                 lock (_sessions) _sessions.Add((accepted, _clock.Elapsed));
                                 await writer.WriteLineAsync(PassReply);
+                                break;
+                            case "STAT":   // MailKit counts the messages straight after signing in
+                                await writer.WriteLineAsync("+OK 0 0");
                                 break;
                             case "QUIT":
                                 await writer.WriteLineAsync("+OK bye");

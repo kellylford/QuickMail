@@ -1420,7 +1420,8 @@ public class Pop3MailService : IMailService
 
     private static async Task<Pop3Client> OpenConnectionAsync(AccountModel account, string password, CancellationToken ct)
     {
-        var client = new Pop3Client();
+        var lastReply = new LastServerReply();
+        var client = new Pop3Client(lastReply);
         try
         {
             if (account.Pop3AcceptInvalidCert)
@@ -1431,7 +1432,19 @@ public class Pop3MailService : IMailService
             }
 
             await client.ConnectAsync(account.Pop3Host, account.Pop3Port, MailSecurity.ForPop3(account), ct);
-            await client.AuthenticateAsync(account.AuthUsername, password, ct);
+            try
+            {
+                await client.AuthenticateAsync(account.AuthUsername, password, ct);
+            }
+            catch (MailKit.Security.AuthenticationException ex) when (lastReply.Text is { Length: > 0 } reply)
+            {
+                // MailKit reports a refused USER/PASS as just "Authentication failed.", dropping the
+                // server's reply. That reply is the only way to tell a refused password from a mailbox
+                // in use or a server that is busy ([IN-USE], [LOGIN-DELAY], [SYS/TEMP]), which must be
+                // retried rather than left for the user (#1137, MainViewModel.IsRefusedSignIn).
+                throw new MailKit.Security.AuthenticationException($"{ex.Message} The server replied: {reply}", ex);
+            }
+            lastReply.Stop();   // signed in: nothing after this is needed, and a download is large
             return client;
         }
         catch
@@ -1439,6 +1452,32 @@ public class Pop3MailService : IMailService
             client.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Keeps the last line the server sent until sign-in completes, so a refused sign-in can say what
+    /// the server answered (see OpenConnectionAsync). Never records what the client sends, so it never
+    /// holds a password.
+    /// </summary>
+    private sealed class LastServerReply : MailKit.IProtocolLogger
+    {
+        private volatile bool _stopped;
+        public string? Text { get; private set; }
+        public MailKit.IAuthenticationSecretDetector? AuthenticationSecretDetector { get; set; }
+
+        public void Stop() => _stopped = true;
+        public void LogConnect(Uri uri) { }
+        public void LogClient(byte[] buffer, int offset, int count) { }
+
+        public void LogServer(byte[] buffer, int offset, int count)
+        {
+            if (_stopped || count <= 0) return;
+            var lines = System.Text.Encoding.ASCII.GetString(buffer, offset, Math.Min(count, 1024))
+                .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+            if (lines.Length > 0) Text = lines[^1].Trim();
+        }
+
+        public void Dispose() { }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

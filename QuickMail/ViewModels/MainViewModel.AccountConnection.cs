@@ -230,8 +230,8 @@ public partial class MainViewModel
     /// session holds the maildrop), [LOGIN-DELAY] (signing in again too soon), [SYS/TEMP] (the server
     /// cannot serve the mailbox right now) (RFC 2449, RFC 3206), or an older server's "unable to lock
     /// maildrop" with no response code at all. MailKit raises a POP3 sign-in refusal as an
-    /// AuthenticationException whose message is the server's reply, response code included
-    /// (Pop3SignInRefusalTests checks this against MailKit itself).
+    /// AuthenticationException that says only "Authentication failed."; Pop3MailService adds the
+    /// server's reply, response code included (Pop3SignInRefusalTests checks this against MailKit itself).
     /// </summary>
     internal static bool IsRefusedSignIn(Exception ex)
     {
