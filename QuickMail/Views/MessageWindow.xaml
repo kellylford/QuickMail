@@ -209,7 +209,7 @@
                     </TextBox.Style>
                 </TextBox>
                 <TextBox x:Name="DateField"
-                         Text="{Binding MessageDetail.Date, StringFormat='{}{0:f}', FallbackValue='', Mode=OneWay}"
+                         Text="{Binding MessageDetail.DateFullDisplay, FallbackValue='', Mode=OneWay}"
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
                          AutomationProperties.Name="Date"/>

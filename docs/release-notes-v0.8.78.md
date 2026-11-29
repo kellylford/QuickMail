@@ -1,5 +1,9 @@
 # QuickMail v0.8.78 Release Notes
 
+## Fixed
+
+- **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
+
 
 ## Reporting Issues
 

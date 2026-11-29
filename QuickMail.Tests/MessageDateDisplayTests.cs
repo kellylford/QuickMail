@@ -1,0 +1,158 @@
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Markup;
+using System.Xml.Linq;
+using QuickMail.Models;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// The reading pane and message window headers show a message's date in the machine's local zone,
+/// as the message list does (#1129). They used to bind <c>MessageDetail.Date</c> with
+/// <c>StringFormat='{}{0:f}'</c>, which formats a <see cref="DateTimeOffset"/> in its own offset:
+/// a message dated in UTC read "8:04 PM" in the header and "2:04P" in the list on a Central-time
+/// machine.
+///
+/// <para>Every expectation is computed with <see cref="DateTimeOffset.ToLocalTime"/>, so these pass
+/// in whatever zone the CI runner is in. On a UTC runner the old binding would also have passed the
+/// model tests; the XAML tests are what catch a header going back to binding <c>Date</c> directly,
+/// because they use a date whose offset is not the machine's.</para>
+/// </summary>
+public class MessageDateDisplayTests
+{
+    private static readonly DateTimeOffset UtcDate = new(2026, 11, 28, 20, 4, 0, TimeSpan.Zero);
+
+    private static string Local(DateTimeOffset d) =>
+        d.ToLocalTime().ToString("f", CultureInfo.CurrentCulture);
+
+    /// <summary>An offset guaranteed to differ from the machine's own at <paramref name="instant"/>.</summary>
+    private static TimeSpan ForeignOffset(DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.Local.GetUtcOffset(instant);
+        return local == TimeSpan.FromHours(9) ? TimeSpan.FromHours(-5) : TimeSpan.FromHours(9);
+    }
+
+    [Fact]
+    public void DateFullDisplay_UtcDate_ShowsLocalTime()
+    {
+        var message = new MailMessageSummary { Date = UtcDate };
+
+        Assert.Equal(Local(UtcDate), message.DateFullDisplay);
+    }
+
+    [Fact]
+    public void DateFullDisplay_ForeignOffset_ShowsTheSameInstantInLocalTime()
+    {
+        var foreign = UtcDate.ToOffset(ForeignOffset(UtcDate));
+        var message = new MailMessageSummary { Date = foreign };
+
+        Assert.Equal(Local(UtcDate), message.DateFullDisplay);
+        // The bug itself: formatting the offset's own clock time gives a different string.
+        Assert.NotEqual(foreign.ToString("f", CultureInfo.CurrentCulture), message.DateFullDisplay);
+    }
+
+    [Fact]
+    public void DateFullDisplay_AgreesWithTheMessageListDay()
+    {
+        // The list shows a date (or a time for today) from the same local conversion; the header
+        // must name the same local day, which a UTC header does not near midnight.
+        var nearMidnightUtc = new DateTimeOffset(2026, 11, 29, 2, 30, 0, TimeSpan.Zero);
+        var message = new MailMessageSummary { Date = nearMidnightUtc };
+
+        var localDay = nearMidnightUtc.ToLocalTime().ToString("D", CultureInfo.CurrentCulture);
+        Assert.StartsWith(localDay, message.DateFullDisplay);
+    }
+
+    [Fact]
+    public void DateFullDisplay_NoDate_IsEmpty()
+    {
+        Assert.Equal(string.Empty, new MailMessageSummary().DateFullDisplay);
+    }
+
+    [Fact]
+    public void SettingDate_RaisesPropertyChangedForDateFullDisplay()
+    {
+        var message = new MailMessageDetail();
+        var raised = false;
+        ((INotifyPropertyChanged)message).PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MailMessageSummary.DateFullDisplay)) raised = true;
+        };
+
+        message.Date = UtcDate;
+
+        Assert.True(raised);
+    }
+
+    /// <summary>Holds a detail the way MainViewModel and MessageWindowViewModel do.</summary>
+    public sealed class DetailHost
+    {
+        public MailMessageDetail? MessageDetail { get; init; }
+    }
+
+    /// <summary>
+    /// Evaluates the header's real binding, as written in the window's XAML, against a message whose
+    /// offset is not the machine's, and checks the text a reader sees is the local time.
+    /// </summary>
+    [StaTheory]
+    [InlineData("MainWindow.xaml")]
+    [InlineData("MessageWindow.xaml")]
+    public void DateField_Binding_ShowsLocalTime(string file)
+    {
+        var textBinding = DateFieldTextAttribute(file);
+        var foreign = UtcDate.ToOffset(ForeignOffset(UtcDate));
+
+        var box = BuildTextBox(textBinding);
+        box.DataContext = new DetailHost { MessageDetail = new MailMessageDetail { Date = foreign } };
+        BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateTarget();
+
+        Assert.Equal(Local(UtcDate), box.Text);
+    }
+
+    [StaTheory]
+    [InlineData("MainWindow.xaml")]
+    [InlineData("MessageWindow.xaml")]
+    public void DateField_Binding_NoMessage_IsEmpty(string file)
+    {
+        var box = BuildTextBox(DateFieldTextAttribute(file));
+        box.DataContext = new DetailHost();
+        BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateTarget();
+
+        Assert.Equal(string.Empty, box.Text);
+    }
+
+    private static TextBox BuildTextBox(string textBinding)
+    {
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var markup = new XElement(wpf + "TextBox", new XAttribute("Text", textBinding)).ToString();
+        var box = XamlReader.Parse(markup) as TextBox;
+        Assert.NotNull(box);
+        return box;
+    }
+
+    private static string DateFieldTextAttribute(string file)
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var root = XDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file))).Root!;
+        var field = root.Descendants()
+            .FirstOrDefault(e => e.Name.LocalName == "TextBox" && (string?)e.Attribute(x + "Name") == "DateField");
+        Assert.NotNull(field);
+        var text = (string?)field.Attribute("Text");
+        Assert.False(string.IsNullOrEmpty(text), $"DateField in {file} has no Text binding.");
+        return text!;
+    }
+
+    private static string RepoRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (Directory.Exists(Path.Combine(dir.FullName, "QuickMail", "Views")))
+                return dir.FullName;
+        throw new InvalidOperationException("Repo source tree not found from " + AppContext.BaseDirectory + ".");
+    }
+}
