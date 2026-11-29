@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
+using System.Windows.Threading;
 using System.Xml.Linq;
 using QuickMail.Models;
 using Xunit;
@@ -108,9 +109,8 @@ public class MessageDateDisplayTests
         var textBinding = DateFieldTextAttribute(file);
         var foreign = UtcDate.ToOffset(ForeignOffset(UtcDate));
 
-        var box = BuildTextBox(textBinding);
-        box.DataContext = new DetailHost { MessageDetail = new MailMessageDetail { Date = foreign } };
-        BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateTarget();
+        var box = BuildTextBox(textBinding,
+            new DetailHost { MessageDetail = new MailMessageDetail { Date = foreign } });
 
         Assert.Equal(Local(UtcDate), box.Text);
     }
@@ -120,19 +120,44 @@ public class MessageDateDisplayTests
     [InlineData("MessageWindow.xaml")]
     public void DateField_Binding_NoMessage_IsEmpty(string file)
     {
-        var box = BuildTextBox(DateFieldTextAttribute(file));
+        // A message first, so the binding is proven live before it is taken away; otherwise an
+        // unevaluated binding would pass on its fallback alone.
+        var box = BuildTextBox(DateFieldTextAttribute(file),
+            new DetailHost { MessageDetail = new MailMessageDetail { Date = UtcDate } });
+        Assert.NotEqual(string.Empty, box.Text);
+
         box.DataContext = new DetailHost();
-        BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateTarget();
+        Settle(box);
 
         Assert.Equal(string.Empty, box.Text);
     }
 
-    private static TextBox BuildTextBox(string textBinding)
+    /// <summary>
+    /// A binding on an element outside any visual tree attaches to its data context in a queued
+    /// binding-engine task, not when DataContext is set; run the queue so it has.
+    /// </summary>
+    private static void Settle(TextBox box)
+    {
+        box.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+        BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateTarget();
+    }
+
+    /// <summary>
+    /// A TextBox carrying the binding exactly as the XAML declares it (path, StringFormat,
+    /// converter, fallback), bound with <paramref name="dataContext"/> already in place.
+    /// </summary>
+    private static TextBox BuildTextBox(string textBinding, object dataContext)
     {
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         var markup = new XElement(wpf + "TextBox", new XAttribute("Text", textBinding)).ToString();
-        var box = XamlReader.Parse(markup) as TextBox;
-        Assert.NotNull(box);
+        var parsed = XamlReader.Parse(markup) as TextBox;
+        Assert.NotNull(parsed);
+        var binding = BindingOperations.GetBindingBase(parsed, TextBox.TextProperty);
+        Assert.NotNull(binding);
+
+        var box = new TextBox { DataContext = dataContext };
+        box.SetBinding(TextBox.TextProperty, binding);
+        Settle(box);
         return box;
     }
 
