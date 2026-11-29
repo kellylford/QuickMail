@@ -127,6 +127,13 @@ public sealed class OpenedMessageService : IMailService
     public Task DisconnectAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
 
+    /// <summary>
+    /// Never: there is no server. Reading an opened message once reported its reserved account
+    /// "reachable", which left an entry in the connectivity service that could keep the app "online"
+    /// with every real account down (#1137).
+    /// </summary>
+    public bool CallReachesServer(Guid accountId, string? folderName) => false;
+
     // ── No folders, no lists ─────────────────────────────────────────────────
 
     public Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(new List<MailFolderModel>());

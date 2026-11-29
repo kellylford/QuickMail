@@ -193,6 +193,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public bool FoldersLiveInLocalStore(Guid accountId)
         => For(accountId).FoldersLiveInLocalStore(accountId);
 
+    public bool CallReachesServer(Guid accountId, string? folderName)
+        => For(accountId).CallReachesServer(accountId, folderName);
+
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => For(accountId).GetFolderMessageIdsAsync(accountId, folderName, ct);
 

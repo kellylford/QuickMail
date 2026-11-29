@@ -116,6 +116,20 @@ public interface IMailService : IDisposable
     /// </summary>
     bool FoldersLiveInLocalStore(Guid accountId) => false;
 
+    /// <summary>
+    /// Whether a successful call for this account talked to its server, so that its outcome says
+    /// whether the server can be reached (#1137). The app's online/offline verdict and the account
+    /// list are fed only from calls this answers true for.
+    /// <para><paramref name="folderName"/> is the folder a message fetch reads; null for any other
+    /// call (a folder listing, reading one message or attachment).</para>
+    /// <para>True for every backend that serves its mail from a server. A backend whose folders live
+    /// in the local store answers false by default: what it returns came from the store. POP3
+    /// overrides this for the one call that does reach its server, a fetch of the Inbox, which
+    /// collects (once signed in, and only with a store to collect into). A backend with no server at
+    /// all (opened message files) answers false for everything.</para>
+    /// </summary>
+    bool CallReachesServer(Guid accountId, string? folderName) => !FoldersLiveInLocalStore(accountId);
+
     Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default);
 
     /// <summary>

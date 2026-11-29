@@ -110,6 +110,10 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
                 new StubSmtpService());
             Vm.Accounts.Add(new AccountModel { Id = Account, AccountName = "POP", Username = "me@example.com" });
             await Vm.InitialLoadAsync();
+            // Connected, as after a startup connect. There is no POP3 server here to connect to, and
+            // a POP3 account's folder list comes from the store, so since #1137 listing its folders no
+            // longer counts as connecting it; Send and Receive checks only connected accounts.
+            Vm.MarkAccountConnected(Account, null, MainViewModel.ServerEvidence.Reachable, "test");
         }
 
         public MailFolderModel CachedLists => Vm.CachedFolders[Account].Single(f => f.FullName == Lists.FullName);
