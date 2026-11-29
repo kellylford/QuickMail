@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -35,14 +36,21 @@ namespace QuickMail.Tests;
 /// <b>When it runs (#1138).</b> This used to take its snapshot in <see cref="AppDomain.ProcessExit"/>,
 /// raised by xunit's forced exit, and on the one run that hit the failure it wrote nothing. Under
 /// <c>dotnet test</c> the test assembly runs in a child process that xunit's Visual Studio adapter
-/// launches, and the adapter kills it 15 s (the 10 s wait plus 5) after the run ends, while the forced
-/// exit only begins 11 s after (a 1 s pause plus the 10 s wait). That left the ProcessExit handler
-/// about four seconds for a ClrMD snapshot and a stack walk of the whole test process before the kill,
-/// and a kill leaves no file and no error. So the report is now taken by
-/// <see cref="ForegroundThreadWatch"/>, <see cref="WatchDelay"/> after the last test, well inside both
-/// deadlines. A process that is still alive by then has something holding it; one that is not has
-/// already exited and writes nothing. ProcessExit remains only as a fallback for a run in which the
-/// watch never started, and otherwise waits briefly for a report already being written.
+/// launches, and the adapter kills it 15 s (the 10 s wait plus 5) after it is done with the run, while
+/// the forced exit only begins 11 s after <c>ConsoleRunner.Run</c> returns (a 1 s pause plus the 10 s
+/// wait). That left the ProcessExit handler at most about four seconds for a ClrMD snapshot and a
+/// stack walk of the whole test process before the kill, and a kill leaves no file and no error. So the
+/// report is now taken by the watch that <see cref="ForegroundThreadWatch"/> starts once the last test
+/// has run: a first snapshot <see cref="WatchDelay"/> later, and a second at <see cref="ConfirmAt"/>,
+/// both before the forced exit. Only threads foreground in both are reported, so a thread that was
+/// merely finishing on a slow clean run is not mistaken for a straggler. A process that exits before
+/// the first snapshot writes nothing and takes no snapshot at all.
+/// </para>
+///
+/// <para>
+/// ProcessExit takes a snapshot itself only when the watch never started (a run that never reached
+/// the end of its tests). Otherwise it tells the watch the process is exiting, which ends a watch that
+/// is still waiting, and waits briefly for one that is mid-snapshot.
 /// </para>
 /// </summary>
 internal static class ForegroundThreadReport
@@ -50,13 +58,17 @@ internal static class ForegroundThreadReport
     public const string EnvVar = "QUICKMAIL_FOREGROUND_THREAD_REPORT";
 
     /// <summary>
-    /// How long after the last test the snapshot is taken: past the moment a clean run's process has
-    /// exited, and well before xunit's forced exit (11 s) and the adapter's kill (15 s).
+    /// When the first snapshot is taken, after the last test: past the moment a clean run's process
+    /// has exited, and well before xunit's forced exit (11 s) and the adapter's kill (15 s).
     /// </summary>
     public static readonly TimeSpan WatchDelay = TimeSpan.FromSeconds(4);
 
-    private const int Idle = 0, Writing = 1, Done = 2;
-    private static int _state = Idle;
+    /// <summary>When the confirming second snapshot is taken, after the last test; still before the forced exit.</summary>
+    public static readonly TimeSpan ConfirmAt = TimeSpan.FromSeconds(8);
+
+    private static int _watchStarted;
+    private static int _writing;
+    private static readonly ManualResetEventSlim Exiting = new(false);
     private static readonly ManualResetEventSlim Finished = new(false);
     private static int _loaderThreadId = -1;
 
@@ -77,14 +89,16 @@ internal static class ForegroundThreadReport
         if (path is null) return;
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
-            if (Interlocked.CompareExchange(ref _state, Writing, Idle) == Idle)
+            Exiting.Set();
+            if (Volatile.Read(ref _watchStarted) == 0)
             {
-                try { Write(path, "at process exit"); }
-                finally { Volatile.Write(ref _state, Done); Finished.Set(); }
+                // The tests never reached their end, so there is no watch: this is the only chance.
+                if (Interlocked.Exchange(ref _writing, 1) == 0)
+                    TryWrite(path, "at process exit", null, null, out _);
             }
             else
             {
-                // The watch is writing (or has written) the report: give it the time the adapter allows.
+                // A waiting watch ends at once on Exiting; one mid-snapshot gets the time the adapter allows.
                 Finished.Wait(TimeSpan.FromSeconds(3));
             }
         };
@@ -94,13 +108,21 @@ internal static class ForegroundThreadReport
     internal static void StartWatch()
     {
         var path = ReportPath;
-        if (path is null) return;
+        if (path is null || Interlocked.Exchange(ref _watchStarted, 1) != 0) return;
+        var sinceLastTest = Stopwatch.StartNew();
         new Thread(() =>
         {
-            Thread.Sleep(WatchDelay);
-            if (Interlocked.CompareExchange(ref _state, Writing, Idle) != Idle) return;
-            try { Write(path, $"{WatchDelay.TotalSeconds:0} s after the last test"); }
-            finally { Volatile.Write(ref _state, Done); Finished.Set(); }
+            try
+            {
+                // Exited cleanly before the first snapshot: nothing to report, and no snapshot taken.
+                if (Exiting.Wait(WatchDelay)) return;
+                if (Interlocked.Exchange(ref _writing, 1) != 0) return;
+                var confirmAfter = ConfirmAt - sinceLastTest.Elapsed;
+                TryWrite(path,
+                    $"both {WatchDelay.TotalSeconds:0} s and {ConfirmAt.TotalSeconds:0} s after the last test",
+                    confirmAfter > TimeSpan.Zero ? confirmAfter : TimeSpan.Zero, null, out _);
+            }
+            finally { Finished.Set(); }
         })
         {
             // Background, or it would be the very straggler it is looking for.
@@ -110,51 +132,97 @@ internal static class ForegroundThreadReport
     }
 
     /// <summary>
-    /// Writes every live foreground thread's managed stack to <paramref name="path"/>, if any thread
-    /// other than the caller and the main thread is foreground; otherwise writes nothing. Returns
-    /// whether it wrote one. Never throws.
+    /// Writes the managed stacks of the foreground threads other than the caller and the main thread
+    /// to <paramref name="path"/>, if there are any. With <paramref name="confirmAfter"/>, a second
+    /// snapshot is taken that long after the first, and only threads foreground in both are reported
+    /// (<paramref name="betweenSnapshots"/> is told the first snapshot's managed thread ids); the wait
+    /// ends early, reporting nothing, if the process starts to exit. Returns whether a file was
+    /// written. Never throws: a failure is written to the file instead, and returned in
+    /// <paramref name="failure"/>.
     /// </summary>
-    internal static bool Write(string path, string when)
+    internal static bool TryWrite(string path, string when, TimeSpan? confirmAfter,
+        Action<IReadOnlyCollection<int>>? betweenSnapshots, out Exception? failure)
     {
+        failure = null;
         try
         {
             var clock = Stopwatch.StartNew();
             var current = Environment.CurrentManagedThreadId;
-            using var target = DataTarget.CreateSnapshotAndAttach(Environment.ProcessId);
-            using var runtime = target.ClrVersions[0].CreateRuntime();
+            bool IsStraggler(int managedId) => managedId != current && managedId != _loaderThreadId;
 
-            var foreground = runtime.Threads
-                .Where(t => t.IsAlive && (t.State & ClrThreadState.TS_Background) == 0)
-                .ToList();
-            if (foreground.All(t => t.ManagedThreadId == current || t.ManagedThreadId == _loaderThreadId))
-                return false;
+            // Without a confirming snapshot, this one is the report; with one, it only names suspects.
+            List<(ThreadKey Key, string Text)> reported;
+            if (confirmAfter is { } wait)
+            {
+                var suspects = Snapshot(_ => true, null)
+                    .Select(t => t.Key).Where(k => IsStraggler(k.ManagedId)).ToHashSet();
+                if (suspects.Count == 0) return false;
+                betweenSnapshots?.Invoke(suspects.Select(k => k.ManagedId).ToList());
+                if (Exiting.Wait(wait)) return false;
+                reported = Snapshot(t => !IsStraggler(t.ManagedThreadId) || suspects.Contains(Key(t)), Note);
+            }
+            else
+            {
+                reported = Snapshot(_ => true, Note);
+            }
+            if (!reported.Any(t => IsStraggler(t.Key.ManagedId))) return false;
 
             var report = new StringBuilder();
             report.AppendLine($"Foreground threads alive {when} ({DateTime.UtcNow:O}, process {Environment.ProcessId}):");
-            foreach (var thread in foreground)
-            {
-                var note = thread.ManagedThreadId == current ? " (running this report)"
-                    : thread.ManagedThreadId == _loaderThreadId ? " (loaded the test assembly: normally the main thread, waiting for the others)"
-                    : "";
-                report.AppendLine();
-                report.AppendLine($"Managed thread {thread.ManagedThreadId}, OS thread 0x{thread.OSThreadId:x}, " +
-                                  $"state {thread.State}{note}");
-                foreach (var frame in thread.EnumerateStackTrace(includeContext: false, maxFrames: 60))
-                    report.AppendLine("    " + (frame.Method?.Signature ?? frame.FrameName ?? frame.Kind.ToString()));
-            }
+            foreach (var thread in reported) report.Append(thread.Text);
             report.AppendLine();
-            report.AppendLine($"Snapshot and stacks took {clock.ElapsedMilliseconds} ms.");
+            report.AppendLine($"Snapshots and stacks took {clock.ElapsedMilliseconds} ms" +
+                              (confirmAfter is { } c ? $", including {c.TotalMilliseconds:0} ms between the two." : "."));
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             File.WriteAllText(path, report.ToString());
             return true;
+
+            string Note(ClrThread t) =>
+                t.ManagedThreadId == current ? " (running this report)"
+                : t.ManagedThreadId == _loaderThreadId ? " (loaded the test assembly: normally the main thread, waiting for the others)"
+                : "";
         }
         catch (Exception ex)
         {
+            failure = ex;
             // A diagnostic must never be the reason a run fails; say why it produced nothing instead.
             try { File.WriteAllText(path, $"Foreground thread report ({when}) failed: {ex}"); } catch { }
             return true;
         }
+    }
+
+    private readonly record struct ThreadKey(int ManagedId, uint OSId);
+
+    private static ThreadKey Key(ClrThread t) => new(t.ManagedThreadId, t.OSThreadId);
+
+    /// <summary>
+    /// One snapshot of this process: its live foreground threads that <paramref name="include"/>
+    /// accepts, each with its stack written out when <paramref name="note"/> is given.
+    /// </summary>
+    private static List<(ThreadKey Key, string Text)> Snapshot(Func<ClrThread, bool> include, Func<ClrThread, string>? note)
+    {
+        using var target = DataTarget.CreateSnapshotAndAttach(Environment.ProcessId);
+        if (target.ClrVersions.Length == 0)
+            throw new NotSupportedException("ClrMD found no .NET runtime in the snapshot of this process.");
+        using var runtime = target.ClrVersions[0].CreateRuntime();
+
+        var threads = new List<(ThreadKey, string)>();
+        foreach (var thread in runtime.Threads)
+        {
+            if (!thread.IsAlive || (thread.State & ClrThreadState.TS_Background) != 0 || !include(thread)) continue;
+            var text = new StringBuilder();
+            if (note is not null)
+            {
+                text.AppendLine();
+                text.AppendLine($"Managed thread {thread.ManagedThreadId}, OS thread 0x{thread.OSThreadId:x}, " +
+                                $"state {thread.State}{note(thread)}");
+                foreach (var frame in thread.EnumerateStackTrace(includeContext: false, maxFrames: 60))
+                    text.AppendLine("    " + (frame.Method?.Signature ?? frame.FrameName ?? frame.Kind.ToString()));
+            }
+            threads.Add((Key(thread), text.ToString()));
+        }
+        return threads;
     }
 }
 
