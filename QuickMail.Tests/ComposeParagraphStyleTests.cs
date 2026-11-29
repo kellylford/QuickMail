@@ -68,7 +68,8 @@ public class ComposeParagraphStyleTests
         var doc = RichTextDocumentConverter.FromHtml(
             "<p>Reply</p><blockquote><p>one</p><blockquote><p>two</p></blockquote></blockquote>");
 
-        Assert.Equal("Reply\n\n> one\n>\n> > two", RichTextDocumentConverter.ToPlainText(doc));
+        // One line per paragraph (#1130): no blank lines are added between them.
+        Assert.Equal("Reply\n> one\n> > two", RichTextDocumentConverter.ToPlainText(doc));
     }
 
     [StaTheory]
@@ -252,19 +253,19 @@ public class ComposeParagraphStyleTests
     [StaFact]
     public void ToggleQuote_OnThenOff()
     {
-        // The empty line between them is an empty paragraph (#1130), and quoting "two" leaves it be.
-        var (window, editor) = HtmlWindow("one\n\ntwo");
+        // Two lines, so two paragraphs side by side: quoting one leaves its neighbor alone (#1130).
+        var (window, editor) = HtmlWindow("one\ntwo");
         try
         {
             PutCaret(editor, "two", atEnd: true);
             window.ToggleQuote();
-            Assert.Equal("<p>one</p>\n<p></p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
             // The caret stays in the text it was in.
             Assert.Equal("two", new TextRange(editor.CaretPosition.Paragraph!.ContentStart,
                 editor.CaretPosition.Paragraph.ContentEnd).Text);
 
             window.ToggleQuote();
-            Assert.Equal("<p>one</p>\n<p></p>\n<p>two</p>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p>two</p>", Html(editor.Document));
         }
         finally { window.Close(); }
     }
@@ -272,15 +273,15 @@ public class ComposeParagraphStyleTests
     [StaFact]
     public void ToggleQuote_IsOneUndoStep()
     {
-        var (window, editor) = HtmlWindow("one\n\ntwo");
+        var (window, editor) = HtmlWindow("one\ntwo");
         try
         {
             PutCaret(editor, "two", atEnd: true);
             window.ToggleQuote();
             Assert.True(editor.Undo());
-            Assert.Equal("<p>one</p>\n<p></p>\n<p>two</p>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p>two</p>", Html(editor.Document));
             Assert.True(editor.Redo());
-            Assert.Equal("<p>one</p>\n<p></p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
         }
         finally { window.Close(); }
     }
@@ -399,7 +400,8 @@ public class ComposeParagraphStyleTests
             // Enter again on the now-empty quoted line ends the quote.
             Assert.True(window.HandleRichEnter());
             Assert.Equal(0, RichTextDocumentConverter.QuoteDepth(editor.CaretPosition.Paragraph));
-            Assert.Equal("<blockquote>\n<p>quoted</p>\n</blockquote>\n<p></p>", Html(editor.Document));
+            // The new empty line is written as a visible blank line (#1130).
+            Assert.Equal("<blockquote>\n<p>quoted</p>\n</blockquote>\n<p><br /></p>", Html(editor.Document));
         }
         finally { window.Close(); }
     }

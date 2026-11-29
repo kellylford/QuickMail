@@ -71,14 +71,7 @@ public sealed class MarkdownService : IMarkdownService
             while (i < parsed.Count && parsed[i].Depth == depth)
                 run.Add(parsed[i++].Text);
 
-            // Blank lines that only separate the run from a quote are not content.
-            // Leading blank lines at the very start are kept: a reply opens with them
-            // so the caret has somewhere to type above the quote.
-            while (run.Count > 0 && run[^1].Length == 0)
-                run.RemoveAt(run.Count - 1);
-            if (depth > 0 || sb.Length > 0)
-                while (run.Count > 0 && run[0].Length == 0)
-                    run.RemoveAt(0);
+            // Every line is kept, empty ones included: one line is one line (#1130).
             if (run.Count == 0) continue;
 
             for (; open < depth; open++) sb.Append("<blockquote>\n");
@@ -90,39 +83,20 @@ public sealed class MarkdownService : IMarkdownService
     }
 
     /// <summary>
-    /// Lines of plain text as HTML, keeping every empty line (#1130). A run of lines with text is
-    /// one paragraph, its lines joined by <c>&lt;br /&gt;</c>; each empty line is an empty paragraph
-    /// of its own, written <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c> as browsers write a blank line,
-    /// and loaded by <see cref="Helpers.RichTextDocumentConverter"/> as one empty paragraph — what
-    /// pressing Enter on an empty line makes in the HTML editor.
-    /// <para>This used to split on "\n\n" and treat the blank line as the boundary between two
-    /// paragraphs, so "Alpha", an empty line, "Beta" arrived as two paragraphs with no empty line
-    /// between them, and one blank line of two or three disappeared. Going back,
-    /// <see cref="Helpers.RichTextDocumentConverter.ToPlainText"/> turns each empty paragraph back
-    /// into one empty line, so Plain Text → HTML → Plain Text gives the same text.</para>
+    /// Lines of plain text as HTML: one paragraph per line, and each empty line an empty paragraph
+    /// written <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c> (#1130). That is what Enter makes in the HTML
+    /// editor, so one line stays one line, and <see cref="Helpers.RichTextDocumentConverter.ToPlainText"/>
+    /// gives the same text back. This used to split on a blank line, so the blank line became the
+    /// boundary between two paragraphs and was lost, and lines without one between them were joined
+    /// by <c>&lt;br /&gt;</c> into one paragraph.
     /// </summary>
     private static string ParagraphsHtml(string text)
     {
         var sb = new StringBuilder(text.Length + 32);
-        var lines = text.Split('\n');
-        int i = 0;
-        while (i < lines.Length)
+        foreach (var line in text.Split('\n'))
         {
-            if (lines[i].Length == 0)
-            {
-                sb.Append("<p><br /></p>\n");
-                i++;
-                continue;
-            }
-            sb.Append("<p>");
-            bool first = true;
-            while (i < lines.Length && lines[i].Length > 0)
-            {
-                if (!first) sb.Append("<br />");
-                sb.Append(WebUtility.HtmlEncode(lines[i++]));
-                first = false;
-            }
-            sb.Append("</p>\n");
+            if (line.Length == 0) { sb.Append("<p><br /></p>\n"); continue; }
+            sb.Append("<p>").Append(WebUtility.HtmlEncode(line)).Append("</p>\n");
         }
         return sb.ToString();
     }

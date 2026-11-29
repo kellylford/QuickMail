@@ -1010,7 +1010,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 return;
 
             SetProgress("Sending…");
-            var compose = BuildComposeModel(account.Id);
+            var compose = BuildComposeModel(account.Id, forSending: true);
 
             // A shared mailbox sends through its parent's sign-in (#31), so while it is disconnected
             // the send can only fail. Queue it instead; it goes out when the mailbox reconnects (#614).
@@ -1219,11 +1219,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
         if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
-        // Runs of blank lines count as one: Markdown has no empty paragraph, so an empty line in
-        // the editor adds blank lines there that plain text, which keeps each one (#1130), doesn't.
-        // Nothing is lost going to plain text either way.
-        static string Norm(string s) =>
-            System.Text.RegularExpressions.Regex.Replace(s.Replace("\r\n", "\n").Trim(), @"\n{3,}", "\n\n");
+        // Empty lines don't count. Plain text keeps each line and each empty line as it is (#1130);
+        // Markdown must put a blank line between paragraphs and cannot hold an empty one, so the
+        // two differ in blank lines even when no formatting would be lost.
+        static string Norm(string s) => string.Join("\n",
+            s.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0));
         return Norm(snap.Markdown) != Norm(snap.PlainText);
     }
 
@@ -1389,7 +1389,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
     }
 
-    internal ComposeModel BuildComposeModel(Guid accountId)
+    /// <param name="forSending">
+    /// True for the message that is sent (or queued to send): in HTML mode the empty lines at the
+    /// very end of the body are left off, as Outlook and Gmail do, so a final Enter is not a blank
+    /// line for the recipient. A draft keeps them (#1130).
+    /// </param>
+    internal ComposeModel BuildComposeModel(Guid accountId, bool forSending = false)
     {
         // Resolve the body parts for the active mode. Markdown mode sends the
         // markdown source as the text/plain part (it reads naturally as text);
@@ -1410,8 +1415,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 var snapshot = RichBodyProvider.Invoke();
                 if (!snapshot.IsEmpty)
                 {
-                    body     = snapshot.PlainText;
-                    htmlBody = _markdown.WrapDocument(snapshot.Html, Subject);
+                    body     = forSending ? snapshot.PlainText.TrimEnd('\r', '\n') : snapshot.PlainText;
+                    htmlBody = _markdown.WrapDocument(
+                        forSending ? Helpers.RichTextDocumentConverter.WithoutTrailingEmptyLines(snapshot.Html) : snapshot.Html,
+                        Subject);
                 }
                 break;
         }

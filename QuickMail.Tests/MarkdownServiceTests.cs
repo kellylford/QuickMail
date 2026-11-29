@@ -102,8 +102,8 @@ public class MarkdownServiceTests
     public void PlainTextToHtml_ParagraphsAndLineBreaks()
     {
         var html = _svc.PlainTextToHtml("para one\nstill para one\n\npara two");
-        // The empty line between them is an empty paragraph of its own (#1130).
-        Assert.Equal("<p>para one<br />still para one</p>\n<p><br /></p>\n<p>para two</p>\n", html);
+        // One line is one paragraph, and the empty line an empty paragraph of its own (#1130).
+        Assert.Equal("<p>para one</p>\n<p>still para one</p>\n<p><br /></p>\n<p>para two</p>\n", html);
     }
 
     [Fact]
@@ -122,10 +122,12 @@ public class MarkdownServiceTests
     {
         // #729: a reply switched to HTML used to send literal ">" characters.
         var html = _svc.PlainTextToHtml("\n\nOn Monday, alice wrote:\n> hello\n> there\n>\n> > older");
-        // Two empty lines above the attribution are two empty paragraphs (#1130).
+        // Every line is kept as one line (#1130): two empty paragraphs above the attribution, and
+        // the quote's bare ">" line an empty paragraph inside the quote.
         Assert.Equal(
             "<p><br /></p>\n<p><br /></p>\n<p>On Monday, alice wrote:</p>\n" +
-            "<blockquote>\n<p>hello<br />there</p>\n<blockquote>\n<p>older</p>\n</blockquote>\n</blockquote>\n",
+            "<blockquote>\n<p>hello</p>\n<p>there</p>\n<p><br /></p>\n" +
+            "<blockquote>\n<p>older</p>\n</blockquote>\n</blockquote>\n",
             html);
         Assert.DoesNotContain("&gt;", html);
     }
@@ -134,7 +136,7 @@ public class MarkdownServiceTests
     public void PlainTextToHtml_TextAfterAQuote_ClosesIt()
     {
         var html = _svc.PlainTextToHtml("> quoted\n-- \nsig");
-        Assert.Equal("<blockquote>\n<p>quoted</p>\n</blockquote>\n<p>-- <br />sig</p>\n", html);
+        Assert.Equal("<blockquote>\n<p>quoted</p>\n</blockquote>\n<p>-- </p>\n<p>sig</p>\n", html);
     }
 
     [Fact]

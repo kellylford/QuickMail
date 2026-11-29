@@ -289,6 +289,15 @@ public static class RichTextDocumentConverter
                    && string.IsNullOrWhiteSpace(r.Text))
                 pendingInlines.RemoveAt(pendingInlines.Count - 1);
             if (pendingInlines.Count == 0) yield break;
+            // A bare <br> between blocks (<div>a</div><br><div>b</div>, as Outlook and older
+            // HTML write it) is one blank line in a browser: one empty paragraph, not a
+            // paragraph holding a line break, which shows as two lines (#1130).
+            if (pendingInlines.Count == 1 && pendingInlines[0] is LineBreak)
+            {
+                pendingInlines.Clear();
+                yield return new Paragraph();
+                yield break;
+            }
             // Trailing whitespace at the end of a block does not render in HTML
             // (e.g. the newline before a nested list inside an <li>).
             if (pendingInlines[^1] is Run lastRun && lastRun.Tag is null)
@@ -645,6 +654,22 @@ public static class RichTextDocumentConverter
         return sb.ToString().TrimEnd('\n');
     }
 
+    /// <summary>How <see cref="ToHtml"/> writes an empty line.</summary>
+    public const string EmptyParagraphHtml = "<p><br /></p>";
+
+    /// <summary>
+    /// <see cref="ToHtml"/> output without the empty lines at its very end, for the body that is
+    /// sent: a final Enter is not a blank line the recipient should get. Drafts keep them, so the
+    /// caret's line is still there when the draft is reopened (#1130).
+    /// </summary>
+    public static string WithoutTrailingEmptyLines(string html)
+    {
+        var trimmed = html.TrimEnd();
+        while (trimmed.EndsWith(EmptyParagraphHtml, StringComparison.Ordinal))
+            trimmed = trimmed[..^EmptyParagraphHtml.Length].TrimEnd();
+        return trimmed;
+    }
+
     private static void EmitBlocksHtml(StringBuilder sb, IEnumerable<Block> blocks)
     {
         foreach (var block in blocks)
@@ -668,6 +693,10 @@ public static class RichTextDocumentConverter
                     sb.Append("\n</code></pre>\n");
                     return;
                 }
+                // An empty line is sent as <p><br /></p>, the form Thunderbird writes (and Gmail's
+                // <div><br></div>): an empty <p></p> has no height in a mail reader, so the
+                // recipient saw no blank line at all. It loads back as one empty paragraph (#1130).
+                if (IsEmptyLine(p)) { sb.Append(EmptyParagraphHtml).Append('\n'); return; }
                 var (open, close) = tag switch
                 {
                     TagH1 => ("<h1>", "</h1>"),
@@ -1066,55 +1095,47 @@ public static class RichTextDocumentConverter
     public static string ToPlainText(FlowDocument doc) => PlainTextOf(doc.Blocks);
 
     /// <remarks>
-    /// Blocks with text are separated by one blank line, as paragraphs are in plain text. An empty
-    /// paragraph is an empty line the user made (Enter on an empty line, or an empty line in Plain
-    /// Text before a switch to HTML), so each one becomes exactly one empty line: next to an empty
-    /// line the separator is a single line break (#1130). Before, empty paragraphs vanished in
-    /// <see cref="HtmlStripper"/>'s collapsing of blank lines, so "Alpha", two empty lines, "Beta"
-    /// came back from HTML with one, and an empty line at the start or end was dropped.
+    /// One line is one line (#1130). Each paragraph is a line of its own, as Enter makes it in the
+    /// editor, so paragraphs are joined by a single line break; an empty paragraph is one empty
+    /// line; each list item and table row is a line. This is how Gmail writes the text/plain part
+    /// of an HTML message, whose editor also makes one block per line. Switching HTML → Plain Text
+    /// → HTML, or the other way, therefore neither adds nor removes a line. It used to put a blank
+    /// line between every two paragraphs, while empty paragraphs vanished in
+    /// <see cref="HtmlStripper"/>'s collapsing of blank lines.
     /// </remarks>
-    private static string PlainTextOf(IEnumerable<Block> blocks)
+    private static string PlainTextOf(IEnumerable<Block> blocks) => string.Join("\n", PlainLinesOf(blocks));
+
+    private static List<string> PlainLinesOf(IEnumerable<Block> blocks)
     {
-        // (Text, IsEmptyLine) in document order.
-        var parts = new List<(string Text, bool Empty)>();
-        var pendingHtml = new StringBuilder();
-
-        void Flush()
-        {
-            if (pendingHtml.Length == 0) return;
-            var text = HtmlStripper.ToPlainText(pendingHtml.ToString(), labelImages: true);
-            if (text.Length > 0) parts.Add((text, false));
-            pendingHtml.Clear();
-        }
-
+        var lines = new List<string>();
         foreach (var block in blocks)
         {
             if (block is Section quote && IsQuote(quote))
             {
-                Flush();
-                var inner = PlainTextOf(quote.Blocks);
-                if (inner.Length > 0)
-                    parts.Add((string.Join("\n", inner.Split('\n')
-                        .Select(line => line.Length == 0 ? ">" : "> " + line)), false));
+                lines.AddRange(PlainLinesOf(quote.Blocks).Select(line => line.Length == 0 ? ">" : "> " + line));
+                continue;
+            }
+            if (block is Section section)
+            {
+                lines.AddRange(PlainLinesOf(section.Blocks));
                 continue;
             }
             if (IsEmptyLine(block))
             {
-                Flush();
-                parts.Add((string.Empty, true));
+                lines.Add(string.Empty);
                 continue;
             }
-            EmitBlockHtml(pendingHtml, block);
+            var html = new StringBuilder();
+            EmitBlockHtml(html, block);
+            var text = HtmlStripper.ToPlainText(html.ToString(), labelImages: true);
+            // Nothing printable (a picture with no description): no line, as the picture is gone.
+            if (text.Length == 0) continue;
+            var blockLines = text.Split('\n');
+            // A blank line inside a paragraph is one the user made with Shift+Enter; inside a list
+            // or table it is only the stripper's spacing.
+            lines.AddRange(block is Paragraph ? blockLines : blockLines.Where(l => l.Length > 0));
         }
-        Flush();
-
-        var sb = new StringBuilder();
-        for (int i = 0; i < parts.Count; i++)
-        {
-            if (i > 0) sb.Append(parts[i - 1].Empty || parts[i].Empty ? "\n" : "\n\n");
-            sb.Append(parts[i].Text);
-        }
-        return sb.ToString();
+        return lines;
     }
 
     /// <summary>
