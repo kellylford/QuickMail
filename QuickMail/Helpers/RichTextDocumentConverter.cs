@@ -213,7 +213,21 @@ public static class RichTextDocumentConverter
     /// </summary>
     private static void DropBlockEndBreak(InlineCollection inlines)
     {
-        if (inlines.LastInline is LineBreak last) inlines.Remove(last);
+        if (LastLineBreak(inlines) is { } last) inlines.Remove(last);
+    }
+
+    /// <summary>
+    /// The paragraph's last inline if it is a line break, looking past empty or blank runs after
+    /// it: typing a character after Shift+Enter and deleting it leaves an empty Run behind.
+    /// </summary>
+    private static LineBreak? LastLineBreak(InlineCollection inlines)
+    {
+        for (var inline = inlines.LastInline; inline != null; inline = inline.PreviousInline)
+        {
+            if (inline is LineBreak lineBreak) return lineBreak;
+            if (inline is not Run run || !string.IsNullOrWhiteSpace(run.Text)) return null;
+        }
+        return null;
     }
 
     /// <summary>Heading visual sizes relative to the editor's default 13px body text.</summary>
@@ -687,10 +701,19 @@ public static class RichTextDocumentConverter
     /// </summary>
     public static string WithoutTrailingEmptyLines(string html)
     {
+        const string BreakThenClose = "<br /></p>";
         var trimmed = html.TrimEnd();
-        while (trimmed.EndsWith(EmptyParagraphHtml, StringComparison.Ordinal))
-            trimmed = trimmed[..^EmptyParagraphHtml.Length].TrimEnd();
-        return trimmed;
+        while (true)
+        {
+            if (trimmed.EndsWith(EmptyParagraphHtml, StringComparison.Ordinal))
+                trimmed = trimmed[..^EmptyParagraphHtml.Length].TrimEnd();
+            // A last paragraph ending in Shift+Enter ("Kelly<br />\n<br /></p>"): its empty last
+            // line goes too, so the HTML ends where the trimmed plain-text part does.
+            else if (trimmed.EndsWith(BreakThenClose, StringComparison.Ordinal))
+                trimmed = trimmed[..^BreakThenClose.Length].TrimEnd() + "</p>";
+            else
+                return trimmed;
+        }
     }
 
     // Inline, not a <style> sheet, so mail readers that drop <style> still get it.
@@ -1262,7 +1285,7 @@ public static class RichTextDocumentConverter
     /// </summary>
     private static void AppendBlockEndBreak(StringBuilder sb, InlineCollection inlines)
     {
-        if (inlines.LastInline is LineBreak) sb.Append("<br />");
+        if (LastLineBreak(inlines) != null) sb.Append("<br />");
     }
 
     private static int CountLineBreaks(IEnumerable<Inline> inlines) => inlines.Sum(i => i switch

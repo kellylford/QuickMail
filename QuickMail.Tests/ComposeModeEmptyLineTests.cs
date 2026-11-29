@@ -315,6 +315,8 @@ public class ComposeModeEmptyLineTests
     [InlineData("<p>a</p>\n<p><br /></p>\n<p>b</p>", "<p>a</p>\n<p><br /></p>\n<p>b</p>")]
     [InlineData("<p><br /></p>\n<p>a</p>\n<p><br /></p>", "<p><br /></p>\n<p>a</p>")]
     [InlineData("<p>a</p>", "<p>a</p>")]
+    [InlineData("<p>Thanks</p>\n<p>Kelly<br />\n<br /></p>", "<p>Thanks</p>\n<p>Kelly</p>")]
+    [InlineData("<p>Kelly<br />\n<br />\n<br /></p>\n<p><br /></p>", "<p>Kelly</p>")]
     public void WithoutTrailingEmptyLines_DropsOnlyTheEnd(string html, string expected)
     {
         Assert.Equal(expected, RichTextDocumentConverter.WithoutTrailingEmptyLines(html));
@@ -404,6 +406,17 @@ public class ComposeModeEmptyLineTests
     }
 
     private const string P = "<p style=\"margin: 0;\">";
+
+    [StaFact]
+    public void SentMessage_ATrailingShiftEnter_EndsBothPartsAtTheSameLine()
+    {
+        var vm = HtmlVm("<p>Thanks</p><p>Kelly<br /><br /></p>");
+
+        var sent = vm.BuildComposeModel(Guid.NewGuid(), forSending: true);
+
+        Assert.Equal("Thanks\nKelly", sent.Body);
+        Assert.Contains(P + "Kelly</p>\n</body>", sent.HtmlBody);
+    }
 
     [StaFact]
     public void Draft_KeepsTheEmptyLinesAtTheEnd()
@@ -628,5 +641,131 @@ public class ComposeModeEmptyLineTests
 
         Assert.DoesNotContain("<", markdown);
         Assert.Equal(["Thanks", "Kelly"], Lines(Doc(Markdown.ToHtml(markdown))));
+    }
+
+    // ── Repeated round trips ─────────────────────────────────────────────────
+
+    [StaTheory]
+    [InlineData("<ul><li>a<br /><br /></li><li>b</li></ul>")]   // a list item ending in Shift+Enter
+    [InlineData("<h2>Title<br /><br /></h2><p>b</p>")]          // a heading ending in Shift+Enter
+    [InlineData("<p>a<br /><br /><br /></p><p>b</p>")]          // two trailing line breaks
+    public void TrailingBreaks_AreStableOverRepeatedRoundTrips(string html)
+    {
+        var first = Html(Doc(html));
+        var second = Html(Doc(first));
+        var third = Html(Doc(second));
+
+        Assert.Equal(first, second);
+        Assert.Equal(second, third);
+        Assert.Equal(DocumentToPlain(Doc(first)), DocumentToPlain(Doc(third)));
+    }
+
+    // ── In the real editor ───────────────────────────────────────────────────
+
+    private static (QuickMail.Views.ComposeWindow Window, ComposeViewModel Vm, System.Windows.Controls.RichTextBox Editor)
+        HtmlEditor(string plainBody)
+    {
+        var (window, vm) = ComposeWindowSpellCheckTests.NewHeadlessComposeWindowWithVm(checkSpellingAsYouType: false);
+        var editor = window.FindName("RichBodyBox") as System.Windows.Controls.RichTextBox;
+        Assert.NotNull(editor);
+        // Shown, because editing commands do nothing in a RichTextBox that was never laid out.
+        window.Show();
+        vm.Body = plainBody;
+        vm.SetMode(ComposeMode.Html);
+        window.UpdateLayout();
+        editor!.Focus();
+        return (window, vm, editor);
+    }
+
+    private static string AllText(System.Windows.Controls.RichTextBox editor) =>
+        new TextRange(editor.Document.ContentStart, editor.Document.ContentEnd).Text;
+
+    [StaFact]
+    public void ShiftEnter_ThenATypedAndDeletedCharacter_RoundTrips()
+    {
+        var (window, _, editor) = HtmlEditor("a");
+        try
+        {
+            editor.CaretPosition = ((Paragraph)editor.Document.Blocks.LastBlock).ContentEnd;
+            System.Windows.Documents.EditingCommands.EnterLineBreak.Execute(null, editor);
+            editor.Selection.Text = "x";
+            System.Windows.Documents.EditingCommands.Backspace.Execute(null, editor);
+            Assert.DoesNotContain("x", AllText(editor));
+
+            var html = Html(editor.Document);
+            Assert.Equal("<p>a<br />\n<br /></p>", html);
+            Assert.Equal(html, Html(Doc(html)));
+            Assert.Equal("a\n", DocumentToPlain(editor.Document));
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void HeadingMargin_FollowsUndoAndRedo()
+    {
+        var (window, _, editor) = HtmlEditor("Title");
+        try
+        {
+            editor.CaretPosition = ((Paragraph)editor.Document.Blocks.FirstBlock).ContentStart;
+            window.ApplyHeading(1);
+            Assert.Equal(RichTextDocumentConverter.HeadingMargin(1), ((Paragraph)editor.Document.Blocks.FirstBlock).Margin);
+
+            Assert.True(editor.Undo());
+            Assert.Equal(new System.Windows.Thickness(0), ((Paragraph)editor.Document.Blocks.FirstBlock).Margin);
+
+            Assert.True(editor.Redo());
+            Assert.Equal(RichTextDocumentConverter.HeadingMargin(1), ((Paragraph)editor.Document.Blocks.FirstBlock).Margin);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void AHeadingMovedIntoAList_IsNoLongerAHeading()
+    {
+        var (window, _, editor) = HtmlEditor("Title");
+        try
+        {
+            editor.CaretPosition = ((Paragraph)editor.Document.Blocks.FirstBlock).ContentStart;
+            window.ApplyHeading(2);
+            window.ToggleList(ordered: false);
+
+            var item = RichTextBlockEditing.EnumerateBlocks(editor.Document.Blocks).OfType<Paragraph>().Single();
+            Assert.IsType<ListItem>(item.Parent);
+            Assert.Equal(0, RichTextBlockEditing.HeadingLevel(item));
+            Assert.Equal(new System.Windows.Thickness(0), item.Margin);
+            Assert.Equal("<ul>\n<li>Title</li>\n</ul>", Html(editor.Document));
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void RichPaste_ClearsItsSpacing_AndIsOneUndoStep()
+    {
+        var (window, _, editor) = HtmlEditor("Start");
+        try
+        {
+            editor.CaretPosition = ((Paragraph)editor.Document.Blocks.LastBlock).ContentEnd;
+            const string rtf = @"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}\f0\sb120\sa240 Pasted one\par\sb120\sa240 Pasted two\par}";
+
+            window.PasteAsOneUndoStep(() =>
+            {
+                using var stream = new System.IO.MemoryStream(System.Text.Encoding.ASCII.GetBytes(rtf));
+                new TextRange(editor.Selection.Start, editor.Selection.End).Load(stream, System.Windows.DataFormats.Rtf);
+            });
+
+            Assert.Contains("Pasted one", AllText(editor));
+            Assert.All(RichTextBlockEditing.EnumerateBlocks(editor.Document.Blocks).OfType<Paragraph>(),
+                p => Assert.Equal(System.Windows.DependencyProperty.UnsetValue, p.ReadLocalValue(Block.MarginProperty)));
+
+            // One Ctrl+Z takes the pasted text away, not only its spacing.
+            Assert.True(editor.Undo());
+            Assert.DoesNotContain("Pasted", AllText(editor));
+            Assert.Contains("Start", AllText(editor));
+
+            Assert.True(editor.Redo());
+            Assert.Contains("Pasted one", AllText(editor));
+            Assert.Contains("Pasted two", AllText(editor));
+        }
+        finally { window.Close(); }
     }
 }

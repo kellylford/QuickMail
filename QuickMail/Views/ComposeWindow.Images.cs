@@ -497,13 +497,44 @@ public partial class ComposeWindow
         {
             e.CancelCommand();
             QueueImage(ImageProcessing.FromBitmap(bitmap), "Pasted picture");
-            return;
         }
-        // Rich text from Word or a browser brings its own paragraph spacing. The message is sent
-        // with none (RichTextDocumentConverter.ToMailHtml), so the editor must not show it
-        // either (#1130). Cleared once the paste is in.
-        if (data.GetDataPresent(DataFormats.Rtf) || data.GetDataPresent(DataFormats.Xaml))
-            Dispatcher.BeginInvoke(ClearPastedSpacing, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// The editor's own paste in HTML mode (Ctrl+V once no picture took it, Edit → Paste, the
+    /// context menu), run by <see cref="PasteAsOneUndoStep"/> so pasted spacing is cleared in the
+    /// same undo step. <see cref="RichBodyBox_Pasting"/> still sees the paste and may cancel it.
+    /// </summary>
+    private void RichBodyBox_PreviewExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        // The flag: should RichTextBox.Paste go back through the command, let it run.
+        if (_pastingAsOneStep || e.Command != ApplicationCommands.Paste || _vm.CurrentMode != ComposeMode.Html) return;
+        e.Handled = true;
+        PasteAsOneUndoStep(RichBodyBox.Paste);
+    }
+
+    private bool _pastingAsOneStep;
+
+    /// <summary>
+    /// Rich text from Word or a browser brings its own paragraph spacing. The message is sent with
+    /// none (RichTextDocumentConverter.ToMailHtml), so the editor must not show it either (#1130).
+    /// The paste and the clearing are one change block, so one Ctrl+Z takes the pasted text away
+    /// rather than only its spacing, and Redo puts both back.
+    /// </summary>
+    internal void PasteAsOneUndoStep(Action paste)
+    {
+        RichBodyBox.BeginChange();
+        _pastingAsOneStep = true;
+        try
+        {
+            paste();
+            ClearPastedSpacing();
+        }
+        finally
+        {
+            _pastingAsOneStep = false;
+            RichBodyBox.EndChange();
+        }
     }
 
     /// <summary>Local margins on paragraphs and lists come only from a paste: headings keep theirs.</summary>
