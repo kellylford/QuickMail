@@ -71,14 +71,7 @@ public sealed class MarkdownService : IMarkdownService
             while (i < parsed.Count && parsed[i].Depth == depth)
                 run.Add(parsed[i++].Text);
 
-            // Blank lines that only separate the run from a quote are not content.
-            // Leading blank lines at the very start are kept: a reply opens with them
-            // so the caret has somewhere to type above the quote.
-            while (run.Count > 0 && run[^1].Length == 0)
-                run.RemoveAt(run.Count - 1);
-            if (depth > 0 || sb.Length > 0)
-                while (run.Count > 0 && run[0].Length == 0)
-                    run.RemoveAt(0);
+            // Every line is kept, empty ones included: one line is one line (#1130).
             if (run.Count == 0) continue;
 
             for (; open < depth; open++) sb.Append("<blockquote>\n");
@@ -89,15 +82,21 @@ public sealed class MarkdownService : IMarkdownService
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Lines of plain text as HTML: one paragraph per line, and each empty line an empty paragraph
+    /// written <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c> (#1130). That is what Enter makes in the HTML
+    /// editor, so one line stays one line, and <see cref="Helpers.RichTextDocumentConverter.ToPlainText"/>
+    /// gives the same text back. This used to split on a blank line, so the blank line became the
+    /// boundary between two paragraphs and was lost, and lines without one between them were joined
+    /// by <c>&lt;br /&gt;</c> into one paragraph.
+    /// </summary>
     private static string ParagraphsHtml(string text)
     {
         var sb = new StringBuilder(text.Length + 32);
-        foreach (var paragraph in text.Split("\n\n", StringSplitOptions.None))
+        foreach (var line in text.Split('\n'))
         {
-            if (paragraph.Length == 0) { sb.Append("<p><br /></p>\n"); continue; }
-            sb.Append("<p>");
-            sb.Append(WebUtility.HtmlEncode(paragraph).Replace("\n", "<br />"));
-            sb.Append("</p>\n");
+            if (line.Length == 0) { sb.Append("<p><br /></p>\n"); continue; }
+            sb.Append("<p>").Append(WebUtility.HtmlEncode(line)).Append("</p>\n");
         }
         return sb.ToString();
     }
