@@ -287,6 +287,9 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             bool shift = modifiers == ModifierKeys.Shift;
             if (host.TabPressed?.Invoke(shift) != true)
             {
+                // On a list item, Tab and Shift+Tab change its level, as in Word, and stay in
+                // the editor (F6 leaves it). This is what QuickMail's own handler does too.
+                if (host.Rich?.IndentListItem(shift ? -1 : 1) == true) return true;
                 if (!shift && host.AcceptsTab) host.TypeTab();
                 else host.MoveFocus(new TraversalRequest(shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
             }

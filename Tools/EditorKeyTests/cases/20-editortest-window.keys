@@ -114,3 +114,18 @@ keys: b
 value-is: #StatusBox Bold on.
 text-is: one
 typing-works
+
+# The editor does this itself, for any app that does not handle Tab: on a list item Tab changes the
+# level and types nothing.
+== Tab on a list item changes its level, types nothing, and stays in the document
+modes: html
+keys: ^+8
+type: a
+keys: {TAB}
+text-is: a
+focus-is: Document body
+keys: +{TAB}
+text-is: a
+focus-is: Document body
+typing-works
+keys: ^+8
