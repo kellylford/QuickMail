@@ -347,8 +347,10 @@ public class ComposeModeEmptyLineTests
         var sent = vm.BuildComposeModel(Guid.NewGuid(), forSending: true);
 
         Assert.Equal("a\n\nb", sent.Body);
-        Assert.Contains("<p>a</p>\n<p><br /></p>\n<p>b</p>\n</body>", sent.HtmlBody);
+        Assert.Contains(P + "a</p>\n" + P + "<br /></p>\n" + P + "b</p>\n</body>", sent.HtmlBody);
     }
+
+    private const string P = "<p style=\"margin: 0;\">";
 
     [StaFact]
     public void Draft_KeepsTheEmptyLinesAtTheEnd()
@@ -358,7 +360,184 @@ public class ComposeModeEmptyLineTests
         var draft = vm.BuildComposeModel(Guid.NewGuid());
 
         Assert.Equal("a\n\nb\n\n", draft.Body);
-        Assert.Contains("<p>b</p>\n<p><br /></p>\n<p><br /></p>\n</body>", draft.HtmlBody);
+        Assert.Contains(P + "b</p>\n" + P + "<br /></p>\n" + P + "<br /></p>\n</body>", draft.HtmlBody);
+    }
+
+    [StaFact]
+    public void Draft_LoadsBackAsTheSameDocument()
+    {
+        // A draft (or an Outbox row) is reopened from the HtmlBody it saved: the margin styles
+        // must not add or change anything.
+        const string html = "<p></p><p>a</p><p></p><p>b</p><blockquote><p>q</p><p></p><p>r</p></blockquote><ul><li>x</li></ul><h2>t</h2><p></p>";
+        var written = Html(Doc(html));
+
+        var saved = RichTextDocumentConverter.ToMailHtml(written);
+
+        Assert.NotEqual(written, saved);
+        Assert.Equal(written, Html(Doc(saved)));
+    }
+
+    [StaTheory]
+    [InlineData("Hi\n\n", "Hi")]
+    [InlineData("Hi\r\n\r\n  \r\n", "Hi")]
+    [InlineData("\nHi\n\nthere", "\nHi\n\nthere")]
+    public void SentPlainText_LeavesOffTheEmptyLinesAtTheEnd_DraftKeepsThem(string body, string sent)
+    {
+        var vm = NewVm();
+        vm.Body = body;
+
+        Assert.Equal(sent, vm.BuildComposeModel(Guid.NewGuid(), forSending: true).Body);
+        Assert.Equal(body, vm.BuildComposeModel(Guid.NewGuid()).Body);
+    }
+
+    [StaFact]
+    public void SentMarkdown_LeavesOffTheEmptyLinesAtTheEnd()
+    {
+        var vm = NewVm();
+        vm.SetMode(ComposeMode.Markdown);
+        vm.Body = "**Hi**\n\n";
+
+        Assert.Equal("**Hi**", vm.BuildComposeModel(Guid.NewGuid(), forSending: true).Body);
+    }
+
+    // ── Mail HTML: each line one line high ───────────────────────────────────
+
+    [Fact]
+    public void ToMailHtml_TakesTheMarginsOffLinesListsAndQuotes()
+    {
+        var html = "<p>a</p>\n<p><br /></p>\n<blockquote>\n<p>b</p>\n</blockquote>\n<ul>\n<li>x</li>\n</ul>\n<h2>t</h2>\n<pre><code>c\n</code></pre>";
+
+        Assert.Equal(
+            P + "a</p>\n" + P + "<br /></p>\n" +
+            "<blockquote style=\"margin: 0 0 0 0.8ex; border-left: 1px solid #ccc; padding-left: 1ex;\">\n" + P + "b</p>\n</blockquote>\n" +
+            "<ul style=\"margin-top: 0; margin-bottom: 0;\">\n<li>x</li>\n</ul>\n" +
+            "<h2 style=\"margin: 0;\">t</h2>\n<pre style=\"margin: 0;\"><code>c\n</code></pre>",
+            RichTextDocumentConverter.ToMailHtml(html));
+    }
+
+    [StaFact]
+    public void ToMailHtml_LeavesTextAlone()
+    {
+        var html = Html(Doc("<p>&lt;p&gt; is a tag</p>"));
+        Assert.Contains("&lt;p&gt; is a tag</p>", RichTextDocumentConverter.ToMailHtml(html));
+    }
+
+    [StaFact]
+    public void Editor_ParagraphsHaveNoMargin()
+    {
+        // What is seen while writing is what is sent: one line per line.
+        var (window, vm) = ComposeWindowSpellCheckTests.NewHeadlessComposeWindowWithVm(checkSpellingAsYouType: false);
+        var rich = window.FindName("RichBodyBox") as System.Windows.Controls.RichTextBox;
+        Assert.NotNull(rich);
+        window.Show();
+        try
+        {
+            vm.Body = "one\n\ntwo\n> quoted";
+            vm.SetMode(ComposeMode.Html);
+            window.UpdateLayout();
+
+            var paragraphs = AllParagraphs(rich!.Document.Blocks).ToList();
+            Assert.True(paragraphs.Count >= 4);
+            Assert.All(paragraphs, p => Assert.Equal(new System.Windows.Thickness(0), p.Margin));
+        }
+        finally { window.Close(); }
+    }
+
+    private static IEnumerable<Paragraph> AllParagraphs(BlockCollection blocks) =>
+        blocks.SelectMany<Block, Paragraph>(b => b switch
+        {
+            Paragraph p => new[] { p },
+            Section s => AllParagraphs(s.Blocks),
+            _ => Enumerable.Empty<Paragraph>(),
+        });
+
+    // ── Line breaks inside paragraphs (Shift+Enter) ──────────────────────────
+
+    [StaFact]
+    public void TwoLineBreaksInAParagraph_KeepTheirEmptyLine()
+    {
+        var doc = new FlowDocument();
+        doc.Blocks.Add(new Paragraph(new Run("a")));
+        ((Paragraph)doc.Blocks.FirstBlock).Inlines.Add(new LineBreak());
+        ((Paragraph)doc.Blocks.FirstBlock).Inlines.Add(new LineBreak());
+        ((Paragraph)doc.Blocks.FirstBlock).Inlines.Add(new Run("b"));
+
+        Assert.Equal("a\n\nb", DocumentToPlain(doc));
+    }
+
+    [StaFact]
+    public void AnEmptyParagraphWithTwoLineBreaks_IsTwoEmptyLines()
+    {
+        var doc = new FlowDocument();
+        doc.Blocks.Add(new Paragraph(new Run("a")));
+        var empty = new Paragraph();
+        empty.Inlines.Add(new LineBreak());
+        empty.Inlines.Add(new LineBreak());
+        doc.Blocks.Add(empty);
+        doc.Blocks.Add(new Paragraph(new Run("b")));
+
+        Assert.Equal("a\n\n\nb", DocumentToPlain(doc));
+        Assert.Equal("<p>a</p>\n<p><br /></p>\n<p><br /></p>\n<p>b</p>", Html(doc));
+    }
+
+    [StaFact]
+    public void TwoBareLineBreaksBetweenBlocks_AreTwoEmptyLines()
+    {
+        var doc = Doc("<div>a</div><br><br><div>b</div>");
+
+        Assert.Equal("a\n\n\nb", DocumentToPlain(doc));
+        Assert.Equal(Html(doc), Html(PlainToDocument(DocumentToPlain(doc))));
+    }
+
+    // ── Plain-text replies and forwards ──────────────────────────────────────
+
+    [StaTheory]
+    [InlineData("Thanks\n\nOn Monday, Sam wrote:\n> one\n> two")]
+    [InlineData("Thanks\n\nOn Monday, Sam wrote:\n> one\n>\n> two\n> > older\n> > again")]
+    public void SetMode_QuotedReply_PlainToHtmlAndBack_WithoutAsking(string plain)
+    {
+        var vm = NewVm();
+        vm.Body = plain;
+        string? loaded = null;
+        vm.LoadHtmlIntoEditorRequested += html => loaded = html;
+        Assert.True(vm.SetMode(ComposeMode.Html));
+        var doc = Doc(loaded!);
+
+        vm.RichBodyProvider = () => RichTextDocumentConverter.Snapshot(doc);
+        bool asked = false;
+        vm.ConfirmationRequested = (_, _) => { asked = true; return true; };
+        Assert.True(vm.SetMode(ComposeMode.PlainText));
+        Assert.False(asked);
+        Assert.Equal(plain, vm.Body.Replace("\r\n", "\n"));
+    }
+
+    private static MailMessageDetail Original() => new()
+    {
+        MessageId = "1", From = "sam@example.com", To = "me@example.com", Subject = "Lunch",
+        Date = new DateTimeOffset(2026, 11, 28, 20, 4, 0, TimeSpan.Zero),
+        PlainTextBody = "Are you free?", HtmlBody = "<p>Are you free?</p>",
+    };
+
+    [StaFact]
+    public void HtmlReply_OpensWithTwoEmptyLinesAboveTheAttribution()
+    {
+        var html = ComposeViewModel.CreateReply(Original(), Guid.NewGuid()).HtmlBody!;
+        var lines = Lines(Doc(html));
+
+        Assert.Equal("", lines[0]);
+        Assert.Equal("", lines[1]);
+        Assert.StartsWith("On ", lines[2]);
+    }
+
+    [StaFact]
+    public void HtmlForward_OpensWithTwoEmptyLinesAboveTheHeader()
+    {
+        var html = ComposeViewModel.CreateForward(Original(), Guid.NewGuid()).HtmlBody!;
+        var lines = Lines(Doc(html));
+
+        Assert.Equal("", lines[0]);
+        Assert.Equal("", lines[1]);
+        Assert.StartsWith("---------- Forwarded message", lines[2]);
     }
 
     // ── Markdown keeps its own meaning ───────────────────────────────────────

@@ -533,7 +533,20 @@
                              VerticalAlignment="Stretch"
                              PreviewDragOver="Editor_PreviewDragOver"
                              PreviewDrop="Editor_PreviewDrop"
-                             TextChanged="RichBodyBox_TextChanged"/>
+                             TextChanged="RichBodyBox_TextChanged">
+                    <!-- Each line typed is a paragraph, and the message is sent with no paragraph
+                         margins (RichTextDocumentConverter.ToMailHtml), as Outlook and Gmail send
+                         lines. With WPF's default margins every line here had a gap after it, so
+                         what was seen while writing was not what was sent (#1130). -->
+                    <controls:EditorRichTextBox.Resources>
+                        <Style TargetType="Paragraph">
+                            <Setter Property="Margin" Value="0"/>
+                        </Style>
+                        <Style TargetType="List">
+                            <Setter Property="Margin" Value="0"/>
+                        </Style>
+                    </controls:EditorRichTextBox.Resources>
+                </controls:EditorRichTextBox>
             </Grid>
         </Grid>
     </DockPanel>
