@@ -95,7 +95,7 @@ public class StringToBrushConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IParksMessageBodyFocus
 {
     private readonly MainViewModel _vm;
     private readonly ISendMailService _smtp;
@@ -392,12 +392,14 @@ public partial class MainWindow : Window
         ((ContextMenu)FindResource("SenderGroupContextMenu")).Opened       += (_, _) => RebuildSenderContextFlagsSubmenu();
         ((ContextMenu)FindResource("ToGroupContextMenu")).Opened           += (_, _) => RebuildToContextFlagsSubmenu();
         vm.ConfirmationRequested = (message, title) =>
-            MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning)
+            SafeModal.MessageBox(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning)
             == MessageBoxResult.Yes;
         // No is the default here, and the box is owned so it cannot open behind another window: the
-        // question can come a server round trip after the key press (#999).
+        // question can come a server round trip after the key press (#999). These three can be asked
+        // for from a message window, so they are owned by the window the user is in (OwnerFor), which
+        // gets focus back when they close, rather than by this one.
         vm.DestructiveConfirmationRequested = (message, title) =>
-            MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                             MessageBoxResult.No)
             == MessageBoxResult.Yes;
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
@@ -409,12 +411,12 @@ public partial class MainWindow : Window
                 FileName = suggestedName,
                 Title    = "Save Attachment",
             };
-            return dlg.ShowDialog(this) == true ? dlg.FileName : null;
+            return SafeModal.ShowDialog(dlg, SafeModal.OwnerFor(this)) == true ? dlg.FileName : null;
         };
         vm.SaveFolderPathRequested = title =>
         {
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = title };
-            return dlg.ShowDialog(this) == true ? dlg.FolderName : null;
+            return SafeModal.ShowDialog(dlg, SafeModal.OwnerFor(this)) == true ? dlg.FolderName : null;
         };
         vm.RulesManagerRequested += (_, _) => OpenRulesManager();
         vm.CreateRuleFromMessageRequested += (_, template) => OpenRulesManager(template);
@@ -426,7 +428,7 @@ public partial class MainWindow : Window
             {
                 Owner = this,
             };
-            dialog.ShowDialog();
+            SafeModal.ShowDialog(dialog);
             // Only reached when the dialog was dismissed (restart exits the process).
             // WPF's return-to-owner focus is unreliable; land in the message list explicitly.
             FocusActiveMessagePanel();
@@ -437,13 +439,13 @@ public partial class MainWindow : Window
             {
                 Owner = this,
             };
-            dialog.ShowDialog();
+            SafeModal.ShowDialog(dialog);
             FocusActiveMessagePanel();
         };
         vm.DesktopShortcutOfferRequested += (_, _) =>
         {
             // Default is No, mirroring the old installer's unchecked desktop-icon option.
-            var choice = MessageBox.Show(this,
+            var choice = SafeModal.MessageBox(this,
                 "Add a desktop shortcut for QuickMail?\n\nYou can change this anytime in Settings, on the General page.",
                 "QuickMail",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
@@ -458,7 +460,7 @@ public partial class MainWindow : Window
         vm.PropertiesRequested += propertiesVm =>
         {
             var win = new PropertiesWindow(propertiesVm) { Owner = this };
-            win.ShowDialog();
+            SafeModal.ShowDialog(win);
         };
 
         vm.TabPromoteToWindowRequested += PromoteTabToWindow;
@@ -893,7 +895,7 @@ public partial class MainWindow : Window
         if (!_vm.IsAccountReady(act.AccountId)) return;
 
         _pendingActivation = null;
-        _ = OpenMessageByIdentityAsync(act.AccountId, act.Folder, act.MessageId);
+        _ = ReportOpenFailureAsync(OpenMessageByIdentityAsync(act.AccountId, act.Folder, act.MessageId), "message");
     }
 
     /// <summary>
@@ -1201,8 +1203,7 @@ public partial class MainWindow : Window
                     && ReadingPaneAttachmentList.SelectedItem is AttachmentModel att)
                 {
                     var (attTitle, attSections) = AttachmentPropertiesBuilder.Build(att);
-                    new PropertiesWindow(new PropertiesViewModel(attTitle, attSections)) { Owner = this }
-                        .ShowDialog();
+                    SafeModal.ShowDialog(new PropertiesWindow(new PropertiesViewModel(attTitle, attSections)) { Owner = this });
                     return;
                 }
 
@@ -1224,24 +1225,21 @@ public partial class MainWindow : Window
                         && ConversationTree.SelectedItem is ConversationGroup cg)
                     {
                         var (cgTitle, cgSections) = ConversationPropertiesBuilder.Build(cg);
-                        new PropertiesWindow(new PropertiesViewModel(cgTitle, cgSections)) { Owner = this }
-                            .ShowDialog();
+                        SafeModal.ShowDialog(new PropertiesWindow(new PropertiesViewModel(cgTitle, cgSections)) { Owner = this });
                         return;
                     }
                     if (SenderGroupTree.IsKeyboardFocusWithin
                         && SenderGroupTree.SelectedItem is SenderGroup sg)
                     {
                         var (sgTitle, sgSections) = SenderGroupPropertiesBuilder.Build(sg);
-                        new PropertiesWindow(new PropertiesViewModel(sgTitle, sgSections)) { Owner = this }
-                            .ShowDialog();
+                        SafeModal.ShowDialog(new PropertiesWindow(new PropertiesViewModel(sgTitle, sgSections)) { Owner = this });
                         return;
                     }
                     if (ToGroupTree.IsKeyboardFocusWithin
                         && ToGroupTree.SelectedItem is SenderGroup tg)
                     {
                         var (tgTitle, tgSections) = SenderGroupPropertiesBuilder.Build(tg, isToGroup: true);
-                        new PropertiesWindow(new PropertiesViewModel(tgTitle, tgSections)) { Owner = this }
-                            .ShowDialog();
+                        SafeModal.ShowDialog(new PropertiesWindow(new PropertiesViewModel(tgTitle, tgSections)) { Owner = this });
                         return;
                     }
                 }
@@ -2605,7 +2603,7 @@ public partial class MainWindow : Window
         {
             // Restore what had focus, falling back to the message list. A chosen command runs after this, so
             // one that moves focus still ends where it put it.
-            palette.ShowDialog();
+            SafeModal.ShowDialog(palette);
             (previousFocus ?? MessageList).Focus();
             return;
         }
@@ -2715,7 +2713,7 @@ public partial class MainWindow : Window
             accountMailFolders: acctMailFolders,
             // Rename Folder in the list (#1083). Hidden folders stay out of it after a rename too.
             folderRenamer: PickerRenameSupport(visibleOnly: true)) { Owner = this };
-        var chose = picker.ShowDialog() == true;
+        var chose = SafeModal.ShowDialog(picker) == true;
         // A folder renamed inside the picker: the tree catches up now the picker's loop is gone, and
         // before the choice is resolved against it, so a renamed folder is found by its new name.
         _vm.CommitPendingFolderTreeRebuild();
@@ -3466,7 +3464,7 @@ public partial class MainWindow : Window
             DefaultExt = ".ics",
             Filter = "Calendar file (*.ics)|*.ics|All files (*.*)|*.*",
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (SafeModal.ShowDialog(dialog, this) != true) return;
 
         try
         {
@@ -3500,7 +3498,7 @@ public partial class MainWindow : Window
             Filter = "Calendar files (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|All files (*.*)|*.*",
             Multiselect = true,
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (SafeModal.ShowDialog(dialog, this) != true) return;
 
         var files = new List<(string FileName, string Text)>();
         var problems = new List<string>();
@@ -3534,7 +3532,7 @@ public partial class MainWindow : Window
         }
 
         if (problems.Count > 0)
-            MessageBox.Show(this, string.Join("\n\n", problems), "Import Calendar File",
+            SafeModal.MessageBox(this, string.Join("\n\n", problems), "Import Calendar File",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
@@ -3542,7 +3540,7 @@ public partial class MainWindow : Window
     private void ConfirmDeleteAppointment(CalendarEvent evt, Action confirmed)
     {
         var prompt = _vm.CalendarVm?.DeletePrompt(evt) ?? $"Delete the appointment “{evt.Summary}”?";
-        var result = MessageBox.Show(this, prompt,
+        var result = SafeModal.MessageBox(this, prompt,
             "Delete appointment",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (result == MessageBoxResult.Yes)
@@ -3556,7 +3554,7 @@ public partial class MainWindow : Window
     private void ConfirmDeleteRecurring(CalendarEvent evt, Action deleteOccurrence, Action deleteSeries)
     {
         var when = evt.StartTime?.ToString("ddd, MMM d 'at' t") ?? "";
-        var result = MessageBox.Show(this,
+        var result = SafeModal.MessageBox(this,
             $"“{evt.Summary}” repeats.\n\n" +
             $"Yes: delete only this occurrence ({when}).\n" +
             "No: delete the entire series.\n" +
@@ -3984,7 +3982,7 @@ public partial class MainWindow : Window
     {
         if (TargetMessage() is not { } msg) return;
         if (_vm.IsSelectedFolderOutbox || _vm.IsSelectedFolderDrafts)
-            OpenMessageFromListAsync(msg).LogFaults("Open in New Window: compose");
+            _ = ReportOpenFailureAsync(OpenMessageFromListAsync(msg), "draft window");
         else
             OpenMessageInNewWindow(msg);
     }
@@ -4066,7 +4064,7 @@ public partial class MainWindow : Window
 
         var prev = Keyboard.FocusedElement as IInputElement;
         var picker = new FlagPickerWindow(_flagService, msg.IsFlagged) { Owner = this };
-        picker.ShowDialog();
+        SafeModal.ShowDialog(picker);
         (prev ?? MessageList).Focus();
 
         if (picker.DialogResult != true) return;
@@ -4131,7 +4129,7 @@ public partial class MainWindow : Window
         // The Flag Manager saves on every change, arrow presses in its colors included; refresh
         // this window's flags once, after the modal loop has ended (Modal Dialog Rules, #1080).
         _vm.DeferFlagDefinitionRefresh();
-        try { win.ShowDialog(); }
+        try { SafeModal.ShowDialog(win); }
         finally { _ = _vm.ResumeFlagDefinitionRefresh(); }
         (prev ?? MessageList).Focus();
     }
@@ -4307,6 +4305,11 @@ public partial class MainWindow : Window
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
+                // The relays that run a command or open a window catch a synchronous failure and report
+                // it (#1123), which InvokeAsync alone would keep where nothing sees it. Async work a
+                // command starts reports through App's handler. Either box goes through SafeModal, which
+                // moves focus out of this body while it is up.
+                //
                 // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT saw
                 // the keydown, and while a native context menu owns input the page sees nothing. So
                 // this can only be a real "close the message" Escape, and consuming the claim here
@@ -4324,16 +4327,12 @@ public partial class MainWindow : Window
                 else if (msg == "focus-attachments")
                     Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input);
                 else if (msg == "ctrl-w")
-                    Dispatcher.InvokeAsync(
-                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute(),
-                        DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-shift-w")
-                    Dispatcher.InvokeAsync(
-                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)
-                                       ?.Execute(),
-                        DispatcherPriority.Input);
+                    RelayCommandFromBody(
+                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
                 else if (msg == "ctrl-shift-p")
-                    Dispatcher.InvokeAsync(OpenCommandPalette, DispatcherPriority.Input);
+                    DeferWindowOpen("command palette", OpenCommandPalette, DispatcherPriority.Input, over: this);
                 else if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) == true
                          && msg.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1)
                 {
@@ -4345,11 +4344,11 @@ public partial class MainWindow : Window
                 // Save / Print (#728) go through the registry, so a user's rebinding of the command is
                 // what the relayed key runs — the relay carries the default key, the registry decides.
                 else if (msg == "ctrl-s")
-                    Dispatcher.InvokeAsync(() => _registry.FindByGesture(Key.S, ModifierKeys.Control)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.S, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-p")
-                    Dispatcher.InvokeAsync(() => _registry.FindByGesture(Key.P, ModifierKeys.Control)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.P, ModifierKeys.Control)?.Execute());
                 else if (msg == "f12")
-                    Dispatcher.InvokeAsync(() => _registry.FindByGesture(Key.F12, ModifierKeys.None)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.F12, ModifierKeys.None)?.Execute());
             };
 
             MessageBody.CoreWebView2.NavigationStarting += (_, args) =>
@@ -4871,7 +4870,7 @@ public partial class MainWindow : Window
         {
             var (title, sections) = AttachmentPropertiesBuilder.Build(attachment);
             var win = new PropertiesWindow(new PropertiesViewModel(title, sections)) { Owner = this };
-            win.ShowDialog();
+            SafeModal.ShowDialog(win);
             e.Handled = true;
         }
     }
@@ -5284,7 +5283,7 @@ public partial class MainWindow : Window
     private void ShowAboutDialog()
     {
         var dlg = new AboutDialog { Owner = this };
-        dlg.ShowDialog();
+        SafeModal.ShowDialog(dlg);
     }
 
     // Modeless — see the class doc comment on ReportBugWindow for why (editable text
@@ -5341,7 +5340,7 @@ public partial class MainWindow : Window
     // Once the menu has closed and given focus back, so that's the place the window returns to on
     // closing, rather than a menu item that has gone.
     private void MenuSoundTutorial_Click(object sender, RoutedEventArgs e) =>
-        Dispatcher.InvokeAsync(ShowSoundTutorial, System.Windows.Threading.DispatcherPriority.Background);
+        DeferWindowOpen("sound tutorial", ShowSoundTutorial, System.Windows.Threading.DispatcherPriority.Background);
 
     private void MenuConnectionDiagnostics_Click(object sender, RoutedEventArgs e)
     {
@@ -6347,7 +6346,7 @@ public partial class MainWindow : Window
 
         var targetIdx = _vm.SenderGroups.IndexOf(group);
         var picker = BuildMessageFolderPicker(group.Messages, "Move to Folder", copy: false);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -6361,7 +6360,7 @@ public partial class MainWindow : Window
         if (_vm.CachedFolders.Count == 0) return;
 
         var picker = BuildMessageFolderPicker(group.Messages, "Copy to Folder", copy: true);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -6522,7 +6521,7 @@ public partial class MainWindow : Window
 
         var targetIdx = _vm.ToGroups.IndexOf(group);
         var picker = BuildMessageFolderPicker(group.Messages, "Move to Folder", copy: false);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -6536,7 +6535,7 @@ public partial class MainWindow : Window
         if (_vm.CachedFolders.Count == 0) return;
 
         var picker = BuildMessageFolderPicker(group.Messages, "Copy to Folder", copy: true);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -6562,16 +6561,108 @@ public partial class MainWindow : Window
         // InvokeAsync at Input priority lets the WebView2 callback return and the inbound
         // COM stack unwind first, so the window opens on a clean, non-re-entrant turn.
         // Compose windows are modeless, so the one-turn delay is imperceptible.
+        //
+        // InvokeAsync keeps any exception in the operation it returns, where nothing sees it, so the
+        // open is guarded inside the delegate: a failure is logged, the half-built window closed, and
+        // the user told, rather than the key press doing nothing (#1123).
         Dispatcher.InvokeAsync(() =>
         {
-            var composeVm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
-            composeVm.Seed(composeModel);
-            var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-            composeVm.CloseRequested += window.Close;
-            _openComposeWindows.Add(window);
-            window.Closed += (_, _) => _openComposeWindows.Remove(window);
-            window.Show();
+            // A window the guard closes leaves _openComposeWindows through its own Closed handler,
+            // so only once it is really gone.
+            var what = ComposeWindowName(composeModel.Kind);
+            WindowOpenGuard.Open(what,
+                build: () =>
+                {
+                    var composeVm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
+                    composeVm.Seed(composeModel);
+                    var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
+                    composeVm.CloseRequested += window.Close;
+                    _openComposeWindows.Add(window);
+                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    return window;
+                },
+                show: window => window.Show(),
+                reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway),
+                beforeClose: SkipSaveDraftPrompt);
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// What a compose window is called in a failure report: "message window" is the reading window, so
+    /// a compose window is named for what it is writing.
+    /// </summary>
+    internal static string ComposeWindowName(ComposeKind kind) => kind switch
+    {
+        ComposeKind.Reply or ComposeKind.ReplyAll => "reply window",
+        ComposeKind.Forward                       => "forward window",
+        ComposeKind.EditDraft or ComposeKind.NewDraft => "draft window",
+        ComposeKind.EditTemplate                  => "template window",
+        _                                         => "new message window",
+    };
+
+    /// <summary>
+    /// Before a compose window that failed to open is closed: no "Save Draft?" prompt from a window the
+    /// user never saw. With no prompt to ask, a dirty compose window discards and closes; one that
+    /// asked could have its close cancelled, and stay listed as the zombie of #252.
+    /// </summary>
+    internal static void SkipSaveDraftPrompt(Window window)
+    {
+        if (window is ComposeWindow compose) compose.ConfirmSaveOnClose = null;
+    }
+
+    /// <summary>
+    /// Tells the user that a window they asked for did not open (#1123), once
+    /// <see cref="WindowOpenGuard"/> has logged the failure and closed what it left behind: a standard
+    /// message box through <see cref="SafeModal"/>, owned by the window the user is in. Shown from the
+    /// guard's catch on the same dispatcher turn as the failed open, not from inside any callback of the
+    /// window that failed. A window that was on screen before the error stays open, so the report says
+    /// that instead of claiming the open failed, and is never owned by that window.
+    /// </summary>
+    private void ReportWindowOpenFailure(string what, Exception ex, Window? openedAnyway = null, Window? over = null) =>
+        FailureReport.Show(
+            openedAnyway is null ? FailureReport.WindowFailed(what) : FailureReport.WindowOpenedWithError(what),
+            ex, FailureReport.ChooseOwner(over, this, exclude: openedAnyway));
+
+    /// <summary>
+    /// Runs a command relayed out of the message body on a later dispatcher turn (as #181 needs). A
+    /// synchronous failure is reported through <see cref="FailureReport.RunCommand"/>; async work the
+    /// command starts reports through App's handler (see RunCommand). Both show their box via SafeModal.
+    /// </summary>
+    private void RelayCommandFromBody(Action command) =>
+        Dispatcher.InvokeAsync(
+            () => FailureReport.RunCommand(command, FailureReport.ChooseOwner(this, this)),
+            DispatcherPriority.Input);
+
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
+
+    /// <summary>
+    /// Runs a whole window open on a later dispatcher turn, guarded as <see cref="OpenComposeWindow"/>
+    /// is: a bare <c>Dispatcher.InvokeAsync</c> would keep its failure where nothing sees it (#1123).
+    /// </summary>
+    private void DeferWindowOpen(string what, Action open, DispatcherPriority priority, Window? over = null) =>
+        Dispatcher.InvokeAsync(
+            () => WindowOpenGuard.Run(what, open, (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway, over)),
+            priority);
+
+    /// <summary>
+    /// Observes a fire-and-forget open, so a failure reaches the user now instead of the finalizer's
+    /// UnobservedTask log line later (#1123). Never throws.
+    /// </summary>
+    private async Task ReportOpenFailureAsync(Task open, string what)
+    {
+        try
+        {
+            await open;
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled (the window closing, a newer open): nothing failed.
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Could not open the {what}", ex);
+            ReportWindowOpenFailure(what, ex);
+        }
     }
 
     private Task<IReadOnlyList<AttachmentModel>?> ShowForwardAttachmentDialogAsync(IReadOnlyList<AttachmentModel> attachments)
@@ -6580,7 +6671,7 @@ public partial class MainWindow : Window
         var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = this };
         void OnClose() => dialog.Close();
         vm.CloseRequested += OnClose;
-        dialog.ShowDialog();
+        SafeModal.ShowDialog(dialog);
         vm.CloseRequested -= OnClose;
         return Task.FromResult(vm.Result);
     }
@@ -6643,7 +6734,7 @@ public partial class MainWindow : Window
         // #507: a new install with no account yet is offered Import Settings beside New.
         accountVm.OfferImportSettings = _vm.IsNewInstall;
         var dialog = new AccountManagerDialog(accountVm) { Owner = this };
-        dialog.ShowDialog();
+        SafeModal.ShowDialog(dialog);
         // Refresh regardless of the dialog result: the contact- and calendar-sync toggles apply
         // immediately (persisted without a Save step), so the calendar tree must reflect them even
         // when the dialog is closed with Cancel.
@@ -6663,7 +6754,7 @@ public partial class MainWindow : Window
         var dialog    = new AccountManagerDialog(accountVm) { Owner = this };
         // Pre-select the account in the manager
         accountVm.SelectedAccount = accountVm.Accounts.FirstOrDefault(a => a.Id == account.Id);
-        dialog.ShowDialog();
+        SafeModal.ShowDialog(dialog);
         _vm.RefreshAccountList();   // see note above — reflect immediate sync toggles
         FocusAddedAccountIfDone(accountVm);
         ReportNewAccountFollowUpsAsync(accountVm).LogFaults("new-account follow-up report");
@@ -6843,7 +6934,7 @@ public partial class MainWindow : Window
         tabListWindow.Left = Left + (ActualWidth  - tabListWindow.Width)  / 2;
         tabListWindow.Top  = Top  + (ActualHeight - 400) / 3;
 
-        tabListWindow.ShowDialog();
+        SafeModal.ShowDialog(tabListWindow);
 
         // If the user activated a tab, load its message.
         if (tabListWindow.DialogResult == true)
@@ -6993,7 +7084,9 @@ public partial class MainWindow : Window
         // Deferred to Input priority: the keys usually arrive from the WebView2 body, inside its
         // accelerator callback, and opening a window from there is the re-entrancy #181 is about —
         // the same reason OpenComposeWindow defers.
-        winVm.CreateRuleAction = () => Dispatcher.InvokeAsync(() =>
+        // Guarded, so a failure is reported in this window rather than kept unseen in the deferred
+        // operation (#1123).
+        winVm.CreateRuleAction = () => DeferWindowOpen("Rules Manager", () =>
         {
             if (!win.IsLoaded) return;
             _announceTarget = win;
@@ -7002,12 +7095,12 @@ public partial class MainWindow : Window
             finally { _announceTarget = null; }
             if (template != null)
                 OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
-        }, DispatcherPriority.Input);
-        winVm.ManageRulesAction = () => Dispatcher.InvokeAsync(() =>
+        }, DispatcherPriority.Input, over: win);
+        winVm.ManageRulesAction = () => DeferWindowOpen("Rules Manager", () =>
         {
             if (!win.IsLoaded) return;
             OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.SelectedMessage));
-        }, DispatcherPriority.Input);
+        }, DispatcherPriority.Input, over: win);
 
         winVm.GrabAddressesAction = () =>
         {
@@ -7315,7 +7408,7 @@ public partial class MainWindow : Window
                                ?? (viewAccount is { } va ? _vm.Accounts.FirstOrDefault(a => a.Id == va)?.AccountLabel : null)
                                ?? node?.Label ?? string.Empty
         };
-        if (dlg.ShowDialog() != true) return;
+        if (SafeModal.ShowDialog(dlg) != true) return;
 
         await _vm.CreateFolderAndRefreshAsync(accountId.Value, parentFolder?.FullName, dlg.FolderName);
     }
@@ -7379,7 +7472,7 @@ public partial class MainWindow : Window
             return;
         }
         picker.Owner = this;
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || (picker.SelectedFolder == null && !picker.SelectedAccountRoot)) return;
 
@@ -7401,7 +7494,7 @@ public partial class MainWindow : Window
             return;
         }
         picker.Owner = this;
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || (picker.SelectedFolder == null && !picker.SelectedAccountRoot)) return;
 
@@ -8211,27 +8304,44 @@ public partial class MainWindow : Window
         // address-book session share the same compose window (lazily created on the
         // first insert) so picking a group inserts all members into one message.
         ComposeWindow? pending = null;
-        ComposeWindow GetOrOpenCompose()
+        AddressBookWindow? win = null;
+        // Guarded like OpenComposeWindow (#1123): a failed open closes its half-built window, which
+        // would otherwise stay listed and block shutdown (#252), and is reported over the address book.
+        ComposeWindow? GetOrOpenCompose()
         {
-            if (pending?.IsLoaded == true) return pending;
-            var cvm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
-            // Seed with an empty new-message model so the sender-account list is populated and the
-            // default account + signature are applied — same as the normal "New message" path. Without
-            // this the From picker is empty and the user can't choose who to send from (a pre-existing
-            // bug the address book exposes whenever To/Cc opens a compose window).
-            cvm.Seed(new ComposeModel());
-            pending = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-            cvm.CloseRequested += pending.Close;
-            var tracked = pending;
-            _openComposeWindows.Add(tracked);
-            tracked.Closed += (_, _) => _openComposeWindows.Remove(tracked);
-            pending.Show();
+            if (pending is { IsLoaded: true } or { IsVisible: true }) return pending;   // on screen, as WindowOpenGuard judges it
+            pending = WindowOpenGuard.Open("message window",
+                build: () =>
+                {
+                    var cvm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
+                    // Seed with an empty new-message model so the sender-account list is populated and the
+                    // default account + signature are applied — same as the normal "New message" path. Without
+                    // this the From picker is empty and the user can't choose who to send from (a pre-existing
+                    // bug the address book exposes whenever To/Cc opens a compose window).
+                    cvm.Seed(new ComposeModel());
+                    var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
+                    cvm.CloseRequested += window.Close;
+                    _openComposeWindows.Add(window);
+                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    return window;
+                },
+                show: window => window.Show(),
+                reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure("new message window", ex, openedAnyway, over: win),
+                beforeClose: SkipSaveDraftPrompt);
             return pending;
         }
-        vm.SetInsertActions(
-            toAction:  c => GetOrOpenCompose().AddToAddress(c.DisplayName ?? string.Empty, c.EmailAddress),
-            ccAction:  c => GetOrOpenCompose().AddCcAddress(c.DisplayName ?? string.Empty, c.EmailAddress),
-            bccAction: c => GetOrOpenCompose().AddBccAddress(c.DisplayName ?? string.Empty, c.EmailAddress));
+        // False when the compose window could not open (already reported), so a group insert stops at
+        // the first member instead of reporting once per member and then claiming it inserted them.
+        bool InsertInto(ContactModel c, Action<ComposeWindow, string, string> add)
+        {
+            if (GetOrOpenCompose() is not { } compose) return false;
+            add(compose, c.DisplayName ?? string.Empty, c.EmailAddress);
+            return true;
+        }
+        vm.SetInsertActionsThatMayFail(
+            toAction:  c => InsertInto(c, (w, name, address) => w.AddToAddress(name, address)),
+            ccAction:  c => InsertInto(c, (w, name, address) => w.AddCcAddress(name, address)),
+            bccAction: c => InsertInto(c, (w, name, address) => w.AddBccAddress(name, address)));
 
         // "Find mail from / to this contact" (issue #370). The results replace this window's
         // message list, which must not be touched while the address book's modal message loop
@@ -8240,7 +8350,6 @@ public partial class MainWindow : Window
         // ShowDialog has returned and the nested loop is gone.
         ContactModel? searchContact = null;
         var searchDirection = MainViewModel.ContactMailDirection.From;
-        AddressBookWindow? win = null;
         vm.SetSearchActions(
             searchFromAction: c =>
             {
@@ -8256,7 +8365,7 @@ public partial class MainWindow : Window
             });
 
         win = new AddressBookWindow(vm) { Owner = this };
-        win.ShowDialog();
+        SafeModal.ShowDialog(win);
 
         if (searchContact is { } contact && !string.IsNullOrWhiteSpace(contact.EmailAddress))
             ShowContactMailAsync(contact, searchDirection).LogFaults("contact mail search");
@@ -8474,7 +8583,7 @@ public partial class MainWindow : Window
                 Title = "Choose Sound File",
                 Filter = "Sound files (*.wav;*.mp3)|*.wav;*.mp3",
             };
-            return fileDialog.ShowDialog(dialog) == true ? fileDialog.FileName : null;
+            return SafeModal.ShowDialog(fileDialog, dialog) == true ? fileDialog.FileName : null;
         };
 
         // Sharing a sound scheme (#932): Windows file dialogs over Settings, as for a sound file.
@@ -8487,12 +8596,12 @@ public partial class MainWindow : Window
                 DefaultExt = SoundSchemeFile.FileExtension,
                 FileName = suggested,
             };
-            return saveDialog.ShowDialog(dialog) == true ? saveDialog.FileName : null;
+            return SafeModal.ShowDialog(saveDialog, dialog) == true ? saveDialog.FileName : null;
         };
         vm.PickSchemeImportPathRequested = () =>
         {
             var openDialog = new Microsoft.Win32.OpenFileDialog { Title = "Import Sound Scheme", Filter = SoundSchemeFile.FileFilter };
-            return openDialog.ShowDialog(dialog) == true ? openDialog.FileName : null;
+            return SafeModal.ShowDialog(openDialog, dialog) == true ? openDialog.FileName : null;
         };
         // Picking a startup folder needs a window, which is the View's job — the VM asks and gets a
         // plain record back (#516). Wired here rather than in SettingsDialog because this is where
@@ -8506,7 +8615,7 @@ public partial class MainWindow : Window
                 Guid.TryParse(vm.StartupFolderAccount, out var acct) ? acct : null);
             picker.Owner = dialog;
             // Hand back the folder itself; converting it to storage form is the VM's job.
-            return picker.ShowDialog() == true ? picker.SelectedFolder : null;
+            return SafeModal.ShowDialog(picker) == true ? picker.SelectedFolder : null;
         };
 
         // The save folder for Save (#728). The Windows folder dialog, over the Settings dialog, which
@@ -8516,10 +8625,10 @@ public partial class MainWindow : Window
             var folderDialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose Save Folder" };
             if (!string.IsNullOrWhiteSpace(start) && Directory.Exists(start))
                 folderDialog.InitialDirectory = start;
-            return folderDialog.ShowDialog(dialog) == true ? folderDialog.FolderName : null;
+            return SafeModal.ShowDialog(folderDialog, dialog) == true ? folderDialog.FolderName : null;
         };
 
-        if (dialog.ShowDialog() == true)
+        if (SafeModal.ShowDialog(dialog) == true)
         {
             // The dialog's message loop is dead here, so ApplySettings may safely
             // apply the theme (ThemeChanged handlers rebuild parent UI).
@@ -8655,7 +8764,7 @@ public partial class MainWindow : Window
             messages,
             group != null && _vm.IsConversationsView ? "Move Conversation to Folder" : "Move to Folder",
             copy: false);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -8699,7 +8808,7 @@ public partial class MainWindow : Window
             messages,
             group != null && _vm.IsConversationsView ? "Copy Conversation to Folder" : "Copy to Folder",
             copy: true);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -8741,7 +8850,7 @@ public partial class MainWindow : Window
     // ── Save / Save As / Print (#728) ────────────────────────────────────────
 
     private MessageSaveUi? _messageSaveUi;
-    private MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _webViewEnvironment, MoveFocusOutOfMessageBody);
+    private MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _webViewEnvironment);
 
     /// <summary>
     /// Before a modal dialog: if focus is in the message body, park it on the Date header field (a
@@ -8751,6 +8860,9 @@ public partial class MainWindow : Window
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
+        // Back into the body the way Tab and F6 enter it. Measured in the VM with NVDA (#1123 review; see
+        // SafeModal): this brings the screen reader back to where the reader was. Plain WPF or Win32 focus
+        // on the WebView2 left it on the window that had closed, and Down read "blank".
         return FocusMessageBodyHost;
     }
 
@@ -8864,7 +8976,7 @@ public partial class MainWindow : Window
 
         var targetIdx = _vm.Conversations.IndexOf(group);
         var picker = BuildMessageFolderPicker(group.Messages, "Move Conversation to Folder", copy: false);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -8878,7 +8990,7 @@ public partial class MainWindow : Window
         if (_vm.CachedFolders.Count == 0) return;
 
         var picker = BuildMessageFolderPicker(group.Messages, "Copy Conversation to Folder", copy: true);
-        var pickerOpened = picker.ShowDialog();
+        var pickerOpened = SafeModal.ShowDialog(picker);
         _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
         if (pickerOpened != true || picker.SelectedFolder == null) return;
 
@@ -8927,7 +9039,7 @@ public partial class MainWindow : Window
             activeFlagFilterId: _vm.ActiveFlagFilterId);
 
         var dialog = new ViewManagerWindow(vmVm, createMode) { Owner = this };
-        dialog.ShowDialog();
+        SafeModal.ShowDialog(dialog);
 
         // Sync the main VM after the dialog is fully closed.  This is the ONLY safe
         // point to do UI-touching work (menu rebuild, folder-tree sync).

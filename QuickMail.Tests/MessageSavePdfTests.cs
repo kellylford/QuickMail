@@ -42,8 +42,7 @@ public class MessageSavePdfTests
             };
             var html = MessageExport.BuildHtmlDocument(detail,
                 new MessageSaveContext("Kelly", "Inbox", null, DateTimeOffset.Now));
-            var ui = new MessageSaveUi(window, () => null,
-                beforeModal: null, userDataFolder: Path.Combine(dir, "webview2"));
+            var ui = new MessageSaveUi(window, () => null, userDataFolder: Path.Combine(dir, "webview2"));
 
             byte[] bytes = [];
             Run(async () => bytes = await ui.RenderPdfAsync(html, CancellationToken.None), TimeSpan.FromSeconds(60));

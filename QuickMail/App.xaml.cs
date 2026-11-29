@@ -258,7 +258,7 @@ public partial class App : Application
         // --help / -h / /? — show usage and exit before anything else.
         if (IsHelpRequest(e.Args))
         {
-            MessageBox.Show(
+            SafeModal.MessageBox(
                 "Usage: QuickMail.exe [options] [file.eml]\n\n" +
                 "  file.eml              Open this email file in its own window. If QuickMail\n" +
                 "                        is already running, it opens there. A file marked\n" +
@@ -934,7 +934,7 @@ public partial class App : Application
 
     private static void ShowProfileError(string dir, string reason)
     {
-        MessageBox.Show(
+        SafeModal.MessageBox(
             $"Cannot use profile directory:\n  {dir}\n\n{reason}\n\nCheck the --profileDir argument and try again.",
             "QuickMail — Invalid Profile Directory",
             MessageBoxButton.OK,
@@ -968,7 +968,7 @@ public partial class App : Application
         {
             try
             {
-                MessageBox.Show(
+                SafeModal.MessageBox(
                     "QuickMail could not start." + Environment.NewLine + Environment.NewLine +
                     // The innermost error: the outer one is usually XAML's "Provide value on … threw
                     // an exception", which says nothing about what was missing.
@@ -989,7 +989,7 @@ public partial class App : Application
         // fault again, by which point we want it diagnosed rather than swallowed.
         try
         {
-            MessageBox.Show(
+            SafeModal.MessageBox(
                 $"An unexpected error occurred and was logged.\n\n{e.Exception.GetType().Name}: {e.Exception.Message}",
                 "QuickMail",
                 MessageBoxButton.OK,

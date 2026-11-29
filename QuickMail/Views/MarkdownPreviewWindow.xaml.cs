@@ -196,8 +196,33 @@ public partial class MarkdownPreviewWindow : Window
 
     private void OpenCommandPalette()
     {
+        var prev = Keyboard.FocusedElement as IInputElement;
+        // Inside the WebView2 WPF reports nothing focused, or this window (#672).
+        var fromPreview = PreviewBody.IsKeyboardFocusWithin || prev is null || ReferenceEquals(prev, this);
         var palette = new CommandPaletteWindow(_registry) { Owner = this };
-        palette.ShowDialog();
+
+        if (!fromPreview)
+        {
+            SafeModal.ShowDialog(palette);
+            prev?.Focus();
+            return;
+        }
+
+        // From inside the preview the palette is modeless, as the message windows' are: a modal loop over
+        // a focused WebView2 with a screen reader running is the crash #676 fixed there (#1123). Focus goes
+        // back into the preview the way it enters on open, unless a chosen command put it somewhere else.
+        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsActive) return;
+            if (palette.CommandChosen)
+            {
+                var focused = Keyboard.FocusedElement;
+                var untouched = focused is null || ReferenceEquals(focused, this) || PreviewBody.IsKeyboardFocusWithin;
+                if (!untouched) return;
+            }
+            FocusBody();
+        }, DispatcherPriority.Input);
+        palette.ShowModeless();
     }
 
     private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e) => _cts.Cancel();

@@ -25,9 +25,10 @@ public partial class AddressBookViewModel : ObservableObject
     private readonly bool _showFieldLabels;
     private List<ContactModel> _allContacts = [];
 
-    private Action<ContactModel>? _toInsertAction;
-    private Action<ContactModel>? _ccInsertAction;
-    private Action<ContactModel>? _bccInsertAction;
+    // True when the address went in; false when it could not (the host already said why).
+    private Func<ContactModel, bool>? _toInsertAction;
+    private Func<ContactModel, bool>? _ccInsertAction;
+    private Func<ContactModel, bool>? _bccInsertAction;
 
     private Action<ContactModel>? _searchFromAction;
     private Action<ContactModel>? _searchToAction;
@@ -117,13 +118,27 @@ public partial class AddressBookViewModel : ObservableObject
     public void SetInsertActions(
         Action<ContactModel> toAction,
         Action<ContactModel> ccAction,
-        Action<ContactModel> bccAction)
+        Action<ContactModel> bccAction) =>
+        SetInsertActionsThatMayFail(
+            c => { toAction(c); return true; },
+            c => { ccAction(c); return true; },
+            c => { bccAction(c); return true; });
+
+    /// <summary>
+    /// Insert actions that can fail, returning false once they have told the user why (#1123: the
+    /// standalone address book opens a compose window on the first insert, and that can fail). A group
+    /// insert stops at the first failure, so it is reported once and no count is announced.
+    /// </summary>
+    public void SetInsertActionsThatMayFail(
+        Func<ContactModel, bool> toAction,
+        Func<ContactModel, bool> ccAction,
+        Func<ContactModel, bool> bccAction)
     {
         _toInsertAction = toAction;
         _ccInsertAction = ccAction;
         _bccInsertAction = bccAction;
         OnPropertyChanged(nameof(HasInsertActions));
-        SentTo?.SetInsertActions(toAction, ccAction, bccAction);
+        SentTo?.SetInsertActions(c => toAction(c), c => ccAction(c), c => bccAction(c));
     }
 
     /// <summary>
@@ -801,14 +816,17 @@ public partial class AddressBookViewModel : ObservableObject
     /// each one. The screen reader is told the final count, including any
     /// missing members that were silently skipped.
     /// </summary>
-    private void InsertGroup(Action<ContactModel> inserter)
+    private void InsertGroup(Func<ContactModel, bool> inserter)
     {
         if (SelectedGroup is not { } g) return;
         var ordered = SelectedGroupMembers
             .OrderByDescending(c => c.LastUsedTicks)
             .ThenBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        foreach (var c in ordered) inserter(c);
+        // A failed insert has been reported by the host; going on would report it again for every
+        // member, and the count below would claim addresses that never went in (#1123).
+        foreach (var c in ordered)
+            if (!inserter(c)) return;
         // Fire-and-forget: touch the group so it sorts to the top next time.
         _ = _contactService.TouchGroupAsync(g.Id);
         Announce(
@@ -818,9 +836,9 @@ public partial class AddressBookViewModel : ObservableObject
             AnnouncementCategory.Result);
     }
 
-    [RelayCommand] private void AddGroupToTo()  => InsertGroup(c => _toInsertAction?.Invoke(c));
-    [RelayCommand] private void AddGroupToCc()  => InsertGroup(c => _ccInsertAction?.Invoke(c));
-    [RelayCommand] private void AddGroupToBcc() => InsertGroup(c => _bccInsertAction?.Invoke(c));
+    [RelayCommand] private void AddGroupToTo()  => InsertGroup(c => _toInsertAction?.Invoke(c) ?? false);
+    [RelayCommand] private void AddGroupToCc()  => InsertGroup(c => _ccInsertAction?.Invoke(c) ?? false);
+    [RelayCommand] private void AddGroupToBcc() => InsertGroup(c => _bccInsertAction?.Invoke(c) ?? false);
 
     // ── Bulk contact ops ─────────────────────────────────────────────────────
 
