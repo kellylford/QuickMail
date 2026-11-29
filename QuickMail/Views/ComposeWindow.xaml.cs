@@ -216,6 +216,7 @@ public partial class ComposeWindow : Window
         RichBodyBox.SelectionChanged += RichBodyBox_SelectionChanged;
         RichBodyBox.PreviewKeyDown += RichBodyBox_PreviewKeyDown;
         DataObject.AddPastingHandler(RichBodyBox, RichBodyBox_Pasting);
+        CommandManager.AddPreviewExecutedHandler(RichBodyBox, RichBodyBox_PreviewExecuted);
         DataObject.AddCopyingHandler(RichBodyBox, RichBodyBox_Copying);
         Closing += OnWindowClosing;
         ConfirmSaveOnClose = () =>
@@ -2524,7 +2525,7 @@ public partial class ComposeWindow : Window
         }
     }
 
-    private void ToggleList(bool ordered)
+    internal void ToggleList(bool ordered)
     {
         var name = ordered ? "Numbered list" : "Bullet list";
         if (_vm.CurrentMode == ComposeMode.Markdown)
@@ -2538,7 +2539,21 @@ public partial class ComposeWindow : Window
 
         EnsureRichEditorFocused();
         var command = ordered ? EditingCommands.ToggleNumbering : EditingCommands.ToggleBullets;
-        command.Execute(null, RichBodyBox);
+        RichBodyBox.BeginChange();
+        try
+        {
+            command.Execute(null, RichBodyBox);
+            // A list item is sent as plain text in an <li> (ToHtml), so a heading moved into a
+            // list must not keep a heading's size or the space above it (#1130). Same undo step.
+            foreach (var p in RichTextBlockEditing.ParagraphsInRange(
+                         RichBodyBox.Document, RichBodyBox.Selection.Start, RichBodyBox.Selection.End))
+                if (p.Parent is ListItem && RichTextBlockEditing.HeadingLevel(p) > 0)
+                    RichTextBlockEditing.SetHeading(p, 0);
+        }
+        finally
+        {
+            RichBodyBox.EndChange();
+        }
         var inList = RichBodyBox.CaretPosition.Paragraph?.Parent is ListItem;
         AnnounceFormatting($"{name} {(inList ? "on" : "off")}");
     }

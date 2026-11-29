@@ -37,6 +37,11 @@
       "scale": 100
     },
     {
+      "surface": "compose-html-lines",
+      "theme": "parchment",
+      "scale": 100
+    },
+    {
       "surface": "settings-appearance",
       "theme": "parchment",
       "scale": 100
@@ -138,6 +143,11 @@
     },
     {
       "surface": "compose-html",
+      "theme": "dark",
+      "scale": 100
+    },
+    {
+      "surface": "compose-html-lines",
       "theme": "dark",
       "scale": 100
     },

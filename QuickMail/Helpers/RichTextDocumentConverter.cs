@@ -193,6 +193,43 @@ public static class RichTextDocumentConverter
     private static FontFamily CodeFont =>
         Application.Current?.TryFindResource(Theming.ThemeKeys.FontFamilyMono) as FontFamily ?? FallbackCodeFont;
 
+    /// <summary>
+    /// The space above a heading, in points: 12pt for levels 1–3 (Outlook's Heading 1 has 12pt
+    /// before it) and 8pt for 4–6. The only margin anything in a message has (#1130); written into
+    /// the sent HTML by <see cref="ToMailHtml"/> and given to the editor's headings by
+    /// <see cref="HeadingMargin"/>, so the space seen while writing is the space sent.
+    /// </summary>
+    public static int HeadingTopMarginPoints(int level) => level <= 3 ? 12 : 8;
+
+    /// <summary><see cref="HeadingTopMarginPoints"/> as an editor margin (96 units to the inch).</summary>
+    public static Thickness HeadingMargin(int level) => new(0, HeadingTopMarginPoints(level) * 96.0 / 72.0, 0, 0);
+
+    /// <summary>
+    /// A &lt;br&gt; that ends a block adds no line of its own in a browser: "a&lt;br&gt;" in a
+    /// &lt;div&gt; (as Gmail writes a line) or a &lt;p&gt; (as Thunderbird does) is one line, and
+    /// &lt;p&gt;&lt;br&gt;&lt;/p&gt; one empty line. In the editor every LineBreak is drawn as a
+    /// line, so the block's last one is dropped when it loads (#1130). <see cref="ToHtml"/> does
+    /// the reverse, writing one more &lt;br /&gt; after a paragraph's last line break.
+    /// </summary>
+    private static void DropBlockEndBreak(InlineCollection inlines)
+    {
+        if (LastLineBreak(inlines) is { } last) inlines.Remove(last);
+    }
+
+    /// <summary>
+    /// The paragraph's last inline if it is a line break, looking past empty or blank runs after
+    /// it: typing a character after Shift+Enter and deleting it leaves an empty Run behind.
+    /// </summary>
+    private static LineBreak? LastLineBreak(InlineCollection inlines)
+    {
+        for (var inline = inlines.LastInline; inline != null; inline = inline.PreviousInline)
+        {
+            if (inline is LineBreak lineBreak) return lineBreak;
+            if (inline is not Run run || !string.IsNullOrWhiteSpace(run.Text)) return null;
+        }
+        return null;
+    }
+
     /// <summary>Heading visual sizes relative to the editor's default 13px body text.</summary>
     public static double HeadingFontSize(int level) => level switch
     {
@@ -289,6 +326,18 @@ public static class RichTextDocumentConverter
                    && string.IsNullOrWhiteSpace(r.Text))
                 pendingInlines.RemoveAt(pendingInlines.Count - 1);
             if (pendingInlines.Count == 0) yield break;
+            // The <br> that ends a block adds no line in a browser (see BlockEnd). A bare <br>
+            // between blocks (<div>a</div><br><div>b</div>, as Outlook and older HTML write a
+            // blank line) is therefore one empty paragraph (#1130).
+            if (pendingInlines[^1] is LineBreak)
+            {
+                pendingInlines.RemoveAt(pendingInlines.Count - 1);
+                if (pendingInlines.Count == 0)
+                {
+                    yield return new Paragraph();
+                    yield break;
+                }
+            }
             // Trailing whitespace at the end of a block does not render in HTML
             // (e.g. the newline before a nested list inside an <li>).
             if (pendingInlines[^1] is Run lastRun && lastRun.Tag is null)
@@ -316,6 +365,7 @@ public static class RichTextDocumentConverter
                     foreach (var b in FlushPending()) yield return b;
                     var para = new Paragraph();
                     AddInlines(para.Inlines, node.Children, new InlineStyle());
+                    DropBlockEndBreak(para.Inlines);
                     yield return para;
                     break;
 
@@ -327,8 +377,10 @@ public static class RichTextDocumentConverter
                         Tag = "H" + level,
                         FontSize = HeadingFontSize(level),
                         FontWeight = FontWeights.Bold,
+                        Margin = HeadingMargin(level),
                     };
                     AddInlines(heading.Inlines, node.Children, new InlineStyle());
+                    DropBlockEndBreak(heading.Inlines);
                     yield return heading;
                     break;
 
@@ -639,6 +691,79 @@ public static class RichTextDocumentConverter
         return sb.ToString().TrimEnd('\n');
     }
 
+    /// <summary>How <see cref="ToHtml"/> writes an empty line.</summary>
+    public const string EmptyParagraphHtml = "<p><br /></p>";
+
+    /// <summary>
+    /// <see cref="ToHtml"/> output without the empty lines at its very end, for the body that is
+    /// sent: a final Enter is not a blank line the recipient should get. Drafts keep them, so the
+    /// caret's line is still there when the draft is reopened (#1130).
+    /// </summary>
+    public static string WithoutTrailingEmptyLines(string html)
+    {
+        const string BreakThenClose = "<br /></p>";
+        var trimmed = html.TrimEnd();
+        while (true)
+        {
+            if (trimmed.EndsWith(EmptyParagraphHtml, StringComparison.Ordinal))
+                trimmed = trimmed[..^EmptyParagraphHtml.Length].TrimEnd();
+            // A last paragraph ending in Shift+Enter ("Kelly<br />\n<br /></p>"): its empty last
+            // line goes too, so the HTML ends where the trimmed plain-text part does.
+            else if (trimmed.EndsWith(BreakThenClose, StringComparison.Ordinal))
+                trimmed = trimmed[..^BreakThenClose.Length].TrimEnd() + "</p>";
+            else
+                return trimmed;
+        }
+    }
+
+    // Inline, not a <style> sheet, so mail readers that drop <style> still get it.
+    private const string NoMargin = " style=\"margin: 0;\"";
+    private const string NoVerticalMargin = " style=\"margin-top: 0; margin-bottom: 0;\"";
+    private const string QuoteStyle = " style=\"margin: 0 0 0 0.8ex; border-left: 1px solid #ccc; padding-left: 1ex;\"";
+
+    /// <summary>
+    /// <see cref="ToHtml"/> output as it goes into a message, with inline styles so that every line
+    /// is one line high (#1130). Each line the user types is a paragraph, and a mail reader's
+    /// default paragraph margins would show every line with a gap after it and an empty line three
+    /// lines tall. Outlook writes its lines as paragraphs with no margin and Gmail as one
+    /// &lt;div&gt; per line; this does the same:
+    /// <list type="bullet">
+    /// <item>&lt;p&gt; and &lt;pre&gt; get <c>margin: 0</c>.</item>
+    /// <item>&lt;h1&gt;–&lt;h6&gt; get no margin except the space above them that Outlook keeps:
+    /// <see cref="HeadingTopMarginPoints"/>, which the editor's headings also have.</item>
+    /// <item>&lt;ul&gt; and &lt;ol&gt; lose their top and bottom margins, keeping their indent.</item>
+    /// <item>&lt;blockquote&gt; gets Gmail's quote style: a rule on the left and no other margin.</item>
+    /// </list>
+    /// So blank lines appear only where the user typed empty lines, as in the text/plain part. The
+    /// styles are ignored when the HTML is loaded back into the editor.
+    /// </summary>
+    public static string ToMailHtml(string html)
+    {
+        if (string.IsNullOrEmpty(html)) return html;
+        var sb = new StringBuilder(html.Length + 256);
+        int i = 0;
+        while (i < html.Length)
+        {
+            int lt = html.IndexOf('<', i);
+            if (lt < 0) { sb.Append(html, i, html.Length - i); break; }
+            sb.Append(html, i, lt - i);
+            int gt = html.IndexOf('>', lt);
+            if (gt < 0) { sb.Append(html, lt, html.Length - lt); break; }
+            var tag = html.Substring(lt, gt - lt + 1);
+            sb.Append(tag switch
+            {
+                "<p>" or "<pre>" => tag[..^1] + NoMargin + ">",
+                "<h1>" or "<h2>" or "<h3>" or "<h4>" or "<h5>" or "<h6>"
+                    => $"{tag[..^1]} style=\"margin: {HeadingTopMarginPoints(tag[2] - '0')}pt 0 0 0;\">",
+                "<ul>" or "<ol>" => tag[..^1] + NoVerticalMargin + ">",
+                "<blockquote>" => tag[..^1] + QuoteStyle + ">",
+                _ => tag,
+            });
+            i = gt + 1;
+        }
+        return sb.ToString();
+    }
+
     private static void EmitBlocksHtml(StringBuilder sb, IEnumerable<Block> blocks)
     {
         foreach (var block in blocks)
@@ -662,6 +787,14 @@ public static class RichTextDocumentConverter
                     sb.Append("\n</code></pre>\n");
                     return;
                 }
+                // An empty line is sent as <p><br /></p>, the form Thunderbird writes (and Gmail's
+                // <div><br></div>): an empty <p></p> has no height in a mail reader, so the
+                // recipient saw no blank line at all. It loads back as one empty paragraph (#1130).
+                if (IsEmptyLine(p))
+                {
+                    for (int n = EmptyLineCount(p); n > 0; n--) sb.Append(EmptyParagraphHtml).Append('\n');
+                    return;
+                }
                 var (open, close) = tag switch
                 {
                     TagH1 => ("<h1>", "</h1>"),
@@ -674,6 +807,7 @@ public static class RichTextDocumentConverter
                 };
                 sb.Append(open);
                 EmitInlinesHtml(sb, p.Inlines, BaselineOf(p));
+                AppendBlockEndBreak(sb, p.Inlines);
                 sb.Append(close).Append('\n');
                 break;
 
@@ -685,7 +819,10 @@ public static class RichTextDocumentConverter
                     sb.Append("<li>");
                     // Single-paragraph items emit inline content; anything richer recurses.
                     if (item.Blocks.Count == 1 && item.Blocks.FirstBlock is Paragraph ip)
+                    {
                         EmitInlinesHtml(sb, ip.Inlines, BaselineOf(ip));
+                        AppendBlockEndBreak(sb, ip.Inlines);
+                    }
                     else
                         EmitBlocksHtml(sb, item.Blocks);
                     sb.Append("</li>\n");
@@ -741,7 +878,7 @@ public static class RichTextDocumentConverter
         Bold: p.FontWeight >= FontWeights.Bold,
         Italic: p.FontStyle == FontStyles.Italic);
 
-    private static void EmitInlinesHtml(StringBuilder sb, InlineCollection inlines, InlineStyle baseline)
+    private static void EmitInlinesHtml(StringBuilder sb, IEnumerable<Inline> inlines, InlineStyle baseline)
     {
         foreach (var inline in inlines)
         {
@@ -1059,35 +1196,121 @@ public static class RichTextDocumentConverter
     /// </summary>
     public static string ToPlainText(FlowDocument doc) => PlainTextOf(doc.Blocks);
 
-    private static string PlainTextOf(IEnumerable<Block> blocks)
+    /// <remarks>
+    /// One line is one line (#1130). Each paragraph is a line of its own, as Enter makes it in the
+    /// editor, so paragraphs are joined by a single line break; an empty paragraph is one empty
+    /// line; each list item and table row is a line. Modeled on Gmail, whose editor also makes one
+    /// block per line and writes one line per block in the text/plain part. Switching HTML → Plain Text
+    /// → HTML, or the other way, therefore neither adds nor removes a line. It used to put a blank
+    /// line between every two paragraphs, while empty paragraphs vanished in
+    /// <see cref="HtmlStripper"/>'s collapsing of blank lines.
+    /// </remarks>
+    private static string PlainTextOf(IEnumerable<Block> blocks) => string.Join("\n", PlainLinesOf(blocks));
+
+    private static List<string> PlainLinesOf(IEnumerable<Block> blocks)
     {
-        var parts = new List<string>();
-        var pendingHtml = new StringBuilder();
-
-        void Flush()
-        {
-            if (pendingHtml.Length == 0) return;
-            var text = HtmlStripper.ToPlainText(pendingHtml.ToString(), labelImages: true);
-            if (text.Length > 0) parts.Add(text);
-            pendingHtml.Clear();
-        }
-
+        var lines = new List<string>();
         foreach (var block in blocks)
         {
             if (block is Section quote && IsQuote(quote))
             {
-                Flush();
-                var inner = PlainTextOf(quote.Blocks);
-                if (inner.Length > 0)
-                    parts.Add(string.Join("\n", inner.Split('\n')
-                        .Select(line => line.Length == 0 ? ">" : "> " + line)));
+                lines.AddRange(PlainLinesOf(quote.Blocks).Select(line => line.Length == 0 ? ">" : "> " + line));
                 continue;
             }
-            EmitBlockHtml(pendingHtml, block);
+            if (block is Section section)
+            {
+                lines.AddRange(PlainLinesOf(section.Blocks));
+                continue;
+            }
+            if (IsEmptyLine(block))
+            {
+                lines.AddRange(Enumerable.Repeat(string.Empty, EmptyLineCount((Paragraph)block)));
+                continue;
+            }
+            if (block is Paragraph para && para.Tag is not TagHr && !IsPreTag(para.Tag as string))
+            {
+                // Line by line at its line breaks (Shift+Enter), so two in a row keep their empty
+                // line: HtmlStripper merges runs of blank lines.
+                lines.AddRange(ParagraphLines(para));
+                continue;
+            }
+            if (block is Paragraph pre && IsPreTag(pre.Tag as string))
+            {
+                lines.AddRange(InlinesPlainText(pre.Inlines).Split('\n'));
+                continue;
+            }
+            var html = new StringBuilder();
+            EmitBlockHtml(html, block);
+            var text = HtmlStripper.ToPlainText(html.ToString(), labelImages: true);
+            // A list item or table row is a line; blank lines here are only the stripper's spacing.
+            lines.AddRange(text.Split('\n').Where(l => l.Length > 0));
         }
-        Flush();
-        return string.Join("\n\n", parts);
+        return lines;
     }
+
+    /// <summary>
+    /// A paragraph's lines: the text between its line breaks, each through
+    /// <see cref="HtmlStripper"/> for link targets and picture descriptions. A paragraph whose
+    /// only content is a picture with no description gives no line, as the picture is gone.
+    /// </summary>
+    private static List<string> ParagraphLines(Paragraph p)
+    {
+        var segments = new List<List<Inline>> { new() };
+        foreach (var inline in p.Inlines)
+        {
+            if (inline is LineBreak) segments.Add([]);
+            else segments[^1].Add(inline);
+        }
+        var lines = new List<string>();
+        foreach (var segment in segments)
+        {
+            var html = new StringBuilder();
+            EmitInlinesHtml(html, segment, BaselineOf(p));
+            var text = HtmlStripper.ToPlainText(html.ToString(), labelImages: true);
+            lines.AddRange(text.Length == 0 ? [string.Empty] : text.Split('\n'));
+        }
+        if (lines.All(l => l.Length == 0) && p.Inlines.Any(ContainsUiElement)) return [];
+        return lines;
+    }
+
+    /// <summary>
+    /// How many empty lines an empty paragraph is, as the editor draws it: one, and one more for
+    /// each line break in it (Shift+Enter on an empty line).
+    /// </summary>
+    private static int EmptyLineCount(Paragraph p) => 1 + CountLineBreaks(p.Inlines);
+
+    /// <summary>
+    /// A paragraph that ends in a line break shows an empty last line in the editor; in HTML the
+    /// &lt;br&gt; that ends a block shows nothing, so one more is written (see DropBlockEndBreak).
+    /// </summary>
+    private static void AppendBlockEndBreak(StringBuilder sb, InlineCollection inlines)
+    {
+        if (LastLineBreak(inlines) != null) sb.Append("<br />");
+    }
+
+    private static int CountLineBreaks(IEnumerable<Inline> inlines) => inlines.Sum(i => i switch
+    {
+        LineBreak => 1,
+        Span span => CountLineBreaks(span.Inlines),
+        _ => 0,
+    });
+
+    /// <summary>
+    /// A paragraph with nothing in it but white space or a line break: an empty line. Not a rule
+    /// or code block, which are content however short, and not a paragraph holding a picture.
+    /// </summary>
+    private static bool IsEmptyLine(Block block) =>
+        block is Paragraph p
+        && p.Tag is not string { Length: > 0 }
+        && !p.Inlines.Any(ContainsUiElement)
+        && string.IsNullOrWhiteSpace(InlinesPlainText(p.Inlines));
+
+    private static bool ContainsUiElement(Inline inline) => inline switch
+    {
+        InlineUIContainer => true,
+        Span span => span.Inlines.Any(ContainsUiElement),
+        _ => false,
+    };
 
     /// <summary>All three representations in one pass — handed to the ViewModel via RichBodyProvider.</summary>
     public static RichBodySnapshot Snapshot(FlowDocument doc) =>
