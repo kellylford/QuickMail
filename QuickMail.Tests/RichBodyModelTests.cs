@@ -126,6 +126,7 @@ public class RichBodyModelTests
     {
         var doc = FlowDocumentBody.ToDocument(System.Array.Empty<RichParagraph>());
         Assert.Single(doc.Blocks);
-        Assert.Equal(string.Empty, RichTextDocumentConverter.ToHtml(doc).Replace("<p></p>", string.Empty));
+        // An empty paragraph is written with a break in it, so it keeps its line in mail (#1149).
+        Assert.Equal("<p><br /></p>", RichTextDocumentConverter.ToHtml(doc));
     }
 }
