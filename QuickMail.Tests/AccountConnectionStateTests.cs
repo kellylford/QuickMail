@@ -59,6 +59,8 @@ public sealed class AccountConnectionStateTests : IDisposable
         public TimeSpan ConnectDuration { get; set; }
         public int MaxConcurrentConnects => Volatile.Read(ref _maxConcurrentConnects);
         public List<Guid> Disconnects { get; } = [];
+        /// <summary>Connects to this host fail as unreachable; others succeed.</summary>
+        public string? FailingHost { get; set; }
         /// <summary>The server the last successful connect signed in to.</summary>
         public string? LastConnectedHost { get; private set; }
 
@@ -94,7 +96,10 @@ public sealed class AccountConnectionStateTests : IDisposable
                 _connectEntered?.TrySetResult();
                 if (Volatile.Read(ref _connectGate) is { } gate) await gate.Task.ConfigureAwait(false);
                 if (ConnectDuration > TimeSpan.Zero) await Task.Delay(ConnectDuration, CancellationToken.None).ConfigureAwait(false);
-                if (ConnectFailure is { } failure)
+                var failure = ConnectFailure
+                    ?? (FailingHost is { } host && string.Equals(account.IncomingHost, host, StringComparison.OrdinalIgnoreCase)
+                        ? new System.Net.Sockets.SocketException(10061) : null);
+                if (failure != null)
                 {
                     _signedIn.TryRemove(account.Id, out _);
                     throw failure;
@@ -826,6 +831,8 @@ public sealed class AccountConnectionStateTests : IDisposable
     [InlineData("-ERR [AUTH] Authentication failed", true)]
     [InlineData("-ERR [IN-USE] Mailbox is locked by another session", false)]
     [InlineData("-ERR [SYS/TEMP] Try again later", false)]
+    [InlineData("-ERR [LOGIN-DELAY] Wait before signing in again", false)]
+    [InlineData("-ERR Unable to lock maildrop", false)]
     public void OnlyARealSignInRefusalCountsAsRefused(string serverReply, bool refused)
     {
         Assert.Equal(refused, MainViewModel.IsRefusedSignIn(new MailKit.Security.AuthenticationException(serverReply)));
@@ -908,13 +915,87 @@ public sealed class AccountConnectionStateTests : IDisposable
             }
         };
 
-        await Assert.ThrowsAnyAsync<Exception>(() => f.Vm.RetryDisconnectedStoreAccountsAsync());
+        // Logged, not thrown: one account's failure must not take down the pass that connects the rest.
+        await f.Vm.RetryDisconnectedStoreAccountsAsync();
         Assert.True(thrown);
 
         // Released: selecting the account connects it rather than saying it is already connecting.
         await f.Vm.SelectAccountCommand.ExecuteAsync(f.Row);
         Assert.NotEqual("Already connecting Work…", f.Vm.StatusText);
         Assert.StartsWith("Connected to Work", f.Vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OneAccountsFailedApplyDoesNotHoldBackTheNextAccountOnTheSameServer()
+    {
+        // Accounts on one server connect in turn. A throw for the first must neither stop the second
+        // from connecting nor leave either one claimed.
+        using var f = new Fixture(pop3: true);
+        var home = f.AddAccount("Home", "mail.example.com");   // the same server as Work
+        f.Connectivity.IsOnline = true;
+        var thrown = false;
+        f.Row!.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AccountModel.IsConnected) && !thrown)
+            {
+                thrown = true;
+                throw new InvalidOperationException("a handler failed while the result was applied");
+            }
+        };
+
+        await f.Vm.RetryDisconnectedStoreAccountsAsync();
+
+        Assert.True(thrown);
+        Assert.True(f.Vm.IsAccountReady(home), "the second account on the server did not connect");
+        await f.Vm.SelectAccountCommand.ExecuteAsync(f.Row);
+        Assert.StartsWith("Connected to Work", f.Vm.StatusText, StringComparison.Ordinal);
+        await f.Vm.SelectAccountCommand.ExecuteAsync(f.Vm.Accounts.Single(a => a.Id == home));
+        Assert.StartsWith("Connected to Home", f.Vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASelectThatFailsAfterASettingsChangeConnectsWithTheNewSettings()
+    {
+        // The account was selected with the old server, which is down; the user fixed the server
+        // while that connect was running. Its failure must not be the last word.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        f.Mail.FailingHost = "mail.example.com";
+        var entered = f.Mail.HoldConnects();
+
+        var select = f.Vm.SelectAccountCommand.ExecuteAsync(f.Row);
+        await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        f.AccountStore.Stored[0].ImapHost = "fixed.example.com";
+        f.Vm.LoadAccountList();
+        f.Mail.ReleaseConnects();
+        await select;
+
+        await WaitUntil(() => f.Vm.IsAccountReady(f.Id), "the account to connect with its new settings");
+        AssertConnected(f, AccountConnectivity.Online);
+        Assert.Equal("fixed.example.com", f.Mail.LastConnectedHost);
+    }
+
+    [Fact]
+    public async Task AnAccountRemovedDuringItsConnectLeavesNoRegistration()
+    {
+        // The connect signs in after the removal dropped the account's registration; what it
+        // registers then must not stay, with its password, for the rest of the session.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        var entered = f.Mail.HoldConnects();
+
+        var retry = Task.Run(() => f.Vm.RetryDisconnectedStoreAccountsAsync(), TestContext.Current.CancellationToken);
+        await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await f.Vm.DeleteAccountCommand.ExecuteAsync(f.Row);
+        f.Mail.ReleaseConnects();
+
+        Assert.Equal(0, await retry);
+        Assert.False(((IMailService)f.Mail).IsConnected(f.Id));
+        Assert.False(f.Vm.IsAccountReady(f.Id));
     }
 
     private static async Task WaitUntil(Func<bool> done, string what)

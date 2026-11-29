@@ -172,7 +172,7 @@ public partial class MainViewModel
         _storeConnectRefused.Remove(accountId);
         _lastConnectError.TryRemove(accountId, out _);
         // A connect still running with the old settings is discarded when it lands, and the account
-        // is connected again with the new ones (ConnectResultIsCurrent, ReleaseConnectClaim).
+        // is connected again with the new ones (ClaimIsCurrent, ReleaseConnectClaim).
         BumpConnectGeneration(accountId);
         // A POP3 registration holds the OLD server and password; drop it so nothing collects with
         // them and an Inbox fetch cannot count as this account's server answering. (POP3's disconnect
@@ -226,10 +226,12 @@ public partial class MainViewModel
 
     /// <summary>
     /// Whether a failed connect or session means the server refused the sign-in itself: an
-    /// authentication failure that is not one of the transient POP3 response codes, [IN-USE] (another
-    /// session holds the maildrop) or [SYS/TEMP] (the server cannot serve the mailbox right now)
-    /// (RFC 2449, RFC 3206). MailKit raises a POP3 sign-in refusal as an AuthenticationException
-    /// whose message is the server's reply, response code included.
+    /// authentication failure that is not one of the transient POP3 replies — [IN-USE] (another
+    /// session holds the maildrop), [LOGIN-DELAY] (signing in again too soon), [SYS/TEMP] (the server
+    /// cannot serve the mailbox right now) (RFC 2449, RFC 3206), or an older server's "unable to lock
+    /// maildrop" with no response code at all. MailKit raises a POP3 sign-in refusal as an
+    /// AuthenticationException whose message is the server's reply, response code included
+    /// (Pop3SignInRefusalTests checks this against MailKit itself).
     /// </summary>
     internal static bool IsRefusedSignIn(Exception ex)
     {
@@ -237,11 +239,13 @@ public partial class MainViewModel
         {
             if (e is not MailKit.Security.AuthenticationException) continue;
             var text = e.Message ?? string.Empty;
-            return text.IndexOf("[IN-USE]", StringComparison.OrdinalIgnoreCase) < 0
-                   && text.IndexOf("[SYS/TEMP]", StringComparison.OrdinalIgnoreCase) < 0;
+            return !TransientSignInReplies.Any(t => text.Contains(t, StringComparison.OrdinalIgnoreCase));
         }
         return false;
     }
+
+    private static readonly string[] TransientSignInReplies =
+        ["[IN-USE]", "[LOGIN-DELAY]", "[SYS/TEMP]", "unable to lock maildrop"];
 
     /// <summary>
     /// POP3 accounts whose server refused the sign-in on their last connect. The periodic check skips
@@ -329,7 +333,7 @@ public partial class MainViewModel
     /// dropped since. Nothing else retries them while other accounts keep the app online — they have
     /// no new-mail watcher, and the offline retry loop runs only while the whole app is offline — so
     /// Send and Receive and the periodic check try them, as other mail programs try every account.
-    /// An account with a connect already in flight (<see cref="_reconnecting"/>) is left to it: two
+    /// An account with a connect already in flight (<see cref="_connectClaims"/>) is left to it: two
     /// sessions against one POP3 maildrop are refused by the server ("-ERR [IN-USE]"). With
     /// <paramref name="includeRefused"/> false, accounts whose server refused the sign-in are left out
     /// too (the periodic check). UI thread.
@@ -338,50 +342,36 @@ public partial class MainViewModel
         Accounts.Where(a => !a.IsShared
                             && _imap.FoldersLiveInLocalStore(a.Id)
                             && !_connectedAccountIds.Contains(a.Id)
-                            && !_reconnecting.Contains(a.Id)
+                            && !ConnectInFlight(a.Id)
                             && (includeRefused || !_storeConnectRefused.Contains(a.Id)))
                 .ToList();
 
     /// <summary>
-    /// Connects each account once (no retries), off the UI thread, and applies the results on it.
-    /// Accounts on different hosts connect in parallel, so one dead server costs one timeout rather
-    /// than one per account; accounts sharing a host connect one after another, as at startup
-    /// (<see cref="ConnectAllAccountsAsync"/>), to stay under per-IP connection limits. Each id is in
-    /// the in-flight set (<see cref="_reconnecting"/>) for the whole connect, so no other path opens
-    /// a second login meanwhile. Returns how many connected. Used by Send and Receive and the
-    /// periodic check for the accounts <see cref="DisconnectedStoreAccounts"/> names.
+    /// Connects each account once (no retries), off the UI thread, applying each result on it as that
+    /// connect finishes. Accounts on different hosts connect in parallel, so one dead server costs one
+    /// timeout rather than one per account; accounts sharing a host connect one after another, as at
+    /// startup (<see cref="ConnectAllAccountsAsync"/>), to stay under per-IP connection limits. Each
+    /// goes through <see cref="WithConnectClaimAsync"/>, so an account another path is connecting is
+    /// left to it. Returns how many connected. Used by Send and Receive and the periodic check for the
+    /// accounts <see cref="DisconnectedStoreAccounts"/> names.
     /// </summary>
     private async Task<int> ConnectAccountsOnceAsync(IReadOnlyList<AccountModel> accounts, string source)
     {
-        // Claim the ids on the UI thread; one another path already holds is left to that path.
-        List<(AccountModel Account, int Generation)> mine = [];
-        _ui.Invoke(() =>
-        {
-            foreach (var a in accounts)
-                if (TryClaimConnect(a.Id, out var generation)) mine.Add((a, generation));
-        });
-        if (mine.Count == 0) return 0;
-
         var connected = 0;
-        await Task.WhenAll(mine
-            .GroupBy(m => m.Account.IncomingHost, StringComparer.OrdinalIgnoreCase)
+        await Task.WhenAll(accounts
+            .GroupBy(a => a.IncomingHost, StringComparer.OrdinalIgnoreCase)
             .Select(group => Task.Run(async () =>
             {
-                foreach (var (account, generation) in group)
+                foreach (var account in group)
                 {
-                    List<MailFolderModel>? folders = null;
-                    try { folders = (await ConnectOneAccountAsync(account, maxAttempts: 1).ConfigureAwait(false)).Folders; }
-                    finally
+                    var (_, ok) = await WithConnectClaimAsync(account.Id, async claim =>
                     {
-                        // Applied, and the claim released, as each connect finishes, so an account on a
-                        // quick server is not held back by a slow one.
-                        _ui.Invoke(() =>
-                        {
-                            lock (_connectApplyGate)
-                                if (ApplyClaimedConnectResult(account.Id, generation, folders, source, rebuildTree: true))
-                                    connected++;
-                        });
-                    }
+                        // Another path may have connected it since the list was taken.
+                        var already = false;
+                        _ui.Invoke(() => already = _connectedAccountIds.Contains(claim.Id));
+                        return !already && await ConnectAndApplyClaimedAsync(claim, maxAttempts: 1, source, rebuildTree: true).ConfigureAwait(false);
+                    }).ConfigureAwait(false);
+                    if (ok) Interlocked.Increment(ref connected);
                 }
             }))).ConfigureAwait(false);
 
@@ -394,83 +384,143 @@ public partial class MainViewModel
     // (tests), it keeps two hosts' results from being applied at once.
     private readonly object _connectApplyGate = new();
 
-    // ── The in-flight set and connect generations ─────────────────────────────
+    // ── One connect, from claim to release ────────────────────────────────────
 
     /// <summary>
-    /// Bumped when an account's server settings change (and when it is removed). A connect records the
-    /// generation it started under, and its result is applied only if that is still current: one
-    /// started with the old settings would otherwise register them again, or mark the account
-    /// connected to a server it no longer points at. UI-thread-owned.
+    /// An account claimed for one connect: its id, the connect generation it started under, and the
+    /// account as the list held it when claimed (so the connect uses the settings of that generation).
+    /// </summary>
+    private sealed record ConnectClaim(Guid Id, int Generation, AccountModel Account);
+
+    /// <summary>
+    /// Accounts with a connect in flight, each with the connect generation it started under. Every
+    /// connect path — startup, the automatic reconnect, Reconnect, Select account, Send and Receive,
+    /// the periodic check, the Graph conversion — claims an id here for the whole connect and leaves
+    /// alone any id another path holds: two connects for one account race over what the account list
+    /// shows, and two logins to one POP3 maildrop are refused ("-ERR [IN-USE]"). UI-thread-owned.
+    /// </summary>
+    private readonly Dictionary<Guid, int> _connectClaims = [];
+
+    /// <summary>
+    /// Bumped when an account's server settings change (and when it is removed). A connect's result is
+    /// applied only if the generation it started under is still current: one started with the old
+    /// settings would otherwise register them again, or mark the account connected to a server it no
+    /// longer points at. UI-thread-owned.
     /// </summary>
     private readonly Dictionary<Guid, int> _connectGeneration = [];
 
-    /// <summary>Accounts whose in-flight connect was overtaken by a settings change, to be connected again once released.</summary>
-    private readonly HashSet<Guid> _supersededConnects = [];
+    /// <summary>Accounts whose conversion to Microsoft 365 is waiting for another path's connect to finish.</summary>
+    private readonly HashSet<Guid> _conversionWaitingForClaim = [];
 
     private int ConnectGeneration(Guid accountId) => _connectGeneration.GetValueOrDefault(accountId);
 
     private void BumpConnectGeneration(Guid accountId) =>
         _connectGeneration[accountId] = ConnectGeneration(accountId) + 1;
 
-    /// <summary>
-    /// Claims the account for a connect (<see cref="_reconnecting"/>), returning the generation the
-    /// connect starts under. False when another path holds it. UI thread.
-    /// </summary>
-    private bool TryClaimConnect(Guid accountId, out int generation)
-    {
-        generation = ConnectGeneration(accountId);
-        return _reconnecting.Add(accountId);
-    }
+    private bool ConnectInFlight(Guid accountId) => _connectClaims.ContainsKey(accountId);
 
     /// <summary>
-    /// Whether a connect started under <paramref name="generation"/> may still be applied. When not,
-    /// what it registered is dropped (a POP3 registration holds the old server and password; IMAP and
-    /// Graph replace a stale pool on their next connect) and the account is connected again with its
-    /// new settings once the claim is released. UI thread.
+    /// Claims the account for a connect, or null when it is not in the list or another path holds it.
+    /// UI thread. Pair with <see cref="ReleaseConnectClaim"/> in a finally, or use
+    /// <see cref="WithConnectClaimAsync"/>, which does.
     /// </summary>
-    private bool ConnectResultIsCurrent(Guid accountId, int generation)
+    private ConnectClaim? TryClaimConnect(Guid accountId)
     {
-        if (ConnectGeneration(accountId) == generation) return true;
-        _lastConnectFailure.TryRemove(accountId, out _);
-        _lastConnectError.TryRemove(accountId, out _);
-        if (_imap.FoldersLiveInLocalStore(accountId))
-            _imap.DisconnectAsync(accountId).LogFaults($"Drop superseded connect for {accountId}");
-        _supersededConnects.Add(accountId);
-        return false;
+        var account = Accounts.FirstOrDefault(a => a.Id == accountId);
+        if (account == null || !_connectClaims.TryAdd(accountId, ConnectGeneration(accountId))) return null;
+        return new ConnectClaim(accountId, _connectClaims[accountId], account);
     }
 
+    /// <summary>Whether a claimed connect's result may be applied: the account is still listed and its settings have not changed. UI thread.</summary>
+    private bool ClaimIsCurrent(ConnectClaim claim) =>
+        Accounts.Any(a => a.Id == claim.Id) && ConnectGeneration(claim.Id) == claim.Generation;
+
     /// <summary>
-    /// Releases a connect claim. If the connect was overtaken by a settings change, the reconnect pass
-    /// runs again now, since it skipped this account while the claim was held. UI thread.
+    /// Ends a claimed connect, whatever its outcome — success, failure, exception or early return.
+    /// <list type="bullet">
+    /// <item>If the account was removed or its settings changed meanwhile, what the connect registered
+    /// is dropped: a POP3 registration holds the server and password it connected with. (IMAP and
+    /// Graph replace a stale pool on their next connect, and a removed account's pool is dropped by
+    /// <see cref="ForgetAccountConnection"/>.)</item>
+    /// <item>If its settings changed, the reconnect pass runs again for it: that pass skipped the
+    /// account while this claim was held, and nothing else would connect it with the new settings.</item>
+    /// <item>A conversion to Microsoft 365 that found the account claimed runs now.</item>
+    /// </list>
+    /// UI thread.
     /// </summary>
-    private void ReleaseConnectClaim(Guid accountId)
+    private void ReleaseConnectClaim(ConnectClaim claim)
     {
-        _reconnecting.Remove(accountId);
-        if (_supersededConnects.Remove(accountId) && Accounts.Any(a => a.Id == accountId))
+        _connectClaims.Remove(claim.Id);
+        var listed = Accounts.Any(a => a.Id == claim.Id);
+        var superseded = listed && ConnectGeneration(claim.Id) != claim.Generation;
+        if (!listed || superseded)
+        {
+            _lastConnectFailure.TryRemove(claim.Id, out _);
+            _lastConnectError.TryRemove(claim.Id, out _);
+            if (_imap.FoldersLiveInLocalStore(claim.Id))
+                _imap.DisconnectAsync(claim.Id).LogFaults($"Drop the registration of a superseded or removed connect for {claim.Id}");
+        }
+        if (superseded)
             _ui.Post(() => ReconnectOfflineAccountsAsync("settings-changed-while-connecting")
                 .LogFaults("reconnect after settings changed during a connect"));
+        if (_conversionWaitingForClaim.Remove(claim.Id) && listed)
+            _ui.Post(() => FinishGraphConversionAsync(claim.Id, CancellationToken.None)
+                .LogFaults("FinishGraphConversion after another connect finished"));
     }
 
     /// <summary>
-    /// Applies one claimed connect's result — unless the account was removed or its settings changed
-    /// meanwhile — and always releases the claim, even if applying throws (a leaked claim would keep
-    /// every other path off the account for the rest of the session). True when it connected. UI thread.
+    /// Owns one connect from claim to release: claims the account on the UI thread, runs
+    /// <paramref name="body"/> with the claim, and releases it in a finally. Claimed is false, and the
+    /// body never runs, when the account is not listed or another path is connecting it. Callable
+    /// from any thread.
     /// </summary>
-    private bool ApplyClaimedConnectResult(Guid accountId, int generation, List<MailFolderModel>? folders, string source, bool rebuildTree)
+    private async Task<(bool Claimed, T Result)> WithConnectClaimAsync<T>(Guid accountId, Func<ConnectClaim, Task<T>> body)
     {
+        ConnectClaim? claim = null;
+        _ui.Invoke(() => claim = TryClaimConnect(accountId));
+        if (claim is null) return (false, default!);
         try
         {
-            if (!Accounts.Any(a => a.Id == accountId)) return false;   // removed while connecting
-            if (!ConnectResultIsCurrent(accountId, generation)) return false;
-            ApplyConnectResult(accountId, folders, source);
-            if (folders == null) return false;
-            if (SetCachedFolders(accountId, folders) && rebuildTree) RebuildFolderListFromCache();
-            return true;
+            return (true, await body(claim).ConfigureAwait(false));
         }
         finally
         {
-            ReleaseConnectClaim(accountId);
+            _ui.Invoke(() => ReleaseConnectClaim(claim));
         }
+    }
+
+    /// <summary>
+    /// The body most connect paths share: connect the claimed account, then apply the result on the UI
+    /// thread if the claim is still current. An exception from either half is logged and goes no
+    /// further, so one account's failure never stops the accounts after it, and the caller's release
+    /// still runs. True when it connected.
+    /// </summary>
+    private async Task<bool> ConnectAndApplyClaimedAsync(ConnectClaim claim, int maxAttempts, string source, bool rebuildTree)
+    {
+        List<MailFolderModel>? folders = null;
+        try { folders = (await ConnectOneAccountAsync(claim.Account, maxAttempts).ConfigureAwait(false)).Folders; }
+        catch (Exception ex) { LogService.Log($"Connect {claim.Account.AccountLabel} ({source})", ex); }
+
+        var connected = false;
+        _ui.Invoke(() =>
+        {
+            lock (_connectApplyGate)
+            {
+                try { connected = ApplyClaimedResult(claim, folders, source, rebuildTree); }
+                catch (Exception ex) { LogService.Log($"Apply the connect of {claim.Account.AccountLabel} ({source})", ex); }
+            }
+        });
+        return connected;
+    }
+
+    /// <summary>Applies a claimed connect's result unless the account was removed or its settings changed meanwhile. True when it connected. UI thread.</summary>
+    private bool ApplyClaimedResult(ConnectClaim claim, List<MailFolderModel>? folders, string source, bool rebuildTree)
+    {
+        if (!ClaimIsCurrent(claim)) return false;   // released below, which deals with what the connect left
+        ApplyConnectResult(claim.Id, folders, source);
+        if (folders == null) return false;
+        if (SetCachedFolders(claim.Id, folders) && rebuildTree) RebuildFolderListFromCache();
+        return true;
     }
 
     /// <summary>

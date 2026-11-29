@@ -2229,27 +2229,52 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // transient no-folders connect must retry next launch rather than remap against whatever the
         // cache happens to hold. (The handoff clears that cache of its pre-convert IMAP models, but the
         // startup-resume path does not go through the handoff, so this cannot rely on it being empty.)
-        // One connect per account at a time (#1137). Another path connecting it already will bring the
-        // Graph folders in; the marker stays, so a later launch finishes the conversion.
-        if (!TryClaimConnect(accountId, out var generation))
+        // One connect per account at a time (#1137), owned from claim to release by WithConnectClaimAsync.
+        // The account list says what the connect found, either way (this path once never did, so a
+        // failed Graph connect left the row saying whatever it said before the conversion), unless the
+        // account was removed or its settings changed meanwhile.
+        var (claimed, folders) = await WithConnectClaimAsync(accountId, async claim =>
         {
-            LogService.Log($"Conversion of {account.AccountLabel} to Microsoft 365: another connect is in flight; finishing at a later launch.");
+            List<MailFolderModel>? found = null;
+            try { found = (await ConnectOneAccountAsync(claim.Account)).Folders; }
+            catch (Exception ex) { LogService.Log($"Conversion of {account.AccountLabel}: connect", ex); }
+            var applied = false;
+            _ui.Invoke(() =>
+            {
+                lock (_connectApplyGate)
+                {
+                    try
+                    {
+                        applied = ClaimIsCurrent(claim);
+                        if (applied) ApplyClaimedResult(claim, found, "graph-conversion", rebuildTree: false);
+                    }
+                    catch (Exception ex)
+                    {
+                        applied = false;
+                        LogService.Log($"Conversion of {account.AccountLabel}: apply the connect", ex);
+                    }
+                }
+            });
+            return applied ? found : null;
+        });
+        if (!claimed)
+        {
+            // Another path is connecting it: finish when that connect's claim is released
+            // (ReleaseConnectClaim), not at the next launch. If it was released in the meantime,
+            // finish now.
+            var retryNow = false;
+            _ui.Invoke(() =>
+            {
+                if (ConnectInFlight(accountId)) _conversionWaitingForClaim.Add(accountId);
+                else retryNow = Accounts.Any(a => a.Id == accountId);
+            });
+            LogService.Log($"Conversion of {account.AccountLabel} to Microsoft 365: another connect is in flight; finishing when it is done.");
+            if (retryNow)
+                _ui.Post(() => FinishGraphConversionAsync(accountId, CancellationToken.None)
+                    .LogFaults("FinishGraphConversion after another connect finished"));
             return;
         }
-        List<MailFolderModel>? folders = null;
-        bool applied;
-        try { folders = (await ConnectOneAccountAsync(account)).Folders; }
-        finally
-        {
-            // The account list says what the connect found, either way. This path never did, so a
-            // failed Graph connect left the row saying whatever it said before the conversion. Not
-            // applied if the account was removed or its settings changed meanwhile; the claim is
-            // released regardless.
-            applied = Accounts.Any(a => a.Id == accountId) && ConnectGeneration(accountId) == generation;
-            ApplyClaimedConnectResult(accountId, generation, folders, "graph-conversion", rebuildTree: false);
-        }
-        if (!applied) return;
-        if (folders is not { Count: > 0 }) return;   // cached above (ApplyClaimedConnectResult) when there were any
+        if (folders is not { Count: > 0 }) return;   // cached by ApplyClaimedResult when there were any
         var graphFolders = folders;
 
         // Force an Inbox sync so its rule-refire baseline is consumed BEFORE the marker clears (client
@@ -5271,28 +5296,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // #31: a Graph-parent shared mailbox connects in PR 2 — it borrows the parent's token
         // (OAuthService resolver) and reads /users/{SharedAddress}. An IMAP-parent shared mailbox
         // stays deferred to PR 3 (XOAUTH2 user=), so it is still skipped here.
-        var claimed = new List<(AccountModel Account, int Generation)>();
-        foreach (var a in Accounts.Where(a => !a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph).ToList())
-            if (TryClaimConnect(a.Id, out var generation)) claimed.Add((a, generation));
-
         await Task.WhenAll(
-            claimed
-                .GroupBy(c => c.Account.IncomingHost, StringComparer.OrdinalIgnoreCase)
+            Accounts.Where(a => !a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph).ToList()
+                .GroupBy(a => a.IncomingHost, StringComparer.OrdinalIgnoreCase)
                 .Select(async hostGroup =>
                 {
-                    foreach (var (account, generation) in hostGroup)
-                    {
-                        List<MailFolderModel>? folders = null;
-                        try { folders = (await ConnectOneAccountAsync(account)).Folders; }
-                        finally
-                        {
-                            _ui.Invoke(() =>
-                            {
-                                lock (_connectApplyGate)
-                                    ApplyClaimedConnectResult(account.Id, generation, folders, "initial-connect", rebuildTree: false);
-                            });
-                        }
-                    }
+                    // One account's failure never stops the accounts after it: the shared body logs
+                    // and swallows, and WithConnectClaimAsync releases each claim whatever happens.
+                    foreach (var account in hostGroup)
+                        await WithConnectClaimAsync(account.Id,
+                            claim => ConnectAndApplyClaimedAsync(claim, maxAttempts: 3, "initial-connect", rebuildTree: false));
                 }));
 
         IsBusy = false;
@@ -5426,6 +5439,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // here. Leave it disconnected (not retried — the state won't change on its own); the
                 // user starts sign-in by activating the account.
                 LogService.Log($"ConnectAll/{account.AccountLabel}: interactive sign-in required — leaving disconnected until the user signs in.");
+                _lastConnectFailure[account.Id] = ConnectFailureKind.NotAttempted;
+                return (account.Id, null);
+            }
+            catch (MaildropBusyException ex)
+            {
+                // QuickMail's own POP3 session held the maildrop for the whole connect timeout (#1137).
+                // The server was never asked: not unreachable, not refused. The next check tries again.
+                LogService.Log($"ConnectAll/{account.AccountLabel}: {ex.Message}");
                 _lastConnectFailure[account.Id] = ConnectFailureKind.NotAttempted;
                 return (account.Id, null);
             }
@@ -6108,12 +6129,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (account == null) return;
         SelectedAccount = account;
-        // One connect per account at a time, across every path (#1137).
-        if (!TryClaimConnect(account.Id, out var generation))
+        // One connect per account at a time, across every path (#1137). The claim is released in the
+        // finally whatever happens; if the account's settings changed meanwhile, that release connects
+        // it again with the new ones, whether this connect succeeded or failed.
+        var claim = TryClaimConnect(account.Id);
+        if (claim == null)
         {
-            SetStatusEvenIfUnchanged($"Already connecting {account.AccountLabel}…", AnnouncementCategory.Status);
+            if (ConnectInFlight(account.Id))
+                SetStatusEvenIfUnchanged($"Already connecting {account.AccountLabel}…", AnnouncementCategory.Status);
             return;
         }
+        account = claim.Account;   // the account as the list holds it now
         StatusText = $"Connecting to {account.AccountLabel}…";
         IsBusy = true;
         try
@@ -6133,9 +6159,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var folderList = await _imap.GetFoldersAsync(account.Id, ct);
             // Removed while connecting: neither show nor cache it.
             if (!Accounts.Any(a => a.Id == account.Id)) return;
-            // Its settings changed while connecting: this connect used the old ones. Releasing the
-            // claim connects it again with the new settings.
-            if (!ConnectResultIsCurrent(account.Id, generation))
+            // Its settings changed while connecting: this connect used the old ones.
+            if (!ClaimIsCurrent(claim))
             {
                 StatusText = $"The settings for {account.AccountLabel} changed while it was connecting. Connecting with the new settings.";
                 return;
@@ -6162,7 +6187,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsBusy = false;
-            ReleaseConnectClaim(account.Id);
+            ReleaseConnectClaim(claim);
         }
     }
 
@@ -12173,56 +12198,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The VM-side predicate asks "has this account connected this session AND is it not known to
         // be offline": _cachedFolders stopped answering the first half in #516 (restored from SQLite at
         // launch), and the connectivity service answers the second so a dropped account reconnects.
-        List<(AccountModel Account, int Generation)> accountsToConnect = [];
         // An account with a connect already in flight — Reconnect (#615), Send and Receive, the
         // periodic check — is left to it: two connects for one account race, whichever finishes last
-        // decides what the account list shows, and two logins to one POP3 maildrop are refused. The
-        // ids taken here join that in-flight set for the duration (#1137), each with the connect
-        // generation it starts under, so a result overtaken by a settings change is not applied.
-        _ui.Invoke(() =>
-        {
-            foreach (var a in AccountsNeedingConnect(
-                         Accounts, _imap.IsConnected,
-                         id => _connectedAccountIds.Contains(id) && (_connectivity?.IsAccountOnline(id) ?? true)))
-                if (TryClaimConnect(a.Id, out var generation)) accountsToConnect.Add((a, generation));
-        });
-        if (accountsToConnect.Count == 0) return 0;
+        // decides what the account list shows, and two logins to one POP3 maildrop are refused. Each
+        // connect here is owned from claim to release by WithConnectClaimAsync (#1137), so a result
+        // overtaken by a settings change is not applied and one account's failure never stops the rest.
+        bool StillNeedsConnect(Guid id) => _connectedAccountIds.Contains(id) && (_connectivity?.IsAccountOnline(id) ?? true);
+        List<Guid> candidates = [];
+        _ui.Invoke(() => candidates = AccountsNeedingConnect(Accounts, _imap.IsConnected, StillNeedsConnect)
+            .Select(a => a.Id).ToList());
+        if (candidates.Count == 0) return 0;
 
-        // The claims this pass still holds, so a failure part-way releases only those, never a claim
-        // another path made on an id this pass had already finished with.
-        var held = accountsToConnect.Select(a => a.Account.Id).ToHashSet();
         var connected = 0;
-        try
+        await Task.Run(async () =>
         {
-            await Task.Run(async () =>
+            foreach (var id in candidates)
             {
-                foreach (var (account, generation) in accountsToConnect)
+                var (_, ok) = await WithConnectClaimAsync(id, async claim =>
                 {
-                    List<MailFolderModel>? folders = null;
-                    try { folders = (await ConnectOneAccountAsync(account)).Folders; }
-                    finally
-                    {
-                        _ui.Invoke(() =>
-                        {
-                            held.Remove(account.Id);
-                            // Applies unless removed or overtaken by a settings change, and releases the claim.
-                            if (ApplyClaimedConnectResult(account.Id, generation, folders, source, rebuildTree: true))
-                                connected++;
-                        });
-                    }
-                }
+                    // Another path may have connected it since the list was taken.
+                    var needed = true;
+                    _ui.Invoke(() => needed = AccountsNeedingConnect([claim.Account], _imap.IsConnected, StillNeedsConnect).Count > 0);
+                    return needed && await ConnectAndApplyClaimedAsync(claim, maxAttempts: 3, source, rebuildTree: true).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+                if (ok) connected++;
+            }
 
-                // Start the delta-poll/IDLE watcher for any newly-connected account and refresh the status
-                // labels — previously a runtime-added account connected but was never polled for new mail.
-                // WireUpWatchers also (re)subscribes the reachability handler against the fresh, live
-                // account list, which is what the old inline block here did for issue #126.
-                _ui.Invoke(WireUpWatchers);
-            });
-        }
-        finally
-        {
-            _ui.Invoke(() => { foreach (var id in held) ReleaseConnectClaim(id); held.Clear(); });
-        }
+            // Start the delta-poll/IDLE watcher for any newly-connected account and refresh the status
+            // labels — previously a runtime-added account connected but was never polled for new mail.
+            // WireUpWatchers also (re)subscribes the reachability handler against the fresh, live
+            // account list, which is what the old inline block here did for issue #126.
+            _ui.Invoke(WireUpWatchers);
+        });
         return connected;
     }
 

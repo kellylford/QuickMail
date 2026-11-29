@@ -122,7 +122,10 @@ public sealed class Pop3ProtocolTests : IDisposable
     {
         // Connects take the maildrop lock like every other session, so two for one account never hold
         // two sessions at once (a server refuses the second with [IN-USE], which would read as a
-        // refused sign-in), and one registration is left.
+        // refused sign-in), and one registration is left. GreenMail cannot report its open sessions;
+        // that the two are serialized is shown by Pop3SignInRefusalTests.TwoConnectsForOneAccountNeverHoldTwoSessions,
+        // whose server records when each session started and signed in. This checks the real server
+        // is left with one working registration.
         _greenMail.RequirePop3();
         var ct      = TestContext.Current.CancellationToken;
         var account = _greenMail.CreatePop3Account("pop-two-connects");

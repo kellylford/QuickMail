@@ -131,7 +131,17 @@ public class Pop3MailService : IMailService
         // a second concurrent session is refused by most servers ("-ERR [IN-USE]"), which would read as
         // the server refusing the sign-in.
         var sem = _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
-        await sem.WaitAsync(ct);
+        try
+        {
+            await sem.WaitAsync(ct);
+        }
+        catch (OperationCanceledException ex)
+        {
+            // The connect's time ran out while QuickMail's own session held the maildrop (a long first
+            // collection, say). The server was never asked, so this must not read as the server being
+            // unreachable: the caller records it as a connect not attempted.
+            throw new MaildropBusyException(account.Id, ex);
+        }
         try
         {
             // The registration this call found. A failed probe removes that one only — under the lock
@@ -1460,4 +1470,19 @@ public class Pop3MailService : IMailService
         _passwords.Clear();
         GC.SuppressFinalize(this);
     }
+}
+
+/// <summary>
+/// A POP3 connect gave up waiting for the account's maildrop lock, held by QuickMail's own session
+/// (a long collection). The server was not asked, so the connect counts as not attempted, never as the
+/// server being unreachable or refusing (#1137).
+/// </summary>
+public sealed class MaildropBusyException : Exception
+{
+    public MaildropBusyException(Guid accountId, Exception inner)
+        : base($"POP3 account {accountId}: another session still holds the maildrop, so the connect was not attempted.", inner) { }
+
+    public MaildropBusyException() { }
+    public MaildropBusyException(string message) : base(message) { }
+    public MaildropBusyException(string message, Exception inner) : base(message, inner) { }
 }
