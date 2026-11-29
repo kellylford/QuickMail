@@ -1219,7 +1219,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
         if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
-        static string Norm(string s) => s.Replace("\r\n", "\n").Trim();
+        // Runs of blank lines count as one: Markdown has no empty paragraph, so an empty line in
+        // the editor adds blank lines there that plain text, which keeps each one (#1130), doesn't.
+        // Nothing is lost going to plain text either way.
+        static string Norm(string s) =>
+            System.Text.RegularExpressions.Regex.Replace(s.Replace("\r\n", "\n").Trim(), @"\n{3,}", "\n\n");
         return Norm(snap.Markdown) != Norm(snap.PlainText);
     }
 

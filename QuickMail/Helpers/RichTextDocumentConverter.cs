@@ -316,6 +316,12 @@ public static class RichTextDocumentConverter
                     foreach (var b in FlushPending()) yield return b;
                     var para = new Paragraph();
                     AddInlines(para.Inlines, node.Children, new InlineStyle());
+                    // <p><br /></p> (and Gmail's <div><br></div>) is how HTML writes an empty
+                    // line: a browser shows one blank line, because a <br> that ends a block adds
+                    // no line of its own. Kept as a LineBreak it became two lines here. It is one
+                    // empty paragraph, the same as Enter on an empty line makes (#1130).
+                    if (para.Inlines.Count == 1 && para.Inlines.FirstInline is LineBreak)
+                        para.Inlines.Clear();
                     yield return para;
                     break;
 
@@ -1059,16 +1065,25 @@ public static class RichTextDocumentConverter
     /// </summary>
     public static string ToPlainText(FlowDocument doc) => PlainTextOf(doc.Blocks);
 
+    /// <remarks>
+    /// Blocks with text are separated by one blank line, as paragraphs are in plain text. An empty
+    /// paragraph is an empty line the user made (Enter on an empty line, or an empty line in Plain
+    /// Text before a switch to HTML), so each one becomes exactly one empty line: next to an empty
+    /// line the separator is a single line break (#1130). Before, empty paragraphs vanished in
+    /// <see cref="HtmlStripper"/>'s collapsing of blank lines, so "Alpha", two empty lines, "Beta"
+    /// came back from HTML with one, and an empty line at the start or end was dropped.
+    /// </remarks>
     private static string PlainTextOf(IEnumerable<Block> blocks)
     {
-        var parts = new List<string>();
+        // (Text, IsEmptyLine) in document order.
+        var parts = new List<(string Text, bool Empty)>();
         var pendingHtml = new StringBuilder();
 
         void Flush()
         {
             if (pendingHtml.Length == 0) return;
             var text = HtmlStripper.ToPlainText(pendingHtml.ToString(), labelImages: true);
-            if (text.Length > 0) parts.Add(text);
+            if (text.Length > 0) parts.Add((text, false));
             pendingHtml.Clear();
         }
 
@@ -1079,15 +1094,45 @@ public static class RichTextDocumentConverter
                 Flush();
                 var inner = PlainTextOf(quote.Blocks);
                 if (inner.Length > 0)
-                    parts.Add(string.Join("\n", inner.Split('\n')
-                        .Select(line => line.Length == 0 ? ">" : "> " + line)));
+                    parts.Add((string.Join("\n", inner.Split('\n')
+                        .Select(line => line.Length == 0 ? ">" : "> " + line)), false));
+                continue;
+            }
+            if (IsEmptyLine(block))
+            {
+                Flush();
+                parts.Add((string.Empty, true));
                 continue;
             }
             EmitBlockHtml(pendingHtml, block);
         }
         Flush();
-        return string.Join("\n\n", parts);
+
+        var sb = new StringBuilder();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) sb.Append(parts[i - 1].Empty || parts[i].Empty ? "\n" : "\n\n");
+            sb.Append(parts[i].Text);
+        }
+        return sb.ToString();
     }
+
+    /// <summary>
+    /// A paragraph with nothing in it but white space or a line break: an empty line. Not a rule
+    /// or code block, which are content however short, and not a paragraph holding a picture.
+    /// </summary>
+    private static bool IsEmptyLine(Block block) =>
+        block is Paragraph p
+        && p.Tag is not string { Length: > 0 }
+        && !p.Inlines.Any(ContainsUiElement)
+        && string.IsNullOrWhiteSpace(InlinesPlainText(p.Inlines));
+
+    private static bool ContainsUiElement(Inline inline) => inline switch
+    {
+        InlineUIContainer => true,
+        Span span => span.Inlines.Any(ContainsUiElement),
+        _ => false,
+    };
 
     /// <summary>All three representations in one pass — handed to the ViewModel via RichBodyProvider.</summary>
     public static RichBodySnapshot Snapshot(FlowDocument doc) =>

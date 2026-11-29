@@ -89,14 +89,39 @@ public sealed class MarkdownService : IMarkdownService
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Lines of plain text as HTML, keeping every empty line (#1130). A run of lines with text is
+    /// one paragraph, its lines joined by <c>&lt;br /&gt;</c>; each empty line is an empty paragraph
+    /// of its own, written <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c> as browsers write a blank line,
+    /// and loaded by <see cref="Helpers.RichTextDocumentConverter"/> as one empty paragraph — what
+    /// pressing Enter on an empty line makes in the HTML editor.
+    /// <para>This used to split on "\n\n" and treat the blank line as the boundary between two
+    /// paragraphs, so "Alpha", an empty line, "Beta" arrived as two paragraphs with no empty line
+    /// between them, and one blank line of two or three disappeared. Going back,
+    /// <see cref="Helpers.RichTextDocumentConverter.ToPlainText"/> turns each empty paragraph back
+    /// into one empty line, so Plain Text → HTML → Plain Text gives the same text.</para>
+    /// </summary>
     private static string ParagraphsHtml(string text)
     {
         var sb = new StringBuilder(text.Length + 32);
-        foreach (var paragraph in text.Split("\n\n", StringSplitOptions.None))
+        var lines = text.Split('\n');
+        int i = 0;
+        while (i < lines.Length)
         {
-            if (paragraph.Length == 0) { sb.Append("<p><br /></p>\n"); continue; }
+            if (lines[i].Length == 0)
+            {
+                sb.Append("<p><br /></p>\n");
+                i++;
+                continue;
+            }
             sb.Append("<p>");
-            sb.Append(WebUtility.HtmlEncode(paragraph).Replace("\n", "<br />"));
+            bool first = true;
+            while (i < lines.Length && lines[i].Length > 0)
+            {
+                if (!first) sb.Append("<br />");
+                sb.Append(WebUtility.HtmlEncode(lines[i++]));
+                first = false;
+            }
             sb.Append("</p>\n");
         }
         return sb.ToString();

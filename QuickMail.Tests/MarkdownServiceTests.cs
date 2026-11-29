@@ -102,8 +102,8 @@ public class MarkdownServiceTests
     public void PlainTextToHtml_ParagraphsAndLineBreaks()
     {
         var html = _svc.PlainTextToHtml("para one\nstill para one\n\npara two");
-        Assert.Contains("<p>para one<br />still para one</p>", html);
-        Assert.Contains("<p>para two</p>", html);
+        // The empty line between them is an empty paragraph of its own (#1130).
+        Assert.Equal("<p>para one<br />still para one</p>\n<p><br /></p>\n<p>para two</p>\n", html);
     }
 
     [Fact]
@@ -122,8 +122,9 @@ public class MarkdownServiceTests
     {
         // #729: a reply switched to HTML used to send literal ">" characters.
         var html = _svc.PlainTextToHtml("\n\nOn Monday, alice wrote:\n> hello\n> there\n>\n> > older");
+        // Two empty lines above the attribution are two empty paragraphs (#1130).
         Assert.Equal(
-            "<p><br /></p>\n<p>On Monday, alice wrote:</p>\n" +
+            "<p><br /></p>\n<p><br /></p>\n<p>On Monday, alice wrote:</p>\n" +
             "<blockquote>\n<p>hello<br />there</p>\n<blockquote>\n<p>older</p>\n</blockquote>\n</blockquote>\n",
             html);
         Assert.DoesNotContain("&gt;", html);

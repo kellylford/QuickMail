@@ -252,18 +252,19 @@ public class ComposeParagraphStyleTests
     [StaFact]
     public void ToggleQuote_OnThenOff()
     {
+        // The empty line between them is an empty paragraph (#1130), and quoting "two" leaves it be.
         var (window, editor) = HtmlWindow("one\n\ntwo");
         try
         {
             PutCaret(editor, "two", atEnd: true);
             window.ToggleQuote();
-            Assert.Equal("<p>one</p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p></p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
             // The caret stays in the text it was in.
             Assert.Equal("two", new TextRange(editor.CaretPosition.Paragraph!.ContentStart,
                 editor.CaretPosition.Paragraph.ContentEnd).Text);
 
             window.ToggleQuote();
-            Assert.Equal("<p>one</p>\n<p>two</p>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p></p>\n<p>two</p>", Html(editor.Document));
         }
         finally { window.Close(); }
     }
@@ -277,9 +278,9 @@ public class ComposeParagraphStyleTests
             PutCaret(editor, "two", atEnd: true);
             window.ToggleQuote();
             Assert.True(editor.Undo());
-            Assert.Equal("<p>one</p>\n<p>two</p>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p></p>\n<p>two</p>", Html(editor.Document));
             Assert.True(editor.Redo());
-            Assert.Equal("<p>one</p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
+            Assert.Equal("<p>one</p>\n<p></p>\n<blockquote>\n<p>two</p>\n</blockquote>", Html(editor.Document));
         }
         finally { window.Close(); }
     }

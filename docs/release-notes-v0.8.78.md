@@ -3,6 +3,7 @@
 ## Fixed
 
 - **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
+- **Empty lines stay when you switch between Plain Text and HTML.** Switching a message from Plain Text to HTML dropped its empty lines, so two lines with an empty line between them ran together. Each empty line now comes through as an empty line, in both directions. Markdown is unchanged: there an empty line still separates paragraphs. (#1130)
 
 
 ## Reporting Issues
