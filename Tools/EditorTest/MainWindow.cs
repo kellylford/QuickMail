@@ -54,9 +54,19 @@ internal sealed class MainWindow : Window
         DockPanel.SetDock(titleLabel, Dock.Left);
         titleRow.Children.Add(titleLabel);
         titleRow.Children.Add(_title);
+        // A Label's Target gives the field its access key, not its name: the name comes from
+        // LabeledBy. Without it the Title field had no name at all (found in the first VM run).
+        AutomationProperties.SetLabeledBy(_title, titleLabel);
         AutomationProperties.SetName(_status, "Status");
         AutomationProperties.SetAutomationId(_status, "StatusBox");
         AutomationProperties.SetAutomationId(_title, "TitleBox");
+
+        // Tab order is the order on screen: Title, the document, Status. Left to the order the
+        // controls were added in, Status came before the document, because a DockPanel has to be
+        // given its bottom child before the one that fills the rest (found in the first VM run).
+        KeyboardNavigation.SetTabIndex(_title, 0);
+        KeyboardNavigation.SetTabIndex(_plain, 1);
+        KeyboardNavigation.SetTabIndex(_status, 2);
 
         var layout = new DockPanel();
         var menu = BuildMenu();
@@ -74,7 +84,9 @@ internal sealed class MainWindow : Window
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (HandleKey(key, Keyboard.Modifiers, fromEditor: false)) e.Handled = true;
         };
-        Loaded += (_, _) => Active.FocusWhenReady();
+        // The window opens with the caret in the document. Asked for at Loaded, WPF then gave focus
+        // to the first control, the Title field; ContentRendered comes after that.
+        ContentRendered += (_, _) => Active.FocusWhenReady();
         UpdateTitle();
         SetStatus("Ready.");
     }
@@ -124,6 +136,7 @@ internal sealed class MainWindow : Window
             {
                 _rich = NewHost(rich: true);
                 _rich.Visibility = Visibility.Collapsed;
+                KeyboardNavigation.SetTabIndex(_rich, 1);
                 _editorArea.Children.Add(_rich);
             }
             var paragraphs = Lines(_plain.Text).Select(line =>
