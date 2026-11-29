@@ -25,34 +25,22 @@ internal sealed class MessageSaveUi : IMessageSaveUi
 
     private readonly Window _owner;
     private readonly Func<CoreWebView2Environment?> _environment;
-    private readonly Func<Action?>? _beforeModal;
     private readonly string? _userDataFolder;
 
-    /// <param name="beforeModal">
-    /// Called before each modal dialog. When focus is inside the message body it moves focus to a
-    /// WPF element and returns the action that puts it back once the dialog has closed. A modal loop
-    /// opened over a focused WebView2 with a screen reader running is what froze GrabAddresses and
-    /// crashed the palette (#676; CLAUDE.md, "Prefer modeless"), and a file dialog cannot be made
-    /// modeless — so the body is simply not focused while one is up.
-    /// </param>
     /// <param name="userDataFolder">
     /// Where to create a WebView2 environment when the window has none yet. Null means QuickMail's
     /// own, the one the reading pane uses; tests pass a throwaway folder.
     /// </param>
-    public MessageSaveUi(Window owner, Func<CoreWebView2Environment?> environment,
-        Func<Action?>? beforeModal = null, string? userDataFolder = null)
+    /// <remarks>
+    /// Every dialog here opens through <see cref="SafeModal"/>, which moves focus out of a WebView2
+    /// message body first: a file dialog cannot be made modeless, so the body is simply not focused
+    /// while one is up (#676, #728).
+    /// </remarks>
+    public MessageSaveUi(Window owner, Func<CoreWebView2Environment?> environment, string? userDataFolder = null)
     {
         _owner          = owner;
         _environment    = environment;
-        _beforeModal    = beforeModal;
         _userDataFolder = userDataFolder;
-    }
-
-    private T Modal<T>(Func<T> show)
-    {
-        var restore = _beforeModal?.Invoke();
-        try { return show(); }
-        finally { restore?.Invoke(); }
     }
 
     private static string Filter =>
@@ -83,7 +71,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             OverwritePrompt  = true,
             InitialDirectory = initialFolder,
         };
-        if (Modal(() => dlg.ShowDialog(_owner)) != true) return null;
+        if (SafeModal.ShowDialog(dlg, _owner) != true) return null;
 
         // A typed extension that names a format wins over the type list — "notes.txt" means text
         // whatever the list says. Otherwise the type list decides, and its extension is added.
@@ -116,7 +104,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             CheckFileExists  = false,
             InitialDirectory = initialFolder,
         };
-        if (Modal(() => dlg.ShowDialog(_owner)) != true) return null;
+        if (SafeModal.ShowDialog(dlg, _owner) != true) return null;
 
         var folder = Path.GetDirectoryName(dlg.FileName);
         return string.IsNullOrEmpty(folder) ? null : new MessageSaveTarget(folder, FormatAt(dlg.FilterIndex));
@@ -127,8 +115,8 @@ internal sealed class MessageSaveUi : IMessageSaveUi
         var text = $"{existing} of these {total} messages are already saved in {folderName}.\n\n" +
                    "Replace the saved copies?\n\n" +
                    "Yes replaces them. No keeps both, saving new copies beside them. Cancel saves nothing.";
-        return Modal(() => MessageBox.Show(_owner, text, "Save", MessageBoxButton.YesNoCancel,
-                                           MessageBoxImage.Question, MessageBoxResult.Cancel)) switch
+        return SafeModal.MessageBox(_owner, text, "Save", MessageBoxButton.YesNoCancel,
+                                    MessageBoxImage.Question, MessageBoxResult.Cancel) switch
         {
             MessageBoxResult.Yes => ExistingSaveChoice.Replace,
             MessageBoxResult.No  => ExistingSaveChoice.KeepBoth,
@@ -137,7 +125,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
     }
 
     public bool ConfirmTryAnotherFormat(string explanation) =>
-        Modal(() => MessageBox.Show(_owner, explanation, "Save", MessageBoxButton.YesNo, MessageBoxImage.Information))
+        SafeModal.MessageBox(_owner, explanation, "Save", MessageBoxButton.YesNo, MessageBoxImage.Information)
         == MessageBoxResult.Yes;
 
     /// <summary>The longest the engine may take to produce a PDF or accept a print job.</summary>
@@ -172,7 +160,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             MinPage              = 1,
             MaxPage              = 9999,
         };
-        if (Modal(() => dialog.ShowDialog()) != true) return false;
+        if (SafeModal.Run(() => dialog.ShowDialog()) != true) return false;
 
         return await WithDocumentAsync(html, async (core, env) =>
         {

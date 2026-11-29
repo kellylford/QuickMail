@@ -303,9 +303,10 @@ public partial class CommandPaletteWindow : Window
             // nothing. It is queued BEFORE closing, so that it runs ahead of anything the owner queues when the
             // palette closes (Input priority runs in order): the owner's focus return has to follow the command.
             //
-            // A command that throws is logged and reported over the owner with focus moved out of its
-            // message body, rather than kept in the InvokeAsync operation where nothing sees it, so that
-            // choosing it seemed to do nothing (#1123).
+            // A command that throws is logged and reported over the owner (through SafeModal, which moves
+            // focus out of a message body), rather than kept in the InvokeAsync operation where nothing
+            // sees it, so that choosing it seemed to do nothing (#1123). Async work it starts reports
+            // through App's handler.
             var owner = Owner;
             owner?.Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() => cmd.Execute(), owner),
                 System.Windows.Threading.DispatcherPriority.Input);

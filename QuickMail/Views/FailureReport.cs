@@ -8,8 +8,7 @@ namespace QuickMail.Views;
 
 /// <summary>
 /// A window with a WebView2 message body that can move keyboard focus out of the body before a modal
-/// dialog opens, and put it back after (see <see cref="MessageSaveUi"/>). A modal loop opened over a
-/// focused WebView2 with a screen reader running froze GrabAddresses and crashed the palette (#676).
+/// opens, and put it back after. <see cref="SafeModal"/> asks the active window to.
 /// </summary>
 internal interface IParksMessageBodyFocus
 {
@@ -19,15 +18,17 @@ internal interface IParksMessageBodyFocus
 
 /// <summary>
 /// Tells the user that something they asked for failed (#1123): a window that could not open, or a
-/// command relayed out of a message body that threw. A standard error message box, owned by the window
-/// the user is in, with focus moved out of that window's message body for as long as the box is up.
-/// The caller logs the failure first.
+/// command that threw. A standard error message box, owned by the window the user is in and shown
+/// through <see cref="SafeModal"/>. The caller logs the failure first.
 /// </summary>
 internal static class FailureReport
 {
     public const string CommandFailed = "QuickMail couldn't finish that command.";
 
     public static string WindowFailed(string what) => $"QuickMail couldn't open the {what}.";
+
+    public static string WindowOpenedWithError(string what) =>
+        $"The {what} opened, but something went wrong while it was opening.";
 
     /// <summary>Shows the report. In a ui-probe run, which is unattended, exits with code 3 instead.</summary>
     public static void Show(string headline, Exception ex, Window? owner)
@@ -39,13 +40,16 @@ internal static class FailureReport
             Application.Current.Shutdown(3);
             return;
         }
-        ShowCore(headline, ex, owner, ShowMessageBox);
+        ShowCore(headline, ex, owner,
+            (o, text) => SafeModal.MessageBox(o, text, "QuickMail", MessageBoxButton.OK, MessageBoxImage.Error));
     }
 
     /// <summary>
-    /// Runs a command, and logs and reports a failure instead of letting it escape. For commands run on a
-    /// later dispatcher turn, whose exceptions would otherwise go to App's generic error box with focus
-    /// still in a message body, or with InvokeAsync be kept where nothing sees them.
+    /// Runs a command, and logs and reports a SYNCHRONOUS failure instead of letting it escape: run on a
+    /// later dispatcher turn with InvokeAsync, it would otherwise be kept where nothing sees it. A command
+    /// that starts async work (Save, Print) reports that work's failures its own way: an async void
+    /// handler or an AsyncRelayCommand rethrows on the dispatcher, where App's DispatcherUnhandledException
+    /// shows its box, also through <see cref="SafeModal"/>.
     /// </summary>
     public static void RunCommand(Action command, Window? owner)
     {
@@ -71,52 +75,38 @@ internal static class FailureReport
         return text;
     }
 
-    /// <summary>
-    /// Shows the box through <paramref name="showBox"/> with the owner's message-body focus parked, and
-    /// restores it afterwards, even if the box itself fails. Separate from <see cref="Show"/> so tests can
-    /// check the order without putting up a real message box.
-    /// </summary>
+    /// <summary>Shows the box through <paramref name="showBox"/>; a box that fails is logged, never thrown.</summary>
     internal static void ShowCore(string headline, Exception ex, Window? owner, Action<Window?, string> showBox)
     {
-        var text = Text(headline, ex);
-        var restore = (owner as IParksMessageBodyFocus)?.MoveFocusOutOfMessageBody();
         try
         {
-            showBox(owner, text);
+            showBox(owner, Text(headline, ex));
         }
         catch (Exception boxFailure)
         {
             LogService.Log("Could not show a failure report", boxFailure);
-        }
-        finally
-        {
-            restore?.Invoke();
         }
     }
 
     /// <summary>
     /// The window to own the report: <paramref name="preferred"/> if it is visible, else the visible window
     /// that is active (a reply can come from a message window), else <paramref name="fallback"/> if
-    /// visible, else none.
+    /// visible, else none. Never <paramref name="exclude"/>, the window whose open just went wrong.
     /// </summary>
     internal static Window? ChooseOwner(Window? preferred, IEnumerable<Window> windows, Window? fallback,
-        Func<Window, bool> isVisible, Func<Window, bool> isActive)
+        Func<Window, bool> isVisible, Func<Window, bool> isActive, Window? exclude = null)
     {
-        if (preferred is not null && isVisible(preferred)) return preferred;
-        return windows.FirstOrDefault(w => isActive(w) && isVisible(w))
-               ?? (fallback is not null && isVisible(fallback) ? fallback : null);
+        bool Usable(Window? w) => w is not null && !ReferenceEquals(w, exclude) && isVisible(w);
+        if (Usable(preferred)) return preferred;
+        return windows.FirstOrDefault(w => isActive(w) && Usable(w))
+               ?? (Usable(fallback) ? fallback : null);
     }
 
-    /// <summary><see cref="ChooseOwner(Window?, IEnumerable{Window}, Window?, Func{Window, bool}, Func{Window, bool})"/> over the application's windows.</summary>
-    public static Window? ChooseOwner(Window? preferred, Window? fallback) =>
+    /// <summary>
+    /// <see cref="ChooseOwner(Window?, IEnumerable{Window}, Window?, Func{Window, bool}, Func{Window, bool}, Window?)"/>
+    /// over the application's windows.
+    /// </summary>
+    public static Window? ChooseOwner(Window? preferred, Window? fallback, Window? exclude = null) =>
         ChooseOwner(preferred, Application.Current?.Windows.OfType<Window>() ?? [], fallback,
-            w => w.IsVisible, w => w.IsActive);
-
-    private static void ShowMessageBox(Window? owner, string text)
-    {
-        if (owner is not null)
-            MessageBox.Show(owner, text, "QuickMail", MessageBoxButton.OK, MessageBoxImage.Error);
-        else
-            MessageBox.Show(text, "QuickMail", MessageBoxButton.OK, MessageBoxImage.Error);
-    }
+            w => w.IsVisible, w => w.IsActive, exclude);
 }

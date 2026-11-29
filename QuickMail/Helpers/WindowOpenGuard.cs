@@ -20,8 +20,9 @@ namespace QuickMail.Helpers;
 /// <c>Show</c> threw is still listed, and one listed window that is never closed keeps the app from
 /// shutting down (#252). The caller may not even hold a reference to it (a throwing derived constructor
 /// never returns one), so the windows created during the open are found by comparing the list before
-/// and after. Only windows that never loaded are closed: one the user opened and is using (a nested
-/// modal loop lets that happen) has loaded, and is left alone.</para>
+/// and after. Only windows that never got on screen (neither loaded nor visible) are closed. One that
+/// did is in front of the user (a window whose Loaded handler threw, or one the user opened during a
+/// nested modal loop), so it stays, and <see cref="Open{TWindow}"/> returns it rather than orphaning it.</para>
 ///
 /// <para>Call it on the Application's thread, where every QuickMail window lives; that is the only
 /// thread that can read <c>Application.Windows</c>.</para>
@@ -29,8 +30,9 @@ namespace QuickMail.Helpers;
 public static class WindowOpenGuard
 {
     /// <summary>
-    /// Builds and shows a window. Returns it, or null when either step threw, in which case the failure
-    /// has been logged, the half-built window closed, and <paramref name="reportFailure"/> called.
+    /// Builds and shows a window, and returns it. When either step throws, the failure is logged, the
+    /// leftovers closed, and <paramref name="reportFailure"/> called with the error and the window if it
+    /// got on screen anyway (null when it did not). Returns that window, or null.
     /// </summary>
     /// <param name="beforeClose">
     /// Called on each leftover window just before it is closed, to stop it asking anything on the way
@@ -40,7 +42,7 @@ public static class WindowOpenGuard
         string what,
         Func<TWindow> build,
         Action<TWindow> show,
-        Action<Exception> reportFailure,
+        Action<Exception, Window?> reportFailure,
         Action<string, Exception>? log = null,
         Action<Window>? beforeClose = null) where TWindow : Window
     {
@@ -49,8 +51,8 @@ public static class WindowOpenGuard
         {
             window = build();
             show(window);
-        }, reportFailure, log, beforeClose);
-        return opened ? window : null;
+        }, ex => reportFailure(ex, OnScreen(window) ? window : null), log, beforeClose);
+        return opened || OnScreen(window) ? window : null;
     }
 
     /// <summary>
@@ -80,6 +82,9 @@ public static class WindowOpenGuard
         }
     }
 
+    /// <summary>Loaded or visible: in front of the user, so not a leftover to close.</summary>
+    private static bool OnScreen(Window? window) => window is not null && (window.IsLoaded || window.IsVisible);
+
     /// <summary>
     /// The application's windows, or null when they cannot be read from this thread
     /// (<c>Application.Windows</c> belongs to the thread that created the Application).
@@ -94,7 +99,7 @@ public static class WindowOpenGuard
     private static void CloseLeftovers(HashSet<Window>? before, Action<string, Exception> log, Action<Window>? beforeClose)
     {
         if (before is null || OpenWindows() is not { } now) return;
-        foreach (var window in now.Where(w => !before.Contains(w) && !w.IsLoaded))
+        foreach (var window in now.Where(w => !before.Contains(w) && !OnScreen(w)))
         {
             try
             {

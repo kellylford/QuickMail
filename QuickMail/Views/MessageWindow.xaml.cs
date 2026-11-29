@@ -904,7 +904,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private MessageSaveUi? _messageSaveUi;
 
     /// <summary>This window's Save As / Print dialogs and PDF renderer (#728), owned by this window.</summary>
-    internal MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _sharedEnv, MoveFocusOutOfMessageBody);
+    internal MessageSaveUi SaveUi => _messageSaveUi ??= new MessageSaveUi(this, () => _sharedEnv);
 
     /// <summary>
     /// Before a modal dialog, parks focus on the Date header field if it is in the message body (or
@@ -1051,8 +1051,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// A gesture relayed out of the message body: run what the registry has on it, once input settles.
-    /// A failure is logged and reported with focus moved out of the body (#1123), rather than kept in
-    /// the InvokeAsync operation where nothing sees it.
+    /// A synchronous failure is logged and reported (#1123), rather than kept in the InvokeAsync operation
+    /// where nothing sees it. Save, Save As and Print are AsyncRelayCommands, whose async failures rethrow
+    /// on the dispatcher to App's handler. Both boxes go through SafeModal, which parks body focus.
     /// </summary>
     private void RelayGesture(Key key, ModifierKeys modifiers) =>
         Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
@@ -1072,9 +1073,33 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void OpenCommandPalette()
     {
         var prev = Keyboard.FocusedElement as IInputElement;
+        // Inside the WebView2 body WPF reports nothing focused, or this window (#672).
+        var fromMessageBody = MessageBody.IsKeyboardFocusWithin || prev is null || ReferenceEquals(prev, this);
         var palette = new CommandPaletteWindow(_localRegistry) { Owner = this };
-        palette.ShowDialog();
-        prev?.Focus();
+
+        if (!fromMessageBody)
+        {
+            SafeModal.ShowDialog(palette);
+            prev?.Focus();
+            return;
+        }
+
+        // From inside the message body the palette is modeless, as the main window's is: opened modally
+        // from there it crashed a screen reader (#676), the modal loop + WebView2 combination CLAUDE.md
+        // describes. Focus goes back to the body once a chosen command, queued before the palette closes,
+        // has run, unless that command put focus somewhere of its own.
+        palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsActive) return;
+            if (palette.CommandChosen)
+            {
+                var focused = Keyboard.FocusedElement;
+                var untouched = focused is null || ReferenceEquals(focused, this) || MessageBody.IsKeyboardFocusWithin;
+                if (!untouched) return;
+            }
+            FocusMessageBodyHost();
+        }, DispatcherPriority.Input);
+        palette.ShowModeless();
     }
 
     private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -1147,7 +1172,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         {
             var (title, sections) = AttachmentPropertiesBuilder.Build(attachment);
             var win = new PropertiesWindow(new PropertiesViewModel(title, sections)) { Owner = this };
-            win.ShowDialog();
+            SafeModal.ShowDialog(win);
             e.Handled = true;
         }
     }

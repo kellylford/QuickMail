@@ -23,7 +23,8 @@ namespace QuickMail.Tests;
 /// block shutdown (#252), with no question asked on the way out by a window the user never saw.
 ///
 /// <para>Each test runs on the test Application's own thread, the only one that can read
-/// <c>Application.Windows</c>, so the leftover check is a real one. No window is shown.</para>
+/// <c>Application.Windows</c>, so the leftover check is a real one. Only the Loaded test shows a window
+/// (off screen, not activated).</para>
 /// </summary>
 [Collection("WpfTests")]
 public class WindowOpenGuardTests
@@ -37,9 +38,28 @@ public class WindowOpenGuardTests
     private sealed class Recorder
     {
         public readonly List<Exception> Reported = [];
+        public readonly List<Window?> OpenedAnyway = [];
         public readonly List<(string Context, Exception Error)> Logged = [];
-        public void Report(Exception ex) => Reported.Add(ex);
+        public void Report(Exception ex) => Report(ex, null);
+        public void Report(Exception ex, Window? openedAnyway)
+        {
+            Reported.Add(ex);
+            OpenedAnyway.Add(openedAnyway);
+        }
         public void Log(string context, Exception ex) => Logged.Add((context, ex));
+    }
+
+    /// <summary>Runs the dispatcher until <paramref name="done"/>, or five seconds.</summary>
+    private static void PumpUntil(Func<bool> done)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!done() && DateTime.UtcNow < deadline)
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Background, () => frame.Continue = false);
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
     }
 
     private static void OnApplicationThread(Action test)
@@ -178,6 +198,48 @@ public class WindowOpenGuardTests
         });
     }
 
+    /// <summary>
+    /// A window that got as far as loading, and then threw (here from its Loaded handler, whether WPF
+    /// raises that inside Show or on the next dispatcher turn), is on screen. It is returned, not
+    /// orphaned, so the address book uses it instead of opening a second one, and the report says it
+    /// opened with an error rather than that it could not open.
+    /// </summary>
+    [StaFact]
+    public void AWindowThatLoadedAndThenThrew_IsReturnedAndReportedAsOpened()
+    {
+        OnApplicationThread(() =>
+        {
+            var rec = new Recorder();
+            var result = WindowOpenGuard.Open("new message window",
+                build: () =>
+                {
+                    var w = new Window
+                    {
+                        Width = 40, Height = 40, Left = -4000, Top = -4000,
+                        WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+                    };
+                    w.Loaded += (_, _) => throw new InvalidOperationException("loaded failed");
+                    return w;
+                },
+                show: w =>
+                {
+                    w.Show();
+                    PumpUntil(() => w.IsLoaded);
+                },
+                reportFailure: rec.Report,
+                log: rec.Log);
+            try
+            {
+                Assert.NotNull(result);
+                var error = Assert.Single(rec.Reported);
+                Assert.Equal("loaded failed", error.GetBaseException().Message);
+                Assert.Same(result, Assert.Single(rec.OpenedAnyway));
+                Assert.Contains(result, ApplicationWindows());
+            }
+            finally { result?.Close(); }
+        });
+    }
+
     /// <summary>A reply with unsaved changes, whose "Save Draft?" prompt is recorded and answered Cancel.</summary>
     private static ComposeWindow SeededReply(List<string> prompts)
     {
@@ -254,7 +316,7 @@ public class WindowOpenGuardTests
             WindowOpenGuard.Open("message window",
                 build: () => built = SeededReply(prompts),
                 show: _ => throw new InvalidOperationException("reply show failed"),
-                reportFailure: _ => { },
+                reportFailure: (_, _) => { },
                 log: (_, _) => { });
             try
             {
@@ -271,13 +333,13 @@ public class WindowOpenGuardTests
 }
 
 /// <summary>
-/// <see cref="FailureReport"/>: the error box is owned by the window the user is in, and a modal box is
-/// never up over a focused WebView2 message body (#676; the reason MessageSaveUi parks focus before
-/// every modal). Checked through <see cref="FailureReport.ShowCore"/>, which takes the box as a delegate,
-/// so no real message box is shown.
+/// <see cref="SafeModal"/>, the one way a modal opens from a window that may host a WebView2 message body
+/// (#1123, #676): the active window moves focus out of its body before the modal and gets it back after,
+/// and a window that is not active is left alone. Checked through <see cref="SafeModal.RunParked"/>, which
+/// takes the window's state and the modal as arguments, so no real modal is shown.
 /// </summary>
 [Collection("WpfTests")]
-public class FailureReportTests
+public class SafeModalTests
 {
     private sealed class BodyWindow(List<string> events) : Window, IParksMessageBodyFocus
     {
@@ -289,57 +351,122 @@ public class FailureReportTests
     }
 
     [StaFact]
-    public void FocusIsParkedBeforeTheBoxAndRestoredAfter()
+    public void TheActiveWindowsBodyFocusIsParkedBeforeTheModalAndRestoredAfter()
     {
         var events = new List<string>();
-        var owner = new BodyWindow(events);
+        var window = new BodyWindow(events);
         try
         {
-            Window? shownOver = null;
-            FailureReport.ShowCore("Headline.", new InvalidOperationException("boom"), owner, (o, text) =>
+            var result = SafeModal.RunParked(window, isActive: true, () =>
             {
-                shownOver = o;
-                events.Add("box");
-                Assert.StartsWith("Headline.", text, StringComparison.Ordinal);
-                Assert.Contains("InvalidOperationException: boom", text, StringComparison.Ordinal);
+                events.Add("modal");
+                return 7;
             });
 
-            Assert.Equal(["park", "box", "restore"], events);
-            Assert.Same(owner, shownOver);
+            Assert.Equal(7, result);
+            Assert.Equal(["park", "modal", "restore"], events);
         }
-        finally { owner.Close(); }
+        finally { window.Close(); }
     }
 
     [StaFact]
-    public void FocusIsRestoredEvenWhenTheBoxFails()
+    public void FocusIsRestoredEvenWhenTheModalThrows()
     {
         var events = new List<string>();
-        var owner = new BodyWindow(events);
+        var window = new BodyWindow(events);
         try
         {
-            FailureReport.ShowCore("Headline.", new InvalidOperationException("boom"), owner,
-                (_, _) => throw new InvalidOperationException("box failed"));
-
+            Assert.Throws<InvalidOperationException>(() =>
+                SafeModal.RunParked<int>(window, isActive: true, () => throw new InvalidOperationException("modal failed")));
             Assert.Equal(["park", "restore"], events);
         }
-        finally { owner.Close(); }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// A window that is not active does not have keyboard focus in its body, whatever WPF's focus tracking
+    /// says inside it (MessageWindow reads "nothing focused" as its body). Parking it would move its focus
+    /// for nothing, and restoring would pull focus back into a window the user is not in.
+    /// </summary>
+    [StaFact]
+    public void AWindowThatIsNotActiveIsLeftAlone()
+    {
+        var events = new List<string>();
+        var window = new BodyWindow(events);
+        try
+        {
+            SafeModal.RunParked(window, isActive: false, () => { events.Add("modal"); return 0; });
+            Assert.Equal(["modal"], events);
+        }
+        finally { window.Close(); }
     }
 
     [StaFact]
-    public void AWindowWithNoMessageBodyIsShownOverAsItIs()
+    public void AWindowWithNoMessageBodyJustShowsTheModal()
     {
         var plain = new Window();
         try
         {
-            Window? shownOver = null;
-            FailureReport.ShowCore("Headline.", new InvalidOperationException("boom"), plain, (o, _) => shownOver = o);
-            Assert.Same(plain, shownOver);
+            var shown = SafeModal.RunParked(plain, isActive: true, () => true);
+            Assert.True(shown);
         }
         finally { plain.Close(); }
     }
 
     [StaFact]
-    public void TheOwnerIsThePreferredWindow_ThenTheActiveOne_ThenTheFallback()
+    public void AParkThatThrows_StillShowsTheModal()
+    {
+        var shown = false;
+        var window = new ThrowingParkWindow();
+        try
+        {
+            SafeModal.RunParked(window, isActive: true, () => shown = true);
+            Assert.True(shown);
+        }
+        finally { window.Close(); }
+    }
+
+    private sealed class ThrowingParkWindow : Window, IParksMessageBodyFocus
+    {
+        public Action? MoveFocusOutOfMessageBody() => throw new InvalidOperationException("park failed");
+    }
+}
+
+/// <summary>
+/// <see cref="FailureReport"/>: the text the user reads, and which window owns the box: the one the user is
+/// in, never the window whose open just went wrong. The box itself goes through SafeModal (above).
+/// </summary>
+[Collection("WpfTests")]
+public class FailureReportTests
+{
+    [StaFact]
+    public void TheReportNamesWhatFailedAndTheInnermostError()
+    {
+        Window? shownOver = null;
+        string? shownText = null;
+        var owner = new Window();
+        try
+        {
+            FailureReport.ShowCore(FailureReport.WindowFailed("reply window"),
+                new InvalidOperationException("outer", new FormatException("inner cause")), owner,
+                (o, text) => { shownOver = o; shownText = text; });
+
+            Assert.Same(owner, shownOver);
+            Assert.StartsWith("QuickMail couldn't open the reply window.", shownText, StringComparison.Ordinal);
+            Assert.Contains("FormatException: inner cause", shownText, StringComparison.Ordinal);
+        }
+        finally { owner.Close(); }
+    }
+
+    [StaFact]
+    public void ABoxThatFails_IsNotThrown()
+    {
+        FailureReport.ShowCore("Headline.", new InvalidOperationException("boom"), null,
+            (_, _) => throw new InvalidOperationException("box failed"));
+    }
+
+    [StaFact]
+    public void TheOwnerIsThePreferredWindow_ThenTheActiveOne_ThenTheFallback_NeverTheOneThatFailed()
     {
         var preferred = new Window();
         var active = new Window();
@@ -358,6 +485,9 @@ public class FailureReportTests
             Assert.Same(active, FailureReport.ChooseOwner(preferred, all, main, IsVisible, IsActive));
             Assert.Same(active, FailureReport.ChooseOwner(null, all, main, IsVisible, IsActive));
 
+            // The window that opened with an error is active, but the report is not put over it.
+            Assert.Same(main, FailureReport.ChooseOwner(null, all, main, IsVisible, IsActive, exclude: active));
+
             visible.Remove(active);
             Assert.Same(main, FailureReport.ChooseOwner(null, all, main, IsVisible, IsActive));
 
@@ -372,18 +502,19 @@ public class FailureReportTests
 }
 
 /// <summary>
-/// <see cref="WindowOpenGuardTests"/> only helps if the compose opens use the guard (#1123). Neither can be
-/// run without a real MainWindow, so this reads the source: the guard runs INSIDE the #181
-/// <c>Dispatcher.InvokeAsync</c> delegate (outside it, the failure is back in the unobserved task), every
-/// <c>ComposeWindow</c> is built in the guard's <c>build</c> delegate, failures are reported, and leftovers
-/// close without the save prompt. Plain text, no WPF, so it is kept out of the <c>WpfTests</c> collection.
+/// <see cref="WindowOpenGuardTests"/> only helps if the open paths use the guard (#1123). They cannot run
+/// without a real MainWindow or MessageWindow, so this reads the source: the guard runs INSIDE the #181
+/// <c>Dispatcher.InvokeAsync</c> delegate (outside it, the failure is back in the unobserved task); every
+/// <c>ComposeWindow</c> is built in a guard <c>build</c> delegate; leftovers close without the save prompt;
+/// and every relay out of a message body runs through a reporting path. Plain text, no WPF, so it is kept
+/// out of the <c>WpfTests</c> collection.
 /// </summary>
 public class ComposeOpenCallSiteTests
 {
     [Fact]
     public void OpenComposeWindow_GuardsTheOpenInsideTheDeferredDelegate()
     {
-        var method = MethodBody("OpenComposeWindow");
+        var method = MethodBody("MainWindow.xaml.cs", "OpenComposeWindow");
 
         var invoke = method.IndexOf("Dispatcher.InvokeAsync(", StringComparison.Ordinal);
         Assert.True(invoke >= 0, "OpenComposeWindow no longer defers with Dispatcher.InvokeAsync (#181).");
@@ -392,6 +523,7 @@ public class ComposeOpenCallSiteTests
         Assert.Contains("WindowOpenGuard.Open(", deferred, StringComparison.Ordinal);
         Assert.Contains("ReportWindowOpenFailure(", deferred, StringComparison.Ordinal);
         Assert.Contains("beforeClose: SkipSaveDraftPrompt", deferred, StringComparison.Ordinal);
+        Assert.Contains("ComposeWindowName(", deferred, StringComparison.Ordinal);
         AssertEveryComposeWindowIsBuiltInTheGuard(method, deferred);
         // Nothing of the open is left outside the delegate.
         Assert.DoesNotContain("new ComposeWindow", method[..invoke], StringComparison.Ordinal);
@@ -400,13 +532,81 @@ public class ComposeOpenCallSiteTests
     [Fact]
     public void TheAddressBookCompose_IsGuarded()
     {
-        var method = MethodBody("OpenAddressBook");
+        var method = MethodBody("MainWindow.xaml.cs", "OpenAddressBook");
 
         Assert.Contains("WindowOpenGuard.Open(", method, StringComparison.Ordinal);
         Assert.Contains("ReportWindowOpenFailure(", method, StringComparison.Ordinal);
         Assert.Contains("beforeClose: SkipSaveDraftPrompt", method, StringComparison.Ordinal);
         Assert.Contains("SetInsertActionsThatMayFail(", method, StringComparison.Ordinal);
         AssertEveryComposeWindowIsBuiltInTheGuard(method, method);
+    }
+
+    [Theory]
+    [InlineData(ComposeKind.NewMessage, "new message window")]
+    [InlineData(ComposeKind.Reply, "reply window")]
+    [InlineData(ComposeKind.ReplyAll, "reply window")]
+    [InlineData(ComposeKind.Forward, "forward window")]
+    [InlineData(ComposeKind.EditDraft, "draft window")]
+    public void AComposeWindowIsNamedForWhatItWrites_NotAsTheMessageWindow(ComposeKind kind, string expected)
+    {
+        Assert.Equal(expected, MainWindow.ComposeWindowName(kind));
+    }
+
+    /// <summary>Each deferred helper defers AND reports: a bare InvokeAsync would hide the failure again.</summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs", "RelayCommandFromBody", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
+    [InlineData("MainWindow.xaml.cs", "DeferWindowOpen", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
+    [InlineData("MainWindow.xaml.cs", "ReportOpenFailureAsync", "await open", "ReportWindowOpenFailure(")]
+    [InlineData("MessageWindow.xaml.cs", "RelayGesture", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
+    [InlineData("MessageWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
+    public void EachDeferredHelper_DefersAndReports(string file, string member, string defers, string reports)
+    {
+        var text = MemberText(file, member);
+        var deferAt = text.IndexOf(defers, StringComparison.Ordinal);
+        var reportAt = text.IndexOf(reports, StringComparison.Ordinal);
+        Assert.True(deferAt >= 0, $"{member} no longer has {defers}.");
+        Assert.True(reportAt > deferAt, $"{member} must report through {reports} inside what it defers.");
+    }
+
+    /// <summary>Every command relayed out of a message body goes through one of those helpers.</summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-w\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-w\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-s\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-p\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"f12\"", "RelayCommandFromBody(")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-p\"", "DeferWindowOpen(\"command palette\"")]
+    [InlineData("MessageWindow.xaml.cs", "case \"ctrl-w\":", "RelayGesture(")]
+    [InlineData("MessageWindow.xaml.cs", "case \"ctrl-s\":", "RelayGesture(")]
+    [InlineData("MessageWindow.xaml.cs", "case \"ctrl-p\":", "RelayGesture(")]
+    [InlineData("MessageWindow.xaml.cs", "case \"f12\":", "RelayGesture(")]
+    [InlineData("MessageWindow.xaml.cs", "case \"ctrl-shift-p\":", "RelayCommandPalette()")]
+    public void EveryRelayedCommand_GoesThroughAReportingHelper(string file, string handler, string helper)
+    {
+        var source = Source(file);
+        var at = source.IndexOf(handler, StringComparison.Ordinal);
+        Assert.True(at >= 0, $"{file} no longer handles {handler}.");
+        // The handler's own statement: up to the next relay branch.
+        var next = Regex.Match(source[(at + handler.Length)..], @"msg == ""|case ""|\};");
+        var branch = source.Substring(at, handler.Length + (next.Success ? next.Index : 200));
+        Assert.Contains(helper, branch, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// From inside a message window's body the palette opens modeless, as the main window's does (#676): a
+    /// modal palette over a focused WebView2 with a screen reader running is the crash #676 fixed there.
+    /// </summary>
+    [Fact]
+    public void MessageWindowsPalette_IsModelessFromTheBody()
+    {
+        var body = MethodBody("MessageWindow.xaml.cs", "OpenCommandPalette");
+        var branch = body.IndexOf("if (!fromMessageBody)", StringComparison.Ordinal);
+        Assert.True(branch >= 0, "The branch for a palette opened outside the message body is gone.");
+        var ret = body.IndexOf("return;", branch, StringComparison.Ordinal);
+        Assert.True(ret > branch, "The branch for a palette opened outside the message body must return.");
+        var fromBody = body[ret..];
+        Assert.Contains("palette.ShowModeless();", fromBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("ShowDialog", fromBody, StringComparison.Ordinal);
     }
 
     private static void AssertEveryComposeWindowIsBuiltInTheGuard(string method, string scope)
@@ -422,53 +622,50 @@ public class ComposeOpenCallSiteTests
 
     /// <summary>
     /// The text of the brace-balanced block that starts at the first '{' at or after <paramref name="from"/>,
-    /// skipping braces inside comments and string or character literals.
+    /// skipping braces inside comments and string or character literals (blanked by ModalSiteTests' scanner).
     /// </summary>
     private static string BracedBlockAfter(string source, int from)
     {
-        var start = source.IndexOf('{', from);
+        var code = ModalSiteTests.BlankCommentsAndStrings(source);
+        var start = code.IndexOf('{', from);
         Assert.True(start >= 0, "No block found.");
         var depth = 0;
-        for (var i = start; i < source.Length; i++)
+        for (var i = start; i < code.Length; i++)
         {
-            var c = source[i];
-            if (c == '/' && i + 1 < source.Length && source[i + 1] == '/')
-            {
-                i = source.IndexOf('\n', i);
-                if (i < 0) break;
-                continue;
-            }
-            if (c is '"' or '\'')
-            {
-                for (i++; i < source.Length && source[i] != c; i++)
-                    if (source[i] == '\\') i++;
-                continue;
-            }
-            if (c == '{') depth++;
-            else if (c == '}' && --depth == 0)
+            if (code[i] == '{') depth++;
+            else if (code[i] == '}' && --depth == 0)
                 return source.Substring(start, i - start + 1);
         }
         Assert.Fail("Unbalanced braces.");
         return string.Empty;
     }
 
-    private static string MethodBody(string methodName)
+    private static string MethodBody(string file, string methodName)
     {
-        var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs");
-        Assert.True(File.Exists(path), $"{path} not found.");
-        var source = File.ReadAllText(path);
+        var source = Source(file);
         var signature = Regex.Match(source, $@"private\s+void\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
-        Assert.True(signature.Success, $"{methodName} not found in MainWindow.xaml.cs — renamed or removed?");
+        Assert.True(signature.Success, $"{methodName} not found in {file}: renamed or removed?");
         return BracedBlockAfter(source, signature.Index + signature.Length - 1);
     }
 
-    private static string RepoRoot()
+    /// <summary>A member's text, block-bodied or expression-bodied: from its signature to the next member.</summary>
+    private static string MemberText(string file, string name)
+    {
+        var source = Source(file);
+        var signature = Regex.Match(source, $@"\n[ \t]*(private|internal|public)[^\n]*\b{Regex.Escape(name)}\s*\(");
+        Assert.True(signature.Success, $"{name} not found in {file}: renamed or removed?");
+        var rest = source[(signature.Index + signature.Length)..];
+        var next = Regex.Match(rest, @"\n    (///|\[|private |internal |public |protected )");
+        return signature.Value + (next.Success ? rest[..next.Index] : rest);
+    }
+
+    private static string Source(string file)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            if (Directory.Exists(Path.Combine(dir.FullName, "QuickMail", "Views")))
-                return dir.FullName;
+            var path = Path.Combine(dir.FullName, "QuickMail", "Views", file);
+            if (File.Exists(path)) return File.ReadAllText(path);
         }
-        throw new InvalidOperationException($"Repo source tree not found from {AppContext.BaseDirectory}.");
+        throw new InvalidOperationException($"{file} not found from {AppContext.BaseDirectory}.");
     }
 }
