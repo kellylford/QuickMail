@@ -61,13 +61,32 @@ public class MessageDateDisplayTests
     [Fact]
     public void DateFullDisplay_AgreesWithTheMessageListDay()
     {
-        // The list shows a date (or a time for today) from the same local conversion; the header
-        // must name the same local day, which a UTC header does not near midnight.
-        var nearMidnightUtc = new DateTimeOffset(2026, 11, 29, 2, 30, 0, TimeSpan.Zero);
+        // The list (DateDisplay) shows "M/d/yyyy" for a day other than today. The header must name
+        // the same day, which a UTC header does not near midnight. Both strings are read back and
+        // compared, so the two displays drifting apart fails here. A date long past, so it is
+        // never "today" whenever the test runs.
+        var nearMidnightUtc = new DateTimeOffset(2020, 3, 15, 2, 30, 0, TimeSpan.Zero);
         var message = new MailMessageSummary { Date = nearMidnightUtc };
 
-        var localDay = nearMidnightUtc.ToLocalTime().ToString("D", CultureInfo.CurrentCulture);
-        Assert.StartsWith(localDay, message.DateFullDisplay);
+        var listDay = DateTime.ParseExact(message.DateDisplay, "M/d/yyyy", CultureInfo.CurrentCulture);
+        var headerDay = DateTime.ParseExact(message.DateFullDisplay, "f", CultureInfo.CurrentCulture).Date;
+        Assert.Equal(listDay, headerDay);
+    }
+
+    [Fact]
+    public void DateFullDisplay_AgreesWithTheMessageListTime_ForToday()
+    {
+        // For today the list shows "h:mm" plus A or P; the header must show the same clock time.
+        var now = DateTimeOffset.UtcNow;
+        var today = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
+        var message = new MailMessageSummary { Date = today };
+        var list = message.DateDisplay;
+        Assert.SkipWhen(list.Contains('/'), "The local day turned over while the test ran.");
+
+        var header = DateTime.ParseExact(message.DateFullDisplay, "f", CultureInfo.CurrentCulture);
+        var listTime = DateTime.ParseExact(list[..^1], "h:mm", CultureInfo.CurrentCulture);
+        var listHour = listTime.Hour % 12 + (list[^1] == 'P' ? 12 : 0);
+        Assert.Equal((listHour, listTime.Minute), (header.Hour, header.Minute));
     }
 
     [Fact]
