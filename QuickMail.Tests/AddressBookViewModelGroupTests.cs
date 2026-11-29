@@ -189,4 +189,67 @@ public class AddressBookViewModelGroupTests
         }
         finally { Cleanup(dir); }
     }
+
+    private static async Task<(AddressBookViewModel vm, string dir, List<string> announced)> GroupOfThreeAsync()
+    {
+        var (vm, service, dir) = MakeViewModel();
+        await service.UpsertContactAsync(MakeContact("Alice"));
+        await service.UpsertContactAsync(MakeContact("Bob"));
+        await service.UpsertContactAsync(MakeContact("Carol"));
+        var groupId = await service.CreateGroupAsync("Team");
+        await service.AddMemberAsync(groupId, 1);
+        await service.AddMemberAsync(groupId, 2);
+        await service.AddMemberAsync(groupId, 3);
+        await vm.LoadAsync();
+        vm.SelectedGroup = vm.Groups.First(g => g.Id == groupId);
+        Assert.Equal(3, vm.SelectedGroupMembers.Count);
+        var announced = new List<string>();
+        vm.AnnouncementRequested += (text, _) => announced.Add(text);
+        return (vm, dir, announced);
+    }
+
+    /// <summary>
+    /// The standalone address book opens a compose window on the first insert, and that can fail (#1123).
+    /// The failure is reported by the host once; the group insert must stop there, not try (and report)
+    /// once per member, and must not then announce that it inserted them.
+    /// </summary>
+    [Fact]
+    public async Task AddGroupTo_StopsAtTheFirstFailedInsert_AndAnnouncesNothing()
+    {
+        var (vm, dir, announced) = await GroupOfThreeAsync();
+        try
+        {
+            var attempts = 0;
+            vm.SetInsertActionsThatMayFail(
+                toAction:  _ => { attempts++; return false; },
+                ccAction:  _ => { attempts++; return false; },
+                bccAction: _ => { attempts++; return false; });
+
+            vm.AddGroupToToCommand.Execute(null);
+
+            Assert.Equal(1, attempts);
+            Assert.DoesNotContain(announced, a => a.StartsWith("Inserted", StringComparison.Ordinal));
+        }
+        finally { Cleanup(dir); }
+    }
+
+    [Fact]
+    public async Task AddGroupTo_InsertsEveryMember_AndAnnouncesTheCount()
+    {
+        var (vm, dir, announced) = await GroupOfThreeAsync();
+        try
+        {
+            var inserted = new List<string>();
+            vm.SetInsertActionsThatMayFail(
+                toAction:  _ => false,
+                ccAction:  c => { inserted.Add(c.EmailAddress); return true; },
+                bccAction: _ => false);
+
+            vm.AddGroupToCcCommand.Execute(null);
+
+            Assert.Equal(3, inserted.Count);
+            Assert.Contains("Inserted 3 addresses from group 'Team'", announced);
+        }
+        finally { Cleanup(dir); }
+    }
 }

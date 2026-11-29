@@ -95,7 +95,7 @@ public class StringToBrushConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IParksMessageBodyFocus
 {
     private readonly MainViewModel _vm;
     private readonly ISendMailService _smtp;
@@ -4307,9 +4307,9 @@ public partial class MainWindow : Window
             MessageBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {
                 var msg = args.TryGetWebMessageAsString();
-                // The relays that run a command or open a window use BeginInvoke, not InvokeAsync: a
-                // failure then reaches App's DispatcherUnhandledException, which logs it and tells the
-                // user, instead of being kept in an operation nothing observes (#1123).
+                // The relays that run a command or open a window report a failure themselves, with
+                // focus moved out of this body while the box is up (#1123): InvokeAsync alone would keep
+                // it where nothing sees it, and App's generic box would open over the focused body.
                 //
                 // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT saw
                 // the keydown, and while a native context menu owns input the page sees nothing. So
@@ -4328,16 +4328,12 @@ public partial class MainWindow : Window
                 else if (msg == "focus-attachments")
                     Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input);
                 else if (msg == "ctrl-w")
-                    Dispatcher.BeginInvoke(
-                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute(),
-                        DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.W, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-shift-w")
-                    Dispatcher.BeginInvoke(
-                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)
-                                       ?.Execute(),
-                        DispatcherPriority.Input);
+                    RelayCommandFromBody(
+                        () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
                 else if (msg == "ctrl-shift-p")
-                    Dispatcher.BeginInvoke(OpenCommandPalette, DispatcherPriority.Input);
+                    DeferWindowOpen("command palette", OpenCommandPalette, DispatcherPriority.Input, over: this);
                 else if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) == true
                          && msg.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1)
                 {
@@ -4349,11 +4345,11 @@ public partial class MainWindow : Window
                 // Save / Print (#728) go through the registry, so a user's rebinding of the command is
                 // what the relayed key runs — the relay carries the default key, the registry decides.
                 else if (msg == "ctrl-s")
-                    Dispatcher.BeginInvoke(() => _registry.FindByGesture(Key.S, ModifierKeys.Control)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.S, ModifierKeys.Control)?.Execute());
                 else if (msg == "ctrl-p")
-                    Dispatcher.BeginInvoke(() => _registry.FindByGesture(Key.P, ModifierKeys.Control)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.P, ModifierKeys.Control)?.Execute());
                 else if (msg == "f12")
-                    Dispatcher.BeginInvoke(() => _registry.FindByGesture(Key.F12, ModifierKeys.None)?.Execute(), DispatcherPriority.Input);
+                    RelayCommandFromBody(() => _registry.FindByGesture(Key.F12, ModifierKeys.None)?.Execute());
             };
 
             MessageBody.CoreWebView2.NavigationStarting += (_, args) =>
@@ -6572,67 +6568,55 @@ public partial class MainWindow : Window
         // the user told, rather than the key press doing nothing (#1123).
         Dispatcher.InvokeAsync(() =>
         {
-            ComposeWindow? built = null;
+            // A window the guard closes leaves _openComposeWindows through its own Closed handler,
+            // so only once it is really gone.
             WindowOpenGuard.Open("message window",
                 build: () =>
                 {
                     var composeVm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
                     composeVm.Seed(composeModel);
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    built = window;
                     composeVm.CloseRequested += window.Close;
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
                 },
                 show: window => window.Show(),
-                reportFailure: ex =>
-                {
-                    if (built is not null) _openComposeWindows.Remove(built);
-                    ReportWindowOpenFailure("message window", ex);
-                });
+                reportFailure: ex => ReportWindowOpenFailure("message window", ex),
+                beforeClose: SkipSaveDraftPrompt);
         }, DispatcherPriority.Input);
     }
 
     /// <summary>
-    /// Tells the user that a window they asked for did not open (#1123), once
-    /// <see cref="WindowOpenGuard"/> has logged the failure and closed what it left behind. A standard
-    /// message box, owned by the window the user is in, shown from the guard's catch on the same
-    /// dispatcher turn as the failed open, not from inside any callback of the window that failed.
+    /// Before a compose window that failed to open is closed: no "Save Draft?" prompt from a window the
+    /// user never saw. With no prompt to ask, a dirty compose window discards and closes; one that
+    /// asked could have its close cancelled, and stay listed as the zombie of #252.
     /// </summary>
-    private void ReportWindowOpenFailure(string what, Exception ex, Window? over = null)
+    internal static void SkipSaveDraftPrompt(Window window)
     {
-        // ui-probe (#180) runs unattended: a box would park the run until the orchestrator's kill
-        // timeout. The failure is logged already; exit distinctly, as App's dispatcher handler does.
-        if ((Application.Current as App)?.UiProbe != null)
-        {
-            Application.Current.Shutdown(3);
-            return;
-        }
-
-        var cause = ex.GetBaseException();
-        var text = $"QuickMail couldn't open the {what}." + Environment.NewLine + Environment.NewLine +
-                   $"{cause.GetType().Name}: {cause.Message}";
-        if (LogService.Enabled || LogService.DebugMode)
-            text += Environment.NewLine + Environment.NewLine +
-                    "The details are in this file:" + Environment.NewLine + LogService.LogFilePath;
-
-        // The window the user is in (a reply can come from a message window), else this one.
-        var owner = over is { IsVisible: true } ? over
-                  : Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w.IsVisible)
-                    ?? (IsVisible ? this : null);
-        try
-        {
-            if (owner is not null)
-                MessageBox.Show(owner, text, "QuickMail", MessageBoxButton.OK, MessageBoxImage.Error);
-            else
-                MessageBox.Show(text, "QuickMail", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        catch (Exception boxFailure)
-        {
-            LogService.Log("Could not report a window that failed to open", boxFailure);
-        }
+        if (window is ComposeWindow compose) compose.ConfirmSaveOnClose = null;
     }
+
+    /// <summary>
+    /// Tells the user that a window they asked for did not open (#1123), once
+    /// <see cref="WindowOpenGuard"/> has logged the failure and closed what it left behind: a standard
+    /// message box, owned by the window the user is in, with focus out of any message body while it is
+    /// up (see <see cref="FailureReport"/>). Shown from the guard's catch on the same dispatcher turn as
+    /// the failed open, not from inside any callback of the window that failed.
+    /// </summary>
+    private void ReportWindowOpenFailure(string what, Exception ex, Window? over = null) =>
+        FailureReport.Show(FailureReport.WindowFailed(what), ex, FailureReport.ChooseOwner(over, this));
+
+    /// <summary>
+    /// Runs a command relayed out of the message body on a later dispatcher turn (as #181 needs), and
+    /// reports a failure (#1123) with focus parked, rather than keeping it in an InvokeAsync task.
+    /// </summary>
+    private void RelayCommandFromBody(Action command) =>
+        Dispatcher.InvokeAsync(
+            () => FailureReport.RunCommand(command, FailureReport.ChooseOwner(this, this)),
+            DispatcherPriority.Input);
+
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
     /// <summary>
     /// Runs a whole window open on a later dispatcher turn, guarded as <see cref="OpenComposeWindow"/>
@@ -8307,7 +8291,6 @@ public partial class MainWindow : Window
         ComposeWindow? GetOrOpenCompose()
         {
             if (pending?.IsLoaded == true) return pending;
-            ComposeWindow? built = null;
             pending = WindowOpenGuard.Open("message window",
                 build: () =>
                 {
@@ -8318,24 +8301,28 @@ public partial class MainWindow : Window
                     // bug the address book exposes whenever To/Cc opens a compose window).
                     cvm.Seed(new ComposeModel());
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    built = window;
                     cvm.CloseRequested += window.Close;
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
                 },
                 show: window => window.Show(),
-                reportFailure: ex =>
-                {
-                    if (built is not null) _openComposeWindows.Remove(built);
-                    ReportWindowOpenFailure("message window", ex, over: win);
-                });
+                reportFailure: ex => ReportWindowOpenFailure("message window", ex, over: win),
+                beforeClose: SkipSaveDraftPrompt);
             return pending;
         }
-        vm.SetInsertActions(
-            toAction:  c => GetOrOpenCompose()?.AddToAddress(c.DisplayName ?? string.Empty, c.EmailAddress),
-            ccAction:  c => GetOrOpenCompose()?.AddCcAddress(c.DisplayName ?? string.Empty, c.EmailAddress),
-            bccAction: c => GetOrOpenCompose()?.AddBccAddress(c.DisplayName ?? string.Empty, c.EmailAddress));
+        // False when the compose window could not open (already reported), so a group insert stops at
+        // the first member instead of reporting once per member and then claiming it inserted them.
+        bool InsertInto(ContactModel c, Action<ComposeWindow, string, string> add)
+        {
+            if (GetOrOpenCompose() is not { } compose) return false;
+            add(compose, c.DisplayName ?? string.Empty, c.EmailAddress);
+            return true;
+        }
+        vm.SetInsertActionsThatMayFail(
+            toAction:  c => InsertInto(c, (w, name, address) => w.AddToAddress(name, address)),
+            ccAction:  c => InsertInto(c, (w, name, address) => w.AddCcAddress(name, address)),
+            bccAction: c => InsertInto(c, (w, name, address) => w.AddBccAddress(name, address)));
 
         // "Find mail from / to this contact" (issue #370). The results replace this window's
         // message list, which must not be touched while the address book's modal message loop

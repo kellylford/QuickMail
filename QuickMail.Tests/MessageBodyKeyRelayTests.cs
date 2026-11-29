@@ -119,9 +119,8 @@ public class MessageBodyKeyRelayTests
         var run = palette.IndexOf("private void RunSelected()", StringComparison.Ordinal);
         Assert.True(run >= 0, "RunSelected is gone.");
         var runBody = palette[run..palette.IndexOf("\n    }", run, StringComparison.Ordinal)];
-        // BeginInvoke (#1123: a failing command is then reported, not kept unseen in an InvokeAsync task) shares
-        // the dispatcher's one queue with the owner's InvokeAsync, so the order at Input priority still holds.
-        var queue = runBody.IndexOf("BeginInvoke(() => cmd.Execute()", StringComparison.Ordinal);
+        // Run through FailureReport.RunCommand (#1123), so a failing command is reported rather than kept unseen.
+        var queue = runBody.IndexOf("InvokeAsync(() => FailureReport.RunCommand(() => cmd.Execute()", StringComparison.Ordinal);
         var dismiss = runBody.IndexOf("Dismiss(chosen: true);", StringComparison.Ordinal);
         Assert.True(queue >= 0 && dismiss > queue, "The command must be queued before the palette closes.");
     }

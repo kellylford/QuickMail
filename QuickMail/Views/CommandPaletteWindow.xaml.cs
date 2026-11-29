@@ -303,10 +303,12 @@ public partial class CommandPaletteWindow : Window
             // nothing. It is queued BEFORE closing, so that it runs ahead of anything the owner queues when the
             // palette closes (Input priority runs in order): the owner's focus return has to follow the command.
             //
-            // BeginInvoke rather than InvokeAsync: a command that throws then reaches App's
-            // DispatcherUnhandledException, which logs it and tells the user, instead of being kept in an
-            // operation nothing observes, so that choosing it seems to do nothing (#1123).
-            Owner?.Dispatcher.BeginInvoke(() => cmd.Execute(), System.Windows.Threading.DispatcherPriority.Input);
+            // A command that throws is logged and reported over the owner with focus moved out of its
+            // message body, rather than kept in the InvokeAsync operation where nothing sees it, so that
+            // choosing it seemed to do nothing (#1123).
+            var owner = Owner;
+            owner?.Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() => cmd.Execute(), owner),
+                System.Windows.Threading.DispatcherPriority.Input);
             Dismiss(chosen: true);
             return;
         }

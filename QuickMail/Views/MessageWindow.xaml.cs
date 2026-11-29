@@ -26,7 +26,7 @@ namespace QuickMail.Views;
 /// Each instance owns its own WebView2 process.
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_loadCts is cancelled and replaced in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
-public partial class MessageWindow : Window
+public partial class MessageWindow : Window, IParksMessageBodyFocus
 {
     private readonly MessageWindowViewModel _vm;
     private bool _webViewReady;
@@ -413,8 +413,7 @@ public partial class MessageWindow : Window
                     case "ctrl-shift-w": RelayGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-t": RelayGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-l": RelayGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift); break;
-                    // BeginInvoke, so a failure is reported (see RelayGesture).
-                    case "ctrl-shift-p": Dispatcher.BeginInvoke(OpenCommandPalette, DispatcherPriority.Input); break;
+                    case "ctrl-shift-p": RelayCommandPalette(); break;
                     case "ctrl-s":       RelayGesture(Key.S, ModifierKeys.Control); break;
                     case "ctrl-p":       RelayGesture(Key.P, ModifierKeys.Control); break;
                     case "f12":          RelayGesture(Key.F12, ModifierKeys.None); break;
@@ -1052,15 +1051,23 @@ public partial class MessageWindow : Window
 
     /// <summary>
     /// A gesture relayed out of the message body: run what the registry has on it, once input settles.
-    /// BeginInvoke rather than InvokeAsync, so a failure reaches App's DispatcherUnhandledException and
-    /// is reported, instead of being kept in an operation nothing observes (#1123).
+    /// A failure is logged and reported with focus moved out of the body (#1123), rather than kept in
+    /// the InvokeAsync operation where nothing sees it.
     /// </summary>
     private void RelayGesture(Key key, ModifierKeys modifiers) =>
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
         {
             if (_localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
                 command.Execute();
-        }, DispatcherPriority.Input);
+        }, this), DispatcherPriority.Input);
+
+    /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>
+    private void RelayCommandPalette() =>
+        Dispatcher.InvokeAsync(() => WindowOpenGuard.Run("command palette", OpenCommandPalette,
+            ex => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this)),
+            DispatcherPriority.Input);
+
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
     private void OpenCommandPalette()
     {
