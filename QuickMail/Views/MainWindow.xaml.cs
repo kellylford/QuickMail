@@ -6613,8 +6613,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <see cref="WindowOpenGuard"/> has logged the failure and closed what it left behind: a standard
     /// message box through <see cref="SafeModal"/>, owned by the window the user is in. Shown from the
     /// guard's catch on the same dispatcher turn as the failed open, not from inside any callback of the
-    /// window that failed. A window that loaded before the error stays open, so the report says that
-    /// instead of claiming the open failed, and is never owned by that window.
+    /// window that failed. A window that was on screen before the error stays open, so the report says
+    /// that instead of claiming the open failed, and is never owned by that window.
     /// </summary>
     private void ReportWindowOpenFailure(string what, Exception ex, Window? openedAnyway = null, Window? over = null) =>
         FailureReport.Show(

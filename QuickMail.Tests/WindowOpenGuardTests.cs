@@ -23,8 +23,8 @@ namespace QuickMail.Tests;
 /// block shutdown (#252), with no question asked on the way out by a window the user never saw.
 ///
 /// <para>Each test runs on the test Application's own thread, the only one that can read
-/// <c>Application.Windows</c>, so the leftover check is a real one. Only the Loaded test shows a window
-/// (off screen, not activated).</para>
+/// <c>Application.Windows</c>, so the leftover check is a real one. The exception is the on-screen test,
+/// which shows a window (off screen, not activated) on its own STA thread, as window tests do.</para>
 /// </summary>
 [Collection("WpfTests")]
 public class WindowOpenGuardTests
@@ -47,19 +47,6 @@ public class WindowOpenGuardTests
             OpenedAnyway.Add(openedAnyway);
         }
         public void Log(string context, Exception ex) => Logged.Add((context, ex));
-    }
-
-    /// <summary>Runs the dispatcher until <paramref name="done"/>, or five seconds.</summary>
-    private static void PumpUntil(Func<bool> done)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!done() && DateTime.UtcNow < deadline)
-        {
-            var frame = new System.Windows.Threading.DispatcherFrame();
-            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Background, () => frame.Continue = false);
-            System.Windows.Threading.Dispatcher.PushFrame(frame);
-        }
     }
 
     private static void OnApplicationThread(Action test)
@@ -199,45 +186,42 @@ public class WindowOpenGuardTests
     }
 
     /// <summary>
-    /// A window that got as far as loading, and then threw (here from its Loaded handler, whether WPF
-    /// raises that inside Show or on the next dispatcher turn), is on screen. It is returned, not
-    /// orphaned, so the address book uses it instead of opening a second one, and the report says it
-    /// opened with an error rather than that it could not open.
+    /// A window that got on screen and then threw is in front of the user. It is returned, not orphaned,
+    /// so the address book uses it instead of opening a second one, and the report says it opened with an
+    /// error rather than that it could not open.
+    ///
+    /// <para>The failure is thrown straight after Show, while the window is visible. A first version threw
+    /// from the window's Loaded handler and pumped the dispatcher until it ran: that exception escaped to
+    /// the dispatcher outside the guard, after Show had returned: xUnit reported a FATAL ERROR and the CI
+    /// run hung. A
+    /// Loaded failure is therefore not the guard's to catch; it reaches App's DispatcherUnhandledException,
+    /// whose box goes through SafeModal.</para>
     /// </summary>
     [StaFact]
-    public void AWindowThatLoadedAndThenThrew_IsReturnedAndReportedAsOpened()
+    public void AWindowOnScreenWhenItThrew_IsReturnedAndReportedAsOpened()
     {
-        OnApplicationThread(() =>
-        {
-            var rec = new Recorder();
-            var result = WindowOpenGuard.Open("new message window",
-                build: () =>
-                {
-                    var w = new Window
-                    {
-                        Width = 40, Height = 40, Left = -4000, Top = -4000,
-                        WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-                    };
-                    w.Loaded += (_, _) => throw new InvalidOperationException("loaded failed");
-                    return w;
-                },
-                show: w =>
-                {
-                    w.Show();
-                    PumpUntil(() => w.IsLoaded);
-                },
-                reportFailure: rec.Report,
-                log: rec.Log);
-            try
+        var rec = new Recorder();
+        var result = WindowOpenGuard.Open("new message window",
+            build: () => new Window
             {
-                Assert.NotNull(result);
-                var error = Assert.Single(rec.Reported);
-                Assert.Equal("loaded failed", error.GetBaseException().Message);
-                Assert.Same(result, Assert.Single(rec.OpenedAnyway));
-                Assert.Contains(result, ApplicationWindows());
-            }
-            finally { result?.Close(); }
-        });
+                Width = 40, Height = 40, Left = -4000, Top = -4000,
+                WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+            },
+            show: w =>
+            {
+                w.Show();
+                throw new InvalidOperationException("failed after show");
+            },
+            reportFailure: rec.Report,
+            log: rec.Log);
+        try
+        {
+            Assert.NotNull(result);
+            Assert.True(result.IsVisible, "The window that was on screen was closed.");
+            Assert.Equal("failed after show", Assert.Single(rec.Reported).Message);
+            Assert.Same(result, Assert.Single(rec.OpenedAnyway));
+        }
+        finally { result?.Close(); }
     }
 
     /// <summary>A reply with unsaved changes, whose "Save Draft?" prompt is recorded and answered Cancel.</summary>

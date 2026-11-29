@@ -21,8 +21,10 @@ namespace QuickMail.Helpers;
 /// shutting down (#252). The caller may not even hold a reference to it (a throwing derived constructor
 /// never returns one), so the windows created during the open are found by comparing the list before
 /// and after. Only windows that never got on screen (neither loaded nor visible) are closed. One that
-/// did is in front of the user (a window whose Loaded handler threw, or one the user opened during a
-/// nested modal loop), so it stays, and <see cref="Open{TWindow}"/> returns it rather than orphaning it.</para>
+/// did is in front of the user (a window that was shown and then threw, or one the user opened during a
+/// nested modal loop), so it stays, and <see cref="Open{TWindow}"/> returns it rather than orphaning it.
+/// A window's Loaded handler runs after Show has returned, outside this guard; its failures reach App's
+/// DispatcherUnhandledException.</para>
 ///
 /// <para>Call it on the Application's thread, where every QuickMail window lives; that is the only
 /// thread that can read <c>Application.Windows</c>.</para>
