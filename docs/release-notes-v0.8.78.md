@@ -2,7 +2,8 @@
 
 ## Fixed
 
-- **A message window that can't open now says so.** If a new message, reply or forward window failed to open, nothing happened at all; QuickMail now shows an error and writes the details to the log. (#1123)
+- **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
+- **A new message, reply or forward window that can't open now says so.** If one failed to open, nothing happened at all; QuickMail now shows an error and writes the details to the log. (#1123)
 
 ## Reporting Issues
 
