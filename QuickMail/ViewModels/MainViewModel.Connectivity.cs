@@ -72,6 +72,10 @@ public partial class MainViewModel
     // thread, cleared on a successful connect.
     private readonly ConcurrentDictionary<Guid, ConnectFailureKind> _lastConnectFailure = new();
 
+    // The exception a failed connect ended with, beside its kind: whether it was a refused sign-in
+    // (MainViewModel.IsRefusedSignIn) needs more than "the server answered". Same lifetime as above.
+    private readonly ConcurrentDictionary<Guid, Exception> _lastConnectError = new();
+
     internal static ConnectFailureKind ClassifyConnectFailure(Exception ex)
         => ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None)
             ? ConnectFailureKind.Transport

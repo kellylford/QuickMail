@@ -117,6 +117,25 @@ public sealed class Pop3ProtocolTests : IDisposable
         Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
     }
 
+    [Fact]
+    public async Task TwoConnectsForOneAccountTakeTurnsAndLeaveOneRegistration()
+    {
+        // Connects take the maildrop lock like every other session, so two for one account never hold
+        // two sessions at once (a server refuses the second with [IN-USE], which would read as a
+        // refused sign-in), and one registration is left.
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-two-connects");
+        using var pop = new Pop3MailService(NewStore());
+
+        await Task.WhenAll(pop.ConnectAsync(account, "pw", ct), pop.ConnectAsync(account, "pw", ct));
+
+        Assert.True(pop.IsConnected(account.Id));
+        Assert.True(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+        // And the account still works: the lock was released by both.
+        Assert.NotNull(await pop.GetFolderMessageIdDatesAsync(account.Id, Pop3MailService.InboxFolder, ct));
+    }
+
     /// <summary>Points the account at a loopback port nothing listens on, so a connection is refused at once.</summary>
     private static void PointAtAClosedPort(AccountModel account)
     {

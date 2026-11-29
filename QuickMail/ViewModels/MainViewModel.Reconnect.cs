@@ -54,9 +54,11 @@ public partial class MainViewModel
             return;
         }
         // A shared mailbox's parent is connected here too, so keep the automatic reconnect off it as
-        // well. Only if it is not already being reconnected on its own — that request owns the id.
+        // well. If another path is already connecting the parent, that path owns it: this one does not
+        // connect it too (two logins for one account), and waits for it below.
         var heldParentId = requested.IsShared && requested.ParentAccountId is { } pid && _reconnecting.Add(pid)
             ? pid : (Guid?)null;
+        var parentHeldElsewhere = requested.IsShared && requested.ParentAccountId is not null && heldParentId is null;
 
         try
         {
@@ -112,9 +114,16 @@ public partial class MainViewModel
                 }
             }
 
+            if (parent is { IsConnected: false } && parentHeldElsewhere)
+            {
+                SetStatusEvenIfUnchanged(
+                    $"Could not reconnect {label}: {parent.AccountLabel}, the account it belongs to, is connecting now. Try again in a moment.",
+                    AnnouncementCategory.Result);
+                return;
+            }
             if (parent is { IsConnected: false })
             {
-                var (parentOk, parentFailure, parentRemoved) = await ConnectAndApplyAsync(parent, "reconnect-command");
+                var (parentOk, parentFailure, parentRemoved, _) = await ConnectAndApplyAsync(parent, "reconnect-command");
                 if (parentRemoved)
                 {
                     SetStatusEvenIfUnchanged(
@@ -131,10 +140,18 @@ public partial class MainViewModel
                 }
             }
 
-            var (ok, failure, removed) = await ConnectAndApplyAsync(account, "reconnect-command");
+            var (ok, failure, removed, superseded) = await ConnectAndApplyAsync(account, "reconnect-command");
             if (removed)
             {
                 SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+                return;
+            }
+            if (superseded)
+            {
+                // Released below, which connects it again with the new settings.
+                SetStatusEvenIfUnchanged(
+                    $"The settings for {label} changed while it was connecting. Connecting with the new settings.",
+                    AnnouncementCategory.Result);
                 return;
             }
             SetStatusEvenIfUnchanged(
@@ -143,8 +160,8 @@ public partial class MainViewModel
         }
         finally
         {
-            _reconnecting.Remove(id);
-            if (heldParentId is { } held) _reconnecting.Remove(held);
+            ReleaseConnectClaim(id);
+            if (heldParentId is { } held) ReleaseConnectClaim(held);
         }
     }
 
@@ -246,19 +263,23 @@ public partial class MainViewModel
     /// Connects one account, once, and brings the window up to date: its status, its folders in the
     /// tree, and its new-mail watcher — the same steps the automatic reconnect takes. On failure,
     /// also returns what kind of failure it was, read before ApplyConnectResult consumes it.
+    /// The caller holds the account's connect claim; a result overtaken by a settings change is not
+    /// applied (Superseded), and releasing the claim connects it again with the new settings.
     /// </summary>
-    private async Task<(bool Connected, ConnectFailureKind? Failure, bool Removed)> ConnectAndApplyAsync(AccountModel account, string source)
+    private async Task<(bool Connected, ConnectFailureKind? Failure, bool Removed, bool Superseded)> ConnectAndApplyAsync(AccountModel account, string source)
     {
+        var generation = ConnectGeneration(account.Id);
         var result = await Task.Run(() => ConnectOneAccountAsync(account, maxAttempts: 1));
         ConnectFailureKind? failure = _lastConnectFailure.TryGetValue(account.Id, out var kind) ? kind : null;
         // Removed while connecting: neither show nor cache it, and say so rather than "could not reconnect".
-        if (FindAccount(result.Id) == null) return (false, failure, true);
+        if (FindAccount(result.Id) == null) return (false, failure, true, false);
+        if (!ConnectResultIsCurrent(result.Id, generation)) return (false, null, false, true);
         ApplyConnectResult(result.Id, result.Folders, source);
-        if (result.Folders == null) return (false, failure, false);
+        if (result.Folders == null) return (false, failure, false, false);
 
         if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
         WireUpWatchers();
-        return (true, null, false);
+        return (true, null, false, false);
     }
 
     /// <summary>The sentence that follows "Could not reconnect X." — what the connect ran into.</summary>

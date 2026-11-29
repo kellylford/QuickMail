@@ -125,21 +125,40 @@ public class Pop3MailService : IMailService
         // A failed probe also drops any earlier registration (#1137): after the server or password
         // changed, that one would go on collecting with the OLD settings, and an Inbox fetch would
         // count as the server answering for an account that no longer points at it.
+        //
+        // The probe takes the account's maildrop lock like every other session (RunMaildropSessionAsync),
+        // so a connect never overlaps another connect for the account or QuickMail's own collection:
+        // a second concurrent session is refused by most servers ("-ERR [IN-USE]"), which would read as
+        // the server refusing the sign-in.
+        var sem = _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
+        await sem.WaitAsync(ct);
         try
         {
-            using var client = await OpenConnectionAsync(account, password, ct);
-            await client.DisconnectAsync(quit: false, ct);
-        }
-        catch
-        {
-            _accounts.TryRemove(account.Id, out _);
-            _passwords.TryRemove(account.Id, out _);
-            throw;
-        }
+            // The registration this call found. A failed probe removes that one only — under the lock
+            // nothing else can register meanwhile, and TryRemove with the pair says so in code.
+            _accounts.TryGetValue(account.Id, out var found);
+            _passwords.TryGetValue(account.Id, out var foundPassword);
+            try
+            {
+                using var client = await OpenConnectionAsync(account, password, ct);
+                await client.DisconnectAsync(quit: false, ct);
+            }
+            catch
+            {
+                if (found is not null)
+                    _accounts.TryRemove(new KeyValuePair<Guid, AccountModel>(account.Id, found));
+                if (foundPassword is not null)
+                    _passwords.TryRemove(new KeyValuePair<Guid, string>(account.Id, foundPassword));
+                throw;
+            }
 
-        _accounts[account.Id]  = account;
-        _passwords[account.Id] = password;
-        _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
+            _accounts[account.Id]  = account;
+            _passwords[account.Id] = password;
+        }
+        finally
+        {
+            sem.Release();
+        }
     }
 
     /// <summary>

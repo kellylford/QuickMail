@@ -59,6 +59,8 @@ public sealed class AccountConnectionStateTests : IDisposable
         public TimeSpan ConnectDuration { get; set; }
         public int MaxConcurrentConnects => Volatile.Read(ref _maxConcurrentConnects);
         public List<Guid> Disconnects { get; } = [];
+        /// <summary>The server the last successful connect signed in to.</summary>
+        public string? LastConnectedHost { get; private set; }
 
         bool IMailService.FoldersLiveInLocalStore(Guid accountId) => InLocalStore;
 
@@ -99,6 +101,7 @@ public sealed class AccountConnectionStateTests : IDisposable
                 }
                 await base.ConnectAsync(account, password, ct).ConfigureAwait(false);
                 _signedIn[account.Id] = true;
+                LastConnectedHost = account.IncomingHost;
             }
             finally
             {
@@ -788,6 +791,130 @@ public sealed class AccountConnectionStateTests : IDisposable
         f.Connectivity.IsOnline = true;   // another account keeps the app online
         await WaitUntil(() => f.Vm.IsAccountReady(f.Id), "the periodic check to reconnect the account");
         AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    // ── Focused review (#1137) ─────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ASettingsChangeDuringAConnectIsNotUndoneByThatConnect()
+    {
+        // The connect in flight signs in with the OLD settings. Its result must not be applied, what it
+        // registered must not stay, and the account must then connect with the new settings.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;   // another account keeps the app online
+        var connectsBefore = f.Mail.Connects;
+        var entered = f.Mail.HoldConnects();
+
+        var retry = Task.Run(() => f.Vm.RetryDisconnectedStoreAccountsAsync(), TestContext.Current.CancellationToken);
+        await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        f.AccountStore.Stored[0].ImapHost = "new.example.com";   // Manage Accounts: new server
+        f.Vm.LoadAccountList();
+        f.Mail.ReleaseConnects();
+
+        Assert.Equal(0, await retry);   // the old-settings result was not applied
+        await WaitUntil(() => f.Vm.IsAccountReady(f.Id), "the account to connect with its new settings");
+        AssertConnected(f, AccountConnectivity.Online);
+        Assert.Equal(connectsBefore + 2, f.Mail.Connects);
+        Assert.Equal("new.example.com", f.Mail.LastConnectedHost);
+    }
+
+    [Theory]
+    [InlineData("Invalid login or password", true)]
+    [InlineData("-ERR [AUTH] Authentication failed", true)]
+    [InlineData("-ERR [IN-USE] Mailbox is locked by another session", false)]
+    [InlineData("-ERR [SYS/TEMP] Try again later", false)]
+    public void OnlyARealSignInRefusalCountsAsRefused(string serverReply, bool refused)
+    {
+        Assert.Equal(refused, MainViewModel.IsRefusedSignIn(new MailKit.Security.AuthenticationException(serverReply)));
+        Assert.Equal(refused, MainViewModel.IsRefusedSignIn(
+            new InvalidOperationException("connect failed", new MailKit.Security.AuthenticationException(serverReply))));
+        Assert.False(MainViewModel.IsRefusedSignIn(new System.Net.Sockets.SocketException(10061)));
+    }
+
+    [Fact]
+    public async Task AMailboxInUseIsRetriedAtTheNextCheck()
+    {
+        // [IN-USE] is transient (RFC 2449): another session holds the maildrop. Not a refused password.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        f.Mail.ConnectFailure = new MailKit.Security.AuthenticationException("-ERR [IN-USE] Mailbox is locked");
+        var connectsBefore = f.Mail.Connects;
+
+        await f.Vm.RetryDisconnectedStoreAccountsAsync();
+        await f.Vm.RetryDisconnectedStoreAccountsAsync();
+
+        Assert.Equal(connectsBefore + 2, f.Mail.Connects);
+        AssertDisconnected(f, AccountConnectivity.Online);
+    }
+
+    [Fact]
+    public async Task APasswordRefusedMidSessionStopsThePeriodicRetry()
+    {
+        // The password was changed elsewhere: the collection is refused while the account shows connected.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Sync.FullSyncArrivals = (_, _) => throw new MailKit.Security.AuthenticationException("Invalid login");
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        AssertDisconnected(f, AccountConnectivity.Online);   // the server answered, and refused
+        f.Connectivity.IsOnline = true;
+        var connectsBefore = f.Mail.Connects;
+        Assert.Equal(0, await f.Vm.RetryDisconnectedStoreAccountsAsync());
+        Assert.Equal(connectsBefore, f.Mail.Connects);
+    }
+
+    [Fact]
+    public async Task SelectingAnAccountWhileItIsConnectingDoesNotConnectItTwice()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        var connectsBefore = f.Mail.Connects;
+        var entered = f.Mail.HoldConnects();
+
+        var retry = Task.Run(() => f.Vm.RetryDisconnectedStoreAccountsAsync(), TestContext.Current.CancellationToken);
+        await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await f.Vm.SelectAccountCommand.ExecuteAsync(f.Row);
+        Assert.Equal("Already connecting Work…", f.Vm.StatusText);
+
+        f.Mail.ReleaseConnects();
+        Assert.Equal(1, await retry);
+        Assert.Equal(connectsBefore + 1, f.Mail.Connects);
+        AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    [Fact]
+    public async Task AConnectWhoseResultFailsToApplyStillReleasesTheAccount()
+    {
+        // A claim leaked by a throw would keep every other path off the account for the session.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        var thrown = false;
+        f.Row!.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AccountModel.IsConnected) && !thrown)
+            {
+                thrown = true;
+                throw new InvalidOperationException("a handler failed while the result was applied");
+            }
+        };
+
+        await Assert.ThrowsAnyAsync<Exception>(() => f.Vm.RetryDisconnectedStoreAccountsAsync());
+        Assert.True(thrown);
+
+        // Released: selecting the account connects it rather than saying it is already connecting.
+        await f.Vm.SelectAccountCommand.ExecuteAsync(f.Row);
+        Assert.NotEqual("Already connecting Work…", f.Vm.StatusText);
+        Assert.StartsWith("Connected to Work", f.Vm.StatusText, StringComparison.Ordinal);
     }
 
     private static async Task WaitUntil(Func<bool> done, string what)

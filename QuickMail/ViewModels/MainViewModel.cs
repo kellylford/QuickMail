@@ -2229,14 +2229,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // transient no-folders connect must retry next launch rather than remap against whatever the
         // cache happens to hold. (The handoff clears that cache of its pre-convert IMAP models, but the
         // startup-resume path does not go through the handoff, so this cannot rely on it being empty.)
-        var (_, folders) = await ConnectOneAccountAsync(account);
-        // Removed while it was connecting: nothing to show, cache or remap.
-        if (!Accounts.Any(a => a.Id == accountId)) return;
-        // The account list says what the connect found, either way (#1137). This path never did, so
-        // a failed Graph connect left the row saying whatever it said before the conversion.
-        ApplyConnectResult(accountId, folders, "graph-conversion");
-        if (folders is not { Count: > 0 }) return;
-        SetCachedFolders(accountId, folders);
+        // One connect per account at a time (#1137). Another path connecting it already will bring the
+        // Graph folders in; the marker stays, so a later launch finishes the conversion.
+        if (!TryClaimConnect(accountId, out var generation))
+        {
+            LogService.Log($"Conversion of {account.AccountLabel} to Microsoft 365: another connect is in flight; finishing at a later launch.");
+            return;
+        }
+        List<MailFolderModel>? folders = null;
+        bool applied;
+        try { folders = (await ConnectOneAccountAsync(account)).Folders; }
+        finally
+        {
+            // The account list says what the connect found, either way. This path never did, so a
+            // failed Graph connect left the row saying whatever it said before the conversion. Not
+            // applied if the account was removed or its settings changed meanwhile; the claim is
+            // released regardless.
+            applied = Accounts.Any(a => a.Id == accountId) && ConnectGeneration(accountId) == generation;
+            ApplyClaimedConnectResult(accountId, generation, folders, "graph-conversion", rebuildTree: false);
+        }
+        if (!applied) return;
+        if (folders is not { Count: > 0 }) return;   // cached above (ApplyClaimedConnectResult) when there were any
         var graphFolders = folders;
 
         // Force an Inbox sync so its rule-refire baseline is consumed BEFORE the marker clears (client
@@ -3890,6 +3903,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>Stands in for the configured poll interval when set, so tests can run sweep cycles without waiting minutes.</summary>
+    internal TimeSpan? FallbackSyncIntervalOverride { get; set; }
+
     // Fallback mail sync behind IMAP IDLE (issue #267). IDLE is the primary new-mail signal, but if a
     // server never pushes, the held IDLE connection dies quietly, or a message's read/flag state
     // changes in another client (which IDLE never reports), nothing updates until the user acts. This
@@ -3904,9 +3920,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // the work list is snapshotted via _ui.Invoke, and the UI-owned follow-ups (notify, count refresh)
     // are marshalled back via _ui.Post. This mirrors OnInboxNewMailDetected but makes the thread
     // ownership explicit rather than relying on an ambient sync context.
-    /// <summary>Stands in for the configured poll interval when set, so tests can run sweep cycles without waiting minutes.</summary>
-    internal TimeSpan? FallbackSyncIntervalOverride { get; set; }
-
     private async Task StartFallbackSyncAsync(CancellationToken ct)
     {
         try
@@ -5252,41 +5265,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // every POP3 account in one bucket regardless of its real server, and failed to serialize a
         // POP3 account against an IMAP account on the same host. Serializing matters more for POP3
         // than for IMAP: RFC 1939 gives a session an exclusive lock on the maildrop.
-        // Each id joins the in-flight set for the connect (#1137), so Send and Receive pressed during
-        // startup does not open a second login to the same POP3 maildrop.
+        // Each id joins the in-flight set for its connect (#1137), so Send and Receive pressed during
+        // startup does not open a second login to the same POP3 maildrop, and each result is applied
+        // and its claim released as that connect finishes.
         // #31: a Graph-parent shared mailbox connects in PR 2 — it borrows the parent's token
         // (OAuthService resolver) and reads /users/{SharedAddress}. An IMAP-parent shared mailbox
         // stays deferred to PR 3 (XOAUTH2 user=), so it is still skipped here.
-        var claimed = Accounts.Where(a => (!a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph)
-                                          && _reconnecting.Add(a.Id)).ToList();
-        List<(Guid Id, List<MailFolderModel>? Folders)> results;
-        try
-        {
-            var resultsByHost = await Task.WhenAll(
-                claimed
-                    .GroupBy(a => a.IncomingHost, StringComparer.OrdinalIgnoreCase)
-                    .Select(async hostGroup =>
-                    {
-                        var groupResults = new List<(Guid Id, List<MailFolderModel>? Folders)>();
-                        foreach (var account in hostGroup)
-                            groupResults.Add(await ConnectOneAccountAsync(account));
-                        return groupResults;
-                    }));
-            results = resultsByHost.SelectMany(r => r).ToList();
-        }
-        finally
-        {
-            foreach (var a in claimed) _reconnecting.Remove(a.Id);
-        }
+        var claimed = new List<(AccountModel Account, int Generation)>();
+        foreach (var a in Accounts.Where(a => !a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph).ToList())
+            if (TryClaimConnect(a.Id, out var generation)) claimed.Add((a, generation));
 
-        foreach (var (id, folders) in results)
-        {
-            // Removed (or the list reloaded without it) while connecting: neither show nor cache it.
-            if (!Accounts.Any(a => a.Id == id)) continue;
-            ApplyConnectResult(id, folders, "initial-connect");
-            if (folders != null)
-                SetCachedFolders(id, folders);
-        }
+        await Task.WhenAll(
+            claimed
+                .GroupBy(c => c.Account.IncomingHost, StringComparer.OrdinalIgnoreCase)
+                .Select(async hostGroup =>
+                {
+                    foreach (var (account, generation) in hostGroup)
+                    {
+                        List<MailFolderModel>? folders = null;
+                        try { folders = (await ConnectOneAccountAsync(account)).Folders; }
+                        finally
+                        {
+                            _ui.Invoke(() =>
+                            {
+                                lock (_connectApplyGate)
+                                    ApplyClaimedConnectResult(account.Id, generation, folders, "initial-connect", rebuildTree: false);
+                            });
+                        }
+                    }
+                }));
 
         IsBusy = false;
         // Rebuilt whatever the merge says, once per launch: the tree drawn from the list restored at
@@ -5355,6 +5362,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // and reports straight away rather than leaving them waiting minutes on "Reconnecting…".
     private async Task<(Guid Id, List<MailFolderModel>? Folders)> ConnectOneAccountAsync(AccountModel account, int maxAttempts = 3)
     {
+        // Only this attempt's own error may decide whether it was a refused sign-in.
+        _lastConnectError.TryRemove(account.Id, out _);
         string? password = null;
         if (account.AuthType == Models.AuthType.Password)
         {
@@ -5452,6 +5461,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 // "Offline" and stop opening folders (#637).
                 LogService.Log($"ConnectAll/{account.AccountLabel}: final attempt failed", ex);
                 _lastConnectFailure[account.Id] = ClassifyConnectFailure(ex);
+                _lastConnectError[account.Id] = ex;
                 return (account.Id, null);
             }
         }
@@ -6098,6 +6108,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (account == null) return;
         SelectedAccount = account;
+        // One connect per account at a time, across every path (#1137).
+        if (!TryClaimConnect(account.Id, out var generation))
+        {
+            SetStatusEvenIfUnchanged($"Already connecting {account.AccountLabel}…", AnnouncementCategory.Status);
+            return;
+        }
         StatusText = $"Connecting to {account.AccountLabel}…";
         IsBusy = true;
         try
@@ -6117,6 +6133,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var folderList = await _imap.GetFoldersAsync(account.Id, ct);
             // Removed while connecting: neither show nor cache it.
             if (!Accounts.Any(a => a.Id == account.Id)) return;
+            // Its settings changed while connecting: this connect used the old ones. Releasing the
+            // claim connects it again with the new settings.
+            if (!ConnectResultIsCurrent(account.Id, generation))
+            {
+                StatusText = $"The settings for {account.AccountLabel} changed while it was connecting. Connecting with the new settings.";
+                return;
+            }
             var treeChanged = SetCachedFolders(account.Id, folderList);
             // ConnectAsync opened a real session (a POP3 one too), so this is a connect's result.
             ApplyConnectResult(account.Id, folderList, "select-account");
@@ -6139,6 +6162,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsBusy = false;
+            ReleaseConnectClaim(account.Id);
         }
     }
 
@@ -12149,44 +12173,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The VM-side predicate asks "has this account connected this session AND is it not known to
         // be offline": _cachedFolders stopped answering the first half in #516 (restored from SQLite at
         // launch), and the connectivity service answers the second so a dropped account reconnects.
-        List<AccountModel> accountsToConnect = [];
+        List<(AccountModel Account, int Generation)> accountsToConnect = [];
         // An account with a connect already in flight — Reconnect (#615), Send and Receive, the
         // periodic check — is left to it: two connects for one account race, whichever finishes last
         // decides what the account list shows, and two logins to one POP3 maildrop are refused. The
-        // ids taken here join that in-flight set for the duration (#1137).
-        _ui.Invoke(() => accountsToConnect = AccountsNeedingConnect(
-            Accounts, _imap.IsConnected,
-            id => _connectedAccountIds.Contains(id) && (_connectivity?.IsAccountOnline(id) ?? true))
-            .Where(a => _reconnecting.Add(a.Id)).ToList());
+        // ids taken here join that in-flight set for the duration (#1137), each with the connect
+        // generation it starts under, so a result overtaken by a settings change is not applied.
+        _ui.Invoke(() =>
+        {
+            foreach (var a in AccountsNeedingConnect(
+                         Accounts, _imap.IsConnected,
+                         id => _connectedAccountIds.Contains(id) && (_connectivity?.IsAccountOnline(id) ?? true)))
+                if (TryClaimConnect(a.Id, out var generation)) accountsToConnect.Add((a, generation));
+        });
         if (accountsToConnect.Count == 0) return 0;
 
         // The claims this pass still holds, so a failure part-way releases only those, never a claim
         // another path made on an id this pass had already finished with.
-        var held = accountsToConnect.Select(a => a.Id).ToHashSet();
+        var held = accountsToConnect.Select(a => a.Account.Id).ToHashSet();
         var connected = 0;
         try
         {
             await Task.Run(async () =>
             {
-                foreach (var account in accountsToConnect)
+                foreach (var (account, generation) in accountsToConnect)
                 {
-                    (Guid Id, List<MailFolderModel>? Folders) result = (account.Id, null);
-                    try { result = await ConnectOneAccountAsync(account); }
+                    List<MailFolderModel>? folders = null;
+                    try { folders = (await ConnectOneAccountAsync(account)).Folders; }
                     finally
                     {
                         _ui.Invoke(() =>
                         {
                             held.Remove(account.Id);
-                            _reconnecting.Remove(account.Id);
-                            // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
-                            if (!Accounts.Any(a => a.Id == result.Id)) return;
-                            ApplyConnectResult(result.Id, result.Folders, source);
-                            if (result.Folders != null)
-                            {
+                            // Applies unless removed or overtaken by a settings change, and releases the claim.
+                            if (ApplyClaimedConnectResult(account.Id, generation, folders, source, rebuildTree: true))
                                 connected++;
-                                if (SetCachedFolders(result.Id, result.Folders))
-                                    RebuildFolderListFromCache();
-                            }
                         });
                     }
                 }
@@ -12200,7 +12221,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            _ui.Invoke(() => { foreach (var id in held) _reconnecting.Remove(id); held.Clear(); });
+            _ui.Invoke(() => { foreach (var id in held) ReleaseConnectClaim(id); held.Clear(); });
         }
         return connected;
     }
