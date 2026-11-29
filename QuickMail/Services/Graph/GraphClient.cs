@@ -282,6 +282,21 @@ public sealed class GraphClient : IDisposable
         await body.CopyToAsync(destination, ct);
     }
 
+    /// <summary>
+    /// A GET whose body <paramref name="read"/> reads as a stream, for as much of it as it wants:
+    /// the response is disposed when it returns, so a reader that stops early (the header block at
+    /// the start of a message's MIME) never downloads the rest.
+    /// </summary>
+    public async Task<T> ReadAsync<T>(AccountModel account, string path,
+        IReadOnlyDictionary<string, string>? headers, Func<System.IO.Stream, CancellationToken, Task<T>> read,
+        CancellationToken ct = default)
+    {
+        using var resp = await SendAsync(account, HttpMethod.Get, path, null, scopes: null, silentOnly: false, headers, ct);
+        await EnsureSuccessAsync(resp, ct);
+        await using var body = await resp.Content.ReadAsStreamAsync(ct);
+        return await read(body, ct);
+    }
+
     private Task<HttpResponseMessage> SendAsync(
         AccountModel account, HttpMethod method, string pathOrUrl, Func<HttpContent>? contentFactory, CancellationToken ct)
         => SendAsync(account, method, pathOrUrl, contentFactory, null, silentOnly: false, headers: null, ct);

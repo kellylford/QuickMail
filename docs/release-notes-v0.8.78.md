@@ -3,6 +3,7 @@
 ## Added
 
 - **Email files written to be sent open as a new message.** When a program hands QuickMail an email file to address and send, such as one with a document attached, it now opens in a new message window with everything filled in, instead of read-only. Nothing is sent until you press Send, and the file is left as it was. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+- **See a message's full headers in Properties.** Press **Alt+Enter** on a message, then choose **Full headers** (**Alt+H**) to list every header it arrived with, one row per header, under a **Full headers** section at the end of the properties list. **Copy raw headers** (**Alt+R**) copies them exactly as the server holds them, for a mail administrator or a spam report. The headers are fetched only when you ask, and fetching them doesn't mark the message read. For IMAP and Microsoft 365 accounts, only the headers are downloaded, not the message body or its attachments. The Properties window no longer blocks the main window while it is open.
 
 ## Fixed
 

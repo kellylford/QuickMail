@@ -229,6 +229,18 @@ public interface IMailService : IDisposable
     Task CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, Stream destination, CancellationToken ct = default)
         => Task.FromException(new MessageOriginalUnavailableException("This account cannot provide the original message."));
 
+    /// <summary>
+    /// The message's header block as the server holds it — every header line, folding intact, up to
+    /// the blank line that starts the body — for Full headers in Message Properties. Fetches the
+    /// headers and nothing more where the backend can: the body and its attachments may be hundreds
+    /// of megabytes. Must not mark the message read.
+    /// <para>Throws <see cref="MessageOriginalUnavailableException"/> as
+    /// <see cref="CopyOriginalMessageToAsync"/> does; a connection failure propagates as itself. The
+    /// default is for backends with no way to get them.</para>
+    /// </summary>
+    Task<string> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        => Task.FromException<string>(new MessageOriginalUnavailableException("This account cannot provide the message's headers."));
+
     // ── Copy / Move messages ─────────────────────────────────────────────────
     /// <summary>
     /// Whether <see cref="AppendMessageAsync"/> works for this account: whether messages from another

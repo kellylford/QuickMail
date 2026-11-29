@@ -13,8 +13,8 @@ namespace QuickMail.Views;
 /// <summary>
 /// Reusable read-only properties dialog. Accepts a <see cref="PropertiesViewModel"/>
 /// built by one of the context builders (MessagePropertiesBuilder, FolderPropertiesBuilder,
-/// etc.) and renders all property rows in a single grouped ListView plus an optional
-/// raw-headers expander.
+/// etc.) and renders all property rows in a single grouped ListView. For a message it also offers
+/// Full headers, listed in that same ListView once loaded, and Copy raw headers.
 /// </summary>
 public partial class PropertiesWindow : Window
 {
@@ -27,9 +27,49 @@ public partial class PropertiesWindow : Window
         InitializeComponent();
 
         vm.AnnouncementRequested += OnAnnouncement;
-        Closed += (_, _) => vm.AnnouncementRequested -= OnAnnouncement;
+        vm.FullHeadersShown += OnFullHeadersShown;
+        Closed += (_, _) =>
+        {
+            vm.AnnouncementRequested -= OnAnnouncement;
+            vm.FullHeadersShown -= OnFullHeadersShown;
+            vm.Dispose();   // cancels a header fetch still in flight
+        };
 
         Loaded += OnLoaded;
+        PreviewKeyDown += OnPreviewKeyDown;
+    }
+
+    /// <summary>
+    /// Escape closes. Message properties open modelessly (Show, not ShowDialog), and a modeless window
+    /// has no DialogResult for IsCancel to set, so Escape has to be wired by hand.
+    /// </summary>
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>
+    /// Moves focus to the Full headers section's header row once it has been added: the Full headers
+    /// button that asked for it is disabled from then on, and focus left on a disabled button is lost.
+    /// </summary>
+    private void OnFullHeadersShown(FlatRow header)
+    {
+        PropertiesList.SelectedItem = header;
+        PropertiesList.ScrollIntoView(header);
+        // The container is generated on the next layout pass, so focus it after that.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (PropertiesList.ItemContainerGenerator.ContainerFromItem(header) is ListViewItem item)
+                item.Focus();
+            else
+                PropertiesList.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -73,7 +113,7 @@ public partial class PropertiesWindow : Window
 
 /// <summary>
 /// Returns Visibility.Collapsed when the bound value is null, Visible otherwise.
-/// Used to hide the Raw headers Expander when no raw headers are available.
+/// Used to hide the full-headers status line when there is nothing to say.
 /// </summary>
 public sealed class NullToCollapsedConverter : IValueConverter
 {

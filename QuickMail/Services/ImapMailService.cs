@@ -1614,6 +1614,30 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         finally { await folder.CloseAsync(false, ct); }
     }
 
+    /// <summary>
+    /// The header block alone: <c>BODY.PEEK[HEADER]</c> on a read-only (EXAMINE) folder, so nothing
+    /// past the headers is downloaded and the message is never marked read.
+    /// </summary>
+    public async Task<string> GetRawHeadersAsync(
+        Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
+        var client = lease.Client;
+        var folder = await client.GetFolderAsync(folderName, ct);
+        await folder.OpenAsync(FolderAccess.ReadOnly, ct);
+        try
+        {
+            using var source = await folder.GetStreamAsync(ToUid(messageId), "HEADER", ct);
+            return await Helpers.MessageHeaderBlock.ReadAsync(source, ct);
+        }
+        catch (MessageNotFoundException)
+        {
+            throw new MessageOriginalUnavailableException(
+                "The message is no longer on the server. It may have been moved or deleted from another device.");
+        }
+        finally { await folder.CloseAsync(false, ct); }
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     /// <summary>

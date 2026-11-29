@@ -1128,6 +1128,20 @@ public class Pop3MailService : IMailService
     /// <para>A POP3 message has to be held in memory whole regardless — the store keeps it as one
     /// blob, and collection already downloads it that way — so this writes out bytes it already has.</para>
     /// </summary>
+    /// <summary>
+    /// The header block of the kept original. POP3 has no way to ask for headers alone that would
+    /// hold up (TOP is optional, and a reused UIDL must be checked against the whole message), so this
+    /// reads the original the way Save does — the bytes already kept, or downloaded once and kept —
+    /// and the headers come from the start of it.
+    /// </summary>
+    public async Task<string> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        using var original = new MemoryStream();
+        await CopyOriginalMessageToAsync(accountId, folderName, messageId, original, ct);
+        original.Position = 0;
+        return await Helpers.MessageHeaderBlock.ReadAsync(original, ct);
+    }
+
     public async Task CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, Stream destination, CancellationToken ct = default)
     {
         if (_onlineMode)
