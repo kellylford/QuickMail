@@ -88,14 +88,9 @@ public class EmbeddedPictureWebViewTests
                 await loaded.Task;
                 core.NavigationCompleted -= OnDone;
 
-                var until = DateTime.UtcNow.AddSeconds(10);
-                do
-                {
-                    widths = await core.ExecuteScriptAsync(
-                        "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')");
-                    if (widths.Contains("true:37:Logo", StringComparison.Ordinal)) break;
-                    await Task.Delay(100);
-                } while (DateTime.UtcNow < until);
+                widths = await PollAsync(core,
+                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')",
+                    w => w.Contains("true:37:Logo", StringComparison.Ordinal));
             }, TimeSpan.FromSeconds(60));
 
             Assert.Contains("true:37:Logo", widths);
@@ -173,14 +168,9 @@ public class EmbeddedPictureWebViewTests
                 await loaded.Task;
                 core.NavigationCompleted -= OnDone;
 
-                var until = DateTime.UtcNow.AddSeconds(10);
-                do
-                {
-                    widths = await core.ExecuteScriptAsync(
-                        "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')");
-                    if (widths.Contains("true:41:Banner", StringComparison.Ordinal)) break;
-                    await Task.Delay(100);
-                } while (DateTime.UtcNow < until);
+                widths = await PollAsync(core,
+                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')",
+                    w => w.Contains("true:41:Banner", StringComparison.Ordinal));
             }, TimeSpan.FromSeconds(60));
 
             Assert.Contains("true:41:Banner", widths);
@@ -226,12 +216,12 @@ public class EmbeddedPictureWebViewTests
             var html = Document(host, "first@x", "First message.", "1", load);
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
             {
-                Assert.True(await navigation.WaitAsync(TimeSpan.FromSeconds(10)), "NavigationCompleted never arrived.");
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
                 firstMs = navigation.Clock.ElapsedMilliseconds;
             }
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
             // The picture is requested (lazy pictures in view still load), and is still pending.
-            pictureRequested = await Task.WhenAny(asked.Task, Task.Delay(5000)) == asked.Task;
+            pictureRequested = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
             state = await core.ExecuteScriptAsync("document.readyState");
             controller!.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
             stale = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScriptFor("0"));
@@ -241,7 +231,7 @@ public class EmbeddedPictureWebViewTests
             var html2 = Document(host, "second@x", "Second message.", "2", load);
             using (var navigation = MessageBodyNavigation.Navigate(core, html2, "test"))
             {
-                Assert.True(await navigation.WaitAsync(TimeSpan.FromSeconds(10)), "The second NavigationCompleted never arrived.");
+                Assert.True(await navigation.WaitAsync(Slow), "The second NavigationCompleted never arrived.");
                 secondMs = navigation.Clock.ElapsedMilliseconds;
                 // Its own completion, never the first page's: this page is the one on show.
                 second = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScriptFor("2"));
@@ -249,14 +239,17 @@ public class EmbeddedPictureWebViewTests
             }
         });
 
-        Assert.True(firstMs is >= 0 and < 3000, $"The page took {firstMs} ms to complete (visibility {visibility}).");
+        // Under half the picture's 60 s wait, so the page did not wait for it, however slow the runner
+        // (#1143); the times are logged so drift stays visible.
+        TestContext.Current.TestOutputHelper?.WriteLine($"Pages completed after {firstMs} ms and {secondMs} ms.");
+        Assert.True(firstMs >= 0 && firstMs < Slow.TotalMilliseconds, $"The page took {firstMs} ms to complete (visibility {visibility}).");
         Assert.True(pictureRequested, $"The picture was never requested (visibility {visibility}).");
         Assert.Equal("\"complete\"", state);
         Assert.Equal("\"stale\"", stale);
         // true, or false where the test window is never the foreground (document.hasFocus); never stale.
         Assert.Contains(focused, TrueOrFalse);
         Assert.Equal("\"First message.\"", active);
-        Assert.True(secondMs is >= 0 and < 3000, $"The second page took {secondMs} ms to complete.");
+        Assert.True(secondMs >= 0 && secondMs < Slow.TotalMilliseconds, $"The second page took {secondMs} ms to complete.");
         Assert.Contains(second, TrueOrFalse);
         Assert.Equal("\"stale\"", secondStale);
     }
@@ -274,16 +267,9 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Stuck picture.", "1", () => never.Task, TimeSpan.FromSeconds(1));
             using var navigation = MessageBodyNavigation.Navigate(core, html, "test");
-            await navigation.WaitAsync(TimeSpan.FromSeconds(10));
+            await navigation.WaitAsync(Slow);
 
-            var until = DateTime.UtcNow.AddSeconds(10);
-            do
-            {
-                pictures = await core.ExecuteScriptAsync(
-                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth).join('|')");
-                if (pictures == "\"true:0\"") break;
-                await Task.Delay(100);
-            } while (DateTime.UtcNow < until);
+            pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"");
         });
 
         Assert.Equal("\"true:0\"", pictures);
@@ -316,39 +302,41 @@ public class EmbeddedPictureWebViewTests
             var sources = host.BeginMessage(embedded: true, web: false, plainText: false, detail, async () =>
             {
                 asked.TrySetResult();
-                await Task.Delay(300);   // quicker than the limit, once asked
+                // Quicker than the limit, once asked. Off the UI thread (#1143): resuming on a busy
+                // dispatcher could otherwise finish the load after the 1 s bound, which runs on a timer.
+                await Task.Delay(300).ConfigureAwait(false);
                 return found;
             }, TimeSpan.FromSeconds(1));
             var html = MessageBodyHtmlBuilder.WithRenderToken(
                 MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources).Html, "1");
 
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(TimeSpan.FromSeconds(10));
+                await navigation.WaitAsync(Slow);
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
 
             await Task.Delay(2000);   // twice the limit, with the picture out of view
             askedBeforeScroll = asked.Task.IsCompleted;
             await core.ExecuteScriptAsync("document.images[0].scrollIntoView()");
 
-            var until = DateTime.UtcNow.AddSeconds(10);
-            do
-            {
-                pictures = await core.ExecuteScriptAsync(
-                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth).join('|')");
-                if (pictures == "\"true:37\"") break;
-                await Task.Delay(100);
-            } while (DateTime.UtcNow < until);
+            pictures = await PollAsync(core, PictureStates, p => p == "\"true:37\"");
         });
 
         Assert.False(askedBeforeScroll, "The picture far down was asked for before it was scrolled to, so this proves nothing.");
         Assert.True(pictures == "\"true:37\"", $"Pictures: {pictures} (visibility {visibility}).");
     }
 
-    /// <summary>Closing the message (<see cref="EmbeddedPictureHost.End"/>) answers a picture still waiting, at once.</summary>
+    /// <summary>
+    /// Closing the message (<see cref="EmbeddedPictureHost.End"/>) answers a picture still waiting, rather
+    /// than leaving it to its own 60 s wait. The time measured includes the WebView2 round trips the test
+    /// polls with, which a loaded CI runner can stretch to seconds (#1143: 5.4 s on a docs-only pull
+    /// request), so the limit is half the picture's own wait: anything under it is End's doing, and the
+    /// measured time is logged so drift stays visible.
+    /// </summary>
     [StaFact]
     public void End_ReleasesAWaitingPicture()
     {
-        string? pictures = null;
+        string? before = null, pictures = null;
+        var wasAsked = false;
         long releasedMs = -1;
         WithPictureHost(async (core, env, host) =>
         {
@@ -356,24 +344,23 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Closing.", "1", () => { asked.TrySetResult(); return never.Task; });
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(TimeSpan.FromSeconds(10));
-            await Task.WhenAny(asked.Task, Task.Delay(5000));
+                await navigation.WaitAsync(Slow);
+            wasAsked = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
+            // Still waiting before End: otherwise a "true:0" afterwards would prove nothing about End.
+            before = await core.ExecuteScriptAsync(PictureStates);
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             host.End();
-            var until = DateTime.UtcNow.AddSeconds(10);
-            do
-            {
-                pictures = await core.ExecuteScriptAsync(
-                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth).join('|')");
-                if (pictures == "\"true:0\"") break;
-                await Task.Delay(50);
-            } while (DateTime.UtcNow < until);
+            pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"", interval: 50);
             releasedMs = clock.ElapsedMilliseconds;
         });
 
+        Assert.True(wasAsked, "The picture was never requested, so End had nothing to release.");
+        Assert.Equal("\"false:0\"", before);
         Assert.Equal("\"true:0\"", pictures);
-        Assert.True(releasedMs < 5000, $"Released after {releasedMs} ms; the picture's own wait was 60 s.");
+        TestContext.Current.TestOutputHelper?.WriteLine($"End released the waiting picture after {releasedMs} ms.");
+        Assert.True(releasedMs < Slow.TotalMilliseconds,
+            $"Released after {releasedMs} ms; the picture's own wait was 60 s.");
     }
 
     /// <summary>
@@ -398,22 +385,42 @@ public class EmbeddedPictureWebViewTests
                 return found;
             });
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(TimeSpan.FromSeconds(10));
+                await navigation.WaitAsync(Slow);
 
-            var until = DateTime.UtcNow.AddSeconds(10);
-            do
-            {
-                pictures = await core.ExecuteScriptAsync(
-                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth).join('|')");
-                if (pictures == "\"true:37\"") break;
-                await Task.Delay(100);
-            } while (DateTime.UtcNow < until);
+            pictures = await PollAsync(core, PictureStates, p => p == "\"true:37\"");
         });
 
         Assert.Equal("\"true:37\"", pictures);
     }
 
     private static readonly string[] TrueOrFalse = ["true", "false"];
+
+    /// <summary>
+    /// How long a step may take before it counts as held back: half the 60 s a test picture waits by
+    /// default (<see cref="Document"/>), so a step that finishes inside it was not waiting for the picture,
+    /// however slow the runner (#1143). Waits on it end as soon as the step does.
+    /// </summary>
+    private static readonly TimeSpan Slow = TimeSpan.FromSeconds(30);
+
+    private const string PictureStates =
+        "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth).join('|')";
+
+    /// <summary>
+    /// Runs <paramref name="script"/> until its result satisfies <paramref name="done"/> or
+    /// <see cref="Slow"/> passes, and returns the last result.
+    /// </summary>
+    private static async Task<string?> PollAsync(CoreWebView2 core, string script, Func<string, bool> done, int interval = 100)
+    {
+        string? result = null;
+        var until = DateTime.UtcNow + Slow;
+        do
+        {
+            result = await core.ExecuteScriptAsync(script);
+            if (done(result)) break;
+            await Task.Delay(interval);
+        } while (DateTime.UtcNow < until);
+        return result;
+    }
 
     private CoreWebView2Controller? controller;
 
@@ -453,7 +460,7 @@ public class EmbeddedPictureWebViewTests
                 var core = controller.CoreWebView2;
                 var host = EmbeddedPictureHost.Attach(core, env);
                 await act(core, env, host);
-            }, TimeSpan.FromSeconds(90));
+            }, TimeSpan.FromSeconds(150));   // room for several steps to run up to Slow before one fails
         }
         finally
         {
