@@ -96,6 +96,7 @@ public partial class MailMessageSummary : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DateDisplay))]
+    [NotifyPropertyChangedFor(nameof(DateFullDisplay))]
     private DateTimeOffset _date;
 
     [ObservableProperty]
@@ -268,4 +269,19 @@ public partial class MailMessageSummary : ObservableObject
             return local.ToString("M/d/yyyy");
         }
     }
+
+    /// <summary>
+    /// The full date and time in the machine's local zone ("Saturday, November 28, 2026 2:04 PM"),
+    /// for the reading pane and message window headers. Empty when the message has no date.
+    /// </summary>
+    /// <remarks>
+    /// The headers used to bind <see cref="Date"/> with <c>StringFormat='{}{0:f}'</c>. A
+    /// <see cref="DateTimeOffset"/> formats its <em>own</em> clock time, so a message whose Date
+    /// header arrived as UTC (the usual case for IMAP) showed in UTC, while the message list beside
+    /// it, which converts with <see cref="DateTimeOffset.ToLocalTime"/>, showed local time (#1129).
+    /// Formatting here also uses the user's culture, as every other date in the app does, where a
+    /// binding's StringFormat uses the element's Language (en-US unless the app overrides it).
+    /// </remarks>
+    public string DateFullDisplay =>
+        Date == default ? string.Empty : Date.ToLocalTime().ToString("f", System.Globalization.CultureInfo.CurrentCulture);
 }
