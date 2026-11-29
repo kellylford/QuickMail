@@ -239,12 +239,15 @@ public partial class MainViewModel
                         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                         list = await _imap.GetFoldersAsync(account.Id, cts.Token);
                     }
-                    // What it says about the tree's shape is not asked: RemapLoadedState has already
-                    // renamed the cached models in place, so the merge can find nothing to change, and a
-                    // rename always rebuilds (or defers a rebuild of) the tree below.
+                    // The merge still matters here (it brings in the server's counts and hierarchy
+                    // separator, and any folder that changed meanwhile), but what it says about the
+                    // tree's shape is not asked: RemapLoadedState has already renamed the cached models
+                    // in place, so the rename itself may not register as a change, and a rename always
+                    // rebuilds (or defers a rebuild of) the tree below.
                     SetCachedFolders(account.Id, list);
                     ApplyAccountStatus(account, list, "folder-renamed");
-                    fresh = list;
+                    // The cache's merged list: what follows works on the models the tree shares.
+                    fresh = _cachedFolders[account.Id];
                 }
                 catch (Exception ex)
                 {

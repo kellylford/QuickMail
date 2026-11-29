@@ -5511,7 +5511,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             var restored = items.FirstOrDefault(f =>
                 f.FullName == saved.FullName && f.AccountId == saved.AccountId);
-            if (restored != null)
+            if (restored != null && ReferenceEquals(restored, saved)
+                && _cachedFolders.TryGetValue(saved.AccountId, out var accountFolders) && accountFolders.Contains(saved))
+                RaiseSelectedFolderRefreshed();
+            else if (restored != null)
                 SelectedFolder = restored;
         }
 
@@ -5522,6 +5525,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // The Outbox count is a local read, so it is right from the first tree the user sees (#637).
         RefreshOutboxCountAsync().LogFaults("Outbox count");
+    }
+
+    /// <summary>
+    /// What assigning <see cref="SelectedFolder"/> raises, for the open folder when a rebuild keeps its
+    /// model. <see cref="SetCachedFolders"/> merges a listing into the cached models, so the open
+    /// folder's object survives a rename or a change of kind under the same id (Microsoft 365, POP3,
+    /// Rename Folder), and assigning it again raises nothing: the window title and the "Current
+    /// folder" heading kept the old name. Before the merge every rebuild handed SelectedFolder a new
+    /// object and the setter raised all of this, so raising it here changes nothing for the View: it
+    /// sees the same folder (MainWindow compares folders by account and name), as it always did.
+    /// </summary>
+    private void RaiseSelectedFolderRefreshed()
+    {
+        OnPropertyChanged(nameof(SelectedFolder));
+        // [NotifyPropertyChangedFor] runs only from the generated setter.
+        OnPropertyChanged(nameof(HasSelectedFolder));
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(IsCalendarView));
+        OnPropertyChanged(nameof(IsContactMailView));
+        OnPropertyChanged(nameof(IsSearchResultsView));
+        OnPropertyChanged(nameof(SearchResultsQuery));
+        // The View Mode menu and the rules summary depend on the folder's kind and account.
+        OnSelectedFolderChanged(SelectedFolder);
     }
 
     private void BuildFolderTree()
@@ -5740,7 +5766,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // the first build, into an empty tree, assigns: it has nothing to keep, and its change
         // notification is what lets the window select the open folder at startup. After that
         // FolderTree never raises again, so anything that has to follow a refresh listens for
-        // SelectedFolder, which RebuildFolderListFromCache re-resolves on every one.
+        // SelectedFolder, which RebuildFolderListFromCache raises on every one: by assigning a different
+        // object, or, when the merge kept the open folder's model, by RaiseSelectedFolderRefreshed.
         if (FolderTree == null || FolderTree.Count == 0)
             FolderTree = new ObservableCollection<FolderTreeNode>(roots);
         else
@@ -10278,7 +10305,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var account = Accounts.FirstOrDefault(a => a.Id == accountId);
             if (account != null) ApplyAccountStatus(account, folderList, "folder-created");
             StatusText = $"Folder '{name}' created.";
-            return folderList;
+            // The cache's merged list, so the picker works on the models the tree and cache share.
+            return _cachedFolders[accountId];
         }
         catch (Exception ex)
         {

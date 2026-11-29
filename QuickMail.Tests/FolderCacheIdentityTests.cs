@@ -222,6 +222,29 @@ public sealed class FolderCacheIdentityTests
     }
 
     [Fact]
+    public async Task TheOpenFolderRenamedOnTheServer_UnderTheSameId_RetitlesTheWindow()
+    {
+        // The open folder keeps its model through the merge, so the rebuild has to raise what assigning
+        // SelectedFolder would have: the title and the "Current folder" heading follow those.
+        var f = await new Fixture().ConnectedAsync();
+        var open = f.CachedInbox;
+        f.Vm.SelectedFolder = open;
+        var raised = new List<string?>();
+        f.Vm.PropertyChanged += (_, e) => { lock (raised) raised.Add(e.PropertyName); };
+
+        f.Server.InboxName = "Mail";
+        await f.Vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Same(open, f.Vm.SelectedFolder);
+        Assert.StartsWith("Mail - ", f.Vm.WindowTitle, StringComparison.Ordinal);
+        lock (raised)
+        {
+            Assert.Contains(nameof(MainViewModel.SelectedFolder), raised);
+            Assert.Contains(nameof(MainViewModel.WindowTitle), raised);
+        }
+    }
+
+    [Fact]
     public async Task AFolderMovedOnTheServer_UnderTheSameId_MovesInTheTree()
     {
         var f = await new Fixture().ConnectedAsync();

@@ -689,8 +689,9 @@ public partial class MainWindow : Window
                      e.PropertyName == nameof(MainViewModel.FolderTree))
             {
                 var changed = e.PropertyName;
-                // A refresh re-resolves SelectedFolder to a new object for the same folder; only a
-                // change of folder is somewhere the tree should follow.
+                // A folder refresh raises SelectedFolder for the same folder, usually the same object
+                // (the cache merges listings into its models); only a change of folder is somewhere
+                // the tree should follow.
                 var sameFolder = e.PropertyName == nameof(MainViewModel.SelectedFolder)
                                  && IsSameFolder(_treeSyncedFolder, vm.SelectedFolder);
                 _treeSyncedFolder = vm.SelectedFolder;
@@ -699,7 +700,7 @@ public partial class MainWindow : Window
                     // Not for a refresh while the user is in the tree (#719). Selecting a
                     // TreeViewItem in a tree that has keyboard focus also focuses it, so following
                     // the open folder here pulled focus off the folder being arrowed onto and onto
-                    // the open one ("All Mail") whenever a sync re-resolved SelectedFolder. The tree
+                    // the open one ("All Mail") whenever a sync raised SelectedFolder. The tree
                     // follows the open folder again the next time focus comes into it
                     // (FolderList_GotKeyboardFocus).
                     if (sameFolder && FolderList.IsKeyboardFocusWithin && FolderList.SelectedItem is FolderTreeNode)
@@ -1130,8 +1131,9 @@ public partial class MainWindow : Window
         Environment.TickCount64 - registeredAtTicks > 60_000;
 
     // The open folder when a message collection was last rebuilt, and when the folder tree last
-    // followed it (#719). Compared by identity: a folder refresh re-resolves SelectedFolder to a new
-    // object for the very same mailbox. One record for all four collections, not one each: a
+    // followed it (#719). Compared by account and name, not by object: a folder refresh raises
+    // SelectedFolder for the very same mailbox, and an aggregate or a reconnect can hand it a new
+    // object for it. One record for all four collections, not one each: a
     // collection seen for the first time (Conversations after a switch out of Messages view) would
     // otherwise count as a folder change once and then never again.
     private MailFolderModel? _folderAtLastRebuild;
