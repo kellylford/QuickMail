@@ -142,6 +142,21 @@ internal sealed class UiProbeDriver
                     w => w is ComposeWindow, path,
                     w => (w.DataContext as ViewModels.ComposeViewModel)?.SetMode(Models.ComposeMode.Html));
 
+            // #1130: lines, an empty line and a quote in the HTML editor, so line spacing shows.
+            // Each line typed is a paragraph; this is where a paragraph margin would appear as a
+            // gap after every line.
+            case "compose-html-lines":
+                return await CaptureChildWindowAsync(() => ExecuteCommand("mail.new"),
+                    w => w is ComposeWindow, path,
+                    w =>
+                    {
+                        if (w.DataContext is not ViewModels.ComposeViewModel vm) return;
+                        vm.Body = "Hi Sam,\n\nThanks for lunch on Friday.\nThe new place was great.\n\n"
+                                + "Kelly\n\nOn Friday, Sam wrote:\n> Are you free for lunch?\n> I found a new place.";
+                        vm.SetMode(Models.ComposeMode.Html);
+                    },
+                    cleanup: w => { if (w is ComposeWindow compose) compose.ConfirmSaveOnClose = null; });
+
             case "theme-manager":
                 return await CaptureChildWindowAsync(() => ExecuteCommand("theme.manager.open"),
                     w => w is ThemeManagerWindow, path);
