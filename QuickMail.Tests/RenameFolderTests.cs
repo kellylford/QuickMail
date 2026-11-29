@@ -328,6 +328,28 @@ public class RenameFolderTests
         Assert.Equal("Clients", NodeFor(rig.Vm, Work, "p-id").Label);
     }
 
+    [Fact]
+    public async Task Rename_OfTheOpenFolder_UnderTheSameId_RetitlesTheWindowAndTheHeading()
+    {
+        // A Microsoft 365 folder keeps its id through a rename, and the folder cache keeps its model, so
+        // the open folder is the same object afterwards. Assigning it again raises nothing: the window
+        // title and the "Current folder" heading (bound to SelectedFolder.DisplayName) kept the old
+        // name. Reading WindowTitle alone would pass; what updates the screen and what a screen reader
+        // reads is the change notification.
+        var rig = await MakeAsync(graphWork: true);
+        var open = Cached(rig.Vm, Work, "p-id");
+        rig.Vm.SelectedFolder = open;
+        var raised = new List<string?>();
+        rig.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await rig.Vm.RenameFolderAsync(open, "Clients");
+
+        Assert.Same(open, rig.Vm.SelectedFolder);
+        Assert.StartsWith("Clients", rig.Vm.WindowTitle, StringComparison.Ordinal);
+        Assert.Contains(nameof(MainViewModel.SelectedFolder), raised);
+        Assert.Contains(nameof(MainViewModel.WindowTitle), raised);
+    }
+
     // ── What goes wrong ──────────────────────────────────────────────────────
 
     [Fact]

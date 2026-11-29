@@ -277,12 +277,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// resolve the startup folder and draw the tree before any network call (#516). Every write to
     /// <see cref="_cachedFolders"/> that comes from a live server fetch goes through here.
     /// The save is fire-and-forget: a failed cache write must never break the folder list in hand.
+    /// <para>The list is MERGED into the models already cached for the account, never swapped in:
+    /// the folder tree, <see cref="Folders"/>, <see cref="SelectedFolder"/> and the favorites hold
+    /// those objects, and <see cref="ApplyFolderCounts"/> updates counts on whatever the cache holds.
+    /// Swapping in a new list without rebuilding the tree cut the two apart, and every later count
+    /// refresh then changed models nothing showed. That was the fourth stale-count bug in the tree
+    /// (#227, #491, #794, then folder counts frozen after Send and Receive or Refresh), each fixed at
+    /// one writer; merging here fixes it for every writer. Counts that changed reach the tree's nodes
+    /// here too, so a caller rebuilds only when this returns true.</para>
     /// </summary>
-    private void SetCachedFolders(Guid accountId, List<MailFolderModel> folders)
+    /// <returns>True when the tree's shape changed — a folder added, removed or reordered, or one
+    /// renamed, moved or re-kinded under the same name — so the caller has to rebuild (or defer a
+    /// rebuild of) the tree. False when only counts and other data changed.</returns>
+    private bool SetCachedFolders(Guid accountId, List<MailFolderModel> folders)
     {
+        _cachedFolders.TryGetValue(accountId, out var live);
+        var (merged, structural) = MergeFolderList(live, folders);
+        folders = merged;
         _cachedFolders[accountId] = folders;
         _searchFolderNames = null;   // folder: looks names up here (#717); a new list may rename or add some
         _connectedAccountIds.Add(accountId);
+
+        // The merge changed counts on models the tree already shows; tell their nodes. A rebuild
+        // would not: it compares each node's words before and after, and the counts on the shared
+        // model have already moved.
+        RefreshFolderCountDisplays(accountId);
+
+        PersistCachedFolders(accountId, folders);
+        return structural;
+    }
+
+    private void PersistCachedFolders(Guid accountId, List<MailFolderModel> folders)
+    {
 
         // Never let an empty result overwrite a good cache. SaveFoldersAsync is replace-all, so
         // persisting [] erases the account's folders — and an empty list is reachable from a
@@ -307,6 +333,59 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (OnlineMode) return;
 
         _localStore.SaveFoldersAsync(accountId, folders).LogFaults("persist folder list");
+    }
+
+    /// <summary>
+    /// Merges a fresh folder listing into the cached models for one account. Each fresh folder that
+    /// matches a cached one by (AccountId, FullName) has its data copied onto the cached object, which
+    /// takes its place; the rest are added as they are, cached folders the listing no longer has are
+    /// dropped, and the result is in the listing's order.
+    /// </summary>
+    /// <returns>The merged list, and whether the change is one the tree has to be rebuilt for: the set
+    /// or order of folders changed, or a folder's DisplayName, ParentId or Kind did (a rename or move
+    /// that keeps its id, as Microsoft 365 and POP3 folders do). Counts, totals and the rest are not.</returns>
+    internal static (List<MailFolderModel> Merged, bool Structural) MergeFolderList(
+        List<MailFolderModel>? live, List<MailFolderModel> fresh)
+    {
+        if (live is null) return (fresh, true);
+
+        var byKey = new Dictionary<(Guid, string), MailFolderModel>();
+        foreach (var l in live) byKey.TryAdd((l.AccountId, l.FullName), l);
+
+        var structural = live.Count != fresh.Count;
+        var used = new HashSet<MailFolderModel>(ReferenceEqualityComparer.Instance);
+        var merged = new List<MailFolderModel>(fresh.Count);
+        for (var i = 0; i < fresh.Count; i++)
+        {
+            var f = fresh[i];
+            if (byKey.TryGetValue((f.AccountId, f.FullName), out var l) && used.Add(l))
+            {
+                if (!ReferenceEquals(l, f))
+                {
+                    if (!string.Equals(l.DisplayName, f.DisplayName, StringComparison.Ordinal)
+                        || !string.Equals(l.ParentId, f.ParentId, StringComparison.Ordinal)
+                        || l.Kind != f.Kind)
+                        structural = true;
+                    l.IsHeader           = f.IsHeader;
+                    l.DisplayName        = f.DisplayName;
+                    l.ParentId           = f.ParentId;
+                    l.HierarchySeparator = f.HierarchySeparator;
+                    l.UnreadCount        = f.UnreadCount;
+                    l.MessageCount       = f.MessageCount;
+                    l.ExcludeFromAllMail = f.ExcludeFromAllMail;
+                    l.Kind               = f.Kind;
+                }
+                merged.Add(l);
+            }
+            else
+            {
+                merged.Add(f);
+                structural = true;
+            }
+            // Same folders in another order: the tree is built in list order.
+            if (!structural && !ReferenceEquals(merged[i], live[i])) structural = true;
+        }
+        return (merged, structural);
     }
 
     // Debounced folder-unread-count refresh (issue #227). Folder counts are server-authoritative
@@ -5164,6 +5243,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         IsBusy = false;
+        // Rebuilt whatever the merge says, once per launch: the tree drawn from the list restored at
+        // launch (#516) predates the connect, and other parts of the tree (calendars, favorites) are
+        // settled by now too. The merge keeps the models the restored tree holds, so this rebuild
+        // cannot cut the cache off from it.
         RebuildFolderListFromCache();
         // Count connections, not cache entries: since #516 _cachedFolders is pre-filled from the
         // local store at launch, so its size would report accounts that never connected.
@@ -5428,7 +5511,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             var restored = items.FirstOrDefault(f =>
                 f.FullName == saved.FullName && f.AccountId == saved.AccountId);
-            if (restored != null)
+            if (restored != null && ReferenceEquals(restored, saved)
+                && _cachedFolders.TryGetValue(saved.AccountId, out var accountFolders) && accountFolders.Contains(saved))
+                RaiseSelectedFolderRefreshed();
+            else if (restored != null)
                 SelectedFolder = restored;
         }
 
@@ -5439,6 +5525,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // The Outbox count is a local read, so it is right from the first tree the user sees (#637).
         RefreshOutboxCountAsync().LogFaults("Outbox count");
+    }
+
+    /// <summary>
+    /// What assigning <see cref="SelectedFolder"/> raises, for the open folder when a rebuild keeps its
+    /// model. <see cref="SetCachedFolders"/> merges a listing into the cached models, so the open
+    /// folder's object survives a rename or a change of kind under the same id (Microsoft 365, POP3,
+    /// Rename Folder), and assigning it again raises nothing: the window title and the "Current
+    /// folder" heading kept the old name. Before the merge every rebuild handed SelectedFolder a new
+    /// object and the setter raised all of this, so raising it here changes nothing for the View: it
+    /// sees the same folder (MainWindow compares folders by account and name), as it always did.
+    /// </summary>
+    private void RaiseSelectedFolderRefreshed()
+    {
+        OnPropertyChanged(nameof(SelectedFolder));
+        // [NotifyPropertyChangedFor] runs only from the generated setter.
+        OnPropertyChanged(nameof(HasSelectedFolder));
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(IsCalendarView));
+        OnPropertyChanged(nameof(IsContactMailView));
+        OnPropertyChanged(nameof(IsSearchResultsView));
+        OnPropertyChanged(nameof(SearchResultsQuery));
+        // The View Mode menu and the rules summary depend on the folder's kind and account.
+        OnSelectedFolderChanged(SelectedFolder);
     }
 
     private void BuildFolderTree()
@@ -5657,7 +5766,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // the first build, into an empty tree, assigns: it has nothing to keep, and its change
         // notification is what lets the window select the open folder at startup. After that
         // FolderTree never raises again, so anything that has to follow a refresh listens for
-        // SelectedFolder, which RebuildFolderListFromCache re-resolves on every one.
+        // SelectedFolder, which RebuildFolderListFromCache raises on every one: by assigning a different
+        // object, or, when the merge kept the open folder's model, by RaiseSelectedFolderRefreshed.
         if (FolderTree == null || FolderTree.Count == 0)
             FolderTree = new ObservableCollection<FolderTreeNode>(roots);
         else
@@ -6017,9 +6127,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ReplaceCts(ref _connectCts, out var ct);
             await _imap.ConnectAsync(account, password, ct);
             var folderList = await _imap.GetFoldersAsync(account.Id, ct);
-            SetCachedFolders(account.Id, folderList);
+            var treeChanged = SetCachedFolders(account.Id, folderList);
             ApplyAccountStatus(account, folderList, "select-account");
-            RebuildFolderListFromCache();
+            if (treeChanged) RebuildFolderListFromCache();
             // Start this account's new-mail watcher and refresh the status labels — a manual
             // sign-in/activation previously connected the account but never began polling it.
             WireUpWatchers();
@@ -6677,40 +6787,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         });
         var results = await Task.WhenAll(fetches);
 
-        // Apply results on the continuation (UI thread): mutate the cache and rebuild only if a
-        // folder was actually added or removed, so an ordinary refresh doesn't disturb focus.
+        // Apply results on the continuation (UI thread): merge into the cache and rebuild only if the
+        // tree's shape changed, so an ordinary refresh doesn't disturb focus. New counts reach the
+        // tree through the merge either way (SetCachedFolders).
         var changed = false;
         foreach (var (account, folders) in results)
         {
             if (folders == null) continue;
 
-            // Capture the previous set BEFORE updating the cache — SetCachedFolders replaces it.
-            var isNew = !_cachedFolders.TryGetValue(account.Id, out var prev) || FolderSetChanged(prev, folders);
-
             // A successful GetFoldersAsync means this account IS connected — the client pool
-            // connects lazily on demand — so record that regardless of whether the tree needs
-            // rebuilding. Since #516 the folder cache is restored from disk at launch, so an account
-            // that was down at startup and has come back returns a folder set identical to the
-            // persisted one, making isNew false. Marking connected only inside that branch left such
-            // an account absent from _connectedAccountIds for the rest of the session: no IDLE
-            // watcher and so no new-mail notifications, skipped by the sweep and by All Mail,
-            // undercounted in the status bar. F5 used to recover it completely.
-            SetCachedFolders(account.Id, folders);
-
-            if (isNew)
+            // connects lazily on demand — so SetCachedFolders records that whether or not the tree
+            // needs rebuilding. Since #516 the folder cache is restored from disk at launch, so an
+            // account that was down at startup and has come back returns a folder set identical to
+            // the persisted one. Marking connected only on a change left such an account absent from
+            // _connectedAccountIds for the rest of the session: no IDLE watcher and so no new-mail
+            // notifications, skipped by the sweep and by All Mail, undercounted in the status bar.
+            if (SetCachedFolders(account.Id, folders))
             {
                 ApplyAccountStatus(account, folders, "refresh-folder-lists");
                 changed = true;
             }
         }
         if (changed) RebuildFolderListFromCache();
-    }
-
-    private static bool FolderSetChanged(List<MailFolderModel> previous, List<MailFolderModel> current)
-    {
-        if (previous.Count != current.Count) return true;
-        var prevNames = previous.Select(f => f.FullName).ToHashSet(StringComparer.Ordinal);
-        return current.Any(f => !prevNames.Contains(f.FullName));
     }
 
     /// <summary>
@@ -9930,16 +10028,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Refreshes the folder list for one account from the server.
     /// Called after any folder CRUD operation.
     /// </summary>
-    public async Task RefreshFolderListAsync(Guid accountId)
+    /// <param name="alwaysRebuild">Rebuild the tree even when the listing did not change its shape:
+    /// for a caller that has changed another input of the tree itself (hidden or favorite folders),
+    /// and so cannot rely on the server's listing having caught up.</param>
+    public async Task RefreshFolderListAsync(Guid accountId, bool alwaysRebuild = false)
     {
         try
         {
             using var cts   = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var folderList  = await _imap.GetFoldersAsync(accountId, cts.Token);
-            SetCachedFolders(accountId, folderList);
+            var treeChanged = SetCachedFolders(accountId, folderList);
             var account = Accounts.FirstOrDefault(a => a.Id == accountId);
             if (account != null) ApplyAccountStatus(account, folderList, "folder-refresh");
-            RebuildFolderListFromCache();
+            if (treeChanged || alwaysRebuild) RebuildFolderListFromCache();
         }
         catch (Exception ex)
         {
@@ -9979,8 +10080,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await Task.Delay(FolderCountRefreshDelay, ct);
-            // Throttle: keep at least FolderCountMinInterval between sweeps for this account.
-            if (_lastFolderCountSweep.TryGetValue(accountId, out var last))
+            // Throttle: keep at least FolderCountMinInterval between sweeps for this account. It spares a
+            // server STATUS sweeps; an account whose folders live in the local store (POP3) is counted by
+            // one local query, so it is not held back, and a count read right after collecting mail
+            // lands a second later rather than up to seven.
+            if (!_imap.FoldersLiveInLocalStore(accountId)
+                && _lastFolderCountSweep.TryGetValue(accountId, out var last))
             {
                 var wait = FolderCountMinInterval - (DateTimeOffset.UtcNow - last);
                 if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
@@ -10023,6 +10128,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var c in cached)
             if (byName.TryGetValue(c.FullName, out var unread))
                 c.UnreadCount = unread;
+
+        RefreshFolderCountDisplays(accountId);
+    }
+
+    /// <summary>
+    /// Brings what shows an account's folder counts up to date with its cached models: the account's
+    /// unread total and every tree node for its folders, in place. Runs on the UI thread.
+    /// </summary>
+    private void RefreshFolderCountDisplays(Guid accountId)
+    {
+        if (!_cachedFolders.TryGetValue(accountId, out var cached)) return;
 
         var account = Accounts.FirstOrDefault(a => a.Id == accountId);
         if (account != null)
@@ -10174,19 +10290,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Created. A refresh failing now must not be reported as the creation failing — the folder
         // exists, and a retry would only be told so. Hand back what is cached; the tree rebuild after
         // the picker closes picks the new folder up once the list can be read.
-        _folderTreeRebuildPending = true;
         try
         {
             var folderList = await _imap.GetFoldersAsync(accountId, cts.Token);
-            SetCachedFolders(accountId, folderList);
+            // Until the picker closes the tree keeps its old shape, but its models are the cache's
+            // (the merge), so counts that change meanwhile still reach it.
+            // A picker closed while the server was answering has already committed, so it rebuilds
+            // now; the View says which, as for Rename Folder.
+            if (SetCachedFolders(accountId, folderList))
+            {
+                if (IsModalDialogOpen?.Invoke() ?? true) _folderTreeRebuildPending = true;
+                else RebuildFolderListFromCache();
+            }
             var account = Accounts.FirstOrDefault(a => a.Id == accountId);
             if (account != null) ApplyAccountStatus(account, folderList, "folder-created");
             StatusText = $"Folder '{name}' created.";
-            return folderList;
+            // The cache's merged list, so the picker works on the models the tree and cache share.
+            return _cachedFolders[accountId];
         }
         catch (Exception ex)
         {
             LogService.Log("CreateFolder: refresh after create", ex);
+            _folderTreeRebuildPending = true;
             StatusText = $"Folder '{name}' created, but the folder list could not be refreshed.";
             return _cachedFolders.TryGetValue(accountId, out var cached) ? cached : [];
         }
@@ -10300,7 +10425,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ForgetHiddenFolders(node.Folder.AccountId, node.Folder.FullName);
             // Favorites the same way (#1056): a favorite does not follow its folder through a move.
             ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName);
-            await RefreshFolderListAsync(node.Folder.AccountId);
+            await RefreshFolderListAsync(node.Folder.AccountId, alwaysRebuild: true);
             StatusText = destination == null
                 ? $"Folder '{node.Label}' moved to the top level."
                 : $"Folder '{node.Label}' moved.";
@@ -12052,8 +12177,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     if (result.Folders != null)
                     {
                         connected++;
-                        SetCachedFolders(result.Id, result.Folders);
-                        RebuildFolderListFromCache();
+                        if (SetCachedFolders(result.Id, result.Folders))
+                            RebuildFolderListFromCache();
                     }
                 });
             }
