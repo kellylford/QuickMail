@@ -1392,15 +1392,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
     }
 
+    /// <summary>The text without the empty (or blank) lines at its very end.</summary>
+    internal static string WithoutTrailingEmptyLines(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"(\r?\n[ \t]*)+\z", string.Empty);
+
     /// <param name="forSending">
     /// True for the message that is sent (or queued to send): in every mode the empty lines at the
     /// very end of the body are left off, so a final Enter is not a blank line for the recipient.
     /// A draft keeps them (#1130).
     /// </param>
-    /// <summary>The text without the empty (or blank) lines at its very end.</summary>
-    internal static string WithoutTrailingEmptyLines(string text) =>
-        System.Text.RegularExpressions.Regex.Replace(text, @"(\r?\n[ \t]*)+\z", string.Empty);
-
     internal ComposeModel BuildComposeModel(Guid accountId, bool forSending = false)
     {
         // Resolve the body parts for the active mode. Markdown mode sends the

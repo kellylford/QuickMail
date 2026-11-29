@@ -193,6 +193,29 @@ public static class RichTextDocumentConverter
     private static FontFamily CodeFont =>
         Application.Current?.TryFindResource(Theming.ThemeKeys.FontFamilyMono) as FontFamily ?? FallbackCodeFont;
 
+    /// <summary>
+    /// The space above a heading, in points: 12pt for levels 1–3 (Outlook's Heading 1 has 12pt
+    /// before it) and 8pt for 4–6. The only margin anything in a message has (#1130); written into
+    /// the sent HTML by <see cref="ToMailHtml"/> and given to the editor's headings by
+    /// <see cref="HeadingMargin"/>, so the space seen while writing is the space sent.
+    /// </summary>
+    public static int HeadingTopMarginPoints(int level) => level <= 3 ? 12 : 8;
+
+    /// <summary><see cref="HeadingTopMarginPoints"/> as an editor margin (96 units to the inch).</summary>
+    public static Thickness HeadingMargin(int level) => new(0, HeadingTopMarginPoints(level) * 96.0 / 72.0, 0, 0);
+
+    /// <summary>
+    /// A &lt;br&gt; that ends a block adds no line of its own in a browser: "a&lt;br&gt;" in a
+    /// &lt;div&gt; (as Gmail writes a line) or a &lt;p&gt; (as Thunderbird does) is one line, and
+    /// &lt;p&gt;&lt;br&gt;&lt;/p&gt; one empty line. In the editor every LineBreak is drawn as a
+    /// line, so the block's last one is dropped when it loads (#1130). <see cref="ToHtml"/> does
+    /// the reverse, writing one more &lt;br /&gt; after a paragraph's last line break.
+    /// </summary>
+    private static void DropBlockEndBreak(InlineCollection inlines)
+    {
+        if (inlines.LastInline is LineBreak last) inlines.Remove(last);
+    }
+
     /// <summary>Heading visual sizes relative to the editor's default 13px body text.</summary>
     public static double HeadingFontSize(int level) => level switch
     {
@@ -289,14 +312,17 @@ public static class RichTextDocumentConverter
                    && string.IsNullOrWhiteSpace(r.Text))
                 pendingInlines.RemoveAt(pendingInlines.Count - 1);
             if (pendingInlines.Count == 0) yield break;
-            // A bare <br> between blocks (<div>a</div><br><div>b</div>, as Outlook and older
-            // HTML write it) is one blank line in a browser: one empty paragraph, not a
-            // paragraph holding a line break, which shows as two lines (#1130).
-            if (pendingInlines.Count == 1 && pendingInlines[0] is LineBreak)
+            // The <br> that ends a block adds no line in a browser (see BlockEnd). A bare <br>
+            // between blocks (<div>a</div><br><div>b</div>, as Outlook and older HTML write a
+            // blank line) is therefore one empty paragraph (#1130).
+            if (pendingInlines[^1] is LineBreak)
             {
-                pendingInlines.Clear();
-                yield return new Paragraph();
-                yield break;
+                pendingInlines.RemoveAt(pendingInlines.Count - 1);
+                if (pendingInlines.Count == 0)
+                {
+                    yield return new Paragraph();
+                    yield break;
+                }
             }
             // Trailing whitespace at the end of a block does not render in HTML
             // (e.g. the newline before a nested list inside an <li>).
@@ -325,12 +351,7 @@ public static class RichTextDocumentConverter
                     foreach (var b in FlushPending()) yield return b;
                     var para = new Paragraph();
                     AddInlines(para.Inlines, node.Children, new InlineStyle());
-                    // <p><br /></p> (and Gmail's <div><br></div>) is how HTML writes an empty
-                    // line: a browser shows one blank line, because a <br> that ends a block adds
-                    // no line of its own. Kept as a LineBreak it became two lines here. It is one
-                    // empty paragraph, the same as Enter on an empty line makes (#1130).
-                    if (para.Inlines.Count == 1 && para.Inlines.FirstInline is LineBreak)
-                        para.Inlines.Clear();
+                    DropBlockEndBreak(para.Inlines);
                     yield return para;
                     break;
 
@@ -342,8 +363,10 @@ public static class RichTextDocumentConverter
                         Tag = "H" + level,
                         FontSize = HeadingFontSize(level),
                         FontWeight = FontWeights.Bold,
+                        Margin = HeadingMargin(level),
                     };
                     AddInlines(heading.Inlines, node.Children, new InlineStyle());
+                    DropBlockEndBreak(heading.Inlines);
                     yield return heading;
                     break;
 
@@ -676,13 +699,20 @@ public static class RichTextDocumentConverter
     private const string QuoteStyle = " style=\"margin: 0 0 0 0.8ex; border-left: 1px solid #ccc; padding-left: 1ex;\"";
 
     /// <summary>
-    /// <see cref="ToHtml"/> output as it goes into a message: every line exactly one line high
-    /// (#1130). Each line the user types is a paragraph, and a mail reader's default paragraph
-    /// margins would show every line with a gap after it and an empty line three lines tall. Outlook
-    /// writes its lines as paragraphs with no margin and Gmail as one &lt;div&gt; per line; this
-    /// does what they do, and keeps headings, lists, code and quotes from adding gaps of their own,
-    /// so blank lines appear only where the user typed empty lines, as in the text/plain part. The
-    /// quote style is Gmail's. The styles are ignored when the HTML is loaded back into the editor.
+    /// <see cref="ToHtml"/> output as it goes into a message, with inline styles so that every line
+    /// is one line high (#1130). Each line the user types is a paragraph, and a mail reader's
+    /// default paragraph margins would show every line with a gap after it and an empty line three
+    /// lines tall. Outlook writes its lines as paragraphs with no margin and Gmail as one
+    /// &lt;div&gt; per line; this does the same:
+    /// <list type="bullet">
+    /// <item>&lt;p&gt; and &lt;pre&gt; get <c>margin: 0</c>.</item>
+    /// <item>&lt;h1&gt;–&lt;h6&gt; get no margin except the space above them that Outlook keeps:
+    /// <see cref="HeadingTopMarginPoints"/>, which the editor's headings also have.</item>
+    /// <item>&lt;ul&gt; and &lt;ol&gt; lose their top and bottom margins, keeping their indent.</item>
+    /// <item>&lt;blockquote&gt; gets Gmail's quote style: a rule on the left and no other margin.</item>
+    /// </list>
+    /// So blank lines appear only where the user typed empty lines, as in the text/plain part. The
+    /// styles are ignored when the HTML is loaded back into the editor.
     /// </summary>
     public static string ToMailHtml(string html)
     {
@@ -699,8 +729,9 @@ public static class RichTextDocumentConverter
             var tag = html.Substring(lt, gt - lt + 1);
             sb.Append(tag switch
             {
-                "<p>" or "<h1>" or "<h2>" or "<h3>" or "<h4>" or "<h5>" or "<h6>" or "<pre>"
-                    => tag[..^1] + NoMargin + ">",
+                "<p>" or "<pre>" => tag[..^1] + NoMargin + ">",
+                "<h1>" or "<h2>" or "<h3>" or "<h4>" or "<h5>" or "<h6>"
+                    => $"{tag[..^1]} style=\"margin: {HeadingTopMarginPoints(tag[2] - '0')}pt 0 0 0;\">",
                 "<ul>" or "<ol>" => tag[..^1] + NoVerticalMargin + ">",
                 "<blockquote>" => tag[..^1] + QuoteStyle + ">",
                 _ => tag,
@@ -753,6 +784,7 @@ public static class RichTextDocumentConverter
                 };
                 sb.Append(open);
                 EmitInlinesHtml(sb, p.Inlines, BaselineOf(p));
+                AppendBlockEndBreak(sb, p.Inlines);
                 sb.Append(close).Append('\n');
                 break;
 
@@ -764,7 +796,10 @@ public static class RichTextDocumentConverter
                     sb.Append("<li>");
                     // Single-paragraph items emit inline content; anything richer recurses.
                     if (item.Blocks.Count == 1 && item.Blocks.FirstBlock is Paragraph ip)
+                    {
                         EmitInlinesHtml(sb, ip.Inlines, BaselineOf(ip));
+                        AppendBlockEndBreak(sb, ip.Inlines);
+                    }
                     else
                         EmitBlocksHtml(sb, item.Blocks);
                     sb.Append("</li>\n");
@@ -1216,11 +1251,19 @@ public static class RichTextDocumentConverter
     }
 
     /// <summary>
-    /// How many empty lines an empty paragraph is: one, or one per line break in it (Shift+Enter
-    /// twice, or &lt;br&gt;&lt;br&gt; between blocks). A single line break counts as the one line,
-    /// as a &lt;br&gt; that ends a block does in a browser.
+    /// How many empty lines an empty paragraph is, as the editor draws it: one, and one more for
+    /// each line break in it (Shift+Enter on an empty line).
     /// </summary>
-    private static int EmptyLineCount(Paragraph p) => Math.Max(1, CountLineBreaks(p.Inlines));
+    private static int EmptyLineCount(Paragraph p) => 1 + CountLineBreaks(p.Inlines);
+
+    /// <summary>
+    /// A paragraph that ends in a line break shows an empty last line in the editor; in HTML the
+    /// &lt;br&gt; that ends a block shows nothing, so one more is written (see DropBlockEndBreak).
+    /// </summary>
+    private static void AppendBlockEndBreak(StringBuilder sb, InlineCollection inlines)
+    {
+        if (inlines.LastInline is LineBreak) sb.Append("<br />");
+    }
 
     private static int CountLineBreaks(IEnumerable<Inline> inlines) => inlines.Sum(i => i switch
     {

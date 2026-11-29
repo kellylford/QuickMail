@@ -151,8 +151,12 @@ internal sealed class UiProbeDriver
                     w =>
                     {
                         if (w.DataContext is not ViewModels.ComposeViewModel vm) return;
-                        vm.Body = "Hi Sam,\n\nThanks for lunch on Friday.\nThe new place was great.\n\n"
-                                + "Kelly\n\nOn Friday, Sam wrote:\n> Are you free for lunch?\n> I found a new place.";
+                        // Written as Markdown so it can hold a heading and lists; each "&nbsp;"
+                        // paragraph loads as an empty line.
+                        vm.SetMode(Models.ComposeMode.Markdown);
+                        vm.Body = "Hi Sam,\n\n&nbsp;\n\nThanks for lunch on Friday.\nThe new place was great.\n\n"
+                                + "## Next time\n\n- A bulleted line\n\n1. A numbered line\n\n&nbsp;\n\n"
+                                + "Kelly\n\n> Are you free for lunch?\n> I found a new place.";
                         vm.SetMode(Models.ComposeMode.Html);
                     },
                     cleanup: w => { if (w is ComposeWindow compose) compose.ConfirmSaveOnClose = null; });

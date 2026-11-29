@@ -226,16 +226,69 @@ public class ComposeModeEmptyLineTests
     }
 
     [StaFact]
-    public void ToHtml_ALineBreakAlone_IsOneEmptyLine()
+    public void ToHtml_ALineBreakAlone_IsTheTwoEmptyLinesTheEditorDraws()
     {
-        // Shift+Enter on an empty line.
+        // Shift+Enter on an empty line: the editor draws the line and the one after the break.
         var doc = new FlowDocument();
         doc.Blocks.Add(new Paragraph(new Run("a")));
         doc.Blocks.Add(new Paragraph(new LineBreak()));
         doc.Blocks.Add(new Paragraph(new Run("b")));
 
-        Assert.Equal("<p>a</p>\n<p><br /></p>\n<p>b</p>", Html(doc));
+        Assert.Equal("<p>a</p>\n<p><br /></p>\n<p><br /></p>\n<p>b</p>", Html(doc));
+        Assert.Equal("a\n\n\nb", DocumentToPlain(doc));
+    }
+
+    // ── The <br> that ends a block (browser rule) ────────────────────────────
+
+    [StaTheory]
+    [InlineData("<div dir=\"ltr\">a<br></div><div>b</div>", "a\nb")]       // Gmail
+    [InlineData("<p>a<br></p><p>b</p>", "a\nb")]                            // Thunderbird
+    [InlineData("<blockquote><div>a<br></div><div>b<br></div></blockquote>", "> a\n> b")]
+    [InlineData("<div>a<br><br></div><div>b</div>", "a\n\nb")]              // one blank line shows
+    [InlineData("<div>a</div>c<br><div>b</div>", "a\nc\nb")]                // bare text ending in <br>
+    public void ABreakThatEndsABlock_AddsNoLine(string html, string expected)
+    {
+        Assert.Equal(expected, DocumentToPlain(Doc(html)));
+    }
+
+    [StaFact]
+    public void ShiftEnterThenEnter_KeepsAVisibleGap_AndRoundTrips()
+    {
+        // "a", Shift+Enter, Enter, "b": the editor shows a, an empty line, b.
+        var doc = new FlowDocument();
+        var first = new Paragraph(new Run("a"));
+        first.Inlines.Add(new LineBreak());
+        doc.Blocks.Add(first);
+        doc.Blocks.Add(new Paragraph(new Run("b")));
+
+        var html = Html(doc);
+        // The extra <br /> is what makes a browser show the empty line.
+        Assert.Equal("<p>a<br />\n<br /></p>\n<p>b</p>", html);
         Assert.Equal("a\n\nb", DocumentToPlain(doc));
+
+        var reloaded = Doc(html);
+        Assert.Equal(html, Html(reloaded));
+        Assert.Equal("a\n\nb", DocumentToPlain(reloaded));
+        Assert.Equal(DocumentToPlain(doc), DocumentToPlain(PlainToDocument(DocumentToPlain(doc))));
+    }
+
+    // ── Headings keep the space above them ───────────────────────────────────
+
+    [StaFact]
+    public void Headings_HaveTheSameSpaceAboveInTheEditorAsInTheMessage()
+    {
+        var p = new Paragraph(new Run("Title"));
+        RichTextBlockEditing.SetHeading(p, 1);
+        Assert.Equal(RichTextDocumentConverter.HeadingMargin(1), p.Margin);
+        Assert.Equal(16, p.Margin.Top, 3); // 12pt
+
+        RichTextBlockEditing.SetHeading(p, 0);
+        Assert.Equal(System.Windows.DependencyProperty.UnsetValue, p.ReadLocalValue(Block.MarginProperty));
+
+        var loaded = (Paragraph)Doc("<h5>Small</h5>").Blocks.FirstBlock;
+        Assert.Equal(RichTextDocumentConverter.HeadingMargin(5), loaded.Margin);
+        Assert.Contains("<h5 style=\"margin: 8pt 0 0 0;\">Small</h5>",
+            RichTextDocumentConverter.ToMailHtml(Html(Doc("<h5>Small</h5>"))));
     }
 
     [StaFact]
@@ -411,7 +464,7 @@ public class ComposeModeEmptyLineTests
             P + "a</p>\n" + P + "<br /></p>\n" +
             "<blockquote style=\"margin: 0 0 0 0.8ex; border-left: 1px solid #ccc; padding-left: 1ex;\">\n" + P + "b</p>\n</blockquote>\n" +
             "<ul style=\"margin-top: 0; margin-bottom: 0;\">\n<li>x</li>\n</ul>\n" +
-            "<h2 style=\"margin: 0;\">t</h2>\n<pre style=\"margin: 0;\"><code>c\n</code></pre>",
+            "<h2 style=\"margin: 12pt 0 0 0;\">t</h2>\n<pre style=\"margin: 0;\"><code>c\n</code></pre>",
             RichTextDocumentConverter.ToMailHtml(html));
     }
 
@@ -466,7 +519,7 @@ public class ComposeModeEmptyLineTests
     }
 
     [StaFact]
-    public void AnEmptyParagraphWithTwoLineBreaks_IsTwoEmptyLines()
+    public void AnEmptyParagraphWithTwoLineBreaks_IsTheThreeEmptyLinesTheEditorDraws()
     {
         var doc = new FlowDocument();
         doc.Blocks.Add(new Paragraph(new Run("a")));
@@ -476,8 +529,8 @@ public class ComposeModeEmptyLineTests
         doc.Blocks.Add(empty);
         doc.Blocks.Add(new Paragraph(new Run("b")));
 
-        Assert.Equal("a\n\n\nb", DocumentToPlain(doc));
-        Assert.Equal("<p>a</p>\n<p><br /></p>\n<p><br /></p>\n<p>b</p>", Html(doc));
+        Assert.Equal("a\n\n\n\nb", DocumentToPlain(doc));
+        Assert.Equal("<p>a</p>\n<p><br /></p>\n<p><br /></p>\n<p><br /></p>\n<p>b</p>", Html(doc));
     }
 
     [StaFact]

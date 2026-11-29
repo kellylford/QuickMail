@@ -497,6 +497,24 @@ public partial class ComposeWindow
         {
             e.CancelCommand();
             QueueImage(ImageProcessing.FromBitmap(bitmap), "Pasted picture");
+            return;
+        }
+        // Rich text from Word or a browser brings its own paragraph spacing. The message is sent
+        // with none (RichTextDocumentConverter.ToMailHtml), so the editor must not show it
+        // either (#1130). Cleared once the paste is in.
+        if (data.GetDataPresent(DataFormats.Rtf) || data.GetDataPresent(DataFormats.Xaml))
+            Dispatcher.BeginInvoke(ClearPastedSpacing, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Local margins on paragraphs and lists come only from a paste: headings keep theirs.</summary>
+    private void ClearPastedSpacing()
+    {
+        foreach (var block in RichTextBlockEditing.EnumerateBlocks(RichBodyBox.Document.Blocks))
+        {
+            if (block is not (Paragraph or List)) continue;
+            if (block is Paragraph p && RichTextBlockEditing.HeadingLevel(p) > 0) continue;
+            if (block.ReadLocalValue(Block.MarginProperty) != DependencyProperty.UnsetValue)
+                block.ClearValue(Block.MarginProperty);
         }
     }
 
