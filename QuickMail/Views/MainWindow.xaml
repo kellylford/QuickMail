@@ -561,6 +561,10 @@
                 <MenuItem Header="_Forward"
                           Command="{Binding ForwardCommand}"
                           sc:CommandShortcut.Id="mail.forward"/>
+                <!-- #1151. "s" because Cut Messages already has "e" on this menu. -->
+                <MenuItem Header="Edit a_s New Message"
+                          Command="{Binding EditAsNewMessageCommand}"
+                          sc:CommandShortcut.Id="mail.editAsNew"/>
                 <Separator/>
                 <!-- #1010: Ctrl+Enter had nowhere to be found but the palette. -->
                 <MenuItem sc:CommandShortcut.Id="mail.openInWindow" Header="Open _in New Window"

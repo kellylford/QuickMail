@@ -1286,6 +1286,7 @@ public class Pop3MailService : IMailService
             From              = AddressListFormat.Full(msg.From),
             To                = AddressListFormat.Full(msg.To),
             Cc                = AddressListFormat.Full(msg.Cc),
+            Bcc               = AddressListFormat.Full(msg.Bcc),
             ReplyTo           = AddressListFormat.Full(msg.ReplyTo),
             Subject           = string.IsNullOrEmpty(msg.Subject) ? "(no subject)" : msg.Subject,
             Date              = NormalizeDate(msg.Date),

@@ -370,13 +370,13 @@ public sealed class OpenEmailTests : IDisposable
     }
 
     [Fact]
-    public void AnAttachmentOnlyLabelledAsAnEmail_IsNotReportedAsAFailure()
+    public async Task AnAttachmentOnlyLabelledAsAnEmail_IsNotReportedAsAFailure()
     {
         // It goes on to its Windows program; "could not open" with a failure sound would say the opposite.
         var f = CreateVm();
         var before = f.Announced.Announced.Count;
 
-        Assert.False(f.Vm.OpenEmail([0, 1, 2], "mislabelled.eml", reportFailure: false));
+        Assert.False(await f.Vm.OpenEmailAsync([0, 1, 2], "mislabelled.eml", reportFailure: false));
 
         Assert.Equal(before, f.Announced.Announced.Count);
         Assert.Empty(f.Windows);

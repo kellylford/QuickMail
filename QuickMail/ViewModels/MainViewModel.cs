@@ -2971,6 +2971,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
 
+        // Edit as New Message (#1151): a new message holding a copy of the selected one. No default key,
+        // as in Outlook, where it has none either.
+        registry.Register(new CommandDefinition(
+            id: "mail.editAsNew", category: "Mail", title: "Edit as New Message",
+            description: "Start a new message with this message's recipients, subject, body and attachments",
+            execute: () => EditAsNewMessageCommand.Execute(null),
+            isAvailable: CanActOnSelection));
+
         registry.Register(new CommandDefinition(
             id: "mail.delete", category: "Mail", title: "Delete",
             execute: () => DeleteMessageCommand.Execute(null),
@@ -9586,8 +9594,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         EmbeddedPictureLoader.LoadAsync(_imap, detail);
 
     /// <summary>
-    /// The pictures a draft shows: its HTML's &lt;img&gt; tags, and for a Markdown draft the
-    /// images in its Markdown source, which is what its text part holds.
+    /// The pictures a draft, or a message being edited as new (#1151), shows: its HTML's &lt;img&gt;
+    /// tags, and for a Markdown draft the images in its Markdown source, which is what its text part holds.
     /// </summary>
     private static HashSet<string> DraftPictureIds(MailMessageDetail detail)
     {
@@ -9614,44 +9622,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var detail = await _imap.GetMessageDetailAsync(
                 summary.AccountId, summary.FolderName, summary.MessageId, ct);
 
-            var model = new ComposeModel
-            {
-                Kind            = ComposeKind.EditDraft,
-                AccountId       = summary.AccountId,
-                To              = detail.To,
-                Cc              = detail.Cc,
-                Subject         = detail.Subject,
-                Body            = detail.PlainTextBody,
-                Mode            = detail.DraftComposeMode,
-                HtmlBody        = detail.DraftComposeMode == ComposeMode.Html ? detail.HtmlBody : null,
-                DraftMessageId  = summary.MessageId,
-                DraftFolderName = summary.FolderName,
-            };
+            var model = ComposeFromMessage(detail, ComposeKind.EditDraft, summary.AccountId);
+            model.DraftMessageId  = summary.MessageId;
+            model.DraftFolderName = summary.FolderName;
 
-            // Eagerly hydrate attachment bytes so ComposeWindow can re-send them
-            foreach (var att in detail.Attachments)
-            {
-                if (!att.IsLoaded && att.PartSpecifier != null)
-                {
-                    try
-                    {
-                        att.Content = await _imap.DownloadAttachmentAsync(
-                            summary.AccountId, summary.FolderName, summary.MessageId,
-                            att.PartSpecifier, ct);
-                    }
-                    catch (Exception ex)
-                    {
-                        LogService.Log($"OpenDraft: failed to hydrate attachment '{att.FileName}'", ex);
-                    }
-                }
-            }
+            // Eagerly hydrate attachment bytes so ComposeWindow can re-send them. A draft keeps an
+            // attachment that would not download, as it always has, rather than dropping it unasked.
+            await LoadAttachmentsAsync(detail, "OpenDraft", ct);
             model.Attachments = detail.Attachments;
-
-            // Pictures in the body (#729) are not attachments and the detail does not list them;
-            // read the ones the draft still refers to out of the stored message.
-            model.InlineImages = await Helpers.InlineImages.FetchAsync(
-                _imap, summary.AccountId, summary.FolderName, summary.MessageId,
-                DraftPictureIds(detail), ct: ct);
+            model.InlineImages = await FetchComposedPicturesAsync(detail, ct);
 
             StatusText = string.Empty;
             ComposeRequested?.Invoke(model);
@@ -9670,6 +9649,155 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsBusy = false;
         }
     }
+
+    // ── Edit as New Message, and .eml files marked X-Unsent (#1151) ───────────
+
+    /// <summary>
+    /// The compose model for a message's own content: its recipients, subject and body, in the format it
+    /// was written in. The one conversion behind reopening a draft and Edit as New Message; attachments
+    /// and pictures are added by the caller, since only it knows whether it may wait for them.
+    /// <para>A draft opens in the mode QuickMail saved it in. Any other message opens in the mode QuickMail
+    /// wrote it in, if it did, otherwise in HTML when it has an HTML body and in plain text when not.</para>
+    /// </summary>
+    internal static ComposeModel ComposeFromMessage(MailMessageDetail detail, ComposeKind kind, Guid accountId)
+    {
+        var mode = kind == ComposeKind.EditDraft || detail.DraftComposeMode != ComposeMode.PlainText
+            ? detail.DraftComposeMode
+            : string.IsNullOrWhiteSpace(detail.HtmlBody) ? ComposeMode.PlainText : ComposeMode.Html;
+        return new ComposeModel
+        {
+            Kind      = kind,
+            AccountId = accountId,
+            To        = detail.To,
+            Cc        = detail.Cc,
+            Bcc       = detail.Bcc,
+            // The backends show a message with no subject as "(no subject)"; that is a label, not a
+            // subject, and sent on it would become one.
+            Subject   = detail.Subject == "(no subject)" ? string.Empty : detail.Subject,
+            Body      = detail.PlainTextBody,
+            Mode      = mode,
+            HtmlBody  = mode == ComposeMode.Html ? detail.HtmlBody : null,
+        };
+    }
+
+    /// <summary>
+    /// Downloads every attachment of <paramref name="detail"/> not already loaded, through the mail
+    /// service its account is routed to (an opened .eml file's included). Returns how many could not
+    /// be downloaded; each failure is logged. Cancellation is not a failure: it is thrown.
+    /// </summary>
+    private async Task<int> LoadAttachmentsAsync(MailMessageDetail detail, string logContext, CancellationToken ct)
+    {
+        var failed = 0;
+        foreach (var att in detail.Attachments)
+        {
+            if (att.IsLoaded) continue;
+            if (att.PartSpecifier == null) { failed++; continue; }
+            try
+            {
+                att.Content = await _imap.DownloadAttachmentAsync(
+                    detail.AccountId, detail.FolderName, detail.MessageId, att.PartSpecifier, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                LogService.Log($"{logContext}: failed to download attachment '{att.FileName}'", ex);
+                failed++;
+            }
+        }
+        return failed;
+    }
+
+    /// <summary>
+    /// The pictures in <paramref name="detail"/>'s body (#729), which are not attachments and which the
+    /// detail does not list: read the ones its body refers to out of the stored message.
+    /// </summary>
+    private Task<List<AttachmentModel>> FetchComposedPicturesAsync(MailMessageDetail detail, CancellationToken ct) =>
+        Helpers.InlineImages.FetchAsync(_imap, detail.AccountId, detail.FolderName, detail.MessageId,
+            DraftPictureIds(detail), ct: ct);
+
+    /// <summary>
+    /// The account a message started from another (#1151) is sent from: the account whose address is the
+    /// message's From, so a message the user wrote goes out from the account that wrote it; otherwise the
+    /// account a new message would use. A file handed over by another program usually has no From at all.
+    /// </summary>
+    internal static AccountModel? AccountForMessageFrom(
+        string? from, IReadOnlyList<AccountModel> accounts, AccountModel? selected)
+    {
+        foreach (var address in RecipientAddresses(from))
+        {
+            var match = accounts.FirstOrDefault(a =>
+                ComposeViewModel.OwnAddresses([a]).Contains(address));
+            if (match != null) return match;
+        }
+        return accounts.FirstOrDefault(a => a.IsDefault) ?? selected ?? (accounts.Count > 0 ? accounts[0] : null);
+    }
+
+    /// <summary>
+    /// Edit as New Message (#1151), on the selection: the selected message, or a group header's newest,
+    /// as Forward acts on.
+    /// </summary>
+    [RelayCommand]
+    private async Task EditAsNewMessage()
+    {
+        RetargetToGroupNewest();
+        var detail = await EnsureDetailAsync();
+        if (detail == null) return;
+        await EditAsNewMessageAsync(detail);
+    }
+
+    /// <summary>Edit as New Message from a message window, on the same terms as <see cref="ForwardFromWindowAsync"/>.</summary>
+    public async Task EditAsNewFromWindowAsync(MailMessageSummary? summary, MailMessageDetail? detail)
+    {
+        if (await WindowMessageDetailAsync(summary, detail) is { } target) await EditAsNewMessageAsync(target);
+    }
+
+    /// <summary>
+    /// Opens a compose window holding a copy of <paramref name="detail"/>: the same recipients, subject,
+    /// body, pictures and attachments, as a new message (#1151). Not a draft of anything: the original is
+    /// left where it is, and Save Draft files a new draft, as for any new message. Nothing is sent; the
+    /// user presses Send. Called directly for a message that is not in the list, such as an opened .eml file.
+    /// </summary>
+    public async Task EditAsNewMessageAsync(MailMessageDetail detail)
+    {
+        var account = AccountForMessageFrom(detail.From, Accounts, SelectedAccount);
+        var model = ComposeFromMessage(detail, ComposeKind.EditAsNew, account?.Id ?? Guid.Empty);
+
+        IsBusy = true;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var failed = await LoadAttachmentsAsync(detail, "EditAsNew", cts.Token);
+            // Copies, so the compose window's attachments are its own and not the shown message's.
+            model.Attachments = detail.Attachments.Where(a => a.IsLoaded).Select(CopyOf).ToList();
+            model.InlineImages = await FetchComposedPicturesAsync(detail, cts.Token);
+            if (failed > 0)
+            {
+                var total = detail.Attachments.Count;
+                SetStatus($"{total - failed} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).",
+                    AnnouncementCategory.Result);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus("The message is taking too long to load. Try again.", AnnouncementCategory.Result);
+            return;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        ComposeRequested?.Invoke(model);
+    }
+
+    private static AttachmentModel CopyOf(AttachmentModel a) => new()
+    {
+        FileName    = a.FileName,
+        ContentType = a.ContentType,
+        FileSize    = a.FileSize,
+        Content     = a.Content,
+        ContentId   = a.ContentId,
+    };
 
     [RelayCommand]
     private async Task EmptyTrashAsync()
@@ -11000,18 +11128,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
             return;
         }
-        OpenEmail(bytes, name);
+        await OpenEmailAsync(bytes, name);
     }
 
     /// <summary>
-    /// Shows an email held only as bytes, an attached email or a file's contents, in its own window.
+    /// Shows an email held only as bytes, an attached email or a file's contents, in its own window. One
+    /// marked <c>X-Unsent: 1</c>, written by a program for the user to address and send, opens in a compose
+    /// window instead, as a new message (#1151). Nothing is sent, and the file it came from is only read.
     /// Returns false, having said why, when the bytes are not an email.
     /// </summary>
-    public bool OpenEmail(byte[] original, string name, bool reportFailure = true)
+    public async Task<bool> OpenEmailAsync(byte[] original, string name, bool reportFailure = true)
     {
         if (_openedMessages == null) return false;
         MailMessageDetail detail;
-        try { detail = _openedMessages.Open(original); }
+        bool unsent;
+        try { detail = _openedMessages.Open(original, out unsent); }
         catch (FormatException ex)
         {
             // Not said for an attachment merely labelled as an email: the caller hands it to its Windows
@@ -11020,6 +11151,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             return false;
+        }
+        if (unsent)
+        {
+            // Held only while its attachments and pictures are read out: the compose window gets copies,
+            // and no message window will show it.
+            try { await EditAsNewMessageAsync(detail); }
+            finally { _openedMessages.Close(detail.MessageId); }
+            return true;
         }
         OpenedMessageRequested?.Invoke(detail);
         return true;
@@ -12072,7 +12211,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // An attached email opens in QuickMail's own window (#939). Falls through to Windows only when
         // the bytes turn out not to be an email after all, where the file's own program is the best bet.
-        if (IsAttachedEmail(att) && _openedMessages != null && att.Content is { Length: > 0 } && OpenEmail(att.Content, att.FileName, reportFailure: false))
+        if (IsAttachedEmail(att) && _openedMessages != null && att.Content is { Length: > 0 } && await OpenEmailAsync(att.Content, att.FileName, reportFailure: false))
             return;
 
         // Sanitized so a crafted server-supplied name (e.g. "../../Startup/evil.exe")
