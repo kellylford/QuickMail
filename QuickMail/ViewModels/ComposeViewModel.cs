@@ -211,8 +211,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         ComposeKind kind, ComposeMode seededMode, bool hasQuotedHtml, bool reopenedFromOutbox,
         ComposeMode defaultMode, bool replyInOriginalFormat)
     {
+        // Edit as New Message (#1151) keeps the original's format, as a draft does: its body is the
+        // message, and converting an HTML message to the plain-text default would lose its formatting.
         if (reopenedFromOutbox
-            || kind is ComposeKind.EditDraft or ComposeKind.NewDraft
+            || kind is ComposeKind.EditDraft or ComposeKind.NewDraft or ComposeKind.EditAsNew
             || (kind == ComposeKind.Forward && seededMode == ComposeMode.Html))
             return seededMode;
         if (kind == ComposeKind.EditTemplate)
@@ -417,8 +419,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                         ?? SenderAccounts.FirstOrDefault();
 
         // Auto-append signature if this is a new compose (not a draft or Outbox re-open) and the
-        // account has a signature configured. Drafts already have the signature in the body.
-        if (model.DraftMessageId == null && model.OutboxId == null && SenderAccount != null && !string.IsNullOrWhiteSpace(SenderAccount.Signature))
+        // account has a signature configured. Drafts already have the signature in the body, and so
+        // does a message started from an existing one (Edit as New Message, an unsent .eml file, #1151),
+        // whose body is already written and is kept exactly as it was.
+        if (model.DraftMessageId == null && model.OutboxId == null && model.Kind != ComposeKind.EditAsNew
+            && SenderAccount != null && !string.IsNullOrWhiteSpace(SenderAccount.Signature))
         {
             var sig = SenderAccount.Signature;
             // Add separator if body already has content (reply/forward)

@@ -1,5 +1,9 @@
 # QuickMail v0.8.78 Release Notes
 
+## Added
+
+- **Email files written to be sent open as a new message.** When a program hands QuickMail an email file to address and send, such as one with a document attached, it now opens in a new message window with everything filled in, instead of read-only. Nothing is sent until you press Send, and the file is left as it was. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+
 ## Fixed
 
 - **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
