@@ -151,6 +151,14 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The message editor is its own component (#1124): the control here, its UI-free core
+         through it. The WinUI package reference above stays as well: the exe is what is made
+         self-contained and single-file, and the Windows App SDK build targets act on the project
+         that references the package directly. -->
+    <ProjectReference Include="..\TheIdeaPlace.Editor\TheIdeaPlace.Editor.csproj" />
+  </ItemGroup>
+
   <!-- Credential partials (#859). GoogleOAuthService.Credentials.cs and
        BugReportService.Credentials.cs are gitignored, so a fresh clone has neither and the build
        failed with CS0103 (RelayUrl, ClientId, ...). This writes each MISSING one with the same

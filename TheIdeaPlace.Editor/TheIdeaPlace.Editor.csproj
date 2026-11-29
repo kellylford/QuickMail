@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The message editor (#1124): WinUI 3's RichEditBox hosted in a WPF window, with its key
+    handling, focus, document and spelling. A WPF library: it sits in an HwndHost and takes keys
+    in WPF's thread message filter.
+
+    The editor is a self-contained component: nothing here may refer to QuickMail. It moves to
+    the app kit after it ships.
+
+    The Windows App SDK settings that make this work unpackaged and self-contained are in
+    Directory.Build.props, which applies to every project in the repo.
+  -->
+  <PropertyGroup>
+    <!-- The same target as QuickMail; WinUI builds at this one. -->
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TheIdeaPlace.Editor</RootNamespace>
+    <AssemblyName>TheIdeaPlace.Editor</AssemblyName>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Carrying a private copy of the Windows App SDK is the exe's business, and needs an
+         architecture to be chosen ("WindowsAppSDKSelfContained requires a supported Windows
+         architecture"). A library is built once for any architecture and carries nothing. -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <!-- The resource index (.pri) WinUI's control styles need is made for the exe, by the exe's
+         project. Left on here, the tooling lays out content for a packaged library under a
+         TheIdeaPlace.Editor\ folder that is never created, and the app's build then fails
+         looking for WebView2Loader.dll in it (MSB3030). This library has no XAML of its own. -->
+    <EnableMsixTooling>false</EnableMsixTooling>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Internal for now: the public surface is designed when the test app needs it (#1124 step 4). -->
+    <InternalsVisibleTo Include="QuickMail" />
+    <InternalsVisibleTo Include="QuickMail.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TheIdeaPlace.Editor.Core\TheIdeaPlace.Editor.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the WinUI part of the Windows App SDK, at the version QuickMail pins: the whole SDK
+         adds about 50 MB of AI and ML libraries, and its single-file exe does not start.
+
+         Compile only, and private. This library needs the SDK's types to build against and
+         nothing else from the package: the SDK's files, its resource index and its build steps
+         belong to the exe that carries it. With the package's build assets left in, the exe's
+         build asked this project for packaging output it does not have and stopped (MSB3030,
+         WebView2Loader.dll under a TheIdeaPlace.Editor\ folder). Private means an app that uses
+         this library references the same package itself, at the same version, as QuickMail and
+         the test app do. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

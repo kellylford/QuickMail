@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The message editor's core (#1124): the document model, Markdown editing, spelling logic and
+    the small text helpers. No UI of any kind, so it builds for plain net10.0 and its tests need
+    no window. The control that hosts the Windows editor is TheIdeaPlace.Editor, which uses this.
+
+    The editor is a self-contained component: nothing here may refer to QuickMail. It moves to
+    the app kit after it ships; until then it lives in this repo so QuickMail and the test app can
+    be built and changed together.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TheIdeaPlace.Editor</RootNamespace>
+    <AssemblyName>TheIdeaPlace.Editor.Core</AssemblyName>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Internal for now: the public surface is designed when the test app needs it (#1124 step 4). -->
+    <InternalsVisibleTo Include="TheIdeaPlace.Editor" />
+    <InternalsVisibleTo Include="QuickMail" />
+    <InternalsVisibleTo Include="QuickMail.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>
