@@ -263,7 +263,8 @@ public partial class App : Application
             MessageBox.Show(
                 "Usage: QuickMail.exe [options] [file.eml]\n\n" +
                 "  file.eml              Open this email file in its own window. If QuickMail\n" +
-                "                        is already running, it opens there.\n\n" +
+                "                        is already running, it opens there. A file marked\n" +
+                "                        X-Unsent: 1 opens as a new message to edit and send.\n\n" +
                 "Options:\n" +
                 "  --profileDir <path>   Store all data in <path> instead of the default\n" +
                 "                        %AppData%\\QuickMail directory. The directory is\n" +
@@ -820,7 +821,10 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Opens each .eml file asked for, in its own message window (#939).</summary>
+    /// <summary>
+    /// Opens each .eml file asked for, in its own message window (#939), or in a compose window for one
+    /// marked X-Unsent: 1 (#1151).
+    /// </summary>
     private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths)
     {
         // async void: an event-style reaction on the UI thread; OpenEmailFileAsync reports its own failures.

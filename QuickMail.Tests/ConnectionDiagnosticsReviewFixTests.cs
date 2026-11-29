@@ -175,6 +175,10 @@ public class AccountListCarryOverGuardTests
             new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
             new StubRuleService(), new StubSmtpService());
 
+    /// <summary>Connects an account the way a successful connect does, through the state's one owner (#1137).</summary>
+    private static void Connect(MainViewModel vm, AccountModel account) =>
+        vm.MarkAccountConnected(account.Id, null, MainViewModel.ServerEvidence.Reachable, "test");
+
     [Fact]
     public void ChangingTheServerDropsTheCarriedStatus()
     {
@@ -190,7 +194,7 @@ public class AccountListCarryOverGuardTests
 
         var vm = CreateVm(svc);
         vm.LoadAccountList();
-        vm.Accounts[0].IsConnected = true;
+        Connect(vm, vm.Accounts[0]);
 
         svc.Stored[0].ImapHost = "new.example.com";
         vm.LoadAccountList();
@@ -210,7 +214,7 @@ public class AccountListCarryOverGuardTests
 
         var vm = CreateVm(svc);
         vm.LoadAccountList();
-        vm.Accounts[0].IsConnected = true;
+        Connect(vm, vm.Accounts[0]);
 
         svc.Stored[0].LoginUsername = "kelly";
         vm.LoadAccountList();
@@ -230,7 +234,7 @@ public class AccountListCarryOverGuardTests
 
         var vm = CreateVm(svc);
         vm.LoadAccountList();
-        vm.Accounts[0].IsConnected = true;
+        Connect(vm, vm.Accounts[0]);
 
         vm.LoadAccountList();
 
@@ -321,7 +325,7 @@ public class ConnectionDiagnosticsSecondRoundTests : IDisposable
     [Fact]
     public async Task RepeatedStatusFlapsDoNotProbeEveryTime()
     {
-        // ApplyAccountStatus has many callers and the folder-count sweep can re-run every few
+        // MarkAccountDisconnected has many callers and the folder-count sweep can re-run every few
         // seconds. Without a rate limit each flap started a loop that probed immediately — an extra
         // authenticated connect per flap, against a host presumed to be refusing connections.
         var backend = new CountingProbe();

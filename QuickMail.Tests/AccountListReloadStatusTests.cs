@@ -52,6 +52,10 @@ public class AccountListReloadStatusTests
             new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
             new StubRuleService(), new StubSmtpService());
 
+    /// <summary>Connects an account the way a successful connect does, through the state's one owner (#1137).</summary>
+    private static void Connect(MainViewModel vm, AccountModel account) =>
+        vm.MarkAccountConnected(account.Id, null, MainViewModel.ServerEvidence.Reachable, "test");
+
     private static AccountModel Account(string name) =>
         new() { Id = Guid.NewGuid(), AccountName = name, Username = $"{name}@example.com", ImapHost = "h" };
 
@@ -62,7 +66,7 @@ public class AccountListReloadStatusTests
         var vm = CreateVm(new FixedAccountService(stored));
 
         vm.LoadAccountList();
-        foreach (var a in vm.Accounts) { a.IsConnected = true; a.TotalUnread = 7; }
+        foreach (var a in vm.Accounts) { Connect(vm, a); a.TotalUnread = 7; }
 
         // What adding an account does: reload the list from disk.
         vm.LoadAccountList();
@@ -83,7 +87,7 @@ public class AccountListReloadStatusTests
         var vm = CreateVm(accountService);
 
         vm.LoadAccountList();
-        foreach (var a in vm.Accounts) a.IsConnected = true;
+        foreach (var a in vm.Accounts) Connect(vm, a);
 
         stored.Add(Account("Yahoo"));
         vm.LoadAccountList();
@@ -109,8 +113,7 @@ public class AccountListReloadStatusTests
         var vm = CreateVm(new FixedAccountService(stored));
 
         vm.LoadAccountList();
-        vm.Accounts[0].IsConnected = true;
-        vm.Accounts[1].IsConnected = false;
+        Connect(vm, vm.Accounts[0]);
 
         vm.LoadAccountList();
 
@@ -125,7 +128,7 @@ public class AccountListReloadStatusTests
         var vm = CreateVm(new FixedAccountService(stored));
 
         vm.LoadAccountList();
-        foreach (var a in vm.Accounts) a.IsConnected = true;
+        foreach (var a in vm.Accounts) Connect(vm, a);
 
         stored.RemoveAt(1);
         vm.LoadAccountList();

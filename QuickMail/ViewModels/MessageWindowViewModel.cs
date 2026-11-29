@@ -48,6 +48,8 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     public Action? ReplyAction       { get; set; }
     public Action? ReplyAllAction    { get; set; }
     public Func<Task>? ForwardAction  { get; set; }
+    /// <summary>Edit as New Message (#1151): a new message holding a copy of this window's message.</summary>
+    public Func<Task>? EditAsNewAction { get; set; }
     public Action? DeleteAction      { get; set; }
     /// <summary>Move to Archive (#1010): the main window's Ctrl+Shift+M, on this window's message.</summary>
     public Action? ArchiveAction     { get; set; }
@@ -127,6 +129,9 @@ public sealed partial class MessageWindowViewModel : ObservableObject
 
     [RelayCommand]
     private Task Forward() => ForwardAction?.Invoke() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task EditAsNewMessage() => EditAsNewAction?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
     private void DeleteMessage() => DeleteAction?.Invoke();

@@ -6,6 +6,13 @@ public partial class MailMessageDetail : MailMessageSummary
 {
     // Cc is inherited from MailMessageSummary, which carries it for a rule's "Sent to" condition.
     public string ReplyTo { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Bcc recipients, where the message records them: a draft, a message in Sent, or a .eml file
+    /// written to be sent (#1151). Filled from the IMAP envelope and from the parsed message (POP3 and
+    /// opened files); not kept in the local cache, and empty from Graph.
+    /// </summary>
+    public string Bcc { get; set; } = string.Empty;
     // InternetMessageId (the RFC 5322 Message-ID, used for reply threading) is inherited from
     // MailMessageSummary, which now carries it for cross-folder duplicate collapse (issue #220).
     public string PlainTextBody { get; set; } = string.Empty;

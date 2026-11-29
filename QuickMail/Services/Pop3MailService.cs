@@ -122,12 +122,49 @@ public class Pop3MailService : IMailService
 
         // Probe first, register second, so a failed sign-in does not leave the account looking
         // connected to IsConnected (and so the router never dispatches work at a bad credential).
-        using (var client = await OpenConnectionAsync(account, password, ct))
-            await client.DisconnectAsync(quit: false, ct);
+        // A failed probe also drops any earlier registration (#1137): after the server or password
+        // changed, that one would go on collecting with the OLD settings, and an Inbox fetch would
+        // count as the server answering for an account that no longer points at it.
+        //
+        // The probe takes the account's maildrop lock like every other session (RunMaildropSessionAsync),
+        // so a connect never overlaps another connect for the account or QuickMail's own collection:
+        // a second concurrent session is refused by most servers ("-ERR [IN-USE]"), which would read as
+        // the server refusing the sign-in.
+        var sem = _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
+        // The wait has its own limit, shorter than any caller's connect timeout, so running out of it is
+        // told apart from a real cancellation: QuickMail's own session held the maildrop (a long first
+        // collection, say), the server was never asked, and the caller records a connect not attempted
+        // rather than an unreachable server. A cancellation of ct (the user cancelling, or the caller's
+        // own timeout) propagates as one.
+        if (!await sem.WaitAsync(MaildropLockWait, ct))
+            throw new MaildropBusyException();
+        try
+        {
+            // The registration this call found. A failed probe removes that one only — under the lock
+            // nothing else can register meanwhile, and TryRemove with the pair says so in code.
+            _accounts.TryGetValue(account.Id, out var found);
+            _passwords.TryGetValue(account.Id, out var foundPassword);
+            try
+            {
+                using var client = await OpenConnectionAsync(account, password, ct);
+                await client.DisconnectAsync(quit: false, ct);
+            }
+            catch
+            {
+                if (found is not null)
+                    _accounts.TryRemove(new KeyValuePair<Guid, AccountModel>(account.Id, found));
+                if (foundPassword is not null)
+                    _passwords.TryRemove(new KeyValuePair<Guid, string>(account.Id, foundPassword));
+                throw;
+            }
 
-        _accounts[account.Id]  = account;
-        _passwords[account.Id] = password;
-        _locks.GetOrAdd(account.Id, _ => new SemaphoreSlim(1, 1));
+            _accounts[account.Id]  = account;
+            _passwords[account.Id] = password;
+        }
+        finally
+        {
+            sem.Release();
+        }
     }
 
     /// <summary>
@@ -171,6 +208,28 @@ public class Pop3MailService : IMailService
     /// everything a folder showed was left with "600 unread" and nothing to select.
     /// </summary>
     public bool FoldersLiveInLocalStore(Guid accountId) => true;
+
+    /// <summary>
+    /// Only a fetch of the Inbox talks to the server, because that fetch collects
+    /// (<see cref="DownloadNewMessagesAsync"/>), and only once the account has signed in and there is
+    /// a store to collect into. Everything else, the folder list included, is read from the store.
+    /// </summary>
+    public bool CallReachesServer(Guid accountId, string? folderName) =>
+        CallReachesServer(_onlineMode, folderName, signedIn: _accounts.ContainsKey(accountId));
+
+    /// <summary>
+    /// How long a connect waits for the account's maildrop lock before giving up as "busy". Shorter
+    /// than the 30-second first connect attempt, so it is never mistaken for that timeout. Settable so
+    /// tests do not wait.
+    /// </summary>
+    internal TimeSpan MaildropLockWait { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// The rule behind <see cref="CallReachesServer(Guid, string?)"/>, on its own so a test double
+    /// standing in for this service answers exactly as it does rather than restating the rule.
+    /// </summary>
+    internal static bool CallReachesServer(bool onlineMode, string? folderName, bool signedIn) =>
+        !onlineMode && folderName is not null && IsInbox(folderName) && signedIn;
 
     // ── Folders ───────────────────────────────────────────────────────────────
 
@@ -540,19 +599,13 @@ public class Pop3MailService : IMailService
         // stamping it "now" would make the sweep fetch phantom arrivals every cycle forever.
         var collected = await _store.LoadPop3CollectedUidlsAsync(accountId);
 
-        IList<string> serverUidls;
-        try
-        {
-            serverUidls = await ListServerUidlsAsync(accountId, ct);
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex)
-        {
-            // An unreachable server means "nothing new to report", never "the cache is stale".
-            // Reporting the cached half alone keeps the sweep's reconciles no-ops.
-            LogService.Log($"POP3: UIDL listing failed for account {accountId}", ex);
-            serverUidls = [];
-        }
+        // Not caught (#1137). A failed UIDL session used to return the cached half alone, which the
+        // sync read as "the server has nothing new": the collection never ran, yet the sync succeeded,
+        // so Send and Receive said "No new messages." and the account showed connected with its server
+        // down. Throwing makes the sync fail as the server did, and so the one answer to "did this
+        // collection reach the server" is whether it threw. Skipping the sync's deletion and read
+        // reconciles is as safe as running them against the cached half: they change nothing either way.
+        var serverUidls = await ListServerUidlsAsync(accountId, ct);
 
         return MergeListing(cached, serverUidls, collected, DateTimeOffset.UtcNow);
     }
@@ -1286,6 +1339,7 @@ public class Pop3MailService : IMailService
             From              = AddressListFormat.Full(msg.From),
             To                = AddressListFormat.Full(msg.To),
             Cc                = AddressListFormat.Full(msg.Cc),
+            Bcc               = AddressListFormat.Full(msg.Bcc),
             ReplyTo           = AddressListFormat.Full(msg.ReplyTo),
             Subject           = string.IsNullOrEmpty(msg.Subject) ? "(no subject)" : msg.Subject,
             Date              = NormalizeDate(msg.Date),
@@ -1370,7 +1424,8 @@ public class Pop3MailService : IMailService
 
     private static async Task<Pop3Client> OpenConnectionAsync(AccountModel account, string password, CancellationToken ct)
     {
-        var client = new Pop3Client();
+        var lastReply = new LastServerReply();
+        var client = new Pop3Client(lastReply);
         try
         {
             if (account.Pop3AcceptInvalidCert)
@@ -1381,7 +1436,19 @@ public class Pop3MailService : IMailService
             }
 
             await client.ConnectAsync(account.Pop3Host, account.Pop3Port, MailSecurity.ForPop3(account), ct);
-            await client.AuthenticateAsync(account.AuthUsername, password, ct);
+            try
+            {
+                await client.AuthenticateAsync(account.AuthUsername, password, ct);
+            }
+            catch (MailKit.Security.AuthenticationException ex) when (lastReply.Text is { Length: > 0 } reply)
+            {
+                // MailKit reports a refused USER/PASS as just "Authentication failed.", dropping the
+                // server's reply. That reply is the only way to tell a refused password from a mailbox
+                // in use or a server that is busy ([IN-USE], [LOGIN-DELAY], [SYS/TEMP]), which must be
+                // retried rather than left for the user (#1137, MainViewModel.IsRefusedSignIn).
+                throw new MailKit.Security.AuthenticationException($"{ex.Message} The server replied: {WithoutSecret(reply, password)}", ex);
+            }
+            lastReply.Stop();   // signed in: nothing after this is needed, and a download is large
             return client;
         }
         catch
@@ -1389,6 +1456,66 @@ public class Pop3MailService : IMailService
             client.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Keeps the last line the server sent until sign-in completes, so a refused sign-in can say what
+    /// the server answered (see OpenConnectionAsync). Never records what the client sends, so it never
+    /// holds a password.
+    /// </summary>
+    private sealed class LastServerReply : MailKit.IProtocolLogger
+    {
+        private volatile bool _stopped;
+        public string? Text { get; private set; }
+        public MailKit.IAuthenticationSecretDetector? AuthenticationSecretDetector { get; set; }
+
+        public void Stop() => _stopped = true;
+        public void LogConnect(Uri uri) { }
+        public void LogClient(byte[] buffer, int offset, int count) { }
+
+        // A reply can arrive across reads ("-ERR [IN-" then "USE] locked"), so text after the last line
+        // break is kept until its line is complete. Capped: a sign-in reply is one short line.
+        private readonly System.Text.StringBuilder _partial = new();
+        private const int MaxLine = 1024;
+
+        public void LogServer(byte[] buffer, int offset, int count)
+        {
+            if (_stopped || count <= 0) return;
+            lock (_partial)
+            {
+                _partial.Append(System.Text.Encoding.ASCII.GetString(buffer, offset, count));
+                var text = _partial.ToString();
+                var lastBreak = text.LastIndexOf('\n');
+                if (lastBreak >= 0)
+                {
+                    var complete = text[..lastBreak].Split('\n');
+                    for (var i = complete.Length - 1; i >= 0; i--)
+                    {
+                        var line = complete[i].TrimEnd('\r').Trim();
+                        if (line.Length == 0) continue;
+                        Text = line.Length > MaxLine ? line[..MaxLine] : line;
+                        break;
+                    }
+                    text = text[(lastBreak + 1)..];
+                }
+                _partial.Clear().Append(text.Length > MaxLine ? text[^MaxLine..] : text);
+            }
+        }
+
+        public void Dispose() { }
+    }
+
+    /// <summary>
+    /// The server's reply with the password taken out, should a server ever echo it (plain or as the
+    /// base64 a SASL exchange carries). Defense in depth: the reply goes into an exception message,
+    /// which reaches the log and the status bar.
+    /// </summary>
+    internal static string WithoutSecret(string reply, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return reply;
+        var cleaned = reply.Replace(password, "***", StringComparison.Ordinal);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(password));
+        return cleaned.Replace(base64, "***", StringComparison.Ordinal);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -1420,4 +1547,19 @@ public class Pop3MailService : IMailService
         _passwords.Clear();
         GC.SuppressFinalize(this);
     }
+}
+
+/// <summary>
+/// A POP3 connect gave up waiting for the account's maildrop lock, held by QuickMail's own session
+/// (a long collection). The server was not asked, so the connect counts as not attempted, never as the
+/// server being unreachable or refusing (#1137).
+/// </summary>
+public sealed class MaildropBusyException : Exception
+{
+    // The message can reach the status bar (Select account shows "Connection failed: …"), so it names
+    // no account id.
+    public MaildropBusyException()
+        : base("QuickMail is still collecting mail from this account, so it did not connect again yet.") { }
+    public MaildropBusyException(string message) : base(message) { }
+    public MaildropBusyException(string message, Exception inner) : base(message, inner) { }
 }

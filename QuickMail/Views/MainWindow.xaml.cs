@@ -6945,6 +6945,7 @@ public partial class MainWindow : Window
             winVm.ReplyAction    = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: false);
             winVm.ReplyAllAction = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: true);
             winVm.ForwardAction  = () => _vm.ForwardMessageAsync(winVm.MessageDetail ?? opened);
+            winVm.EditAsNewAction = () => _vm.EditAsNewMessageAsync(winVm.MessageDetail ?? opened);
         }
         else
         {
@@ -6953,6 +6954,7 @@ public partial class MainWindow : Window
             winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: true)
                                         .LogFaults("MessageWindow reply all");
             winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
+            winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
         }
         winVm.DeleteAction = () =>
         {

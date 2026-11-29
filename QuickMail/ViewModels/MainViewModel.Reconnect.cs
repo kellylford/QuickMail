@@ -17,17 +17,14 @@ namespace QuickMail.ViewModels;
 /// connects it first.
 ///
 /// Everything here runs on the UI thread: the command is invoked there, and no await in this file
-/// uses ConfigureAwait(false), so each continuation — ApplyAccountStatus, SetCachedFolders,
+/// uses ConfigureAwait(false), so each continuation — ApplyConnectResult, SetCachedFolders,
 /// WireUpWatchers, all UI-thread-owned — resumes on the dispatcher.
 /// </summary>
 public partial class MainViewModel
 {
-    // Accounts with a reconnect in progress. UI-thread-owned. Also read by ReconnectOfflineAccountsAsync
-    // so the automatic reconnect leaves these accounts alone.
-    private readonly HashSet<Guid> _reconnecting = [];
-
     // Concurrent: reconnecting one account must not grey out the menu item for every other account
-    // while a sign-in window is open. _reconnecting keeps a second request for the SAME account out.
+    // while a sign-in window is open. The connect claim (_connectClaims, #1137) keeps a second request
+    // for the SAME account out, from this command or any other connect path.
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ReconnectAccountAsync(AccountModel? requested)
     {
@@ -45,15 +42,24 @@ public partial class MainViewModel
             SetStatusEvenIfUnchanged($"{label} is already connected.", AnnouncementCategory.Result);
             return;
         }
-        if (!_reconnecting.Add(id))
+        if (FindAccount(id) == null)
+        {
+            SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+            return;
+        }
+        // The claim spans the whole command, sign-in window included, and is released in the finally.
+        var claim = TryClaimConnect(id);
+        if (claim == null)
         {
             SetStatusEvenIfUnchanged($"Already reconnecting {label}…", AnnouncementCategory.Status);
             return;
         }
-        // A shared mailbox's parent is connected here too, so keep the automatic reconnect off it as
-        // well. Only if it is not already being reconnected on its own — that request owns the id.
-        var heldParentId = requested.IsShared && requested.ParentAccountId is { } pid && _reconnecting.Add(pid)
-            ? pid : (Guid?)null;
+        // A shared mailbox's parent is connected here too, so keep the other paths off it as well. If
+        // another path is already connecting the parent, that path owns it: this one does not connect
+        // it too (two logins for one account), and says so below.
+        var parentClaim = requested.IsShared && requested.ParentAccountId is { } pid ? TryClaimConnect(pid) : null;
+        var parentHeldElsewhere = requested.IsShared && requested.ParentAccountId is { } ppid
+                                  && parentClaim is null && FindAccount(ppid) != null;
 
         try
         {
@@ -109,9 +115,31 @@ public partial class MainViewModel
                 }
             }
 
-            if (parent is { IsConnected: false })
+            if (parent is { IsConnected: false } && parentHeldElsewhere)
             {
-                var (parentOk, parentFailure) = await ConnectAndApplyAsync(parent, "reconnect-command");
+                SetStatusEvenIfUnchanged(
+                    $"Could not reconnect {label}: {parent.AccountLabel}, the account it belongs to, is connecting now. Try again in a moment.",
+                    AnnouncementCategory.Result);
+                return;
+            }
+            if (parent is { IsConnected: false } && parentClaim != null)
+            {
+                var (parentOk, parentFailure, parentRemoved, parentSuperseded) = await ConnectAndApplyAsync(parentClaim, "reconnect-command");
+                if (parentSuperseded)
+                {
+                    // Released below, which reconnects the parent with its new settings.
+                    SetStatusEvenIfUnchanged(
+                        $"Could not reconnect {label} yet: the settings for {parent.AccountLabel}, the account it belongs to, changed while it was connecting. It is reconnecting with the new settings; reconnect {label} again in a moment.",
+                        AnnouncementCategory.Result);
+                    return;
+                }
+                if (parentRemoved)
+                {
+                    SetStatusEvenIfUnchanged(
+                        $"Could not reconnect {label}: the account it belongs to is no longer in QuickMail.",
+                        AnnouncementCategory.Result);
+                    return;
+                }
                 if (!parentOk)
                 {
                     SetStatusEvenIfUnchanged(
@@ -121,15 +149,28 @@ public partial class MainViewModel
                 }
             }
 
-            var (ok, failure) = await ConnectAndApplyAsync(account, "reconnect-command");
+            var (ok, failure, removed, superseded) = await ConnectAndApplyAsync(claim, "reconnect-command");
+            if (removed)
+            {
+                SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+                return;
+            }
+            if (superseded)
+            {
+                // Released below, which connects it again with the new settings.
+                SetStatusEvenIfUnchanged(
+                    $"The settings for {label} changed while it was connecting. Connecting with the new settings.",
+                    AnnouncementCategory.Result);
+                return;
+            }
             SetStatusEvenIfUnchanged(
                 ok ? $"{label} reconnected." : $"Could not reconnect {label}. {ReconnectFailureReason(account, failure)}".TrimEnd(),
                 AnnouncementCategory.Result);
         }
         finally
         {
-            _reconnecting.Remove(id);
-            if (heldParentId is { } held) _reconnecting.Remove(held);
+            ReleaseConnectClaim(claim);
+            if (parentClaim != null) ReleaseConnectClaim(parentClaim);
         }
     }
 
@@ -230,18 +271,26 @@ public partial class MainViewModel
     /// <summary>
     /// Connects one account, once, and brings the window up to date: its status, its folders in the
     /// tree, and its new-mail watcher — the same steps the automatic reconnect takes. On failure,
-    /// also returns what kind of failure it was, read before ApplyAccountStatus consumes it.
+    /// also returns what kind of failure it was, read before ApplyConnectResult consumes it.
+    /// The caller holds the account's connect claim; a result overtaken by a settings change is not
+    /// applied (Superseded), and releasing the claim connects it again with the new settings.
     /// </summary>
-    private async Task<(bool Connected, ConnectFailureKind? Failure)> ConnectAndApplyAsync(AccountModel account, string source)
+    private async Task<(bool Connected, ConnectFailureKind? Failure, bool Removed, bool Superseded)> ConnectAndApplyAsync(ConnectClaim claim, string source)
     {
+        // The account as the list holds it now: a sign-in window may have been open a long time.
+        var account = FindAccount(claim.Id);
+        if (account == null) return (false, null, true, false);
         var result = await Task.Run(() => ConnectOneAccountAsync(account, maxAttempts: 1));
         ConnectFailureKind? failure = _lastConnectFailure.TryGetValue(account.Id, out var kind) ? kind : null;
-        ApplyAccountStatus(account, result.Folders, source);
-        if (result.Folders == null) return (false, failure);
+        // Removed while connecting: neither show nor cache it, and say so rather than "could not reconnect".
+        if (FindAccount(result.Id) == null) return (false, failure, true, false);
+        if (!ClaimIsCurrent(claim)) return (false, null, false, true);
+        ApplyConnectResult(result.Id, result.Folders, source);
+        if (result.Folders == null) return (false, failure, false, false);
 
         if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
         WireUpWatchers();
-        return (true, null);
+        return (true, null, false, false);
     }
 
     /// <summary>The sentence that follows "Could not reconnect X." — what the connect ran into.</summary>
@@ -257,6 +306,8 @@ public partial class MainViewModel
             => "The server could not be reached.",
         ConnectFailureKind.ServerRefused
             => "The server refused the connection. Check the account in Manage Accounts.",
+        ConnectFailureKind.MaildropBusy
+            => "QuickMail is still collecting mail from it. Try again in a moment.",
         _ => "",
     };
 }

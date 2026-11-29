@@ -108,6 +108,7 @@ public partial class MessageWindow : Window
             ["message.reply"]           = "mail.reply",
             ["message.replyAll"]        = "mail.replyAll",
             ["message.forward"]         = "mail.forward",
+            ["message.editAsNew"]       = "mail.editAsNew",
             ["message.delete"]          = "mail.delete",
             ["message.archive"]         = "mail.archive",
             ["message.markRead"]        = "mail.markRead",
@@ -168,6 +169,13 @@ public partial class MessageWindow : Window
             id: "message.forward", category: "Mail", title: "Forward",
             execute: () => _vm.ForwardCommand.Execute(null),
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
+
+        // Edit as New Message (#1151), for any message, an opened .eml file included. No default key,
+        // as on the main window; a key assigned there to mail.editAsNew is carried over (MainCommandIds).
+        _localRegistry.Register(new CommandDefinition(
+            id: "message.editAsNew", category: "Mail", title: "Edit as New Message",
+            description: "Start a new message with this message's recipients, subject, body and attachments",
+            execute: () => _vm.EditAsNewMessageCommand.Execute(null)));
 
         _localRegistry.Register(new CommandDefinition(
             id: "message.delete", category: "Mail", title: "Delete",

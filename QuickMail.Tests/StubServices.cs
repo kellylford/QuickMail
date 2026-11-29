@@ -832,8 +832,26 @@ sealed class StubConnectivityService : IConnectivityService
     public void SetAccount(Guid accountId, bool online) => _accounts[accountId] = online ? AccountConnectivity.Online : AccountConnectivity.Offline;
     public bool IsAccountOnline(Guid accountId) => IsNetworkAvailable && AccountState(accountId) != AccountConnectivity.Offline;
     public AccountConnectivity AccountState(Guid accountId) => _accounts.TryGetValue(accountId, out var s) ? s : AccountConnectivity.Unknown;
-    public void NoteAccountReachable(Guid accountId, string source) { _accounts[accountId] = AccountConnectivity.Online; Notes.Add((accountId, source, true)); }
-    public void NoteAccountUnreachable(Guid accountId, string source) { _accounts[accountId] = AccountConnectivity.Offline; Notes.Add((accountId, source, false)); }
+    /// <summary>
+    /// Raise <see cref="AccountOnlineChanged"/> when a note flips an account, as the real service does,
+    /// so a test exercises the feedback path back into the view model. Off by default: most tests
+    /// raise the events by hand.
+    /// </summary>
+    public bool RaiseOnNote { get; set; }
+    public void NoteAccountReachable(Guid accountId, string source)
+    {
+        var was = AccountState(accountId);
+        _accounts[accountId] = AccountConnectivity.Online;
+        Notes.Add((accountId, source, true));
+        if (RaiseOnNote && was == AccountConnectivity.Offline) AccountOnlineChanged?.Invoke(accountId, true);
+    }
+    public void NoteAccountUnreachable(Guid accountId, string source)
+    {
+        var was = AccountState(accountId);
+        _accounts[accountId] = AccountConnectivity.Offline;
+        Notes.Add((accountId, source, false));
+        if (RaiseOnNote && was != AccountConnectivity.Offline) AccountOnlineChanged?.Invoke(accountId, false);
+    }
     public void NoteOperationOutcome(Guid accountId, Exception? ex, string source, CancellationToken callerToken = default)
     {
         if (ex != null && ConnectionFailure.IsConnectionFailure(ex, callerToken)) NoteAccountUnreachable(accountId, source);
@@ -1193,6 +1211,8 @@ sealed class StubUiDispatcher : IUiDispatcher
 {
     public void Invoke(Action action) => action();
     public void Post(Action action) => action();
+    // Runs everything inline: there is no UI thread to be off.
+    public bool CheckAccess() => true;
 }
 
 /// <summary>

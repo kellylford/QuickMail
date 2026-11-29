@@ -59,6 +59,10 @@
                           AutomationProperties.Name="Forward"
                           Command="{Binding ForwardCommand}"
                           sc:CommandShortcut.Id="message.forward"/>
+                <MenuItem Header="_Edit as New Message"
+                          AutomationProperties.Name="Edit as New Message"
+                          Command="{Binding EditAsNewMessageCommand}"
+                          sc:CommandShortcut.Id="message.editAsNew"/>
                 <Separator/>
                 <MenuItem Header="_Delete"
                           AutomationProperties.Name="Delete"
