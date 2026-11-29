@@ -6768,8 +6768,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Re-fetches every connected account's folder list and rebuilds the tree only if a folder was
-    /// added or removed on the server, so a manual refresh surfaces server-side folder changes.
+    /// Re-fetches every account's folder list and rebuilds the tree only if its shape changed on the
+    /// server, so a manual refresh surfaces server-side folder changes. Every account whose listing
+    /// succeeds is marked connected, whether or not anything changed (#1137).
     /// </summary>
     private async Task RefreshAllFolderListsAsync()
     {
@@ -6796,19 +6797,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (folders == null) continue;
 
             // A successful GetFoldersAsync means this account IS connected — the client pool
-            // connects lazily on demand — so SetCachedFolders records that whether or not the tree
-            // needs rebuilding. Since #516 the folder cache is restored from disk at launch, so an
-            // account that was down at startup and has come back returns a folder set identical to
-            // the persisted one. Marking connected only on a change left such an account absent from
+            // connects lazily on demand — so it is recorded whether or not the tree needs
+            // rebuilding. Since #516 the folder cache is restored from disk at launch, so an account
+            // that was down at startup and has come back returns a folder set identical to the
+            // persisted one. Marking connected only on a change left such an account absent from
             // _connectedAccountIds for the rest of the session: no IDLE watcher and so no new-mail
             // notifications, skipped by the sweep and by All Mail, undercounted in the status bar.
-            if (SetCachedFolders(account.Id, folders))
-            {
-                ApplyAccountStatus(account, folders, "refresh-folder-lists");
-                changed = true;
-            }
+            // SetCachedFolders puts it back in the connected set; ApplyAccountStatus puts it back on
+            // its row in the Accounts list and tells the connectivity service it answered. That second
+            // half once ran only on a change of shape too, so an account a reachability event had
+            // marked disconnected stayed "disconnected" after a refresh that reached it (#1137).
+            if (SetCachedFolders(account.Id, folders)) changed = true;
+            ApplyAccountStatus(account, folders, "refresh-folder-lists");
         }
         if (changed) RebuildFolderListFromCache();
+        // The connected count may have moved (an account back in the set) without the connectivity
+        // service raising anything, when it already had the account as reachable.
+        UpdateConnectionStatusText();
     }
 
     /// <summary>

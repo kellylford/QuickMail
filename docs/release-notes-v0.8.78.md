@@ -1,5 +1,8 @@
 # QuickMail v0.8.78 Release Notes
 
+## Fixed
+
+- **An account shows as connected again after Refresh or Send and Receive reaches it.** If an account had lost its connection, the Accounts list could keep saying "disconnected" after F5 or F9 worked, until its folders changed or QuickMail restarted. (#1137)
 
 ## Reporting Issues
 
