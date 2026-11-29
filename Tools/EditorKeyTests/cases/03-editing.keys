@@ -74,11 +74,7 @@ keys: ^{DELETE}
 text-is: one three
 caret-is: before "three"
 
-# QuickMail only: in a message body Tab types a tab. In Editor Test, Tab leaves the document for
-# the next field. Which the editor does is its host's choice today; whether that stays the host's
-# choice is an open design question (#1124).
 == Tab puts in a tab character
-targets: quickmail
 type: a
 keys: {TAB}
 type: b

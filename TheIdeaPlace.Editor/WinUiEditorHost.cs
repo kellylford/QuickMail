@@ -286,7 +286,10 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             // reads Shift when it gets to the key, a quick Shift+Tab was taken for Tab.
             bool shift = modifiers == ModifierKeys.Shift;
             if (host.TabPressed?.Invoke(shift) != true)
-                host.MoveFocus(new TraversalRequest(shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
+            {
+                if (!shift && host.AcceptsTab) host.TypeTab();
+                else host.MoveFocus(new TraversalRequest(shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
+            }
             return true;
         }
 
@@ -574,9 +577,23 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
 
     /// <summary>
     /// Tab (false) or Shift+Tab (true) was pressed in the editor. Return true to take the key;
-    /// otherwise it moves focus out of the editor, as Tab does anywhere else.
+    /// otherwise Tab types a tab character (see <see cref="AcceptsTab"/>) and Shift+Tab moves
+    /// focus to the field before the editor.
     /// </summary>
     public Func<bool, bool>? TabPressed { get; set; }
+
+    /// <summary>
+    /// Whether Tab types a tab character, as it does in Notepad and Word. On unless the app turns
+    /// it off (Kelly's decision, 2026-11-29); off, Tab moves focus to the next field. Shift+Tab
+    /// always moves focus back, so the keyboard can leave the editor either way.
+    /// </summary>
+    public bool AcceptsTab { get; set; } = true;
+
+    private void TypeTab()
+    {
+        SelectedText = ((char)9).ToString();
+        Select(SelectionStart + 1, 0);
+    }
 
     /// <summary>Files were dropped on the editor.</summary>
     public event Action<IReadOnlyList<string>>? FilesDropped;
