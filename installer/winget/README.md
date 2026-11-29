@@ -135,7 +135,12 @@ Automatic. When a `v*` tag's release is published, the `winget` job in `quickmai
    pull request still shows only the three files, since GitHub diffs it from the merge base,
    which is the fork's master; the script refuses to run if the fork's master has commits
    upstream lacks. It never pushes over a branch that already has an open pull request,
-   which may carry fixes a moderator asked for.
+   which may carry fixes a moderator asked for; a branch left over from a failed run, with
+   no pull request, is deleted and created again.
+
+   Kelly can sync the fork from the GitHub web page (github.com/kellylford/winget-pkgs →
+   **Sync fork**) whenever he likes, since his browser session has the workflow permission
+   the token lacks. It is never required.
 
 A moderator then approves it; 0.8.71's took about five hours. A failed submission leaves the
 release untouched. Rerun the job, or run **Submit to winget** by hand with the version. Only

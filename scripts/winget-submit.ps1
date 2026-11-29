@@ -109,10 +109,16 @@ $baseTree = Invoke-Gh api "repos/$fork/git/commits/$base" --jq .tree.sha
 
 # The pull request shows every commit after the merge base. If the fork's master had commits
 # of its own (not in upstream), they would ride along, so refuse rather than submit them.
-# "behind" or "identical" means the fork's master is an ancestor of upstream's.
-$relation = Invoke-Gh api "repos/$upstream/compare/${upstreamHead}...${base}?per_page=1" --jq .status
+# "behind" or "identical" means the fork's master is an ancestor of upstream's. Compared across
+# the fork network by branch name: a bare SHA from the fork 404s on upstream once the fork has a
+# commit of its own, which is exactly the case this is here to catch.
+$resetHint = "Reset the fork's master to upstream's by hand."
+$relation = & gh api "repos/$upstream/compare/master...${login}:master?per_page=1" --jq .status 2>&1
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not compare $fork master with $upstream master ($relation). If the fork's master has commits of its own, the pull request would carry them. $resetHint"
+}
 if ($relation -notin 'behind', 'identical') {
-    throw "$fork master ($base) is '$relation' relative to $upstream master ($upstreamHead), not behind or identical: it has commits upstream lacks, which the pull request would carry. Reset the fork's master to upstream's by hand."
+    throw "$fork master ($base) is '$relation' relative to $upstream master ($upstreamHead), not behind or identical: it has commits upstream lacks, which the pull request would carry. $resetHint"
 }
 Write-Host "Base: $fork master $base ($relation relative to $upstream master $upstreamHead)"
 
@@ -126,12 +132,15 @@ $commit = Send-GhJson POST "repos/$fork/git/commits" @{
     message = "New version: KellyLford.QuickMail version $Version"; tree = $tree; parents = @($base) } 'sha'
 
 # The branch is new, or left over from a run that failed before opening its pull request
-# (checked above), so moving it is safe.
+# (checked above), so replacing it is safe. Deleted and created afresh rather than force-moved:
+# a new ref is checked against the fork's history alone, whereas how GitHub's workflow-scope
+# check treats a forced move from an older tip (possibly built on upstream's master, as before
+# #1140) is not documented.
 if (Test-GhPath "repos/$fork/git/ref/heads/$branch") {
-    Send-GhJson PATCH "repos/$fork/git/refs/heads/$branch" @{ sha = $commit; force = $true } | Out-Null
-} else {
-    Send-GhJson POST "repos/$fork/git/refs" @{ ref = "refs/heads/$branch"; sha = $commit } | Out-Null
+    Invoke-Gh api -X DELETE "repos/$fork/git/refs/heads/$branch" --silent | Out-Null
+    Write-Host "Deleted ${fork}:$branch, left over from an earlier run with no open pull request."
 }
+Send-GhJson POST "repos/$fork/git/refs" @{ ref = "refs/heads/$branch"; sha = $commit } | Out-Null
 Write-Host "Pushed $commit to ${fork}:$branch"
 
 if ($NoPullRequest) { return }
