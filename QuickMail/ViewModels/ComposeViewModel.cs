@@ -1015,7 +1015,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 return;
 
             SetProgress("Sending…");
-            var compose = BuildComposeModel(account.Id);
+            var compose = BuildComposeModel(account.Id, forSending: true);
 
             // A shared mailbox sends through its parent's sign-in (#31), so while it is disconnected
             // the send can only fail. Queue it instead; it goes out when the mailbox reconnects (#614).
@@ -1224,7 +1224,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
         if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
-        static string Norm(string s) => s.Replace("\r\n", "\n").Trim();
+        // Empty lines don't count, nor quote lines with nothing in them (">", "> >"). Plain text
+        // keeps each line and each empty line as it is (#1130); Markdown must put a blank line
+        // between paragraphs, written ">" inside a quote, and cannot hold an empty one, so
+        // the two differ there even when no formatting would be lost.
+        static string Norm(string s) => string.Join("\n",
+            s.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd())
+             .Where(l => l.Any(c => c != '>' && !char.IsWhiteSpace(c))));
         return Norm(snap.Markdown) != Norm(snap.PlainText);
     }
 
@@ -1235,7 +1241,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public string GetBodyHtml() => CurrentMode switch
     {
         ComposeMode.Markdown => _markdown.ToHtml(Body),
-        ComposeMode.Html     => (RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html,
+        // As it is sent: each line one line high (#1130).
+        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
         _                    => string.Empty,
     };
 
@@ -1390,13 +1397,22 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
     }
 
-    internal ComposeModel BuildComposeModel(Guid accountId)
+    /// <summary>The text without the empty (or blank) lines at its very end.</summary>
+    internal static string WithoutTrailingEmptyLines(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"(\r?\n[ \t]*)+\z", string.Empty);
+
+    /// <param name="forSending">
+    /// True for the message that is sent (or queued to send): in every mode the empty lines at the
+    /// very end of the body are left off, so a final Enter is not a blank line for the recipient.
+    /// A draft keeps them (#1130).
+    /// </param>
+    internal ComposeModel BuildComposeModel(Guid accountId, bool forSending = false)
     {
         // Resolve the body parts for the active mode. Markdown mode sends the
         // markdown source as the text/plain part (it reads naturally as text);
         // HTML mode sends the stripped plain text. An effectively empty rich body
         // falls back to text/plain only.
-        var body = Body;
+        var body = forSending ? WithoutTrailingEmptyLines(Body) : Body;
         string? htmlBody = null;
         switch (CurrentMode)
         {
@@ -1411,8 +1427,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 var snapshot = RichBodyProvider.Invoke();
                 if (!snapshot.IsEmpty)
                 {
-                    body     = snapshot.PlainText;
-                    htmlBody = _markdown.WrapDocument(snapshot.Html, Subject);
+                    body     = forSending ? WithoutTrailingEmptyLines(snapshot.PlainText) : snapshot.PlainText;
+                    var html = forSending
+                        ? Helpers.RichTextDocumentConverter.WithoutTrailingEmptyLines(snapshot.Html)
+                        : snapshot.Html;
+                    htmlBody = _markdown.WrapDocument(Helpers.RichTextDocumentConverter.ToMailHtml(html), Subject);
                 }
                 break;
         }
@@ -1601,7 +1620,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         var body = StripHtmlWrappers(detail.HtmlBody);
         var date = detail.Date.ToLocalTime().ToString("f");
+        // Two empty lines above the attribution, as the plain-text reply has ("\n\n"), so what the
+        // user writes is not pressed against "On … wrote:" (#1130).
         return $"""
+            <p></p>
             <p></p>
             <p>On {WebUtility.HtmlEncode(date)}, {WebUtility.HtmlEncode(detail.From)} wrote:</p>
             <blockquote>
@@ -1690,7 +1712,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         // Strip outer html/head/body wrappers so we don't nest them inside the blockquote.
         var body = StripHtmlWrappers(detail.HtmlBody);
         var date = detail.Date.ToLocalTime().ToString("f");
+        // Two empty lines above the header, as the plain-text forward has ("\n\n") (#1130).
         return $"""
+            <p>&#160;</p>
             <p>&#160;</p>
             <div>
               <p>---------- Forwarded message ----------<br />

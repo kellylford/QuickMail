@@ -501,6 +501,55 @@ public partial class ComposeWindow
     }
 
     /// <summary>
+    /// The editor's own paste in HTML mode (Ctrl+V once no picture took it, Edit → Paste, the
+    /// context menu), run by <see cref="PasteAsOneUndoStep"/> so pasted spacing is cleared in the
+    /// same undo step. <see cref="RichBodyBox_Pasting"/> still sees the paste and may cancel it.
+    /// </summary>
+    private void RichBodyBox_PreviewExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        // The flag: should RichTextBox.Paste go back through the command, let it run.
+        if (_pastingAsOneStep || e.Command != ApplicationCommands.Paste || _vm.CurrentMode != ComposeMode.Html) return;
+        e.Handled = true;
+        PasteAsOneUndoStep(RichBodyBox.Paste);
+    }
+
+    private bool _pastingAsOneStep;
+
+    /// <summary>
+    /// Rich text from Word or a browser brings its own paragraph spacing. The message is sent with
+    /// none (RichTextDocumentConverter.ToMailHtml), so the editor must not show it either (#1130).
+    /// The paste and the clearing are one change block, so one Ctrl+Z takes the pasted text away
+    /// rather than only its spacing, and Redo puts both back.
+    /// </summary>
+    internal void PasteAsOneUndoStep(Action paste)
+    {
+        RichBodyBox.BeginChange();
+        _pastingAsOneStep = true;
+        try
+        {
+            paste();
+            ClearPastedSpacing();
+        }
+        finally
+        {
+            _pastingAsOneStep = false;
+            RichBodyBox.EndChange();
+        }
+    }
+
+    /// <summary>Local margins on paragraphs and lists come only from a paste: headings keep theirs.</summary>
+    private void ClearPastedSpacing()
+    {
+        foreach (var block in RichTextBlockEditing.EnumerateBlocks(RichBodyBox.Document.Blocks))
+        {
+            if (block is not (Paragraph or List)) continue;
+            if (block is Paragraph p && RichTextBlockEditing.HeadingLevel(p) > 0) continue;
+            if (block.ReadLocalValue(Block.MarginProperty) != DependencyProperty.UnsetValue)
+                block.ClearValue(Block.MarginProperty);
+        }
+    }
+
+    /// <summary>
     /// WPF's own copy of rich text leaves pictures out: pasted back, the picture is gone and only
     /// a space remains, and a cut would lose it for good. Until copy and paste keep pictures
     /// (Phase 3), a copy or cut that includes one is stopped and says why, rather than losing it.

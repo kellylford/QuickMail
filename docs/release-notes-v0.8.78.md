@@ -7,6 +7,7 @@
 ## Fixed
 
 - **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
+- **Lines and empty lines stay the same when you switch between Plain Text and HTML.** Switching a message from Plain Text to HTML dropped its empty lines, and switching back added an empty line between lines. Now every line stays one line and every empty line stays one empty line, in both directions. What you send matches what you wrote: in an HTML message each line is one line high, the plain-text copy sent with it has the same lines, and your empty lines arrive as blank lines. Empty lines at the very end of a message are left off when you send it, in every mode. Replies and forwards in HTML now start with two empty lines above the quoted or forwarded message, as they do in Plain Text. Markdown is unchanged: there an empty line still separates paragraphs. (#1130)
 
 
 ## Reporting Issues
