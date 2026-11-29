@@ -302,7 +302,11 @@ public partial class CommandPaletteWindow : Window
             // window still has focus when Execute() runs, the pane index is wrong and the command silently does
             // nothing. It is queued BEFORE closing, so that it runs ahead of anything the owner queues when the
             // palette closes (Input priority runs in order): the owner's focus return has to follow the command.
-            Owner?.Dispatcher.InvokeAsync(() => cmd.Execute(), System.Windows.Threading.DispatcherPriority.Input);
+            //
+            // BeginInvoke rather than InvokeAsync: a command that throws then reaches App's
+            // DispatcherUnhandledException, which logs it and tells the user, instead of being kept in an
+            // operation nothing observes, so that choosing it seems to do nothing (#1123).
+            Owner?.Dispatcher.BeginInvoke(() => cmd.Execute(), System.Windows.Threading.DispatcherPriority.Input);
             Dismiss(chosen: true);
             return;
         }

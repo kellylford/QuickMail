@@ -413,7 +413,8 @@ public partial class MessageWindow : Window
                     case "ctrl-shift-w": RelayGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-t": RelayGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-l": RelayGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift); break;
-                    case "ctrl-shift-p": Dispatcher.InvokeAsync(OpenCommandPalette, DispatcherPriority.Input); break;
+                    // BeginInvoke, so a failure is reported (see RelayGesture).
+                    case "ctrl-shift-p": Dispatcher.BeginInvoke(OpenCommandPalette, DispatcherPriority.Input); break;
                     case "ctrl-s":       RelayGesture(Key.S, ModifierKeys.Control); break;
                     case "ctrl-p":       RelayGesture(Key.P, ModifierKeys.Control); break;
                     case "f12":          RelayGesture(Key.F12, ModifierKeys.None); break;
@@ -1049,9 +1050,13 @@ public partial class MessageWindow : Window
         return TextEditingGestures.SwallowWhenUnavailable(key, mod);
     }
 
-    /// <summary>A gesture relayed out of the message body: run what the registry has on it, once input settles.</summary>
+    /// <summary>
+    /// A gesture relayed out of the message body: run what the registry has on it, once input settles.
+    /// BeginInvoke rather than InvokeAsync, so a failure reaches App's DispatcherUnhandledException and
+    /// is reported, instead of being kept in an operation nothing observes (#1123).
+    /// </summary>
     private void RelayGesture(Key key, ModifierKeys modifiers) =>
-        Dispatcher.InvokeAsync(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             if (_localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
                 command.Execute();

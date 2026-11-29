@@ -1,5 +1,8 @@
 # QuickMail v0.8.78 Release Notes
 
+## Fixed
+
+- **A message window that can't open now says so.** If a new message, reply or forward window failed to open, nothing happened at all; QuickMail now shows an error and writes the details to the log. (#1123)
 
 ## Reporting Issues
 
