@@ -12,8 +12,26 @@ internal sealed record EditorState(string Text, int SelectionStart, int Selectio
 }
 
 /// <summary>
-/// The running QuickMail: starts it on a profile, opens a new message, and reads the message
-/// editor through UI Automation, which is how a screen reader reads it too.
+/// The app the cases are run against. The editor is one component in more than one app, and the
+/// same cases have to hold in each: QuickMail, and Editor Test (Tools/EditorTest), the small app
+/// that hosts the editor on its own.
+/// </summary>
+/// <param name="Key">What <c>--target</c> and a case file's <c>targets:</c> line call it.</param>
+/// <param name="AppName">Its name in messages.</param>
+/// <param name="TitleEnd">How its main window's title ends.</param>
+/// <param name="EditorName">The editor's accessible name in this app.</param>
+/// <param name="EditorInOwnWindow">True when the editor is in a window opened from the main one (Ctrl+N), false when it is in the main window.</param>
+/// <param name="Modes">The formats the app has.</param>
+internal sealed record Target(string Key, string AppName, string TitleEnd, string EditorName, bool EditorInOwnWindow, string[] Modes)
+{
+    public static readonly Target QuickMail = new("quickmail", "QuickMail", "- QuickMail", "Message body", true, new[] { "plain", "markdown", "html" });
+    public static readonly Target EditorTest = new("editortest", "Editor Test", "- Editor Test", "Document body", false, new[] { "plain", "html" });
+    public static readonly Target[] All = { QuickMail, EditorTest };
+}
+
+/// <summary>
+/// The running app: starts it on a profile, opens a new message where the app has one, and reads
+/// the editor through UI Automation, which is how a screen reader reads it too.
 /// </summary>
 internal sealed class App : IDisposable
 {
@@ -23,6 +41,9 @@ internal sealed class App : IDisposable
 
     /// <summary>For running the cases against a build made before the editors had automation ids.</summary>
     public static bool AllowEditorByName { get; set; }
+
+    /// <summary>The app under test. QuickMail unless <c>--target</c> says otherwise.</summary>
+    public static Target Target { get; set; } = Target.QuickMail;
 
     private App(Process process) => _process = process;
 
@@ -39,9 +60,9 @@ internal sealed class App : IDisposable
         {
             // Three minutes: the first start of an exe a PC has never run took over a minute in a
             // clean test VM, and a run that gives up at 60 seconds tests nothing.
-            main = app.WaitForWindow(w => w.Current.Name.EndsWith("- QuickMail", StringComparison.Ordinal)
+            main = app.WaitForWindow(w => w.Current.Name.EndsWith(Target.TitleEnd, StringComparison.Ordinal)
                                           && !w.Current.Name.Contains("Message", StringComparison.Ordinal), 180,
-                "QuickMail's main window");
+                $"{Target.AppName}'s main window");
         }
         catch (TimeoutException)
         {
@@ -52,14 +73,23 @@ internal sealed class App : IDisposable
             throw;
         }
         app._main = main;
-        BringToFront(main, "QuickMail's main window");
+        BringToFront(main, $"{Target.AppName}'s main window");
         Thread.Sleep(1500);
         return app;
     }
 
-    /// <summary>Opens a new message (Ctrl+N in the main window) and puts focus in its body (Alt+Y).</summary>
+    /// <summary>
+    /// Opens a new message (Ctrl+N in the main window) and puts focus in its body (Alt+Y). In an
+    /// app whose editor is in its main window, presses nothing: where focus is when the window
+    /// opens is something a case checks, and a key pressed here would hide it.
+    /// </summary>
     public void OpenNewMessage()
     {
+        if (!Target.EditorInOwnWindow)
+        {
+            _compose = _main;
+            return;
+        }
         Keyboard.Send("^n");
         _compose = WaitForWindow(w => w.Current.Name.StartsWith("New Message", StringComparison.Ordinal), 30, "a New Message window");
         Thread.Sleep(1500);
@@ -151,7 +181,7 @@ internal sealed class App : IDisposable
         string id = VisibleEditorId;
         var element = _compose.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id));
         if (element != null) return element;
-        var found = _compose.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Message body"));
+        var found = _compose.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, Target.EditorName));
         // A build from before the editors had ids (build 4 and earlier): the one on screen.
         // Only good for comparing an old build against these cases; it cannot tell the two
         // editors apart for certain.
@@ -213,7 +243,7 @@ internal sealed class App : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
         {
-            if (_process.HasExited) throw new InvalidOperationException($"QuickMail exited (code {_process.ExitCode}) while waiting for {what}.");
+            if (_process.HasExited) throw new InvalidOperationException($"{Target.AppName} exited (code {_process.ExitCode}) while waiting for {what}.");
             foreach (AutomationElement window in AutomationElement.RootElement.FindAll(TreeScope.Children, condition))
             {
                 try { if (match(window)) return window; }
@@ -222,6 +252,17 @@ internal sealed class App : IDisposable
             Thread.Sleep(500);
         }
         throw new TimeoutException($"Timed out after {seconds} s waiting for {what}.");
+    }
+
+    /// <summary>
+    /// The text of a control in the editor's window, found by automation id: a text box's value.
+    /// Null when there is no such control or it has no value to read.
+    /// </summary>
+    public string? ValueOf(string automationId)
+    {
+        var element = _compose?.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, automationId));
+        if (element == null) return null;
+        return element.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : null;
     }
 
     public bool HasExited => _process.HasExited;

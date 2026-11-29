@@ -1,3 +1,6 @@
+# The editor's own keys: the same in every app that hosts it.
+targets: quickmail editortest
+
 # Typing, deleting, Enter, Tab, the clipboard, and undo.
 
 == Typed letters go in at the caret
@@ -71,7 +74,11 @@ keys: ^{DELETE}
 text-is: one three
 caret-is: before "three"
 
+# QuickMail only: in a message body Tab types a tab. In Editor Test, Tab leaves the document for
+# the next field. Which the editor does is its host's choice today; whether that stays the host's
+# choice is an open design question (#1124).
 == Tab puts in a tab character
+targets: quickmail
 type: a
 keys: {TAB}
 type: b
@@ -143,7 +150,9 @@ keys: ^5
 text-is: one two
 selection-is: "two"
 
+# QuickMail only: read back as Markdown, a format Editor Test does not have yet.
 == Bold switched on, then Space, then a word: all of it is bold
+targets: quickmail
 modes: html
 type: a
 keys: ^b

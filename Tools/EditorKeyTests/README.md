@@ -26,7 +26,13 @@ dotnet publish Tools/EditorKeyTests -c Release -r win-arm64 --self-contained tru
 <folder>\EditorKeyTests.exe --exe <QuickMail.exe> --profile <fixture profile folder>
     [--cases <dir or file>] [--report <file.md>] [--label "NVDA"]
     [--filter <text in a case name or file name>] [--modes plain,markdown,html] [--delay 60]
+    [--target quickmail|editortest]
 ```
+
+- `--target editortest` runs the cases against **Editor Test** (`Tools/EditorTest`), the small app
+  that hosts the editor on its own: `--exe` is then `EditorTest.exe`, and `--profile` is not
+  needed. Only cases whose file or case has a `targets:` line naming `editortest` run, in the
+  formats that app has (Plain Text and HTML).
 
 - `--profile` is a fixture profile (`Tools/QuickMail.Fixtures`) with **Use the new message
   editor** on. It is copied to a temporary folder for every start, so nothing carries over.
@@ -45,11 +51,12 @@ otherwise. `#` starts a comment.
 | Step | Meaning |
 |---|---|
 | `modes: plain markdown html` | The formats to run the case in. Default: all three. |
+| `targets: quickmail editortest` | The apps the case is for. Above the first case it is for the whole file. Default: `quickmail` only. |
 | `judgment: ...` | The expected result is a judgment call; the question is listed in the report. |
 | `text: one two\nthree` | Sets the body. `\n` is a line end, `\t` a tab. Quote it to keep spaces at the ends. |
 | `markdown: # Title` | HTML only: sets a formatted body by writing Markdown and switching to HTML. |
 | `caret: before "two"` | Puts the caret: `start`, `end`, `at 5`, `before "x"`, `after "x"`, or `select "x"`. |
-| `keys: ^{RIGHT}` | Presses keys. `^` Ctrl, `+` Shift, `%` Alt; `{RIGHT}`, `{F7}`, `{DOWN 3}`. |
+| `keys: ^{RIGHT}` | Presses keys. `^` Ctrl, `+` Shift, `%` Alt; `{RIGHT}`, `{F7}`, `{DOWN 3}`; `{ALT}` is Alt pressed on its own. |
 | `type: hello` | Types text, a key at a time. |
 | `wait: 1.5` | Waits, in seconds. |
 | `window: main` | Switches to QuickMail's main window (`main`) or back to the message (`message`), as Alt+Tab does. |
@@ -58,7 +65,8 @@ otherwise. `#` starts a comment.
 | `text-is: one three` | The body's text must be exactly this. |
 | `mode-is: html` | The window's title must show this format. |
 | `front-is: Insert Link` | The window in front must have this in its title. |
-| `focus-is: Subject` | UI Automation's focused element must have this in its name. |
+| `focus-is: Subject` | UI Automation's focused element must have this in its name. `focus-is: #TitleBox` requires that automation id exactly. |
+| `value-is: #TitleBox abc` | The field with that automation id must hold exactly this text. After `type:`, it proves focus was in that field. |
 | `typing-works` | Types a letter; it must arrive at the caret. Then removes it. |
 | `markdown-is: one **two**` | HTML only: switches to Markdown, compares the body, and switches back. |
 

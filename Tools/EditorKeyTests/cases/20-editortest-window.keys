@@ -1,0 +1,105 @@
+# Editor Test's own window: where focus starts, Tab, F6 and the menu bar. These are the keyboard
+# basics every window has to meet. Fields are named by automation id (#TitleBox, #StatusBox).
+targets: editortest
+
+== Focus starts in the document
+fresh
+modes: plain
+typing-works
+
+== Tab goes around the window and never stops on the menu bar
+modes: plain html
+keys: {TAB}
+focus-is: #StatusBox
+keys: {TAB}
+focus-is: #TitleBox
+type: abc
+value-is: #TitleBox abc
+keys: {BACKSPACE 3}
+keys: {TAB}
+focus-is: Document body
+typing-works
+
+== Shift+Tab goes around the window the other way
+modes: plain html
+keys: +{TAB}
+focus-is: #TitleBox
+type: abc
+value-is: #TitleBox abc
+keys: {BACKSPACE 3}
+keys: +{TAB}
+focus-is: #StatusBox
+keys: +{TAB}
+focus-is: Document body
+typing-works
+
+== F6 goes document, Status, Title, and back to the document
+modes: plain html
+keys: {F6}
+focus-is: #StatusBox
+keys: {F6}
+focus-is: #TitleBox
+keys: {F6}
+focus-is: Document body
+typing-works
+keys: +{F6}
+focus-is: #TitleBox
+keys: +{F6}
+focus-is: #StatusBox
+keys: +{F6}
+focus-is: Document body
+typing-works
+
+# Kelly, 2026-11-29: in Plain Text the Format menu opened and nothing in it could be reached,
+# because every item was turned off and WPF's arrow keys skip a turned-off item.
+== Every menu opens from the menu bar and its first item can be reached
+modes: plain html
+keys: %f
+focus-is: New
+keys: {RIGHT}
+focus-is: Undo
+keys: {RIGHT}
+focus-is: Plain Text
+keys: {RIGHT}
+focus-is: Bold
+keys: {DOWN}
+focus-is: Italic
+keys: {RIGHT}
+focus-is: Sample Document
+keys: {RIGHT}
+focus-is: Keys
+keys: {ESC}
+keys: {ESC}
+typing-works
+
+== Alt, then arrows: across to Format, down into it
+modes: plain html
+keys: {ALT}
+keys: {RIGHT 3}
+focus-is: Format
+keys: {DOWN}
+focus-is: Bold
+keys: {DOWN}
+focus-is: Italic
+keys: {ESC}
+keys: {ESC}
+typing-works
+
+== A Format command chosen from the menu in Plain Text changes nothing and says why
+modes: plain
+text: one
+keys: %o
+keys: b
+text-is: one
+value-is: #StatusBox Bold is for the formatted editor (View, Formatted).
+typing-works
+
+== Bold chosen from the menu in the formatted editor
+modes: html
+text: one
+keys: ^a
+keys: %o
+keys: b
+value-is: #StatusBox Bold on.
+text-is: one
+typing-works

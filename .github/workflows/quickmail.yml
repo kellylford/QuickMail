@@ -465,12 +465,29 @@ jobs:
           if (Test-Path TestResults\editor-keytests.md) { Get-Content TestResults\editor-keytests.md -TotalCount 60 }
           if ($code -ne 0) { Write-Error "Editor keyboard tests failed (exit $code). The report is in the editor-keytests artifact."; exit 1 }
 
+      # The same suite against Editor Test (Tools/EditorTest), the small app that hosts the editor
+      # on its own (#1124): the editor's own keys have to hold in every app that hosts it, and
+      # that window's Tab order, F6 and menu bar are checked here too. A menu bar in the Tab
+      # order, and a menu that opened with nothing reachable in it, both reached Kelly first.
+      - name: Editor keyboard tests (Editor Test app)
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'editortest'
+          $tool = Join-Path $env:RUNNER_TEMP 'keytests'
+          dotnet publish Tools/EditorTest/EditorTest.csproj -c Release -r win-x64 -o $app
+          if ($LASTEXITCODE -ne 0) { Write-Error 'Editor Test did not publish.'; exit 1 }
+          & (Join-Path $tool 'EditorKeyTests.exe') --target editortest --exe (Join-Path $app 'EditorTest.exe') `
+              --report (Join-Path $PWD 'TestResults\editor-keytests-editortest.md') --label 'CI, no screen reader'
+          $code = $LASTEXITCODE
+          if (Test-Path TestResults\editor-keytests-editortest.md) { Get-Content TestResults\editor-keytests-editortest.md -TotalCount 60 }
+          if ($code -ne 0) { Write-Error "Editor keyboard tests against Editor Test failed (exit $code). The report is in the editor-keytests artifact."; exit 1 }
+
       - name: Upload editor keyboard test report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: editor-keytests
-          path: TestResults/editor-keytests.md
+          path: TestResults/editor-keytests*.md
           if-no-files-found: ignore
 
       # The release tag is the single source of truth for the Velopack package version.

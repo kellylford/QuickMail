@@ -43,6 +43,14 @@ internal static class Program
             {
                 case "--exe": _exe = Path.GetFullPath(Next()); break;
                 case "--profile": _profileTemplate = Path.GetFullPath(Next()); break;
+                case "--target":
+                {
+                    string key = Next();
+                    var target = Target.All.FirstOrDefault(t => t.Key == key);
+                    if (target == null) { Console.Error.WriteLine($"Unknown target {key}: {string.Join(", ", Target.All.Select(t => t.Key))}"); return 2; }
+                    App.Target = target;
+                    break;
+                }
                 case "--cases": casesPath = Path.GetFullPath(Next()); break;
                 case "--report": reportPath = Path.GetFullPath(Next()); break;
                 case "--label": label = Next(); break;
@@ -55,9 +63,11 @@ internal static class Program
                 default: Console.Error.WriteLine($"Unknown argument {args[i]}"); return 2;
             }
         }
-        if (!File.Exists(_exe) || !Directory.Exists(_profileTemplate))
+        // Only QuickMail needs a profile: the setting that turns the editor on is in it.
+        bool profileOk = App.Target == Target.QuickMail ? Directory.Exists(_profileTemplate) : _profileTemplate.Length == 0 || Directory.Exists(_profileTemplate);
+        if (!File.Exists(_exe) || !profileOk)
         {
-            Console.Error.WriteLine("Usage: EditorKeyTests --exe <QuickMail.exe> --profile <fixture profile folder> [--cases <dir>] [--report <file.md>] [--label <text>] [--filter <text>] [--modes plain,markdown,html] [--delay <ms>]");
+            Console.Error.WriteLine("Usage: EditorKeyTests --exe <QuickMail.exe> --profile <fixture profile folder> [--target quickmail|editortest] [--cases <dir>] [--report <file.md>] [--label <text>] [--filter <text>] [--modes plain,markdown,html] [--delay <ms>]");
             return 2;
         }
 
@@ -71,11 +81,21 @@ internal static class Program
             Console.Error.WriteLine(ex.Message);
             return 2;
         }
+        int all = cases.Count;
+        cases = cases.Where(c => c.Targets.Contains(App.Target.Key)).ToList();
+        Console.WriteLine($"Target: {App.Target.AppName}; {cases.Count} of {all} cases are for it.");
+        if (cases.Count == 0)
+        {
+            Console.Error.WriteLine($"No case in {casesPath} is for {App.Target.AppName}.");
+            return 2;
+        }
         if (filter != null)
             cases = cases.Where(c => c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
                                      || c.File.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
         Console.WriteLine($"{cases.Count} cases from {casesPath}; label: {label}");
 
+        // A case runs in each of its formats that the app has (and that --modes asked for).
+        bool Runs(string mode) => App.Target.Modes.Contains(mode) && (onlyModes == null || onlyModes.Contains(mode));
         var results = new List<Result>();
         int restarts = 0;
         try
@@ -85,7 +105,7 @@ internal static class Program
             {
                 foreach (var mode in testCase.Modes)
                 {
-                    if (onlyModes != null && !onlyModes.Contains(mode)) continue;
+                    if (!Runs(mode)) continue;
                     var watch = Stopwatch.StartNew();
                     var failures = new List<string>();
                     try
@@ -106,7 +126,7 @@ internal static class Program
                     // After a failure the window may be in any state (a dialog open, focus
                     // gone). The next case starts from a fresh QuickMail, so one fault cannot
                     // pass for many, or hide them.
-                    bool last = ReferenceEquals(testCase, cases[^1]) && mode == testCase.Modes.Last(m => onlyModes == null || onlyModes.Contains(m));
+                    bool last = ReferenceEquals(testCase, cases[^1]) && mode == testCase.Modes.Last(Runs);
                     if (failures.Count > 0 && !last && _restartAfterFailure)
                     {
                         restarts++;
@@ -138,7 +158,8 @@ internal static class Program
         // A fresh copy of the profile each time: nothing a case did carries over.
         string profile = Path.Combine(Path.GetTempPath(), "qm-keytests-profile");
         if (Directory.Exists(profile)) Directory.Delete(profile, recursive: true);
-        CopyDirectory(_profileTemplate, profile);
+        if (_profileTemplate.Length > 0) CopyDirectory(_profileTemplate, profile);
+        else Directory.CreateDirectory(profile);
         _app = App.Start(_exe, profile);
         _app.OpenNewMessage();
 
@@ -240,7 +261,7 @@ internal static class Program
 
     private static void RunCase(Case testCase, string mode, List<string> failures)
     {
-        if (_app!.HasExited) throw new InvalidOperationException("QuickMail is not running.");
+        if (_app!.HasExited) throw new InvalidOperationException($"{App.Target.AppName} is not running.");
         SwitchTo(mode);
         ClearBody();
 
@@ -336,7 +357,13 @@ internal static class Program
                 case "focus-is":
                 {
                     var (name, className, id) = App.Focused();
-                    if (step.Argument == "Message body")
+                    if (step.Argument.StartsWith('#'))
+                    {
+                        // By automation id, exactly: a name can be shared, or be part of another.
+                        if (id != step.Argument[1..])
+                            failures.Add($"{where}: focus should be on {step.Argument}; it is on '{name}' ({className}{(id.Length > 0 ? " #" + id : string.Empty)}).");
+                    }
+                    else if (step.Argument == App.Target.EditorName)
                     {
                         // The two editors share this name: it must be the one that is showing.
                         if (!OnTheEditor(name, id))
@@ -373,6 +400,19 @@ internal static class Program
                     break;
                 }
 
+                case "value-is":
+                {
+                    // "#TitleBox some text": the text a field holds. With 'type', this is how
+                    // focus on a field other than the editor is proven: the typed text is in it.
+                    int space = step.Argument.IndexOf(' ');
+                    string field = (space < 0 ? step.Argument : step.Argument[..space]).TrimStart('#');
+                    string expected = space < 0 ? string.Empty : CaseFile.Unescape(step.Argument[(space + 1)..].Trim().Trim('"'));
+                    string? actual = _app.ValueOf(field);
+                    if (actual != expected)
+                        failures.Add($"{where}: #{field} should hold {CaseFile.Show(expected)}; it {(actual == null ? "was not found or has no value" : "holds " + CaseFile.Show(actual))}.");
+                    break;
+                }
+
                 case "markdown-is":
                 {
                     if (CurrentMode() != "html") throw new FormatException($"{where}: 'markdown-is' reads an HTML body back as Markdown; the message is in {CurrentMode()}.");
@@ -400,7 +440,7 @@ internal static class Program
     /// from before the editors had ids (--old-build), by the name the two editors share.
     /// </summary>
     private static bool OnTheEditor(string name, string id) =>
-        App.AllowEditorByName ? name == "Message body" : id == _app!.VisibleEditorId;
+        App.AllowEditorByName ? name == App.Target.EditorName : id == _app!.VisibleEditorId;
 
     private static string Describe(EditorState state)
     {
@@ -418,12 +458,12 @@ internal static class Program
         if (path == null) return;
         var sb = new StringBuilder();
         int failed = results.Count(r => r.Failures.Count > 0);
-        sb.AppendLine("# Message editor keyboard tests");
+        sb.AppendLine($"# Editor keyboard tests: {App.Target.AppName}");
         sb.AppendLine();
         sb.AppendLine($"- Run: {DateTime.Now:yyyy-MM-dd HH:mm}, {label}");
-        sb.AppendLine($"- QuickMail: `{_exe}` ({FileVersionInfo.GetVersionInfo(_exe).ProductVersion})");
+        sb.AppendLine($"- {App.Target.AppName}: `{_exe}` ({FileVersionInfo.GetVersionInfo(_exe).ProductVersion})");
         sb.AppendLine($"- Result: **{results.Count - failed} passed, {failed} failed, of {results.Count}**" +
-                      (restarts > 0 ? $" (QuickMail restarted {restarts} times, once after each failure)" : string.Empty));
+                      (restarts > 0 ? $" ({App.Target.AppName} restarted {restarts} times, once after each failure)" : string.Empty));
         if (aborted != null) sb.AppendLine($"- **The run stopped early:** {aborted}");
         sb.AppendLine();
 

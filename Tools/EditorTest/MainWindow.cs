@@ -237,11 +237,10 @@ internal sealed class MainWindow : Window
                 item.Click += (_, _) => Run(command, fromMenu: true);
                 top.Items.Add(item);
             }
-            top.SubmenuOpened += (_, _) =>
-            {
-                foreach (var (item, command) in top.Items.OfType<MenuItem>().Zip(group))
-                    item.IsEnabled = command.Available?.Invoke() ?? true;
-            };
+            // Items are never turned off. WPF's arrow keys skip a disabled menu item, unlike a
+            // standard Windows menu, so the Format menu in Plain Text opened with nothing that could
+            // be reached (Kelly, 2026-11-29). A command that does not apply says so in the status
+            // box when it is chosen (Run).
             menu.Items.Add(top);
         }
         return menu;

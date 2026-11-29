@@ -1,3 +1,6 @@
+# The editor's own keys: the same in every app that hosts it.
+targets: quickmail editortest
+
 # When is Ctrl+A ignored? Each case presses it in one situation, several times over.
 
 == Ctrl+A after typing, five times

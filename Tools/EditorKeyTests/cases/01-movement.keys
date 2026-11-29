@@ -1,3 +1,6 @@
+# The editor's own keys: the same in every app that hosts it.
+targets: quickmail editortest
+
 # Moving the caret. Every case runs in Plain Text, Markdown and HTML unless it says otherwise.
 # The body is "text:", the caret is put with "caret:", and after "keys:" the caret must be where
 # "caret-is:" says.

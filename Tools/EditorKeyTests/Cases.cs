@@ -9,6 +9,9 @@ internal sealed class Case
     public required string Name { get; init; }
     public required string File { get; init; }
     public List<string> Modes { get; } = new() { "plain", "markdown", "html" };
+
+    /// <summary>The apps the case is for (<see cref="Target.Key"/>). QuickMail alone unless the file or the case says.</summary>
+    public List<string> Targets { get; } = new() { "quickmail" };
     public List<Step> Steps { get; } = new();
 
     /// <summary>A question for Kelly about what the right behavior is; shown in the report.</summary>
@@ -26,13 +29,13 @@ internal static class CaseFile
 {
     private static readonly HashSet<string> Verbs = new(StringComparer.Ordinal)
     {
-        "modes", "judgment", "fresh",
+        "modes", "judgment", "fresh", "targets",
         // Setting up
         "text", "markdown", "caret",
         // Doing
         "keys", "type", "wait", "window",
         // Checking
-        "caret-is", "selection-is", "text-is", "mode-is", "front-is", "focus-is", "typing-works", "markdown-is",
+        "caret-is", "selection-is", "text-is", "mode-is", "front-is", "focus-is", "typing-works", "markdown-is", "value-is",
     };
 
     public static List<Case> Load(string path)
@@ -44,6 +47,8 @@ internal static class CaseFile
         foreach (var file in files)
         {
             Case? current = null;
+            // A 'targets:' line above the first case is for every case in the file.
+            var fileTargets = new List<string> { "quickmail" };
             var lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -52,14 +57,28 @@ internal static class CaseFile
                 if (line.StartsWith("==", StringComparison.Ordinal))
                 {
                     current = new Case { Name = line.TrimStart('=').Trim(), File = Path.GetFileName(file) };
+                    current.Targets.Clear();
+                    current.Targets.AddRange(fileTargets);
                     cases.Add(current);
                     continue;
                 }
-                if (current == null) throw new FormatException($"{file}({i + 1}): a step before the first '== Name' line.");
 
                 int colon = line.IndexOf(':');
                 string verb = (colon < 0 ? line : line[..colon]).Trim();
                 string argument = colon < 0 ? string.Empty : line[(colon + 1)..].Trim();
+                if (verb == "targets")
+                {
+                    var targets = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var target in targets)
+                        if (!Target.All.Any(t => t.Key == target))
+                            throw new FormatException($"{file}({i + 1}): unknown target '{target}'.");
+                    if (targets.Length == 0) throw new FormatException($"{file}({i + 1}): 'targets:' names no app.");
+                    var list = current?.Targets ?? fileTargets;
+                    list.Clear();
+                    list.AddRange(targets);
+                    continue;
+                }
+                if (current == null) throw new FormatException($"{file}({i + 1}): a step before the first '== Name' line.");
                 // Text whose leading or trailing spaces matter is written in double quotes.
                 if (verb is "text" or "type" or "text-is" or "markdown" or "markdown-is"
                     && argument.Length >= 2 && argument[0] == '"' && argument[^1] == '"')
