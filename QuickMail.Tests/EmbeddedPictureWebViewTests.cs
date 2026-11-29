@@ -267,9 +267,10 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Stuck picture.", "1", () => never.Task, TimeSpan.FromSeconds(1));
             using var navigation = MessageBodyNavigation.Navigate(core, html, "test");
-            await navigation.WaitAsync(Slow);
+            Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
-            pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"");
+            // Ten times the 1 s bound: well clear of a slow runner, and nowhere near "never".
+            pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"", deadline: TimeSpan.FromSeconds(10));
         });
 
         Assert.Equal("\"true:0\"", pictures);
@@ -311,7 +312,7 @@ public class EmbeddedPictureWebViewTests
                 MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources).Html, "1");
 
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(Slow);
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
 
             await Task.Delay(2000);   // twice the limit, with the picture out of view
@@ -344,7 +345,7 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Closing.", "1", () => { asked.TrySetResult(); return never.Task; });
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(Slow);
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
             wasAsked = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
             // Still waiting before End: otherwise a "true:0" afterwards would prove nothing about End.
             before = await core.ExecuteScriptAsync(PictureStates);
@@ -385,7 +386,7 @@ public class EmbeddedPictureWebViewTests
                 return found;
             });
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
-                await navigation.WaitAsync(Slow);
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
             pictures = await PollAsync(core, PictureStates, p => p == "\"true:37\"");
         });
@@ -407,12 +408,13 @@ public class EmbeddedPictureWebViewTests
 
     /// <summary>
     /// Runs <paramref name="script"/> until its result satisfies <paramref name="done"/> or
-    /// <see cref="Slow"/> passes, and returns the last result.
+    /// <paramref name="deadline"/> (by default <see cref="Slow"/>) passes, and returns the last result.
     /// </summary>
-    private static async Task<string?> PollAsync(CoreWebView2 core, string script, Func<string, bool> done, int interval = 100)
+    private static async Task<string?> PollAsync(CoreWebView2 core, string script, Func<string, bool> done,
+        int interval = 100, TimeSpan? deadline = null)
     {
         string? result = null;
-        var until = DateTime.UtcNow + Slow;
+        var until = DateTime.UtcNow + (deadline ?? Slow);
         do
         {
             result = await core.ExecuteScriptAsync(script);
