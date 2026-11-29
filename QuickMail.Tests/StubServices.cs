@@ -888,11 +888,24 @@ sealed class StubSyncService : ISyncService
     /// <summary>Every full and online single-folder sync asked for, in the order asked (Send and Receive, #874).</summary>
     public List<(string Kind, Guid AccountId, string Folder)> FolderSyncs { get; } = [];
 
+    /// <summary>
+    /// As <see cref="FullSyncArrivals"/>, for a stand-in that has work to await first: a POP3 collection
+    /// stores each message before the sync returns it. Wins over <see cref="FullSyncArrivals"/> when set.
+    /// </summary>
+    public Func<AccountModel, MailFolderModel, Task<IReadOnlyList<MailMessageSummary>>>? FullSyncArrivalsAsync { get; set; }
+
     public Task<IReadOnlyList<MailMessageSummary>> SyncFolderFullAsync(AccountModel account, MailFolderModel folder, CancellationToken ct)
     {
         lock (FolderSyncs) FolderSyncs.Add(("full", account.Id, folder.FullName));
+        if (FullSyncArrivalsAsync is { } arrivalsAsync) return arrivalsAsync(account, folder);
         return Task.FromResult(FullSyncArrivals?.Invoke(account, folder) ?? Array.Empty<MailMessageSummary>());
     }
+    /// <summary>
+    /// Raises <see cref="FolderSynced"/> as the real service does for a sync's arrivals, which is what
+    /// merges them into the list shown. On the caller's thread: the real one posts it to the UI thread.
+    /// </summary>
+    public void RaiseFolderSynced(IReadOnlyList<MailMessageSummary> incoming) => FolderSynced?.Invoke(incoming);
+
     public void SeedRebuildBaseline(IEnumerable<Guid> accountIds) { }
     public Task ApplyPendingRulesAsync(AccountModel account, MailFolderModel folder, CancellationToken ct) => Task.CompletedTask;
     public DateTimeOffset? LastSyncedUtc(Guid accountId) => null;

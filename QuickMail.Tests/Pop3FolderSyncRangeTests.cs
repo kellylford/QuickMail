@@ -82,21 +82,66 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
             await Pop.CreateFolderAsync(Account, null, "Lists");
             Lists = (await Pop.GetFoldersAsync(Account)).Single(f => f.DisplayName == "Lists");
             await Store.UpsertSummariesAsync(messages(Lists.FullName).ToList());
+            await StartAsync();
+            return this;
+        }
+
+        /// <summary>The Inbox holding <paramref name="messages"/>, collected on an earlier run.</summary>
+        public async Task<Fixture> WithInboxAsync(IEnumerable<MailMessageSummary> messages)
+        {
+            await Store.UpsertSummariesAsync(messages.ToList());
+            await StartAsync();
+            return this;
+        }
+
+        /// <summary>Stands in for the sync service: what Send and Receive's Inbox check collects.</summary>
+        public StubSyncService Sync { get; } = new();
+
+        private async Task StartAsync()
+        {
             // Startup draws the tree, counts included, from the folder cache.
             await Store.SaveFoldersAsync(Account, await Pop.GetFoldersAsync(Account));
 
             // SyncDays is left at ConfigModel's default, 30 days.
             Vm = new MainViewModel(
                 Router, new StubAccountService(), new StubCredentialService(), Store,
-                new StubOAuthService(), new StubSyncService(), new StubConfigService(),
+                new StubOAuthService(), Sync, new StubConfigService(),
                 new StubCommandRegistry(), new StubViewService(), new StubRuleService(),
                 new StubSmtpService());
             Vm.Accounts.Add(new AccountModel { Id = Account, AccountName = "POP", Username = "me@example.com" });
             await Vm.InitialLoadAsync();
-            return this;
         }
 
         public MailFolderModel CachedLists => Vm.CachedFolders[Account].Single(f => f.FullName == Lists.FullName);
+
+        /// <summary>
+        /// Every node the folder tree shows for the Inbox: what a screen reader speaks, and what the
+        /// cache must stay attached to. The cache's own model can be right while these are not.
+        /// </summary>
+        public List<FolderTreeNode> InboxNodes => Flatten(Vm.FolderTree)
+            .Where(n => n.Folder is { } mf && mf.AccountId == Account && mf.FullName == Pop3MailService.InboxFolder)
+            .ToList();
+
+        private static IEnumerable<FolderTreeNode> Flatten(IEnumerable<FolderTreeNode> nodes) =>
+            nodes.SelectMany(n => Flatten(n.Children).Prepend(n));
+
+        public int UnreadRowsListed => Vm.Messages.Count(m => !m.IsRead);
+
+        public bool TreeSaysTheUnreadRowsListed() =>
+            InboxNodes.Count > 0
+            && InboxNodes.All(n => n.Folder!.UnreadCount == UnreadRowsListed
+                                   && n.AutomationName == $"Inbox, {UnreadRowsListed} unread");
+
+        public string TreeState() =>
+            $"{UnreadRowsListed} unread rows are listed and the tree says " +
+            string.Join(" / ", InboxNodes.Select(n => $"\"{n.AutomationName}\""));
+
+        public async Task OpenInboxAsync()
+        {
+            var inbox = Vm.CachedFolders[Account].Single(f => f.FullName == Pop3MailService.InboxFolder);
+            await Vm.SelectFolderCommand.ExecuteAsync(inbox);
+            await LoadFinishedAsync(Vm);
+        }
 
         public async Task OpenListsAsync(int timeoutMs = 15000)
         {
@@ -232,6 +277,83 @@ public sealed class Pop3FolderSyncRangeTests : IDisposable
         Assert.Equal(rows, f.Vm.Messages.Count);
         Assert.Equal(f.CachedLists.UnreadCount, f.Vm.Messages.Count(m => !m.IsRead));
         TestContext.Current.TestOutputHelper?.WriteLine($"Opened a POP3 folder of {rows} rows in {sw.ElapsedMilliseconds} ms");
+    }
+
+    // ── The tree's count follows mail collected mid-session, and a read ────────
+    //
+    // Found by acceptance testing of the #1113 build: after Send and Receive collected 4 POP3 messages
+    // the Inbox listed 10 unread rows while the folder tree said "Inbox, 6 unread", for minutes, and
+    // reading one did not move it. Send and Receive and F5 re-list every account's folders first; with
+    // the folder set unchanged that cached a new list of models without rebuilding the tree, so every
+    // later count refresh updated models the tree no longer showed. These read the count from the
+    // tree, as a screen reader does; the cache's own models were right all along.
+
+    private static IEnumerable<MailMessageSummary> InboxOnStart() =>
+    [
+        Msg("a1", Pop3MailService.InboxFolder, daysAgo: 1),
+        Msg("a2", Pop3MailService.InboxFolder, daysAgo: 3),
+        Msg("a3", Pop3MailService.InboxFolder, daysAgo: 60),
+        Msg("a4", Pop3MailService.InboxFolder, daysAgo: 5, isRead: true),
+    ];
+
+    private static Task TreeCatchesUpAsync(Fixture f) =>
+        Until(f.TreeSaysTheUnreadRowsListed,
+            "the folder tree's Inbox count to equal the unread rows listed", state: f.TreeState);
+
+    [Fact]
+    public async Task SendAndReceive_ThatCollectsMail_PutsTheTreesCountOnTheUnreadRowsListed()
+    {
+        var f = await NewFixture().WithInboxAsync(InboxOnStart());
+        await f.OpenInboxAsync();
+        Assert.Equal(3, f.UnreadRowsListed);
+        Assert.True(f.TreeSaysTheUnreadRowsListed(), f.TreeState());
+
+        // What collecting from a POP3 server does: each message is stored as it arrives, and the
+        // sync returns what it collected.
+        IReadOnlyList<MailMessageSummary> arrivals =
+        [
+            Msg("n1", Pop3MailService.InboxFolder, daysAgo: 0),
+            Msg("n2", Pop3MailService.InboxFolder, daysAgo: 0),
+        ];
+        f.Sync.FullSyncArrivalsAsync = async (_, folder) =>
+        {
+            if (folder.FullName != Pop3MailService.InboxFolder) return [];
+            await f.Store.UpsertSummariesAsync(arrivals);
+            return arrivals;
+        };
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+        Assert.Equal("2 new messages.", f.Vm.StatusText);
+        // The real sync service posts this during the sync; it is what adds the rows to the list.
+        f.Sync.RaiseFolderSynced(arrivals);
+
+        Assert.Equal(5, f.UnreadRowsListed);
+        await TreeCatchesUpAsync(f);
+    }
+
+    [Theory]
+    [InlineData("Send and Receive")]
+    [InlineData("Refresh")]
+    public async Task ReadingAMessage_AfterARefresh_MovesTheTreesCountWithTheRows(string command)
+    {
+        var f = await NewFixture().WithInboxAsync(InboxOnStart());
+        await f.OpenInboxAsync();
+        if (command == "Send and Receive")
+        {
+            await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            await f.Vm.RefreshCommand.ExecuteAsync(null);
+            await LoadFinishedAsync(f.Vm);
+        }
+        Assert.Equal(3, f.UnreadRowsListed);
+        Assert.True(f.TreeSaysTheUnreadRowsListed(), f.TreeState());
+
+        await f.Vm.MarkMessagesReadAsync([f.Vm.Messages.First(m => !m.IsRead)]);
+
+        Assert.Equal(2, f.UnreadRowsListed);
+        await TreeCatchesUpAsync(f);
     }
 
     // ── A folder load is not written back for a store-backed account ──────────

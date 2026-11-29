@@ -6695,15 +6695,48 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // an account absent from _connectedAccountIds for the rest of the session: no IDLE
             // watcher and so no new-mail notifications, skipped by the sweep and by All Mail,
             // undercounted in the status bar. F5 used to recover it completely.
-            SetCachedFolders(account.Id, folders);
-
             if (isNew)
             {
+                SetCachedFolders(account.Id, folders);
                 ApplyAccountStatus(account, folders, "refresh-folder-lists");
                 changed = true;
             }
+            else
+            {
+                // The same folders: keep the models the tree is showing and take the fresh data into
+                // them. Caching the new list instead, with no rebuild, cut the cache off from the tree:
+                // every later count refresh (new mail, a message read) updated models nothing showed,
+                // and the folder kept the count from before F5 or F9 until something rebuilt the tree.
+                // A POP3 Inbox said "6 unread" over 10 unread rows for minutes after Send and Receive.
+                AdoptFreshFolderData(prev!, folders);
+                SetCachedFolders(account.Id, prev!);
+                ApplyFolderCounts(account.Id, prev!);
+            }
         }
         if (changed) RebuildFolderListFromCache();
+    }
+
+    /// <summary>
+    /// Copies what a fresh listing says about each folder onto the cached model with the same name, so
+    /// the objects the folder tree, the selection and the favorites hold stay the cached ones. Only for
+    /// a listing whose folder set matches (<see cref="FolderSetChanged"/> false).
+    /// </summary>
+    private static void AdoptFreshFolderData(List<MailFolderModel> live, List<MailFolderModel> fresh)
+    {
+        var byName = new Dictionary<string, MailFolderModel>(StringComparer.Ordinal);
+        foreach (var f in fresh) byName[f.FullName] = f;
+
+        foreach (var l in live)
+        {
+            if (!byName.TryGetValue(l.FullName, out var f)) continue;
+            l.DisplayName        = f.DisplayName;
+            l.ParentId           = f.ParentId;
+            l.HierarchySeparator = f.HierarchySeparator;
+            l.UnreadCount        = f.UnreadCount;
+            l.MessageCount       = f.MessageCount;
+            l.ExcludeFromAllMail = f.ExcludeFromAllMail;
+            l.Kind               = f.Kind;
+        }
     }
 
     private static bool FolderSetChanged(List<MailFolderModel> previous, List<MailFolderModel> current)
@@ -9979,8 +10012,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await Task.Delay(FolderCountRefreshDelay, ct);
-            // Throttle: keep at least FolderCountMinInterval between sweeps for this account.
-            if (_lastFolderCountSweep.TryGetValue(accountId, out var last))
+            // Throttle: keep at least FolderCountMinInterval between sweeps for this account. It spares a
+            // server STATUS sweeps; an account whose folders live in the local store (POP3) is counted by
+            // one local query, so it is not held back, and a count read right after collecting mail
+            // lands a second later rather than up to seven.
+            if (!_imap.FoldersLiveInLocalStore(accountId)
+                && _lastFolderCountSweep.TryGetValue(accountId, out var last))
             {
                 var wait = FolderCountMinInterval - (DateTimeOffset.UtcNow - last);
                 if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
