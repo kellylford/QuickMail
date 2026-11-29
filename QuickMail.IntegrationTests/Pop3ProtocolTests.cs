@@ -81,6 +81,54 @@ public sealed class Pop3ProtocolTests : IDisposable
         Assert.False(pop.CallReachesServer(account.Id, null));
     }
 
+    [Fact]
+    public async Task AFailedUidlListingThrowsRatherThanReportingTheCachedInbox()
+    {
+        // The sync reads this listing to see what is new on the server. Handing back the cached half
+        // when the session failed made a sync with the server down "succeed" with nothing new (#1137).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-uidl-fails");
+        using var pop = new Pop3MailService(NewStore());
+        await pop.ConnectAsync(account, "pw", ct);
+
+        PointAtAClosedPort(account);   // the registration holds this object: the server "goes away"
+
+        await Assert.ThrowsAnyAsync<Exception>(
+            () => pop.GetFolderMessageIdDatesAsync(account.Id, Pop3MailService.InboxFolder, ct));
+    }
+
+    [Fact]
+    public async Task AFailedConnectDropsTheEarlierRegistration()
+    {
+        // After the server or password changed, the old registration would go on collecting with the
+        // old settings, and an Inbox fetch would count as the new server answering (#1137).
+        _greenMail.RequirePop3();
+        var ct      = TestContext.Current.CancellationToken;
+        var account = _greenMail.CreatePop3Account("pop-reconnect-fails");
+        using var pop = new Pop3MailService(NewStore());
+        await pop.ConnectAsync(account, "pw", ct);
+        Assert.True(pop.IsConnected(account.Id));
+
+        PointAtAClosedPort(account);
+        await Assert.ThrowsAnyAsync<Exception>(() => pop.ConnectAsync(account, "pw", ct));
+
+        Assert.False(pop.IsConnected(account.Id));
+        Assert.False(pop.CallReachesServer(account.Id, Pop3MailService.InboxFolder));
+    }
+
+    /// <summary>Points the account at a loopback port nothing listens on, so a connection is refused at once.</summary>
+    private static void PointAtAClosedPort(AccountModel account)
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        account.Pop3Host = "127.0.0.1";
+        account.Pop3Port = port;
+        account.Pop3UseSsl = false;
+    }
+
     // ── Collecting mail ──────────────────────────────────────────────────────────
 
     [Fact]

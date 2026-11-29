@@ -36,10 +36,9 @@ public sealed class AccountStatusAfterRefreshTests
 
         bool IMailService.FoldersLiveInLocalStore(Guid accountId) => InLocalStore;
 
-        // As Pop3MailService answers: only a signed-in account's Inbox fetch, which collects.
+        // Pop3MailService's own rule when InLocalStore (every account here counts as signed in).
         bool IMailService.CallReachesServer(Guid accountId, string? folderName) =>
-            !InLocalStore || (folderName is not null && string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase)
-                              && IsConnected(accountId));
+            !InLocalStore || Pop3MailService.CallReachesServer(onlineMode: false, folderName, signedIn: IsConnected(accountId));
 
         public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default)
         {

@@ -47,20 +47,77 @@ public sealed class AccountConnectionStateTests : IDisposable
         public Exception? ConnectFailure { get; set; }
         public int Connects => Volatile.Read(ref _connects);
 
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> _signedIn = new();
+        private int _inConnect;
+        private int _maxConcurrentConnects;
+        private TaskCompletionSource? _connectGate;
+        private TaskCompletionSource? _connectEntered;
+
+        /// <summary>Thrown by the listing a sync uses to see what is new, as Pop3MailService throws when its UIDL session fails.</summary>
+        public Exception? IdListingFailure { get; set; }
+        /// <summary>How long each connect takes, so overlapping connects can be seen.</summary>
+        public TimeSpan ConnectDuration { get; set; }
+        public int MaxConcurrentConnects => Volatile.Read(ref _maxConcurrentConnects);
+        public List<Guid> Disconnects { get; } = [];
+
         bool IMailService.FoldersLiveInLocalStore(Guid accountId) => InLocalStore;
 
-        // As Pop3MailService answers when InLocalStore: only a signed-in account's Inbox fetch, which
-        // collects, and nothing at all in --online.
-        bool IMailService.CallReachesServer(Guid accountId, string? folderName) =>
-            !InLocalStore || (!Online && folderName is not null
-                              && string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase)
-                              && IsConnected(accountId));
+        // As Pop3MailService: registered only by a connect that succeeded, dropped by a failed one
+        // and by a disconnect. A server account always answers that it is connected, as before.
+        bool IMailService.IsConnected(Guid accountId) => !InLocalStore || _signedIn.ContainsKey(accountId);
 
-        public override Task ConnectAsync(AccountModel account, string? password = null, CancellationToken ct = default)
+        // Pop3MailService's own rule when InLocalStore, not a copy of it.
+        bool IMailService.CallReachesServer(Guid accountId, string? folderName) =>
+            !InLocalStore || Pop3MailService.CallReachesServer(Online, folderName, _signedIn.ContainsKey(accountId));
+
+        /// <summary>Makes connects wait until <see cref="ReleaseConnects"/>; returns a task that completes when one has started.</summary>
+        public Task HoldConnects()
+        {
+            _connectEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _connectGate, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+            return _connectEntered.Task;
+        }
+
+        public void ReleaseConnects() => Volatile.Read(ref _connectGate)?.TrySetResult();
+
+        public override async Task ConnectAsync(AccountModel account, string? password = null, CancellationToken ct = default)
         {
             Interlocked.Increment(ref _connects);
-            return ConnectFailure is { } failure ? Task.FromException(failure) : base.ConnectAsync(account, password, ct);
+            var now = Interlocked.Increment(ref _inConnect);
+            int seen;
+            while (now > (seen = Volatile.Read(ref _maxConcurrentConnects)))
+                Interlocked.CompareExchange(ref _maxConcurrentConnects, now, seen);
+            try
+            {
+                _connectEntered?.TrySetResult();
+                if (Volatile.Read(ref _connectGate) is { } gate) await gate.Task.ConfigureAwait(false);
+                if (ConnectDuration > TimeSpan.Zero) await Task.Delay(ConnectDuration, CancellationToken.None).ConfigureAwait(false);
+                if (ConnectFailure is { } failure)
+                {
+                    _signedIn.TryRemove(account.Id, out _);
+                    throw failure;
+                }
+                await base.ConnectAsync(account, password, ct).ConfigureAwait(false);
+                _signedIn[account.Id] = true;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _inConnect);
+            }
         }
+
+        public override Task DisconnectAsync(Guid accountId, CancellationToken ct = default)
+        {
+            lock (Disconnects) Disconnects.Add(accountId);
+            _signedIn.TryRemove(accountId, out _);
+            return Task.CompletedTask;
+        }
+
+        Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> IMailService.GetFolderMessageIdDatesAsync(
+            Guid accountId, string folderName, CancellationToken ct) =>
+            IdListingFailure is { } failure
+                ? Task.FromException<IReadOnlyList<(string, DateTimeOffset, bool)>>(failure)
+                : Task.FromResult<IReadOnlyList<(string, DateTimeOffset, bool)>>([]);
 
         /// <summary>Makes the next listings wait until <see cref="Release"/>; returns a task that completes when one has started waiting.</summary>
         public Task HoldListings()
@@ -89,6 +146,21 @@ public sealed class AccountConnectionStateTests : IDisposable
                 new() { AccountId = accountId, FullName = "Archive", DisplayName = "Archive" },
             ];
         }
+    }
+
+    /// <summary>
+    /// An Inbox holding mail collected from a server whose UIDLs are not numbers (Gmail's POP3 gives
+    /// "GmailId…"), so the folder's numeric high-water mark is "0" and a sync lists ids to see what
+    /// is new rather than fetching from a high-water mark.
+    /// </summary>
+    private sealed class NonNumericInboxStore : StubLocalStoreService
+    {
+        public override Task<string> GetMaxMessageKeyAsync(Guid accountId, string folderName) => Task.FromResult("0");
+
+        public override Task<Dictionary<string, bool>> LoadFolderReadStatesAsync(Guid accountId, string folderName) =>
+            Task.FromResult(string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase)
+                ? new Dictionary<string, bool> { ["GmailId17f3a2b9c0d1e2f3"] = false }
+                : new Dictionary<string, bool>());
     }
 
     /// <summary>Loads fresh copies of the accounts on every call, as the real service parses accounts.json.</summary>
@@ -133,8 +205,10 @@ public sealed class AccountConnectionStateTests : IDisposable
         public Guid Id { get; } = Guid.NewGuid();
         public MainViewModel Vm { get; }
 
+        /// <param name="realSync">Use the real <see cref="SyncService"/>, over a store whose Inbox holds
+        /// messages with non-numeric ids (Gmail's POP3 UIDLs), so an Inbox sync takes the id-listing path.</param>
         public Fixture(bool pop3 = false, BackendKind backend = BackendKind.ImapSmtp,
-                       bool onlineMode = false, AuthType auth = AuthType.OAuth2Microsoft)
+                       bool onlineMode = false, AuthType auth = AuthType.OAuth2Microsoft, bool realSync = false)
         {
             Mail = new Server { InLocalStore = pop3, Online = onlineMode };
             AccountStore.Stored.Add(new AccountModel
@@ -142,14 +216,32 @@ public sealed class AccountConnectionStateTests : IDisposable
                 Id = Id, AccountName = "Work", Username = "work@example.com",
                 AuthType = auth, BackendKind = backend, ImapHost = "mail.example.com",
             });
+            var store = realSync ? new NonNumericInboxStore() : new StubLocalStoreService();
+            var config = new StubConfigService();
+            ISyncService sync = realSync
+                ? new SyncService(Mail, store, config, new StubRuleService(), new StubUiDispatcher(), connectivity: Connectivity)
+                : Sync;
             Vm = new MainViewModel(
-                Mail, AccountStore, new StubCredentialService(), new StubLocalStoreService(),
-                new StubOAuthService(), Sync, new StubConfigService(), new StubCommandRegistry(),
+                Mail, AccountStore, new StubCredentialService(), store,
+                new StubOAuthService(), sync, config, new StubCommandRegistry(),
                 new StubViewService(), new StubRuleService(), new StubSmtpService(),
                 onlineMode: onlineMode,
                 changeNotifier: Notifier, truthProbe: Probe, connectivity: Connectivity);
             Vm.LoadAccountList();
             Vm.ConfirmationRequested = (_, _) => true;
+        }
+
+        /// <summary>Adds a second account on its own host (or on <paramref name="host"/>) and reloads the list.</summary>
+        public Guid AddAccount(string name, string host)
+        {
+            var id = Guid.NewGuid();
+            AccountStore.Stored.Add(new AccountModel
+            {
+                Id = id, AccountName = name, Username = $"{name.ToLowerInvariant()}@example.com",
+                AuthType = AuthType.OAuth2Microsoft, BackendKind = BackendKind.ImapSmtp, ImapHost = host,
+            });
+            Vm.LoadAccountList();
+            return id;
         }
 
         /// <summary>The row the account list shows now (Manage Accounts can replace the object).</summary>
@@ -543,5 +635,166 @@ public sealed class AccountConnectionStateTests : IDisposable
 
         AssertDisconnected(f, AccountConnectivity.Offline);
         Assert.Equal(1, rowChanges);
+    }
+
+    // ── Final review (#1137) ───────────────────────────────────────────────────
+
+    [Fact]
+    public async Task APop3InboxWhoseUidlListingFailsIsNotCheckedAndShowsDisconnected()
+    {
+        // Gmail's POP3 UIDLs are not numbers, so the real sync lists ids to see what is new. When that
+        // UIDL session fails, Pop3MailService throws (it used to hand back the cached ids, which read
+        // as "nothing new": the sync "succeeded" with the server down, F9 said "No new messages." and
+        // the account showed connected).
+        using var f = new Fixture(pop3: true, realSync: true);
+        await f.ConnectAsync();
+        f.Mail.IdListingFailure = new System.Net.Sockets.SocketException(10061);
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        AssertDisconnected(f, AccountConnectivity.Offline);
+        Assert.Contains((f.Id, "send-receive-collect", false), f.Connectivity.Notes);
+        Assert.Equal("Could not check Work for new mail.", f.Vm.StatusText);
+    }
+
+    [Fact]
+    public async Task AReconfiguredPop3AccountDropsItsOldRegistration()
+    {
+        // The registration holds the old server and password: nothing may collect with them, and an
+        // Inbox fetch may not count as this account's (new) server answering.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+
+        f.AccountStore.Stored[0].ImapHost = "new.example.com";
+        f.Vm.LoadAccountList();
+
+        Assert.Contains(f.Id, f.Mail.Disconnects);
+        Assert.False(((IMailService)f.Mail).IsConnected(f.Id));
+        Assert.False(((IMailService)f.Mail).CallReachesServer(f.Id, "INBOX"));
+    }
+
+    [Fact]
+    public async Task ARemovedAccountIsDisconnectedFromItsBackend()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+
+        await f.Vm.DeleteAccountCommand.ExecuteAsync(f.Row);
+
+        Assert.Contains(f.Id, f.Mail.Disconnects);
+    }
+
+    [Fact]
+    public async Task AFailedConnectDropsAnEarlierRegistration()
+    {
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        f.Mail.ConnectFailure = new MailKit.Security.AuthenticationException("bad password");
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        AssertDisconnected(f, AccountConnectivity.Online);   // the server answered, and refused
+        Assert.False(((IMailService)f.Mail).CallReachesServer(f.Id, "INBOX"));
+    }
+
+    [Theory]
+    [InlineData("pop.one.example.com", "pop.two.example.com", 2)]   // different servers: at once
+    [InlineData("pop.example.com", "pop.example.com", 1)]           // one server: one at a time
+    public async Task SendAndReceiveConnectsPop3AccountsOnDifferentServersAtOnce(string host1, string host2, int expected)
+    {
+        // One dead server costs one timeout, not one per account; one server still gets one login at
+        // a time (per-IP limits, and RFC 1939's maildrop lock).
+        using var f = new Fixture(pop3: true);
+        f.AccountStore.Stored[0].ImapHost = host1;
+        f.Vm.LoadAccountList();
+        f.AddAccount("Home", host2);
+        f.Mail.ConnectDuration = TimeSpan.FromMilliseconds(300);
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, f.Mail.Connects);
+        Assert.Equal(expected, f.Mail.MaxConcurrentConnects);
+    }
+
+    [Fact]
+    public async Task ThePeriodicCheckStopsRetryingAServerThatRefusedThePassword()
+    {
+        // Retrying a refused password every few minutes is what gets an account locked by its provider
+        // or banned by fail2ban. Send and Receive, Reconnect and new settings try again.
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        f.Mail.ConnectFailure = new MailKit.Security.AuthenticationException("bad password");
+
+        await f.Vm.RetryDisconnectedStoreAccountsAsync();
+        var afterRefusal = f.Mail.Connects;
+        Assert.Equal(0, await f.Vm.RetryDisconnectedStoreAccountsAsync());
+        Assert.Equal(afterRefusal, f.Mail.Connects);
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);   // the user asked: try it
+        Assert.Equal(afterRefusal + 1, f.Mail.Connects);
+
+        f.Mail.ConnectFailure = null;
+        f.AccountStore.Stored[0].ImapHost = "fixed.example.com";   // the user fixed the settings
+        f.Vm.LoadAccountList();
+        Assert.Equal(1, await f.Vm.RetryDisconnectedStoreAccountsAsync());
+        AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    [Fact]
+    public async Task OnlyOneConnectRunsForAnAccountAtATime()
+    {
+        // F9 and Reconnect pressed while the periodic check is connecting must not open a second login
+        // to the same maildrop ("-ERR [IN-USE]" would then read as the server refusing).
+        using var f = new Fixture(pop3: true);
+        await f.ConnectAsync();
+        f.Drop();
+        f.Connectivity.IsOnline = true;
+        var connectsBefore = f.Mail.Connects;
+        var entered = f.Mail.HoldConnects();
+
+        var retry = Task.Run(() => f.Vm.RetryDisconnectedStoreAccountsAsync(), TestContext.Current.CancellationToken);
+        await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        await f.Vm.SendAndReceiveCommand.ExecuteAsync(null);
+        await f.Vm.ReconnectAccountCommand.ExecuteAsync(f.Row);
+        Assert.Equal("Already reconnecting Work…", f.Vm.StatusText);
+        Assert.Equal(connectsBefore + 1, f.Mail.Connects);
+
+        f.Mail.ReleaseConnects();
+        Assert.Equal(1, await retry);
+        Assert.Equal(connectsBefore + 1, f.Mail.Connects);
+        AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    [Fact]
+    public async Task ThePeriodicCheckNoticesADownPop3ServerAndReconnectsItWhenItIsBack()
+    {
+        // StartFallbackSyncAsync end to end: its POP3 Inbox collection reports what it found, and its
+        // retry brings the account back.
+        using var f = new Fixture(pop3: true);
+        f.Vm.FallbackSyncIntervalOverride = TimeSpan.FromMilliseconds(100);
+        await f.Vm.StartBackgroundSyncAsync();
+        AssertConnected(f, AccountConnectivity.Online);
+
+        f.Sync.FullSyncArrivals = (_, _) => throw new System.Net.Sockets.SocketException(10060);
+        await WaitUntil(() => !f.Vm.IsAccountReady(f.Id), "the periodic check to notice the server is down");
+        AssertDisconnected(f, AccountConnectivity.Offline);
+
+        f.Sync.FullSyncArrivals = null;
+        f.Connectivity.IsOnline = true;   // another account keeps the app online
+        await WaitUntil(() => f.Vm.IsAccountReady(f.Id), "the periodic check to reconnect the account");
+        AssertConnected(f, AccountConnectivity.Online);
+    }
+
+    private static async Task WaitUntil(Func<bool> done, string what)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!done() && DateTime.UtcNow < deadline)
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        Assert.True(done(), $"Gave up waiting for {what}.");
     }
 }

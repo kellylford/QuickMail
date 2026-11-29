@@ -143,6 +143,10 @@ public partial class MainViewModel
         Debug.Assert(_ui.CheckAccess(), "Connection state is UI-thread-owned.");
         var left = _connectedAccountIds.Remove(accountId);
         _lastConnectFailure.TryRemove(accountId, out _);
+        _storeConnectRefused.Remove(accountId);
+        // Drop the backend's registration and connections: a POP3 one would otherwise keep its
+        // credentials and keep answering that its Inbox fetch reaches a server (#1137).
+        _imap.DisconnectAsync(accountId).LogFaults($"Disconnect removed account {accountId}");
         _connectivity?.Forget(accountId);
         // A removed account that was showing disconnected is never marked connected again, so its
         // verification loop would otherwise go on probing a mailbox the user has removed.
@@ -162,11 +166,26 @@ public partial class MainViewModel
         Debug.Assert(_ui.CheckAccess(), "Connection state is UI-thread-owned.");
         var left = _connectedAccountIds.Remove(accountId);
         _lastConnectFailure.TryRemove(accountId, out _);
+        // New settings deserve a new try: a password refused before may be the one just fixed.
+        _storeConnectRefused.Remove(accountId);
+        // A POP3 registration holds the OLD server and password; drop it so nothing collects with
+        // them and an Inbox fetch cannot count as this account's server answering. (POP3's disconnect
+        // completes at once. IMAP and Graph are left alone: their ConnectAsync replaces a pool whose
+        // settings changed, and a disconnect still running when the reconnect pass connects could
+        // remove the registration that connect just made.)
+        if (_imap.FoldersLiveInLocalStore(accountId))
+            _imap.DisconnectAsync(accountId).LogFaults($"Disconnect reconfigured account {accountId}");
+        // After a reload the row is a new object that was never shown connected, so "was connected"
+        // is the set's answer, not the row's.
         var account = Accounts.FirstOrDefault(a => a.Id == accountId);
-        if (account is { IsConnected: true })
+        if (account != null && (left || account.IsConnected))
         {
             account.IsConnected = false;
             account.TotalUnread = 0;
+            ConnectionJournal.Record(
+                ConnectionEventKind.Status, account.AccountLabel, account.ImapHost,
+                "ui-shows-disconnected",
+                $"source={source} — the account list now shows this account as disconnected");
         }
         _truthProbe?.NoteDisconnected(accountId, source);
         if (left) UpdateConnectionStatusText();
@@ -184,11 +203,26 @@ public partial class MainViewModel
     {
         if (folders != null)
         {
+            _storeConnectRefused.Remove(accountId);
             MarkAccountConnected(accountId, folders, ServerEvidence.Reachable, source);
             return;
         }
+        // A POP3 server that refused the sign-in is not retried by the periodic check until the user
+        // does something (#1137): fix the settings, Reconnect, or Send and Receive. Retrying a refused
+        // password every few minutes is what gets an account locked by its provider or banned by
+        // fail2ban; other mail programs stop and ask for the password instead.
+        if (_lastConnectFailure.TryGetValue(accountId, out var kind)
+            && kind == ConnectFailureKind.ServerRefused
+            && _imap.FoldersLiveInLocalStore(accountId))
+            _storeConnectRefused.Add(accountId);
         MarkAccountDisconnected(accountId, EvidenceFromConnectFailure(accountId), source);
     }
+
+    /// <summary>
+    /// POP3 accounts whose server refused the sign-in on their last connect. The periodic check skips
+    /// them; Send and Receive, Reconnect and a settings change try them again. UI-thread-owned.
+    /// </summary>
+    private readonly HashSet<Guid> _storeConnectRefused = [];
 
     /// <summary>
     /// Applies a folder listing that was not part of a connect (Refresh, Send and Receive, after a
@@ -263,37 +297,68 @@ public partial class MainViewModel
     /// dropped since. Nothing else retries them while other accounts keep the app online — they have
     /// no new-mail watcher, and the offline retry loop runs only while the whole app is offline — so
     /// Send and Receive and the periodic check try them, as other mail programs try every account.
-    /// UI thread.
+    /// An account with a connect already in flight (<see cref="_reconnecting"/>) is left to it: two
+    /// sessions against one POP3 maildrop are refused by the server ("-ERR [IN-USE]"). With
+    /// <paramref name="includeRefused"/> false, accounts whose server refused the sign-in are left out
+    /// too (the periodic check). UI thread.
     /// </summary>
-    private List<AccountModel> DisconnectedStoreAccounts() =>
+    private List<AccountModel> DisconnectedStoreAccounts(bool includeRefused) =>
         Accounts.Where(a => !a.IsShared
                             && _imap.FoldersLiveInLocalStore(a.Id)
                             && !_connectedAccountIds.Contains(a.Id)
-                            && !_reconnecting.Contains(a.Id))
+                            && !_reconnecting.Contains(a.Id)
+                            && (includeRefused || !_storeConnectRefused.Contains(a.Id)))
                 .ToList();
 
     /// <summary>
-    /// Connects each account once (no retries), off the UI thread, applying each result on it as it
-    /// lands. Returns how many connected. Used by Send and Receive and the periodic check for the
-    /// accounts <see cref="DisconnectedStoreAccounts"/> names.
+    /// Connects each account once (no retries), off the UI thread, and applies the results on it.
+    /// Accounts on different hosts connect in parallel, so one dead server costs one timeout rather
+    /// than one per account; accounts sharing a host connect one after another, as at startup
+    /// (<see cref="ConnectAllAccountsAsync"/>), to stay under per-IP connection limits. Each id is in
+    /// the in-flight set (<see cref="_reconnecting"/>) for the whole connect, so no other path opens
+    /// a second login meanwhile. Returns how many connected. Used by Send and Receive and the
+    /// periodic check for the accounts <see cref="DisconnectedStoreAccounts"/> names.
     /// </summary>
     private async Task<int> ConnectAccountsOnceAsync(IReadOnlyList<AccountModel> accounts, string source)
     {
+        // Claim the ids on the UI thread; one another path already holds is left to that path.
+        List<AccountModel> mine = [];
+        _ui.Invoke(() => mine = accounts.Where(a => _reconnecting.Add(a.Id)).ToList());
+        if (mine.Count == 0) return 0;
+
+        List<(Guid Id, List<MailFolderModel>? Folders)> results = [];
         var connected = 0;
-        foreach (var account in accounts)
+        try
         {
-            var result = await Task.Run(() => ConnectOneAccountAsync(account, maxAttempts: 1)).ConfigureAwait(false);
+            var byHost = await Task.WhenAll(mine
+                .GroupBy(a => a.IncomingHost, StringComparer.OrdinalIgnoreCase)
+                .Select(group => Task.Run(async () =>
+                {
+                    var groupResults = new List<(Guid Id, List<MailFolderModel>? Folders)>();
+                    foreach (var account in group)
+                        groupResults.Add(await ConnectOneAccountAsync(account, maxAttempts: 1).ConfigureAwait(false));
+                    return groupResults;
+                }))).ConfigureAwait(false);
+            results = byHost.SelectMany(r => r).ToList();
+        }
+        finally
+        {
+            // Applied even when a connect threw unexpectedly, so the in-flight claims are always released.
             _ui.Invoke(() =>
             {
-                // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
-                if (!Accounts.Any(a => a.Id == result.Id)) return;
-                ApplyConnectResult(result.Id, result.Folders, source);
-                if (result.Folders == null) return;
-                connected++;
-                if (SetCachedFolders(result.Id, result.Folders)) RebuildFolderListFromCache();
+                foreach (var (id, folders) in results)
+                {
+                    // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
+                    if (!Accounts.Any(a => a.Id == id)) continue;
+                    ApplyConnectResult(id, folders, source);
+                    if (folders == null) continue;
+                    connected++;
+                    if (SetCachedFolders(id, folders)) RebuildFolderListFromCache();
+                }
+                foreach (var a in mine) _reconnecting.Remove(a.Id);
+                if (connected > 0) WireUpWatchers();
             });
         }
-        if (connected > 0) _ui.Invoke(WireUpWatchers);
         return connected;
     }
 
@@ -306,7 +371,8 @@ public partial class MainViewModel
     {
         if (IsKnownOffline) return 0;
         List<AccountModel> retry = [];
-        _ui.Invoke(() => retry = DisconnectedStoreAccounts());
+        // Not a server that refused the password: that waits for the user (see _storeConnectRefused).
+        _ui.Invoke(() => retry = DisconnectedStoreAccounts(includeRefused: false));
         return retry.Count == 0 ? 0 : await ConnectAccountsOnceAsync(retry, "periodic-check-connect").ConfigureAwait(false);
     }
 
@@ -317,7 +383,7 @@ public partial class MainViewModel
     /// forgotten.
     /// </summary>
     private void ReconcileConnectionStateAfterReload(
-        IReadOnlyDictionary<Guid, AccountModel> previous, IReadOnlyList<AccountModel> accounts, ISet<Guid> reconfigured)
+        IReadOnlyDictionary<Guid, AccountModel> previous, IReadOnlyList<AccountModel> accounts, HashSet<Guid> reconfigured)
     {
         var listed = accounts.Select(a => a.Id).ToHashSet();
         foreach (var id in previous.Keys.Where(id => !listed.Contains(id)).ToList())
@@ -327,7 +393,8 @@ public partial class MainViewModel
         foreach (var id in _connectedAccountIds.Where(id => !listed.Contains(id)).ToList())
             ForgetAccountConnection(id);
 
-        foreach (var account in accounts)
+        // A reconfigured account's new row stays false (reset below) rather than flipping true then false.
+        foreach (var account in accounts.Where(a => !reconfigured.Contains(a.Id)))
             account.IsConnected = _connectedAccountIds.Contains(account.Id);
         foreach (var id in reconfigured)
             ResetAccountConnection(id, "account-reconfigured");

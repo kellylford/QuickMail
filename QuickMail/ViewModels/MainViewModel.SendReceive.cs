@@ -93,7 +93,7 @@ public partial class MainViewModel
         // A POP3 account's folder list comes from the local store, so the pass above cannot bring one
         // back (#1137). Like other mail programs' Send/Receive, try to connect every one that is not
         // connected — never signed in this session, or dropped since — so it is checked below too.
-        var disconnectedStore = DisconnectedStoreAccounts();
+        var disconnectedStore = DisconnectedStoreAccounts(includeRefused: true);
         if (disconnectedStore.Count > 0)
             await ConnectAccountsOnceAsync(disconnectedStore, "send-receive-connect");
 

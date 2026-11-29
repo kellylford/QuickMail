@@ -19,7 +19,7 @@ public interface IUiDispatcher
     /// True on the UI thread, or when there is no UI thread to protect (tests). For
     /// <c>Debug.Assert</c>s on UI-thread-owned state.
     /// </summary>
-    bool CheckAccess() => true;
+    bool CheckAccess();
 }
 
 /// <summary>

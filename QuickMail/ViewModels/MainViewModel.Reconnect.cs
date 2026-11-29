@@ -22,8 +22,11 @@ namespace QuickMail.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
-    // Accounts with a reconnect in progress. UI-thread-owned. Also read by ReconnectOfflineAccountsAsync
-    // so the automatic reconnect leaves these accounts alone.
+    // Accounts with a connect in flight, from any path: this command, the startup connect, the
+    // automatic reconnect, Send and Receive and the periodic check (#1137). Each path claims an id
+    // here for the whole connect and leaves alone any id another path holds — two connects for one
+    // account race over what the account list shows, and two logins to one POP3 maildrop are refused
+    // ("-ERR [IN-USE]"). UI-thread-owned.
     private readonly HashSet<Guid> _reconnecting = [];
 
     // Concurrent: reconnecting one account must not grey out the menu item for every other account

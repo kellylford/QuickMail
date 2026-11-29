@@ -122,8 +122,20 @@ public class Pop3MailService : IMailService
 
         // Probe first, register second, so a failed sign-in does not leave the account looking
         // connected to IsConnected (and so the router never dispatches work at a bad credential).
-        using (var client = await OpenConnectionAsync(account, password, ct))
+        // A failed probe also drops any earlier registration (#1137): after the server or password
+        // changed, that one would go on collecting with the OLD settings, and an Inbox fetch would
+        // count as the server answering for an account that no longer points at it.
+        try
+        {
+            using var client = await OpenConnectionAsync(account, password, ct);
             await client.DisconnectAsync(quit: false, ct);
+        }
+        catch
+        {
+            _accounts.TryRemove(account.Id, out _);
+            _passwords.TryRemove(account.Id, out _);
+            throw;
+        }
 
         _accounts[account.Id]  = account;
         _passwords[account.Id] = password;
@@ -178,7 +190,14 @@ public class Pop3MailService : IMailService
     /// a store to collect into. Everything else, the folder list included, is read from the store.
     /// </summary>
     public bool CallReachesServer(Guid accountId, string? folderName) =>
-        !_onlineMode && folderName is not null && IsInbox(folderName) && _accounts.ContainsKey(accountId);
+        CallReachesServer(_onlineMode, folderName, signedIn: _accounts.ContainsKey(accountId));
+
+    /// <summary>
+    /// The rule behind <see cref="CallReachesServer(Guid, string?)"/>, on its own so a test double
+    /// standing in for this service answers exactly as it does rather than restating the rule.
+    /// </summary>
+    internal static bool CallReachesServer(bool onlineMode, string? folderName, bool signedIn) =>
+        !onlineMode && folderName is not null && IsInbox(folderName) && signedIn;
 
     // ── Folders ───────────────────────────────────────────────────────────────
 
@@ -548,19 +567,13 @@ public class Pop3MailService : IMailService
         // stamping it "now" would make the sweep fetch phantom arrivals every cycle forever.
         var collected = await _store.LoadPop3CollectedUidlsAsync(accountId);
 
-        IList<string> serverUidls;
-        try
-        {
-            serverUidls = await ListServerUidlsAsync(accountId, ct);
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception ex)
-        {
-            // An unreachable server means "nothing new to report", never "the cache is stale".
-            // Reporting the cached half alone keeps the sweep's reconciles no-ops.
-            LogService.Log($"POP3: UIDL listing failed for account {accountId}", ex);
-            serverUidls = [];
-        }
+        // Not caught (#1137). A failed UIDL session used to return the cached half alone, which the
+        // sync read as "the server has nothing new": the collection never ran, yet the sync succeeded,
+        // so Send and Receive said "No new messages." and the account showed connected with its server
+        // down. Throwing makes the sync fail as the server did, and so the one answer to "did this
+        // collection reach the server" is whether it threw. Skipping the sync's deletion and read
+        // reconciles is as safe as running them against the cached half: they change nothing either way.
+        var serverUidls = await ListServerUidlsAsync(accountId, ct);
 
         return MergeListing(cached, serverUidls, collected, DateTimeOffset.UtcNow);
     }

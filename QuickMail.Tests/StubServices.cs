@@ -1211,6 +1211,8 @@ sealed class StubUiDispatcher : IUiDispatcher
 {
     public void Invoke(Action action) => action();
     public void Post(Action action) => action();
+    // Runs everything inline: there is no UI thread to be off.
+    public bool CheckAccess() => true;
 }
 
 /// <summary>

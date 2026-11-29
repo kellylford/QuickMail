@@ -3904,6 +3904,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // the work list is snapshotted via _ui.Invoke, and the UI-owned follow-ups (notify, count refresh)
     // are marshalled back via _ui.Post. This mirrors OnInboxNewMailDetected but makes the thread
     // ownership explicit rather than relying on an ambient sync context.
+    /// <summary>Stands in for the configured poll interval when set, so tests can run sweep cycles without waiting minutes.</summary>
+    internal TimeSpan? FallbackSyncIntervalOverride { get; set; }
+
     private async Task StartFallbackSyncAsync(CancellationToken ct)
     {
         try
@@ -3914,7 +3917,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var minutes = _configService.Load().MailSyncPollMinutes;
 
                 // Disabled: re-check the setting every 5 minutes so re-enabling it doesn't need a restart.
-                var delay = minutes <= 0 ? TimeSpan.FromMinutes(5) : TimeSpan.FromMinutes(minutes);
+                var delay = minutes <= 0 ? TimeSpan.FromMinutes(5) : FallbackSyncIntervalOverride ?? TimeSpan.FromMinutes(minutes);
                 await Task.Delay(delay, ct).ConfigureAwait(false);
                 if (ct.IsCancellationRequested) break;
 
@@ -5249,11 +5252,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // every POP3 account in one bucket regardless of its real server, and failed to serialize a
         // POP3 account against an IMAP account on the same host. Serializing matters more for POP3
         // than for IMAP: RFC 1939 gives a session an exclusive lock on the maildrop.
-        var resultsByHost = await Task.WhenAll(
-            // #31: a Graph-parent shared mailbox connects in PR 2 — it borrows the parent's token
-            // (OAuthService resolver) and reads /users/{SharedAddress}. An IMAP-parent shared mailbox
-            // stays deferred to PR 3 (XOAUTH2 user=), so it is still skipped here.
-            Accounts.Where(a => !a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph)
+        // Each id joins the in-flight set for the connect (#1137), so Send and Receive pressed during
+        // startup does not open a second login to the same POP3 maildrop.
+        // #31: a Graph-parent shared mailbox connects in PR 2 — it borrows the parent's token
+        // (OAuthService resolver) and reads /users/{SharedAddress}. An IMAP-parent shared mailbox
+        // stays deferred to PR 3 (XOAUTH2 user=), so it is still skipped here.
+        var claimed = Accounts.Where(a => (!a.IsShared || a.BackendKind == BackendKind.MicrosoftGraph)
+                                          && _reconnecting.Add(a.Id)).ToList();
+        List<(Guid Id, List<MailFolderModel>? Folders)> results;
+        try
+        {
+            var resultsByHost = await Task.WhenAll(
+                claimed
                     .GroupBy(a => a.IncomingHost, StringComparer.OrdinalIgnoreCase)
                     .Select(async hostGroup =>
                     {
@@ -5262,7 +5272,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             groupResults.Add(await ConnectOneAccountAsync(account));
                         return groupResults;
                     }));
-        var results = resultsByHost.SelectMany(r => r).ToList();
+            results = resultsByHost.SelectMany(r => r).ToList();
+        }
+        finally
+        {
+            foreach (var a in claimed) _reconnecting.Remove(a.Id);
+        }
 
         foreach (var (id, folders) in results)
         {
@@ -12135,40 +12150,58 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // be offline": _cachedFolders stopped answering the first half in #516 (restored from SQLite at
         // launch), and the connectivity service answers the second so a dropped account reconnects.
         List<AccountModel> accountsToConnect = [];
-        // An account the user is reconnecting by hand (#615) is left to that: two connects for one
-        // account race, and whichever finishes last decides what the account list shows.
+        // An account with a connect already in flight — Reconnect (#615), Send and Receive, the
+        // periodic check — is left to it: two connects for one account race, whichever finishes last
+        // decides what the account list shows, and two logins to one POP3 maildrop are refused. The
+        // ids taken here join that in-flight set for the duration (#1137).
         _ui.Invoke(() => accountsToConnect = AccountsNeedingConnect(
             Accounts, _imap.IsConnected,
             id => _connectedAccountIds.Contains(id) && (_connectivity?.IsAccountOnline(id) ?? true))
-            .Where(a => !_reconnecting.Contains(a.Id)).ToList());
+            .Where(a => _reconnecting.Add(a.Id)).ToList());
         if (accountsToConnect.Count == 0) return 0;
 
+        // The claims this pass still holds, so a failure part-way releases only those, never a claim
+        // another path made on an id this pass had already finished with.
+        var held = accountsToConnect.Select(a => a.Id).ToHashSet();
         var connected = 0;
-        await Task.Run(async () =>
+        try
         {
-            foreach (var account in accountsToConnect)
+            await Task.Run(async () =>
             {
-                var result = await ConnectOneAccountAsync(account);
-                _ui.Invoke(() =>
+                foreach (var account in accountsToConnect)
                 {
-                    // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
-                    if (!Accounts.Any(a => a.Id == result.Id)) return;
-                    ApplyConnectResult(result.Id, result.Folders, source);
-                    if (result.Folders != null)
+                    (Guid Id, List<MailFolderModel>? Folders) result = (account.Id, null);
+                    try { result = await ConnectOneAccountAsync(account); }
+                    finally
                     {
-                        connected++;
-                        if (SetCachedFolders(result.Id, result.Folders))
-                            RebuildFolderListFromCache();
+                        _ui.Invoke(() =>
+                        {
+                            held.Remove(account.Id);
+                            _reconnecting.Remove(account.Id);
+                            // Removed, or the list reloaded without it, while connecting: neither show nor cache it.
+                            if (!Accounts.Any(a => a.Id == result.Id)) return;
+                            ApplyConnectResult(result.Id, result.Folders, source);
+                            if (result.Folders != null)
+                            {
+                                connected++;
+                                if (SetCachedFolders(result.Id, result.Folders))
+                                    RebuildFolderListFromCache();
+                            }
+                        });
                     }
-                });
-            }
+                }
 
-            // Start the delta-poll/IDLE watcher for any newly-connected account and refresh the status
-            // labels — previously a runtime-added account connected but was never polled for new mail.
-            // WireUpWatchers also (re)subscribes the reachability handler against the fresh, live
-            // account list, which is what the old inline block here did for issue #126.
-            _ui.Invoke(WireUpWatchers);
-        });
+                // Start the delta-poll/IDLE watcher for any newly-connected account and refresh the status
+                // labels — previously a runtime-added account connected but was never polled for new mail.
+                // WireUpWatchers also (re)subscribes the reachability handler against the fresh, live
+                // account list, which is what the old inline block here did for issue #126.
+                _ui.Invoke(WireUpWatchers);
+            });
+        }
+        finally
+        {
+            _ui.Invoke(() => { foreach (var id in held) _reconnecting.Remove(id); held.Clear(); });
+        }
         return connected;
     }
 
