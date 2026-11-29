@@ -692,32 +692,29 @@ public class ComposeOpenCallSiteTests
     }
 
     /// <summary>
-    /// After a dialog, focus goes back into the body without the open-time first-text script, which would
-    /// move the reader to the top of the message (#1123 review): the park hands back the restore path, and
-    /// the GotKeyboardFocus handler stands aside while it runs.
+    /// After a parked dialog, focus goes back into the body the way Tab enters it (TabInto). Measured in the
+    /// VM with NVDA (#1123 review), that brought NVDA back to the line the reader was on; plain WPF or
+    /// Win32 focus left it on the window that had closed, reading "blank".
     /// </summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
     [InlineData("MessageWindow.xaml.cs")]
-    public void AfterADialog_FocusReturnsWithoutMovingTheReader(string file)
+    public void AfterADialog_FocusReturnsTheWayTabEntersTheBody(string file)
     {
         var park = MethodBodyOf(file, "Action?", "MoveFocusOutOfMessageBody");
-        Assert.Contains("return RestoreMessageBodyFocus;", park, StringComparison.Ordinal);
-        Assert.DoesNotContain("FocusMessageBodyHost", park, StringComparison.Ordinal);
+        Assert.Contains("return FocusMessageBodyHost;", park, StringComparison.Ordinal);
+        Assert.Contains("TabInto", MethodBody(file, "FocusMessageBodyHost"), StringComparison.Ordinal);
+    }
 
-        var restore = MethodBody(file, "RestoreMessageBodyFocus");
-        Assert.Contains("_restoringBodyFocus = true;", restore, StringComparison.Ordinal);
-        Assert.DoesNotContain("TabInto", restore, StringComparison.Ordinal);
-
-        var got = Source(file);
-        var handler = got.IndexOf("void MessageBody_GotKeyboardFocus(", StringComparison.Ordinal);
-        Assert.True(handler >= 0, $"{file}: MessageBody_GotKeyboardFocus is gone.");
-        var body = BracedBlockAfter(got, handler);
-        var guard = body.IndexOf("if (_restoringBodyFocus) return;", StringComparison.Ordinal);
-        var script = body.IndexOf("FocusScriptFor", StringComparison.Ordinal);
-        var tryFocus = body.IndexOf("TryFocusDocumentAsync", StringComparison.Ordinal);
-        Assert.True(guard >= 0, $"{file}: GotKeyboardFocus does not stand aside for a restore.");
-        Assert.True(Math.Max(script, tryFocus) > guard, $"{file}: the restore guard must come before the first-text script.");
+    /// <summary>Message boxes park too: the owned overload runs its box through Run.</summary>
+    [Fact]
+    public void MessageBoxesPark()
+    {
+        var source = Source("SafeModal.cs");
+        var at = source.IndexOf("public static MessageBoxResult MessageBox(", StringComparison.Ordinal);
+        Assert.True(at >= 0, "SafeModal.MessageBox is gone.");
+        var end = source.IndexOf(';', at);
+        Assert.Contains("Run(", source[at..end], StringComparison.Ordinal);
     }
 
     private static string MethodBodyOf(string file, string returnType, string methodName)

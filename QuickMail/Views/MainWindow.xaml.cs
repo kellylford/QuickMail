@@ -2633,7 +2633,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                     || ReferenceEquals(focused, previousFocus) || IsMessageBodyFocused;
                     if (!untouched) return;
                 }
-                if (_vm.IsMessageOpen) RestoreMessageBodyFocus();   // where the reader was, not the first text (#1123)
+                if (_vm.IsMessageOpen) FocusMessageBodyHost();
                 else ReturnFocusToMessageList();
             }, DispatcherPriority.Input);
 
@@ -4764,10 +4764,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // push focus into the HTML document body so the user can read/navigate content.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        // Focus coming back after a dialog: the document keeps its own focus, so the reader stays where
-        // they were instead of being sent to the first text (see RestoreMessageBodyFocus).
-        if (_restoringBodyFocus) return;
-
         // While a message is opening, its own focus loop raised this (moving focus to the host) and
         // decides when the page is ready; focusing it here would land in a page still loading (#959).
         if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
@@ -8862,23 +8858,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (!(_vm.IsMessageOpen && IsMessageBodyFocused)) return null;
         DateField.Focus();
-        return RestoreMessageBodyFocus;
-    }
-
-    private bool _restoringBodyFocus;
-
-    /// <summary>
-    /// After a dialog: keyboard focus back into the message body WITHOUT the open-time script that
-    /// moves the document's focus to its first text. WPF focus on the WebView2 host hands focus to the
-    /// page as a programmatic move, which returns it to the element the page last had focused, so the
-    /// reader is where they were before the dialog, not at the top of the message (#1123).
-    /// </summary>
-    private void RestoreMessageBodyFocus()
-    {
-        if (!_vm.IsMessageOpen) return;
-        _restoringBodyFocus = true;
-        try { MessageBody.Focus(); }
-        finally { _restoringBodyFocus = false; }
+        // Back into the body the way Tab and F6 enter it. Measured in the VM with NVDA (#1123 review; see
+        // SafeModal): this brings the screen reader back to where the reader was. Plain WPF or Win32 focus
+        // on the WebView2 left it on the window that had closed, and Down read "blank".
+        return FocusMessageBodyHost;
     }
 
     /// <summary>

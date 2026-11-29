@@ -316,9 +316,10 @@ occur when parent-window UI is mutated while a modal dialog's message loop is st
 
 Show message boxes and modal dialogs with `SafeModal.MessageBox`, `SafeModal.ShowDialog` or
 `SafeModal.Run` (`Views/SafeModal.cs`), never `MessageBox.Show` or `.ShowDialog()` directly. It moves
-keyboard focus out of the active window's WebView2 message body before the modal loop starts and puts it
-back afterwards without moving the reader (#1123). That replaced four site-by-site fixes of the
-same freeze (#676, #728).
+keyboard focus out of the active window's WebView2 message body before the modal loop starts, and
+afterwards puts it back the way Tab enters the body. With NVDA the reader then carries on from where
+they were (measured in the VM, #1123). That replaced four site-by-site fixes of the same freeze
+(#676, #728).
 
 - A dialog with editable text opened over a message is still made modeless (below). `SafeModal` is for
   the modal boxes that remain.

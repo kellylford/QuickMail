@@ -12,10 +12,16 @@ namespace QuickMail.Views;
 /// <para>A modal loop opened while a WebView2 body has keyboard focus, with a screen reader running, is
 /// what froze GrabAddresses and crashed the command palette (#676; CLAUDE.md, "Prefer modeless"). That
 /// was fixed site by site: two dialogs made modeless, Save and Print parking focus first (#728), the
-/// failure report doing the same. This replaces the site-by-site fixes. Before the modal opens, the
+/// failure report doing the same. This replaces the site-by-site fixes. Before a dialog opens, the
 /// active window, if it hosts a message body (<see cref="IParksMessageBodyFocus"/>), moves focus out of
-/// it; once the modal has closed, focus goes back. A window that is not active is left alone: its body
-/// does not have focus, whatever WPF's focus tracking says inside it.</para>
+/// it; once the dialog has closed, focus goes back into the body the way Tab enters it. A window that is
+/// not active is left alone: its body does not have focus, whatever WPF's focus tracking says inside it.</para>
+///
+/// <para>Measured in the VM with NVDA 2026.2 (#1123 review; evidence in the PR): after the palette or Save
+/// As from line 6 of a long message, NVDA came back to "document", read line 6 again, and Down read line 7.
+/// The reader stays where they were. The intermediate stop on the Date field was not spoken. Giving focus
+/// back any other way (WPF focus on the host, or Win32 focus on the browser's window) left NVDA on the
+/// closed window, reading "blank". Not checked with JAWS.</para>
 ///
 /// <para>This is for the modal boxes that remain. A dialog with editable text opened over a message is
 /// still made modeless, as CLAUDE.md says. <c>ModalSiteTests</c> fails on any <c>MessageBox.Show</c> or

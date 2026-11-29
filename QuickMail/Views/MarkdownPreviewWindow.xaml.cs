@@ -134,7 +134,6 @@ public partial class MarkdownPreviewWindow : Window
 
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (_restoringPreviewFocus) return;
         _ = FocusBodyAsync();
     }
 
@@ -211,8 +210,7 @@ public partial class MarkdownPreviewWindow : Window
 
         // From inside the preview the palette is modeless, as the message windows' are: a modal loop over
         // a focused WebView2 with a screen reader running is the crash #676 fixed there (#1123). Focus goes
-        // back into the preview where the reader was (WPF focus on the host is a programmatic move, which
-        // keeps the page's own focus), unless a chosen command put it somewhere of its own.
+        // back into the preview the way it enters on open, unless a chosen command put it somewhere else.
         palette.Closed += (_, _) => Dispatcher.InvokeAsync(() =>
         {
             if (!IsActive) return;
@@ -222,15 +220,10 @@ public partial class MarkdownPreviewWindow : Window
                 var untouched = focused is null || ReferenceEquals(focused, this) || PreviewBody.IsKeyboardFocusWithin;
                 if (!untouched) return;
             }
-            _restoringPreviewFocus = true;
-            try { PreviewBody.Focus(); }
-            finally { _restoringPreviewFocus = false; }
+            FocusBody();
         }, DispatcherPriority.Input);
         palette.ShowModeless();
     }
-
-    // Set while focus goes back into the preview after the palette, so the first-text script does not run.
-    private bool _restoringPreviewFocus;
 
     private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e) => _cts.Cancel();
 
