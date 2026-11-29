@@ -85,39 +85,6 @@ jobs:
           BUG_REPORT_RELAY_KEY: ${{ secrets.BUG_REPORT_RELAY_KEY }}
         run: ./scripts/write-credential-partials.ps1 -Release
 
-      - name: Publish
-        # -warnaserror: fail the build on any warning, matching quickmail.yml. An
-        # installer should never be cut from a tree that has regressed on warnings.
-        # -r overrides the csproj's win-x64 default; every other publish property
-        # (PublishSingleFile, SelfContained, ReadyToRun) still comes from the csproj.
-        run: dotnet publish QuickMail/QuickMail.csproj -c Release -r win-${{ matrix.arch }} -o publish/ -warnaserror
-
-      # Assert the exe really is the architecture this leg asked for, by reading the PE
-      # header's machine field. A mismatch here would ship an x64 binary inside an
-      # -arm64 installer: it installs, and it runs under emulation, so nothing else in
-      # the pipeline — or in ordinary use of the app — would reveal it.
-      - name: Verify published architecture
-        shell: pwsh
-        run: |
-          $fs = [System.IO.File]::OpenRead('publish/QuickMail.exe')
-          try {
-            $br = New-Object System.IO.BinaryReader($fs)
-            $fs.Position = 0x3c
-            $fs.Position = $br.ReadInt32() + 4   # PE signature offset, then skip "PE\0\0"
-            $machine = $br.ReadUInt16()
-          } finally { $fs.Dispose() }
-          $want = if ('${{ matrix.arch }}' -eq 'arm64') { 0xAA64 } else { 0x8664 }
-          if ($machine -ne $want) {
-            throw "publish/QuickMail.exe has PE machine 0x$('{0:X4}' -f $machine); expected 0x$('{0:X4}' -f $want) for ${{ matrix.arch }}."
-          }
-          Write-Host "publish/QuickMail.exe -> 0x$('{0:X4}' -f $machine) OK for ${{ matrix.arch }}"
-
-      # Same pinned vpk as the release workflow, so a test installer is packed the way a
-      # release would be. See .github/vpk-version.
-      - name: Install vpk
-        shell: pwsh
-        run: dotnet tool install -g vpk --version (Get-Content .github/vpk-version -Raw).Trim()
-
       # No tag to read from on a manual run, so the base version comes from the csproj
       # <Version> — but a test build must never carry that version bare.
       #
@@ -144,6 +111,8 @@ jobs:
       # the prerelease tag when deriving the MSI ProductVersion (0.8.37-test.482 -> 0.8.37.0),
       # and MSI ignores the fourth field when comparing, so no MSI-based scheme can encode this
       # without colliding with the release version line. That is why the MSI is dropped below.
+      #
+      # This runs before Publish because the app is built with the same version (see there).
       - name: Determine package version
         id: version
         shell: pwsh
@@ -153,6 +122,66 @@ jobs:
           $version = "$base-test.${{ github.run_number }}.${{ github.run_attempt }}"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Package version: $version   (base $base, run ${{ github.run_number }} attempt ${{ github.run_attempt }}, commit ${{ github.sha }})"
+
+      - name: Publish
+        # -warnaserror: fail the build on any warning, matching quickmail.yml. An
+        # installer should never be cut from a tree that has regressed on warnings.
+        # -r overrides the csproj's win-x64 default; every other publish property
+        # (PublishSingleFile, SelfContained, ReadyToRun) still comes from the csproj.
+        #
+        # InformationalVersion carries the package version into the app, so the About dialog,
+        # the Help menu's running version and a bug report say "0.8.77-test.110.1" rather than
+        # a bare "0.8.77" that every test build of the cycle shares (Helpers/AppVersion.Full).
+        # Only the informational version: <Version>, AssemblyVersion and FileVersion stay
+        # numeric, because the update check and LastRunVersion parse AppVersion.Display, which
+        # comes from AssemblyVersion. The csproj already turns off the "+<commit sha>" suffix
+        # (IncludeSourceRevisionInInformationalVersion); it is passed again here so this
+        # publish does not depend on that, and AppVersion.Full strips "+..." regardless.
+        # quickmail.yml does not pass it, so a release reads plain "0.8.77".
+        run: >-
+          dotnet publish QuickMail/QuickMail.csproj -c Release -r win-${{ matrix.arch }} -o publish/ -warnaserror
+          "-p:InformationalVersion=${{ steps.version.outputs.version }}"
+          -p:IncludeSourceRevisionInInformationalVersion=false
+
+      # Assert the build really carries the test version, by reading the exe's product
+      # version (the informational version, copied into the single-file host's version
+      # resource). Without this a publish that silently ignored the property would ship test
+      # builds whose bug reports all say the bare base version again.
+      - name: Verify published version
+        shell: pwsh
+        run: |
+          $want = '${{ steps.version.outputs.version }}'
+          $got  = (Get-Item 'publish/QuickMail.exe').VersionInfo.ProductVersion
+          if ($got -ne $want) {
+            throw "publish/QuickMail.exe has product version '$got'; expected '$want'."
+          }
+          Write-Host "publish/QuickMail.exe product version $got OK"
+
+      # Assert the exe really is the architecture this leg asked for, by reading the PE
+      # header's machine field. A mismatch here would ship an x64 binary inside an
+      # -arm64 installer: it installs, and it runs under emulation, so nothing else in
+      # the pipeline — or in ordinary use of the app — would reveal it.
+      - name: Verify published architecture
+        shell: pwsh
+        run: |
+          $fs = [System.IO.File]::OpenRead('publish/QuickMail.exe')
+          try {
+            $br = New-Object System.IO.BinaryReader($fs)
+            $fs.Position = 0x3c
+            $fs.Position = $br.ReadInt32() + 4   # PE signature offset, then skip "PE\0\0"
+            $machine = $br.ReadUInt16()
+          } finally { $fs.Dispose() }
+          $want = if ('${{ matrix.arch }}' -eq 'arm64') { 0xAA64 } else { 0x8664 }
+          if ($machine -ne $want) {
+            throw "publish/QuickMail.exe has PE machine 0x$('{0:X4}' -f $machine); expected 0x$('{0:X4}' -f $want) for ${{ matrix.arch }}."
+          }
+          Write-Host "publish/QuickMail.exe -> 0x$('{0:X4}' -f $machine) OK for ${{ matrix.arch }}"
+
+      # Same pinned vpk as the release workflow, so a test installer is packed the way a
+      # release would be. See .github/vpk-version.
+      - name: Install vpk
+        shell: pwsh
+        run: dotnet tool install -g vpk --version (Get-Content .github/vpk-version -Raw).Trim()
 
       # --- Code signing (Azure Artifact Signing via GitHub OIDC) --------------
       - name: Azure login (code signing)

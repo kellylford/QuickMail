@@ -475,11 +475,12 @@ jobs:
 
       # The release tag is the single source of truth for the Velopack package version.
       # It must be SemVer (vpk rejects 4-part versions) and must match all three csproj
-      # version properties, which are set independently: <Version> feeds NuGet/display
-      # conventions, but <AssemblyVersion> is what Helpers/AppVersion.Display actually
-      # reads — it drives the About dialog, LastRunVersion tracking, and the portable-exe
-      # update comparison. A partial bump would ship an app that mis-reports its version
-      # and portable copies that perpetually announce the update they already have.
+      # version properties, which are set independently: <Version> becomes the informational
+      # version that Helpers/AppVersion.Full shows in the About dialog, the Help menu and bug
+      # reports, while <AssemblyVersion> is what Helpers/AppVersion.Display reads — it drives
+      # LastRunVersion tracking and the portable-exe update comparison. A partial bump would
+      # ship an app that mis-reports its version and portable copies that perpetually announce
+      # the update they already have.
       - name: Verify tag matches csproj versions
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh

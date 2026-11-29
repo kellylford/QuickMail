@@ -159,15 +159,8 @@ public static class ConnectionJournal
         // immediately after. Enabling emits its own marker.
     }
 
-    private static string AppVersion()
-    {
-        try
-        {
-            return System.Reflection.Assembly.GetEntryAssembly()?
-                .GetName().Version?.ToString() ?? "unknown";
-        }
-        catch { return "unknown"; }
-    }
+    // Diagnostic text only, so the full version: a test build's report says which test build.
+    private static string AppVersion() => Helpers.AppVersion.Full;
 
     /// <summary>Records one event. Never throws. No-op when <see cref="Enabled"/> is false.</summary>
     public static void Record(
