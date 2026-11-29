@@ -107,18 +107,20 @@ public sealed class EditAsNewMessageTests : IDisposable
     private sealed record Fixture(MainViewModel Vm, OpenedMessageService Opened, StatusAnnouncementRecorder Announced,
                                   List<MailMessageDetail> Windows, List<ComposeModel> Composed);
 
-    private static Fixture CreateVm(IMailService? mailbox = null)
+    private static Fixture CreateVm(IMailService? mailbox = null, StubLocalStoreService? store = null, bool signedIn = false)
     {
         var opened = new OpenedMessageService();
         var router = new MailServiceRouter([mailbox ?? new StubImapMailService()]);
         router.RegisterAccount(OpenedMessageService.AccountId, opened);
         var vm = new MainViewModel(
-            router, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
+            router, new StubAccountService(), new StubCredentialService(), store ?? new StubLocalStoreService(),
             new StubOAuthService(), new StubSyncService(), new StubConfigService(),
             new StubCommandRegistry(), new StubViewService(), new StubRuleService(),
             new StubSmtpService(), openedMessages: opened);
-        vm.Accounts.Add(new AccountModel { Id = Work, AccountName = "Work", Username = "work@example.com" });
-        vm.Accounts.Add(new AccountModel { Id = Home, AccountName = "Home", Username = "home@example.com", IsDefault = true });
+        // Signed in (OAuth) only where a test connects, so the folder list is known: nothing to prompt for.
+        var auth = signedIn ? AuthType.OAuth2Microsoft : default;
+        vm.Accounts.Add(new AccountModel { Id = Work, AccountName = "Work", Username = "work@example.com", AuthType = auth });
+        vm.Accounts.Add(new AccountModel { Id = Home, AccountName = "Home", Username = "home@example.com", IsDefault = true, AuthType = auth });
         var windows = new List<MailMessageDetail>();
         var composed = new List<ComposeModel>();
         vm.OpenedMessageRequested += windows.Add;
@@ -261,9 +263,11 @@ public sealed class EditAsNewMessageTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAttachedUnsentEmail_OpensInACompose()
+    public async Task AnUnsentEmailAttachedToReceivedMail_OpensToRead_NotToSend()
     {
-        // The attachment path (#939) goes through the same opening as a file does.
+        // Only a file opened from disk is honored as unsent. One attached to mail came from whoever sent it,
+        // who must not be able to hand the user a ready-addressed message, From set to the user's own address,
+        // that one press of Send would send. Edit as New Message from its window is there if it is wanted.
         var f = CreateVm();
         var outer = f.Opened.Open(Encoding.ASCII.GetBytes(
             "From: a@example.com\r\nSubject: Outer\r\nMIME-Version: 1.0\r\n" +
@@ -276,8 +280,8 @@ public sealed class EditAsNewMessageTests : IDisposable
 
         await f.Vm.OpenAttachmentCommand.ExecuteAsync(outer.Attachments.Single());
 
-        Assert.Empty(f.Windows);
-        Assert.Equal("Plain note", Assert.Single(f.Composed).Subject);
+        Assert.Empty(f.Composed);
+        Assert.Equal("Plain note", Assert.Single(f.Windows).Subject);
     }
 
     // ── Edit as New Message ──────────────────────────────────────────────────────
@@ -334,8 +338,66 @@ public sealed class EditAsNewMessageTests : IDisposable
         await f.Vm.EditAsNewFromWindowAsync(mailbox.Summary, detail: null);
 
         var compose = Assert.Single(f.Composed);
-        Assert.Equal(Home, compose.AccountId);   // someone else's message goes out from the default account
+        // Someone else's message goes out from the account it is in, as a forward of it would (and as in Outlook).
+        Assert.Equal(Work, compose.AccountId);
         Assert.Equal(AttachmentBytes, Assert.Single(compose.Attachments).Content);
+    }
+
+    [Theory]
+    [InlineData(SpecialFolderKind.Sent, true)]
+    [InlineData(SpecialFolderKind.Drafts, true)]
+    [InlineData(SpecialFolderKind.Outbox, true)]
+    [InlineData(SpecialFolderKind.Inbox, false)]
+    [InlineData(SpecialFolderKind.None, false)]
+    public void SentAndDrafts_AreReadFreshFromTheServer(SpecialFolderKind kind, bool expected)
+    {
+        Assert.Equal(expected, MainViewModel.ReadsFreshForEditAsNew(new MailFolderModel { Kind = kind }));
+        Assert.False(MainViewModel.ReadsFreshForEditAsNew(null));
+    }
+
+    [Fact]
+    public async Task EditAsNew_InSent_ReadsTheServer_SoTheBccComesToo()
+    {
+        // The local cache keeps no Bcc; a sent message's Bcc is exactly what Edit as New should carry over.
+        var mailbox = new OneMessageMailbox(Work, "Sent", "7", HtmlEmail(unsent: null, from: "Me <work@example.com>"));
+        var store = new StubLocalStoreService
+        {
+            SeededDetail = new MailMessageDetail
+            {
+                AccountId = Work, FolderName = "Sent", MessageId = "7", Subject = "Cached copy",
+                From = "Me <work@example.com>", To = "pat@example.com", PlainTextBody = "Stale.",
+            },
+        };
+        var f = CreateVm(mailbox, store, signedIn: true);
+        await f.Vm.ConnectAllAccountsAsync();
+        f.Vm.SelectedMessage = mailbox.Summary;
+
+        await f.Vm.EditAsNewMessageCommand.ExecuteAsync(null);
+
+        var compose = Assert.Single(f.Composed);
+        Assert.Equal("Meeting notes", compose.Subject);
+        Assert.Contains("archive@example.com", compose.Bcc);
+    }
+
+    [Fact]
+    public async Task EditAsNew_InTheInbox_UsesTheCopyOnThisComputer()
+    {
+        var mailbox = new OneMessageMailbox(Work, "INBOX", "8", HtmlEmail(unsent: null, from: "Someone <someone@example.org>"));
+        var store = new StubLocalStoreService
+        {
+            SeededDetail = new MailMessageDetail
+            {
+                AccountId = Work, FolderName = "INBOX", MessageId = "8", Subject = "Cached copy",
+                From = "Someone <someone@example.org>", FromEmail = "someone@example.org", PlainTextBody = "From the cache.",
+            },
+        };
+        var f = CreateVm(mailbox, store, signedIn: true);
+        await f.Vm.ConnectAllAccountsAsync();
+        f.Vm.SelectedMessage = mailbox.Summary;
+
+        await f.Vm.EditAsNewMessageCommand.ExecuteAsync(null);
+
+        Assert.Equal("Cached copy", Assert.Single(f.Composed).Subject);
     }
 
     [Fact]
@@ -395,7 +457,7 @@ public sealed class EditAsNewMessageTests : IDisposable
     }
 
     [Fact]
-    public void TheAccount_IsTheOneWhoseAddressIsTheFrom_ElseTheDefault()
+    public void TheAccountMatchingFrom_IsTheOneWhoseAddressItIs_ElseNone()
     {
         var shared = new AccountModel { Id = Guid.NewGuid(), Username = "me@example.com", SharedAddress = "team@example.com" };
         var accounts = new List<AccountModel>
@@ -405,12 +467,12 @@ public sealed class EditAsNewMessageTests : IDisposable
             shared,
         };
 
-        Assert.Equal(Work, MainViewModel.AccountForMessageFrom("\"Me\" <work@example.com>", accounts, null)?.Id);
-        Assert.Equal(shared.Id, MainViewModel.AccountForMessageFrom("team@example.com", accounts, null)?.Id);
-        Assert.Equal(Home, MainViewModel.AccountForMessageFrom("", accounts, null)?.Id);
-        Assert.Equal(Home, MainViewModel.AccountForMessageFrom(null, accounts, null)?.Id);
-        Assert.Equal(Home, MainViewModel.AccountForMessageFrom("stranger@example.org", accounts, null)?.Id);
-        Assert.Null(MainViewModel.AccountForMessageFrom("work@example.com", [], null));
+        Assert.Equal(Work, MainViewModel.AccountMatchingFrom("\"Me\" <work@example.com>", accounts)?.Id);
+        Assert.Equal(shared.Id, MainViewModel.AccountMatchingFrom("team@example.com", accounts)?.Id);
+        Assert.Null(MainViewModel.AccountMatchingFrom("", accounts));
+        Assert.Null(MainViewModel.AccountMatchingFrom(null, accounts));
+        Assert.Null(MainViewModel.AccountMatchingFrom("stranger@example.org", accounts));
+        Assert.Null(MainViewModel.AccountMatchingFrom("work@example.com", []));
     }
 
     [Fact]
@@ -487,6 +549,13 @@ public sealed class EditAsNewMessageTests : IDisposable
             AccountId = _account, FolderName = _folder, MessageId = _id, Subject = _message.Subject,
             From = _message.From.ToString(),
         };
+
+        public override Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default) =>
+            Task.FromResult(accountId != _account ? new List<MailFolderModel>() :
+            [
+                new() { AccountId = _account, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+                new() { AccountId = _account, FullName = "Sent", DisplayName = "Sent", Kind = SpecialFolderKind.Sent },
+            ]);
 
         public override Task<MailMessageDetail> GetMessageDetailAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default) =>
             Task.FromResult(Pop3MailService.BuildDetail(_account, _id, _message, _folder, isRead: true));

@@ -109,7 +109,7 @@ public partial class MessageWindow : Window
             ["message.replyAll"]        = "mail.replyAll",
             ["message.forward"]         = "mail.forward",
             ["message.editAsNew"]       = "mail.editAsNew",
-            ["message.delete"]         = "mail.delete",
+            ["message.delete"]          = "mail.delete",
             ["message.archive"]         = "mail.archive",
             ["message.markRead"]        = "mail.markRead",
             ["message.copyAttachment"]  = "mail.copyAttachment",

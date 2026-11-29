@@ -874,9 +874,17 @@ The window works like any message window: read it, open, save and copy its attac
 
 If a file is not an email, QuickMail says so instead of opening it.
 
-**Files written to be sent.** Some programs have an "email this" command that writes an email file with a document attached and opens it in your mail program for you to address and send. These files are marked as unsent (they carry the line `X-Unsent: 1`, as Outlook expects). QuickMail opens such a file, whether from Explorer or as an attachment, in a new message window instead, with its recipients, Cc, Bcc, subject, text, pictures and attachments filled in. Focus starts in **To** if the file has no recipients, otherwise in the message text. It is a new message: nothing is sent until you press **Send**, **Save Draft** saves it as a new draft, and the file itself is never changed or deleted. It goes from the account whose address is the file's From, or from your default account when the file has no From, as most do. A file with any other X-Unsent value, or none, opens to read as above.
+**Files written to be sent.** Some programs have an "email this" command that writes an email file with a document attached and opens it in your mail program for you to address and send. These files are marked as unsent (they carry the line `X-Unsent: 1`, as Outlook expects). When you open such a file from Explorer, QuickMail opens it in a new message window instead, with its recipients, Cc, Bcc, subject, text, pictures and attachments filled in. Focus starts in **To** if the file has no recipients, otherwise at the start of the message text. It is a new message: nothing is sent until you press **Send**, **Save Draft** saves it as a new draft, and the file itself is never changed or deleted. It goes from the account whose address is the file's From, or from your default account when the file has no From, as most do. A file with any other X-Unsent value, or none, opens to read as above.
 
-**Edit as New Message.** To start a new message from any message, an opened file included, choose **Message → Edit as New Message** in a message window, or **Message → Edit as New Message** in the main window for the selected message. It is also in the Command Palette (`Ctrl+Shift+P`). The new message has the same recipients, subject, text, pictures and attachments; the original is left as it was. It goes from your account whose address is the original's From, such as a message you sent, otherwise from your default account. It has no shortcut key, but you can give it one in **Settings → Keyboard Shortcuts**.
+An unsent email that arrives *attached to a message* still opens to read, not as a message ready to send, since anyone can send you one. If you do want to send it, use **Edit as New Message** in its window.
+
+**Edit as New Message.** To start a new message from any message, an opened file included:
+
+- In the main window, select the message and choose **Message → Edit as New Message**.
+- In a message window, choose that window's own **Message → Edit as New Message**.
+- In either window, choose **Edit as New Message** from the Command Palette (**Ctrl+Shift+P**).
+
+The new message has the same recipients, subject, text, pictures and attachments; the original is left as it was. It goes from your account whose address is the original's From, such as a message you sent; otherwise from the account the original is in, as a forward would, or from your default account for an opened file. For messages in Sent and Drafts, QuickMail reads the message from the server so its Bcc comes with it. It has no keyboard shortcut of its own to begin with; you can give it one under **File → Settings → Keyboard Shortcuts**.
 
 ### Message List Views
 

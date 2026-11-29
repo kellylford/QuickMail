@@ -9280,8 +9280,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             _connectivity?.NoteAccountUnreachable(detail.AccountId, "attachment-download-failed");
                         StatusText = offlineFailures == failed
                             ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
-                            : $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).";
-                        Announce(StatusText, AnnouncementCategory.Status);
+                            : AttachmentsIncludedText(downloaded, total, failed);
+                        // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
+                        Announce(StatusText, AnnouncementCategory.Result);
                     }
                     else
                     {
@@ -9716,12 +9717,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             DraftPictureIds(detail), ct: ct);
 
     /// <summary>
-    /// The account a message started from another (#1151) is sent from: the account whose address is the
-    /// message's From, so a message the user wrote goes out from the account that wrote it; otherwise the
-    /// account a new message would use. A file handed over by another program usually has no From at all.
+    /// The account whose address is the message's From, if there is one (#1151): a message the user wrote
+    /// goes out again from the account that wrote it. Null when none matches, which is the usual case for
+    /// a file handed over by another program, since such files usually have no From at all.
     /// </summary>
-    internal static AccountModel? AccountForMessageFrom(
-        string? from, IReadOnlyList<AccountModel> accounts, AccountModel? selected)
+    internal static AccountModel? AccountMatchingFrom(string? from, IReadOnlyList<AccountModel> accounts)
     {
         foreach (var address in RecipientAddresses(from))
         {
@@ -9729,8 +9729,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ComposeViewModel.OwnAddresses([a]).Contains(address));
             if (match != null) return match;
         }
-        return accounts.FirstOrDefault(a => a.IsDefault) ?? selected ?? (accounts.Count > 0 ? accounts[0] : null);
+        return null;
     }
+
+    /// <summary>
+    /// The account a message started from <paramref name="message"/> goes out from: the account whose
+    /// address is its From, otherwise the account a forward of it would use, which is the message's own
+    /// account, or for an opened .eml file (in no account) the default one. Outlook does the same.
+    /// </summary>
+    private Guid EditAsNewAccountFor(MailMessageSummary message) =>
+        AccountMatchingFrom(message.From, Accounts)?.Id ?? SendingAccountFor(message);
 
     /// <summary>
     /// Edit as New Message (#1151), on the selection: the selected message, or a group header's newest,
@@ -9740,15 +9748,51 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task EditAsNewMessage()
     {
         RetargetToGroupNewest();
-        var detail = await EnsureDetailAsync();
-        if (detail == null) return;
-        await EditAsNewMessageAsync(detail);
+        if (SelectedMessage is not { } summary) return;
+        if (await DetailForEditAsNewAsync(summary, shown: null) is { } detail)
+            await EditAsNewMessageAsync(detail);
     }
 
     /// <summary>Edit as New Message from a message window, on the same terms as <see cref="ForwardFromWindowAsync"/>.</summary>
     public async Task EditAsNewFromWindowAsync(MailMessageSummary? summary, MailMessageDetail? detail)
     {
-        if (await WindowMessageDetailAsync(summary, detail) is { } target) await EditAsNewMessageAsync(target);
+        var target = summary == null ? detail : await DetailForEditAsNewAsync(summary, detail);
+        if (target != null) await EditAsNewMessageAsync(target);
+    }
+
+    /// <summary>
+    /// True for a folder whose messages can carry Bcc recipients and are worth reading fresh from the server
+    /// for Edit as New Message: Sent, Drafts and a server's Outbox. The local cache keeps no Bcc, and a
+    /// draft's cached body can be older than its last save. Received mail never shows the reader its Bcc, so
+    /// the cache serves there. (QuickMail's own Outbox rows are not server messages; they are refused.)
+    /// </summary>
+    internal static bool ReadsFreshForEditAsNew(MailFolderModel? folder) =>
+        folder?.Kind is SpecialFolderKind.Sent or SpecialFolderKind.Drafts or SpecialFolderKind.Outbox;
+
+    /// <summary>
+    /// The detail Edit as New Message copies. For a message in Sent or Drafts it is read from the server, as
+    /// reopening a draft does, so its Bcc and latest body come with it; if the server cannot be reached the
+    /// copy on this computer is used instead. Anything else is the shown detail, or the cached one, or the
+    /// server's, as for Forward. Outbox rows are refused with the usual hint.
+    /// </summary>
+    private async Task<MailMessageDetail?> DetailForEditAsNewAsync(MailMessageSummary summary, MailMessageDetail? shown)
+    {
+        var folder = _cachedFolders.TryGetValue(summary.AccountId, out var folders)
+            ? folders.FirstOrDefault(f => string.Equals(f.FullName, summary.FolderName, StringComparison.Ordinal))
+            : null;
+        if (!IsOutboxRow(summary) && !OpenedMessageService.IsOpenedMessage(summary) && ReadsFreshForEditAsNew(folder))
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                return await _imap.GetMessageDetailAsync(summary.AccountId, summary.FolderName, summary.MessageId, cts.Token);
+            }
+            catch (Exception ex)
+            {
+                LogService.Log("EditAsNew: could not read the message from the server; using the copy on this computer", ex);
+            }
+        }
+        return shown != null && IsDetailOf(shown, summary) ? shown : await EnsureDetailAsync(summary);
     }
 
     /// <summary>
@@ -9759,36 +9803,49 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task EditAsNewMessageAsync(MailMessageDetail detail)
     {
-        var account = AccountForMessageFrom(detail.From, Accounts, SelectedAccount);
-        var model = ComposeFromMessage(detail, ComposeKind.EditAsNew, account?.Id ?? Guid.Empty);
+        var model = ComposeFromMessage(detail, ComposeKind.EditAsNew, EditAsNewAccountFor(detail));
 
+        // Each part has its own time limit, and running out of time opens the message with what did
+        // arrive and says what is missing, as Forward does, rather than opening nothing.
         IsBusy = true;
+        var problems = new List<string>();
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            var failed = await LoadAttachmentsAsync(detail, "EditAsNew", cts.Token);
+            int failed;
+            using (var attachmentsCts = new CancellationTokenSource(TimeSpan.FromSeconds(60)))
+            {
+                try { failed = await LoadAttachmentsAsync(detail, "EditAsNew", attachmentsCts.Token); }
+                catch (OperationCanceledException) { failed = detail.Attachments.Count(a => !a.IsLoaded); }
+            }
             // Copies, so the compose window's attachments are its own and not the shown message's.
             model.Attachments = detail.Attachments.Where(a => a.IsLoaded).Select(CopyOf).ToList();
-            model.InlineImages = await FetchComposedPicturesAsync(detail, cts.Token);
             if (failed > 0)
             {
                 var total = detail.Attachments.Count;
-                SetStatus($"{total - failed} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).",
-                    AnnouncementCategory.Result);
+                problems.Add(AttachmentsIncludedText(total - failed, total, failed));
             }
-        }
-        catch (OperationCanceledException)
-        {
-            SetStatus("The message is taking too long to load. Try again.", AnnouncementCategory.Result);
-            return;
+
+            using var picturesCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            try { model.InlineImages = await FetchComposedPicturesAsync(detail, picturesCts.Token); }
+            catch (OperationCanceledException)
+            {
+                LogService.Log("EditAsNew: the message's pictures took too long to download; opening without them");
+                problems.Add("The message's pictures could not be downloaded.");
+            }
         }
         finally
         {
             IsBusy = false;
         }
 
+        if (problems.Count > 0)
+            SetStatus(string.Join(" ", problems), AnnouncementCategory.Result);
         ComposeRequested?.Invoke(model);
     }
+
+    /// <summary>"2 of 3 attachments included (1 could not be downloaded)." — said by Forward and Edit as New.</summary>
+    private static string AttachmentsIncludedText(int included, int total, int failed) =>
+        $"{included} of {total} attachment{(total == 1 ? "" : "s")} included ({failed} could not be downloaded).";
 
     private static AttachmentModel CopyOf(AttachmentModel a) => new()
     {
@@ -11128,16 +11185,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
             return;
         }
-        await OpenEmailAsync(bytes, name);
+        await OpenEmailAsync(bytes, name, editIfUnsent: true);
     }
 
     /// <summary>
-    /// Shows an email held only as bytes, an attached email or a file's contents, in its own window. One
-    /// marked <c>X-Unsent: 1</c>, written by a program for the user to address and send, opens in a compose
-    /// window instead, as a new message (#1151). Nothing is sent, and the file it came from is only read.
+    /// Shows an email held only as bytes, an attached email or a file's contents, in its own window.
     /// Returns false, having said why, when the bytes are not an email.
     /// </summary>
-    public async Task<bool> OpenEmailAsync(byte[] original, string name, bool reportFailure = true)
+    /// <param name="editIfUnsent">
+    /// True for a file opened from disk (the command line, Open with, a second launch): one marked
+    /// <c>X-Unsent: 1</c>, written by a program on this PC for the user to address and send, then opens in
+    /// a compose window as a new message instead (#1151). Nothing is sent, and the file is only read.
+    /// False for an email attached to received mail, which opens to read whatever it says: a stranger must
+    /// not be able to hand the user a ready-addressed message, its From set to the user's own address,
+    /// that a press of Send would send. Edit as New Message from its window is there if it is wanted.
+    /// </param>
+    public async Task<bool> OpenEmailAsync(byte[] original, string name, bool reportFailure = true, bool editIfUnsent = false)
     {
         if (_openedMessages == null) return false;
         MailMessageDetail detail;
@@ -11152,7 +11215,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _sounds?.Play(SoundEvent.ActionFailed);
             return false;
         }
-        if (unsent)
+        if (unsent && editIfUnsent)
         {
             // Held only while its attachments and pictures are read out: the compose window gets copies,
             // and no message window will show it.
