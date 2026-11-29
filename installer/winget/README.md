@@ -125,11 +125,17 @@ Automatic. When a `v*` tag's release is published, the `winget` job in `quickmai
    strips their comments, and refuses to write a manifest with an `UpgradeCode`, an
    installer-level `ProductCode`, `Setup.exe`, or `RequireExplicitUpgrade` off;
 4. runs `scripts/winget-submit.ps1`, which builds one commit with the three files on top of
-   winget-pkgs' current master, points a branch in Kelly's fork at it, and opens the pull
-   request as `Update: KellyLford.QuickMail to <version>`. All through the GitHub API: the
-   fork is never synced, because syncing it after upstream changes its workflows needs the
-   `workflow` scope, which the token does not have. It never pushes over a branch that
-   already has an open pull request, which may carry fixes a moderator asked for.
+   **the fork's own master**, points a new branch in Kelly's fork at it, and opens the pull
+   request as `Update: KellyLford.QuickMail to <version>`. All through the GitHub API. It
+   tries to sync the fork first, but does not need to: whenever winget-pkgs has changed a
+   workflow since the last sync, GitHub refuses both the sync and any branch that would
+   bring that change into the fork, because the token has no `workflow` scope. Building on
+   the fork's master means the branch adds only the manifests, so neither matters (0.8.77's
+   submission failed because the commit was built on upstream's master instead, #1140). The
+   pull request still shows only the three files, since GitHub diffs it from the merge base,
+   which is the fork's master; the script refuses to run if the fork's master has commits
+   upstream lacks. It never pushes over a branch that already has an open pull request,
+   which may carry fixes a moderator asked for.
 
 A moderator then approves it; 0.8.71's took about five hours. A failed submission leaves the
 release untouched. Rerun the job, or run **Submit to winget** by hand with the version. Only

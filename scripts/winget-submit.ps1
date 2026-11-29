@@ -6,11 +6,20 @@
 .DESCRIPTION
     Needs GH_TOKEN set to a classic personal access token with the public_repo scope.
 
-    Everything goes through the GitHub API: nothing is cloned and the fork is never synced.
-    Syncing a fork whose upstream changed .github/workflows needs the `workflow` scope, which
-    this token deliberately lacks, and winget-pkgs changes its workflows about monthly. A fork
-    shares its upstream's object network, so a branch in the fork can point straight at a
-    commit built on upstream's current master. wingetcreate and Komac work the same way.
+    Everything goes through the GitHub API: nothing is cloned.
+
+    The commit is built on the FORK's own master, not upstream's, so the new branch adds only
+    the three manifest files to what the fork already has. Any change under .github/workflows
+    that a branch brings into the fork needs the `workflow` scope, which this token
+    deliberately lacks, and winget-pkgs changes its workflows about monthly. Building on
+    upstream's master did exactly that whenever upstream had moved on: 0.8.77's branch
+    creation was refused with a misleading 404 ("needs the repo scope") because upstream had
+    changed spellCheck.yaml since the fork was last synced (#1140).
+
+    The pull request still shows only the manifests. GitHub diffs a pull request from the
+    merge base of the two branches, and the script checks that the fork's master is an
+    ancestor of upstream's master, so that merge base is the fork's master itself and the
+    only commit after it is ours.
 
 .PARAMETER NoPullRequest
     Stop after pushing the branch. For testing the API steps.
@@ -82,18 +91,32 @@ if (-not (Test-GhPath "repos/$fork")) {
     foreach ($i in 1..30) { if (Test-GhPath "repos/$fork") { break }; Start-Sleep -Seconds 5 }
 }
 
-# Bring the fork's master up to upstream's first. The tree below is built on upstream's newest
-# commit, and the fork can refuse it ("base_tree is not a valid tree oid", HTTP 422) until it
-# has those objects itself, which is what failed 0.8.75's first submission. A failed sync is
-# only a warning: the fork often has them anyway, and the tree call says so clearly if not.
+# Try to bring the fork's master up to upstream's, only so the pull request starts from a
+# recent base. Nothing depends on it: GitHub refuses the sync whenever upstream has changed a
+# workflow since the last one (this token has no `workflow` scope), and the commit below is
+# built on whatever the fork's master is afterwards.
 $sync = & gh api -X POST "repos/$fork/merge-upstream" -f branch=master --jq .message 2>&1
 if ($LASTEXITCODE -eq 0) { Write-Host "Fork sync: $sync" }
-else { Write-Host "::warning::Could not sync $fork with ${upstream}: $sync" }
+else { Write-Host "Fork not synced with ${upstream} (fine; building on the fork's own master): $sync" }
 
-$base = Invoke-Gh api "repos/$upstream/git/ref/heads/master" --jq .object.sha
-$baseTree = Invoke-Gh api "repos/$upstream/git/commits/$base" --jq .tree.sha
+# Build on the fork's own master: its head commit and that commit's tree. Both are objects the
+# fork already has, which also rules out "base_tree is not a valid tree oid" (HTTP 422), the
+# failure of 0.8.75's first submission, when the tree was based on an upstream commit the fork
+# had not received yet.
+$upstreamHead = Invoke-Gh api "repos/$upstream/git/ref/heads/master" --jq .object.sha
+$base = Invoke-Gh api "repos/$fork/git/ref/heads/master" --jq .object.sha
+$baseTree = Invoke-Gh api "repos/$fork/git/commits/$base" --jq .tree.sha
 
-# One commit holding the three files, on top of upstream's master.
+# The pull request shows every commit after the merge base. If the fork's master had commits
+# of its own (not in upstream), they would ride along, so refuse rather than submit them.
+# "behind" or "identical" means the fork's master is an ancestor of upstream's.
+$relation = Invoke-Gh api "repos/$upstream/compare/${upstreamHead}...${base}?per_page=1" --jq .status
+if ($relation -notin 'behind', 'identical') {
+    throw "$fork master ($base) is '$relation' relative to $upstream master ($upstreamHead), not behind or identical: it has commits upstream lacks, which the pull request would carry. Reset the fork's master to upstream's by hand."
+}
+Write-Host "Base: $fork master $base ($relation relative to $upstream master $upstreamHead)"
+
+# One commit holding the three files, on top of the fork's master.
 $entries = foreach ($f in $files) {
     @{ path = "$pkgDir/$($f.Name)"; mode = '100644'; type = 'blob'
        content = [IO.File]::ReadAllText($f.FullName) }
