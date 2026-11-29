@@ -2,6 +2,7 @@
 
 ## Fixed
 
+- **The message header shows your local time.** The date in the reading pane and in an opened message showed the time the message was sent in the sender's time zone, often UTC, so it could differ from the time in the message list by several hours. It now shows your own local time, the same as the list. (#1129)
 - **An account shows as connected again after Refresh or Send and Receive reaches it.** If an account had lost its connection, the Accounts list could keep saying "disconnected" after F5 or F9 worked, until its folders changed or QuickMail restarted. A POP3 account that lost its connection now reconnects on Send and Receive and at the next scheduled check for new mail. (#1137)
 
 ## Reporting Issues
