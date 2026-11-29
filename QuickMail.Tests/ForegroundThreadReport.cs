@@ -63,8 +63,11 @@ internal static class ForegroundThreadReport
     /// </summary>
     public static readonly TimeSpan WatchDelay = TimeSpan.FromSeconds(4);
 
-    /// <summary>When the confirming second snapshot is taken, after the last test; still before the forced exit.</summary>
-    public static readonly TimeSpan ConfirmAt = TimeSpan.FromSeconds(8);
+    /// <summary>
+    /// When the confirming second snapshot is taken, after the last test. Two snapshots with stacks took
+    /// 2.9 s on a CI runner, so at 7 s the second ends near 10 s, still before the forced exit at 11 s.
+    /// </summary>
+    public static readonly TimeSpan ConfirmAt = TimeSpan.FromSeconds(7);
 
     private static int _watchStarted;
     private static int _writing;

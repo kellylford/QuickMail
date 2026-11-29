@@ -40,7 +40,7 @@ must set `IsBackground = true` too. That alone did not stop it in CI, so when it
 prints each surviving foreground thread's managed stack (`ForegroundThreadReport`, enabled by
 `QUICKMAIL_FOREGROUND_THREAD_REPORT`) in the Test step and uploads it with the trx: read it there
 rather than guessing. It has never reproduced in the test VM. The report comes from snapshots 4 s
-and 8 s after the last test, naming only threads foreground in both, not from process exit: the
+and 7 s after the last test, naming only threads foreground in both, not from process exit: the
 test adapter kills the test process 15 s after the run ends, at most 4 s after xunit's forced exit
 starts, and a report taken at exit was killed before it was written (#1138). A child process that runs this test assembly must not inherit the variable.
 
