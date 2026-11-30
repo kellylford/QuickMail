@@ -405,6 +405,19 @@ internal static class Program
                     break;
                 }
 
+                case "style-is":
+                {
+                    // "bold yes", "bullet no", "align left": the formatting of the selection, or
+                    // of the text at the caret, read through UI Automation. The text alone cannot
+                    // show that a word is bold or a line is centered.
+                    var parts = step.Argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length != 2) throw new FormatException($"{where}: write 'style-is: bold yes' (bold, bullet or align, then the value).");
+                    string actual = _app.StyleOf(parts[0]);
+                    if (actual != parts[1])
+                        failures.Add($"{where}: {parts[0]} should be {parts[1]}; it is {actual}.");
+                    break;
+                }
+
                 case "value-is":
                 {
                     // "#TitleBox some text": the text a field holds. With 'type', this is how

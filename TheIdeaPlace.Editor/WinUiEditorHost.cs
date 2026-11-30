@@ -82,8 +82,19 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
             _text = null;
             Guarded("text changed", () => TextChanged?.Invoke(this, EventArgs.Empty));
         };
-        _editor.SelectionChanged += (_, _) => Guarded("selection changed", () => SelectionChanged?.Invoke(this, EventArgs.Empty));
-        _editor.Loaded += (_, _) => Guarded("loaded", () => EditorLoaded?.Invoke(this, EventArgs.Empty));
+        _editor.SelectionChanged += (_, _) => Guarded("selection changed", () =>
+        {
+            // What Ctrl+B switched on for the next typing is dropped once the caret is moved away.
+            if (!OwnerHandlesFormattedKeys) Rich?.ForgetTypingFormatIfMoved();
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        });
+        _editor.Loaded += (_, _) => Guarded("loaded", () =>
+        {
+            // The control resets fonts and sizes when it first loads, which is after a document
+            // loaded as the window opened. They are put back, in place.
+            if (!OwnerHandlesFormattedKeys) Rich?.MendFonts();
+            EditorLoaded?.Invoke(this, EventArgs.Empty);
+        });
         // WPF's own record follows the editor, without WPF moving Windows' focus to do it: Alt
         // keys, which still go through WPF, and focus restored after a dialog start from here.
         _editor.GotFocus += (_, _) =>
@@ -280,6 +291,8 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
 
         if (host.KeyRouter is { } router && router(key, modifiers)) return true;
 
+        if (!host.OwnerHandlesFormattedKeys && host.HandleOwnKey(key, modifiers)) return true;
+
         if (key == Key.Tab && modifiers is ModifierKeys.None or ModifierKeys.Shift)
         {
             // Tab is decided here, with the Shift state of this instant. Left to WinUI, which
@@ -297,6 +310,80 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         }
 
         return host.TryEditingChord(key, modifiers);
+    }
+
+    /// <summary>
+    /// True while the owner does, in its own key router, what <see cref="HandleOwnKey"/> does:
+    /// Enter, Backspace and Delete in the formatted editor, the format kept for the next typing,
+    /// font repair on load, and stopping the control's own formatting keys. QuickMail's message
+    /// window still does (it announces as it goes); it is the one owner that sets this, until
+    /// that behavior has moved here for good (#1124). Off, the editor needs no help from an app.
+    /// </summary>
+    internal bool OwnerHandlesFormattedKeys { get; set; }
+
+    // Was the last key Ctrl+A? (The modifier keys arrive as keys of their own.)
+    private bool _selectAllJustPressed;
+
+    /// <summary>
+    /// What the editor does with a key no app took: the parts of editing that the control gets
+    /// wrong or does not know about. Returns true when the key has been dealt with.
+    /// </summary>
+    private bool HandleOwnKey(Key key, ModifierKeys modifiers)
+    {
+        bool afterSelectAll = _selectAllJustPressed;
+        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift))
+            _selectAllJustPressed = key == Key.A && modifiers == ModifierKeys.Control;
+
+        // The control's own formatting keys (alignment, line spacing, its lists, superscript and
+        // subscript, all caps) make things the editor's document cannot hold. They stop here.
+        if (IsRichEditFormattingKey(key, modifiers)) return true;
+
+        if (Rich is not { } rich) return false;
+
+        // A character is about to go in: what Ctrl+B and the like switched on for it must
+        // still be on.
+        if (IsTypingKey(key, modifiers) || key == Key.Space) rich.EnsureTypingFormat();
+
+        if (key == Key.Return && modifiers == ModifierKeys.None)
+            return rich.HandleEnter() != RichEditDocument.EnterResult.NotHandled;
+
+        if (key is Key.Back or Key.Delete && modifiers is ModifierKeys.None or ModifierKeys.Control)
+        {
+            // Deleting everything, after Select All, leaves plain text, in one undo step. Only
+            // after Select All: selecting the words of a one-line heading to retype them selects
+            // "everything" too, and must leave it a heading.
+            if (afterSelectAll && rich.EverythingIsSelected())
+            {
+                rich.DeleteEverything();
+                return true;
+            }
+
+            // Backspace at the start of a table cell and Delete at its end would join two
+            // cells, changing the table's shape. They do nothing.
+            int edge = rich.TableCellEdge();
+            if (key == Key.Back && edge is -1 or 2) return true;
+            if (key == Key.Delete && edge is 1 or 2) return true;
+        }
+        return false;
+    }
+
+    /// <summary>True for a key that types a character: not a command, a movement or a modifier.</summary>
+    private static bool IsTypingKey(Key key, ModifierKeys modifiers)
+    {
+        if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != ModifierKeys.None) return false;
+        return key switch
+        {
+            Key.Back or Key.Delete or Key.Return or Key.Tab or Key.Escape or Key.Space or
+            Key.Left or Key.Right or Key.Up or Key.Down or
+            Key.Home or Key.End or Key.PageUp or Key.PageDown or
+            Key.F1 or Key.F2 or Key.F3 or Key.F4 or Key.F5 or Key.F6 or
+            Key.F7 or Key.F8 or Key.F9 or Key.F10 or Key.F11 or Key.F12 or
+            Key.Insert or Key.PrintScreen or Key.Pause or Key.Scroll or
+            Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or
+            Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or
+            Key.CapsLock or Key.NumLock or Key.Apps or Key.Sleep => false,
+            _ => true,
+        };
     }
 
     /// <summary>

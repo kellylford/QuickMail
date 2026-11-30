@@ -1,0 +1,62 @@
+# What the editor does on its own, with no help from the app that hosts it. Editor Test gives the
+# editor no handling for these keys, so a pass here is the editor's own doing. Formatting is read
+# through UI Automation (style-is): the text alone cannot show bold, a list item or centering.
+targets: editortest
+
+== Bold switched on with nothing selected holds for the next typing
+modes: html
+type: a
+keys: ^b
+value-is: #StatusBox Bold on.
+type: b
+text-is: ab
+caret: select "b"
+style-is: bold yes
+caret: select "a"
+style-is: bold no
+caret: end
+keys: ^b
+value-is: #StatusBox Bold off.
+
+== The control's own centering key does nothing
+modes: plain html
+text: one
+keys: ^e
+style-is: align left
+text-is: one
+typing-works
+
+== The control's own list key does nothing
+modes: plain html
+text: one
+keys: ^+l
+style-is: bullet no
+text-is: one
+typing-works
+
+== A bulleted list item is a list item, and Enter on an empty item leaves the list
+modes: html
+keys: ^+8
+type: a
+style-is: bullet yes
+keys: {ENTER}
+style-is: bullet yes
+keys: {ENTER}
+style-is: bullet no
+type: b
+caret: select "a"
+style-is: bullet yes
+caret: select "b"
+style-is: bullet no
+
+== Delete after Select All leaves an empty, plain document
+modes: html
+keys: ^+8
+type: a
+keys: {ENTER}
+type: b
+keys: ^a
+keys: {DELETE}
+text-is:
+style-is: bullet no
+typing-works

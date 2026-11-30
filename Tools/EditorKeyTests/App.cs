@@ -255,6 +255,36 @@ internal sealed class App : IDisposable
     }
 
     /// <summary>
+    /// One thing about the formatting of the selected text, or of the text at the caret, as UI
+    /// Automation reports it: <c>bold</c> (yes, no), <c>bullet</c> (yes, no: any kind of list
+    /// item) or <c>align</c> (left, centered, right, justified). "mixed" when the selection is
+    /// not all one way, "unsupported" when the editor does not report it.
+    /// </summary>
+    public string StyleOf(string what)
+    {
+        var pattern = (TextPattern)Editor().GetCurrentPattern(TextPattern.Pattern);
+        var selection = pattern.GetSelection();
+        if (selection.Length == 0) return "no selection";
+        var attribute = what switch
+        {
+            "bold" => TextPattern.FontWeightAttribute,
+            "bullet" => TextPattern.BulletStyleAttribute,
+            "align" => TextPattern.HorizontalTextAlignmentAttribute,
+            _ => throw new FormatException($"'{what}' is not a style this tool reads (bold, bullet, align)."),
+        };
+        object value = selection[0].GetAttributeValue(attribute);
+        if (ReferenceEquals(value, TextPattern.MixedAttributeValue)) return "mixed";
+        if (ReferenceEquals(value, AutomationElement.NotSupported)) return "unsupported";
+        int number = Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture);
+        return what switch
+        {
+            "bold" => number >= 600 ? "yes" : "no",
+            "bullet" => number != 0 ? "yes" : "no",
+            _ => number switch { 0 => "left", 1 => "centered", 2 => "right", 3 => "justified", _ => $"({number})" },
+        };
+    }
+
+    /// <summary>
     /// The text of a control in the editor's window, found by automation id: a text box's value.
     /// Null when there is no such control or it has no value to read.
     /// </summary>
