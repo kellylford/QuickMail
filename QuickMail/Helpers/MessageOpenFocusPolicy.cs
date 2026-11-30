@@ -117,6 +117,31 @@ public static class MessageOpenFocusPolicy
     public static bool ShouldFinish(FocusScriptResult result, bool focusStillOnBody) =>
         result != FocusScriptResult.Stale && focusStillOnBody;
 
+    /// <summary>
+    /// Whether, once the loop is over without announcing, the window should go on waiting for this
+    /// render's page to arrive. Only when the loop never found the page ready to take focus: still
+    /// another document on show, still loading, or a script that did not answer (a renderer that is
+    /// not running yet). Not after the page refused focus (it was there, and arriving again changes
+    /// nothing), and not after focus landed.
+    ///
+    /// Without this, a page that arrived after the loop gave up was never focused: keyboard focus
+    /// stayed on the browser's own unnamed container inside the WebView2, which a screen reader
+    /// reports as a region with nothing in it, and Tab from the last header field landed there too.
+    /// </summary>
+    /// <param name="announced">True when the loop ended with "Message body. Subject".</param>
+    /// <param name="result">The loop's last result.</param>
+    public static bool ShouldAwaitLateArrival(bool announced, FocusScriptResult result) =>
+        !announced && result is FocusScriptResult.Stale or FocusScriptResult.Loading or FocusScriptResult.Error;
+
+    /// <summary>
+    /// Whether to focus a page that arrived after the loop gave up, and give the same announcement
+    /// the open gives. Only when its navigation succeeded, it is still the message on show, and
+    /// keyboard focus is still in that window's message body: focus is never taken from another
+    /// control, and never from another window, so the window must be the active one.
+    /// </summary>
+    public static bool ShouldFocusLateArrival(bool navigationSucceeded, bool isCurrent, bool windowActive, bool focusStillOnBody) =>
+        navigationSucceeded && isCurrent && windowActive && focusStillOnBody;
+
     /// <summary>Reads the JSON <c>ExecuteScriptAsync</c> returned for the readiness or focus script.</summary>
     public static FocusScriptResult Parse(string? json) => json?.Trim() switch
     {

@@ -993,7 +993,7 @@
         <!-- ── Toolbar — Ctrl+0 only; excluded from Tab sequence ── -->
         <ToolBar x:Name="MainToolbar"
                  Grid.Row="1"
-                 AutomationProperties.Name="Main toolbar"
+                 AutomationProperties.Name="Main"
                  KeyboardNavigation.TabNavigation="None"
                  KeyboardNavigation.DirectionalNavigation="Cycle"
                  PreviewKeyDown="Toolbar_PreviewKeyDown">

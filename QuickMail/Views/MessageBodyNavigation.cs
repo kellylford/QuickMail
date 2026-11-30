@@ -63,6 +63,17 @@ internal sealed class MessageBodyNavigation : IDisposable
         return await Task.WhenAny(_completed.Task, Task.Delay(remaining)) == _completed.Task;
     }
 
+    /// <summary>
+    /// Waits, with no time limit, for this navigation's completion: true when it completed
+    /// successfully, false when it failed or <paramref name="cancel"/> fired (a newer message, or the
+    /// window closing). For a page that arrives after the open focus loop has given up.
+    /// </summary>
+    public async Task<bool> WaitForArrivalAsync(System.Threading.CancellationToken cancel)
+    {
+        try { return await _completed.Task.WaitAsync(cancel); }
+        catch (OperationCanceledException) { return false; }
+    }
+
     private void OnStarting(object? sender, CoreWebView2NavigationStartingEventArgs e) =>
         _matcher.Started(e.NavigationId, e.Uri);
 
