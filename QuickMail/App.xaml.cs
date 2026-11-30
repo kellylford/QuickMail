@@ -807,6 +807,8 @@ public partial class App : Application
                     OpenRequestedEmailFiles(mainVm, files, anyOpened =>
                     {
                         if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyOpened)) mainWindow.EndEmailFileStartWithNothingOpened();
+                        // Then, with the main window forward, a box for each file that did not open.
+                        mainWindow.ShowEmailFileOpenFailures();
                     });
                 }));
 
@@ -827,6 +829,7 @@ public partial class App : Application
                         // Nothing opened (the file is gone, or is not an email): the main window comes
                         // forward after all, and stops holding back its focus.
                         if (!anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
+                        mainWindow.ShowEmailFileOpenFailures();
                     });
                 }
                 mainWindow.ContentRendered += OnRendered;
@@ -851,7 +854,8 @@ public partial class App : Application
     /// <param name="whenDone">Told whether any of them asked for a window; not called when there were none to open.</param>
     private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths, Action<bool>? whenDone = null)
     {
-        // async void: an event-style reaction on the UI thread; OpenEmailFileAsync reports its own failures.
+        // async void: an event-style reaction on the UI thread; OpenEmailFileAsync reports its own failures
+        // (EmailFileOpenFailed), which whenDone has the main window show.
         if (paths.Count == 0) return;
         var anyOpened = false;
         foreach (var path in paths)

@@ -11218,6 +11218,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public OpenedMessageService? OpenedMessages => _openedMessages;
 
     /// <summary>
+    /// Raised once for each email file asked for from outside QuickMail (the command line, Open with, a
+    /// second launch) that could not be opened. The View says why in an error box, once the main window
+    /// has come forward. Not raised for an attached email, which falls back to its Windows program.
+    /// </summary>
+    public event Action<EmailFileOpenFailure>? EmailFileOpenFailed;
+
+    /// <summary>
     /// Opens a .eml file from disk (#939): what QuickMail does when started with one, from Explorer's
     /// Open with. A file that is missing or not an email is said so, rather than ignored.
     /// </summary>
@@ -11230,16 +11237,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             LogService.Log("OpenEmailFile", ex);
-            SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
+            ReportEmailFileFailure(name, EmailFileOpenFailure.ReasonFor(ex));
             return false;
         }
-        return await OpenEmailAsync(bytes, name, editIfUnsent: true);
+        return await OpenEmailAsync(bytes, name, reportFailure: true, editIfUnsent: true);
+    }
+
+    // The error box is read by screen readers as it opens, so the status bar keeps the line without
+    // speaking it: an announcement as well would say it twice, or talk over the box.
+    private void ReportEmailFileFailure(string name, string reason)
+    {
+        SetStatusSilently($"Could not open {name}: {reason}");
+        EmailFileOpenFailed?.Invoke(new EmailFileOpenFailure(name, reason));
     }
 
     /// <summary>
     /// Shows an email held only as bytes, an attached email or a file's contents, in its own window.
-    /// Returns false, having said why, when the bytes are not an email.
+    /// Returns false when the bytes are not an email, having said why if <paramref name="reportFailure"/>.
     /// </summary>
+    /// <param name="reportFailure">
+    /// True for a file opened from disk: a failure raises <see cref="EmailFileOpenFailed"/>. False for an
+    /// attachment merely labelled as an email, which the caller hands to its Windows program instead.
+    /// </param>
     /// <param name="editIfUnsent">
     /// True for a file opened from disk (the command line, Open with, a second launch): one marked
     /// <c>X-Unsent: 1</c>, written by a program on this PC for the user to address and send, then opens in
@@ -11248,7 +11267,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// not be able to hand the user a ready-addressed message, its From set to the user's own address,
     /// that a press of Send would send. Edit as New Message from its window is there if it is wanted.
     /// </param>
-    public async Task<bool> OpenEmailAsync(byte[] original, string name, bool reportFailure = true, bool editIfUnsent = false)
+    public async Task<bool> OpenEmailAsync(byte[] original, string name, bool reportFailure = false, bool editIfUnsent = false)
     {
         if (_openedMessages == null) return false;
         MailMessageDetail detail;
@@ -11257,10 +11276,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (FormatException ex)
         {
             // Not said for an attachment merely labelled as an email: the caller hands it to its Windows
-            // program instead, and a failure sound for something that then opens would say the opposite.
-            if (!reportFailure) return false;
-            SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
-            _sounds?.Play(SoundEvent.ActionFailed);
+            // program instead, and a failure box for something that then opens would say the opposite.
+            // No failure sound for a file either: the error box makes Windows' own.
+            if (reportFailure) ReportEmailFileFailure(name, ex.Message);
             return false;
         }
         if (unsent && editIfUnsent)

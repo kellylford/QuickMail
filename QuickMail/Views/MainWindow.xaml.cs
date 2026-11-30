@@ -336,6 +336,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.MessageListFocusRequested += ReturnFocusToMessageList;
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
+        // One that could not be opened is said in a box, shown once the window has come forward.
+        vm.EmailFileOpenFailed += _pendingEmailFileFailures.Add;
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
         vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
         vm.ReadingPaneHasFocusQuery += () => IsActive && (IsMessageBodyFocused
@@ -2014,6 +2016,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // From here an email file handed over by a later launch holds nothing back (HoldStartupFocusForEmailFile).
         _startupLoadFinished = true;
+        // Boxes for email files that failed while the load ran (ShowEmailFileOpenFailures).
+        PostEmailFileOpenFailures();
         if (IsQuietStart)
         {
             CompleteQuietStartLoad(() =>
@@ -2071,8 +2075,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// QuickMail was asked to open email files, at its start or by a later launch, and none opened (the
     /// file is gone, or is not an email). The main window comes forward after all, from minimized or the
     /// notification area too, rather than leave the user in File Explorer wondering, and runs any focus
-    /// and startup work it was holding back for the file's window. The reason goes to its status bar
-    /// (OpenEmailFileAsync); during a start the startup's own status overtakes it there.
+    /// and startup work it was holding back for the file's window. The reason is then given in a box
+    /// (<see cref="ShowEmailFileOpenFailures"/>).
     /// </summary>
     public void EndEmailFileStartWithNothingOpened()
     {
@@ -2083,6 +2087,46 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // the work back only once, so asking again is harmless and covers a window that was active anyway.
             Activated -= OnQuietStartActivated;
             RunQuietStartWork(_quietStartGate.Activated());
+        }
+    }
+
+    // Email files asked for from outside that could not be opened (MainViewModel.EmailFileOpenFailed),
+    // waiting for ShowEmailFileOpenFailures. Due once App has tried every file of a request.
+    private readonly List<EmailFileOpenFailure> _pendingEmailFileFailures = [];
+    private bool _emailFileFailuresDue;
+
+    /// <summary>
+    /// Every file of a request from outside has been tried, and the main window brought forward if none
+    /// opened (<see cref="EndEmailFileStartWithNothingOpened"/>). Says why each failed one could not be
+    /// opened, in an error box, as other programs do. While the first load is still running the boxes wait
+    /// for it, so they open after the startup focus work and close onto the message list.
+    /// </summary>
+    public void ShowEmailFileOpenFailures()
+    {
+        if (_pendingEmailFileFailures.Count == 0) return;
+        _emailFileFailuresDue = true;
+        if (_startupLoadFinished) PostEmailFileOpenFailures();
+    }
+
+    private void PostEmailFileOpenFailures()
+    {
+        if (!_emailFileFailuresDue) return;
+        _emailFileFailuresDue = false;
+        // ApplicationIdle, below the Background priority RunQuietStartWork posts the startup focus at, so
+        // the message list has focus before the box opens and gets it back when the box closes.
+        Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    private void ShowPendingEmailFileOpenFailures()
+    {
+        // Records compare by value: a file asked for twice in one request is said once.
+        var failures = _pendingEmailFileFailures.Distinct().ToList();
+        _pendingEmailFileFailures.Clear();
+        foreach (var failure in failures)
+        {
+            // Owned by the window the user is in: this one when nothing opened, else a message window that did.
+            SafeModal.MessageBox(SafeModal.OwnerFor(this), failure.Message, EmailFileOpenFailure.Caption,
+                                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
