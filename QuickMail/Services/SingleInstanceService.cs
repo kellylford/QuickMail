@@ -76,7 +76,23 @@ public sealed class SingleInstanceService : IDisposable
 
     private static string OwnerRecordName(string key) => $@"Local\QuickMail-{key}-owner";
 
-    private static MemoryMappedFile? PublishOwner(string key)
+    //
+    // The id read back is not trusted for anything but that hand-off: any program running as this user
+    // could create the section first and name itself. All it would gain is the one-off right to come to
+    // the front that the user's own launch had anyway.
+
+    private static MemoryMappedFile? PublishOwner(string key) =>
+        // A later launch reading the previous owner's id can hold the name open for a moment as
+        // ownership changes hands, and CreateNew refuses a name that is still open: try once more.
+        TryPublishOwner(key, logFailure: false) ?? RetryAfter(TimeSpan.FromMilliseconds(250), () => TryPublishOwner(key, logFailure: true));
+
+    private static MemoryMappedFile? RetryAfter(TimeSpan delay, Func<MemoryMappedFile?> attempt)
+    {
+        Thread.Sleep(delay);
+        return attempt();
+    }
+
+    private static MemoryMappedFile? TryPublishOwner(string key, bool logFailure)
     {
         MemoryMappedFile? record = null;
         try
@@ -90,7 +106,7 @@ public sealed class SingleInstanceService : IDisposable
         {
             record?.Dispose();
             // Only a later launch's foreground hand-off depends on it; everything else works without.
-            LogService.Log("SingleInstance: could not publish the owner's process id", ex);
+            if (logFailure) LogService.Log("SingleInstance: could not publish the owner's process id", ex);
             return null;
         }
     }

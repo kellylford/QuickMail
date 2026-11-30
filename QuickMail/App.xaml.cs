@@ -802,9 +802,11 @@ public partial class App : Application
                         mainWindow.RestoreFromTray();
                         return;
                     }
+                    // Still starting: its focus and startup dialogs wait, as for a file on its command line.
+                    mainWindow.HoldStartupFocusForEmailFile();
                     OpenRequestedEmailFiles(mainVm, files, anyOpened =>
                     {
-                        if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyOpened)) mainWindow.RestoreFromTray();
+                        if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyOpened)) mainWindow.EndEmailFileStartWithNothingOpened();
                     });
                 }));
 
@@ -818,11 +820,13 @@ public partial class App : Application
                 {
                     mainWindow.ContentRendered -= OnRendered;
                     atStart.AddRange(_singleInstance?.TakeOpenRequests() ?? []);
+                    // Files another launch left while this one was starting hold back focus the same way.
+                    if (atStart.Count > 0) mainWindow.HoldStartupFocusForEmailFile();
                     OpenRequestedEmailFiles(mainVm, atStart, anyOpened =>
                     {
                         // Nothing opened (the file is gone, or is not an email): the main window, which
                         // says why, comes forward after all, and stops holding back its focus.
-                        if (OpensEmailFileAtStart && !anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
+                        if (!anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
                     });
                 }
                 mainWindow.ContentRendered += OnRendered;

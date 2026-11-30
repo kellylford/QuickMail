@@ -779,21 +779,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
-
-            var hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd != IntPtr.Zero) NativeForeground.SetForegroundWindow(hwnd);
+            WindowForeground.BringToFront(this);
         }
         catch (Exception ex)
         {
             LogService.Debug($"RestoreAndActivate: {ex.Message}");
         }
-    }
-
-    private static class NativeForeground
-    {
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        public static extern bool SetForegroundWindow(IntPtr hWnd);
     }
 
     // ── Close-to-tray / run-in-background ──────────────────────────────────────
@@ -1983,6 +1974,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // account exists still gets its one installed notice later.
             _vm.MaybeShowUpdateInstalledNotice(dialogAllowed: false);
             // A quiet start (#770) must not open a modal at sign-in over a window never shown.
+            _startupLoadFinished = true;
             if (IsQuietStart)
             {
                 CompleteQuietStartLoad(() => { OpenFirstAccountSetup(); ShowSettingsImportResult(); });
@@ -2020,6 +2012,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Connect accounts and sync new mail in the background; messages trickle in via FolderSynced.
         _ = _vm.StartBackgroundSyncAsync();
 
+        // From here an email file handed over by a later launch holds nothing back (HoldStartupFocusForEmailFile).
+        _startupLoadFinished = true;
         if (IsQuietStart)
         {
             CompleteQuietStartLoad(() =>
@@ -2054,6 +2048,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void BeginQuietStart(bool atSignIn)
     {
+        // A file handed over before Loaded may have started it already (HoldStartupFocusForEmailFile).
+        if (_quietStartGate is not null) return;
         _quietStartGate = new QuietStartGate();
         if (IsActive && StartupFocusPolicy.EarlyActivationCounts(atSignIn))
         {
@@ -2072,19 +2068,43 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     }
 
     /// <summary>
-    /// QuickMail was started to open an email file, and nothing opened (the file is gone, or is not an
-    /// email). The main window, whose status bar says why, comes forward after all and runs the focus
-    /// and startup work it was holding back for the file's window.
+    /// QuickMail was asked to open email files, at its start or by a later launch, and none opened (the
+    /// file is gone, or is not an email). The main window, whose status bar says why, comes forward after
+    /// all, from minimized or the notification area too, and runs any focus and startup work it was
+    /// holding back for the file's window.
     /// </summary>
     public void EndEmailFileStartWithNothingOpened()
     {
-        RestoreAndActivate();
-        if (_quietStartGate is null) return;
-        // The activation above has usually run it already, through OnQuietStartActivated; the gate hands
-        // the work back only once, so asking again is harmless and covers a window that was active anyway.
-        Activated -= OnQuietStartActivated;
-        RunQuietStartWork(_quietStartGate.Activated());
+        // Held back for the file: then QuickMail is still starting, and its own status updates have
+        // overtaken the spoken reason (ReportEmailFileFailureAgain).
+        var heldBack = _quietStartGate is { HasBeenActivated: false };
+        RestoreFromTray();
+        if (_quietStartGate is not null)
+        {
+            // The activation above has usually run it already, through OnQuietStartActivated; the gate hands
+            // the work back only once, so asking again is harmless and covers a window that was active anyway.
+            Activated -= OnQuietStartActivated;
+            RunQuietStartWork(_quietStartGate.Activated());
+        }
+        // After the focus move the held work queued, so the reason is not cut off by it.
+        if (heldBack)
+            Dispatcher.BeginInvoke(_vm.ReportEmailFileFailureAgain, DispatcherPriority.ApplicationIdle);
     }
+
+    /// <summary>
+    /// A later launch handed this QuickMail an email file to open while it was still starting, before its
+    /// first load had finished. The file's window is where the user will be, so the main window holds
+    /// back its focus and startup dialogs exactly as for a start with the file on its own command line.
+    /// Nothing to do once load has finished (nothing is held back then) or when already holding back.
+    /// </summary>
+    public void HoldStartupFocusForEmailFile()
+    {
+        if (_startupLoadFinished || _quietStartGate is not null) return;
+        BeginQuietStart(atSignIn: false);
+    }
+
+    // Set when OnLoaded has done its focus and startup work, or handed it to the gate.
+    private bool _startupLoadFinished;
 
     private void OnQuietStartActivated(object? sender, EventArgs e)
     {
@@ -6606,8 +6626,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 show: window =>
                 {
                     window.Show();
-                    // A compose window asked for by an email file from File Explorer (#1151) opens while
-                    // another program has the foreground; see WindowForeground.
+                    // Every compose window. For one asked for by an email file from File Explorer (#1151)
+                    // another program has the foreground as it opens; see WindowForeground. For the rest
+                    // QuickMail already has it, and this does nothing.
                     WindowForeground.BringToFront(window);
                 },
                 reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway),

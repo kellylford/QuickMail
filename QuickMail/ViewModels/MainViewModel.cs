@@ -11225,10 +11225,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             LogService.Log("OpenEmailFile", ex);
-            SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
+            _lastEmailFileFailure = $"Could not open {name}: {ex.Message}";
+            SetStatus(_lastEmailFileFailure, AnnouncementCategory.Result);
             return false;
         }
         return await OpenEmailAsync(bytes, name, editIfUnsent: true);
+    }
+
+    // Why the last email file did not open, for ReportEmailFileFailureAgain.
+    private string? _lastEmailFileFailure;
+
+    /// <summary>
+    /// Says again why an email file QuickMail was started with did not open, once the main window has
+    /// come forward for it. Said the first time while QuickMail was still starting, the status bar's
+    /// spoken update is overtaken by the startup's own ("Connecting and syncing…"), so it was never heard,
+    /// and the status bar moved on too. Spoken at once, and put back in the status bar. Once only.
+    /// </summary>
+    public void ReportEmailFileFailureAgain()
+    {
+        if (_lastEmailFileFailure is not { } text) return;
+        _lastEmailFileFailure = null;
+        SetStatusSilently(text);
+        Announce(text, AnnouncementCategory.Result);
     }
 
     /// <summary>
@@ -11254,6 +11272,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Not said for an attachment merely labelled as an email: the caller hands it to its Windows
             // program instead, and a failure sound for something that then opens would say the opposite.
             if (!reportFailure) return false;
+            if (editIfUnsent) _lastEmailFileFailure = $"Could not open {name}: {ex.Message}";   // a file from disk
             SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
             _sounds?.Play(SoundEvent.ActionFailed);
             return false;
