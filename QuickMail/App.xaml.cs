@@ -804,9 +804,11 @@ public partial class App : Application
                     }
                     // Still starting: its focus and startup dialogs wait, as for a file on its command line.
                     mainWindow.HoldStartupFocusForEmailFile();
-                    OpenRequestedEmailFiles(mainVm, files, anyOpened =>
+                    OpenRequestedEmailFiles(mainVm, files, (anyOpened, failures) =>
                     {
                         if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyOpened)) mainWindow.EndEmailFileStartWithNothingOpened();
+                        // Then a box for each file that did not open, over the window the user is in.
+                        mainWindow.ShowEmailFileOpenFailures(failures, anyOpened);
                     });
                 }));
 
@@ -822,11 +824,12 @@ public partial class App : Application
                     atStart.AddRange(_singleInstance?.TakeOpenRequests() ?? []);
                     // Files another launch left while this one was starting hold back focus the same way.
                     if (atStart.Count > 0) mainWindow.HoldStartupFocusForEmailFile();
-                    OpenRequestedEmailFiles(mainVm, atStart, anyOpened =>
+                    OpenRequestedEmailFiles(mainVm, atStart, (anyOpened, failures) =>
                     {
                         // Nothing opened (the file is gone, or is not an email): the main window comes
                         // forward after all, and stops holding back its focus.
                         if (!anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
+                        mainWindow.ShowEmailFileOpenFailures(failures, anyOpened);
                     });
                 }
                 mainWindow.ContentRendered += OnRendered;
@@ -848,18 +851,33 @@ public partial class App : Application
     /// Opens each .eml file asked for, in its own message window (#939), or in a compose window for one
     /// marked X-Unsent: 1 (#1151).
     /// </summary>
-    /// <param name="whenDone">Told whether any of them asked for a window; not called when there were none to open.</param>
-    private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths, Action<bool>? whenDone = null)
+    /// <param name="whenDone">
+    /// Told whether any of them asked for a window, and which could not be opened and why; not called when
+    /// there were none to open.
+    /// </param>
+    private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths,
+                                                      Action<bool, IReadOnlyList<EmailFileOpenFailure>> whenDone)
     {
-        // async void: an event-style reaction on the UI thread; OpenEmailFileAsync reports its own failures.
+        // async void: an event-style reaction on the UI thread. OpenEmailFileAsync reports a failure through
+        // EmailFileOpenFailed, raised before it returns. Another request may be opening its own files
+        // between this one's awaits, so only the failure of the file this request is opening is its own.
         if (paths.Count == 0) return;
         var anyOpened = false;
-        foreach (var path in paths)
+        var failures = new List<EmailFileOpenFailure>();
+        string? current = null;
+        void OnFailed(EmailFileOpenFailure f) { if (current is not null && f.FilePath == current) failures.Add(f); }
+        vm.EmailFileOpenFailed += OnFailed;
+        try
         {
-            try { anyOpened |= await vm.OpenEmailFileAsync(path); }
-            catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
+            foreach (var path in paths)
+            {
+                current = path;
+                try { anyOpened |= await vm.OpenEmailFileAsync(path); }
+                catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
+            }
         }
-        try { whenDone?.Invoke(anyOpened); }
+        finally { vm.EmailFileOpenFailed -= OnFailed; }
+        try { whenDone(anyOpened, failures); }
         catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
     }
     protected override void OnExit(ExitEventArgs e)
