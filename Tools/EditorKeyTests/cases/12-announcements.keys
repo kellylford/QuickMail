@@ -1,0 +1,92 @@
+# What QuickMail announces for the things the editor does in an HTML message: the text it hands to
+# a screen reader, read from its debug log. These were written against QuickMail making the
+# announcements itself, and passed, before that work moved into the editor; they must go on
+# passing afterwards. The fixture profile has every announcement setting at its default, which
+# includes Announce formatting while navigating.
+
+== Bold on and off
+modes: html
+text: one
+keys: ^a
+keys: ^b
+announced: Bold on
+keys: ^b
+announced: Bold off
+
+== A heading, and back to normal text
+modes: html
+text: one
+keys: ^%2
+announced: Heading 2
+keys: ^%0
+announced: Normal text
+
+== Quote on and off
+modes: html
+text: one
+keys: ^+9
+announced: Quote on
+keys: ^+9
+announced: Quote off
+
+== A bullet list on and off
+modes: html
+text: one
+keys: ^+l
+announced: Bullet list on
+keys: ^+l
+announced: Bullet list off
+
+== Tab on a list item announces its new level, and Shift+Tab the level it returns to
+modes: html
+markdown: - one
+caret: end
+keys: {TAB}
+announced: Bullet list item, level 2
+keys: +{TAB}
+announced: Bullet list item
+
+== Enter on an empty list item announces normal text
+modes: html
+markdown: - one
+caret: end
+keys: {ENTER}
+keys: {ENTER}
+announced: Normal text
+
+== Enter on an empty quoted line announces quote off
+modes: html
+markdown: > one
+caret: end
+keys: {ENTER}
+keys: {ENTER}
+announced: Quote off
+
+== Moving the caret into a heading and out of it announces where it is
+modes: html
+markdown: # Title\n\nbody
+caret: after "bo"
+keys: {UP}
+announced: Heading 1
+keys: {DOWN}
+announced: Normal text
+
+== Moving the caret within one kind of paragraph announces nothing
+modes: html
+text: one two three
+caret: after "one"
+keys: {RIGHT}
+not-announced:
+keys: {END}
+not-announced:
+
+== Backspace at the start of a table cell announces start of cell, and Delete at its end, end of cell
+modes: html
+markdown: | Name | Size |\n| --- | --- |\n| One | 12 |
+caret: before "12"
+keys: {BACKSPACE}
+announced: Start of cell
+caret: after "12"
+wait: 2
+keys: {DELETE}
+announced: End of cell

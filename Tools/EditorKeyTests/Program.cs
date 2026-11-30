@@ -162,6 +162,8 @@ internal static class Program
         _app?.Dispose();
         // A fresh copy of the profile each time: nothing a case did carries over.
         string profile = Path.Combine(Path.GetTempPath(), "qm-keytests-profile");
+        _logFile = Path.Combine(profile, "quickmail.log");
+        _logMark = 0;
         if (Directory.Exists(profile)) Directory.Delete(profile, recursive: true);
         if (_profileTemplate.Length > 0) CopyDirectory(_profileTemplate, profile);
         else Directory.CreateDirectory(profile);
@@ -301,11 +303,13 @@ internal static class Program
                 }
 
                 case "keys":
+                    _logMark = LogLength();
                     Keyboard.Send(step.Argument);
                     Thread.Sleep(120);
                     break;
 
                 case "type":
+                    _logMark = LogLength();
                     Keyboard.Type(CaseFile.Unescape(step.Argument));
                     Thread.Sleep(120);
                     break;
@@ -419,6 +423,29 @@ internal static class Program
                     break;
                 }
 
+                case "announced":
+                {
+                    // QuickMail only. The text QuickMail gave to its announcement call since the
+                    // last keys: or type: step, read from its debug log, where every announcement
+                    // that passed the user's settings is written. It is what a screen reader is
+                    // handed, not what one says.
+                    string expected = step.Argument;
+                    var said = Until(AnnouncedSinceMark, list => list.Contains(expected));
+                    if (!said.Contains(expected))
+                        failures.Add($"{where}: QuickMail should have announced '{expected}'; since the last key it announced {(said.Count == 0 ? "nothing" : string.Join(", ", said.Select(s => $"'{s}'")))}.");
+                    break;
+                }
+
+                case "not-announced":
+                {
+                    // Given a second to arrive, and it must not have.
+                    Thread.Sleep(1000);
+                    var said = AnnouncedSinceMark();
+                    if (step.Argument.Length == 0 ? said.Count > 0 : said.Contains(step.Argument))
+                        failures.Add($"{where}: QuickMail should not have announced {(step.Argument.Length == 0 ? "anything" : $"'{step.Argument}'")}; since the last key it announced {string.Join(", ", said.Select(s => $"'{s}'"))}.");
+                    break;
+                }
+
                 case "said-is":
                 {
                     // "Result Command", "Result Key", "Location Caret", "Hint Command": the kind
@@ -467,6 +494,46 @@ internal static class Program
                     throw new FormatException($"{where}: not a step.");
             }
         }
+    }
+
+    private static string _logFile = string.Empty;
+    private static long _logMark;
+
+    private static long LogLength()
+    {
+        try { return File.Exists(_logFile) ? new FileInfo(_logFile).Length : 0; }
+        catch (IOException) { return _logMark; }
+    }
+
+    /// <summary>
+    /// What QuickMail has announced since the last key, in order: the text of each "[UIA]
+    /// Announce" line its debug log has gained. The app has the log open, so it is read shared.
+    /// </summary>
+    private static List<string> AnnouncedSinceMark()
+    {
+        var found = new List<string>();
+        if (!File.Exists(_logFile)) return found;
+        try
+        {
+            using var stream = new FileStream(_logFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            stream.Seek(Math.Min(_logMark, stream.Length), SeekOrigin.Begin);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            const string marker = "[UIA] Announce: element=";
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (!line.Contains(marker, StringComparison.Ordinal)) continue;
+                int start = line.IndexOf("text='", StringComparison.Ordinal);
+                int end = line.LastIndexOf('\'');
+                if (start >= 0 && end > start + 6) found.Add(line.Substring(start + 6, end - start - 6));
+                else if (start >= 0 && end == start + 5) found.Add(string.Empty);
+            }
+        }
+        catch (IOException)
+        {
+            // Being written this instant: the caller reads again.
+        }
+        return found;
     }
 
     /// <summary>
