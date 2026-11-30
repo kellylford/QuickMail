@@ -93,6 +93,11 @@ internal static class Program
             cases = cases.Where(c => c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
                                      || c.File.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
         Console.WriteLine($"{cases.Count} cases from {casesPath}; label: {label}");
+        if (cases.Count == 0)
+        {
+            Console.Error.WriteLine("No case matches; nothing was run.");
+            return 2;
+        }
 
         // A case runs in each of its formats that the app has (and that --modes asked for).
         bool Runs(string mode) => App.Target.Modes.Contains(mode) && (onlyModes == null || onlyModes.Contains(mode));

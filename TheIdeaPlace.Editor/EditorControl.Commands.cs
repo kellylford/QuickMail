@@ -14,8 +14,9 @@ namespace TheIdeaPlace.Editor;
 /// <param name="Modifiers">The modifiers held with <paramref name="Key"/>.</param>
 /// <param name="NeedsFormatted">True when it only applies in the formatted editor.</param>
 /// <param name="KeyIsEditing">
-/// True when the key is one of the editor's ordinary editing keys (Ctrl+Z, Ctrl+C), which the
-/// editor always handles itself and an app should not rebind.
+/// True when the key is one of the editor's ordinary editing keys (Ctrl+Z, Ctrl+C). The editor
+/// acts on these itself whenever the app's <see cref="EditorControl.KeyRouter"/> has not taken
+/// the key; they are not looked up among the command keys.
 /// </param>
 /// <param name="StartsGroup">True when a menu would put a separator before it.</param>
 public sealed record EditorCommand(string Id, string Group, string Title, string MenuText, Key Key, ModifierKeys Modifiers,
@@ -60,7 +61,7 @@ public sealed partial class EditorControl
     /// Every command the editor has, in menu order. The list does not change while the app runs;
     /// whether a command applies right now is <see cref="CanRun"/>.
     /// </summary>
-    public static IReadOnlyList<EditorCommand> Commands => AllCommands;
+    public static IReadOnlyList<EditorCommand> Commands { get; } = Array.AsReadOnly(AllCommands);
 
     /// <summary>
     /// Whether the editor acts on its commands' default keys itself, after
@@ -91,7 +92,9 @@ public sealed partial class EditorControl
     {
         var command = Find(id) ?? throw new ArgumentException($"The editor has no command '{id}'.", nameof(id));
         if (_closed) return false;
-        if (command.KeyIsEditing) return Active.PerformKey(command.Key, command.Modifiers);
+        // Straight to the editor, not through the app's key router: the app may have mapped this
+        // key to this command.
+        if (command.KeyIsEditing) return Active.PerformEditingKey(command.Key, command.Modifiers);
 
         var document = FormattedDocument;
         if (document == null)

@@ -450,6 +450,7 @@ jobs:
       # fixture generator builds the app again into the shared bin/ and obj/, and the published
       # folders must already be final.
       - name: Editor keyboard tests
+        timeout-minutes: 75
         shell: pwsh
         run: |
           $fixture = Join-Path $env:RUNNER_TEMP 'keytests-profile'
@@ -470,6 +471,7 @@ jobs:
       # that window's Tab order, F6 and menu bar are checked here too. A menu bar in the Tab
       # order, and a menu that opened with nothing reachable in it, both reached Kelly first.
       - name: Editor keyboard tests (Editor Test app)
+        timeout-minutes: 30
         shell: pwsh
         run: |
           $app = Join-Path $env:RUNNER_TEMP 'editortest'

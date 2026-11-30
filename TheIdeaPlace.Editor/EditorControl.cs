@@ -109,28 +109,32 @@ public sealed partial class EditorControl : Grid
     /// </summary>
     public string Text
     {
-        get => Active.Text;
+        get => _closed ? string.Empty : Active.Text;
         set
         {
+            if (_closed) return;
             if (Format == EditorFormat.Formatted) _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
             else _plain.SetText(value ?? string.Empty);
         }
     }
 
     /// <summary>True when the keyboard is in the editor.</summary>
-    public bool HasFocus => Active.HasFocus;
+    public bool HasFocus => !_closed && Active.HasFocus;
 
     /// <summary>
     /// Puts the keyboard in the editor. Safe to call before the window has finished opening: the
     /// editor takes the keyboard as soon as it can.
     /// </summary>
-    public void FocusEditor() => Active.FocusWhenReady();
+    public void FocusEditor()
+    {
+        if (!_closed) Active.FocusWhenReady();
+    }
 
     /// <summary>
     /// Does what a key does in the editor, for a menu item that stands for that key (Edit, Undo
     /// for Ctrl+Z). Returns false when the key means nothing to the editor.
     /// </summary>
-    public bool PerformKey(Key key, ModifierKeys modifiers) => Active.PerformKey(key, modifiers);
+    public bool PerformKey(Key key, ModifierKeys modifiers) => !_closed && Active.PerformKey(key, modifiers);
 
     /// <summary>
     /// Shows the plain or the formatted editor. The text is carried across as plain paragraphs,
@@ -180,6 +184,11 @@ public sealed partial class EditorControl : Grid
         if (_closed) return;
         _closed = true;
         foreach (var host in Hosts()) host.Close();
+        // Nothing is raised after this, and nothing the app subscribed keeps the app alive.
+        _keyRouter = null;
+        _keyFailed = null;
+        Said = null;
+        FormatChanged = null;
     }
 
     /// <summary>The plain editor. Internal: for this repository's apps until the public surface covers what they use it for.</summary>
@@ -215,7 +224,9 @@ public sealed partial class EditorControl : Grid
 
     private static List<RichParagraph> PlainParagraphs(string text)
     {
-        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\n').Split('\n');
+        // The text carries no mark for the document's end, so a line end at the end of it is a
+        // blank line the user typed, and is kept.
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
         var paragraphs = new List<RichParagraph>(lines.Length);
         foreach (var line in lines)
         {

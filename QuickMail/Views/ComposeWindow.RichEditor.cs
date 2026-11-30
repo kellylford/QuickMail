@@ -450,9 +450,9 @@ public partial class ComposeWindow
     private void NewRichInsertLink(RichEditDocument rich)
     {
         var dialog = new InsertLinkDialog(rich.SelectedText().Trim()) { Owner = this };
-        // Through SafeModal, the one way a modal is opened (#1123). The message window hosts no
+        // Through SafeModal, the one way a modal is opened (#1123). The compose window hosts no
         // WebView2 body, so nothing is parked; the source test requires every site to come this way.
-        if (SafeModal.Run(() => dialog.ShowDialog()) != true)
+        if (SafeModal.ShowDialog(dialog) != true)
         {
             FocusActiveEditor();
             return;

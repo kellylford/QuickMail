@@ -334,6 +334,13 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
     /// screen reader passing a combination through does not. Done here, at the instant the key
     /// arrives and with the modifiers of that instant, the result does not depend on timing.
     /// </summary>
+    /// <summary>
+    /// Carries out one of the editor's own editing keys (Ctrl+Z, Ctrl+C) without offering it to
+    /// the owner's router first. For a command that stands for the key: the owner may have
+    /// mapped that very key to the command, and going through its router would never end.
+    /// </summary>
+    internal bool PerformEditingKey(Key key, ModifierKeys modifiers) => TryEditingChord(key, modifiers);
+
     private bool TryEditingChord(Key key, ModifierKeys modifiers)
     {
         bool control = (modifiers & ModifierKeys.Control) != 0;
