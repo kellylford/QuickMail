@@ -31,22 +31,19 @@ internal sealed class MainWindow : Window
     private readonly List<Command> _commands = new();
     private readonly TextBox _title = new() { MinWidth = 300 };
     private readonly TextBox _status = new() { IsReadOnly = true, IsTabStop = true, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 2, 4, 2) };
-    private readonly Grid _editorArea = new();
-    private readonly WinUiEditorHost _plain;
-    private WinUiEditorHost? _rich;
-    private bool _formatted;
+    private readonly EditorControl _editor = new("Document body");
     private string? _path;
     private StockWindow? _stock;
 
-    private WinUiEditorHost Active => _formatted && _rich != null ? _rich : _plain;
+    private bool Formatted => _editor.Format == EditorFormat.Formatted;
 
     public MainWindow()
     {
         Width = 900;
         Height = 640;
 
-        _plain = NewHost(rich: false);
-        _editorArea.Children.Add(_plain);
+        _editor.KeyRouter = (key, modifiers) => HandleKey(key, modifiers, fromEditor: true);
+        _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
         DefineCommands();
 
         var titleLabel = new Label { Content = "_Title:", Target = _title, VerticalAlignment = VerticalAlignment.Center };
@@ -65,7 +62,7 @@ internal sealed class MainWindow : Window
         // controls were added in, Status came before the document, because a DockPanel has to be
         // given its bottom child before the one that fills the rest (found in the first VM run).
         KeyboardNavigation.SetTabIndex(_title, 0);
-        KeyboardNavigation.SetTabIndex(_plain, 1);
+        _editor.EditorTabIndex = 1;
         KeyboardNavigation.SetTabIndex(_status, 2);
 
         var layout = new DockPanel();
@@ -76,7 +73,7 @@ internal sealed class MainWindow : Window
         layout.Children.Add(menu);
         layout.Children.Add(titleRow);
         layout.Children.Add(_status);
-        layout.Children.Add(_editorArea);
+        layout.Children.Add(_editor);
         Content = layout;
 
         PreviewKeyDown += (_, e) =>
@@ -86,7 +83,7 @@ internal sealed class MainWindow : Window
         };
         // The window opens with the caret in the document. Asked for at Loaded, WPF then gave focus
         // to the first control, the Title field; ContentRendered comes after that.
-        ContentRendered += (_, _) => Active.FocusWhenReady();
+        ContentRendered += (_, _) => _editor.FocusEditor();
         UpdateTitle();
         SetStatus("Ready.");
     }
@@ -94,7 +91,7 @@ internal sealed class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        if (!WinUiEditorHost.CanHostIn(new WindowInteropHelper(this).Handle))
+        if (!EditorControl.CanHostIn(new WindowInteropHelper(this).Handle))
         {
             MessageBox.Show("Windows would not create the editor's window.", "Editor Test", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
@@ -103,75 +100,30 @@ internal sealed class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        _plain.Close();
-        _rich?.Close();
+        _editor.Close();
         base.OnClosed(e);
     }
 
     // ── The editor ───────────────────────────────────────────────────────────
 
-    private WinUiEditorHost NewHost(bool rich)
-    {
-        var host = rich
-            ? new WinUiEditorHost("Document body", spelling: null, rich: true, resolveImage: _ => null)
-            : new WinUiEditorHost("Document body");
-        host.KeyRouter = (key, modifiers) => HandleKey(key, modifiers, fromEditor: true);
-        host.FocusStrayed = () => Active.FocusEditor();
-        host.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
-        return host;
-    }
-
     /// <summary>
-    /// Shows the other form of the editor and carries the text across. Editor surface: the editor
-    /// will own its formats and the conversion between them; here the text simply goes across as
-    /// plain paragraphs, with no formatting kept in either direction.
+    /// Shows the plain or the formatted editor. The control carries the text across as plain
+    /// paragraphs; carrying formatting across is the editor's work still to come.
     /// </summary>
     private void SetFormatted(bool formatted)
     {
-        if (formatted == _formatted) { Active.FocusWhenReady(); return; }
-        bool hadFocus = Active.HasFocus;
-        if (formatted)
-        {
-            if (_rich == null)
-            {
-                _rich = NewHost(rich: true);
-                _rich.Visibility = Visibility.Collapsed;
-                KeyboardNavigation.SetTabIndex(_rich, 1);
-                _editorArea.Children.Add(_rich);
-            }
-            var paragraphs = Lines(_plain.Text).Select(line =>
-            {
-                var p = new RichParagraph();
-                if (line.Length > 0) p.Runs.Add(new RichRun(RichBody.Clean(line)));
-                return p;
-            }).ToList();
-            _rich.Rich!.Load(paragraphs);
-        }
-        else
-        {
-            _plain.SetText(_rich!.Text);
-        }
-
-        var hide = Active;
-        _formatted = formatted;
-        hide.ReleaseFocus();
-        hide.Visibility = Visibility.Collapsed;
-        Active.Visibility = Visibility.Visible;
-        UpdateLayout();
+        if (formatted == Formatted) { _editor.FocusEditor(); return; }
+        _editor.Show(formatted ? EditorFormat.Formatted : EditorFormat.PlainText);
         UpdateTitle();
         SetStatus(formatted ? "Formatted (HTML)." : "Plain Text.");
-        if (hadFocus) Active.FocusWhenReady();
     }
-
-    private static string[] Lines(string text) =>
-        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\n').Split('\n');
 
     // ── Commands ─────────────────────────────────────────────────────────────
 
     private void DefineCommands()
     {
         const ModifierKeys C = ModifierKeys.Control, S = ModifierKeys.Shift, A = ModifierKeys.Alt;
-        bool Rich() => _formatted && _rich != null;
+        bool Rich() => _editor.FormattedDocument != null;
         void Add(string menu, string title, Key key, ModifierKeys modifiers, Action run,
             Func<bool>? available = null, bool menuOnly = false, bool separatorBefore = false) =>
             _commands.Add(new Command(menu, title, key, modifiers, run, available, menuOnly, separatorBefore));
@@ -183,30 +135,30 @@ internal sealed class MainWindow : Window
         Add("_File", "E_xit", Key.F4, A, Close, menuOnly: true, separatorBefore: true);
 
         // The keys are the editor's own; the menu items stand for them (PerformKey).
-        Add("_Edit", "_Undo", Key.Z, C, () => Active.PerformKey(Key.Z, C), menuOnly: true);
-        Add("_Edit", "_Redo", Key.Y, C, () => Active.PerformKey(Key.Y, C), menuOnly: true);
-        Add("_Edit", "Cu_t", Key.X, C, () => Active.PerformKey(Key.X, C), menuOnly: true, separatorBefore: true);
-        Add("_Edit", "_Copy", Key.C, C, () => Active.PerformKey(Key.C, C), menuOnly: true);
-        Add("_Edit", "_Paste", Key.V, C, () => Active.PerformKey(Key.V, C), menuOnly: true);
-        Add("_Edit", "Select _All", Key.A, C, () => Active.PerformKey(Key.A, C), menuOnly: true);
+        Add("_Edit", "_Undo", Key.Z, C, () => _editor.PerformKey(Key.Z, C), menuOnly: true);
+        Add("_Edit", "_Redo", Key.Y, C, () => _editor.PerformKey(Key.Y, C), menuOnly: true);
+        Add("_Edit", "Cu_t", Key.X, C, () => _editor.PerformKey(Key.X, C), menuOnly: true, separatorBefore: true);
+        Add("_Edit", "_Copy", Key.C, C, () => _editor.PerformKey(Key.C, C), menuOnly: true);
+        Add("_Edit", "_Paste", Key.V, C, () => _editor.PerformKey(Key.V, C), menuOnly: true);
+        Add("_Edit", "Select _All", Key.A, C, () => _editor.PerformKey(Key.A, C), menuOnly: true);
 
         Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormatted(false));
         Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormatted(true));
         Add("_View", "_Stock Windows Editor Control", Key.K, C | S, OpenStockWindow, separatorBefore: true);
 
         // Editor surface: these call the editor's document directly. They become editor commands.
-        Add("F_ormat", "_Bold", Key.B, C, () => Result("Bold", _rich!.Rich!.ToggleBold()), Rich);
-        Add("F_ormat", "_Italic", Key.I, C, () => Result("Italic", _rich!.Rich!.ToggleItalic()), Rich);
-        Add("F_ormat", "_Underline", Key.U, C, () => Result("Underline", _rich!.Rich!.ToggleUnderline()), Rich);
+        Add("F_ormat", "_Bold", Key.B, C, () => Result("Bold", _editor.FormattedDocument!.ToggleBold()), Rich);
+        Add("F_ormat", "_Italic", Key.I, C, () => Result("Italic", _editor.FormattedDocument!.ToggleItalic()), Rich);
+        Add("F_ormat", "_Underline", Key.U, C, () => Result("Underline", _editor.FormattedDocument!.ToggleUnderline()), Rich);
         Add("F_ormat", "Heading _1", Key.D1, C | A, () => Heading(1), Rich, separatorBefore: true);
         Add("F_ormat", "Heading _2", Key.D2, C | A, () => Heading(2), Rich);
         Add("F_ormat", "Heading _3", Key.D3, C | A, () => Heading(3), Rich);
-        Add("F_ormat", "_Normal Text", Key.D0, C | A, () => { _rich!.Rich!.SetNormal(); SetStatus("Normal text."); }, Rich);
-        Add("F_ormat", "Bulleted _List", Key.D8, C | S, () => Result("Bulleted list", _rich!.Rich!.ToggleList(ordered: false)), Rich, separatorBefore: true);
-        Add("F_ormat", "Nu_mbered List", Key.D7, C | S, () => Result("Numbered list", _rich!.Rich!.ToggleList(ordered: true)), Rich);
+        Add("F_ormat", "_Normal Text", Key.D0, C | A, () => { _editor.FormattedDocument!.SetNormal(); SetStatus("Normal text."); }, Rich);
+        Add("F_ormat", "Bulleted _List", Key.D8, C | S, () => Result("Bulleted list", _editor.FormattedDocument!.ToggleList(ordered: false)), Rich, separatorBefore: true);
+        Add("F_ormat", "Nu_mbered List", Key.D7, C | S, () => Result("Numbered list", _editor.FormattedDocument!.ToggleList(ordered: true)), Rich);
         Add("F_ormat", "_Quote", Key.D9, C | S, () =>
         {
-            var (depth, off) = _rich!.Rich!.ToggleQuote();
+            var (depth, off) = _editor.FormattedDocument!.ToggleQuote();
             SetStatus(off ? "Quote off." : $"Quote, level {depth}.");
         }, Rich);
 
@@ -217,7 +169,7 @@ internal sealed class MainWindow : Window
 
     private void Result(string what, bool on) => SetStatus($"{what} {(on ? "on" : "off")}.");
 
-    private void Heading(int level) => SetStatus(_rich!.Rich!.ToggleHeading(level) ? $"Heading {level}." : "Normal text.");
+    private void Heading(int level) => SetStatus(_editor.FormattedDocument!.ToggleHeading(level) ? $"Heading {level}." : "Normal text.");
 
     private Menu BuildMenu()
     {
@@ -269,7 +221,7 @@ internal sealed class MainWindow : Window
         }
         command.Run();
         // A menu leaves WPF's focus on the editor's host; the editor has to be given the keyboard.
-        if (fromMenu && IsVisible && command.Menu is "_Edit" or "F_ormat" or "_Insert") Active.FocusWhenReady();
+        if (fromMenu && IsVisible && command.Menu is "_Edit" or "F_ormat" or "_Insert") _editor.FocusEditor();
     }
 
     /// <summary>
@@ -295,7 +247,7 @@ internal sealed class MainWindow : Window
         at = (at + (back ? 2 : 1)) % 3;
         if (at == 0) _title.Focus();
         else if (at == 2) _status.Focus();
-        else Active.FocusWhenReady();
+        else _editor.FocusEditor();
     }
 
     // ── Files ────────────────────────────────────────────────────────────────
@@ -305,21 +257,21 @@ internal sealed class MainWindow : Window
         _path = null;
         _title.Text = string.Empty;
         SetFormatted(false);
-        _plain.SetText(string.Empty);
+        _editor.Text = string.Empty;
         UpdateTitle();
         SetStatus("New document.");
-        Active.FocusWhenReady();
+        _editor.FocusEditor();
     }
 
     private void OpenDocument()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Text and Markdown (*.txt;*.md)|*.txt;*.md|All files (*.*)|*.*" };
-        if (dialog.ShowDialog(this) != true) { Active.FocusWhenReady(); return; }
+        if (dialog.ShowDialog(this) != true) { _editor.FocusEditor(); return; }
         try
         {
             string text = File.ReadAllText(dialog.FileName);
             SetFormatted(false);
-            _plain.SetText(text);
+            _editor.Text = text;
             _path = dialog.FileName;
             UpdateTitle();
             SetStatus($"Opened {Path.GetFileName(_path)}.");
@@ -328,7 +280,7 @@ internal sealed class MainWindow : Window
         {
             SetStatus($"Could not open the file: {ex.Message}");
         }
-        Active.FocusWhenReady();
+        _editor.FocusEditor();
     }
 
     private void SaveDocument(bool saveAs)
@@ -336,21 +288,21 @@ internal sealed class MainWindow : Window
         if (saveAs || _path == null)
         {
             var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text (*.txt)|*.txt|Markdown (*.md)|*.md", FileName = _path ?? "Untitled.txt" };
-            if (dialog.ShowDialog(this) != true) { Active.FocusWhenReady(); return; }
+            if (dialog.ShowDialog(this) != true) { _editor.FocusEditor(); return; }
             _path = dialog.FileName;
         }
         try
         {
             // The text only, in either form: the editor has no way yet to hand back HTML or Markdown.
-            File.WriteAllText(_path, Active.Text, new UTF8Encoding(false));
+            File.WriteAllText(_path, _editor.Text, new UTF8Encoding(false));
             UpdateTitle();
-            SetStatus($"Saved {Path.GetFileName(_path)}" + (_formatted ? " as plain text; formatting is not saved yet." : "."));
+            SetStatus($"Saved {Path.GetFileName(_path)}" + (Formatted ? " as plain text; formatting is not saved yet." : "."));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetStatus($"Could not save the file: {ex.Message}");
         }
-        Active.FocusWhenReady();
+        _editor.FocusEditor();
     }
 
     // ── Sample content ───────────────────────────────────────────────────────
@@ -390,7 +342,7 @@ internal sealed class MainWindow : Window
             P("12", p => { p.Table = 0; p.Row = 1; }),
             P("After the table."),
         };
-        _rich!.Rich!.Load(paragraphs);
+        _editor.FormattedDocument!.Load(paragraphs);
         SetStatus("Sample document loaded.");
     }
 
@@ -420,7 +372,7 @@ internal sealed class MainWindow : Window
         var window = new Window { Title = "Keys - Editor Test", Width = 420, Height = 520, Content = box, Owner = this };
         window.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) window.Close(); };
         window.Loaded += (_, _) => box.Focus();
-        window.Closed += (_, _) => Active.FocusWhenReady();
+        window.Closed += (_, _) => _editor.FocusEditor();
         window.Show();
     }
 
@@ -429,7 +381,7 @@ internal sealed class MainWindow : Window
         string name = _path == null ? "Untitled" : Path.GetFileName(_path);
         // The format's name between hyphens, as QuickMail's message window has it: the keyboard
         // tests read the format from the title.
-        Title = $"{name} - {(_formatted ? "HTML" : "Plain Text")} - Editor Test";
+        Title = $"{name} - {(Formatted ? "HTML" : "Plain Text")} - Editor Test";
     }
 
     private void SetStatus(string text) => _status.Text = text;
