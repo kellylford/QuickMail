@@ -82,6 +82,26 @@ public class MessageWindowEscapeTests
         }
     }
 
+    [StaFact]
+    public void The_toolbar_has_a_short_accessible_name()
+    {
+        // Unnamed, a screen reader said only "tool bar". The name is a label, without the role.
+        var win = new MessageWindow(new MessageWindowViewModel(), new StubImapMailService(), new StubLocalStoreService());
+        try
+        {
+            var toolbar = win.FindName("MessageToolbar") as ToolBar;
+            Assert.NotNull(toolbar);
+            var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toolbar);
+            Assert.NotNull(peer);
+            Assert.Equal("Message", peer.GetName());
+            Assert.Equal(System.Windows.Automation.Peers.AutomationControlType.ToolBar, peer.GetAutomationControlType());
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+
     /// <summary>Raises Escape's PreviewKeyDown from <paramref name="from"/>; returns whether it was handled.</summary>
     private static bool PressEscape(UIElement from)
     {
