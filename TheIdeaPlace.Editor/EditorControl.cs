@@ -25,7 +25,7 @@ public enum EditorFormat
 /// this repository reach the inner editors through <see cref="PlainEditor"/> and
 /// <see cref="FormattedEditor"/>, which are internal.</para>
 /// </summary>
-public sealed class EditorControl : Grid
+public sealed partial class EditorControl : Grid
 {
     private readonly string _label;
     private readonly PlainTextSpelling? _spelling;
@@ -75,7 +75,7 @@ public sealed class EditorControl : Grid
     public Func<Key, ModifierKeys, bool>? KeyRouter
     {
         get => _keyRouter;
-        set { _keyRouter = value; foreach (var host in Hosts()) host.KeyRouter = value; }
+        set => _keyRouter = value;
     }
 
     /// <summary>Something a key did threw. The editor has logged it and carried on; the app may tell the user.</summary>
@@ -204,7 +204,7 @@ public sealed class EditorControl : Grid
         var host = formatted
             ? new WinUiEditorHost(_label, _spelling, rich: true, resolveImage: _resolveImage ?? (_ => null))
             : new WinUiEditorHost(_label, _spelling);
-        host.KeyRouter = _keyRouter;
+        host.KeyRouter = RouteKey;
         host.KeyFailed = _keyFailed;
         host.AcceptsTab = _acceptsTab;
         // Focus that Windows left on the editor's outer window goes to the editor that is showing.

@@ -1,0 +1,153 @@
+using System.Windows.Input;
+
+namespace TheIdeaPlace.Editor;
+
+/// <summary>
+/// One thing the editor can be told to do, as an app shows it: in a menu, a command palette, a
+/// list of keys.
+/// </summary>
+/// <param name="Id">The name an app runs it by (<see cref="EditorControl.Run"/>): <c>format.bold</c>.</param>
+/// <param name="Group">The menu it belongs in: <c>Edit</c> or <c>Format</c>.</param>
+/// <param name="Title">What it is called: <c>Bold</c>.</param>
+/// <param name="MenuText">The title with its access key marked the way WPF menus mark it: <c>_Bold</c>.</param>
+/// <param name="Key">Its default key.</param>
+/// <param name="Modifiers">The modifiers held with <paramref name="Key"/>.</param>
+/// <param name="NeedsFormatted">True when it only applies in the formatted editor.</param>
+/// <param name="KeyIsEditing">
+/// True when the key is one of the editor's ordinary editing keys (Ctrl+Z, Ctrl+C), which the
+/// editor always handles itself and an app should not rebind.
+/// </param>
+/// <param name="StartsGroup">True when a menu would put a separator before it.</param>
+public sealed record EditorCommand(string Id, string Group, string Title, string MenuText, Key Key, ModifierKeys Modifiers,
+    bool NeedsFormatted, bool KeyIsEditing, bool StartsGroup);
+
+/// <summary>What kind of thing the editor is telling the app (<see cref="EditorControl.Said"/>).</summary>
+public enum EditorMessageKind
+{
+    /// <summary>What a command just did: "Bold on."</summary>
+    Result,
+
+    /// <summary>Why something did not happen, or how to do it: "Bold is for the formatted editor."</summary>
+    Hint,
+}
+
+public sealed partial class EditorControl
+{
+    private const ModifierKeys Ctrl = ModifierKeys.Control, Shift = ModifierKeys.Shift, Alt = ModifierKeys.Alt;
+
+    private static readonly EditorCommand[] AllCommands =
+    {
+        new("edit.undo", "Edit", "Undo", "_Undo", Key.Z, Ctrl, false, true, false),
+        new("edit.redo", "Edit", "Redo", "_Redo", Key.Y, Ctrl, false, true, false),
+        new("edit.cut", "Edit", "Cut", "Cu_t", Key.X, Ctrl, false, true, true),
+        new("edit.copy", "Edit", "Copy", "_Copy", Key.C, Ctrl, false, true, false),
+        new("edit.paste", "Edit", "Paste", "_Paste", Key.V, Ctrl, false, true, false),
+        new("edit.selectAll", "Edit", "Select All", "Select _All", Key.A, Ctrl, false, true, false),
+
+        new("format.bold", "Format", "Bold", "_Bold", Key.B, Ctrl, true, false, false),
+        new("format.italic", "Format", "Italic", "_Italic", Key.I, Ctrl, true, false, false),
+        new("format.underline", "Format", "Underline", "_Underline", Key.U, Ctrl, true, false, false),
+        new("format.heading1", "Format", "Heading 1", "Heading _1", Key.D1, Ctrl | Alt, true, false, true),
+        new("format.heading2", "Format", "Heading 2", "Heading _2", Key.D2, Ctrl | Alt, true, false, false),
+        new("format.heading3", "Format", "Heading 3", "Heading _3", Key.D3, Ctrl | Alt, true, false, false),
+        new("format.normal", "Format", "Normal Text", "_Normal Text", Key.D0, Ctrl | Alt, true, false, false),
+        new("format.bulletedList", "Format", "Bulleted List", "Bulleted _List", Key.D8, Ctrl | Shift, true, false, true),
+        new("format.numberedList", "Format", "Numbered List", "Nu_mbered List", Key.D7, Ctrl | Shift, true, false, false),
+        new("format.quote", "Format", "Quote", "_Quote", Key.D9, Ctrl | Shift, true, false, false),
+    };
+
+    /// <summary>
+    /// Every command the editor has, in menu order. The list does not change while the app runs;
+    /// whether a command applies right now is <see cref="CanRun"/>.
+    /// </summary>
+    public static IReadOnlyList<EditorCommand> Commands => AllCommands;
+
+    /// <summary>
+    /// Whether the editor acts on its commands' default keys itself, after
+    /// <see cref="KeyRouter"/> has declined a key. On by default. An app that lets its users
+    /// rebind keys turns this off and calls <see cref="Run"/> from its own key handling.
+    /// </summary>
+    public bool HandlesDefaultKeys { get; set; } = true;
+
+    /// <summary>
+    /// The editor has something to tell the user: what a command did, or why it did nothing. The
+    /// editor never announces anything itself. The app decides what to do with it: show it, pass
+    /// it to a screen reader under the user's own announcement settings, or drop it.
+    /// </summary>
+    public event Action<string, EditorMessageKind>? Said;
+
+    /// <summary>Whether the command applies now. False for an unknown id.</summary>
+    public bool CanRun(string id)
+    {
+        var command = Find(id);
+        return command != null && !_closed && (!command.NeedsFormatted || FormattedDocument != null);
+    }
+
+    /// <summary>
+    /// Runs a command. Returns false, and says why through <see cref="Said"/>, when it does not
+    /// apply now. Throws for an id the editor does not have: that is a mistake in the app.
+    /// </summary>
+    public bool Run(string id)
+    {
+        var command = Find(id) ?? throw new ArgumentException($"The editor has no command '{id}'.", nameof(id));
+        if (_closed) return false;
+        if (command.KeyIsEditing) return Active.PerformKey(command.Key, command.Modifiers);
+
+        var document = FormattedDocument;
+        if (document == null)
+        {
+            Said?.Invoke($"{command.Title} is for the formatted editor.", EditorMessageKind.Hint);
+            return false;
+        }
+
+        string result = command.Id switch
+        {
+            "format.bold" => OnOff("Bold", document.ToggleBold()),
+            "format.italic" => OnOff("Italic", document.ToggleItalic()),
+            "format.underline" => OnOff("Underline", document.ToggleUnderline()),
+            "format.heading1" => Heading(document, 1),
+            "format.heading2" => Heading(document, 2),
+            "format.heading3" => Heading(document, 3),
+            "format.normal" => Normal(document),
+            "format.bulletedList" => OnOff("Bulleted list", document.ToggleList(ordered: false)),
+            "format.numberedList" => OnOff("Numbered list", document.ToggleList(ordered: true)),
+            "format.quote" => Quote(document),
+            _ => throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out."),
+        };
+        Said?.Invoke(result, EditorMessageKind.Result);
+        return true;
+    }
+
+    private static EditorCommand? Find(string id) => Array.Find(AllCommands, c => c.Id == id);
+
+    private static string OnOff(string what, bool on) => on ? $"{what} on." : $"{what} off.";
+
+    private static string Heading(RichEditDocument document, int level) =>
+        document.ToggleHeading(level) ? $"Heading {level}." : "Normal text.";
+
+    private static string Normal(RichEditDocument document)
+    {
+        document.SetNormal();
+        return "Normal text.";
+    }
+
+    private static string Quote(RichEditDocument document)
+    {
+        var (depth, off) = document.ToggleQuote();
+        return off ? "Quote off." : $"Quote, level {depth}.";
+    }
+
+    /// <summary>
+    /// A key pressed in the editor: the app first, then the editor's own command keys. Editing
+    /// keys are not looked up here; the editor's key handling takes those after this returns false.
+    /// </summary>
+    private bool RouteKey(Key key, ModifierKeys modifiers)
+    {
+        if (_keyRouter?.Invoke(key, modifiers) == true) return true;
+        if (!HandlesDefaultKeys) return false;
+        var command = Array.Find(AllCommands, c => !c.KeyIsEditing && c.Key == key && c.Modifiers == modifiers);
+        if (command == null) return false;
+        Run(command.Id);
+        return true;
+    }
+}

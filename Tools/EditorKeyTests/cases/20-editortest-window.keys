@@ -102,7 +102,7 @@ text: one
 keys: %o
 keys: b
 text-is: one
-value-is: #StatusBox Bold is for the formatted editor (View, Formatted).
+value-is: #StatusBox Bold is for the formatted editor.
 typing-works
 
 == Bold chosen from the menu in the formatted editor
@@ -113,6 +113,10 @@ keys: %o
 keys: b
 value-is: #StatusBox Bold on.
 text-is: one
+# Off again, so the cases after this one do not start with bold typing.
+keys: %o
+keys: b
+value-is: #StatusBox Bold off.
 typing-works
 
 # The editor does this itself, for any app that does not handle Tab: on a list item Tab changes the
@@ -129,3 +133,32 @@ text-is: a
 focus-is: Document body
 typing-works
 keys: ^+8
+
+# The keys are the editor's own: the app gives it no key table for these.
+== Ctrl+B in the formatted editor turns bold on and says so
+modes: html
+text: one
+keys: ^a
+keys: ^b
+value-is: #StatusBox Bold on.
+keys: ^b
+value-is: #StatusBox Bold off.
+text-is: one
+
+== Ctrl+B in Plain Text changes nothing and says why
+modes: plain
+text: one
+keys: ^b
+text-is: one
+value-is: #StatusBox Bold is for the formatted editor.
+typing-works
+
+== Ctrl+Alt+2 makes a heading and Ctrl+Alt+0 makes it normal text again
+modes: html
+text: one
+keys: ^%2
+value-is: #StatusBox Heading 2.
+keys: ^%0
+value-is: #StatusBox Normal text.
+text-is: one
+typing-works

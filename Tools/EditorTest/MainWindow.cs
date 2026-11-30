@@ -43,6 +43,8 @@ internal sealed class MainWindow : Window
         Height = 640;
 
         _editor.KeyRouter = (key, modifiers) => HandleKey(key, modifiers, fromEditor: true);
+        // What the editor has to say goes in the status box. This app announces nothing.
+        _editor.Said += (text, _) => SetStatus(text);
         _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
         DefineCommands();
 
@@ -123,7 +125,6 @@ internal sealed class MainWindow : Window
     private void DefineCommands()
     {
         const ModifierKeys C = ModifierKeys.Control, S = ModifierKeys.Shift, A = ModifierKeys.Alt;
-        bool Rich() => _editor.FormattedDocument != null;
         void Add(string menu, string title, Key key, ModifierKeys modifiers, Action run,
             Func<bool>? available = null, bool menuOnly = false, bool separatorBefore = false) =>
             _commands.Add(new Command(menu, title, key, modifiers, run, available, menuOnly, separatorBefore));
@@ -134,42 +135,30 @@ internal sealed class MainWindow : Window
         Add("_File", "Save _As…", Key.S, C | S, () => SaveDocument(saveAs: true));
         Add("_File", "E_xit", Key.F4, A, Close, menuOnly: true, separatorBefore: true);
 
-        // The keys are the editor's own; the menu items stand for them (PerformKey).
-        Add("_Edit", "_Undo", Key.Z, C, () => _editor.PerformKey(Key.Z, C), menuOnly: true);
-        Add("_Edit", "_Redo", Key.Y, C, () => _editor.PerformKey(Key.Y, C), menuOnly: true);
-        Add("_Edit", "Cu_t", Key.X, C, () => _editor.PerformKey(Key.X, C), menuOnly: true, separatorBefore: true);
-        Add("_Edit", "_Copy", Key.C, C, () => _editor.PerformKey(Key.C, C), menuOnly: true);
-        Add("_Edit", "_Paste", Key.V, C, () => _editor.PerformKey(Key.V, C), menuOnly: true);
-        Add("_Edit", "Select _All", Key.A, C, () => _editor.PerformKey(Key.A, C), menuOnly: true);
+        // The editor's own commands, from its list: the menu items run them by id. Their keys are
+        // the editor's to handle, so they are menu-only here.
+        AddEditorCommands("Edit", "_Edit");
 
         Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormatted(false));
         Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormatted(true));
         Add("_View", "_Stock Windows Editor Control", Key.K, C | S, OpenStockWindow, separatorBefore: true);
 
-        // Editor surface: these call the editor's document directly. They become editor commands.
-        Add("F_ormat", "_Bold", Key.B, C, () => Result("Bold", _editor.FormattedDocument!.ToggleBold()), Rich);
-        Add("F_ormat", "_Italic", Key.I, C, () => Result("Italic", _editor.FormattedDocument!.ToggleItalic()), Rich);
-        Add("F_ormat", "_Underline", Key.U, C, () => Result("Underline", _editor.FormattedDocument!.ToggleUnderline()), Rich);
-        Add("F_ormat", "Heading _1", Key.D1, C | A, () => Heading(1), Rich, separatorBefore: true);
-        Add("F_ormat", "Heading _2", Key.D2, C | A, () => Heading(2), Rich);
-        Add("F_ormat", "Heading _3", Key.D3, C | A, () => Heading(3), Rich);
-        Add("F_ormat", "_Normal Text", Key.D0, C | A, () => { _editor.FormattedDocument!.SetNormal(); SetStatus("Normal text."); }, Rich);
-        Add("F_ormat", "Bulleted _List", Key.D8, C | S, () => Result("Bulleted list", _editor.FormattedDocument!.ToggleList(ordered: false)), Rich, separatorBefore: true);
-        Add("F_ormat", "Nu_mbered List", Key.D7, C | S, () => Result("Numbered list", _editor.FormattedDocument!.ToggleList(ordered: true)), Rich);
-        Add("F_ormat", "_Quote", Key.D9, C | S, () =>
-        {
-            var (depth, off) = _editor.FormattedDocument!.ToggleQuote();
-            SetStatus(off ? "Quote off." : $"Quote, level {depth}.");
-        }, Rich);
+        AddEditorCommands("Format", "F_ormat");
 
         Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample);
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
     }
 
-    private void Result(string what, bool on) => SetStatus($"{what} {(on ? "on" : "off")}.");
-
-    private void Heading(int level) => SetStatus(_editor.FormattedDocument!.ToggleHeading(level) ? $"Heading {level}." : "Normal text.");
+    private void AddEditorCommands(string group, string menu)
+    {
+        foreach (var command in EditorControl.Commands.Where(c => c.Group == group))
+        {
+            string id = command.Id;
+            _commands.Add(new Command(menu, command.MenuText, command.Key, command.Modifiers, () => _editor.Run(id),
+                MenuOnly: true, SeparatorBefore: command.StartsGroup));
+        }
+    }
 
     private Menu BuildMenu()
     {
@@ -191,8 +180,8 @@ internal sealed class MainWindow : Window
             }
             // Items are never turned off. WPF's arrow keys skip a disabled menu item, unlike a
             // standard Windows menu, so the Format menu in Plain Text opened with nothing that could
-            // be reached (Kelly, 2026-11-29). A command that does not apply says so in the status
-            // box when it is chosen (Run).
+            // be reached (Kelly, 2026-11-29). A command that does not apply says so when it is
+            // chosen: the editor reports it, and it is shown in the status box.
             menu.Items.Add(top);
         }
         return menu;
@@ -214,11 +203,6 @@ internal sealed class MainWindow : Window
 
     private void Run(Command command, bool fromMenu)
     {
-        if (command.Available?.Invoke() == false)
-        {
-            SetStatus($"{command.Title.Replace("_", string.Empty, StringComparison.Ordinal)} is for the formatted editor (View, Formatted).");
-            return;
-        }
         command.Run();
         // A menu leaves WPF's focus on the editor's host; the editor has to be given the keyboard.
         if (fromMenu && IsVisible && command.Menu is "_Edit" or "F_ormat" or "_Insert") _editor.FocusEditor();
