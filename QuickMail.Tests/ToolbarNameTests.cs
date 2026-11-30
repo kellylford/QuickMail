@@ -86,6 +86,20 @@ public class ToolbarNameTests
         }
     }
 
+    [StaFact]
+    public void TheMessageWindowToolbarIsNamedMessage()
+    {
+        var window = new MessageWindow(new MessageWindowViewModel(), new StubImapMailService(), new StubLocalStoreService());
+        try
+        {
+            AssertToolbarName(window.FindName("MessageToolbar") as ToolBar, "Message");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void AssertToolbarName(ToolBar? toolbar, string expected)
     {
         Assert.NotNull(toolbar);
