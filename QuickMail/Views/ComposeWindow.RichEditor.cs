@@ -70,19 +70,6 @@ public partial class ComposeWindow
     private void OnBodyKeyFailed(Exception ex) =>
         AccessibilityHelper.Announce(this, "That did not work. The error is in the log.", category: AnnouncementCategory.Result);
 
-    private DateTime _cellEdgeSaid;
-    private bool _selectAllJustPressed;
-
-    /// <summary>A key that would have joined two table cells: nothing is deleted, and it says where the caret is.</summary>
-    private bool RefuseAtCellEdge(string where)
-    {
-        // The outcome of the key, so a Result; and once, not on every repeat of a held key.
-        if ((DateTime.UtcNow - _cellEdgeSaid).TotalSeconds > 1.5)
-            AccessibilityHelper.Announce(this, where, category: AnnouncementCategory.Result);
-        _cellEdgeSaid = DateTime.UtcNow;
-        return true;
-    }
-
     private static bool IsFromHost(KeyEventArgs e, WinUiEditorHost host) =>
         ReferenceEquals(e.OriginalSource, host) || ReferenceEquals(e.Source, host);
 
@@ -100,51 +87,48 @@ public partial class ComposeWindow
         FlushNewEditorBody();
         NoteBodyKeyForSpelling(key, modifiers);
 
-        // Was the last key Ctrl+A? (The modifier keys arrive as keys of their own.)
-        bool afterSelectAll = _selectAllJustPressed;
-        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift))
-            _selectAllJustPressed = key == Key.A && modifiers == ModifierKeys.Control;
-
         if (HandleWindowKey(key, modifiers)) return true;
         if (RunComposeCommand(key, modifiers)) return true;
 
-        // A letter is about to go into the HTML body: what Ctrl+B and the like switched on for
-        // it must still be on.
-        if (ReferenceEquals(host, _newRich) && (IsTypingKey(key, modifiers) || key == Key.Space))
-            NewRich?.EnsureTypingFormat();
-
-        // RichEdit's own formatting keys (alignment, line spacing, lists, superscript and
-        // subscript, all caps) are not commands in a message. Not one of QuickMail's commands by
-        // this point, they stop here and never reach the control.
-        if (WinUiEditorHost.IsRichEditFormattingKey(key, modifiers)) return true;
-
-        if (ReferenceEquals(host, _newRich) && NewRich is { } rich)
-        {
-            if (key == Key.Return && modifiers == ModifierKeys.None) return NewRichEnter();
-
-            if (key is Key.Back or Key.Delete && modifiers is ModifierKeys.None or ModifierKeys.Control)
-            {
-                // Deleting the whole body, after Select All, leaves it plain text, in one undo
-                // step. Only after Select All: selecting the words of a one-line heading to
-                // retype them selects "everything" too, and must leave it a heading.
-                if (afterSelectAll && rich.EverythingIsSelected())
-                {
-                    rich.DeleteEverything();
-                    _vm.MarkBodyDirty();
-                    _lastAnnouncedBlockType = BlockLabel(rich.BlockAtCaret());
-                    SyncParagraphStyleCombo();
-                    return true;
-                }
-
-                // Backspace at the start of a table cell and Delete at its end, by character or
-                // by word, would join two cells, changing the table's shape with nothing said.
-                // They do nothing, and say where.
-                int edge = rich.TableCellEdge();
-                if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell");
-                if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell");
-            }
-        }
+        // Everything else is the editor's: the format kept for the next typing, its control's own
+        // formatting keys stopped, Enter where the control's paragraph break is wrong, Delete
+        // after Select All, and Backspace and Delete at the edge of a table cell. It used to be
+        // done here. What the editor says about it arrives through OnEditorSaid, and a change it
+        // makes through OnEditorEdited.
         return false;
+    }
+
+    /// <summary>
+    /// What the hosted HTML editor has to say, passed on as this window has always announced
+    /// it: the same words (they are the editor's now), the same category, the same settings and
+    /// the same timing. A result of Enter is deferred and interrupts, as the results of commands
+    /// are (<see cref="AnnounceFormatting"/>); the list level after Tab and the edge of a table
+    /// cell are said at once; where the caret now is, only when the user has asked to hear
+    /// formatting while moving through the message.
+    /// </summary>
+    private void OnEditorSaid(EditorMessage message)
+    {
+        if (message.Kind == EditorMessageKind.Location)
+        {
+            if (_suppressFormattingAnnouncement || !_configService.Load().AnnounceFormattingWhileNavigating) return;
+            _lastAnnouncedBlockType = message.Text;
+            AccessibilityHelper.Announce(this, message.Text, category: AnnouncementCategory.Result);
+            return;
+        }
+        if (message.Key == Key.Return) AnnounceFormatting(message.Text);
+        else AccessibilityHelper.Announce(this, message.Text, category: AnnouncementCategory.Result);
+    }
+
+    /// <summary>
+    /// A key changed the HTML body in a way its text may not show (a line left a quote or a list,
+    /// a list item changed level, everything was deleted): the message has been edited, and the
+    /// Paragraph style box follows.
+    /// </summary>
+    private void OnEditorEdited()
+    {
+        _vm.MarkBodyDirty();
+        if (NewRich is { } rich) _lastAnnouncedBlockType = BlockLabel(rich.BlockAtCaret());
+        SyncParagraphStyleCombo();
     }
 
     // Set once the new editor could not be had for HTML in this window. Asking again on every
@@ -221,10 +205,11 @@ public partial class ComposeWindow
 
         host.TextChanged += OnNewRichTextChanged;
         host.SelectionChanged += OnNewRichSelectionChanged;
-        host.EditorLoaded += OnNewRichEditorLoaded;
         host.PreviewKeyDown += BodyBox_PreviewKeyDown; // Alt+1/2/3 only: other keys come through KeyRouter
         host.KeyRouter = (key, modifiers) => RouteBodyKey(host, key, modifiers);
-        host.OwnerHandlesFormattedKeys = true; // RouteBodyKey does it, and announces
+        host.Said = OnEditorSaid;
+        host.Edited = OnEditorEdited;
+        host.ReportsLocation = !_suppressFormattingAnnouncement;
         host.FocusStrayed = FocusActiveEditor;
         host.AltCombinationUsed = () => _suppressNextMenuActivation = true;
         host.KeyFailed = OnBodyKeyFailed;
@@ -283,24 +268,6 @@ public partial class ComposeWindow
         _vm.MarkBodyDirty();
     }
 
-    /// <summary>
-    /// The control resets fonts and sizes when it first loads, which is after a body loaded as
-    /// the window opened (a reply in HTML). If nothing has been edited, the body is written again.
-    /// </summary>
-    private void OnNewRichEditorLoaded(object? sender, EventArgs e)
-    {
-        if (NewRich is not { } rich) return;
-        // Fonts only, and in place: the caret, the selection, what has been typed and what has
-        // been switched on for the next typing (Ctrl+B) all stay as they are.
-        _suppressFormattingAnnouncement = true;
-        try { rich.MendFonts(); }
-        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
-        {
-            LogService.Log("New editor: putting fonts back after the control loaded", ex);
-        }
-        finally { _suppressFormattingAnnouncement = false; }
-    }
-
     private void OnNewRichTextChanged(object? sender, EventArgs e)
     {
         if (_newRich == null) return;
@@ -314,21 +281,13 @@ public partial class ComposeWindow
     private void OnNewRichSelectionChanged(object? sender, EventArgs e)
     {
         NoteEditingActivity();
-        if (_vm.CurrentMode != ComposeMode.Html || NewRich is not { } rich) return;
-        rich.ForgetTypingFormatIfMoved();
+        if (_vm.CurrentMode != ComposeMode.Html || NewRich == null) return;
+        // The editor itself drops the format kept for the next typing when the caret moves, and
+        // reports the kind of paragraph the caret has moved into (OnEditorSaid).
         SyncParagraphStyleCombo();
         if (_suppressFormattingAnnouncement) return;
 
         var config = _configService.Load();
-        if (config.AnnounceFormattingWhileNavigating)
-        {
-            var label = BlockLabel(rich.BlockAtCaretWithTablePosition());
-            if (label != _lastAnnouncedBlockType)
-            {
-                _lastAnnouncedBlockType = label;
-                AccessibilityHelper.Announce(this, label, category: AnnouncementCategory.Result);
-            }
-        }
         if (!_suppressSpellingAnnouncement && !_caretMovedByTyping && config.AnnounceSpellingWhileNavigating)
             AnnounceSpellingAtCurrentPosition();
     }
@@ -479,63 +438,6 @@ public partial class ComposeWindow
         if (rich.LinkAtCaret() is { } address)
             parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
         return parts;
-    }
-
-    // ── Keys ─────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Enter in the hosted rich editor, where the editor's own paragraph break is wrong. True
-    /// when it was dealt with here.
-    /// </summary>
-    private bool NewRichEnter()
-    {
-        if (NewRich is not { } rich) return false;
-        var result = rich.HandleEnter();
-        if (result == RichEditDocument.EnterResult.NotHandled) return false;
-        _vm.MarkBodyDirty();
-        var block = rich.BlockAtCaret();
-        _lastAnnouncedBlockType = BlockLabel(block);
-        SyncParagraphStyleCombo();
-        switch (result)
-        {
-            case RichEditDocument.EnterResult.LeftQuote:
-                AnnounceFormatting(block.QuoteDepth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", block.QuoteDepth));
-                break;
-            case RichEditDocument.EnterResult.LeftCode:
-                AnnounceFormatting("Normal text");
-                break;
-            case RichEditDocument.EnterResult.LeftList:
-                AnnounceFormatting(_lastAnnouncedBlockType ?? "Normal text");
-                break;
-            case RichEditDocument.EnterResult.CodeLine or RichEditDocument.EnterResult.CellLine:
-                // Same block, new line: nothing has changed that needs saying.
-                break;
-            case RichEditDocument.EnterResult.HeadingBreak when _configService.Load().AnnounceFormattingWhileNavigating:
-                AccessibilityHelper.Announce(this, _lastAnnouncedBlockType, category: AnnouncementCategory.Result);
-                break;
-        }
-        return true;
-    }
-
-    /// <summary>Tab and Shift+Tab in the hosted rich editor: a list item's level, else as in the plain editor.</summary>
-    private bool NewRichTab(RichEditDocument rich, bool shift)
-    {
-        if (rich.IndentListItem(shift ? -1 : 1))
-        {
-            _vm.MarkBodyDirty();
-            var label = BlockLabel(rich.BlockAtCaret());
-            _lastAnnouncedBlockType = label;
-            AccessibilityHelper.Announce(this, label, category: AnnouncementCategory.Result);
-            return true;
-        }
-        if (shift)
-        {
-            _newRich!.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
-            return true;
-        }
-        _newRich!.SelectedText = ((char)9).ToString();
-        _newRich.Select(_newRich.SelectionStart + 1, 0);
-        return true;
     }
 
     // ── Templates ────────────────────────────────────────────────────────────

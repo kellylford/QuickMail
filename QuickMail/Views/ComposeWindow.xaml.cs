@@ -62,7 +62,18 @@ public partial class ComposeWindow : Window
     private string? _lastAnnouncedBlockType;
 
     // Suppress formatting-while-navigating announcements during mode switches and programmatic loads.
-    private bool _suppressFormattingAnnouncement;
+    // The hosted HTML editor is told too: while this is up it neither reports where the caret is
+    // nor moves its record of where it last was, as this window did when it kept that record.
+    private bool _suppressFormattingAnnouncementValue;
+    private bool _suppressFormattingAnnouncement
+    {
+        get => _suppressFormattingAnnouncementValue;
+        set
+        {
+            _suppressFormattingAnnouncementValue = value;
+            if (_newRich is { } host) host.ReportsLocation = !value;
+        }
+    }
 
     // Set to true in PreviewKeyDown when a character-generating key is pressed (typing).
     // BodyBox_SelectionChanged skips spelling announcements while this is true; if the
@@ -1140,7 +1151,10 @@ public partial class ComposeWindow : Window
     /// </summary>
     private bool HandleBodyTab(bool shift)
     {
-        if (_vm.CurrentMode == ComposeMode.Html && NewRich is { } rich) return NewRichTab(rich, shift);
+        // The hosted HTML editor does Tab itself: a list item's level, a tab character, or
+        // Shift+Tab back to the field before the body. What it says about the level arrives
+        // through OnEditorSaid.
+        if (_vm.CurrentMode == ComposeMode.Html && NewRich != null) return false;
 
         // On a list line in Markdown mode: indent or dedent.
         if (_vm.CurrentMode == ComposeMode.Markdown)

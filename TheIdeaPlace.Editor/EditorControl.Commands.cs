@@ -60,7 +60,8 @@ public enum EditorMessageSource
 /// <param name="Text">The words: "Bold on", "Heading 2", "Start of cell".</param>
 /// <param name="Kind">What sort of message it is.</param>
 /// <param name="Source">What led to it.</param>
-public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source);
+/// <param name="Key">The key, when <paramref name="Source"/> is a key: Enter, Tab, Backspace or Delete.</param>
+public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source, Key Key = Key.None);
 
 public sealed partial class EditorControl
 {

@@ -118,7 +118,6 @@ public partial class ComposeWindow
         host.SelectionChanged += OnNewEditorSelectionChanged;
         host.PreviewKeyDown += BodyBox_PreviewKeyDown; // Alt+1/2/3 only: other keys come through KeyRouter
         host.KeyRouter = (key, modifiers) => RouteBodyKey(host, key, modifiers);
-        host.OwnerHandlesFormattedKeys = true; // RouteBodyKey does it, and announces
         host.FocusStrayed = FocusActiveEditor;
         host.AltCombinationUsed = () => _suppressNextMenuActivation = true;
         host.KeyFailed = OnBodyKeyFailed;

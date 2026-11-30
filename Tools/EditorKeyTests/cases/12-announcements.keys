@@ -90,3 +90,16 @@ caret: after "12"
 wait: 2
 keys: {DELETE}
 announced: End of cell
+
+# Decided by Kelly on 2026-11-30: a new line inside a cell says nothing. It used to be followed by
+# the cell being announced again, from a mismatch in how the last place was remembered.
+== Enter inside a table cell announces nothing
+modes: html
+markdown: | Name | Size |\n| --- | --- |\n| One | 12 |
+caret: after "One"
+# Arriving in the cell is announced. That has to be over before the key whose silence is checked.
+wait: 2
+keys: {ENTER}
+not-announced:
+keys: {LEFT}
+not-announced:

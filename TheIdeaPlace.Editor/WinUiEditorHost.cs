@@ -142,9 +142,11 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             // the caret's paragraph is known from now, and is not reported as if the caret had
             // moved into it. This is the only place that happens; nothing that changes the
             // document has to remember it.
+            // Kept current even while reporting is off: an app turns reporting off around its own
+            // loading of the document, and the caret's first report after that arrives later.
             Rich.Reshaped += () => Guarded("document changed", () =>
             {
-                if (!OwnerHandlesFormattedKeys && ReportsLocation) _lastBlockLabel = CaretLabel(Rich);
+                if (!OwnerHandlesFormattedKeys) _lastBlockLabel = CaretLabel(Rich);
             });
             _editor.CopyingToClipboard += (_, e) => Guarded("copy", () => { if (CopyRequested?.Invoke(false) == true) e.Handled = true; });
             _editor.CuttingToClipboard += (_, e) => Guarded("cut", () => { if (CopyRequested?.Invoke(true) == true) e.Handled = true; });
@@ -331,7 +333,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 if (host.Rich is { } document && document.IndentListItem(shift ? -1 : 1))
                 {
                     host.Edited?.Invoke();
-                    host.Said?.Invoke(new EditorMessage(RichEditDocument.LabelOf(document.BlockAtCaret()), EditorMessageKind.Result, EditorMessageSource.Key));
+                    host.Said?.Invoke(new EditorMessage(RichEditDocument.LabelOf(document.BlockAtCaret()), EditorMessageKind.Result, EditorMessageSource.Key, Key.Tab));
                     return true;
                 }
                 if (!shift && host.AcceptsTab) host.TypeTab();
@@ -346,9 +348,9 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// <summary>
     /// True while the owner does, in its own key router, what <see cref="HandleOwnKey"/> does:
     /// Enter, Backspace and Delete in the formatted editor, the format kept for the next typing,
-    /// font repair on load, and stopping the control's own formatting keys. QuickMail's message
-    /// window still does (it announces as it goes); it is the one owner that sets this, until
-    /// that behavior has moved here for good (#1124). Off, the editor needs no help from an app.
+    /// font repair on load, and stopping the control's own formatting keys. Nothing sets it any
+    /// more: QuickMail's message window did while it made these announcements itself (#1124).
+    /// Off, the editor needs no help from an app.
     /// </summary>
     internal bool OwnerHandlesFormattedKeys { get; set; }
 
@@ -397,8 +399,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             // Backspace at the start of a table cell and Delete at its end would join two
             // cells, changing the table's shape. They do nothing, and say where the caret is.
             int edge = rich.TableCellEdge();
-            if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell");
-            if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell");
+            if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell", key);
+            if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell", key);
         }
         return false;
     }
@@ -426,11 +428,11 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     private static string CaretLabel(RichEditDocument rich) =>
         RichEditDocument.LabelOf(rich.BlockAtCaretWithTablePosition());
 
-    private bool RefuseAtCellEdge(string where)
+    private bool RefuseAtCellEdge(string where, Key key)
     {
         // Once, not on every repeat of a held key.
         if ((DateTime.UtcNow - _cellEdgeSaid).TotalSeconds > 1.5)
-            Said?.Invoke(new EditorMessage(where, EditorMessageKind.Result, EditorMessageSource.Key));
+            Said?.Invoke(new EditorMessage(where, EditorMessageKind.Result, EditorMessageSource.Key, key));
         _cellEdgeSaid = DateTime.UtcNow;
         return true;
     }
@@ -448,23 +450,23 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         string label = RichEditDocument.LabelOf(block);
         // Known from now, in the form the caret reports use: a new line in a table cell is not
         // then reported as arriving in that cell (Kelly, 2026-11-30).
-        if (ReportsLocation) _lastBlockLabel = CaretLabel(rich);
+        _lastBlockLabel = CaretLabel(rich);
         Edited?.Invoke();
         switch (result)
         {
             case RichEditDocument.EnterResult.LeftQuote:
                 Said?.Invoke(new EditorMessage(block.QuoteDepth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", block.QuoteDepth),
-                    EditorMessageKind.Result, EditorMessageSource.Key));
+                    EditorMessageKind.Result, EditorMessageSource.Key, Key.Return));
                 break;
             case RichEditDocument.EnterResult.LeftCode:
-                Said?.Invoke(new EditorMessage("Normal text", EditorMessageKind.Result, EditorMessageSource.Key));
+                Said?.Invoke(new EditorMessage("Normal text", EditorMessageKind.Result, EditorMessageSource.Key, Key.Return));
                 break;
             case RichEditDocument.EnterResult.LeftList:
-                Said?.Invoke(new EditorMessage(label, EditorMessageKind.Result, EditorMessageSource.Key));
+                Said?.Invoke(new EditorMessage(label, EditorMessageKind.Result, EditorMessageSource.Key, Key.Return));
                 break;
             case RichEditDocument.EnterResult.HeadingBreak:
                 // The paragraph after a heading is a different kind: where the caret now is.
-                if (ReportsLocation) Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key));
+                if (ReportsLocation) Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key, Key.Return));
                 break;
             default:
                 // A new line in the same block: nothing has changed that needs saying.
