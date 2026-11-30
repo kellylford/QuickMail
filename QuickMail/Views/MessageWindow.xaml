@@ -25,8 +25,10 @@
     </Window.Resources>
 
     <DockPanel>
-        <!-- Menu bar (Alt / F10 to open) -->
-        <Menu x:Name="MainMenuBar" DockPanel.Dock="Top" IsMainMenu="True">
+        <!-- Menu bar: reached with Alt or F10, never with Tab -->
+        <Menu x:Name="MainMenuBar" DockPanel.Dock="Top" IsMainMenu="True"
+              IsTabStop="False"
+              KeyboardNavigation.TabNavigation="None">
             <MenuItem Header="_File">
                 <MenuItem Header="_Save"
                           AutomationProperties.Name="Save"
@@ -115,9 +117,11 @@
             </MenuItem>
         </Menu>
 
-        <!-- Toolbar -->
+        <!-- Toolbar: one tab stop, Left and Right move between its buttons -->
         <ToolBarTray DockPanel.Dock="Top" IsLocked="True">
-            <ToolBar Band="1" BandIndex="1">
+            <ToolBar x:Name="MessageToolbar" Band="1" BandIndex="1"
+                     KeyboardNavigation.TabNavigation="Once"
+                     KeyboardNavigation.DirectionalNavigation="Cycle">
                 <Button x:Name="PrevButton"
                         Content="◀ Previous"
                         Command="{Binding PreviousMessageCommand}"
