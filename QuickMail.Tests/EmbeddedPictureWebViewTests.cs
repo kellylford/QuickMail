@@ -40,69 +40,43 @@ public class EmbeddedPictureWebViewTests
     [StaFact]
     public void EmbeddedPictureLoads_AndAWebPictureIsNeverRequested()
     {
-        WpfTestHost.EnsureApplication();
-        var dir = Path.Combine(Path.GetTempPath(), $"QuickMailPics-{Guid.NewGuid():N}");
-        var window = new Window
+        string? widths = null;
+        var requested = new List<string>();
+        WithPictureHost(async (core, env, host) =>
         {
-            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-            Width = 400, Height = 300, Left = -10000, Top = -10000,
-        };
-        window.Show();
-        CoreWebView2Controller? controller = null;
-        try
-        {
-            string? widths = null;
-            var requested = new List<string>();
-            Run(async () =>
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (_, e) => { lock (requested) requested.Add(e.Request.Uri); };
+
+            var detail = new MailMessageDetail
             {
-                var env = await CoreWebView2Environment.CreateAsync(null, dir);
-                controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
-                controller.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
-                controller.IsVisible = true;
-                var core = controller.CoreWebView2;
-                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested += (_, e) => { lock (requested) requested.Add(e.Request.Uri); };
-                var host = EmbeddedPictureHost.Attach(core, env);
-
-                var detail = new MailMessageDetail
+                Subject = "Pictures",
+                HtmlBody = "<p><img src=\"cid:logo@x\" alt=\"Logo\"> and " +
+                           "<img src=\"https://tracker.invalid/p.gif\" alt=\"Web\"></p>",
+            };
+            IReadOnlyDictionary<string, AttachmentModel> pictures =
+                new Dictionary<string, AttachmentModel>(StringComparer.OrdinalIgnoreCase)
                 {
-                    Subject = "Pictures",
-                    HtmlBody = "<p><img src=\"cid:logo@x\" alt=\"Logo\"> and " +
-                               "<img src=\"https://tracker.invalid/p.gif\" alt=\"Web\"></p>",
+                    ["logo@x"] = new() { ContentId = "logo@x", ContentType = "image/png", Content = Png(37, 21) },
                 };
-                IReadOnlyDictionary<string, AttachmentModel> pictures =
-                    new Dictionary<string, AttachmentModel>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        ["logo@x"] = new() { ContentId = "logo@x", ContentType = "image/png", Content = Png(37, 21) },
-                    };
-                var sources = host.BeginMessage(embedded: true, web: false, plainText: false, detail, () => Task.FromResult(pictures));
-                Assert.NotNull(sources.EmbeddedBase);
-                Assert.Null(sources.WebBase);
+            var sources = host.BeginMessage(embedded: true, web: false, plainText: false, detail, () => Task.FromResult(pictures));
+            Assert.NotNull(sources.EmbeddedBase);
+            Assert.Null(sources.WebBase);
 
-                var loaded = new TaskCompletionSource<bool>();
-                void OnDone(object? s, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult(true);
-                core.NavigationCompleted += OnDone;
-                var document = MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources);
-                Assert.Equal(1, document.BlockedWebPictures);
-                core.NavigateToString(document.Html);
-                await loaded.Task;
-                core.NavigationCompleted -= OnDone;
+            var document = MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources);
+            Assert.Equal(1, document.BlockedWebPictures);
+            Step("navigating");
+            using (var navigation = MessageBodyNavigation.Navigate(core, document.Html, "test"))
+                Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
-                widths = await PollAsync(core,
-                    "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')",
-                    w => w.Contains("true:37:Logo", StringComparison.Ordinal));
-            }, TimeSpan.FromSeconds(60));
+            Step("waiting for the picture");
+            widths = await PollAsync(core,
+                "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')",
+                w => w.Contains("true:37:Logo", StringComparison.Ordinal));
+        });
 
-            Assert.Contains("true:37:Logo", widths);
-            lock (requested)
-                Assert.DoesNotContain(requested, u => u.Contains("tracker.invalid", StringComparison.Ordinal));
-        }
-        finally
-        {
-            controller?.Close();
-            window.Close();
-            try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
-        }
+        Assert.Contains("true:37:Logo", widths);
+        lock (requested)
+            Assert.DoesNotContain(requested, u => u.Contains("tracker.invalid", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -112,15 +86,6 @@ public class EmbeddedPictureWebViewTests
     [StaFact]
     public void WebPictureLoads_ThroughQuickMail_NeverFromTheWebView()
     {
-        WpfTestHost.EnsureApplication();
-        var dir = Path.Combine(Path.GetTempPath(), $"QuickMailPics-{Guid.NewGuid():N}");
-        var window = new Window
-        {
-            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
-            Width = 400, Height = 300, Left = -10000, Top = -10000,
-        };
-        window.Show();
-        CoreWebView2Controller? controller = null;
         var fetched = new List<string>();
         var png = Png(41, 9);
         WebPictureFetcherTests.UseNetwork(request =>
@@ -135,16 +100,10 @@ public class EmbeddedPictureWebViewTests
         {
             string? widths = null;
             var requested = new List<string>();
-            Run(async () =>
+            WithPictureHost(async (core, env, host) =>
             {
-                var env = await CoreWebView2Environment.CreateAsync(null, dir);
-                controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
-                controller.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
-                controller.IsVisible = true;
-                var core = controller.CoreWebView2;
                 core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
                 core.WebResourceRequested += (_, e) => { lock (requested) requested.Add(e.Request.Uri); };
-                var host = EmbeddedPictureHost.Attach(core, env);
 
                 var detail = new MailMessageDetail
                 {
@@ -161,17 +120,15 @@ public class EmbeddedPictureWebViewTests
                 Assert.DoesNotContain("pictures.example", document.Html, StringComparison.Ordinal);
                 host.ServeWebPictures(sources, document.WebPictures);
 
-                var loaded = new TaskCompletionSource<bool>();
-                void OnDone(object? s, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult(true);
-                core.NavigationCompleted += OnDone;
-                core.NavigateToString(document.Html);
-                await loaded.Task;
-                core.NavigationCompleted -= OnDone;
+                Step("navigating");
+                using (var navigation = MessageBodyNavigation.Navigate(core, document.Html, "test"))
+                    Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
+                Step("waiting for the picture");
                 widths = await PollAsync(core,
                     "Array.from(document.images).map(i => i.complete + ':' + i.naturalWidth + ':' + i.alt).join('|')",
                     w => w.Contains("true:41:Banner", StringComparison.Ordinal));
-            }, TimeSpan.FromSeconds(60));
+            });
 
             Assert.Contains("true:41:Banner", widths);
             lock (fetched) Assert.Equal(["https://pictures.example/banner.png"], fetched);
@@ -184,9 +141,6 @@ public class EmbeddedPictureWebViewTests
         finally
         {
             WebPictureFetcherTests.UseRealNetwork();
-            controller?.Close();
-            window.Close();
-            try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
         }
     }
 
@@ -214,6 +168,7 @@ public class EmbeddedPictureWebViewTests
             };
 
             var html = Document(host, "first@x", "First message.", "1", load);
+            Step("navigating to the first message");
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
             {
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
@@ -221,14 +176,17 @@ public class EmbeddedPictureWebViewTests
             }
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
             // The picture is requested (lazy pictures in view still load), and is still pending.
+            Step("waiting for the picture to be requested");
             pictureRequested = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
             state = await core.ExecuteScriptAsync("document.readyState");
+            Step("running the focus scripts");
             controller!.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
             stale = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScriptFor("0"));
             focused = await core.ExecuteScriptAsync(MessageBodyFocus.FocusScriptFor("1"));
             active = await core.ExecuteScriptAsync("document.activeElement.textContent");
 
             var html2 = Document(host, "second@x", "Second message.", "2", load);
+            Step("navigating to the second message");
             using (var navigation = MessageBodyNavigation.Navigate(core, html2, "test"))
             {
                 Assert.True(await navigation.WaitAsync(Slow), "The second NavigationCompleted never arrived.");
@@ -266,10 +224,12 @@ public class EmbeddedPictureWebViewTests
         {
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Stuck picture.", "1", () => never.Task, TimeSpan.FromSeconds(1));
+            Step("navigating");
             using var navigation = MessageBodyNavigation.Navigate(core, html, "test");
             Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
             // Ten times the 1 s bound: well clear of a slow runner, and nowhere near "never".
+            Step("waiting for the picture to be given up on");
             pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"", deadline: TimeSpan.FromSeconds(10));
         });
 
@@ -311,14 +271,17 @@ public class EmbeddedPictureWebViewTests
             var html = MessageBodyHtmlBuilder.WithRenderToken(
                 MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources).Html, "1");
 
+            Step("navigating");
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
 
+            Step("waiting out the limit with the picture out of view");
             await Task.Delay(2000);   // twice the limit, with the picture out of view
             askedBeforeScroll = asked.Task.IsCompleted;
             await core.ExecuteScriptAsync("document.images[0].scrollIntoView()");
 
+            Step("waiting for the picture");
             pictures = await PollAsync(core, PictureStates, p => p == "\"true:37\"");
         });
 
@@ -344,13 +307,16 @@ public class EmbeddedPictureWebViewTests
             var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Closing.", "1", () => { asked.TrySetResult(); return never.Task; });
+            Step("navigating");
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
+            Step("waiting for the picture to be requested");
             wasAsked = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
             // Still waiting before End: otherwise a "true:0" afterwards would prove nothing about End.
             before = await core.ExecuteScriptAsync(PictureStates);
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            Step("ending, and waiting for the picture to be released");
             host.End();
             pictures = await PollAsync(core, PictureStates, p => p == "\"true:0\"", interval: 50);
             releasedMs = clock.ElapsedMilliseconds;
@@ -385,9 +351,11 @@ public class EmbeddedPictureWebViewTests
                 await Task.Delay(200);
                 return found;
             });
+            Step("navigating");
             using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
+            Step("waiting for the picture");
             pictures = await PollAsync(core, PictureStates, p => p == "\"true:37\"");
         });
 
@@ -441,8 +409,37 @@ public class EmbeddedPictureWebViewTests
         return MessageBodyHtmlBuilder.WithRenderToken(document.Html, token);
     }
 
+    /// <summary>
+    /// How long starting the WebView2 (its environment and controller) may take, apart from anything the
+    /// test proves. The first WebView2 a test run starts loads the runtime cold, which takes 17 to 24 s on a
+    /// CI runner, against 1 to 3 s for every one after it; and on run 46444925540 (#1163) a stall that
+    /// slowed the whole runner, SQLite tests in other collections included, came on top of that and pushed
+    /// this file's first test past the single 60 s limit it then had. A start that takes this long is
+    /// reported as such, never as a failure of the picture under test.
+    /// </summary>
+    private static readonly TimeSpan Startup = TimeSpan.FromSeconds(120);
+
+    /// <summary>How long a test's own steps may take together: room for several to run up to <see cref="Slow"/>.</summary>
+    private static readonly TimeSpan Body = TimeSpan.FromSeconds(150);
+
+    private readonly System.Diagnostics.Stopwatch testClock = System.Diagnostics.Stopwatch.StartNew();
+    private ITestOutputHelper? output;
+    private string step = "not started";
+
+    /// <summary>
+    /// Records that the test has reached <paramref name="name"/>, with the time since it began, in the
+    /// test's output (the trx), so a test that times out names the step it was in (#1163).
+    /// </summary>
+    private void Step(string name)
+    {
+        step = name;
+        output?.WriteLine($"[{testClock.ElapsedMilliseconds,6} ms] {name}");
+    }
+
     private void WithPictureHost(Func<CoreWebView2, CoreWebView2Environment, EmbeddedPictureHost, Task> act)
     {
+        output = TestContext.Current.TestOutputHelper;
+        Step("showing the window");
         WpfTestHost.EnsureApplication();
         var dir = Path.Combine(Path.GetTempPath(), $"QuickMailPics-{Guid.NewGuid():N}");
         var window = new Window
@@ -453,26 +450,42 @@ public class EmbeddedPictureWebViewTests
         window.Show();
         try
         {
+            CoreWebView2Environment? env = null;
+            Step("creating the WebView2 environment");
             Run(async () =>
             {
-                var env = await CoreWebView2Environment.CreateAsync(null, dir);
+                env = await CoreWebView2Environment.CreateAsync(null, dir);
+                Step("creating the WebView2 controller");
                 controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
-                controller.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
+            }, Startup, $"The WebView2 did not start within {Startup.TotalSeconds:0} s");
+
+            Step("attaching the picture host");
+            Run(async () =>
+            {
+                controller!.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
                 controller.IsVisible = true;
                 var core = controller.CoreWebView2;
-                var host = EmbeddedPictureHost.Attach(core, env);
-                await act(core, env, host);
-            }, TimeSpan.FromSeconds(150));   // room for several steps to run up to Slow before one fails
+                var host = EmbeddedPictureHost.Attach(core, env!);
+                Step("running the test");
+                await act(core, env!, host);
+                Step("done");
+            }, Body, $"The test did not finish within {Body.TotalSeconds:0} s of the WebView2 starting");
         }
         finally
         {
+            Step("closing");
             controller?.Close();
             window.Close();
             try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
         }
     }
 
-    private static void Run(Func<Task> operation, TimeSpan timeout)
+    /// <summary>
+    /// Runs <paramref name="operation"/> on this STA thread's dispatcher until it ends or
+    /// <paramref name="timeout"/> passes; on a timeout, fails with <paramref name="what"/> and the step
+    /// it was in.
+    /// </summary>
+    private void Run(Func<Task> operation, TimeSpan timeout, string what)
     {
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
@@ -485,7 +498,11 @@ public class EmbeddedPictureWebViewTests
             timer.Start();
             Dispatcher.PushFrame(frame);
             timer.Stop();
-            Assert.True(task.IsCompleted, "Timed out driving the WebView2.");
+            if (!task.IsCompleted)
+            {
+                output?.WriteLine($"[{testClock.ElapsedMilliseconds,6} ms] timed out");
+                Assert.Fail($"{what}: timed out while {step}, {testClock.ElapsedMilliseconds} ms into the test.");
+            }
             task.GetAwaiter().GetResult();
         }
         finally
