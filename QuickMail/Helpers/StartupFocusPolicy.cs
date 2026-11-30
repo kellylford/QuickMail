@@ -36,7 +36,8 @@ public static class StartupFocusPolicy
     /// A later launch asked the running QuickMail to come forward. The main window comes forward for a
     /// plain launch with no file, as it always has. With files, the windows they open come forward
     /// instead, and the main window stays as it was (minimized, in the notification area, or behind),
-    /// as other mail programs leave theirs; unless none of them opened, when it comes forward to say why.
+    /// as other mail programs leave theirs; unless none of them opened, when it comes forward instead, its
+    /// status bar giving the reason.
     /// </summary>
     public static bool RestoresMainWindow(int filesRequested, bool anyWindowOpened) =>
         filesRequested == 0 || !anyWindowOpened;

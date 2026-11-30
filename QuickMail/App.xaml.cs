@@ -824,8 +824,8 @@ public partial class App : Application
                     if (atStart.Count > 0) mainWindow.HoldStartupFocusForEmailFile();
                     OpenRequestedEmailFiles(mainVm, atStart, anyOpened =>
                     {
-                        // Nothing opened (the file is gone, or is not an email): the main window, which
-                        // says why, comes forward after all, and stops holding back its focus.
+                        // Nothing opened (the file is gone, or is not an email): the main window comes
+                        // forward after all, and stops holding back its focus.
                         if (!anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
                     });
                 }

@@ -207,41 +207,6 @@ public sealed class OpenEmailTests : IDisposable
     }
 
     [Fact]
-    public async Task AFileThatDidNotOpenAtStart_IsSaidAgainOnce_WhenTheMainWindowComesForward()
-    {
-        // At a start for the file, the status bar's first report is overtaken by the startup's own, so
-        // the main window says it again once it has come forward (EndEmailFileStartWithNothingOpened).
-        var f = CreateVm();
-        Assert.False(await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "gone.eml")));
-        int Spoken() => f.Announced.Announced.Count(a => a.Category != AnnouncementCategory.Silent);
-        var before = Spoken();
-
-        f.Vm.ReportEmailFileFailureAgain();
-
-        Assert.Equal(before + 1, Spoken());   // spoken once, not a second time by the status bar
-        Assert.Equal(AnnouncementCategory.Result, f.Announced.Last.Category);
-        Assert.StartsWith("Could not open gone.eml", f.Announced.Last.Text);
-        Assert.StartsWith("Could not open gone.eml", f.Vm.StatusText);
-
-        f.Vm.ReportEmailFileFailureAgain();
-        Assert.Equal(before + 1, Spoken());   // once only
-    }
-
-    [Fact]
-    public async Task AFileThatOpened_LeavesNothingToSayAgain()
-    {
-        var f = CreateVm();
-        var path = Path.Combine(_dir, "Quarterly report.eml");
-        await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
-        Assert.True(await f.Vm.OpenEmailFileAsync(path));
-        var before = f.Announced.Announced.Count;
-
-        f.Vm.ReportEmailFileFailureAgain();
-
-        Assert.Equal(before, f.Announced.Announced.Count);   // nothing said, nothing in the status bar
-    }
-
-    [Fact]
     public async Task AFileThatIsNotAnEmail_SaysSo()
     {
         var f = CreateVm();

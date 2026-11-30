@@ -2069,15 +2069,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// QuickMail was asked to open email files, at its start or by a later launch, and none opened (the
-    /// file is gone, or is not an email). The main window, whose status bar says why, comes forward after
-    /// all, from minimized or the notification area too, and runs any focus and startup work it was
-    /// holding back for the file's window.
+    /// file is gone, or is not an email). The main window comes forward after all, from minimized or the
+    /// notification area too, rather than leave the user in File Explorer wondering, and runs any focus
+    /// and startup work it was holding back for the file's window. The reason goes to its status bar
+    /// (OpenEmailFileAsync); during a start the startup's own status overtakes it there.
     /// </summary>
     public void EndEmailFileStartWithNothingOpened()
     {
-        // Held back for the file: then QuickMail is still starting, and its own status updates have
-        // overtaken the spoken reason (ReportEmailFileFailureAgain).
-        var heldBack = _quietStartGate is { HasBeenActivated: false };
         RestoreFromTray();
         if (_quietStartGate is not null)
         {
@@ -2086,9 +2084,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Activated -= OnQuietStartActivated;
             RunQuietStartWork(_quietStartGate.Activated());
         }
-        // After the focus move the held work queued, so the reason is not cut off by it.
-        if (heldBack)
-            Dispatcher.BeginInvoke(_vm.ReportEmailFileFailureAgain, DispatcherPriority.ApplicationIdle);
     }
 
     /// <summary>
