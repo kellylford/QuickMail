@@ -112,17 +112,28 @@ internal sealed class MainWindow : Window
     /// Shows the plain or the formatted editor. The control carries the text across as plain
     /// paragraphs; carrying formatting across is the editor's work still to come.
     /// </summary>
-    private void SetFormatted(bool formatted)
+    private void SetFormatted(bool formatted) => SetFormat(formatted ? EditorFormat.Formatted : EditorFormat.PlainText);
+
+    private void SetFormat(EditorFormat format)
     {
-        if (formatted == Formatted) { _editor.FocusEditor(); return; }
-        if (!_editor.Show(formatted ? EditorFormat.Formatted : EditorFormat.PlainText))
+        if (format == _editor.Format) { _editor.FocusEditor(); return; }
+        if (!_editor.Show(format))
         {
             SetStatus("Windows would not create the formatted editor.");
             return;
         }
         UpdateTitle();
-        SetStatus(formatted ? "Formatted (HTML)." : "Plain Text.");
+        SetStatus(FormatName(format) + ".");
     }
+
+    // The names QuickMail's message window uses in its title: the keyboard tests read the format
+    // from the title.
+    private static string FormatName(EditorFormat format) => format switch
+    {
+        EditorFormat.Formatted => "HTML",
+        EditorFormat.Markdown => "Markdown",
+        _ => "Plain Text",
+    };
 
     // ── Commands ─────────────────────────────────────────────────────────────
 
@@ -143,8 +154,9 @@ internal sealed class MainWindow : Window
         // the editor's to handle, so they are menu-only here.
         AddEditorCommands("Edit", "_Edit");
 
-        Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormatted(false));
-        Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormatted(true));
+        Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormat(EditorFormat.PlainText));
+        Add("_View", "_Markdown", Key.D2, C | S, () => SetFormat(EditorFormat.Markdown));
+        Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormat(EditorFormat.Formatted));
         Add("_View", "_Stock Windows Editor Control", Key.K, C | S, OpenStockWindow, separatorBefore: true);
 
         AddEditorCommands("Format", "F_ormat");
@@ -369,7 +381,7 @@ internal sealed class MainWindow : Window
         string name = _path == null ? "Untitled" : Path.GetFileName(_path);
         // The format's name between hyphens, as QuickMail's message window has it: the keyboard
         // tests read the format from the title.
-        Title = $"{name} - {(Formatted ? "HTML" : "Plain Text")} - Editor Test";
+        Title = $"{name} - {FormatName(_editor.Format)} - Editor Test";
     }
 
     private void SetStatus(string text) => _status.Text = text;

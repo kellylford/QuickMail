@@ -25,7 +25,7 @@ internal sealed record EditorState(string Text, int SelectionStart, int Selectio
 internal sealed record Target(string Key, string AppName, string TitleEnd, string EditorName, bool EditorInOwnWindow, string[] Modes)
 {
     public static readonly Target QuickMail = new("quickmail", "QuickMail", "- QuickMail", "Message body", true, new[] { "plain", "markdown", "html" });
-    public static readonly Target EditorTest = new("editortest", "Editor Test", "- Editor Test", "Document body", false, new[] { "plain", "html" });
+    public static readonly Target EditorTest = new("editortest", "Editor Test", "- Editor Test", "Document body", false, new[] { "plain", "markdown", "html" });
     public static readonly Target[] All = { QuickMail, EditorTest };
 }
 

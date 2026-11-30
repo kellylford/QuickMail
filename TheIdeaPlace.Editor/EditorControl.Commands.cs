@@ -89,7 +89,8 @@ public sealed partial class EditorControl
     public bool CanRun(string id)
     {
         var command = Find(id);
-        return command != null && !_closed && (!command.NeedsFormatted || FormattedDocument != null);
+        return command != null && !_closed
+            && (!command.NeedsFormatted || Format == EditorFormat.Markdown || FormattedDocument != null);
     }
 
     /// <summary>
@@ -103,6 +104,8 @@ public sealed partial class EditorControl
         // Straight to the editor, not through the app's key router: the app may have mapped this
         // key to this command.
         if (command.KeyIsEditing) return Active.PerformEditingKey(command.Key, command.Modifiers);
+
+        if (Format == EditorFormat.Markdown) return RunInMarkdown(command);
 
         var document = FormattedDocument;
         if (document == null)
@@ -131,6 +134,92 @@ public sealed partial class EditorControl
             _ => throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out."),
         };
         Said?.Invoke(result, EditorMessageKind.Result);
+        return true;
+    }
+
+    /// <summary>
+    /// A format command in Markdown: the Markdown for it is written into the text, as one undo
+    /// step, and the result is reported in the same words as in the formatted editor.
+    /// </summary>
+    private bool RunInMarkdown(EditorCommand command)
+    {
+        var text = _plain;
+        string all = text.Text;
+        int start = text.SelectionStart, length = text.SelectionLength;
+        MarkdownEdit edit;
+        string result;
+        switch (command.Id)
+        {
+            case "format.bold":
+                edit = MarkdownEditing.ToggleInline(all, start, length, "**");
+                result = OnOff("Bold", edit.TurnedOn);
+                break;
+            case "format.italic":
+                edit = MarkdownEditing.ToggleInline(all, start, length, "*");
+                result = OnOff("Italic", edit.TurnedOn);
+                break;
+            case "format.strikethrough":
+                edit = MarkdownEditing.ToggleInline(all, start, length, "~~");
+                result = OnOff("Strikethrough", edit.TurnedOn);
+                break;
+            case "format.underline":
+                // Markdown has no underline.
+                Said?.Invoke("Underline is not available in Markdown. Use HTML mode for underline.", EditorMessageKind.Hint);
+                return false;
+            case "format.normal":
+                edit = MarkdownEditing.SetNormalText(all, start, length);
+                result = "Normal text";
+                break;
+            case "format.quote":
+                edit = MarkdownEditing.ToggleQuote(all, start, length);
+                result = OnOff("Quote", edit.TurnedOn);
+                break;
+            case "format.bulletList":
+                edit = MarkdownEditing.ToggleListPrefix(all, start, length, ordered: false);
+                result = OnOff("Bullet list", edit.TurnedOn);
+                break;
+            case "format.numberedList":
+                edit = MarkdownEditing.ToggleListPrefix(all, start, length, ordered: true);
+                result = OnOff("Numbered list", edit.TurnedOn);
+                break;
+            case "format.clear":
+                edit = MarkdownEditing.ClearFormatting(all, start, length);
+                result = "Formatting cleared";
+                break;
+            default:
+                if (!command.Id.StartsWith("format.heading", StringComparison.Ordinal))
+                    throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out in Markdown.");
+                int level = command.Id[^1] - '0';
+                edit = MarkdownEditing.ToggleHeading(all, text.CaretIndex, level);
+                result = edit.TurnedOn ? $"Heading {level}" : "Normal text";
+                break;
+        }
+        ApplyMarkdownEdit(edit);
+        Said?.Invoke(result, EditorMessageKind.Result);
+        return true;
+    }
+
+    private void ApplyMarkdownEdit(MarkdownEdit edit)
+    {
+        var text = _plain;
+        text.Select(edit.ReplaceStart, edit.ReplaceLength);
+        text.SelectedText = edit.Replacement;
+        text.Select(edit.SelectionStart, edit.SelectionLength);
+    }
+
+    /// <summary>
+    /// Tab and Shift+Tab in the plain editor: in Markdown, on a list item, they change its
+    /// level. Anything else is left to the editor (a tab character, or moving focus back).
+    /// </summary>
+    private bool MarkdownTab(bool shift)
+    {
+        if (Format != EditorFormat.Markdown) return false;
+        var text = _plain;
+        var edit = shift
+            ? MarkdownEditing.DedentListItem(text.Text, text.CaretIndex)
+            : MarkdownEditing.IndentListItem(text.Text, text.CaretIndex);
+        if (!edit.HasValue) return false;
+        ApplyMarkdownEdit(edit.Value);
         return true;
     }
 

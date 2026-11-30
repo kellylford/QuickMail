@@ -10,6 +10,12 @@ public enum EditorFormat
     /// <summary>Text with no formatting.</summary>
     PlainText,
 
+    /// <summary>
+    /// Markdown source: plain text in which the format commands write Markdown (Bold puts
+    /// <c>**</c> around the selection). It is edited in the plain editor.
+    /// </summary>
+    Markdown,
+
     /// <summary>Formatted text: headings, lists, links, pictures, tables.</summary>
     Formatted,
 }
@@ -164,6 +170,14 @@ public sealed partial class EditorControl : Grid
     {
         if (_closed) return false;
         if (format == Format) return true;
+        if (format != EditorFormat.Formatted && Format != EditorFormat.Formatted)
+        {
+            // Plain Text and Markdown are the same editor and the same text: only what the
+            // format commands do changes.
+            Format = format;
+            FormatChanged?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
         bool hadFocus = EditorHasKeyboard();
         if (format == EditorFormat.Formatted)
         {
@@ -264,6 +278,7 @@ public sealed partial class EditorControl : Grid
         host.AcceptsTab = _acceptsTab;
         // Focus that Windows left on the editor's outer window goes to the editor that is showing.
         host.FocusStrayed = () => Active.FocusEditor();
+        if (!formatted) host.TabPressed = MarkdownTab;
         host.HostingFailed += ex => Unavailable?.Invoke(ex);
         if (_tabIndex != int.MaxValue) KeyboardNavigation.SetTabIndex(host, _tabIndex);
         return host;
