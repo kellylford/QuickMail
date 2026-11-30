@@ -11221,7 +11221,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Opens a .eml file from disk (#939): what QuickMail does when started with one, from Explorer's
     /// Open with. A file that is missing or not an email is said so, rather than ignored.
     /// </summary>
-    public async Task OpenEmailFileAsync(string path)
+    /// <returns>True when a window was asked for; false when the file could not be opened, which has been said.</returns>
+    public async Task<bool> OpenEmailFileAsync(string path)
     {
         var name = Path.GetFileName(path);
         byte[] bytes;
@@ -11230,9 +11231,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             LogService.Log("OpenEmailFile", ex);
             SetStatus($"Could not open {name}: {ex.Message}", AnnouncementCategory.Result);
-            return;
+            return false;
         }
-        await OpenEmailAsync(bytes, name, editIfUnsent: true);
+        return await OpenEmailAsync(bytes, name, editIfUnsent: true);
     }
 
     /// <summary>
