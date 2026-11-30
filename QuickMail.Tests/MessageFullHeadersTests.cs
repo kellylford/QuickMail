@@ -104,6 +104,84 @@ public class MessageFullHeadersTests
         Assert.Equal("Subject: Café", latin1.Raw);
     }
 
+    [Fact]
+    public async Task Read_OneStray8BitByte_GarblesOnlyItsOwnLine()
+    {
+        // RFC 6532 UTF-8 headers either side of one Latin-1 line. Decoding the block as a whole used
+        // to fall back to Latin-1 for all of it, turning every é into "Ã©".
+        var bytes = Encoding.UTF8.GetBytes("Subject: Café crème\r\nFrom: José <j@example.com>\r\n")
+            .Concat(Encoding.Latin1.GetBytes("X-Old: naïve\r\n"))
+            .Concat(Encoding.UTF8.GetBytes("To: Zoë <z@example.com>\r\n\tfolded über\r\n\r\nBody"))
+            .ToArray();
+
+        var headers = await MessageHeaderBlock.ReadAsync(bytes, Ct);
+
+        Assert.Equal(
+            "Subject: Café crème\r\nFrom: José <j@example.com>\r\nX-Old: naïve\r\nTo: Zoë <z@example.com>\r\n\tfolded über",
+            headers.Raw);
+        Assert.DoesNotContain('Ã', headers.Raw);
+        Assert.DoesNotContain('�', headers.Raw);
+    }
+
+    /// <summary>A header block of exactly <paramref name="size"/> bytes of whole CR LF lines, without
+    /// the blank line that ends it.</summary>
+    private static byte[] BlockOf(int size)
+    {
+        var line = "X-Filler: " + new string('a', 1000) + "\r\n";
+        var whole = string.Concat(Enumerable.Repeat(line, size / line.Length - 1));
+        var last = "X-Last: " + new string('z', size - whole.Length - "X-Last: ".Length - 2) + "\r\n";
+        var bytes = Encoding.ASCII.GetBytes(whole + last);
+        Assert.Equal(size, bytes.Length);
+        return bytes;
+    }
+
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    public async Task Read_ABlockOfExactlyTheCap_IsWhole(string blankLine)
+    {
+        var block = BlockOf(MessageHeaderBlock.MaxBytes);
+        var message = block.Concat(Encoding.ASCII.GetBytes(blankLine + "Body\r\n")).ToArray();
+
+        var headers = await MessageHeaderBlock.ReadAsync(message, Ct);
+
+        Assert.False(headers.Truncated);
+        Assert.Equal(Encoding.ASCII.GetString(block).TrimEnd('\r', '\n'), headers.Raw);
+        Assert.EndsWith("zzz", headers.Raw);
+    }
+
+    [Fact]
+    public async Task Read_ABlockOfExactlyTheCap_WithNoBody_IsWhole()
+    {
+        var block = BlockOf(MessageHeaderBlock.MaxBytes);
+        var headers = await MessageHeaderBlock.ReadAsync(block, Ct);
+        Assert.False(headers.Truncated);
+        Assert.EndsWith("zzz", headers.Raw);
+    }
+
+    [Fact]
+    public async Task Read_ABlockOneByteOverTheCap_IsTruncated_AtTheLineBefore()
+    {
+        var block = BlockOf(MessageHeaderBlock.MaxBytes + 1);
+        var message = block.Concat(Encoding.ASCII.GetBytes("\r\nBody\r\n")).ToArray();
+
+        var headers = await MessageHeaderBlock.ReadAsync(message, Ct);
+
+        Assert.True(headers.Truncated);
+        Assert.True(headers.Raw.Length <= MessageHeaderBlock.MaxBytes);
+        Assert.DoesNotContain("X-Last", headers.Raw);
+        Assert.EndsWith(new string('a', 1000), headers.Raw);
+    }
+
+    [Fact]
+    public async Task Read_NeverReadsMoreThanMaxReadBytes()
+    {
+        using var source = new HeadersThenEndlessBody([]);   // no blank line, ever
+        var headers = await MessageHeaderBlock.ReadAsync(source, Ct);
+        Assert.True(headers.Truncated);
+        Assert.Equal(MessageHeaderBlock.MaxReadBytes, source.BodyBytesRead);
+    }
+
     // ── One row per header ───────────────────────────────────────────────────
 
     [Fact]
@@ -209,13 +287,13 @@ public class MessageFullHeadersTests
         using var vm = MakeVm(_ => release.Task);
 
         var show = vm.ShowFullHeadersCommand.ExecuteAsync(null);
-        Assert.True(vm.IsLoadingHeaders);
+        Assert.Equal(PropertiesViewModel.LoadingStatus, vm.HeadersStatus);
         Assert.True(vm.ShowFullHeadersCommand.CanExecute(null));
         Assert.True(vm.CopyRawHeadersCommand.CanExecute(null));
 
         release.SetResult(new MessageHeaders(Headers));
         await show;
-        Assert.False(vm.IsLoadingHeaders);
+        Assert.Null(vm.HeadersStatus);
     }
 
     [Fact]
@@ -253,9 +331,13 @@ public class MessageFullHeadersTests
     {
         var raw = string.Join("\r\n", Enumerable.Range(1, PropertiesViewModel.MaxHeaderRows + 250).Select(i => $"X-H{i}: {i}"));
         using var vm = MakeVm(Serves(raw));
+        string? announced = null;
+        vm.AnnouncementRequested += (text, _) => announced = text;
 
         await vm.ShowFullHeadersCommand.ExecuteAsync(null);
 
+        // Grouped the same way as the More headers row ("1,250" in English).
+        Assert.Equal($"Full headers loaded, {PropertiesViewModel.MaxHeaderRows + 250:N0} headers", announced);
         var rows = FullHeaderRows(vm);
         Assert.Equal(PropertiesViewModel.MaxHeaderRows + 1, rows.Length);
         Assert.Equal("More headers", rows[^1].Label);

@@ -1615,8 +1615,10 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     }
 
     /// <summary>
-    /// The header block alone: <c>BODY.PEEK[HEADER]</c> on a read-only (EXAMINE) folder, so nothing
-    /// past the headers is downloaded and the message is never marked read.
+    /// The header block alone: <c>BODY.PEEK[HEADER]&lt;0.n&gt;</c> on a read-only (EXAMINE) folder, so
+    /// nothing past the headers is downloaded and the message is never marked read. The partial fetch
+    /// asks for no more than <see cref="Helpers.MessageHeaderBlock.MaxReadBytes"/>, so a hostile
+    /// message's enormous header section is not sent, and held in memory, only to be cut at 1 MB.
     /// </summary>
     public async Task<MessageHeaders> GetRawHeadersAsync(
         Guid accountId, string folderName, string messageId, CancellationToken ct = default)
@@ -1627,7 +1629,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         await folder.OpenAsync(FolderAccess.ReadOnly, ct);
         try
         {
-            using var source = await folder.GetStreamAsync(ToUid(messageId), "HEADER", ct);
+            using var source = await folder.GetStreamAsync(
+                ToUid(messageId), "HEADER", 0, Helpers.MessageHeaderBlock.MaxReadBytes, ct);
             return await Helpers.MessageHeaderBlock.ReadAsync(source, ct);
         }
         catch (MessageNotFoundException)

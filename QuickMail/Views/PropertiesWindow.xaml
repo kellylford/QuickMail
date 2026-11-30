@@ -48,13 +48,13 @@
                     Margin="0,0,6,0"
                     Command="{Binding CopyAllCommand}"
                     AutomationProperties.Name="Copy all properties"/>
-            <!-- Click closes explicitly, so Close works however the window was shown: IsCancel only
-                 closes a window shown with ShowDialog. -->
-            <Button Content="_Close"
+            <!-- IsCancel closes the window on Escape or a press. That needs ShowDialog, which every
+                 caller uses. -->
+            <Button x:Name="CloseButton"
+                    Content="_Close"
                     TabIndex="91"
                     MinWidth="75"
                     IsCancel="True"
-                    Click="CloseButton_Click"
                     AutomationProperties.Name="Close"/>
         </StackPanel>
 

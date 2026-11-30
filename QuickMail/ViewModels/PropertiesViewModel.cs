@@ -39,11 +39,10 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string? _rawHeaders;
 
-    /// <summary>True while the headers are being fetched.</summary>
-    [ObservableProperty]
-    private bool _isLoadingHeaders;
+    /// <summary>What <see cref="HeadersStatus"/> says while the headers are being fetched.</summary>
+    public const string LoadingStatus = "Loading full headers…";
 
-    /// <summary>"Loading full headers…", or why they could not be loaded. Null otherwise.</summary>
+    /// <summary><see cref="LoadingStatus"/>, or why they could not be loaded. Null otherwise.</summary>
     [ObservableProperty]
     private string? _headersStatus;
 
@@ -174,7 +173,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         FullHeadersAdding?.Invoke();
         var (header, count) = ListFullHeaders(headers.Raw);
         AnnouncementRequested?.Invoke(
-            $"Full headers loaded, {count} header{(count == 1 ? "" : "s")}{(_truncated ? ", truncated" : "")}",
+            $"Full headers loaded, {count:N0} header{(count == 1 ? "" : "s")}{(_truncated ? ", truncated" : "")}",
             AnnouncementCategory.Result);
         FullHeadersShown?.Invoke(header);
     }
@@ -214,8 +213,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
 
     private async Task<MessageHeaders?> FetchAsync(Func<CancellationToken, Task<MessageHeaders>> loader)
     {
-        IsLoadingHeaders = true;
-        HeadersStatus = "Loading full headers…";
+        HeadersStatus = LoadingStatus;
         try
         {
             var headers = await loader(_cts.Token);
@@ -236,10 +234,6 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         {
             LogService.Log("Properties: loading full headers failed", ex);
             return Fail("Full headers could not be loaded. Check the connection and try again.");
-        }
-        finally
-        {
-            IsLoadingHeaders = false;
         }
     }
 

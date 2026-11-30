@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Text.Unicode;
 using System.Threading;
 using System.Threading.Tasks;
 using MimeKit;
@@ -24,13 +25,22 @@ public static partial class MessageHeaderBlock
     public const int MaxBytes = 1024 * 1024;
 
     /// <summary>
+    /// The most read from the source: <see cref="MaxBytes"/> of headers and the blank line (CR LF at
+    /// most) that ends them, so a block of exactly <see cref="MaxBytes"/> is seen to be whole rather
+    /// than marked truncated. A server asked for part of the header section need send no more.
+    /// </summary>
+    public const int MaxReadBytes = MaxBytes + 2;
+
+    /// <summary>
     /// Reads the header block from the start of <paramref name="source"/>, stopping at the blank line
     /// that ends it, or at the end of the stream. The blank line itself is not included.
     /// <para>A block longer than <see cref="MaxBytes"/> is cut at the end of its last complete line
     /// within the limit and marked <see cref="MessageHeaders.Truncated"/>. Cutting at a line end keeps a
-    /// UTF-8 sequence from being split, which would otherwise make the whole block fail UTF-8 decoding.</para>
-    /// <para>Text is UTF-8 where it is valid UTF-8 (RFC 6532 headers), otherwise Latin-1, which keeps
-    /// every byte of an 8-bit header visible rather than turning it into replacement characters.</para>
+    /// UTF-8 sequence from being split, which would otherwise make that line fail UTF-8 decoding. No more
+    /// than <see cref="MaxReadBytes"/> is read from <paramref name="source"/>.</para>
+    /// <para>Each line is UTF-8 where it is valid UTF-8 (RFC 6532 headers), otherwise Latin-1, which
+    /// keeps every byte of an 8-bit header visible rather than turning it into replacement characters.
+    /// Line by line, so one stray 8-bit byte does not garble every UTF-8 header in the block.</para>
     /// </summary>
     public static async Task<MessageHeaders> ReadAsync(Stream source, CancellationToken ct = default)
     {
@@ -39,16 +49,18 @@ public static partial class MessageHeaderBlock
         var lineStart = true;   // the next byte begins a line
         var sawCr = false;      // the line so far is just a CR
 
-        while (block.Length < MaxBytes)
+        // Up to MaxReadBytes, not MaxBytes: a block of exactly MaxBytes is whole only if the blank line
+        // after it is seen. Anything else past MaxBytes means the block is longer than the limit.
+        while (block.Length < MaxReadBytes)
         {
-            var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, MaxBytes - block.Length)), ct);
-            if (read == 0) return new MessageHeaders(Decode(block, block.Length));
+            var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, MaxReadBytes - block.Length)), ct);
+            if (read == 0) return Complete(block, block.Length);   // no blank line: a message with no body
 
             for (var i = 0; i < read; i++)
             {
                 var b = buffer[i];
                 if (lineStart && b == (byte)'\n' || sawCr && b == (byte)'\n')
-                    return new MessageHeaders(Decode(block, block.Length - (sawCr ? 1 : 0)));
+                    return Complete(block, block.Length - (sawCr ? 1 : 0));
                 if (lineStart && b == (byte)'\r') { sawCr = true; lineStart = false; block.WriteByte(b); continue; }
                 sawCr = false;
                 lineStart = b == (byte)'\n';
@@ -57,8 +69,16 @@ public static partial class MessageHeaderBlock
         }
 
         // At the limit with no end in sight: say so, and keep only whole lines.
-        return new MessageHeaders(Decode(block, LastLineEnd(block)), Truncated: true);
+        return Truncate(block);
     }
+
+    /// <summary>The block of <paramref name="length"/> bytes, which ended there: whole if it is within
+    /// the limit, otherwise cut like any other block that is too long.</summary>
+    private static MessageHeaders Complete(MemoryStream block, long length) =>
+        length <= MaxBytes ? new MessageHeaders(Decode(block, length)) : Truncate(block);
+
+    private static MessageHeaders Truncate(MemoryStream block) =>
+        new(Decode(block, LastLineEnd(block)), Truncated: true);
 
     /// <summary>Reads the header block out of a whole message already in memory.</summary>
     public static async Task<MessageHeaders> ReadAsync(byte[] message, CancellationToken ct = default)
@@ -68,13 +88,14 @@ public static partial class MessageHeaderBlock
     }
 
     /// <summary>
-    /// The length of <paramref name="block"/> up to and including its last LF. A block with no line
-    /// end at all (one header of more than <see cref="MaxBytes"/>) is cut instead before any UTF-8
-    /// sequence the limit split, so its start still decodes.
+    /// The length of the first <see cref="MaxBytes"/> of <paramref name="block"/> up to and including
+    /// its last LF. A block with no line end in that much (one header of more than
+    /// <see cref="MaxBytes"/>) is cut instead before any UTF-8 sequence the limit split, so its start
+    /// still decodes.
     /// </summary>
     private static long LastLineEnd(MemoryStream block)
     {
-        var bytes = block.GetBuffer().AsSpan(0, (int)block.Length);
+        var bytes = block.GetBuffer().AsSpan(0, (int)Math.Min(block.Length, MaxBytes));
         var lf = bytes.LastIndexOf((byte)'\n');
         if (lf >= 0) return lf + 1;
 
@@ -91,13 +112,22 @@ public static partial class MessageHeaderBlock
         return bytes.Length;
     }
 
+    /// <summary>
+    /// The first <paramref name="length"/> bytes of <paramref name="block"/> as text, a line at a time:
+    /// each line UTF-8 if it is valid UTF-8, Latin-1 if not.
+    /// </summary>
     private static string Decode(MemoryStream block, long length)
     {
-        var bytes = block.GetBuffer().AsSpan(0, (int)length);
-        string text;
-        try { text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes); }
-        catch (DecoderFallbackException) { text = Encoding.Latin1.GetString(bytes); }
-        return text.TrimEnd('\r', '\n');
+        ReadOnlySpan<byte> bytes = block.GetBuffer().AsSpan(0, (int)length);
+        var text = new StringBuilder(bytes.Length);
+        while (!bytes.IsEmpty)
+        {
+            var lf = bytes.IndexOf((byte)'\n');
+            var line = lf < 0 ? bytes : bytes[..(lf + 1)];
+            text.Append(Utf8.IsValid(line) ? Encoding.UTF8.GetString(line) : Encoding.Latin1.GetString(line));
+            bytes = bytes[line.Length..];
+        }
+        return text.ToString().TrimEnd('\r', '\n');
     }
 
     /// <summary>
