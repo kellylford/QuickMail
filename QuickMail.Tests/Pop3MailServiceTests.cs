@@ -996,4 +996,24 @@ public class Pop3MailServiceTests
         await pop.CopyOriginalMessageToAsync(account, "Archive", summary.MessageId, copy, TestContext.Current.CancellationToken);
         Assert.Equal(bytes, copy.ToArray());
     }
+
+    // ── Full headers in Message Properties ───────────────────────────────────────
+
+    [Fact]
+    public async Task GetRawHeaders_IsTheHeaderBlockOfTheKeptOriginal_WithoutTheBody()
+    {
+        var store   = NewStore();
+        var account = Guid.NewGuid();
+        var pop     = new Pop3MailService(store);
+        var bytes   = System.Text.Encoding.ASCII.GetBytes(
+            "From: a@example.com\r\nSubject: Headers\r\n\tfolded\r\nMessage-Id: <hdr@example.com>\r\n\r\nThe body\r\n");
+        using (var original = new MemoryStream(bytes))
+            await pop.AppendMessageAsync(account, "Archive", original, isRead: true, isFlagged: false, default,
+                                         TestContext.Current.CancellationToken);
+        var summary = Assert.Single(await store.LoadFolderSummariesAsync(account, "Archive"));
+
+        var raw = (await pop.GetRawHeadersAsync(account, "Archive", summary.MessageId, TestContext.Current.CancellationToken)).Raw;
+
+        Assert.Equal("From: a@example.com\r\nSubject: Headers\r\n\tfolded\r\nMessage-Id: <hdr@example.com>", raw);
+    }
 }

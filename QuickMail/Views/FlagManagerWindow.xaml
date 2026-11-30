@@ -25,7 +25,8 @@
         <!-- Toolbar -->
         <ToolBar x:Name="FlagToolbar"
                  DockPanel.Dock="Top"
-                 KeyboardNavigation.TabNavigation="Continue"
+                 KeyboardNavigation.TabNavigation="Once"
+                 KeyboardNavigation.DirectionalNavigation="Cycle"
                  AutomationProperties.Name="Flag manager">
             <Button x:Name="AddButton"
                     Content="Add Flag"
