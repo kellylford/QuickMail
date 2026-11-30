@@ -147,7 +147,7 @@ public class PropertiesWindowTests
             vm.ShowFullHeadersCommand.Execute(null);
             Assert.Contains(vm.Rows, r => IsFullHeadersSection(r));   // the section really was added
             Drain();
-            PumpUntil(() => (Keyboard.FocusedElement as ListViewItem)?.DataContext == subject);
+            PumpUntil(() => ReferenceEquals((Keyboard.FocusedElement as ListViewItem)?.DataContext, subject));
 
             // The section arrives as one Reset, which regenerates every row's container: focus has to
             // be put back on the new container for the same row, not left on the discarded one.
