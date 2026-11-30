@@ -32,17 +32,25 @@ differences from v2: async tests take `TestContext.Current.CancellationToken` (x
 `Assert.Skip`/`SkipWhen` replace the v2 skip patterns. Both test projects set
 `IsTestingPlatformApplication=false`: xunit 4 otherwise makes them Microsoft Testing Platform apps,
 which the .NET 10 SDK's VSTest-mode `dotnet test` (what CI and the commands below use) refuses to run.
-xunit fails a run in which every test passed when a foreground thread outlives the tests
-("Foreground threads were left running, forcing process exit" in the trx, `[FATAL ERROR]
-TestPipelineException` in the log). Xunit.StaFact makes its STA threads foreground, so
+xunit fails a run in which every test passed when the test process is still alive 11 s after the
+run ("Foreground threads were left running, forcing process exit" in the trx, `[FATAL ERROR]
+TestPipelineException` in the log). Despite the wording, that is a timer and not a look at the
+threads: a foreground thread and a hang in shutdown (a `ProcessExit` handler that never returns,
+say) look the same. Xunit.StaFact makes its STA threads foreground, so
 `ShutDownStaDispatcherAttribute.Before` marks them background; any thread a test starts itself
-must set `IsBackground = true` too. That alone did not stop it in CI, so when it happens CI now
-prints each surviving foreground thread's managed stack (`ForegroundThreadReport`, enabled by
-`QUICKMAIL_FOREGROUND_THREAD_REPORT`) in the Test step and uploads it with the trx: read it there
-rather than guessing. It has never reproduced in the test VM. The report comes from snapshots 4 s
-and 7 s after the last test, naming only threads foreground in both, not from process exit: the
-test adapter kills the test process 15 s after the run ends, at most 4 s after xunit's forced exit
-starts, and a report taken at exit was killed before it was written (#1138). A child process that runs this test assembly must not inherit the variable.
+must set `IsBackground = true` too. That alone did not stop it in CI, so CI runs the tests through
+`scripts/run-unit-tests.ps1`, which starts a thread watch (`Tools/ThreadSnapshot`) as a separate
+process. The test assembly writes a marker when its last test has run (`ForegroundThreadReport`,
+`QUICKMAIL_TESTS_DONE_MARKER`, set by the script), and if the process is still alive 5 s later the
+watcher writes a minidump and every managed thread's stack, foreground and background, the main
+thread labeled, to `foreground-threads.txt`, ending with when the process exited. A clean full run
+can still be exiting at 5 s, so the Test step prints the report only when `dotnet test` failed; it
+is uploaded with the trx either way: read it there rather than guessing. It has never reproduced in the test VM. Two reports taken
+inside the test process (at exit, then by a watch thread that looked only at foreground threads)
+found nothing on the runs that failed (#1138), which is why the snapshot is out of process; the
+`thread-watch-proof` job proves it on every run with a deliberate straggler
+(`DeliberateStragglerTests`, enabled only by `QUICKMAIL_DELIBERATE_STRAGGLER`). A child process
+that runs this test assembly must not inherit the marker variable.
 
 ```bat
 dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release

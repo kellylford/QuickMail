@@ -32,7 +32,6 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.1.1" />
-    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
@@ -47,6 +46,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The thread watcher's reader for the marker ForegroundThreadReport writes (#1138), so
+       ForegroundThreadReportTests can check the two agree. -->
+  <ItemGroup>
+    <Compile Include="..\Tools\ThreadSnapshot\Marker.cs" Link="ThreadSnapshot\Marker.cs" />
   </ItemGroup>
 
   <!-- app-kit's shared sound scheme test files (SharedSoundTestData/README.md), read by SharedSoundTestDataTests. -->
