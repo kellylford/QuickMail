@@ -872,7 +872,7 @@ QuickMail opens email files (.eml), such as messages you pasted into Explorer or
 
 The window works like any message window: read it, open, save and copy its attachments, **Save As**, **Print**, **Reply**, **Reply All** and **Forward**. Replies and forwards go from your default account, since the message is not in any of your accounts. Commands that need a mailbox (Delete, Mark as Read, Create Rule from Message and Move to Main Window) are not offered. Closing the window takes you back to where you opened it from.
 
-If a file is not an email, QuickMail says so instead of opening it.
+If QuickMail can't open a file from Explorer, because it is not an email, is empty, has gone or can't be read, a message box says why. Press **Enter** to close it. If an attached email turns out not to be an email, QuickMail hands it to the program Windows uses for it instead.
 
 **Files written to be sent.** Some programs have an "email this" command that writes an email file with a document attached and opens it in your mail program for you to address and send. These files are marked as unsent (they carry the line `X-Unsent: 1`, as Outlook expects). When you open such a file from Explorer, QuickMail opens it in a new message window instead, with its recipients, Cc, Bcc, subject, text, pictures and attachments filled in. Focus starts in **To** if the file has no recipients, otherwise at the start of the message text. It is a new message: nothing is sent until you press **Send**, **Save Draft** saves it as a new draft, and the file itself is never changed or deleted. It goes from the account whose address is the file's From, or from your default account when the file has no From, as most do. A file with any other X-Unsent value, or none, opens to read as above.
 
@@ -1280,7 +1280,7 @@ For POP3 accounts, QuickMail keeps the original of every message it downloads, s
 
 | Selected | Shows |
 |----------|-------|
-| A message | Its headers, where it is stored, its format and attachments, and its raw headers when QuickMail has them |
+| A message | Its headers, where it is stored, and its format and attachments. **Full headers** adds every header the message carries |
 | A conversation, sender, or recipient group | Message count, unread count, dates, and who is in it |
 | A folder | Its name, path, account, and message counts |
 | An account | Its servers, ports, security, sign-in method (never a password), and a **Sync** section: messages cached on this computer, the oldest one, and the sync range |
@@ -1290,6 +1290,19 @@ For POP3 accounts, QuickMail keeps the original of every message it downloads, s
 Focus starts on the list of properties; **Up** and **Down** move through it, and section names are rows of their own. **Enter** or **Ctrl+C** copies the row you are on as "Field: Value". **Copy all** copies everything as text, section by section, and **Escape** closes the window.
 
 On a conversation, or on a sender's group in the From view, **Alt+Enter** lists the senders the same way, each as name and address. A sender's group is gathered by name, so if mail under that name came from more than one address, every address is listed. That way, someone else using a familiar name shows up there.
+
+#### Full headers
+
+A message's Properties window has two more buttons, for the headers the message arrived with: the `Received` lines from each server it passed through, the authentication results, list and mailer headers, and the rest.
+
+- **Full headers** (**Alt+H**) fetches them and lists them at the end of the properties list, under a **Full headers** section, one row per header and in the order the message carries them. If focus is still on the button when they arrive, it moves to that section's name. A header written over several lines is shown on one, and encoded text is shown as plain text. **Enter** or **Ctrl+C** copies a row, as anywhere else in the list.
+- **Copy raw headers** (**Alt+R**) copies the headers exactly as the server holds them, line breaks and all. That is what a mail administrator or a spam report asks for. You don't need to choose **Full headers** first.
+
+Once the headers are loaded, **Copy all** includes them too.
+
+QuickMail only fetches the headers when you ask for them, so opening Properties never waits on the server, and fetching them doesn't mark the message read. For an IMAP or Microsoft 365 account it fetches the headers, not the message body or its attachments. For a POP3 account they come from the copy kept on this computer, downloading it once if needed. For a message opened from a file, they come from that file. If the headers can't be fetched, the window says why: the server can't be reached, or the message is no longer on it. A message waiting in the Outbox has not been sent yet and has no headers to show, so it doesn't offer these buttons.
+
+A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
 ### Marking as Read
 

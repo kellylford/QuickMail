@@ -2,7 +2,8 @@
 
 ## Added
 
-- **Email files written to be sent open as a new message.** When a program hands QuickMail an email file to address and send, such as one with a document attached, it now opens in a new message window with everything filled in, instead of read-only. Nothing is sent until you press Send, and the file is left as it was. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+- **Unsent email messages (.eml files) open as a new message you can send.** Some programs email a document by saving it as an unsent email message, an .eml file (the format QuickMail saves a message in by default when you ask it to), and opening it in your mail program. QuickMail now opens such a file in a new message window with the recipients, subject, text and attachments filled in, instead of read-only. That works whether a program opens it or you open it from File Explorer. Nothing is sent until you press Send, and the file isn't changed. An unsent message attached to an email you receive still opens to read. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+- **See a message's full headers in Properties.** Press **Alt+Enter** on a message, then **Full headers** (**Alt+H**) to list every header it arrived with, or **Copy raw headers** (**Alt+R**) to copy them exactly as the server holds them, for a mail administrator or a spam report. Fetching them doesn't mark the message read. (#1155)
 
 ## Fixed
 
@@ -11,7 +12,10 @@
 - **Lines and empty lines stay the same when you switch between Plain Text and HTML.** Switching a message from Plain Text to HTML dropped its empty lines, and switching back added an empty line between lines. Now every line stays one line and every empty line stays one empty line, in both directions. What you send matches what you wrote: in an HTML message each line is one line high, the plain-text copy sent with it has the same lines, and your empty lines arrive as blank lines. Empty lines at the very end of a message are left off when you send it, in every mode. Replies and forwards in HTML now start with two empty lines above the quoted or forwarded message, as they do in Plain Text. Markdown is unchanged: there an empty line still separates paragraphs. (#1130)
 - **An account shows as connected again after Refresh or Send and Receive reaches it.** If an account had lost its connection, the Accounts list could keep saying "disconnected" after F5 or F9 worked, until its folders changed or QuickMail restarted. A POP3 account that lost its connection now reconnects on Send and Receive and at the next scheduled check for new mail; one whose password was refused waits for Send and Receive, Reconnect or a change to its settings. (#1137)
 - **Closing the command palette in a message window returns you to the message.** Pressing Ctrl+Shift+P in an opened message and then Escape left you in the main window's message list. You now go back to the message, where you were reading. (#1148)
+- **Escape in a menu closes only the menu.** Pressing Escape with a menu open in a message window closed the whole window. In the main window it could close the open message. (#1159)
 - **Reopening a draft keeps its Bcc.** A draft saved with Bcc recipients lost them when you opened it again. (#1153)
+- **An email file you open from File Explorer comes to the front and keeps focus.** Its window opened behind File Explorer if QuickMail was already running, and if QuickMail was closed, the main window took focus back once it had loaded. (#1160)
+- **An email file QuickMail can't open now says why, in a message box.** Before, the reason appeared only in the status bar, where it was easy to miss. (#1164)
 - **One Undo removes a paste in an HTML message.** After pasting formatted text, the first Ctrl+Z could undo only a spacing change, so it seemed to do nothing. (#1149)
 
 ## Reporting Issues
