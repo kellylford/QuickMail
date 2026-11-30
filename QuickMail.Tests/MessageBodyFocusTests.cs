@@ -102,7 +102,7 @@ public class MessageBodyFocusTests
     [InlineData("MessageWindow.xaml.cs")]
     public void OpenLoop_IsGatedAndFinishesOnlyWhenItShould(string file)
     {
-        var body = Method(View(file), "private async Task FocusMessageBodyAsync(");
+        var body = Method(View(file), "private async Task<bool> FocusMessageBodyAsync(");
         Assert.Contains("_openFocus.TryBegin(", body);
         Assert.Contains("finally", body);
         Assert.Contains("_openFocus.End(", body);

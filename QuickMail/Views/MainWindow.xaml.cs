@@ -5071,6 +5071,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         ReleaseLinkMenuClaim();
         Interlocked.Increment(ref _messageBodyRenderVersion);
+        // A closed message's page is no longer waited for.
+        _lateArrivalCts.Cancel();
         // Picture requests the closed message was still waiting on are answered now (#959).
         _pictureHost?.End();
 
