@@ -89,7 +89,13 @@ public partial class PropertiesWindow : Window
     }
 
     /// <summary>A click in the list is the user choosing, even on the row that already has focus.</summary>
-    private void OnListPreviewMouseDown(object sender, MouseButtonEventArgs e) => _movedSinceOpen = true;
+    private void OnListPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // A column header or the scroll bar chooses no row.
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(PropertiesList, source) is ListViewItem)
+            _movedSinceOpen = true;
+    }
 
     /// <summary>
     /// Puts focus where <see cref="HeadersFocus.Decide"/> says once the Full headers section is in the
