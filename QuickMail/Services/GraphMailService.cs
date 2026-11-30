@@ -493,6 +493,27 @@ public class GraphMailService : IMailService, IConnectionProbe
         }
     }
 
+    /// <summary>
+    /// The header block from the start of the message's <c>$value</c> MIME, read no further than the
+    /// blank line that ends it — not the message body or its attachments. (Disposing a part-read
+    /// response may still drain a little more, up to about 1 MB, to reuse the connection.) Not
+    /// <c>internetMessageHeaders</c>: that gives the headers unfolded and, as documented, not for every
+    /// message, where this is the text as Exchange holds it.
+    /// </summary>
+    public async Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        try
+        {
+            return await _client.ReadAsync(Account(accountId), $"/me/messages/{messageId}/$value",
+                GraphHeaders.ImmutableId, Helpers.MessageHeaderBlock.ReadAsync, ct);
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new MessageOriginalUnavailableException(
+                "The message is no longer on the server. It may have been moved or deleted from another device.");
+        }
+    }
+
     public async Task CopyMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)
     {
         var account = Account(accountId);

@@ -15,6 +15,7 @@
 
     <Window.Resources>
         <local:NullToCollapsedConverter x:Key="NullToCollapsed"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
     </Window.Resources>
 
     <DockPanel>
@@ -22,16 +23,38 @@
         <!-- Bottom button row -->
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
                     HorizontalAlignment="Right" Margin="8">
+            <!-- Message properties only. The full headers load when asked for, never on open, and are
+                 listed in the properties list under a Full headers section; Copy raw headers copies
+                 the header block exactly as the server holds it. -->
+            <Button x:Name="FullHeadersButton"
+                    Content="Full _headers"
+                    TabIndex="88"
+                    MinWidth="90"
+                    Margin="0,0,6,0"
+                    Command="{Binding ShowFullHeadersCommand}"
+                    Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Full headers"/>
+            <Button x:Name="CopyRawHeadersButton"
+                    Content="Copy _raw headers"
+                    TabIndex="89"
+                    MinWidth="90"
+                    Margin="0,0,6,0"
+                    Command="{Binding CopyRawHeadersCommand}"
+                    Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Copy raw headers"/>
             <Button Content="Copy _all"
                     TabIndex="90"
                     MinWidth="90"
                     Margin="0,0,6,0"
                     Command="{Binding CopyAllCommand}"
                     AutomationProperties.Name="Copy all properties"/>
+            <!-- Click closes explicitly, so Close works however the window was shown: IsCancel only
+                 closes a window shown with ShowDialog. -->
             <Button Content="_Close"
                     TabIndex="91"
                     MinWidth="75"
                     IsCancel="True"
+                    Click="CloseButton_Click"
                     AutomationProperties.Name="Close"/>
         </StackPanel>
 
@@ -69,23 +92,12 @@
                     </ListView.ItemContainerStyle>
                 </ListView>
 
-                <!-- Raw headers expander (message context only, hidden when RawHeaders is null) -->
-                <Expander Header="Raw headers"
-                          Visibility="{Binding RawHeaders, Converter={StaticResource NullToCollapsed}}"
-                          Margin="0,4,0,0"
-                          AutomationProperties.Name="Raw headers">
-                    <!-- IsReadOnlyCaretVisible: without a caret there is no insertion point to
-                         move, so only the first line of this multi-line value can be read (#558). -->
-                    <TextBox Text="{Binding RawHeaders, Mode=OneWay}"
-                             IsReadOnly="True"
-                             IsReadOnlyCaretVisible="True"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto"
-                             MaxHeight="200"
-                             FontFamily="{DynamicResource Theme.FontFamilyMono}"
-                             AutomationProperties.Name="Raw message headers"/>
-                </Expander>
+                <!-- Loading, or why the full headers could not be loaded. The same text is
+                     announced as a Result; this is the always-visible copy of it. -->
+                <TextBlock Text="{Binding HeadersStatus}"
+                           Visibility="{Binding HeadersStatus, Converter={StaticResource NullToCollapsed}}"
+                           TextWrapping="Wrap"
+                           Margin="0,6,0,0"/>
 
             </StackPanel>
         </ScrollViewer>
