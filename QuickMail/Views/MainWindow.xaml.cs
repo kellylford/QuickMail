@@ -1155,8 +1155,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         // First, before any await: see the quiet-start notes by BeginQuietStart.
-        if ((Application.Current as App)?.StartQuietly == true)
-            BeginQuietStart();
+        if (Application.Current is App app
+            && StartupFocusPolicy.DefersStartupFocus(app.StartQuietly, app.OpensEmailFileAtStart))
+            BeginQuietStart(atSignIn: app.StartQuietly);
 
         AccessibilityHelper.RegisterDebugInputTrace(this);
 
@@ -2042,26 +2043,47 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // hide are set up at the very start of OnLoaded, before any await, so an activation during a
     // slow load is never missed and the window is never hidden from under a user who just opened it.
 
-    private QuietStartGate? _quietStartGate;   // non-null only for a quiet start
+    // A start to open an email file from File Explorer holds back the same work, through the same gate,
+    // so the file's window keeps focus (StartupFocusPolicy). That window is not minimized or hidden: the
+    // main window is shown without activation behind the file's window, and the work runs when the user
+    // first comes to it, by Alt+Tab or by closing the file's window.
+
+    private QuietStartGate? _quietStartGate;   // non-null only for a quiet start or a start to open a file
 
     private bool IsQuietStart => _quietStartGate is not null;
 
-    private void BeginQuietStart()
+    private void BeginQuietStart(bool atSignIn)
     {
         _quietStartGate = new QuietStartGate();
-        if (IsActive)
+        if (IsActive && StartupFocusPolicy.EarlyActivationCounts(atSignIn))
         {
             // Already brought up between Show and Loaded: nothing to hide, nothing to wait for.
             _quietStartGate.Activated();
             return;
         }
         Activated += OnQuietStartActivated;
+        if (!atSignIn) return;
 
         // With close-to-tray on, the notification area is where a background QuickMail lives;
         // otherwise it stays minimized on the taskbar.
         var cfg = _configService.Load();
         if (cfg.CloseToTray)
             HideToTray(cfg);
+    }
+
+    /// <summary>
+    /// QuickMail was started to open an email file, and nothing opened (the file is gone, or is not an
+    /// email). The main window, whose status bar says why, comes forward after all and runs the focus
+    /// and startup work it was holding back for the file's window.
+    /// </summary>
+    public void EndEmailFileStartWithNothingOpened()
+    {
+        RestoreAndActivate();
+        if (_quietStartGate is null) return;
+        // The activation above has usually run it already, through OnQuietStartActivated; the gate hands
+        // the work back only once, so asking again is harmless and covers a window that was active anyway.
+        Activated -= OnQuietStartActivated;
+        RunQuietStartWork(_quietStartGate.Activated());
     }
 
     private void OnQuietStartActivated(object? sender, EventArgs e)
@@ -6581,7 +6603,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
                 },
-                show: window => window.Show(),
+                show: window =>
+                {
+                    window.Show();
+                    // A compose window asked for by an email file from File Explorer (#1151) opens while
+                    // another program has the foreground; see WindowForeground.
+                    WindowForeground.BringToFront(window);
+                },
                 reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway),
                 beforeClose: SkipSaveDraftPrompt);
         }, DispatcherPriority.Input);
@@ -7183,6 +7211,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(() => { Activate(); cameFromElement.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
                     return;
                 }
+                // A file opened from Explorer while this window was minimized or in the notification area
+                // leaves it there (StartupFocusPolicy.RestoresMainWindow): focus into a window the user
+                // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
+                if (!IsVisible || WindowState == WindowState.Minimized) return;
             }
             // Restore focus to the originating message list item (issue 46).
             Dispatcher.InvokeAsync(() =>
@@ -7193,12 +7225,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }, System.Windows.Threading.DispatcherPriority.Input);
         };
 
-        // Offset from previous windows so they don't stack exactly.
+        // Offset from previous windows so they don't stack exactly. From where this window sits when it
+        // is restored: an email file can open while it is minimized, and Left and Top then say nothing
+        // useful about where it is.
         var offset = _openMessageWindows.Count * 24;
-        win.Left = Left + 60 + offset;
-        win.Top  = Top  + 40 + offset;
+        var basis = WindowState == WindowState.Minimized && !RestoreBounds.IsEmpty ? RestoreBounds.TopLeft : new Point(Left, Top);
+        win.Left = basis.X + 60 + offset;
+        win.Top  = basis.Y + 40 + offset;
 
         win.Show();
+        // An email file opened from File Explorer (#939) opens while another program has the foreground.
+        if (opened != null) WindowForeground.BringToFront(win);
     }
 
     private void PromoteTabToWindow(MessageTabViewModel tab)

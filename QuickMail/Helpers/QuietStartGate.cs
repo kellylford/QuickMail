@@ -4,7 +4,9 @@ namespace QuickMail.Helpers;
 
 /// <summary>
 /// Decides when a quiet start at Windows sign-in (#770) runs the work it held back — the main
-/// window's focus and its one-time startup dialogs, or with no accounts the Account Manager.
+/// window's focus and its one-time startup dialogs, or with no accounts the Account Manager. A start to
+/// open an email file from File Explorer holds the same work back the same way, so that the file's window
+/// keeps focus (<see cref="StartupFocusPolicy"/>).
 ///
 /// Two things must both have happened: load has finished (the work needs the loaded view) and the
 /// user has brought the window up. Either can come first — on a machine busy signing in, the user

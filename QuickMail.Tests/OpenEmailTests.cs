@@ -189,7 +189,7 @@ public sealed class OpenEmailTests : IDisposable
         var path = Path.Combine(_dir, "Quarterly report.eml");
         await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
 
-        await f.Vm.OpenEmailFileAsync(path);
+        Assert.True(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Equal("Quarterly report", Assert.Single(f.Windows).Subject);
     }
@@ -199,7 +199,7 @@ public sealed class OpenEmailTests : IDisposable
     {
         var f = CreateVm();
 
-        await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "gone.eml"));
+        Assert.False(await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "gone.eml")));
 
         Assert.Empty(f.Windows);
         Assert.Equal(AnnouncementCategory.Result, f.Announced.Last.Category);
@@ -213,7 +213,8 @@ public sealed class OpenEmailTests : IDisposable
         var path = Path.Combine(_dir, "junk.eml");
         await File.WriteAllBytesAsync(path, [0, 1, 2], TestContext.Current.CancellationToken);
 
-        await f.Vm.OpenEmailFileAsync(path);
+        // False, so a start for this file brings the main window, which says why, forward after all.
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Empty(f.Windows);
         Assert.Equal(("Could not open junk.eml: The file is not an email message.", AnnouncementCategory.Result), f.Announced.Last);
