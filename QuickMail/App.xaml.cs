@@ -47,6 +47,13 @@ public partial class App : Application
     /// </summary>
     public bool StartQuietly { get; private set; }
 
+    /// <summary>
+    /// True when this process was started to open an email file (#939, #1151), from File Explorer: the
+    /// main window is shown without activation and holds its focus and startup dialogs, as for
+    /// <see cref="StartQuietly"/>, so the file's window keeps the foreground (StartupFocusPolicy).
+    /// </summary>
+    public bool OpensEmailFileAtStart { get; private set; }
+
     // Held so OnExit can dispose them.
     private GraphSendMailService? _graphSendMail;
     private ContactService? _contactService;
@@ -775,36 +782,64 @@ public partial class App : Application
                     ? "Started by Windows at sign-in; starting minimized."
                     : "Started by Windows at sign-in.");
             }
-            if (StartQuietly)
-            {
+            // Started to open a .eml file (#939), from Explorer's Open with. The file's window is to have
+            // the foreground, so the main window is shown without taking it, and holds its focus and its
+            // startup dialogs until the user brings it up (StartupFocusPolicy).
+            var startupFile = probeMode ? null : SingleInstanceService.EmailFileFrom(e.Args);
+            OpensEmailFileAtStart = startupFile is not null;
+            if (!StartupFocusPolicy.ShowsMainWindowActivated(StartQuietly, OpensEmailFileAtStart))
                 mainWindow.ShowActivated = false;
+            if (StartQuietly)
                 mainWindow.WindowState = WindowState.Minimized;
-            }
 
             mainWindow.Show();
             _mainWindowShown = true;
 
             // A second launch of the same profile signals this handle instead of starting
-            // another process; restore the window (and drop the tray icon) exactly as the
-            // tray icon's Open action would. The signal arrives on a thread-pool thread.
+            // another process. With no file, restore the window (and drop the tray icon) exactly as the
+            // tray icon's Open action would. With files, their windows come forward instead, and the
+            // main window only if none of them opened. The launch handed this process its right to
+            // take the foreground before signalling (SingleInstanceService.TryAcquire), which is what
+            // lets either come in front of the window the user launched from. The signal arrives on a
+            // thread-pool thread.
             _singleInstance?.ListenForActivation(() =>
                 mainWindow.Dispatcher.BeginInvoke(() =>
                 {
-                    mainWindow.RestoreFromTray();
-                    OpenRequestedEmailFiles(mainVm, _singleInstance?.TakeOpenRequests() ?? []);
+                    var files = _singleInstance?.TakeOpenRequests() ?? [];
+                    if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyWindowOpened: true))
+                    {
+                        mainWindow.RestoreFromTray();
+                        return;
+                    }
+                    // Still starting: its focus and startup dialogs wait, as for a file on its command line.
+                    mainWindow.HoldStartupFocusForEmailFile();
+                    OpenRequestedEmailFiles(mainVm, files, (anyOpened, failures) =>
+                    {
+                        if (StartupFocusPolicy.RestoresMainWindow(files.Count, anyOpened)) mainWindow.EndEmailFileStartWithNothingOpened();
+                        // Then a box for each file that did not open, over the window the user is in.
+                        mainWindow.ShowEmailFileOpenFailures(failures, anyOpened);
+                    });
                 }));
 
-            // Started to open a .eml file (#939), from Explorer's Open with: shown once the main window
-            // has drawn, so the message window opens over it rather than behind it. Anything another
-            // launch left while this one was starting is taken up too.
+            // The file is opened once the main window has drawn, so the message window opens over it
+            // rather than behind it. Anything another launch left while this one was starting is taken
+            // up too.
             if (!probeMode)
             {
-                var atStart = SingleInstanceService.EmailFileFrom(e.Args) is { } first ? new List<string> { first } : [];
+                var atStart = startupFile is not null ? new List<string> { startupFile } : [];
                 void OnRendered(object? s, EventArgs a)
                 {
                     mainWindow.ContentRendered -= OnRendered;
                     atStart.AddRange(_singleInstance?.TakeOpenRequests() ?? []);
-                    OpenRequestedEmailFiles(mainVm, atStart);
+                    // Files another launch left while this one was starting hold back focus the same way.
+                    if (atStart.Count > 0) mainWindow.HoldStartupFocusForEmailFile();
+                    OpenRequestedEmailFiles(mainVm, atStart, (anyOpened, failures) =>
+                    {
+                        // Nothing opened (the file is gone, or is not an email): the main window comes
+                        // forward after all, and stops holding back its focus.
+                        if (!anyOpened) mainWindow.EndEmailFileStartWithNothingOpened();
+                        mainWindow.ShowEmailFileOpenFailures(failures, anyOpened);
+                    });
                 }
                 mainWindow.ContentRendered += OnRendered;
             }
@@ -825,14 +860,34 @@ public partial class App : Application
     /// Opens each .eml file asked for, in its own message window (#939), or in a compose window for one
     /// marked X-Unsent: 1 (#1151).
     /// </summary>
-    private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths)
+    /// <param name="whenDone">
+    /// Told whether any of them asked for a window, and which could not be opened and why; not called when
+    /// there were none to open.
+    /// </param>
+    private static async void OpenRequestedEmailFiles(MainViewModel vm, IReadOnlyList<string> paths,
+                                                      Action<bool, IReadOnlyList<EmailFileOpenFailure>> whenDone)
     {
-        // async void: an event-style reaction on the UI thread; OpenEmailFileAsync reports its own failures.
-        foreach (var path in paths)
+        // async void: an event-style reaction on the UI thread. OpenEmailFileAsync reports a failure through
+        // EmailFileOpenFailed, raised before it returns. Another request may be opening its own files
+        // between this one's awaits, so only the failure of the file this request is opening is its own.
+        if (paths.Count == 0) return;
+        var anyOpened = false;
+        var failures = new List<EmailFileOpenFailure>();
+        string? current = null;
+        void OnFailed(EmailFileOpenFailure f) { if (current is not null && f.FilePath == current) failures.Add(f); }
+        vm.EmailFileOpenFailed += OnFailed;
+        try
         {
-            try { await vm.OpenEmailFileAsync(path); }
-            catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
+            foreach (var path in paths)
+            {
+                current = path;
+                try { anyOpened |= await vm.OpenEmailFileAsync(path); }
+                catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
+            }
         }
+        finally { vm.EmailFileOpenFailed -= OnFailed; }
+        try { whenDone(anyOpened, failures); }
+        catch (Exception ex) { LogService.Log("OpenRequestedEmailFiles", ex); }
     }
     protected override void OnExit(ExitEventArgs e)
     {

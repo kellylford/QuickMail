@@ -1,6 +1,7 @@
 // Deviation from spec: MailMessageSummary does not carry Cc, ReplyTo, MessageId, or Size.
 // Those fields are on MailMessageDetail only. When detail is null the rows show "(not loaded)".
-// RawHeaders does not exist on MailMessageDetail so the raw-headers expander is never shown.
+// The full header block is not here: MailMessageDetail does not carry it. Properties fetches it
+// on request through IMailService.GetRawHeadersAsync (see MainViewModel.ShowPropertiesAsync).
 
 using System.Collections.Generic;
 using QuickMail.Models;

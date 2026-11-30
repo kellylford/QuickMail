@@ -1121,6 +1121,20 @@ public class Pop3MailService : IMailService
     }
 
     /// <summary>
+    /// The header block of the kept original. POP3 has no way to ask for headers alone that would
+    /// hold up (TOP is optional, and a reused UIDL must be checked against the whole message), so this
+    /// reads the original the way Save does — the bytes already kept, or downloaded once and kept —
+    /// and the headers come from the start of it.
+    /// </summary>
+    public async Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    {
+        using var original = new MemoryStream();
+        await CopyOriginalMessageToAsync(accountId, folderName, messageId, original, ct);
+        original.Position = 0;
+        return await Helpers.MessageHeaderBlock.ReadAsync(original, ct);
+    }
+
+    /// <summary>
     /// The original of a POP3 message (#728): the bytes kept when it was collected, or — for a message
     /// collected before every original was kept, and still on the server — downloaded again by its
     /// UIDL and kept from then on. Never rebuilt from the cached parts: either the original exists or

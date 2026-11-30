@@ -161,7 +161,8 @@ public sealed class OpenEmailTests : IDisposable
     // ── Through the view model ───────────────────────────────────────────────────
 
     private sealed record Fixture(MainViewModel Vm, OpenedMessageService Opened, StatusAnnouncementRecorder Announced,
-                                  List<MailMessageDetail> Windows, List<ComposeModel> Composed);
+                                  List<MailMessageDetail> Windows, List<ComposeModel> Composed,
+                                  List<EmailFileOpenFailure> Failures);
 
     private static Fixture CreateVm()
     {
@@ -179,7 +180,9 @@ public sealed class OpenEmailTests : IDisposable
         var composed = new List<ComposeModel>();
         vm.OpenedMessageRequested += windows.Add;
         vm.ComposeRequested += composed.Add;
-        return new Fixture(vm, opened, StatusAnnouncementRecorder.Watch(vm), windows, composed);
+        var failures = new List<EmailFileOpenFailure>();
+        vm.EmailFileOpenFailed += failures.Add;
+        return new Fixture(vm, opened, StatusAnnouncementRecorder.Watch(vm), windows, composed, failures);
     }
 
     [Fact]
@@ -189,35 +192,149 @@ public sealed class OpenEmailTests : IDisposable
         var path = Path.Combine(_dir, "Quarterly report.eml");
         await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
 
-        await f.Vm.OpenEmailFileAsync(path);
+        Assert.True(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Equal("Quarterly report", Assert.Single(f.Windows).Subject);
     }
 
+    // A file asked for from outside that cannot be opened is said in an error box (EmailFileOpenFailed),
+    // once, and kept in the status bar without being spoken: the box is read as it opens.
+
     [Fact]
-    public async Task AMissingFile_SaysSo()
+    public async Task AMissingFile_AsksForTheBoxOnce_WithAPlainReason()
     {
         var f = CreateVm();
 
-        await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "gone.eml"));
+        var path = Path.Combine(_dir, "gone.eml");
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Empty(f.Windows);
-        Assert.Equal(AnnouncementCategory.Result, f.Announced.Last.Category);
-        Assert.StartsWith("Could not open gone.eml", f.Announced.Last.Text);
+        var failure = Assert.Single(f.Failures);
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be found."), failure);
+        Assert.Equal("gone.eml", failure.FileName);
+        Assert.Equal("QuickMail couldn't open gone.eml. The file could not be found.", failure.Message);
+        Assert.Equal(("Could not open gone.eml: The file could not be found.", AnnouncementCategory.Silent), f.Announced.Last);
     }
 
     [Fact]
-    public async Task AFileThatIsNotAnEmail_SaysSo()
+    public async Task AFileInAMissingFolder_IsNotFound_AndTheBoxNamesOnlyTheFile()
+    {
+        var f = CreateVm();
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "no such folder", "gone.eml")));
+
+        // The exception's own message would carry the whole path.
+        var failure = Assert.Single(f.Failures);
+        Assert.Equal("The file could not be found.", failure.Reason);
+        Assert.Equal("QuickMail couldn't open gone.eml. The file could not be found.", failure.Message);
+    }
+
+    [Fact]
+    public async Task AFileThatIsNotAnEmail_AsksForTheBoxOnce()
     {
         var f = CreateVm();
         var path = Path.Combine(_dir, "junk.eml");
         await File.WriteAllBytesAsync(path, [0, 1, 2], TestContext.Current.CancellationToken);
 
-        await f.Vm.OpenEmailFileAsync(path);
+        // False, so a start for this file brings the main window, and the box over it, forward after all.
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Empty(f.Windows);
-        Assert.Equal(("Could not open junk.eml: The file is not an email message.", AnnouncementCategory.Result), f.Announced.Last);
+        var failure = Assert.Single(f.Failures);
+        Assert.Equal("QuickMail couldn't open junk.eml. The file is not an email message.", failure.Message);
+        Assert.Equal(("Could not open junk.eml: The file is not an email message.", AnnouncementCategory.Silent), f.Announced.Last);
+        Assert.DoesNotContain(f.Announced.Announced, a => a.Category != AnnouncementCategory.Silent);
     }
+
+    [Fact]
+    public async Task AnEmptyFile_AsksForTheBoxOnce()
+    {
+        var f = CreateVm();
+        var path = Path.Combine(_dir, "x.eml");
+        await File.WriteAllBytesAsync(path, [], TestContext.Current.CancellationToken);
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file is empty."), Assert.Single(f.Failures));
+    }
+
+    [Fact]
+    public async Task AFileInUse_SaysSo()
+    {
+        var f = CreateVm();
+        var path = Path.Combine(_dir, "busy.eml");
+        await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
+
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file is in use by another program."), Assert.Single(f.Failures));
+    }
+
+    [Fact]
+    public async Task AFailureAfterTheRead_StillAsksForTheBox()
+    {
+        // An unsent file opens as a new message; the window for it failing must not leave the user with nothing.
+        var f = CreateVm();
+        f.Vm.ComposeRequested += _ => throw new InvalidOperationException("compose window failed");
+        var path = Path.Combine(_dir, "unsent.eml");
+        await File.WriteAllTextAsync(path, "X-Unsent: 1\r\nSubject: Draft\r\nContent-Type: text/plain\r\n\r\nHello\r\n",
+                                     TestContext.Current.CancellationToken);
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be opened."), Assert.Single(f.Failures));
+    }
+
+    [Fact]
+    public async Task AMessageWindowThatFailsToOpen_AsksForTheBox_AndLetsGoOfTheMessage()
+    {
+        var f = CreateVm();
+        f.Vm.OpenedMessageRequested += _ => throw new InvalidOperationException("message window failed");
+        var path = Path.Combine(_dir, "fine.eml");
+        await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be opened."), Assert.Single(f.Failures));
+        Assert.Equal(0, f.Opened.Count);
+    }
+
+    [Fact]
+    public async Task AFileThatOpens_AsksForNoBox()
+    {
+        var f = CreateVm();
+        var path = Path.Combine(_dir, "fine.eml");
+        await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
+
+        Assert.True(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Empty(f.Failures);
+    }
+
+    [Fact]
+    public async Task AnAttachedEmailThatIsNotAnEmail_AsksForNoBox()
+    {
+        // Opened from inside QuickMail, it goes on to its Windows program instead (OpenAttachment).
+        var f = CreateVm();
+
+        Assert.False(await f.Vm.OpenEmailAsync([0, 1, 2], "attached.eml"));
+
+        Assert.Empty(f.Failures);
+        Assert.Empty(f.Announced.Announced);
+    }
+
+    [Theory]
+    [InlineData(typeof(FileNotFoundException), "The file could not be found.")]
+    [InlineData(typeof(DirectoryNotFoundException), "The file could not be found.")]
+    [InlineData(typeof(DriveNotFoundException), "The file could not be found.")]
+    [InlineData(typeof(UnauthorizedAccessException), "Access to the file was denied.")]
+    [InlineData(typeof(ArgumentException), "The file name is not valid.")]
+    [InlineData(typeof(NotSupportedException), "The file name is not valid.")]
+    [InlineData(typeof(PathTooLongException), "The file could not be read.")]
+    [InlineData(typeof(IOException), "The file could not be read.")]
+    public void EachReadFailure_HasAShortPlainReason(Type exceptionType, string reason) =>
+        Assert.Equal(reason, EmailFileOpenFailure.ReasonFor((Exception)Activator.CreateInstance(exceptionType)!));
 
     [Fact]
     public async Task AnAttachedEmail_OpensInQuickMail_NotInWindows()

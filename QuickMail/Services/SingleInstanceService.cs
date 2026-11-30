@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -19,14 +21,16 @@ public sealed class SingleInstanceService : IDisposable
 {
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _activateRequested;
+    private readonly MemoryMappedFile? _ownerRecord;
     private readonly string _key;
     private RegisteredWaitHandle? _waitRegistration;
     private bool _disposed;
 
-    private SingleInstanceService(Mutex mutex, EventWaitHandle activateRequested, string key)
+    private SingleInstanceService(Mutex mutex, EventWaitHandle activateRequested, MemoryMappedFile? ownerRecord, string key)
     {
         _mutex = mutex;
         _activateRequested = activateRequested;
+        _ownerRecord = ownerRecord;
         _key = key;
     }
 
@@ -50,13 +54,94 @@ public sealed class SingleInstanceService : IDisposable
                 // A .eml file to open (#939): left for the running instance before it is signalled,
                 // which then takes it up along with coming to the front.
                 if (EmailFileFrom(args) is { } path) LeaveOpenRequest(key, path);
+                // This launch came from the user (Explorer, the Start menu) and may take the
+                // foreground; the running instance, which only hears an event, may not. Windows'
+                // foreground lock would then leave the window it shows behind whatever the user was
+                // in, with only a flashing taskbar button. Pass the right on before signalling.
+                AllowForeground(OwnerProcessId(key));
                 SignalExistingInstance(key);
             }
             return null;
         }
 
         var activateRequested = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName(key));
-        return new SingleInstanceService(mutex, activateRequested, key);
+        return new SingleInstanceService(mutex, activateRequested, PublishOwner(key), key);
+    }
+
+    // ── Who owns the profile ─────────────────────────────────────────────────
+    //
+    // The owner's process id, for a later launch to hand its foreground right to. Kept in a named
+    // shared-memory section rather than a file: the section goes away with the process that holds it,
+    // so a QuickMail that crashed never leaves a stale id behind for some unrelated process to inherit.
+
+    private static string OwnerRecordName(string key) => $@"Local\QuickMail-{key}-owner";
+
+    //
+    // The id read back is not trusted for anything but that hand-off: any program running as this user
+    // could create the section first and name itself. All it would gain is the one-off right to come to
+    // the front that the user's own launch had anyway.
+
+    private static MemoryMappedFile? PublishOwner(string key) =>
+        // A later launch reading the previous owner's id can hold the name open for a moment as
+        // ownership changes hands, and CreateNew refuses a name that is still open: try once more.
+        TryPublishOwner(key, logFailure: false) ?? RetryAfter(TimeSpan.FromMilliseconds(250), () => TryPublishOwner(key, logFailure: true));
+
+    private static MemoryMappedFile? RetryAfter(TimeSpan delay, Func<MemoryMappedFile?> attempt)
+    {
+        Thread.Sleep(delay);
+        return attempt();
+    }
+
+    private static MemoryMappedFile? TryPublishOwner(string key, bool logFailure)
+    {
+        MemoryMappedFile? record = null;
+        try
+        {
+            record = MemoryMappedFile.CreateNew(OwnerRecordName(key), sizeof(int));
+            using (var view = record.CreateViewAccessor(0, sizeof(int)))
+                view.Write(0, Environment.ProcessId);
+            return record;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            record?.Dispose();
+            // Only a later launch's foreground hand-off depends on it; everything else works without.
+            if (logFailure) LogService.Log("SingleInstance: could not publish the owner's process id", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The process id of the QuickMail that owns this profile, as it published it; null when there is
+    /// none to read (it is starting or closing, or could not publish it).
+    /// </summary>
+    internal static int? OwnerProcessId(string key)
+    {
+        try
+        {
+            using var record = MemoryMappedFile.OpenExisting(OwnerRecordName(key), MemoryMappedFileRights.Read);
+            using var view = record.CreateViewAccessor(0, sizeof(int), MemoryMappedFileAccess.Read);
+            var pid = view.ReadInt32(0);
+            return pid > 0 ? pid : null;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void AllowForeground(int? processId)
+    {
+        // A failure only means the window may open behind: Windows says why in the last error.
+        if (processId is { } pid && !NativeMethods.AllowSetForegroundWindow((uint)pid))
+            LogService.Debug($"SingleInstance: AllowSetForegroundWindow({pid}) failed, error {Marshal.GetLastPInvokeError()}");
+    }
+
+    private static class NativeMethods
+    {
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool AllowSetForegroundWindow(uint dwProcessId);
     }
 
     /// <summary>
@@ -215,6 +300,7 @@ public sealed class SingleInstanceService : IDisposable
 
         _waitRegistration?.Unregister(null);
         _activateRequested.Dispose();
+        _ownerRecord?.Dispose();
         try { _mutex.ReleaseMutex(); }
         catch (ApplicationException)
         {

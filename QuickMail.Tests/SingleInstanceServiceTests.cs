@@ -125,4 +125,38 @@ public class SingleInstanceServiceTests
         Assert.Null(SingleInstanceService.TryAcquire(args));
         Assert.True(activated.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public void Owner_PublishesItsProcessId_ForALaterLaunchToHandTheForegroundTo()
+    {
+        // A file opened from Explorer while QuickMail runs: the later launch passes its foreground right
+        // to this process id before signalling, or the window the running copy opens stays behind Explorer.
+        var args = UniqueProfileArgs();
+        var key = SingleInstanceService.ProfileKey(args);
+        Assert.Null(SingleInstanceService.OwnerProcessId(key));   // nobody owns it yet
+
+        var first = SingleInstanceService.TryAcquire(args);
+        Assert.NotNull(first);
+        try
+        {
+            Assert.Equal(Environment.ProcessId, SingleInstanceService.OwnerProcessId(key));
+            Assert.Null(SingleInstanceService.TryAcquire(args));   // the hand-off itself must not throw
+        }
+        finally
+        {
+            first!.Dispose();
+        }
+
+        // Gone with the owner, so no stale id outlives it.
+        Assert.Null(SingleInstanceService.OwnerProcessId(key));
+    }
+
+    [Fact]
+    public void OwnerProcessId_IsPerProfile()
+    {
+        var a = UniqueProfileArgs();
+        using var owner = SingleInstanceService.TryAcquire(a)!;
+        Assert.NotNull(owner);
+        Assert.Null(SingleInstanceService.OwnerProcessId(SingleInstanceService.ProfileKey(UniqueProfileArgs())));
+    }
 }

@@ -137,7 +137,7 @@ public class PropertiesViewModelTests
         vm.CopyAllCommand.Execute(null);
 
         var text = clipboard.Text;
-        Assert.Contains("Raw headers", text);
+        Assert.Contains("Full headers", text);
         Assert.Contains("From: alice@example.com", text);
     }
 
@@ -149,7 +149,7 @@ public class PropertiesViewModelTests
 
         vm.CopyAllCommand.Execute(null);
 
-        Assert.DoesNotContain("Raw headers", clipboard.Text);
+        Assert.DoesNotContain("Full headers", clipboard.Text);
     }
 
     [Fact]

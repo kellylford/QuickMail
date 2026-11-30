@@ -779,21 +779,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
-
-            var hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd != IntPtr.Zero) NativeForeground.SetForegroundWindow(hwnd);
+            WindowForeground.BringToFront(this);
         }
         catch (Exception ex)
         {
             LogService.Debug($"RestoreAndActivate: {ex.Message}");
         }
-    }
-
-    private static class NativeForeground
-    {
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        public static extern bool SetForegroundWindow(IntPtr hWnd);
     }
 
     // ── Close-to-tray / run-in-background ──────────────────────────────────────
@@ -868,6 +859,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             _quietStartGate.Supersede();
             Activated -= OnQuietStartActivated;
+            // The startup work will not run now, so boxes for email files that did not open stop waiting for it.
+            if (_emailFileFailures.StartupWorkStarting())
+                Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
         }
         RestoreFromTray();
         _pendingActivation = act;
@@ -1155,8 +1149,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         // First, before any await: see the quiet-start notes by BeginQuietStart.
-        if ((Application.Current as App)?.StartQuietly == true)
-            BeginQuietStart();
+        if (Application.Current is App app
+            && StartupFocusPolicy.DefersStartupFocus(app.StartQuietly, app.OpensEmailFileAtStart))
+            BeginQuietStart(atSignIn: app.StartQuietly);
 
         AccessibilityHelper.RegisterDebugInputTrace(this);
 
@@ -1982,12 +1977,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // account exists still gets its one installed notice later.
             _vm.MaybeShowUpdateInstalledNotice(dialogAllowed: false);
             // A quiet start (#770) must not open a modal at sign-in over a window never shown.
+            _startupLoadFinished = true;
             if (IsQuietStart)
             {
-                CompleteQuietStartLoad(() => { OpenFirstAccountSetup(); ShowSettingsImportResult(); });
+                CompleteQuietStartLoad(() => { ShowEmailFileOpenFailuresBeforeStartupDialogs(); OpenFirstAccountSetup(); ShowSettingsImportResult(); });
             }
             else
             {
+                // Why an email file did not open, before Add Account (ShowEmailFileOpenFailures).
+                ShowEmailFileOpenFailuresBeforeStartupDialogs();
                 OpenFirstAccountSetup();
                 // An import that left no accounts (one that failed, or carried none) still reports
                 // at this start (#507), once Add Account is out of the way.
@@ -2019,6 +2017,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Connect accounts and sync new mail in the background; messages trickle in via FolderSynced.
         _ = _vm.StartBackgroundSyncAsync();
 
+        // From here an email file handed over by a later launch holds nothing back (HoldStartupFocusForEmailFile).
+        _startupLoadFinished = true;
         if (IsQuietStart)
         {
             CompleteQuietStartLoad(() =>
@@ -2042,20 +2042,28 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // hide are set up at the very start of OnLoaded, before any await, so an activation during a
     // slow load is never missed and the window is never hidden from under a user who just opened it.
 
-    private QuietStartGate? _quietStartGate;   // non-null only for a quiet start
+    // A start to open an email file from File Explorer holds back the same work, through the same gate,
+    // so the file's window keeps focus (StartupFocusPolicy). That window is not minimized or hidden: the
+    // main window is shown without activation behind the file's window, and the work runs when the user
+    // first comes to it, by Alt+Tab or by closing the file's window.
+
+    private QuietStartGate? _quietStartGate;   // non-null only for a quiet start or a start to open a file
 
     private bool IsQuietStart => _quietStartGate is not null;
 
-    private void BeginQuietStart()
+    private void BeginQuietStart(bool atSignIn)
     {
+        // A file handed over before Loaded may have started it already (HoldStartupFocusForEmailFile).
+        if (_quietStartGate is not null) return;
         _quietStartGate = new QuietStartGate();
-        if (IsActive)
+        if (IsActive && StartupFocusPolicy.EarlyActivationCounts(atSignIn))
         {
             // Already brought up between Show and Loaded: nothing to hide, nothing to wait for.
             _quietStartGate.Activated();
             return;
         }
         Activated += OnQuietStartActivated;
+        if (!atSignIn) return;
 
         // With close-to-tray on, the notification area is where a background QuickMail lives;
         // otherwise it stays minimized on the taskbar.
@@ -2063,6 +2071,89 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (cfg.CloseToTray)
             HideToTray(cfg);
     }
+
+    /// <summary>
+    /// QuickMail was asked to open email files, at its start or by a later launch, and none opened (the
+    /// file is gone, or is not an email). The main window comes forward after all, from minimized or the
+    /// notification area too, rather than leave the user in File Explorer wondering, and runs any focus
+    /// and startup work it was holding back for the file's window. The reason is then given in a box
+    /// (<see cref="ShowEmailFileOpenFailures"/>).
+    /// </summary>
+    public void EndEmailFileStartWithNothingOpened()
+    {
+        RestoreFromTray();
+        if (_quietStartGate is not null)
+        {
+            // The activation above has usually run it already, through OnQuietStartActivated; the gate hands
+            // the work back only once, so asking again is harmless and covers a window that was active anyway.
+            Activated -= OnQuietStartActivated;
+            RunQuietStartWork(_quietStartGate.Activated());
+        }
+    }
+
+    // Email files asked for from outside that could not be opened, and when their boxes are due.
+    private readonly EmailFileFailureQueue _emailFileFailures = new();
+
+    /// <summary>
+    /// Every file of a request from outside has been tried, and the main window brought forward if none
+    /// opened (<see cref="EndEmailFileStartWithNothingOpened"/>). Says why each failed one could not be
+    /// opened, in an error box, as other programs do. When none opened, the boxes wait for the startup
+    /// focus and come before the startup dialogs (<see cref="ShowEmailFileOpenFailuresBeforeStartupDialogs"/>),
+    /// so they close onto the message list; see <see cref="EmailFileFailureQueue"/>.
+    /// </summary>
+    public void ShowEmailFileOpenFailures(IReadOnlyList<EmailFileOpenFailure> failures, bool anyOpened)
+    {
+        // Background: after the window a file that did open has asked for has been shown and activated.
+        if (_emailFileFailures.Add(failures, anyOpened))
+            Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // The startup focus has gone to the message list and its dialogs are next: boxes waiting for this go first.
+    private void ShowEmailFileOpenFailuresBeforeStartupDialogs()
+    {
+        if (_emailFileFailures.StartupWorkStarting()) ShowPendingEmailFileOpenFailures();
+    }
+
+    private void ShowPendingEmailFileOpenFailures()
+    {
+        // One at a time: a request that fails while a box is up is queued and shown by this loop.
+        if (!_emailFileFailures.TryBeginShowing()) return;
+        var ownedByThis = false;
+        try
+        {
+            while (_emailFileFailures.TakeNext() is { } failure)
+            {
+                // Owned by the window the user is in: this one when nothing opened, else a message window that did.
+                var owner = SafeModal.OwnerFor(this);
+                ownedByThis |= owner == this;
+                SafeModal.MessageBox(owner, failure.Message, EmailFileOpenFailure.Caption,
+                                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _emailFileFailures.EndShowing();
+            LogService.Log("Could not show why an email file did not open", ex);
+        }
+        // Back to a message, as after the startup notices: focus the startup work queued may have run while
+        // the box had this window disabled, and the box closing does not reliably put it back.
+        if (ownedByThis && IsActive) FocusActiveMessagePanel();
+    }
+
+    /// <summary>
+    /// A later launch handed this QuickMail an email file to open while it was still starting, before its
+    /// first load had finished. The file's window is where the user will be, so the main window holds
+    /// back its focus and startup dialogs exactly as for a start with the file on its own command line.
+    /// Nothing to do once load has finished (nothing is held back then) or when already holding back.
+    /// </summary>
+    public void HoldStartupFocusForEmailFile()
+    {
+        if (_startupLoadFinished || _quietStartGate is not null) return;
+        BeginQuietStart(atSignIn: false);
+    }
+
+    // Set when OnLoaded has done its focus and startup work, or handed it to the gate.
+    private bool _startupLoadFinished;
 
     private void OnQuietStartActivated(object? sender, EventArgs e)
     {
@@ -2082,6 +2173,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void RunStartupNotices()
     {
+        // Why an email file this start was asked to open did not open: before anything else, since the
+        // user has just asked for it (ShowEmailFileOpenFailures).
+        ShowEmailFileOpenFailuresBeforeStartupDialogs();
+
         // A settings import applied at this start (#507) comes first: it is what the user restarted for.
         ShowSettingsImportResult();
 
@@ -2404,6 +2499,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
             return;
         }
+
+        // ── Escape inside an open menu, context menu or combo list belongs to it ───
+        // This handler tunnels ahead of them, so without this an Escape that should close the
+        // File menu closed the reading pane or a search under it instead.
+        if (key == Key.Escape
+            && (EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this)
+                || EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this)))
+            return;
 
         // ── Shift+F10 pre-focus ───────────────────────────────────────────────────
         // PreviewKeyDown fires before WM_CONTEXTMENU is generated by DefWindowProc.
@@ -6581,7 +6684,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
                 },
-                show: window => window.Show(),
+                show: window =>
+                {
+                    window.Show();
+                    // Every compose window. For one asked for by an email file from File Explorer (#1151)
+                    // another program has the foreground as it opens; see WindowForeground. For the rest
+                    // QuickMail already has it, and this does nothing.
+                    WindowForeground.BringToFront(window);
+                },
                 reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway),
                 beforeClose: SkipSaveDraftPrompt);
         }, DispatcherPriority.Input);
@@ -7183,6 +7293,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     Dispatcher.InvokeAsync(() => { Activate(); cameFromElement.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
                     return;
                 }
+                // A file opened from Explorer while this window was minimized or in the notification area
+                // leaves it there (StartupFocusPolicy.RestoresMainWindow): focus into a window the user
+                // cannot see would be focus nowhere. Windows gives it to the window underneath instead.
+                if (!IsVisible || WindowState == WindowState.Minimized) return;
             }
             // Restore focus to the originating message list item (issue 46).
             Dispatcher.InvokeAsync(() =>
@@ -7193,12 +7307,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }, System.Windows.Threading.DispatcherPriority.Input);
         };
 
-        // Offset from previous windows so they don't stack exactly.
+        // Offset from previous windows so they don't stack exactly. From where this window sits when it
+        // is restored: an email file can open while it is minimized, and Left and Top then say nothing
+        // useful about where it is.
         var offset = _openMessageWindows.Count * 24;
-        win.Left = Left + 60 + offset;
-        win.Top  = Top  + 40 + offset;
+        var basis = WindowState == WindowState.Minimized && !RestoreBounds.IsEmpty ? RestoreBounds.TopLeft : new Point(Left, Top);
+        win.Left = basis.X + 60 + offset;
+        win.Top  = basis.Y + 40 + offset;
 
         win.Show();
+        // An email file opened from File Explorer (#939) opens while another program has the foreground.
+        if (opened != null) WindowForeground.BringToFront(win);
     }
 
     private void PromoteTabToWindow(MessageTabViewModel tab)
