@@ -143,7 +143,9 @@
         <!-- Formatting toolbar — visible in HTML mode only (managed in code-behind) -->
         <ToolBarTray DockPanel.Dock="Top" x:Name="FormattingToolbarTray" Visibility="Collapsed"
                      Background="{DynamicResource Theme.ChromeBackground}">
-            <ToolBar KeyboardNavigation.TabNavigation="Once"
+            <ToolBar x:Name="FormattingToolbar"
+                     AutomationProperties.Name="Formatting"
+                     KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle"
                      Background="{DynamicResource Theme.ChromeBackground}"
                      Foreground="{DynamicResource Theme.TextPrimary}">
