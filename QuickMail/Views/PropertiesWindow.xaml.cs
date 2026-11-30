@@ -38,23 +38,9 @@ public partial class PropertiesWindow : Window
         };
 
         Loaded += OnLoaded;
-        PreviewKeyDown += OnPreviewKeyDown;
+        // Escape and Close need no wiring: every caller shows this window modally, and the Close
+        // button's IsCancel closes a modal window on either.
     }
-
-    /// <summary>
-    /// Escape closes, whichever way the window was shown: Close() works for a modal window and a
-    /// modeless one alike, where IsCancel only closes a window shown with ShowDialog.
-    /// </summary>
-    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            Close();
-        }
-    }
-
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>Where focus is as the Full headers section is about to be added.</summary>
     private HeadersFocus.Before _focusBeforeHeaders;

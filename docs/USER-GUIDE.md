@@ -1300,7 +1300,7 @@ A message's Properties window has two more buttons, for the headers the message 
 
 Once the headers are loaded, **Copy all** includes them too.
 
-QuickMail only fetches the headers when you ask for them, so opening Properties never waits on the server, and fetching them doesn't mark the message read. For an IMAP or Microsoft 365 account it fetches the headers, not the message body or its attachments. For a POP3 account, or a message opened from a file, they come from the copy already on this computer. If the headers can't be fetched, the window says why: the server can't be reached, or the message is no longer on it. A message waiting in the Outbox has not been sent yet and has no headers to show, so it doesn't offer these buttons.
+QuickMail only fetches the headers when you ask for them, so opening Properties never waits on the server, and fetching them doesn't mark the message read. For an IMAP or Microsoft 365 account it fetches the headers, not the message body or its attachments. For a POP3 account they come from the copy kept on this computer, downloading it once if needed. For a message opened from a file, they come from that file. If the headers can't be fetched, the window says why: the server can't be reached, or the message is no longer on it. A message waiting in the Outbox has not been sent yet and has no headers to show, so it doesn't offer these buttons.
 
 A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
