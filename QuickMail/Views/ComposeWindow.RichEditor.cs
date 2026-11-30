@@ -355,21 +355,7 @@ public partial class ComposeWindow
     // ── What a paragraph is called ───────────────────────────────────────────
 
     /// <summary>The spoken name of a paragraph's kind, as <see cref="BlockTypeLabel"/> gives for the WPF editor.</summary>
-    internal static string BlockLabel(RichEditDocument.BlockInfo block)
-    {
-        string label;
-        if (block.Heading > 0) label = $"Heading {block.Heading}";
-        else if (block.Pre) label = "Code block";
-        else if (block.List != RichListKind.None)
-        {
-            var kind = block.List == RichListKind.Numbered ? "Numbered list item" : "Bullet list item";
-            label = block.ListLevel > 0 ? $"{kind}, level {block.ListLevel + 1}" : kind;
-        }
-        else if (block.InTable)
-            label = block.TableRow > 0 ? $"Table cell, row {block.TableRow}, column {block.TableColumn}" : "Table cell";
-        else label = "Normal text";
-        return BlockLabels.WithQuote(label, block.QuoteDepth);
-    }
+    internal static string BlockLabel(RichEditDocument.BlockInfo block) => RichEditDocument.LabelOf(block);
 
     /// <summary>The style the Paragraph style box shows for a paragraph; null for one it has no entry for.</summary>
     private static ComposeParagraphStyle? StyleOf(RichEditDocument.BlockInfo block)

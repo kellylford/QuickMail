@@ -110,3 +110,42 @@ keys: ^+n
 value-is: #StatusBox Numbered list off
 style-is: bullet no
 text-is: one
+
+# What the editor reports as the caret moves into a different kind of paragraph, and after Tab and
+# Enter change one. Editor Test shows every report in its status box.
+== Tab on a list item reports its new level
+modes: html
+keys: ^+l
+type: a
+keys: {TAB}
+wait: 0.5
+value-is: #StatusBox Bullet list item, level 2
+keys: +{TAB}
+wait: 0.5
+value-is: #StatusBox Bullet list item
+keys: ^+l
+
+== Moving the caret into a heading and out of it reports where it is
+modes: html
+text: one\ntwo
+caret: after "one"
+keys: ^%2
+value-is: #StatusBox Heading 2
+keys: {DOWN}
+wait: 0.5
+value-is: #StatusBox Normal text
+keys: {UP}
+wait: 0.5
+value-is: #StatusBox Heading 2
+keys: ^%0
+
+== Enter on an empty list item leaves the list and reports normal text
+modes: html
+keys: ^+l
+value-is: #StatusBox Bullet list on
+type: a
+keys: {ENTER}
+keys: {ENTER}
+wait: 0.5
+value-is: #StatusBox Normal text
+style-is: bullet no

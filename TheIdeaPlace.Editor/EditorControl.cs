@@ -146,7 +146,11 @@ public sealed partial class EditorControl : Grid
         set
         {
             if (_closed) return;
-            if (Format == EditorFormat.Formatted) _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
+            if (Format == EditorFormat.Formatted)
+            {
+                _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
+                _formatted.NoteBlockAtCaret();
+            }
             else _plain.SetText(value ?? string.Empty);
         }
     }
@@ -222,7 +226,11 @@ public sealed partial class EditorControl : Grid
                 }
                 _formatted = host;
             }
-            if (carryText) _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
+            if (carryText)
+            {
+                _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
+                _formatted.NoteBlockAtCaret();
+            }
         }
         else if (carryText)
         {
@@ -305,6 +313,7 @@ public sealed partial class EditorControl : Grid
         host.FocusStrayed = () => Active.FocusEditor();
         if (!formatted) host.TabPressed = MarkdownTab;
         host.HostingFailed += ex => Unavailable?.Invoke(ex);
+        host.Said = (text, kind) => Said?.Invoke(text, kind);
         // Only the editor that is showing speaks for the control: the hidden one is being loaded
         // or emptied behind it.
         host.TextChanged += (_, e) => { if (ReferenceEquals(host, Active)) TextChanged?.Invoke(this, e); };

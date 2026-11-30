@@ -85,7 +85,16 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         _editor.SelectionChanged += (_, _) => Guarded("selection changed", () =>
         {
             // What Ctrl+B switched on for the next typing is dropped once the caret is moved away.
-            if (!OwnerHandlesFormattedKeys) Rich?.ForgetTypingFormatIfMoved();
+            if (!OwnerHandlesFormattedKeys && Rich is { } rich)
+            {
+                rich.ForgetTypingFormatIfMoved();
+                string label = RichEditDocument.LabelOf(rich.BlockAtCaretWithTablePosition());
+                if (label != _lastBlockLabel)
+                {
+                    _lastBlockLabel = label;
+                    Said?.Invoke(label, EditorMessageKind.Location);
+                }
+            }
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         });
         _editor.Loaded += (_, _) => Guarded("loaded", () =>
@@ -302,7 +311,12 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             {
                 // On a list item, Tab and Shift+Tab change its level, as in Word, and stay in
                 // the editor (F6 leaves it). This is what QuickMail's own handler does too.
-                if (host.Rich?.IndentListItem(shift ? -1 : 1) == true) return true;
+                if (host.Rich is { } document && document.IndentListItem(shift ? -1 : 1))
+                {
+                    host.NoteBlockAtCaret();
+                    host.Said?.Invoke(host._lastBlockLabel, EditorMessageKind.Result);
+                    return true;
+                }
                 if (!shift && host.AcceptsTab) host.TypeTab();
                 else host.MoveFocus(new TraversalRequest(shift ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));
             }
@@ -344,8 +358,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         // still be on.
         if (IsTypingKey(key, modifiers) || key == Key.Space) rich.EnsureTypingFormat();
 
-        if (key == Key.Return && modifiers == ModifierKeys.None)
-            return rich.HandleEnter() != RichEditDocument.EnterResult.NotHandled;
+        if (key == Key.Return && modifiers == ModifierKeys.None) return HandleEnter(rich);
 
         if (key is Key.Back or Key.Delete && modifiers is ModifierKeys.None or ModifierKeys.Control)
         {
@@ -355,16 +368,79 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             if (afterSelectAll && rich.EverythingIsSelected())
             {
                 rich.DeleteEverything();
+                NoteBlockAtCaret();
                 return true;
             }
 
             // Backspace at the start of a table cell and Delete at its end would join two
-            // cells, changing the table's shape. They do nothing.
+            // cells, changing the table's shape. They do nothing, and say where the caret is.
             int edge = rich.TableCellEdge();
-            if (key == Key.Back && edge is -1 or 2) return true;
-            if (key == Key.Delete && edge is 1 or 2) return true;
+            if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell");
+            if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell");
         }
         return false;
+    }
+
+    /// <summary>
+    /// What the editor has to say, for its owner to pass on or not. The editor announces nothing
+    /// itself. Only used while the editor handles its own keys (see
+    /// <see cref="OwnerHandlesFormattedKeys"/>): an owner that handles them says these itself.
+    /// </summary>
+    internal Action<string, EditorMessageKind>? Said { get; set; }
+
+    // The kind of paragraph last reported or acted on. Moving the caret within the same kind
+    // says nothing; so does arriving in a kind that a command has just made and reported.
+    private string _lastBlockLabel = "Normal text";
+    private DateTime _cellEdgeSaid;
+
+    /// <summary>
+    /// Records the caret's paragraph as known, without saying it: after a command that changed
+    /// it and reported the change, and after a document has been loaded.
+    /// </summary>
+    internal void NoteBlockAtCaret()
+    {
+        if (Rich is { } rich) _lastBlockLabel = RichEditDocument.LabelOf(rich.BlockAtCaret());
+    }
+
+    private bool RefuseAtCellEdge(string where)
+    {
+        // Once, not on every repeat of a held key.
+        if ((DateTime.UtcNow - _cellEdgeSaid).TotalSeconds > 1.5) Said?.Invoke(where, EditorMessageKind.Result);
+        _cellEdgeSaid = DateTime.UtcNow;
+        return true;
+    }
+
+    /// <summary>
+    /// Enter where the control would do the wrong thing: leaving a quote, a code block or a
+    /// list from an empty line, a new line inside a code block or a table cell, the paragraph
+    /// after a heading. The words are the ones QuickMail has always used.
+    /// </summary>
+    private bool HandleEnter(RichEditDocument rich)
+    {
+        var result = rich.HandleEnter();
+        if (result == RichEditDocument.EnterResult.NotHandled) return false;
+        var block = rich.BlockAtCaret();
+        _lastBlockLabel = RichEditDocument.LabelOf(block);
+        switch (result)
+        {
+            case RichEditDocument.EnterResult.LeftQuote:
+                Said?.Invoke(block.QuoteDepth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", block.QuoteDepth), EditorMessageKind.Result);
+                break;
+            case RichEditDocument.EnterResult.LeftCode:
+                Said?.Invoke("Normal text", EditorMessageKind.Result);
+                break;
+            case RichEditDocument.EnterResult.LeftList:
+                Said?.Invoke(_lastBlockLabel, EditorMessageKind.Result);
+                break;
+            case RichEditDocument.EnterResult.HeadingBreak:
+                // The paragraph after a heading is a different kind: where the caret now is.
+                Said?.Invoke(_lastBlockLabel, EditorMessageKind.Location);
+                break;
+            default:
+                // A new line in the same block: nothing has changed that needs saying.
+                break;
+        }
+        return true;
     }
 
     /// <summary>True for a key that types a character: not a command, a movement or a modifier.</summary>

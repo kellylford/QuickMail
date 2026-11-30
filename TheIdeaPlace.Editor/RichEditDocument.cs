@@ -1342,6 +1342,27 @@ internal sealed class RichEditDocument
     // ─────────────────────────────── Enter ───────────────────────────────────
 
     /// <summary>What <see cref="HandleEnter"/> did, for the caller to announce.</summary>
+    /// <summary>
+    /// What a paragraph's kind is called: "Heading 2", "Bullet list item, level 2", "Table cell,
+    /// row 1, column 2", "Code block", "Quote", "Normal text". The words QuickMail has always
+    /// announced for them.
+    /// </summary>
+    internal static string LabelOf(BlockInfo block)
+    {
+        string label;
+        if (block.Heading > 0) label = $"Heading {block.Heading}";
+        else if (block.Pre) label = "Code block";
+        else if (block.List != RichListKind.None)
+        {
+            var kind = block.List == RichListKind.Numbered ? "Numbered list item" : "Bullet list item";
+            label = block.ListLevel > 0 ? $"{kind}, level {block.ListLevel + 1}" : kind;
+        }
+        else if (block.InTable)
+            label = block.TableRow > 0 ? $"Table cell, row {block.TableRow}, column {block.TableColumn}" : "Table cell";
+        else label = "Normal text";
+        return BlockLabels.WithQuote(label, block.QuoteDepth);
+    }
+
     internal enum EnterResult { NotHandled, LeftQuote, HeadingBreak, CodeLine, LeftCode, CellLine, LeftList }
 
     /// <summary>

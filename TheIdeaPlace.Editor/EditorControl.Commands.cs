@@ -30,6 +30,13 @@ public enum EditorMessageKind
 
     /// <summary>Why something did not happen, or how to do it: "Bold is for the formatted editor."</summary>
     Hint,
+
+    /// <summary>
+    /// Where the caret now is, when it has moved into a different kind of paragraph: "Heading 2",
+    /// "Bullet list item", "Table cell, row 1, column 2". An app that announces these does so
+    /// only if the user has asked to hear formatting while moving through the text.
+    /// </summary>
+    Location,
 }
 
 public sealed partial class EditorControl
@@ -133,6 +140,9 @@ public sealed partial class EditorControl
             "format.quote" => Quote(document),
             _ => throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out."),
         };
+        // The caret's paragraph may be a different kind now. That has just been reported, and is
+        // not reported again as the caret "moving" into it.
+        Active.NoteBlockAtCaret();
         Said?.Invoke(result, EditorMessageKind.Result);
         return true;
     }
