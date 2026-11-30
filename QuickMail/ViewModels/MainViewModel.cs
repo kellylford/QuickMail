@@ -11297,7 +11297,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             finally { _openedMessages.Close(detail.MessageId); }
             return true;
         }
-        OpenedMessageRequested?.Invoke(detail);
+        try { OpenedMessageRequested?.Invoke(detail); }
+        catch
+        {
+            // No window shows it, so nothing else will let go of it.
+            _openedMessages.Close(detail.MessageId);
+            throw;
+        }
         return true;
     }
 

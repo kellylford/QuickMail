@@ -859,6 +859,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             _quietStartGate.Supersede();
             Activated -= OnQuietStartActivated;
+            // The startup work will not run now, so boxes for email files that did not open stop waiting for it.
+            if (_emailFileFailures.StartupWorkStarting())
+                Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
         }
         RestoreFromTray();
         _pendingActivation = act;
@@ -2115,12 +2118,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         // One at a time: a request that fails while a box is up is queued and shown by this loop.
         if (!_emailFileFailures.TryBeginShowing()) return;
+        var ownedByThis = false;
         try
         {
             while (_emailFileFailures.TakeNext() is { } failure)
             {
                 // Owned by the window the user is in: this one when nothing opened, else a message window that did.
-                SafeModal.MessageBox(SafeModal.OwnerFor(this), failure.Message, EmailFileOpenFailure.Caption,
+                var owner = SafeModal.OwnerFor(this);
+                ownedByThis |= owner == this;
+                SafeModal.MessageBox(owner, failure.Message, EmailFileOpenFailure.Caption,
                                      MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -2129,6 +2135,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _emailFileFailures.EndShowing();
             LogService.Log("Could not show why an email file did not open", ex);
         }
+        // Back to a message, as after the startup notices: focus the startup work queued may have run while
+        // the box had this window disabled, and the box closing does not reliably put it back.
+        if (ownedByThis && IsActive) FocusActiveMessagePanel();
     }
 
     /// <summary>

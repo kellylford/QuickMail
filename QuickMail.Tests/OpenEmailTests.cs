@@ -287,6 +287,20 @@ public sealed class OpenEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task AMessageWindowThatFailsToOpen_AsksForTheBox_AndLetsGoOfTheMessage()
+    {
+        var f = CreateVm();
+        f.Vm.OpenedMessageRequested += _ => throw new InvalidOperationException("message window failed");
+        var path = Path.Combine(_dir, "fine.eml");
+        await File.WriteAllBytesAsync(path, SampleEmail(), TestContext.Current.CancellationToken);
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be opened."), Assert.Single(f.Failures));
+        Assert.Equal(0, f.Opened.Count);
+    }
+
+    [Fact]
     public async Task AFileThatOpens_AsksForNoBox()
     {
         var f = CreateVm();
