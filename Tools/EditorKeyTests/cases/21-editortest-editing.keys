@@ -26,17 +26,45 @@ style-is: align left
 text-is: one
 typing-works
 
-== The control's own list key does nothing
+== The control's own right-align key does nothing
 modes: plain html
 text: one
-keys: ^+l
-style-is: bullet no
+keys: ^r
+style-is: align left
 text-is: one
 typing-works
 
+== Ctrl+Shift+L is the editor's Bullet List key, not the control's own list key
+modes: plain
+text: one
+keys: ^+l
+style-is: bullet no
+value-is: #StatusBox Bullet List is for the formatted editor.
+text-is: one
+typing-works
+
+== Strikethrough, a heading beyond 3, and Clear Formatting
+modes: html
+text: one
+keys: ^a
+keys: ^+x
+value-is: #StatusBox Strikethrough on.
+keys: ^b
+value-is: #StatusBox Bold on.
+style-is: bold yes
+keys: ^{SPACE}
+value-is: #StatusBox Formatting cleared.
+keys: ^a
+style-is: bold no
+keys: ^%5
+value-is: #StatusBox Heading 5.
+keys: ^%0
+value-is: #StatusBox Normal text.
+text-is: one
+
 == A bulleted list item is a list item, and Enter on an empty item leaves the list
 modes: html
-keys: ^+8
+keys: ^+l
 type: a
 style-is: bullet yes
 keys: {ENTER}
@@ -51,7 +79,7 @@ style-is: bullet no
 
 == Delete after Select All leaves an empty, plain document
 modes: html
-keys: ^+8
+keys: ^+l
 type: a
 keys: {ENTER}
 type: b

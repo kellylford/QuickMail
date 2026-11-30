@@ -48,14 +48,22 @@ public sealed partial class EditorControl
         new("format.bold", "Format", "Bold", "_Bold", Key.B, Ctrl, true, false, false),
         new("format.italic", "Format", "Italic", "_Italic", Key.I, Ctrl, true, false, false),
         new("format.underline", "Format", "Underline", "_Underline", Key.U, Ctrl, true, false, false),
-        new("format.heading1", "Format", "Heading 1", "Heading _1", Key.D1, Ctrl | Alt, true, false, true),
+        new("format.strikethrough", "Format", "Strikethrough", "_Strikethrough", Key.X, Ctrl | Shift, true, false, false),
+        new("format.clear", "Format", "Clear Formatting", "_Clear Formatting", Key.Space, Ctrl, true, false, false),
+        new("format.normal", "Format", "Normal Text", "_Normal Text", Key.D0, Ctrl | Alt, true, false, true),
+        new("format.heading1", "Format", "Heading 1", "Heading _1", Key.D1, Ctrl | Alt, true, false, false),
         new("format.heading2", "Format", "Heading 2", "Heading _2", Key.D2, Ctrl | Alt, true, false, false),
         new("format.heading3", "Format", "Heading 3", "Heading _3", Key.D3, Ctrl | Alt, true, false, false),
-        new("format.normal", "Format", "Normal Text", "_Normal Text", Key.D0, Ctrl | Alt, true, false, false),
-        new("format.bulletedList", "Format", "Bulleted List", "Bulleted _List", Key.D8, Ctrl | Shift, true, false, true),
-        new("format.numberedList", "Format", "Numbered List", "Nu_mbered List", Key.D7, Ctrl | Shift, true, false, false),
+        new("format.heading4", "Format", "Heading 4", "Heading _4", Key.D4, Ctrl | Alt, true, false, false),
+        new("format.heading5", "Format", "Heading 5", "Heading _5", Key.D5, Ctrl | Alt, true, false, false),
+        new("format.heading6", "Format", "Heading 6", "Heading _6", Key.D6, Ctrl | Alt, true, false, false),
+        new("format.bulletList", "Format", "Bullet List", "Bullet _List", Key.L, Ctrl | Shift, true, false, true),
+        new("format.numberedList", "Format", "Numbered List", "Nu_mbered List", Key.N, Ctrl | Shift, true, false, false),
         new("format.quote", "Format", "Quote", "_Quote", Key.D9, Ctrl | Shift, true, false, false),
     };
+
+    // The default keys are the ones QuickMail's message window has always had for these
+    // commands, so a person's hands find the same keys in every app that hosts the editor.
 
     /// <summary>
     /// Every command the editor has, in menu order. The list does not change while the app runs;
@@ -108,11 +116,16 @@ public sealed partial class EditorControl
             "format.bold" => OnOff("Bold", document.ToggleBold()),
             "format.italic" => OnOff("Italic", document.ToggleItalic()),
             "format.underline" => OnOff("Underline", document.ToggleUnderline()),
+            "format.strikethrough" => OnOff("Strikethrough", document.ToggleStrikethrough()),
+            "format.clear" => Clear(document),
             "format.heading1" => Heading(document, 1),
             "format.heading2" => Heading(document, 2),
             "format.heading3" => Heading(document, 3),
+            "format.heading4" => Heading(document, 4),
+            "format.heading5" => Heading(document, 5),
+            "format.heading6" => Heading(document, 6),
             "format.normal" => Normal(document),
-            "format.bulletedList" => OnOff("Bulleted list", document.ToggleList(ordered: false)),
+            "format.bulletList" => OnOff("Bullet list", document.ToggleList(ordered: false)),
             "format.numberedList" => OnOff("Numbered list", document.ToggleList(ordered: true)),
             "format.quote" => Quote(document),
             _ => throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out."),
@@ -132,6 +145,12 @@ public sealed partial class EditorControl
     {
         document.SetNormal();
         return "Normal text.";
+    }
+
+    private static string Clear(RichEditDocument document)
+    {
+        document.ClearFormatting();
+        return "Formatting cleared.";
     }
 
     private static string Quote(RichEditDocument document)

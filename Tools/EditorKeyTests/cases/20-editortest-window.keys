@@ -123,7 +123,7 @@ typing-works
 # level and types nothing.
 == Tab on a list item changes its level, types nothing, and stays in the document
 modes: html
-keys: ^+8
+keys: ^+l
 type: a
 keys: {TAB}
 text-is: a
@@ -132,7 +132,7 @@ keys: +{TAB}
 text-is: a
 focus-is: Document body
 typing-works
-keys: ^+8
+keys: ^+l
 
 # The keys are the editor's own: the app gives it no key table for these.
 == Ctrl+B in the formatted editor turns bold on and says so
