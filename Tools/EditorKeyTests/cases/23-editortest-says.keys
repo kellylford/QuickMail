@@ -72,14 +72,16 @@ said-is: Result Command
 keys: {LEFT}
 wait: 1
 value-is: #StatusBox Bold on
-keys: ^b
-value-is: #StatusBox Bold off
+# A different command, so the status is known to be new. (Bold again would say "Bold on" a second
+# time: moving the caret drops what Ctrl+B switched on for the next typing.)
+keys: ^i
+value-is: #StatusBox Italic on
 keys: {ENTER}
 wait: 1
-value-is: #StatusBox Bold off
+value-is: #StatusBox Italic on
 keys: {RIGHT}
 wait: 1
-value-is: #StatusBox Bold off
+value-is: #StatusBox Italic on
 
 == Backspace at the start of a table cell deletes nothing and says where the caret is
 modes: html
