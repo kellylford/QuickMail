@@ -67,6 +67,7 @@ otherwise. `#` starts a comment.
 | `front-is: Insert Link` | The window in front must have this in its title. |
 | `focus-is: Subject` | UI Automation's focused element must have this in its name. `focus-is: #TitleBox` requires that automation id exactly. |
 | `value-is: #TitleBox abc` | The field with that automation id must hold exactly this text. After `type:`, it proves focus was in that field. |
+| `said-is: Result Key` | Editor Test only: the kind and source of the editor's last message (`Result Command`, `Result Key`, `Location Caret`, `Hint Command`). Waits up to three seconds for it. |
 | `style-is: bold yes` | The formatting of the selection, or of the text at the caret, read through UI Automation: `bold yes/no`, `bullet yes/no` (any list item), `align left/centered/right/justified`. |
 | `typing-works` | Types a letter; it must arrive at the caret. Then removes it. |
 | `markdown-is: one **two**` | HTML only: switches to Markdown, compares the body, and switches back. |

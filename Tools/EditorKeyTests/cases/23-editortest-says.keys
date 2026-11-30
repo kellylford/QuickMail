@@ -1,0 +1,124 @@
+# What the editor tells its app, and what kind of message each is. QuickMail decides from the kind
+# and the source how a message is spoken, so they matter as much as the words: a command's result
+# is spoken after its menu has closed, a key's result at once, and where the caret is only when
+# the user has asked to hear formatting while moving. Editor Test puts the words in its status box
+# and the kind and source in the box's item status (said-is).
+targets: editortest
+
+== A command's result is a result from a command
+modes: html
+text: one
+keys: ^a
+keys: ^b
+value-is: #StatusBox Bold on
+said-is: Result Command
+keys: ^b
+value-is: #StatusBox Bold off
+said-is: Result Command
+
+== A command that does not apply gives a hint
+modes: plain
+text: one
+keys: ^b
+value-is: #StatusBox Bold is for the formatted editor.
+said-is: Hint Command
+
+== Underline in Markdown is refused as a result, not a hint
+modes: markdown
+text: one
+keys: ^a
+keys: ^u
+value-is: #StatusBox Underline is not available in Markdown. Use HTML mode for underline.
+said-is: Result Command
+text-is: one
+
+== The list level after Tab is a result from a key
+modes: html
+keys: ^+l
+type: a
+keys: {TAB}
+value-is: #StatusBox Bullet list item, level 2
+said-is: Result Key
+keys: +{TAB}
+value-is: #StatusBox Bullet list item
+said-is: Result Key
+keys: ^+l
+
+== Moving into a heading and out of it is reported as where the caret is
+modes: html
+text: one\ntwo
+caret: after "one"
+keys: ^%2
+value-is: #StatusBox Heading 2
+said-is: Result Command
+keys: {DOWN}
+value-is: #StatusBox Normal text
+said-is: Location Caret
+keys: {UP}
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: ^%0
+
+# The sample document has a table. Its second row holds "One" and "12".
+== In a table cell, the cell is reported on arriving, and not again after Bold, an arrow key or Enter
+modes: html
+keys: ^+d
+caret: after "One"
+value-is: #StatusBox Table cell, row 2, column 1
+said-is: Location Caret
+keys: ^b
+value-is: #StatusBox Bold on
+said-is: Result Command
+keys: {LEFT}
+wait: 1
+value-is: #StatusBox Bold on
+keys: ^b
+value-is: #StatusBox Bold off
+keys: {ENTER}
+wait: 1
+value-is: #StatusBox Bold off
+keys: {RIGHT}
+wait: 1
+value-is: #StatusBox Bold off
+
+== Backspace at the start of a table cell deletes nothing and says where the caret is
+modes: html
+keys: ^+d
+caret: before "12"
+value-is: #StatusBox Table cell, row 2, column 2
+keys: {BACKSPACE}
+value-is: #StatusBox Start of cell
+said-is: Result Key
+caret: after "12"
+# Said once, not on every repeat of a held key: the second report waits out that pause.
+wait: 2
+keys: {DELETE}
+value-is: #StatusBox End of cell
+said-is: Result Key
+
+# "After Select All" means the key straight after it, whoever handled the keys in between.
+== Ctrl+A, then a command, then Delete is an ordinary delete: the list item stays a list item
+modes: html
+keys: ^+l
+type: a
+keys: ^a
+keys: ^i
+value-is: #StatusBox Italic on
+keys: {DELETE}
+text-is:
+style-is: bullet yes
+keys: ^i
+keys: ^+l
+
+== Select All from the Edit menu, then Delete, leaves an empty plain document
+modes: html
+keys: ^+l
+type: a
+keys: {ENTER}
+type: b
+keys: %e
+keys: a
+keys: {DELETE}
+text-is:
+style-is: bullet no
+typing-works

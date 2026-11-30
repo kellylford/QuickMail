@@ -43,6 +43,8 @@ public sealed partial class EditorControl : Grid
     private bool _acceptsTab = true;
     private int _tabIndex = int.MaxValue;
     private bool _closed;
+    private bool _reportsLocation = true;
+    private bool _formattedUnavailable;
 
     /// <param name="label">
     /// The editor's accessible name: a short label such as "Message body". It is the label only;
@@ -146,11 +148,7 @@ public sealed partial class EditorControl : Grid
         set
         {
             if (_closed) return;
-            if (Format == EditorFormat.Formatted)
-            {
-                _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
-                _formatted.NoteBlockAtCaret();
-            }
+            if (Format == EditorFormat.Formatted) _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
             else _plain.SetText(value ?? string.Empty);
         }
     }
@@ -162,6 +160,20 @@ public sealed partial class EditorControl : Grid
     /// rather than keeping it.
     /// </summary>
     public IEditorText TextEditing => Active;
+
+    /// <summary>
+    /// Whether the editor reports the kind of paragraph the caret has moved into
+    /// (<see cref="EditorMessageKind.Location"/>). On by default. Off, it neither reports nor
+    /// keeps track, so what is reported once it is turned on again starts from where the caret
+    /// is then. An app turns it off when its user does not want these, and around its own work
+    /// in the document that moves the caret for the user (a spelling dialog stepping through
+    /// words), turning it back on afterwards.
+    /// </summary>
+    public bool ReportsLocation
+    {
+        get => _reportsLocation;
+        set { _reportsLocation = value; foreach (var host in Hosts()) host.ReportsLocation = value; }
+    }
 
     /// <summary>True when the keyboard is in the editor.</summary>
     public bool HasFocus => !_closed && Active.HasFocus;
@@ -195,6 +207,7 @@ public sealed partial class EditorControl : Grid
     {
         if (_closed) return false;
         if (format == Format) return true;
+        if (format == EditorFormat.Formatted && _formattedUnavailable) return false;
         if (format != EditorFormat.Formatted && Format != EditorFormat.Formatted)
         {
             // Plain Text and Markdown are the same editor and the same text: only what the
@@ -226,11 +239,7 @@ public sealed partial class EditorControl : Grid
                 }
                 _formatted = host;
             }
-            if (carryText)
-            {
-                _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
-                _formatted.NoteBlockAtCaret();
-            }
+            if (carryText) _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
         }
         else if (carryText)
         {
@@ -276,6 +285,7 @@ public sealed partial class EditorControl : Grid
         _keyRouter = null;
         _keyFailed = null;
         Said = null;
+        Edited = null;
         FormatChanged = null;
         Unavailable = null;
         TextChanged = null;
@@ -292,6 +302,32 @@ public sealed partial class EditorControl : Grid
 
     /// <summary>The formatted document, while the formatted editor is showing; otherwise null. Internal, as <see cref="PlainEditor"/>.</summary>
     internal RichEditDocument? FormattedDocument => Format == EditorFormat.Formatted ? _formatted?.Rich : null;
+
+    /// <summary>
+    /// Windows reported, after the fact, that an editor's window could not be made. This is how
+    /// the failure usually arrives: not as an exception where the editor was added. A formatted
+    /// editor that failed is let go, the plain editor is shown again with the text it still
+    /// holds, and the formatted form is not offered again. Then the app is told.
+    /// </summary>
+    private void OnHostingFailed(WinUiEditorHost host, Exception ex)
+    {
+        if (_closed) return;
+        if (ReferenceEquals(host, _formatted))
+        {
+            bool wasShowing = Format == EditorFormat.Formatted;
+            _formattedUnavailable = true;
+            _formatted = null;
+            Children.Remove(host);
+            host.Close();
+            if (wasShowing)
+            {
+                Format = EditorFormat.PlainText;
+                _plain.Visibility = Visibility.Visible;
+                FormatChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        Unavailable?.Invoke(ex);
+    }
 
     private WinUiEditorHost Active => Format == EditorFormat.Formatted && _formatted != null ? _formatted : _plain;
 
@@ -312,8 +348,11 @@ public sealed partial class EditorControl : Grid
         // Focus that Windows left on the editor's outer window goes to the editor that is showing.
         host.FocusStrayed = () => Active.FocusEditor();
         if (!formatted) host.TabPressed = MarkdownTab;
-        host.HostingFailed += ex => Unavailable?.Invoke(ex);
-        host.Said = (text, kind) => Said?.Invoke(text, kind);
+        host.HostingFailed += ex => OnHostingFailed(host, ex);
+        // Only the editor that is showing speaks for the control.
+        host.Said = message => { if (ReferenceEquals(host, Active)) Said?.Invoke(message); };
+        host.Edited = () => { if (ReferenceEquals(host, Active)) Edited?.Invoke(this, EventArgs.Empty); };
+        host.ReportsLocation = _reportsLocation;
         // Only the editor that is showing speaks for the control: the hidden one is being loaded
         // or emptied behind it.
         host.TextChanged += (_, e) => { if (ReferenceEquals(host, Active)) TextChanged?.Invoke(this, e); };

@@ -56,7 +56,13 @@ internal sealed class MainWindow : Window
             UpdateTitle();
         };
         // What the editor has to say goes in the status box. This app announces nothing.
-        _editor.Said += (text, _) => SetStatus(text);
+        // The words go in the status box. What kind of message it was, and what led to it, go
+        // in the box's item status, where the keyboard tests read them ("Result Command").
+        _editor.Said += message =>
+        {
+            SetStatus(message.Text);
+            AutomationProperties.SetItemStatus(_status, $"{message.Kind} {message.Source}");
+        };
         _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
         DefineCommands();
 

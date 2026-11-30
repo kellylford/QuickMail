@@ -82,6 +82,15 @@ internal sealed class RichEditDocument
 
     // ─────────────────────────────── Loading ─────────────────────────────────
 
+    /// <summary>
+    /// Raised after the document has been changed by code: loaded, emptied, inserted into, or a
+    /// paragraph given a different kind. The caret may now be in a different kind of paragraph
+    /// without having been moved there. Whoever keeps track of "which kind of paragraph the caret
+    /// was last known to be in" takes its new answer from here, in one place, so that no caller
+    /// of these operations has to remember to say so.
+    /// </summary>
+    internal event Action? Reshaped;
+
     /// <summary>Replaces the whole body. Not an edit: the undo history is cleared.</summary>
     public void Load(IReadOnlyList<RichParagraph> paragraphs)
     {
@@ -119,6 +128,7 @@ internal sealed class RichEditDocument
             Doc.ApplyDisplayUpdates();
         }
         Doc.ClearUndoRedoHistory();
+        Reshaped?.Invoke();
     }
 
     /// <summary>
@@ -216,6 +226,7 @@ internal sealed class RichEditDocument
             _typingFormat = null;
         }
         finally { Doc.EndUndoGroup(); }
+        Reshaped?.Invoke();
     }
 
     /// <summary>The caret moved: a format switched on for typing somewhere else no longer applies.</summary>
@@ -286,6 +297,7 @@ internal sealed class RichEditDocument
             Doc.ApplyDisplayUpdates();
             Doc.EndUndoGroup();
         }
+        Reshaped?.Invoke();
     }
 
     /// <summary>
@@ -321,6 +333,7 @@ internal sealed class RichEditDocument
             int caret = Math.Max(0, Doc.Selection.StartPosition - tail);
             Doc.Selection.SetRange(caret, caret);
         }
+        Reshaped?.Invoke();
     }
 
     /// <summary>Writes <paramref name="paragraphs"/> over <paramref name="target"/>; returns where they end.</summary>
@@ -1150,6 +1163,7 @@ internal sealed class RichEditDocument
         try { change(); }
         finally { Doc.EndUndoGroup(); }
         Doc.Selection.SetRange(start, end);
+        Reshaped?.Invoke();
     }
 
     private ITextRange RangeOf(BlockInfo block) => Doc.GetRange(block.Start, block.End);

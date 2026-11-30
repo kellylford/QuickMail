@@ -39,6 +39,29 @@ public enum EditorMessageKind
     Location,
 }
 
+/// <summary>What led the editor to say something (<see cref="EditorMessage.Source"/>).</summary>
+public enum EditorMessageSource
+{
+    /// <summary>A command run through <see cref="EditorControl.Run"/>, or by its default key.</summary>
+    Command,
+
+    /// <summary>A key the editor handled itself while editing: Enter, Tab, Backspace, Delete.</summary>
+    Key,
+
+    /// <summary>The caret moving.</summary>
+    Caret,
+}
+
+/// <summary>
+/// Something the editor has to tell the user (<see cref="EditorControl.Said"/>). The kind and
+/// the source together let an app decide whether and how to pass it on: an app may speak a
+/// command's result after its menu has closed, and a key's result at once.
+/// </summary>
+/// <param name="Text">The words: "Bold on", "Heading 2", "Start of cell".</param>
+/// <param name="Kind">What sort of message it is.</param>
+/// <param name="Source">What led to it.</param>
+public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source);
+
 public sealed partial class EditorControl
 {
     private const ModifierKeys Ctrl = ModifierKeys.Control, Shift = ModifierKeys.Shift, Alt = ModifierKeys.Alt;
@@ -90,7 +113,15 @@ public sealed partial class EditorControl
     /// editor never announces anything itself. The app decides what to do with it: show it, pass
     /// it to a screen reader under the user's own announcement settings, or drop it.
     /// </summary>
-    public event Action<string, EditorMessageKind>? Said;
+    public event Action<EditorMessage>? Said;
+
+    /// <summary>
+    /// A command or an editing key changed the document in a way that may not change its text or
+    /// move the caret: a paragraph left a quote or a list, a list item changed level. Raised
+    /// after the change, alongside whatever <see cref="TextChanged"/> and
+    /// <see cref="SelectionChanged"/> report. An app marks its document edited here.
+    /// </summary>
+    public event EventHandler? Edited;
 
     /// <summary>Whether the command applies now. False for an unknown id.</summary>
     public bool CanRun(string id)
@@ -112,14 +143,21 @@ public sealed partial class EditorControl
         // key to this command.
         if (command.KeyIsEditing) return Active.PerformEditingKey(command.Key, command.Modifiers);
 
-        if (Format == EditorFormat.Markdown) return RunInMarkdown(command);
+        if (Format == EditorFormat.Markdown)
+        {
+            if (!Active.HasFocus) Active.FocusWhenReady();
+            return RunInMarkdown(command);
+        }
 
         var document = FormattedDocument;
         if (document == null)
         {
-            Said?.Invoke($"{command.Title} is for the formatted editor.", EditorMessageKind.Hint);
+            Said?.Invoke(new EditorMessage($"{command.Title} is for the formatted editor.", EditorMessageKind.Hint, EditorMessageSource.Command));
             return false;
         }
+        // A command run from a menu, a toolbar or a palette acts on the editor wherever the
+        // keyboard was, and leaves it in the editor.
+        if (!Active.HasFocus) Active.FocusWhenReady();
 
         string result = command.Id switch
         {
@@ -140,10 +178,8 @@ public sealed partial class EditorControl
             "format.quote" => Quote(document),
             _ => throw new InvalidOperationException($"The command '{command.Id}' is listed but not carried out."),
         };
-        // The caret's paragraph may be a different kind now. That has just been reported, and is
-        // not reported again as the caret "moving" into it.
-        Active.NoteBlockAtCaret();
-        Said?.Invoke(result, EditorMessageKind.Result);
+        Edited?.Invoke(this, EventArgs.Empty);
+        Said?.Invoke(new EditorMessage(result, EditorMessageKind.Result, EditorMessageSource.Command));
         return true;
     }
 
@@ -173,8 +209,9 @@ public sealed partial class EditorControl
                 result = OnOff("Strikethrough", edit.TurnedOn);
                 break;
             case "format.underline":
-                // Markdown has no underline.
-                Said?.Invoke("Underline is not available in Markdown. Use HTML mode for underline.", EditorMessageKind.Hint);
+                // Markdown has no underline. A result, as QuickMail has always given it: it is
+                // what the command did, and is heard by someone who has hints turned off.
+                Said?.Invoke(new EditorMessage("Underline is not available in Markdown. Use HTML mode for underline.", EditorMessageKind.Result, EditorMessageSource.Command));
                 return false;
             case "format.normal":
                 edit = MarkdownEditing.SetNormalText(all, start, length);
@@ -205,7 +242,8 @@ public sealed partial class EditorControl
                 break;
         }
         ApplyMarkdownEdit(edit);
-        Said?.Invoke(result, EditorMessageKind.Result);
+        Edited?.Invoke(this, EventArgs.Empty);
+        Said?.Invoke(new EditorMessage(result, EditorMessageKind.Result, EditorMessageSource.Command));
         return true;
     }
 

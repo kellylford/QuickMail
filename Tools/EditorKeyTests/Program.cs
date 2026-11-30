@@ -353,7 +353,8 @@ internal static class Program
 
                 case "front-is":
                 {
-                    string title = App.ForegroundTitle();
+                    // Waited for: a window's title can follow the key by a moment.
+                    string title = Until(App.ForegroundTitle, t => t.Contains(step.Argument, StringComparison.OrdinalIgnoreCase));
                     if (!title.Contains(step.Argument, StringComparison.OrdinalIgnoreCase))
                         failures.Add($"{where}: the window in front should be '{step.Argument}'; it is '{title}'.");
                     break;
@@ -418,6 +419,18 @@ internal static class Program
                     break;
                 }
 
+                case "said-is":
+                {
+                    // "Result Command", "Result Key", "Location Caret", "Hint Command": the kind
+                    // and the source of the editor's last message, which Editor Test puts in its
+                    // status box's item status. The words alone cannot tell a result from a hint.
+                    string expected = step.Argument.Trim();
+                    string? actual = Until(() => _app.ItemStatusOf("StatusBox"), v => v == expected);
+                    if (actual != expected)
+                        failures.Add($"{where}: the last message should be '{expected}'; it is '{actual ?? "(nothing)"}'.");
+                    break;
+                }
+
                 case "value-is":
                 {
                     // "#TitleBox some text": the text a field holds. With 'type', this is how
@@ -425,7 +438,10 @@ internal static class Program
                     int space = step.Argument.IndexOf(' ');
                     string field = (space < 0 ? step.Argument : step.Argument[..space]).TrimStart('#');
                     string expected = space < 0 ? string.Empty : CaseFile.Unescape(step.Argument[(space + 1)..].Trim().Trim('"'));
-                    string? actual = _app.ValueOf(field);
+                    // Waited for: the editor reports some things a moment after the key (where
+                    // the caret now is), and a fixed pause before reading would pass or fail
+                    // with the speed of the machine.
+                    string? actual = Until(() => _app.ValueOf(field), v => v == expected);
                     if (actual != expected)
                         failures.Add($"{where}: #{field} should hold {CaseFile.Show(expected)}; it {(actual == null ? "was not found or has no value" : "holds " + CaseFile.Show(actual))}.");
                     break;
@@ -451,6 +467,23 @@ internal static class Program
                     throw new FormatException($"{where}: not a step.");
             }
         }
+    }
+
+    /// <summary>
+    /// Reads until the value is the one wanted, for up to three seconds, and returns the last
+    /// value read. A check made this way passes as soon as it can and fails only when the value
+    /// never arrives.
+    /// </summary>
+    private static T Until<T>(Func<T> read, Func<T, bool> wanted)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        T value = read();
+        while (!wanted(value) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+            value = read();
+        }
+        return value;
     }
 
     /// <summary>

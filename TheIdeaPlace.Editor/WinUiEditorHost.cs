@@ -88,11 +88,16 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             if (!OwnerHandlesFormattedKeys && Rich is { } rich)
             {
                 rich.ForgetTypingFormatIfMoved();
-                string label = RichEditDocument.LabelOf(rich.BlockAtCaretWithTablePosition());
-                if (label != _lastBlockLabel)
+                // Off, the kind of paragraph is neither worked out (in a table that walks the
+                // table) nor remembered.
+                if (ReportsLocation)
                 {
-                    _lastBlockLabel = label;
-                    Said?.Invoke(label, EditorMessageKind.Location);
+                    string label = CaretLabel(rich);
+                    if (label != _lastBlockLabel)
+                    {
+                        _lastBlockLabel = label;
+                        Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Caret));
+                    }
                 }
             }
             SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -133,6 +138,14 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         if (rich)
         {
             Rich = new RichEditDocument(_editor, resolveImage ?? (_ => null));
+            // The document was changed by code (loaded, emptied, a paragraph made another kind):
+            // the caret's paragraph is known from now, and is not reported as if the caret had
+            // moved into it. This is the only place that happens; nothing that changes the
+            // document has to remember it.
+            Rich.Reshaped += () => Guarded("document changed", () =>
+            {
+                if (!OwnerHandlesFormattedKeys && ReportsLocation) _lastBlockLabel = CaretLabel(Rich);
+            });
             _editor.CopyingToClipboard += (_, e) => Guarded("copy", () => { if (CopyRequested?.Invoke(false) == true) e.Handled = true; });
             _editor.CuttingToClipboard += (_, e) => Guarded("cut", () => { if (CopyRequested?.Invoke(true) == true) e.Handled = true; });
         }
@@ -298,9 +311,13 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         if (EditorLog.DebugEnabled && vk is not (VK_CONTROL or VK_SHIFT))
             EditorLog.Debug($"New editor: key {key} ({modifiers}) in the {(host.Rich != null ? "HTML" : "plain")} editor.");
 
+        // "Was the last key Ctrl+A?" is asked of every key, whoever ends up taking it: a
+        // command in between (Ctrl+A, Ctrl+B, Delete) is a key in between.
+        bool afterSelectAll = host.NoteKeyForSelectAll(key, modifiers);
+
         if (host.KeyRouter is { } router && router(key, modifiers)) return true;
 
-        if (!host.OwnerHandlesFormattedKeys && host.HandleOwnKey(key, modifiers)) return true;
+        if (!host.OwnerHandlesFormattedKeys && host.HandleOwnKey(key, modifiers, afterSelectAll)) return true;
 
         if (key == Key.Tab && modifiers is ModifierKeys.None or ModifierKeys.Shift)
         {
@@ -313,8 +330,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 // the editor (F6 leaves it). This is what QuickMail's own handler does too.
                 if (host.Rich is { } document && document.IndentListItem(shift ? -1 : 1))
                 {
-                    host.NoteBlockAtCaret();
-                    host.Said?.Invoke(host._lastBlockLabel, EditorMessageKind.Result);
+                    host.Edited?.Invoke();
+                    host.Said?.Invoke(new EditorMessage(RichEditDocument.LabelOf(document.BlockAtCaret()), EditorMessageKind.Result, EditorMessageSource.Key));
                     return true;
                 }
                 if (!shift && host.AcceptsTab) host.TypeTab();
@@ -338,16 +355,21 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     // Was the last key Ctrl+A? (The modifier keys arrive as keys of their own.)
     private bool _selectAllJustPressed;
 
+    /// <summary>Records this key for "was the last key Ctrl+A?" and returns the answer as it stood before it.</summary>
+    private bool NoteKeyForSelectAll(Key key, ModifierKeys modifiers)
+    {
+        bool before = _selectAllJustPressed;
+        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift))
+            _selectAllJustPressed = key == Key.A && modifiers == ModifierKeys.Control;
+        return before;
+    }
+
     /// <summary>
     /// What the editor does with a key no app took: the parts of editing that the control gets
     /// wrong or does not know about. Returns true when the key has been dealt with.
     /// </summary>
-    private bool HandleOwnKey(Key key, ModifierKeys modifiers)
+    private bool HandleOwnKey(Key key, ModifierKeys modifiers, bool afterSelectAll)
     {
-        bool afterSelectAll = _selectAllJustPressed;
-        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift))
-            _selectAllJustPressed = key == Key.A && modifiers == ModifierKeys.Control;
-
         // The control's own formatting keys (alignment, line spacing, its lists, superscript and
         // subscript, all caps) make things the editor's document cannot hold. They stop here.
         if (IsRichEditFormattingKey(key, modifiers)) return true;
@@ -368,7 +390,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             if (afterSelectAll && rich.EverythingIsSelected())
             {
                 rich.DeleteEverything();
-                NoteBlockAtCaret();
+                Edited?.Invoke();
                 return true;
             }
 
@@ -386,26 +408,29 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// itself. Only used while the editor handles its own keys (see
     /// <see cref="OwnerHandlesFormattedKeys"/>): an owner that handles them says these itself.
     /// </summary>
-    internal Action<string, EditorMessageKind>? Said { get; set; }
+    internal Action<EditorMessage>? Said { get; set; }
 
-    // The kind of paragraph last reported or acted on. Moving the caret within the same kind
-    // says nothing; so does arriving in a kind that a command has just made and reported.
+    /// <summary>A key changed the document in a way its text or caret may not show. See <see cref="EditorControl.Edited"/>.</summary>
+    internal Action? Edited { get; set; }
+
+    /// <summary>See <see cref="EditorControl.ReportsLocation"/>.</summary>
+    internal bool ReportsLocation { get; set; } = true;
+
+    // The kind of paragraph the caret was last known to be in. Moving the caret within the same
+    // kind says nothing; so does finding it in a kind that code has just put it in. It is always
+    // the same form of the name (with the table position), so "Table cell" and "Table cell, row
+    // 1, column 2" are never taken for two different places.
     private string _lastBlockLabel = "Normal text";
     private DateTime _cellEdgeSaid;
 
-    /// <summary>
-    /// Records the caret's paragraph as known, without saying it: after a command that changed
-    /// it and reported the change, and after a document has been loaded.
-    /// </summary>
-    internal void NoteBlockAtCaret()
-    {
-        if (Rich is { } rich) _lastBlockLabel = RichEditDocument.LabelOf(rich.BlockAtCaret());
-    }
+    private static string CaretLabel(RichEditDocument rich) =>
+        RichEditDocument.LabelOf(rich.BlockAtCaretWithTablePosition());
 
     private bool RefuseAtCellEdge(string where)
     {
         // Once, not on every repeat of a held key.
-        if ((DateTime.UtcNow - _cellEdgeSaid).TotalSeconds > 1.5) Said?.Invoke(where, EditorMessageKind.Result);
+        if ((DateTime.UtcNow - _cellEdgeSaid).TotalSeconds > 1.5)
+            Said?.Invoke(new EditorMessage(where, EditorMessageKind.Result, EditorMessageSource.Key));
         _cellEdgeSaid = DateTime.UtcNow;
         return true;
     }
@@ -420,21 +445,26 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         var result = rich.HandleEnter();
         if (result == RichEditDocument.EnterResult.NotHandled) return false;
         var block = rich.BlockAtCaret();
-        _lastBlockLabel = RichEditDocument.LabelOf(block);
+        string label = RichEditDocument.LabelOf(block);
+        // Known from now, in the form the caret reports use: a new line in a table cell is not
+        // then reported as arriving in that cell (Kelly, 2026-11-30).
+        if (ReportsLocation) _lastBlockLabel = CaretLabel(rich);
+        Edited?.Invoke();
         switch (result)
         {
             case RichEditDocument.EnterResult.LeftQuote:
-                Said?.Invoke(block.QuoteDepth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", block.QuoteDepth), EditorMessageKind.Result);
+                Said?.Invoke(new EditorMessage(block.QuoteDepth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", block.QuoteDepth),
+                    EditorMessageKind.Result, EditorMessageSource.Key));
                 break;
             case RichEditDocument.EnterResult.LeftCode:
-                Said?.Invoke("Normal text", EditorMessageKind.Result);
+                Said?.Invoke(new EditorMessage("Normal text", EditorMessageKind.Result, EditorMessageSource.Key));
                 break;
             case RichEditDocument.EnterResult.LeftList:
-                Said?.Invoke(_lastBlockLabel, EditorMessageKind.Result);
+                Said?.Invoke(new EditorMessage(label, EditorMessageKind.Result, EditorMessageSource.Key));
                 break;
             case RichEditDocument.EnterResult.HeadingBreak:
                 // The paragraph after a heading is a different kind: where the caret now is.
-                Said?.Invoke(_lastBlockLabel, EditorMessageKind.Location);
+                if (ReportsLocation) Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key));
                 break;
             default:
                 // A new line in the same block: nothing has changed that needs saying.
@@ -484,6 +514,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     public bool PerformKey(Key key, ModifierKeys modifiers)
     {
+        // Select All from a menu counts as Select All for the Delete that follows.
+        NoteKeyForSelectAll(key, modifiers);
         if (KeyRouter is { } router && router(key, modifiers)) return true;
         return TryEditingChord(key, modifiers);
     }
@@ -502,7 +534,11 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// the owner's router first. For a command that stands for the key: the owner may have
     /// mapped that very key to the command, and going through its router would never end.
     /// </summary>
-    internal bool PerformEditingKey(Key key, ModifierKeys modifiers) => TryEditingChord(key, modifiers);
+    internal bool PerformEditingKey(Key key, ModifierKeys modifiers)
+    {
+        NoteKeyForSelectAll(key, modifiers);
+        return TryEditingChord(key, modifiers);
+    }
 
     private bool TryEditingChord(Key key, ModifierKeys modifiers)
     {

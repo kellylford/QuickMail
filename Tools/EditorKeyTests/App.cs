@@ -295,6 +295,16 @@ internal sealed class App : IDisposable
         return element.TryGetCurrentPattern(ValuePattern.Pattern, out object pattern) ? ((ValuePattern)pattern).Current.Value : null;
     }
 
+    /// <summary>
+    /// The item status of a control in the editor's window, found by automation id. Editor Test
+    /// puts the kind and source of the editor's last message there ("Result Command").
+    /// </summary>
+    public string? ItemStatusOf(string automationId)
+    {
+        var element = _compose?.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, automationId));
+        return element?.Current.ItemStatus;
+    }
+
     public bool HasExited => _process.HasExited;
 
     public void Dispose()
