@@ -111,12 +111,12 @@ text: one
 keys: ^a
 keys: %o
 keys: b
-value-is: #StatusBox Bold on.
+value-is: #StatusBox Bold on
 text-is: one
 # Off again, so the cases after this one do not start with bold typing.
 keys: %o
 keys: b
-value-is: #StatusBox Bold off.
+value-is: #StatusBox Bold off
 typing-works
 
 # The editor does this itself, for any app that does not handle Tab: on a list item Tab changes the
@@ -140,9 +140,9 @@ modes: html
 text: one
 keys: ^a
 keys: ^b
-value-is: #StatusBox Bold on.
+value-is: #StatusBox Bold on
 keys: ^b
-value-is: #StatusBox Bold off.
+value-is: #StatusBox Bold off
 text-is: one
 
 == Ctrl+B in Plain Text changes nothing and says why
@@ -157,9 +157,9 @@ typing-works
 modes: html
 text: one
 keys: ^%2
-value-is: #StatusBox Heading 2.
+value-is: #StatusBox Heading 2
 keys: ^%0
-value-is: #StatusBox Normal text.
+value-is: #StatusBox Normal text
 text-is: one
 typing-works
 
@@ -183,9 +183,9 @@ typing-works
 modes: html
 text: one
 keys: %^2
-value-is: #StatusBox Heading 2.
+value-is: #StatusBox Heading 2
 focus-is: Document body
 typing-works
 keys: %^0
-value-is: #StatusBox Normal text.
+value-is: #StatusBox Normal text
 typing-works

@@ -25,7 +25,7 @@ public sealed record EditorCommand(string Id, string Group, string Title, string
 /// <summary>What kind of thing the editor is telling the app (<see cref="EditorControl.Said"/>).</summary>
 public enum EditorMessageKind
 {
-    /// <summary>What a command just did: "Bold on."</summary>
+    /// <summary>What a command just did: "Bold on".</summary>
     Result,
 
     /// <summary>Why something did not happen, or how to do it: "Bold is for the formatted editor."</summary>
@@ -136,27 +136,32 @@ public sealed partial class EditorControl
 
     private static EditorCommand? Find(string id) => Array.Find(AllCommands, c => c.Id == id);
 
-    private static string OnOff(string what, bool on) => on ? $"{what} on." : $"{what} off.";
+    // The words are the ones QuickMail's message window has always used for these results, so
+    // nothing a person hears changes when QuickMail takes them from here.
+    private static string OnOff(string what, bool on) => on ? $"{what} on" : $"{what} off";
 
     private static string Heading(RichEditDocument document, int level) =>
-        document.ToggleHeading(level) ? $"Heading {level}." : "Normal text.";
+        document.ToggleHeading(level) ? $"Heading {level}" : "Normal text";
 
     private static string Normal(RichEditDocument document)
     {
         document.SetNormal();
-        return "Normal text.";
+        return "Normal text";
     }
 
     private static string Clear(RichEditDocument document)
     {
         document.ClearFormatting();
-        return "Formatting cleared.";
+        return "Formatting cleared";
     }
 
     private static string Quote(RichEditDocument document)
     {
         var (depth, off) = document.ToggleQuote();
-        return off ? "Quote off." : $"Quote, level {depth}.";
+        return depth == 0 ? "Quote off"
+            : !off && depth == 1 ? "Quote on"
+            : !off ? $"Quote on, level {depth}"
+            : $"Quote, level {depth}";
     }
 
     /// <summary>

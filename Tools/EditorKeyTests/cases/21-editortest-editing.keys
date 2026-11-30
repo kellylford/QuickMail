@@ -7,7 +7,7 @@ targets: editortest
 modes: html
 type: a
 keys: ^b
-value-is: #StatusBox Bold on.
+value-is: #StatusBox Bold on
 type: b
 text-is: ab
 caret: select "b"
@@ -16,7 +16,7 @@ caret: select "a"
 style-is: bold no
 caret: end
 keys: ^b
-value-is: #StatusBox Bold off.
+value-is: #StatusBox Bold off
 
 == The control's own centering key does nothing
 modes: plain html
@@ -48,18 +48,18 @@ modes: html
 text: one
 keys: ^a
 keys: ^+x
-value-is: #StatusBox Strikethrough on.
+value-is: #StatusBox Strikethrough on
 keys: ^b
-value-is: #StatusBox Bold on.
+value-is: #StatusBox Bold on
 style-is: bold yes
 keys: ^{SPACE}
-value-is: #StatusBox Formatting cleared.
+value-is: #StatusBox Formatting cleared
 keys: ^a
 style-is: bold no
 keys: ^%5
-value-is: #StatusBox Heading 5.
+value-is: #StatusBox Heading 5
 keys: ^%0
-value-is: #StatusBox Normal text.
+value-is: #StatusBox Normal text
 text-is: one
 
 == A bulleted list item is a list item, and Enter on an empty item leaves the list
@@ -88,3 +88,25 @@ keys: {DELETE}
 text-is:
 style-is: bullet no
 typing-works
+
+# The words are the ones QuickMail uses for these results.
+== Quote on and off
+modes: html
+text: one
+keys: ^+9
+value-is: #StatusBox Quote on
+keys: ^+9
+value-is: #StatusBox Quote off
+text-is: one
+typing-works
+
+== A numbered list on and off
+modes: html
+text: one
+keys: ^+n
+value-is: #StatusBox Numbered list on
+style-is: bullet yes
+keys: ^+n
+value-is: #StatusBox Numbered list off
+style-is: bullet no
+text-is: one
