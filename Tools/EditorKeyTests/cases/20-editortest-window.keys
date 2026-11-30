@@ -162,3 +162,16 @@ keys: ^%0
 value-is: #StatusBox Normal text.
 text-is: one
 typing-works
+
+# A format chosen from the View menu: the menu has the keyboard at that moment, and the editor
+# that is shown when it closes has to be the one that gets it back.
+== Formatted chosen from the View menu leaves typing in the document
+modes: plain
+keys: %v
+keys: f
+mode-is: html
+typing-works
+keys: %v
+keys: p
+mode-is: plain
+typing-works

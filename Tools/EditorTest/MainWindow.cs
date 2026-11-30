@@ -115,7 +115,11 @@ internal sealed class MainWindow : Window
     private void SetFormatted(bool formatted)
     {
         if (formatted == Formatted) { _editor.FocusEditor(); return; }
-        _editor.Show(formatted ? EditorFormat.Formatted : EditorFormat.PlainText);
+        if (!_editor.Show(formatted ? EditorFormat.Formatted : EditorFormat.PlainText))
+        {
+            SetStatus("Windows would not create the formatted editor.");
+            return;
+        }
         UpdateTitle();
         SetStatus(formatted ? "Formatted (HTML)." : "Plain Text.");
     }

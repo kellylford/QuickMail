@@ -69,6 +69,12 @@ public sealed partial class EditorControl : Grid
     public event EventHandler? FormatChanged;
 
     /// <summary>
+    /// An editor could not be created, or failed after it was: Windows refused its window. The
+    /// editor has logged it. The app decides what to do, such as falling back to another editor.
+    /// </summary>
+    public event Action<Exception>? Unavailable;
+
+    /// <summary>
     /// A key pressed in the editor is offered here first, before the editor acts on it. Return
     /// true to take it (an app's own shortcut); false leaves it to the editor.
     /// </summary>
@@ -141,22 +147,37 @@ public sealed partial class EditorControl : Grid
     /// and the keyboard stays in the editor if it was there. Carrying formatting across (to and
     /// from Markdown and HTML) is not part of this control yet; an app that has its own
     /// conversion passes <paramref name="carryText"/> false and loads the content itself.
+    ///
+    /// <para>Returns false, with nothing changed, when the form asked for cannot be shown: Windows
+    /// would not create the formatted editor. <see cref="Unavailable"/> is raised as well, so the
+    /// app can fall back to something else.</para>
     /// </summary>
-    public void Show(EditorFormat format, bool carryText = true)
+    public bool Show(EditorFormat format, bool carryText = true)
     {
-        if (_closed) return;
-        if (format == Format)
-        {
-            return;
-        }
-        bool hadFocus = Active.HasFocus;
+        if (_closed) return false;
+        if (format == Format) return true;
+        bool hadFocus = EditorHasKeyboard();
         if (format == EditorFormat.Formatted)
         {
             if (_formatted == null)
             {
-                _formatted = NewHost(formatted: true);
-                _formatted.Visibility = Visibility.Collapsed;
-                Children.Add(_formatted);
+                var host = NewHost(formatted: true);
+                host.Visibility = Visibility.Collapsed;
+                try
+                {
+                    // In a window that is already showing, this is where the editor's own window
+                    // is made, and where Windows can refuse.
+                    Children.Add(host);
+                }
+                catch (WinUiEditorHost.ContainerFailedException ex)
+                {
+                    Children.Remove(host);
+                    host.Close();
+                    EditorLog.Write("The formatted editor could not be created", ex);
+                    Unavailable?.Invoke(ex);
+                    return false;
+                }
+                _formatted = host;
             }
             if (carryText) _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
         }
@@ -173,6 +194,22 @@ public sealed partial class EditorControl : Grid
         UpdateLayout();
         if (hadFocus) Active.FocusWhenReady();
         FormatChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the keyboard is the editor's: the one place this is decided. Windows' focus is in
+    /// the editor, or WPF holds one of the two inner editors as the window's focused element
+    /// while something passing has the keyboard for a moment (an open menu, which is how a
+    /// format is chosen from a menu bar). In the second case focus comes back to the editor when
+    /// the menu closes, so the form being shown then has to be the one to get it.
+    /// </summary>
+    private bool EditorHasKeyboard()
+    {
+        if (Active.HasFocus) return true;
+        var scope = FocusManager.GetFocusScope(this);
+        var focused = scope == null ? null : FocusManager.GetFocusedElement(scope);
+        return focused != null && Hosts().Any(host => ReferenceEquals(host, focused));
     }
 
     /// <summary>
@@ -189,6 +226,7 @@ public sealed partial class EditorControl : Grid
         _keyFailed = null;
         Said = null;
         FormatChanged = null;
+        Unavailable = null;
     }
 
     /// <summary>The plain editor. Internal: for this repository's apps until the public surface covers what they use it for.</summary>
@@ -218,6 +256,7 @@ public sealed partial class EditorControl : Grid
         host.AcceptsTab = _acceptsTab;
         // Focus that Windows left on the editor's outer window goes to the editor that is showing.
         host.FocusStrayed = () => Active.FocusEditor();
+        host.HostingFailed += ex => Unavailable?.Invoke(ex);
         if (_tabIndex != int.MaxValue) KeyboardNavigation.SetTabIndex(host, _tabIndex);
         return host;
     }
