@@ -983,16 +983,22 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
         switch (_f6FocusStop)
         {
-            case 0: ToolbarFirstFocus(); break;
+            // No button can take focus (all disabled, or pushed into the overflow): go on to the
+            // next stop rather than leave F6 doing nothing with the count moved on.
+            case 0: if (!ToolbarFirstFocus()) CycleFocus(forward); break;
             case 1: SubjectField.Focus(); break;
             case 2: FocusMessageBodyHost(); break;
         }
     }
 
-    private void ToolbarFirstFocus()
+    private bool ToolbarFirstFocus()
     {
-        // Focus the first focusable button in the toolbar.
-        PrevButton.Focus();
+        // The first button that can take focus. Previous is disabled on the first message, and
+        // Focus() on it then did nothing, leaving F6 stranded where it was.
+        foreach (var item in MessageToolbar.Items)
+            if (item is Button { IsEnabled: true, IsVisible: true } b && b.Focus())
+                return true;
+        return false;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -1011,6 +1017,13 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             && _linkMenu?.TryConsumeEscape() == true)
         {
             // Deliberately not handled.
+        }
+        else if (key == Key.Escape
+                 && (EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this)
+                     || EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this)))
+        {
+            // A menu, context menu or combo list is open: leave the key to it, or Escape inside
+            // the File menu closes the whole window.
         }
         else if (key == Key.Escape)
         {
