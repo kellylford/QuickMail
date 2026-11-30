@@ -2,7 +2,7 @@
 
 ## Added
 
-- **Email files written to be sent open as a new message.** When a program hands QuickMail an email file to address and send, such as one with a document attached, it now opens in a new message window with everything filled in, instead of read-only. Nothing is sent until you press Send, and the file is left as it was. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+- **Unsent email messages (.eml files) open as a new message you can send.** Some programs email a document by saving it as an unsent email message, an .eml file, and opening it in your mail program. QuickMail now opens such a file in a new message window with the recipients, subject, text and attachments filled in, instead of read-only. That works whether a program opens it or you open it from File Explorer. Nothing is sent until you press Send, and the file isn't changed. An unsent message attached to an email you receive still opens to read. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
 
 ## Fixed
 
