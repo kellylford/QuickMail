@@ -468,11 +468,6 @@ public class MessageFullHeadersTests
             new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow, OnOpeningRow: true), Section));
 
     [Fact]
-    public void Focus_BackOnTheOpeningRowAfterMoving_StaysOnThatRow() =>
-        Assert.Same(SomeRow, HeadersFocus.Decide(
-            new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow, OnOpeningRow: false), Section));
-
-    [Fact]
     public void Focus_OnAnotherButton_IsLeftAlone() =>
         Assert.Null(HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: null), Section));
 

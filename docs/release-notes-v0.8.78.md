@@ -17,7 +17,7 @@
 - **An email file you open from File Explorer comes to the front and keeps focus.** Its window opened behind File Explorer if QuickMail was already running, and if QuickMail was closed, the main window took focus back once it had loaded. (#1160)
 - **An email file QuickMail can't open now says why, in a message box.** Before, the reason appeared only in the status bar, where it was easy to miss. (#1164)
 - **One Undo removes a paste in an HTML message.** After pasting formatted text, the first Ctrl+Z could undo only a spacing change, so it seemed to do nothing. (#1149)
-- **Properties opens on a row.** A Properties window put you on the list rather than on a row in it, so no row was read and the first Tab only moved into the list. It now opens on the first row, the list is one Tab stop, and pressing **Full headers** (**Alt+H**) straight away takes you to the new Full headers section.
+- **Properties opens on a row.** A Properties window put you on the list rather than on a row in it, so no row was read and the first Tab only moved into the list. It now opens on the first row, the list is one Tab stop, and pressing **Full headers** (**Alt+H**) straight away takes you to the new Full headers section. (#1177)
 
 ## Reporting Issues
 

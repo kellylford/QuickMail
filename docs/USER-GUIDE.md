@@ -1295,7 +1295,7 @@ On a conversation, or on a sender's group in the From view, **Alt+Enter** lists 
 
 A message's Properties window has two more buttons, for the headers the message arrived with: the `Received` lines from each server it passed through, the authentication results, list and mailer headers, and the rest.
 
-- **Full headers** (**Alt+H**) fetches them and lists them at the end of the properties list, under a **Full headers** section, one row per header and in the order the message carries them. If you press it straight after opening Properties, or focus is still on the button when they arrive, focus moves to that section's name. If you had moved to another row, focus stays on that row. A header written over several lines is shown on one, and encoded text is shown as plain text. **Enter** or **Ctrl+C** copies a row, as anywhere else in the list.
+- **Full headers** (**Alt+H**) fetches them and lists them at the end of the properties list, under a **Full headers** section, one row per header and in the order the message carries them. If you press it straight after opening Properties, or focus is still on the button when they arrive, focus moves to that section's name. If you moved anywhere in the window first, focus stays where you are. A header written over several lines is shown on one, and encoded text is shown as plain text. **Enter** or **Ctrl+C** copies a row, as anywhere else in the list.
 - **Copy raw headers** (**Alt+R**) copies the headers exactly as the server holds them, line breaks and all. That is what a mail administrator or a spam report asks for. You don't need to choose **Full headers** first.
 
 Once the headers are loaded, **Copy all** includes them too.

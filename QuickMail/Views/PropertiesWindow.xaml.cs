@@ -67,9 +67,29 @@ public partial class PropertiesWindow : Window
 
     private void OnAnyGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (_openingItem is not null && !ReferenceEquals(e.NewFocus, _openingItem))
+        // The window itself takes focus for a moment as it is switched back to; that is not the user
+        // going anywhere.
+        if (_openingItem is not null && e.NewFocus is not null
+            && !ReferenceEquals(e.NewFocus, _openingItem) && !ReferenceEquals(e.NewFocus, this))
             _movedSinceOpen = true;
     }
+
+    /// <summary>
+    /// Focus that lands on the list itself goes on to a row, as in a list view. It happens when Tab
+    /// comes back into the list after Full headers' Reset threw away the row container the list's one
+    /// Tab stop led to, and on a click in the list's empty space.
+    /// </summary>
+    private void OnListGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.NewFocus, PropertiesList)) return;
+        var row = PropertiesList.SelectedItem
+                  ?? (PropertiesList.Items.Count > 0 ? PropertiesList.Items[0] : null);
+        if (row is not null && PropertiesList.ItemContainerGenerator.ContainerFromItem(row) is ListViewItem item)
+            item.Focus();
+    }
+
+    /// <summary>A click in the list is the user choosing, even on the row that already has focus.</summary>
+    private void OnListPreviewMouseDown(object sender, MouseButtonEventArgs e) => _movedSinceOpen = true;
 
     /// <summary>
     /// Puts focus where <see cref="HeadersFocus.Decide"/> says once the Full headers section is in the

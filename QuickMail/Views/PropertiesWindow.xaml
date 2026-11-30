@@ -68,7 +68,9 @@
                           SelectionMode="Extended"
                           KeyboardNavigation.TabNavigation="Once"
                           AutomationProperties.Name="{Binding Title}"
-                          KeyDown="PropertyList_KeyDown">
+                          KeyDown="PropertyList_KeyDown"
+                          PreviewMouseDown="OnListPreviewMouseDown"
+                          GotKeyboardFocus="OnListGotKeyboardFocus">
                     <ListView.View>
                         <GridView>
                             <GridViewColumn Header="Field" Width="140"

@@ -151,6 +151,63 @@ public class PropertiesWindowTests
         finally { window.Close(); }
     }
 
+    private static string Step(FocusNavigationDirection direction)
+    {
+        var from = Keyboard.FocusedElement as UIElement;
+        Assert.NotNull(from);
+        from!.MoveFocus(new TraversalRequest(direction));
+        Drain();
+        return Keyboard.FocusedElement switch
+        {
+            ListViewItem => "row",
+            Button { Name.Length: > 0 } b => b.Name,
+            Button b => b.Content?.ToString() ?? "button",
+            var other => Describe(other),
+        };
+    }
+
+    [StaFact]
+    public void Tab_GoesOnceAroundTheWindow_WithTheListAsOneStop()
+    {
+        var vm = MakeVm();
+        var (window, _) = Open(vm);
+        try
+        {
+            PumpUntil(() => Keyboard.FocusedElement is ListViewItem);
+            var forward = Enumerable.Range(0, 5).Select(_ => Step(FocusNavigationDirection.Next)).ToArray();
+            Assert.Equal(["FullHeadersButton", "CopyRawHeadersButton", "Copy _all", "CloseButton", "row"], forward);
+            Assert.Same(vm.Rows[0], (Keyboard.FocusedElement as ListViewItem)?.DataContext);
+
+            var back = Enumerable.Range(0, 5).Select(_ => Step(FocusNavigationDirection.Previous)).ToArray();
+            Assert.Equal(["CloseButton", "Copy _all", "CopyRawHeadersButton", "FullHeadersButton", "row"], back);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void FullHeaders_WhileOnAnotherButton_LeavesFocusThere_AndTabBackStillReachesARow()
+    {
+        var vm = MakeVm();
+        var (window, _) = Open(vm);
+        try
+        {
+            var close = Named<Button>(window, "CloseButton");
+            Assert.True(close.Focus(), "Could not put keyboard focus on Close.");
+            Drain();
+
+            vm.ShowFullHeadersCommand.Execute(null);
+            Assert.Contains(vm.Rows, r => IsFullHeadersSection(r));
+            Drain();
+            Drain();
+            Assert.Same(close, Keyboard.FocusedElement);
+
+            // Close, Copy all, Copy raw headers, then the list (Full headers is disabled now).
+            var back = Enumerable.Range(0, 3).Select(_ => Step(FocusNavigationDirection.Previous)).ToArray();
+            Assert.Equal(["Copy _all", "CopyRawHeadersButton", "row"], back);
+        }
+        finally { window.Close(); }
+    }
+
     [StaFact]
     public void FullHeaders_StraightAfterOpening_MovesFocusToTheSectionRow()
     {
