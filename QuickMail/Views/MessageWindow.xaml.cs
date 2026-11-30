@@ -25,7 +25,7 @@ namespace QuickMail.Views;
 /// Opened via Ctrl+Enter or MessageOpenMode = Window.
 /// Each instance owns its own WebView2 process.
 /// </summary>
-[SuppressMessage("Design", "CA1001", Justification = "_loadCts and _lateArrivalCts are cancelled in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
+[SuppressMessage("Design", "CA1001", Justification = "_loadCts is cancelled and replaced in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
 public partial class MessageWindow : Window, IParksMessageBodyFocus
 {
     private readonly MessageWindowViewModel _vm;
@@ -769,8 +769,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         if (!_webViewReady) return;
 
         var version = Interlocked.Increment(ref _renderVersion);
-        // Stops the previous message's wait for a late page, if it is still waiting.
-        var lateArrival = RestartLateArrivalWait();
         var opened = System.Diagnostics.Stopwatch.StartNew();
         var plainText = ReadAsPlainText();
         // A newly shown message starts with its pictures from the web blocked again.
@@ -782,118 +780,47 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // As the reading pane: this render's own completion, or the grace period, then focus
         // retries until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody");
-        var handedToLateArrival = false;
-        try
-        {
-            var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-            if (!completed)
-                LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody");
+        var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
+        if (!completed)
+            LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
 
-            if (version != _renderVersion) return;
+        if (version != _renderVersion) return;
 
-            // Debug screenshot capture (#175): deferred to ApplicationIdle so WebView2
-            // has presented the frame; skipped on timeout (page may never have rendered).
-            if (completed)
-                _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-                {
-                    // A newer render may have started before idle — skip rather than
-                    // save the next message's pixels under this message's label.
-                    if (version != _renderVersion) return;
-                    (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"MessageWindow-{detail.Subject}");
-                });
-
-            var awaitPage = await FocusMessageBodyAsync(version, detail.Subject);
-            if (awaitPage && version == _renderVersion)
+        // Debug screenshot capture (#175): deferred to ApplicationIdle so WebView2
+        // has presented the frame; skipped on timeout (page may never have rendered).
+        if (completed)
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
             {
-                // Not awaited: the callers go on (marking the message read) while the page is late.
-                handedToLateArrival = true;
-                _ = FocusWhenPageArrivesAsync(navigation, version, detail.Subject, lateArrival);
-            }
-        }
-        finally
-        {
-            if (!handedToLateArrival) navigation.Dispose();
-        }
+                // A newer render may have started before idle — skip rather than
+                // save the next message's pixels under this message's label.
+                if (version != _renderVersion) return;
+                (Application.Current as App)?.ScreenshotCapture?.Capture(this, $"MessageWindow-{detail.Subject}");
+            });
+
+        await FocusMessageBodyAsync(version, detail.Subject);
     }
 
-    /// <summary>
-    /// The page arrived after the open focus loop gave up (its renderer was slow to start, say): if
-    /// keyboard focus is still in this window's message body, focus moves into the page and the open's
-    /// own "Message body. Subject" is announced, as if it had arrived in time. Without this focus
-    /// stayed on the browser's unnamed container around the page, which says nothing. Never takes
-    /// focus from another control or window. Ends quietly when another message is shown or the window
-    /// closes (<paramref name="cancel"/>).
-    /// </summary>
-    private async Task FocusWhenPageArrivesAsync(
-        MessageBodyNavigation navigation, int version, string? subject, CancellationToken cancel)
-    {
-        try
-        {
-            LogService.Debug($"[FOCUS] MessageWindow: render {version}: waiting for its page to arrive.");
-            var arrived = await navigation.WaitForArrivalAsync(cancel);
-            if (version != _renderVersion) return;
-            if (!MessageOpenFocusPolicy.ShouldFocusLateArrival(arrived, version == _renderVersion, IsActive, MessageBodyHoldsFocus))
-            {
-                LogService.Debug($"[FOCUS] MessageWindow: render {version}: page arrived (success {arrived}) with focus elsewhere; left as it is.");
-                return;
-            }
-            LogService.Log($"MessageWindow: the message's page arrived {navigation.Clock.ElapsedMilliseconds} ms after it was handed over, after the open focus loop; focusing it now.");
-            await FocusMessageBodyAsync(version, subject, lateArrival: true);
-        }
-        catch (Exception ex)
-        {
-            LogService.Log("MessageWindow.FocusWhenPageArrives", ex);
-        }
-        finally
-        {
-            navigation.Dispose();
-        }
-    }
-
-    /// <summary>Cancels the previous render's wait for a late page and returns a token for this one's.</summary>
-    private CancellationToken RestartLateArrivalWait()
-    {
-        _lateArrivalCts.Cancel();
-        _lateArrivalCts.Dispose();
-        _lateArrivalCts = new CancellationTokenSource();
-        return _lateArrivalCts.Token;
-    }
-
-    private CancellationTokenSource _lateArrivalCts = new();
-
-    /// <summary>
-    /// Runs the open focus loop for render <paramref name="version"/> and announces "Message body.
-    /// Subject" when focus lands. Returns true when it is worth waiting for the page to arrive late
-    /// (see <see cref="MessageOpenFocusPolicy.ShouldAwaitLateArrival"/>). With
-    /// <paramref name="lateArrival"/>, nothing moves unless focus is still in this window's body.
-    /// </summary>
-    private async Task<bool> FocusMessageBodyAsync(int version, string? subject, bool lateArrival = false)
+    private async Task FocusMessageBodyAsync(int version, string? subject)
     {
         // One loop per render: a second would announce twice (#959 review).
         if (!_openFocus.TryBegin(version))
         {
-            if (!lateArrival) FocusMessageBodyHost();
-            return false;
+            FocusMessageBodyHost();
+            return;
         }
-        var announced = false;
-        var result = FocusScriptResult.Error;
         try
         {
             var focusLabel = MessageBodyFocus.Label(subject);
 
-            var proceed = await Dispatcher.InvokeAsync(() =>
+            await Dispatcher.InvokeAsync(() =>
             {
-                // Checked again here: the user may have pressed a key since the page arrived.
-                if (lateArrival && !(IsActive && MessageBodyHoldsFocus)) return false;
                 MessageBody.Focus();
                 Keyboard.Focus(MessageBody);
-                return true;
             }, DispatcherPriority.Input);
-            if (!proceed) return false;
 
             // Stops quietly if the user moves focus elsewhere while the page arrives.
-            result = await MessageBodyFocus.FocusUntilReadyAsync(
+            var result = await MessageBodyFocus.FocusUntilReadyAsync(
                 Dispatcher,
                 () => version == _renderVersion && MessageBodyHoldsFocus,
                 FocusMessageBodyHost,
@@ -901,24 +828,21 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 RenderToken(version),
                 "MessageWindow.FocusMessageBody");
 
-            if (version != _renderVersion) return false;
+            if (version != _renderVersion) return;
 
-            announced = await Dispatcher.InvokeAsync(() =>
+            await Dispatcher.InvokeAsync(() =>
             {
                 // Not into another message's page, and not pulling back a user who moved on.
-                if (!MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) return false;
+                if (!MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)) return;
                 FocusMessageBodyHost();
                 _f6FocusStop = 2; // body is now focused
                 AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
-                return true;
             }, DispatcherPriority.Input);
         }
         finally
         {
             _openFocus.End(version);
         }
-        // A late page is waited for once, by the open; the try after it does not wait again.
-        return !lateArrival && MessageOpenFocusPolicy.ShouldAwaitLateArrival(announced, result);
     }
 
     /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
@@ -1210,8 +1134,6 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             _themeService.ThemeChanged -= OnThemeChanged;
         _loadCts.Cancel();
         _loadCts.Dispose();
-        // Cancelled, not disposed: a render already past its version check may still replace it.
-        _lateArrivalCts.Cancel();
         // A message still opening stops quietly (no "focus did not land", no announcement on a closed
         // window), and the picture requests it was waiting on are answered now (#959).
         Interlocked.Increment(ref _renderVersion);

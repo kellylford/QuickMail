@@ -270,38 +270,6 @@ public class MessageOpenFocusPolicyTests
     public void ShouldFinish(FocusScriptResult result, bool focusStillOnBody, bool expected) =>
         Assert.Equal(expected, MessageOpenFocusPolicy.ShouldFinish(result, focusStillOnBody));
 
-    /// <summary>
-    /// A page that had not arrived when the loop gave up is waited for (it will take focus when it
-    /// comes), and only then: not after the open announced (that would announce twice), and not after
-    /// a page that was there refused focus or took it.
-    /// </summary>
-    [Theory]
-    [InlineData(false, FocusScriptResult.Stale, true)]      // another page still on show
-    [InlineData(false, FocusScriptResult.Loading, true)]    // this page still loading
-    [InlineData(false, FocusScriptResult.Error, true)]      // the renderer did not answer
-    [InlineData(false, FocusScriptResult.NotFocused, false)] // the page was there and refused
-    [InlineData(false, FocusScriptResult.Focused, false)]   // focus landed; the user had moved on
-    [InlineData(false, FocusScriptResult.Ready, false)]
-    [InlineData(true, FocusScriptResult.Focused, false)]    // the fast path: announced once already
-    [InlineData(true, FocusScriptResult.Stale, false)]
-    [InlineData(true, FocusScriptResult.Error, false)]
-    public void ShouldAwaitLateArrival(bool announced, FocusScriptResult result, bool expected) =>
-        Assert.Equal(expected, MessageOpenFocusPolicy.ShouldAwaitLateArrival(announced, result));
-
-    /// <summary>
-    /// A late page is focused, with the open's announcement, only if it arrived, is still the message
-    /// on show, and keyboard focus is still in that window's body: never taken from another control
-    /// or another window.
-    /// </summary>
-    [Theory]
-    [InlineData(true, true, true, true, true)]
-    [InlineData(false, true, true, true, false)]  // the navigation failed or was cancelled
-    [InlineData(true, false, true, true, false)]  // another message is on show, or it was closed
-    [InlineData(true, true, false, true, false)]  // the user is in another window
-    [InlineData(true, true, true, false, false)]  // the user is on a header field, the toolbar, a list
-    public void ShouldFocusLateArrival(bool succeeded, bool isCurrent, bool windowActive, bool focusOnBody, bool expected) =>
-        Assert.Equal(expected, MessageOpenFocusPolicy.ShouldFocusLateArrival(succeeded, isCurrent, windowActive, focusOnBody));
-
     /// <summary>F6 back into a message still opening does not start a second loop that would announce again.</summary>
     [Fact]
     public void Gate_OneLoopPerRender()
