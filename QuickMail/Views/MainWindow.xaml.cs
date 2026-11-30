@@ -2409,7 +2409,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // This handler tunnels ahead of them, so without this an Escape that should close the
         // File menu closed the reading pane or a search under it instead.
         if (key == Key.Escape
-            && EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this))
+            && (EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this)
+                || EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this)))
             return;
 
         // ── Shift+F10 pre-focus ───────────────────────────────────────────────────
