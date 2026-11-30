@@ -859,6 +859,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             _quietStartGate.Supersede();
             Activated -= OnQuietStartActivated;
+            // The startup work will not run now, so boxes for email files that did not open stop waiting for it.
+            if (_emailFileFailures.StartupWorkStarting())
+                Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
         }
         RestoreFromTray();
         _pendingActivation = act;
@@ -1977,10 +1980,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _startupLoadFinished = true;
             if (IsQuietStart)
             {
-                CompleteQuietStartLoad(() => { OpenFirstAccountSetup(); ShowSettingsImportResult(); });
+                CompleteQuietStartLoad(() => { ShowEmailFileOpenFailuresBeforeStartupDialogs(); OpenFirstAccountSetup(); ShowSettingsImportResult(); });
             }
             else
             {
+                // Why an email file did not open, before Add Account (ShowEmailFileOpenFailures).
+                ShowEmailFileOpenFailuresBeforeStartupDialogs();
                 OpenFirstAccountSetup();
                 // An import that left no accounts (one that failed, or carried none) still reports
                 // at this start (#507), once Add Account is out of the way.
@@ -2071,8 +2076,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// QuickMail was asked to open email files, at its start or by a later launch, and none opened (the
     /// file is gone, or is not an email). The main window comes forward after all, from minimized or the
     /// notification area too, rather than leave the user in File Explorer wondering, and runs any focus
-    /// and startup work it was holding back for the file's window. The reason goes to its status bar
-    /// (OpenEmailFileAsync); during a start the startup's own status overtakes it there.
+    /// and startup work it was holding back for the file's window. The reason is then given in a box
+    /// (<see cref="ShowEmailFileOpenFailures"/>).
     /// </summary>
     public void EndEmailFileStartWithNothingOpened()
     {
@@ -2084,6 +2089,55 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Activated -= OnQuietStartActivated;
             RunQuietStartWork(_quietStartGate.Activated());
         }
+    }
+
+    // Email files asked for from outside that could not be opened, and when their boxes are due.
+    private readonly EmailFileFailureQueue _emailFileFailures = new();
+
+    /// <summary>
+    /// Every file of a request from outside has been tried, and the main window brought forward if none
+    /// opened (<see cref="EndEmailFileStartWithNothingOpened"/>). Says why each failed one could not be
+    /// opened, in an error box, as other programs do. When none opened, the boxes wait for the startup
+    /// focus and come before the startup dialogs (<see cref="ShowEmailFileOpenFailuresBeforeStartupDialogs"/>),
+    /// so they close onto the message list; see <see cref="EmailFileFailureQueue"/>.
+    /// </summary>
+    public void ShowEmailFileOpenFailures(IReadOnlyList<EmailFileOpenFailure> failures, bool anyOpened)
+    {
+        // Background: after the window a file that did open has asked for has been shown and activated.
+        if (_emailFileFailures.Add(failures, anyOpened))
+            Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // The startup focus has gone to the message list and its dialogs are next: boxes waiting for this go first.
+    private void ShowEmailFileOpenFailuresBeforeStartupDialogs()
+    {
+        if (_emailFileFailures.StartupWorkStarting()) ShowPendingEmailFileOpenFailures();
+    }
+
+    private void ShowPendingEmailFileOpenFailures()
+    {
+        // One at a time: a request that fails while a box is up is queued and shown by this loop.
+        if (!_emailFileFailures.TryBeginShowing()) return;
+        var ownedByThis = false;
+        try
+        {
+            while (_emailFileFailures.TakeNext() is { } failure)
+            {
+                // Owned by the window the user is in: this one when nothing opened, else a message window that did.
+                var owner = SafeModal.OwnerFor(this);
+                ownedByThis |= owner == this;
+                SafeModal.MessageBox(owner, failure.Message, EmailFileOpenFailure.Caption,
+                                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _emailFileFailures.EndShowing();
+            LogService.Log("Could not show why an email file did not open", ex);
+        }
+        // Back to a message, as after the startup notices: focus the startup work queued may have run while
+        // the box had this window disabled, and the box closing does not reliably put it back.
+        if (ownedByThis && IsActive) FocusActiveMessagePanel();
     }
 
     /// <summary>
@@ -2119,6 +2173,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void RunStartupNotices()
     {
+        // Why an email file this start was asked to open did not open: before anything else, since the
+        // user has just asked for it (ShowEmailFileOpenFailures).
+        ShowEmailFileOpenFailuresBeforeStartupDialogs();
+
         // A settings import applied at this start (#507) comes first: it is what the user restarted for.
         ShowSettingsImportResult();
 
