@@ -234,7 +234,7 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, System.IO.Stream destination, CancellationToken ct = default)
         => For(accountId).CopyOriginalMessageToAsync(accountId, folderName, messageId, destination, ct);
 
-    public Task<string> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    public Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         => For(accountId).GetRawHeadersAsync(accountId, folderName, messageId, ct);
 
     public Task CopyMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default)

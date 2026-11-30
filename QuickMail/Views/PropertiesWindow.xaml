@@ -48,7 +48,7 @@
                     Margin="0,0,6,0"
                     Command="{Binding CopyAllCommand}"
                     AutomationProperties.Name="Copy all properties"/>
-            <!-- Click closes explicitly: message properties open modelessly, and IsCancel only
+            <!-- Click closes explicitly, so Close works however the window was shown: IsCancel only
                  closes a window shown with ShowDialog. -->
             <Button Content="_Close"
                     TabIndex="91"

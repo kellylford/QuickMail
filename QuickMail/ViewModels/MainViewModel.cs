@@ -9002,7 +9002,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Raised when a Properties dialog should be shown. The View subscribes and
-    /// shows a PropertiesWindow for it, modelessly.
+    /// shows a PropertiesWindow for it, through SafeModal.
     /// </summary>
     public event Action<PropertiesViewModel>? PropertiesRequested;
 
@@ -9110,7 +9110,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var (title, sections) = MessagePropertiesBuilder.Build(msg, detail, accountName);
             // Fetched only when the user asks for Full headers, so Properties opens without waiting
             // on the server. An Outbox row has not been sent and has no server copy to ask.
-            Func<CancellationToken, Task<string>>? headersLoader = IsOutboxRow(msg)
+            Func<CancellationToken, Task<MessageHeaders>>? headersLoader = IsOutboxRow(msg)
                 ? null
                 : ct => _imap.GetRawHeadersAsync(msg.AccountId, msg.FolderName, msg.MessageId, ct);
             PropertiesRequested?.Invoke(new PropertiesViewModel(title, sections, rawHeadersLoader: headersLoader));

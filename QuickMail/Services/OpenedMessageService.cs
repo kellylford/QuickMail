@@ -120,7 +120,7 @@ public sealed class OpenedMessageService : IMailService
     public async Task CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, Stream destination, CancellationToken ct = default)
         => await destination.WriteAsync(HeldFor(messageId).Original, ct);
 
-    public Task<string> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+    public Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         => Helpers.MessageHeaderBlock.ReadAsync(HeldFor(messageId).Original, ct);
 
     // ── Connection: always there, nothing to connect to ──────────────────────

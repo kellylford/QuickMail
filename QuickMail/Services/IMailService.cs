@@ -238,8 +238,8 @@ public interface IMailService : IDisposable
     /// <see cref="CopyOriginalMessageToAsync"/> does; a connection failure propagates as itself. The
     /// default is for backends with no way to get them.</para>
     /// </summary>
-    Task<string> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-        => Task.FromException<string>(new MessageOriginalUnavailableException("This account cannot provide the message's headers."));
+    Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        => Task.FromException<MessageHeaders>(new MessageOriginalUnavailableException("This account cannot provide the message's headers."));
 
     // ── Copy / Move messages ─────────────────────────────────────────────────
     /// <summary>

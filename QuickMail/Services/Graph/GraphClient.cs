@@ -285,7 +285,8 @@ public sealed class GraphClient : IDisposable
     /// <summary>
     /// A GET whose body <paramref name="read"/> reads as a stream, for as much of it as it wants:
     /// the response is disposed when it returns, so a reader that stops early (the header block at
-    /// the start of a message's MIME) never downloads the rest.
+    /// the start of a message's MIME) does not download the rest. HttpClient may drain a bounded
+    /// amount more on dispose to reuse the connection; a large body is not read.
     /// </summary>
     public async Task<T> ReadAsync<T>(AccountModel account, string path,
         IReadOnlyDictionary<string, string>? headers, Func<System.IO.Stream, CancellationToken, Task<T>> read,

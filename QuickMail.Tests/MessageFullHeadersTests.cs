@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -8,6 +9,7 @@ using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -33,22 +35,24 @@ public class MessageFullHeadersTests
     [Fact]
     public async Task Read_StopsAtTheBlankLine_KeepingFolding()
     {
-        var raw = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes(Headers + "\r\n\r\nBody text\r\n"), Ct);
-        Assert.Equal(Headers, raw);
+        var headers = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes(Headers + "\r\n\r\nBody text\r\n"), Ct);
+        Assert.Equal(Headers, headers.Raw);
+        Assert.False(headers.Truncated);
     }
 
     [Fact]
     public async Task Read_StopsAtABareLfBlankLine()
     {
-        var raw = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes("From: a@b\nTo: c@d\n\nBody\n"), Ct);
-        Assert.Equal("From: a@b\nTo: c@d", raw);
+        var headers = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes("From: a@b\nTo: c@d\n\nBody\n"), Ct);
+        Assert.Equal("From: a@b\nTo: c@d", headers.Raw);
     }
 
     [Fact]
-    public async Task Read_AMessageWithNoBody_IsAllHeaders()
+    public async Task Read_AMessageWithNoBody_IsAllHeaders_AndNotTruncated()
     {
-        var raw = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes("From: a@b\r\nTo: c@d\r\n"), Ct);
-        Assert.Equal("From: a@b\r\nTo: c@d", raw);
+        var headers = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes("From: a@b\r\nTo: c@d\r\n"), Ct);
+        Assert.Equal("From: a@b\r\nTo: c@d", headers.Raw);
+        Assert.False(headers.Truncated);
     }
 
     [Fact]
@@ -56,27 +60,48 @@ public class MessageFullHeadersTests
     {
         // A body that never ends: reading past the headers would never return.
         using var source = new HeadersThenEndlessBody(Encoding.ASCII.GetBytes(Headers + "\r\n\r\n"));
-        var raw = await MessageHeaderBlock.ReadAsync(source, Ct);
-        Assert.Equal(Headers, raw);
-        Assert.True(source.BodyBytesRead <= 8192, $"read {source.BodyBytesRead} bytes of body");
+        var headers = await MessageHeaderBlock.ReadAsync(source, Ct);
+        Assert.Equal(Headers, headers.Raw);
+        Assert.Equal(0, source.BodyBytesRead);
     }
 
     [Fact]
-    public async Task Read_StopsAtTheCap()
+    public async Task Read_AtTheCap_CutsAtTheLastWholeLine_AndSaysSo()
     {
-        var huge = "X-Big: " + new string('a', MessageHeaderBlock.MaxBytes * 2);
-        var raw = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes(huge), Ct);
-        Assert.Equal(MessageHeaderBlock.MaxBytes, raw.Length);
+        var line = "X-Filler: " + new string('a', 100) + "\r\n";
+        var many = string.Concat(Enumerable.Repeat(line, MessageHeaderBlock.MaxBytes / line.Length + 10));
+
+        var headers = await MessageHeaderBlock.ReadAsync(Encoding.ASCII.GetBytes(many), Ct);
+
+        Assert.True(headers.Truncated);
+        Assert.True(headers.Raw.Length <= MessageHeaderBlock.MaxBytes);
+        Assert.EndsWith(new string('a', 100), headers.Raw);          // a whole line, not part of one
+        Assert.All(headers.Raw.Split("\r\n"), l => Assert.Equal(line.TrimEnd(), l));
+    }
+
+    [Fact]
+    public async Task Read_ACutThatWouldSplitAUtf8Character_StillDecodesAsUtf8()
+    {
+        // One header longer than the cap, of two-byte characters, with the cap landing mid-character.
+        var text = "Subject: " + new string('é', MessageHeaderBlock.MaxBytes);
+        var bytes = Encoding.UTF8.GetBytes(text);
+        Assert.True((MessageHeaderBlock.MaxBytes - "Subject: ".Length) % 2 == 1);   // the cut splits an é
+
+        var headers = await MessageHeaderBlock.ReadAsync(bytes, Ct);
+
+        Assert.True(headers.Truncated);
+        Assert.StartsWith("Subject: ééé", headers.Raw);   // not "Ã©" from a Latin-1 fallback
+        Assert.DoesNotContain('Ã', headers.Raw);
     }
 
     [Fact]
     public async Task Read_Utf8HeadersAreUtf8_AndOther8BitBytesSurviveAsLatin1()
     {
         var utf8 = await MessageHeaderBlock.ReadAsync(Encoding.UTF8.GetBytes("Subject: Café\r\n\r\n"), Ct);
-        Assert.Equal("Subject: Café", utf8);
+        Assert.Equal("Subject: Café", utf8.Raw);
 
         var latin1 = await MessageHeaderBlock.ReadAsync(Encoding.Latin1.GetBytes("Subject: Café\r\n\r\n"), Ct);
-        Assert.Equal("Subject: Café", latin1);
+        Assert.Equal("Subject: Café", latin1.Raw);
     }
 
     // ── One row per header ───────────────────────────────────────────────────
@@ -105,22 +130,28 @@ public class MessageFullHeadersTests
     }
 
     private static PropertiesViewModel MakeVm(
-        Func<CancellationToken, Task<string>>? loader, FakeClipboard? clipboard = null) =>
+        Func<CancellationToken, Task<MessageHeaders>>? loader, FakeClipboard? clipboard = null) =>
         new("Message Properties",
             [new PropertySection("Headers", [new PropertyItem("From", "alice@example.com")])],
             clipboard: clipboard ?? new FakeClipboard(),
             rawHeadersLoader: loader);
 
+    private static Func<CancellationToken, Task<MessageHeaders>> Serves(string raw, bool truncated = false) =>
+        _ => Task.FromResult(new MessageHeaders(raw, truncated));
+
+    private static FlatRow[] FullHeaderRows(PropertiesViewModel vm) =>
+        vm.Rows.Where(r => r.SectionName == PropertiesViewModel.FullHeadersSection && !r.IsHeader).ToArray();
+
     [Fact]
     public void Vm_DoesNotFetchUntilAsked()
     {
         var calls = 0;
-        using var vm = MakeVm(_ => { calls++; return Task.FromResult(Headers); });
+        using var vm = MakeVm(_ => { calls++; return Task.FromResult(new MessageHeaders(Headers)); });
 
         Assert.Equal(0, calls);
         Assert.True(vm.CanShowFullHeaders);
         Assert.Null(vm.RawHeaders);
-        Assert.DoesNotContain(vm.Rows, r => r.SectionName == PropertiesViewModel.FullHeadersSection);
+        Assert.Empty(FullHeaderRows(vm));
     }
 
     [Fact]
@@ -135,7 +166,7 @@ public class MessageFullHeadersTests
     [Fact]
     public async Task Vm_ShowFullHeaders_ListsThemUnderTheirOwnSection_AndSaysHowMany()
     {
-        using var vm = MakeVm(_ => Task.FromResult(Headers));
+        using var vm = MakeVm(Serves(Headers));
         string? announced = null;
         FlatRow? shown = null;
         vm.AnnouncementRequested += (text, _) => announced = text;
@@ -145,30 +176,130 @@ public class MessageFullHeadersTests
 
         var section = vm.Rows.SkipWhile(r => !(r.IsHeader && r.Label == PropertiesViewModel.FullHeadersSection)).ToList();
         Assert.Same(section[0], shown);
-        Assert.Equal(6, section.Count(r => !r.IsHeader));
+        Assert.Equal(6, FullHeaderRows(vm).Length);
         Assert.Equal("Full headers loaded, 6 headers", announced);
         Assert.Equal(Headers, vm.RawHeaders);
         Assert.False(vm.ShowFullHeadersCommand.CanExecute(null));   // once is enough
     }
 
     [Fact]
-    public async Task Vm_CopyRawHeaders_FetchesIfNeeded_AndCopiesTheTextAsIs()
+    public async Task Vm_CopyRawHeaders_ThenFullHeaders_StillListsThem()
     {
+        // Review item 1: copying used to load the headers without listing them, and Full headers then
+        // thought there was nothing left to do.
         var clipboard = new FakeClipboard();
-        using var vm = MakeVm(_ => Task.FromResult(Headers), clipboard);
+        var calls = 0;
+        using var vm = MakeVm(_ => { calls++; return Task.FromResult(new MessageHeaders(Headers)); }, clipboard);
 
         await vm.CopyRawHeadersCommand.ExecuteAsync(null);
-
         Assert.Equal(Headers, clipboard.Text);
-        // Copying does not list them: that is Full headers' job.
-        Assert.DoesNotContain(vm.Rows, r => r.SectionName == PropertiesViewModel.FullHeadersSection);
+        Assert.Empty(FullHeaderRows(vm));                           // copying does not list them
+        Assert.True(vm.ShowFullHeadersCommand.CanExecute(null));
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+
+        Assert.Equal(6, FullHeaderRows(vm).Length);
+        Assert.Equal(1, calls);                                     // fetched once, for both
     }
 
     [Fact]
-    public async Task Vm_WhenTheOriginalIsGone_SaysWhy_AndListsNothing()
+    public async Task Vm_ButtonsStayEnabledWhileLoading_SoFocusIsNotDropped()
     {
-        using var vm = MakeVm(_ => Task.FromException<string>(
-            new MessageOriginalUnavailableException("The message is no longer on the server.")));
+        var release = new TaskCompletionSource<MessageHeaders>();
+        using var vm = MakeVm(_ => release.Task);
+
+        var show = vm.ShowFullHeadersCommand.ExecuteAsync(null);
+        Assert.True(vm.IsLoadingHeaders);
+        Assert.True(vm.ShowFullHeadersCommand.CanExecute(null));
+        Assert.True(vm.CopyRawHeadersCommand.CanExecute(null));
+
+        release.SetResult(new MessageHeaders(Headers));
+        await show;
+        Assert.False(vm.IsLoadingHeaders);
+    }
+
+    [Fact]
+    public async Task Vm_PressingTwiceWhileLoading_FetchesOnce_AndListsOnce()
+    {
+        var release = new TaskCompletionSource<MessageHeaders>();
+        var calls = 0;
+        using var vm = MakeVm(_ => { calls++; return release.Task; });
+
+        var first = vm.ShowFullHeadersCommand.ExecuteAsync(null);
+        var second = vm.ShowFullHeadersCommand.ExecuteAsync(null);
+        release.SetResult(new MessageHeaders(Headers));
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, calls);
+        Assert.Single(vm.Rows, r => r.IsHeader && r.Label == PropertiesViewModel.FullHeadersSection);
+    }
+
+    [Fact]
+    public async Task Vm_AddsTheSectionInOneBatch_AndSaysSoFirst()
+    {
+        using var vm = MakeVm(Serves(Headers));
+        var events = new System.Collections.Generic.List<string>();
+        vm.Rows.CollectionChanged += (_, e) => events.Add(e.Action.ToString());
+        vm.FullHeadersAdding += () => events.Add($"adding:{FullHeaderRows(vm).Length}");
+        vm.FullHeadersShown += _ => events.Add("shown");
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+
+        Assert.Equal(new[] { "adding:0", nameof(NotifyCollectionChangedAction.Reset), "shown" }, events);
+    }
+
+    [Fact]
+    public async Task Vm_ListsAtMostAThousandHeaders_AndSaysHowManyMore()
+    {
+        var raw = string.Join("\r\n", Enumerable.Range(1, PropertiesViewModel.MaxHeaderRows + 250).Select(i => $"X-H{i}: {i}"));
+        using var vm = MakeVm(Serves(raw));
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+
+        var rows = FullHeaderRows(vm);
+        Assert.Equal(PropertiesViewModel.MaxHeaderRows + 1, rows.Length);
+        Assert.Equal("More headers", rows[^1].Label);
+        Assert.StartsWith("250 more headers not listed.", rows[^1].Value);
+        Assert.Contains("Copy raw headers", rows[^1].Value);
+    }
+
+    [Fact]
+    public async Task Vm_ShortensAVeryLongValue_ButCopyRawHasAllOfIt()
+    {
+        var huge = new string('x', 100_000);
+        var clipboard = new FakeClipboard();
+        using var vm = MakeVm(Serves("X-Long: " + huge), clipboard);
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+        var row = Assert.Single(FullHeaderRows(vm));
+        Assert.True(row.Value.Length < 2200);
+        Assert.StartsWith(new string('x', PropertiesViewModel.MaxHeaderValueLength), row.Value);
+        Assert.Contains("shortened", row.Value);
+
+        await vm.CopyRawHeadersCommand.ExecuteAsync(null);
+        Assert.Contains(huge, clipboard.Text);
+    }
+
+    [Fact]
+    public async Task Vm_TruncatedHeaders_AreMarked()
+    {
+        string? announced = null;
+        using var vm = MakeVm(Serves("From: a@b", truncated: true));
+        vm.AnnouncementRequested += (t, _) => announced = t;
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+
+        Assert.Equal("Truncated", FullHeaderRows(vm)[^1].Label);
+        Assert.Equal("Full headers loaded, 1 header, truncated", announced);
+    }
+
+    [Fact]
+    public async Task Vm_WhenTheOriginalIsGone_SaysWhy_ListsNothing_AndCanTryAgain()
+    {
+        var calls = 0;
+        using var vm = MakeVm(_ => ++calls == 1
+            ? Task.FromException<MessageHeaders>(new MessageOriginalUnavailableException("The message is no longer on the server."))
+            : Task.FromResult(new MessageHeaders(Headers)));
         string? announced = null;
         vm.AnnouncementRequested += (text, _) => announced = text;
 
@@ -176,14 +307,18 @@ public class MessageFullHeadersTests
 
         Assert.Equal("Full headers are not available. The message is no longer on the server.", vm.HeadersStatus);
         Assert.Equal(vm.HeadersStatus, announced);
-        Assert.DoesNotContain(vm.Rows, r => r.SectionName == PropertiesViewModel.FullHeadersSection);
-        Assert.True(vm.ShowFullHeadersCommand.CanExecute(null));    // can try again
+        Assert.Empty(FullHeaderRows(vm));
+        Assert.True(vm.ShowFullHeadersCommand.CanExecute(null));
+
+        await vm.ShowFullHeadersCommand.ExecuteAsync(null);
+        Assert.Equal(6, FullHeaderRows(vm).Length);
+        Assert.Null(vm.HeadersStatus);
     }
 
     [Fact]
     public async Task Vm_WhenTheServerCannotBeReached_SaysSo()
     {
-        using var vm = MakeVm(_ => Task.FromException<string>(new IOException("connection reset")));
+        using var vm = MakeVm(_ => Task.FromException<MessageHeaders>(new IOException("connection reset")));
         await vm.ShowFullHeadersCommand.ExecuteAsync(null);
         Assert.Equal("Full headers could not be loaded. Check the connection and try again.", vm.HeadersStatus);
     }
@@ -196,7 +331,7 @@ public class MessageFullHeadersTests
         {
             started.SetResult();
             await Task.Delay(Timeout.Infinite, ct);
-            return Headers;
+            return new MessageHeaders(Headers);
         });
         string? announced = null;
         vm.AnnouncementRequested += (text, _) => announced = text;
@@ -207,21 +342,43 @@ public class MessageFullHeadersTests
         await show;
 
         Assert.Null(announced);
-        Assert.DoesNotContain(vm.Rows, r => r.SectionName == PropertiesViewModel.FullHeadersSection);
+        Assert.Empty(FullHeaderRows(vm));
     }
 
     [Fact]
-    public async Task Vm_CopyAll_IncludesTheRawHeadersOnceLoaded()
+    public async Task Vm_CopyAll_IncludesTheRawHeadersOnceLoaded_UnderFullHeaders()
     {
         var clipboard = new FakeClipboard();
-        using var vm = MakeVm(_ => Task.FromResult(Headers), clipboard);
+        using var vm = MakeVm(Serves(Headers), clipboard);
         await vm.ShowFullHeadersCommand.ExecuteAsync(null);
 
         vm.CopyAllCommand.Execute(null);
 
-        Assert.Contains("Raw headers", clipboard.Text);
+        Assert.Contains("Full headers", clipboard.Text);
+        Assert.DoesNotContain("Raw headers", clipboard.Text);
         Assert.Contains("\tMon, 2 Nov 2026 10:00:00 +0000", clipboard.Text);
     }
+
+    // ── Where focus goes once they are listed ────────────────────────────────
+
+    private static readonly FlatRow Section = new(PropertiesViewModel.FullHeadersSection, PropertiesViewModel.FullHeadersSection, "", IsHeader: true);
+    private static readonly FlatRow SomeRow = new("Headers", "From", "alice@example.com");
+
+    [Fact]
+    public void Focus_OnTheFullHeadersButton_GoesToTheSection() =>
+        Assert.Same(Section, HeadersFocus.Decide(new(OnFullHeadersButton: true, Nowhere: false, Row: null), Section));
+
+    [Fact]
+    public void Focus_Nowhere_GoesToTheSection() =>
+        Assert.Same(Section, HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: true, Row: null), Section));
+
+    [Fact]
+    public void Focus_OnARow_StaysOnThatRow() =>
+        Assert.Same(SomeRow, HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow), Section));
+
+    [Fact]
+    public void Focus_OnAnotherButton_IsLeftAlone() =>
+        Assert.Null(HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: null), Section));
 
     // ── Opened .eml messages ─────────────────────────────────────────────────
 
@@ -231,9 +388,9 @@ public class MessageFullHeadersTests
         using var service = new OpenedMessageService();
         var detail = service.Open(Encoding.ASCII.GetBytes(Headers + "\r\n\r\nBody\r\n"));
 
-        var raw = await service.GetRawHeadersAsync(detail.AccountId, detail.FolderName, detail.MessageId, Ct);
+        var headers = await service.GetRawHeadersAsync(detail.AccountId, detail.FolderName, detail.MessageId, Ct);
 
-        Assert.Equal(Headers, raw);
+        Assert.Equal(Headers, headers.Raw);
     }
 
     [Fact]

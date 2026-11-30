@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -18,6 +17,19 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     /// <summary>The section header row the parsed full headers are listed under.</summary>
     public const string FullHeadersSection = "Full headers";
 
+    /// <summary>
+    /// The most headers listed. The 1 MB limit on the block caps bytes, not rows, and the list is not
+    /// virtualized: a hostile message of short headers would otherwise be some 150,000 rows. Real
+    /// messages carry tens. Past this, one row says how many more there are.
+    /// </summary>
+    public const int MaxHeaderRows = 1000;
+
+    /// <summary>
+    /// The longest value shown in a row, in characters. A row's value is its accessible name, and one
+    /// header can be a megabyte long. Copy raw headers still has all of it.
+    /// </summary>
+    public const int MaxHeaderValueLength = 2048;
+
     public string Title { get; }
 
     /// <summary>
@@ -25,13 +37,10 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     /// Copy all put on the clipboard. Null until loaded, and always null outside a message's properties.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ShowFullHeadersCommand))]
     private string? _rawHeaders;
 
     /// <summary>True while the headers are being fetched.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ShowFullHeadersCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CopyRawHeadersCommand))]
     private bool _isLoadingHeaders;
 
     /// <summary>"Loading full headers…", or why they could not be loaded. Null otherwise.</summary>
@@ -44,14 +53,18 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     /// <summary>
     /// All rows in display order. Section headers (IsHeader = true) are interleaved
     /// with data rows so the entire list is navigable as a single focus sequence.
-    /// The Full headers section is appended once it has loaded.
+    /// The Full headers section is appended, in one batch, once it has loaded.
     /// </summary>
-    public ObservableCollection<FlatRow> Rows { get; }
+    public BatchObservableCollection<FlatRow> Rows { get; }
 
     private readonly IReadOnlyList<PropertySection> _sections;
     private readonly IClipboardService _clipboard;
-    private readonly Func<CancellationToken, Task<string>>? _rawHeadersLoader;
+    private readonly Func<CancellationToken, Task<MessageHeaders>>? _rawHeadersLoader;
     private readonly CancellationTokenSource _cts = new();
+    private Task<MessageHeaders?>? _load;   // the one fetch, shared by both buttons; null again after a failure
+    private bool _fullHeadersListed;
+    private int _listingClaimed;            // 1 once a press has claimed listing the section; never twice
+    private bool _truncated;
     private bool _disposed;
 
     /// <summary>Raised when the VM wants to announce text to the screen reader.
@@ -59,10 +72,18 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     public event Action<string, AnnouncementCategory>? AnnouncementRequested;
 
     /// <summary>
-    /// Raised with the Full headers section's header row once it has been added to <see cref="Rows"/>,
-    /// so the View can move focus to it: the button that asked for it is disabled from then on.
+    /// Raised with the Full headers section's header row once it has been added to <see cref="Rows"/>.
+    /// The Full headers button is disabled from then on, so the View moves focus to the row if focus is
+    /// on that button or nowhere — not if the user has gone elsewhere while the headers loaded.
     /// </summary>
     public event Action<FlatRow>? FullHeadersShown;
+
+    /// <summary>
+    /// Raised just before the Full headers section is added, so the View can note where focus is while
+    /// that is still true: the rows arrive as one Reset, which can drop focus from a row the user is on,
+    /// and the Full headers button is disabled as they land. <see cref="FullHeadersShown"/> follows.
+    /// </summary>
+    public event Action? FullHeadersAdding;
 
     /// <param name="clipboard">
     /// Injected so tests need no real clipboard. It defaults to the Windows one, so the many
@@ -70,6 +91,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
     /// (CLAUDE.md MVVM rules), and a test that used the machine-wide clipboard failed whenever any
     /// other process held it.
     /// </param>
+    /// <param name="rawHeaders">The headers, already in hand; listed straight away.</param>
     /// <param name="rawHeadersLoader">
     /// Fetches the message's header block when the user asks for it, never before: opening Properties
     /// must not wait on the server. Null outside a message's properties.
@@ -79,7 +101,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         IReadOnlyList<PropertySection> sections,
         string? rawHeaders = null,
         IClipboardService? clipboard = null,
-        Func<CancellationToken, Task<string>>? rawHeadersLoader = null)
+        Func<CancellationToken, Task<MessageHeaders>>? rawHeadersLoader = null)
     {
         Title             = title;
         _sections         = sections;
@@ -87,14 +109,19 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         _rawHeadersLoader = rawHeadersLoader;
         CanShowFullHeaders = rawHeadersLoader is not null || rawHeaders is not null;
 
-        Rows = new ObservableCollection<FlatRow>(sections
+        Rows = new BatchObservableCollection<FlatRow>(sections
             .Where(s => s.Items.Count > 0)
             .SelectMany(s => Enumerable.Concat(
                 [new FlatRow(s.Header, s.Header, string.Empty, IsHeader: true)],
                 s.Items.Select(item => new FlatRow(s.Header, item.Label, item.Value)))));
 
         if (rawHeaders is not null)
-            AddFullHeaders(rawHeaders);
+        {
+            _listingClaimed = 1;
+            _load = Task.FromResult<MessageHeaders?>(new MessageHeaders(rawHeaders));
+            RawHeaders = rawHeaders;
+            ListFullHeaders(rawHeaders);
+        }
     }
 
     [RelayCommand]
@@ -122,58 +149,82 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         if (RawHeaders is not null)
         {
             sb.AppendLine();
-            sb.AppendLine("Raw headers");
+            sb.AppendLine(FullHeadersSection);
             sb.AppendLine(RawHeaders);
         }
         _clipboard.SetText(sb.ToString());
         AnnouncementRequested?.Invoke("All properties copied", AnnouncementCategory.Result);
     }
 
-    /// <summary>Fetches the full headers and lists them, one row per header, under Full headers.</summary>
-    [RelayCommand(CanExecute = nameof(CanLoadFullHeaders))]
+    /// <summary>
+    /// Fetches the full headers and lists them, one row per header, under Full headers.
+    /// <para>Concurrent executions are allowed so the button stays enabled while the fetch runs: a
+    /// button disabled under keyboard focus sends focus nowhere. A second press while loading joins the
+    /// same fetch. The button is disabled only once the section is listed, by which time the View has
+    /// somewhere to put focus.</para>
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanListFullHeaders), AllowConcurrentExecutions = true)]
     private async Task ShowFullHeadersAsync()
     {
-        if (await LoadRawHeadersAsync() is not { } raw) return;
-        var header = AddFullHeaders(raw);
-        var count = Rows.Count(r => r.SectionName == FullHeadersSection && !r.IsHeader);
+        if (await LoadAsync() is not { } headers) return;
+        // Two presses while loading both get here. Only one lists the section, and the check must be
+        // atomic: without a UI dispatcher their continuations can run on different threads.
+        if (Interlocked.CompareExchange(ref _listingClaimed, 1, 0) != 0) return;
+
+        FullHeadersAdding?.Invoke();
+        var (header, count) = ListFullHeaders(headers.Raw);
         AnnouncementRequested?.Invoke(
-            $"Full headers loaded, {count} header{(count == 1 ? "" : "s")}", AnnouncementCategory.Result);
+            $"Full headers loaded, {count} header{(count == 1 ? "" : "s")}{(_truncated ? ", truncated" : "")}",
+            AnnouncementCategory.Result);
         FullHeadersShown?.Invoke(header);
     }
 
-    private bool CanLoadFullHeaders() => _rawHeadersLoader is not null && RawHeaders is null && !IsLoadingHeaders;
+    private bool CanListFullHeaders() => CanShowFullHeaders && !_fullHeadersListed;
 
     /// <summary>
     /// Puts the header block on the clipboard exactly as the server holds it, folding and all — what a
-    /// spam report or a mail administrator asks for. Fetches it first if it has not been yet.
+    /// spam report or a mail administrator asks for. Fetches it first if it has not been yet, without
+    /// listing it: whether it is listed is Full headers' business. Enabled while loading, as Full
+    /// headers is, so focus stays on the button.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanCopyRawHeaders))]
+    [RelayCommand(CanExecute = nameof(CanCopyRawHeaders), AllowConcurrentExecutions = true)]
     private async Task CopyRawHeadersAsync()
     {
-        var raw = RawHeaders ?? await LoadRawHeadersAsync();
-        if (raw is null) return;
-        _clipboard.SetText(raw);
-        AnnouncementRequested?.Invoke("Raw headers copied", AnnouncementCategory.Result);
+        if (await LoadAsync() is not { } headers) return;
+        _clipboard.SetText(headers.Raw);
+        AnnouncementRequested?.Invoke(
+            headers.Truncated ? "Raw headers copied, truncated at 1 MB" : "Raw headers copied",
+            AnnouncementCategory.Result);
     }
 
-    private bool CanCopyRawHeaders() => CanShowFullHeaders && !IsLoadingHeaders;
+    private bool CanCopyRawHeaders() => CanShowFullHeaders;
 
-    /// <summary>The header block, fetched once; null, with <see cref="HeadersStatus"/> saying why, on failure.</summary>
-    private async Task<string?> LoadRawHeadersAsync()
+    /// <summary>The header block, fetched once and shared by both buttons; null on failure, when
+    /// <see cref="HeadersStatus"/> says why and the next press tries again.</summary>
+    private async Task<MessageHeaders?> LoadAsync()
     {
-        if (RawHeaders is not null) return RawHeaders;
-        if (_rawHeadersLoader is null || _disposed) return null;
+        if (_rawHeadersLoader is null && _load is null || _disposed) return null;
+        var load = _load ??= FetchAsync(_rawHeadersLoader!);
+        var headers = await load;
+        // A failure is forgotten, so the next press tries again. Only this fetch's own failure: a newer
+        // fetch already started by another press is left alone.
+        if (headers is null && ReferenceEquals(_load, load)) _load = null;
+        return headers;
+    }
 
+    private async Task<MessageHeaders?> FetchAsync(Func<CancellationToken, Task<MessageHeaders>> loader)
+    {
         IsLoadingHeaders = true;
         HeadersStatus = "Loading full headers…";
         try
         {
-            var raw = await _rawHeadersLoader(_cts.Token);
+            var headers = await loader(_cts.Token);
             HeadersStatus = null;
-            RawHeaders = raw;
-            return raw;
+            RawHeaders = headers.Raw;
+            _truncated = headers.Truncated;
+            return headers;
         }
-        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        catch (OperationCanceledException) when (_disposed)
         {
             return null;   // the window closed; there is no one to tell
         }
@@ -192,21 +243,51 @@ public sealed partial class PropertiesViewModel : ObservableObject, IDisposable
         }
     }
 
-    private string? Fail(string reason)
+    private MessageHeaders? Fail(string reason)
     {
         HeadersStatus = reason;
         AnnouncementRequested?.Invoke(reason, AnnouncementCategory.Result);
         return null;
     }
 
-    private FlatRow AddFullHeaders(string raw)
+    /// <summary>
+    /// Adds the Full headers section in one batch: one collection notification, not one per row, so a
+    /// screen reader hears one change and a long list does not rebuild the view thousands of times.
+    /// At most <see cref="MaxHeaderRows"/> headers, each value at most <see cref="MaxHeaderValueLength"/>
+    /// characters; a row says what was left out and that Copy raw headers has it.
+    /// </summary>
+    private (FlatRow Header, int Count) ListFullHeaders(string raw)
     {
+        var items = MessageHeaderBlock.ToItems(raw);
         var header = new FlatRow(FullHeadersSection, FullHeadersSection, string.Empty, IsHeader: true);
-        Rows.Add(header);
-        foreach (var item in MessageHeaderBlock.ToItems(raw))
-            Rows.Add(new FlatRow(FullHeadersSection, item.Label, item.Value));
-        RawHeaders ??= raw;
-        return header;
+
+        using (Rows.BeginBatchScope())
+        {
+            Rows.Add(header);
+            foreach (var item in items.Take(MaxHeaderRows))
+                Rows.Add(new FlatRow(FullHeadersSection, item.Label, Shorten(item.Value)));
+
+            if (items.Count > MaxHeaderRows)
+            {
+                var more = items.Count - MaxHeaderRows;
+                Rows.Add(new FlatRow(FullHeadersSection, "More headers",
+                    $"{more:N0} more header{(more == 1 ? "" : "s")} not listed. Copy raw headers copies them all."));
+            }
+            if (_truncated)
+                Rows.Add(new FlatRow(FullHeadersSection, "Truncated",
+                    "The headers are longer than 1 MB. Only the first 1 MB is listed or copied."));
+        }
+
+        _fullHeadersListed = true;
+        ShowFullHeadersCommand.NotifyCanExecuteChanged();
+        return (header, items.Count);
+    }
+
+    private static string Shorten(string value)
+    {
+        if (value.Length <= MaxHeaderValueLength) return value;
+        var cut = char.IsHighSurrogate(value[MaxHeaderValueLength - 1]) ? MaxHeaderValueLength - 1 : MaxHeaderValueLength;
+        return value[..cut] + "… (shortened; Copy raw headers has all of it)";
     }
 
     /// <summary>Cancels a header fetch still in flight. Called by the window when it closes.</summary>

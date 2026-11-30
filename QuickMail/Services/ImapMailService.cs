@@ -1618,7 +1618,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// The header block alone: <c>BODY.PEEK[HEADER]</c> on a read-only (EXAMINE) folder, so nothing
     /// past the headers is downloaded and the message is never marked read.
     /// </summary>
-    public async Task<string> GetRawHeadersAsync(
+    public async Task<MessageHeaders> GetRawHeadersAsync(
         Guid accountId, string folderName, string messageId, CancellationToken ct = default)
     {
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);

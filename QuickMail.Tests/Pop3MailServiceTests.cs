@@ -1012,7 +1012,7 @@ public class Pop3MailServiceTests
                                          TestContext.Current.CancellationToken);
         var summary = Assert.Single(await store.LoadFolderSummariesAsync(account, "Archive"));
 
-        var raw = await pop.GetRawHeadersAsync(account, "Archive", summary.MessageId, TestContext.Current.CancellationToken);
+        var raw = (await pop.GetRawHeadersAsync(account, "Archive", summary.MessageId, TestContext.Current.CancellationToken)).Raw;
 
         Assert.Equal("From: a@example.com\r\nSubject: Headers\r\n\tfolded\r\nMessage-Id: <hdr@example.com>", raw);
     }

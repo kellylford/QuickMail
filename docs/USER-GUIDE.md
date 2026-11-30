@@ -1289,20 +1289,20 @@ For POP3 accounts, QuickMail keeps the original of every message it downloads, s
 
 Focus starts on the list of properties; **Up** and **Down** move through it, and section names are rows of their own. **Enter** or **Ctrl+C** copies the row you are on as "Field: Value". **Copy all** copies everything as text, section by section, and **Escape** closes the window.
 
+On a conversation, or on a sender's group in the From view, **Alt+Enter** lists the senders the same way, each as name and address. A sender's group is gathered by name, so if mail under that name came from more than one address, every address is listed. That way, someone else using a familiar name shows up there.
+
 #### Full headers
 
 A message's Properties window has two more buttons, for the headers the message arrived with: the `Received` lines from each server it passed through, the authentication results, list and mailer headers, and the rest.
 
-- **Full headers** (**Alt+H**) fetches them and lists them at the end of the properties list, under a **Full headers** section, one row per header and in the order the message carries them. Focus moves to that section's name once they are there. A header written over several lines is shown on one, and encoded text is shown as plain text. **Enter** or **Ctrl+C** copies a row, as anywhere else in the list.
+- **Full headers** (**Alt+H**) fetches them and lists them at the end of the properties list, under a **Full headers** section, one row per header and in the order the message carries them. If focus is still on the button when they arrive, it moves to that section's name. A header written over several lines is shown on one, and encoded text is shown as plain text. **Enter** or **Ctrl+C** copies a row, as anywhere else in the list.
 - **Copy raw headers** (**Alt+R**) copies the headers exactly as the server holds them, line breaks and all. That is what a mail administrator or a spam report asks for. You don't need to choose **Full headers** first.
 
 Once the headers are loaded, **Copy all** includes them too.
 
-QuickMail only fetches the headers when you ask for them, so opening Properties never waits on the server, and fetching them doesn't mark the message read. For an IMAP or Microsoft 365 account it fetches the headers alone, not the message body or its attachments. For a POP3 account, or a message opened from a file, they come from the copy already on this computer. If the headers can't be fetched, the window says why: the server can't be reached, or the message is no longer on it. A message waiting in the Outbox has not been sent yet and has no headers to show, so it doesn't offer these buttons.
+QuickMail only fetches the headers when you ask for them, so opening Properties never waits on the server, and fetching them doesn't mark the message read. For an IMAP or Microsoft 365 account it fetches the headers, not the message body or its attachments. For a POP3 account, or a message opened from a file, they come from the copy already on this computer. If the headers can't be fetched, the window says why: the server can't be reached, or the message is no longer on it. A message waiting in the Outbox has not been sent yet and has no headers to show, so it doesn't offer these buttons.
 
-The Properties window doesn't block the main window: you can go back to the message list while it stays open.
-
-On a conversation, or on a sender's group in the From view, **Alt+Enter** lists the senders the same way, each as name and address. A sender's group is gathered by name, so if mail under that name came from more than one address, every address is listed. That way, someone else using a familiar name shows up there.
+A message with an unusually large set of headers is listed only in part: at most 1,000 headers, and at most about 2,000 characters of any one header. A row at the end says what was left out, and **Copy raw headers** copies all of it. Headers longer than 1 MB in all are cut off there, and a **Truncated** row says so.
 
 ### Marking as Read
 
