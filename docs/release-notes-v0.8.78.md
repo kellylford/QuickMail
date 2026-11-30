@@ -15,6 +15,7 @@
 - **Escape in a menu closes only the menu.** Pressing Escape with a menu open in a message window closed the whole window. In the main window it could close the open message. (#1159)
 - **Reopening a draft keeps its Bcc.** A draft saved with Bcc recipients lost them when you opened it again. (#1153)
 - **An email file you open from File Explorer comes to the front and keeps focus.** Its window opened behind File Explorer if QuickMail was already running, and if QuickMail was closed, the main window took focus back once it had loaded. (#1160)
+- **An email file QuickMail can't open now says why, in a message box.** Before, the reason appeared only in the status bar, where it was easy to miss. (#1164)
 - **One Undo removes a paste in an HTML message.** After pasting formatted text, the first Ctrl+Z could undo only a spacing change, so it seemed to do nothing. (#1149)
 
 ## Reporting Issues
