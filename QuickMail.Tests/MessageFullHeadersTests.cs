@@ -459,6 +459,20 @@ public class MessageFullHeadersTests
         Assert.Same(SomeRow, HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow), Section));
 
     [Fact]
+    public void Focus_OnTheListItself_GoesToTheSection() =>
+        Assert.Same(Section, HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: null, OnList: true), Section));
+
+    [Fact]
+    public void Focus_StillOnTheRowTheWindowOpenedOn_GoesToTheSection() =>
+        Assert.Same(Section, HeadersFocus.Decide(
+            new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow, OnOpeningRow: true), Section));
+
+    [Fact]
+    public void Focus_BackOnTheOpeningRowAfterMoving_StaysOnThatRow() =>
+        Assert.Same(SomeRow, HeadersFocus.Decide(
+            new(OnFullHeadersButton: false, Nowhere: false, Row: SomeRow, OnOpeningRow: false), Section));
+
+    [Fact]
     public void Focus_OnAnotherButton_IsLeftAlone() =>
         Assert.Null(HeadersFocus.Decide(new(OnFullHeadersButton: false, Nowhere: false, Row: null), Section));
 

@@ -134,6 +134,69 @@ public class PropertiesWindowTests
     }
 
     [StaFact]
+    public void Opening_PutsFocusOnTheFirstRow_NotOnTheList()
+    {
+        var vm = MakeVm();
+        var (window, list) = Open(vm);
+        try
+        {
+            PumpUntil(() => Keyboard.FocusedElement is ListViewItem);
+            var focused = Keyboard.FocusedElement as ListViewItem;
+            Assert.True(focused is not null,
+                $"Focus should be on a row of the list; it is on {Describe(Keyboard.FocusedElement)}.");
+            Assert.Same(vm.Rows[0], focused!.DataContext);
+            Assert.Same(focused, list.ItemContainerGenerator.ContainerFromItem(vm.Rows[0]));
+            Assert.Same(vm.Rows[0], list.SelectedItem);   // Enter and Ctrl+C copy the row that has focus
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void FullHeaders_StraightAfterOpening_MovesFocusToTheSectionRow()
+    {
+        var vm = MakeVm();
+        var (window, _) = Open(vm);
+        try
+        {
+            PumpUntil(() => Keyboard.FocusedElement is ListViewItem);
+            Assert.Same(vm.Rows[0], (Keyboard.FocusedElement as ListViewItem)?.DataContext);
+
+            vm.ShowFullHeadersCommand.Execute(null);
+            PumpUntil(() => Keyboard.FocusedElement is ListViewItem { DataContext: var r } && IsFullHeadersSection(r));
+
+            var focused = Keyboard.FocusedElement as ListViewItem;
+            Assert.True(focused is not null && IsFullHeadersSection(focused.DataContext),
+                $"Focus should be on the Full headers section row; it is on {Describe(Keyboard.FocusedElement)}.");
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void FullHeaders_BackOnTheFirstRowAfterMoving_LeavesFocusOnIt()
+    {
+        var vm = MakeVm();
+        var (window, list) = Open(vm);
+        try
+        {
+            var first = vm.Rows[0];
+            FocusRow(list, vm.Rows.Single(r => r is { IsHeader: false, Label: "Subject" }));
+            FocusRow(list, first);
+            Assert.Same(first, (Keyboard.FocusedElement as ListViewItem)?.DataContext);
+
+            vm.ShowFullHeadersCommand.Execute(null);
+            Assert.Contains(vm.Rows, r => IsFullHeadersSection(r));
+            Drain();
+            PumpUntil(() => ReferenceEquals((Keyboard.FocusedElement as ListViewItem)?.DataContext, first)
+                            && ReferenceEquals(Keyboard.FocusedElement, list.ItemContainerGenerator.ContainerFromItem(first)));
+
+            var focused = Keyboard.FocusedElement as ListViewItem;
+            Assert.True(focused is not null && ReferenceEquals(focused.DataContext, first),
+                $"Focus should be back on the first row; it is on {Describe(Keyboard.FocusedElement)}.");
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
     public void FullHeaders_WhileOnARow_LeavesFocusOnThatSameRow()
     {
         var vm = MakeVm();
