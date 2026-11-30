@@ -117,9 +117,12 @@
             </MenuItem>
         </Menu>
 
-        <!-- Toolbar: one tab stop, Left and Right move between its buttons -->
+        <!-- Toolbar: one tab stop, Left and Right move between its buttons. Not a focus scope
+             (WPF makes every ToolBar one), so leaving the menu bar with Escape returns to the
+             toolbar button focus was on, rather than to the last header field. -->
         <ToolBarTray DockPanel.Dock="Top" IsLocked="True">
             <ToolBar x:Name="MessageToolbar" Band="1" BandIndex="1"
+                     FocusManager.IsFocusScope="False"
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle">
                 <Button x:Name="PrevButton"
