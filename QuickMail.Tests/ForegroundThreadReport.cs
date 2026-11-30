@@ -50,7 +50,7 @@ internal static class ForegroundThreadReport
     internal static void Register()
     {
         // The test assembly is the entry assembly, so this is the main thread: the one that returns from
-        // Main and then waits for the others, or runs the ProcessExit handlers. The watcher can't tell it
+        // Main and then waits for the others (ProcessExit handlers run on the finalizer thread). The watcher can't tell it
         // from outside (its managed thread id is not reliably 1), so it is told.
         _mainThreadOsId = GetCurrentThreadId();
         if (MarkerPath is not { } path) return;

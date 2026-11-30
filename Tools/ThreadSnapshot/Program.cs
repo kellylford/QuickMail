@@ -155,7 +155,8 @@ internal static class Program
         report.AppendLine($"== {title}, {Since(lastTest)} after the last test ({DateTime.UtcNow:O})");
         if (Marker.TryRead(markerPath, out var m) && m.ProcessExit is { } exit)
             report.AppendLine($"ProcessExit had been raised {Seconds(exit - lastTest)} after the last test, so no foreground thread was left " +
-                              "by then; what holds the process is in its shutdown (look at the main thread).");
+                              "by then; what holds the process is in its shutdown. ProcessExit handlers run on the finalizer " +
+                              "thread (seen in CI), so look there first, then at the main thread.");
         else
             report.AppendLine("ProcessExit had not been raised.");
         var clock = Stopwatch.StartNew();
