@@ -336,8 +336,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         vm.MessageListFocusRequested += ReturnFocusToMessageList;
         // An opened .eml file or attached email (#939) gets its own message window.
         vm.OpenedMessageRequested += detail => OpenMessageInNewWindow(detail, detail);
-        // One that could not be opened is said in a box, shown once the window has come forward.
-        vm.EmailFileOpenFailed += _pendingEmailFileFailures.Add;
         vm.MessageListFocusNowRequested += FocusSelectedMessageRowNow;
         vm.MessageListHasFocusQuery += () => IsActive && MessageList.IsKeyboardFocusWithin;
         vm.ReadingPaneHasFocusQuery += () => IsActive && (IsMessageBodyFocused
@@ -1979,10 +1977,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _startupLoadFinished = true;
             if (IsQuietStart)
             {
-                CompleteQuietStartLoad(() => { OpenFirstAccountSetup(); ShowSettingsImportResult(); });
+                CompleteQuietStartLoad(() => { ShowEmailFileOpenFailuresBeforeStartupDialogs(); OpenFirstAccountSetup(); ShowSettingsImportResult(); });
             }
             else
             {
+                // Why an email file did not open, before Add Account (ShowEmailFileOpenFailures).
+                ShowEmailFileOpenFailuresBeforeStartupDialogs();
                 OpenFirstAccountSetup();
                 // An import that left no accounts (one that failed, or carried none) still reports
                 // at this start (#507), once Add Account is out of the way.
@@ -2016,8 +2016,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // From here an email file handed over by a later launch holds nothing back (HoldStartupFocusForEmailFile).
         _startupLoadFinished = true;
-        // Boxes for email files that failed while the load ran (ShowEmailFileOpenFailures).
-        PostEmailFileOpenFailures();
         if (IsQuietStart)
         {
             CompleteQuietStartLoad(() =>
@@ -2090,43 +2088,46 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    // Email files asked for from outside that could not be opened (MainViewModel.EmailFileOpenFailed),
-    // waiting for ShowEmailFileOpenFailures. Due once App has tried every file of a request.
-    private readonly List<EmailFileOpenFailure> _pendingEmailFileFailures = [];
-    private bool _emailFileFailuresDue;
+    // Email files asked for from outside that could not be opened, and when their boxes are due.
+    private readonly EmailFileFailureQueue _emailFileFailures = new();
 
     /// <summary>
     /// Every file of a request from outside has been tried, and the main window brought forward if none
     /// opened (<see cref="EndEmailFileStartWithNothingOpened"/>). Says why each failed one could not be
-    /// opened, in an error box, as other programs do. While the first load is still running the boxes wait
-    /// for it, so they open after the startup focus work and close onto the message list.
+    /// opened, in an error box, as other programs do. When none opened, the boxes wait for the startup
+    /// focus and come before the startup dialogs (<see cref="ShowEmailFileOpenFailuresBeforeStartupDialogs"/>),
+    /// so they close onto the message list; see <see cref="EmailFileFailureQueue"/>.
     /// </summary>
-    public void ShowEmailFileOpenFailures()
+    public void ShowEmailFileOpenFailures(IReadOnlyList<EmailFileOpenFailure> failures, bool anyOpened)
     {
-        if (_pendingEmailFileFailures.Count == 0) return;
-        _emailFileFailuresDue = true;
-        if (_startupLoadFinished) PostEmailFileOpenFailures();
+        // Background: after the window a file that did open has asked for has been shown and activated.
+        if (_emailFileFailures.Add(failures, anyOpened))
+            Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.Background);
     }
 
-    private void PostEmailFileOpenFailures()
+    // The startup focus has gone to the message list and its dialogs are next: boxes waiting for this go first.
+    private void ShowEmailFileOpenFailuresBeforeStartupDialogs()
     {
-        if (!_emailFileFailuresDue) return;
-        _emailFileFailuresDue = false;
-        // ApplicationIdle, below the Background priority RunQuietStartWork posts the startup focus at, so
-        // the message list has focus before the box opens and gets it back when the box closes.
-        Dispatcher.BeginInvoke(ShowPendingEmailFileOpenFailures, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (_emailFileFailures.StartupWorkStarting()) ShowPendingEmailFileOpenFailures();
     }
 
     private void ShowPendingEmailFileOpenFailures()
     {
-        // Records compare by value: a file asked for twice in one request is said once.
-        var failures = _pendingEmailFileFailures.Distinct().ToList();
-        _pendingEmailFileFailures.Clear();
-        foreach (var failure in failures)
+        // One at a time: a request that fails while a box is up is queued and shown by this loop.
+        if (!_emailFileFailures.TryBeginShowing()) return;
+        try
         {
-            // Owned by the window the user is in: this one when nothing opened, else a message window that did.
-            SafeModal.MessageBox(SafeModal.OwnerFor(this), failure.Message, EmailFileOpenFailure.Caption,
-                                 MessageBoxButton.OK, MessageBoxImage.Error);
+            while (_emailFileFailures.TakeNext() is { } failure)
+            {
+                // Owned by the window the user is in: this one when nothing opened, else a message window that did.
+                SafeModal.MessageBox(SafeModal.OwnerFor(this), failure.Message, EmailFileOpenFailure.Caption,
+                                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _emailFileFailures.EndShowing();
+            LogService.Log("Could not show why an email file did not open", ex);
         }
     }
 
@@ -2163,6 +2164,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private void RunStartupNotices()
     {
+        // Why an email file this start was asked to open did not open: before anything else, since the
+        // user has just asked for it (ShowEmailFileOpenFailures).
+        ShowEmailFileOpenFailuresBeforeStartupDialogs();
+
         // A settings import applied at this start (#507) comes first: it is what the user restarted for.
         ShowSettingsImportResult();
 

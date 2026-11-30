@@ -11231,30 +11231,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <returns>True when a window was asked for; false when the file could not be opened, which has been said.</returns>
     public async Task<bool> OpenEmailFileAsync(string path)
     {
-        var name = Path.GetFileName(path);
         byte[] bytes;
         try { bytes = await File.ReadAllBytesAsync(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             LogService.Log("OpenEmailFile", ex);
-            ReportEmailFileFailure(name, EmailFileOpenFailure.ReasonFor(ex));
+            ReportEmailFileFailure(path, EmailFileOpenFailure.ReasonFor(ex));
             return false;
         }
-        return await OpenEmailAsync(bytes, name, reportFailure: true, editIfUnsent: true);
+        try { return await OpenEmailAsync(bytes, path, reportFailure: true, editIfUnsent: true); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Anything else that goes wrong past the read: the user still hears that it did not open.
+            LogService.Log("OpenEmailFile", ex);
+            ReportEmailFileFailure(path, EmailFileOpenFailure.UnexpectedReason);
+            return false;
+        }
     }
 
     // The error box is read by screen readers as it opens, so the status bar keeps the line without
     // speaking it: an announcement as well would say it twice, or talk over the box.
-    private void ReportEmailFileFailure(string name, string reason)
+    private void ReportEmailFileFailure(string path, string reason)
     {
-        SetStatusSilently($"Could not open {name}: {reason}");
-        EmailFileOpenFailed?.Invoke(new EmailFileOpenFailure(name, reason));
+        var failure = new EmailFileOpenFailure(path, reason);
+        SetStatusSilently($"Could not open {failure.FileName}: {reason}");
+        EmailFileOpenFailed?.Invoke(failure);
     }
 
     /// <summary>
     /// Shows an email held only as bytes, an attached email or a file's contents, in its own window.
     /// Returns false when the bytes are not an email, having said why if <paramref name="reportFailure"/>.
     /// </summary>
+    /// <param name="name">The attachment's name, or the path of a file opened from disk.</param>
     /// <param name="reportFailure">
     /// True for a file opened from disk: a failure raises <see cref="EmailFileOpenFailed"/>. False for an
     /// attachment merely labelled as an email, which the caller hands to its Windows program instead.

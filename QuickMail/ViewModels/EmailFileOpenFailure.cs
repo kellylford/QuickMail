@@ -9,10 +9,13 @@ namespace QuickMail.ViewModels;
 /// file they cannot open: a status-bar line alone is easy to miss, and at a start it is overtaken by the
 /// start's own status before anyone reads it.
 /// </summary>
-/// <param name="FileName">The file's name, without its folder.</param>
+/// <param name="FilePath">The file as it was asked for, so a request can pick out its own failures.</param>
 /// <param name="Reason">Why, as one short sentence.</param>
-public sealed record EmailFileOpenFailure(string FileName, string Reason)
+public sealed record EmailFileOpenFailure(string FilePath, string Reason)
 {
+    /// <summary>The file's name, without its folder: all the box names.</summary>
+    public string FileName => Path.GetFileName(FilePath);
+
     /// <summary>What the box says.</summary>
     public string Message => $"QuickMail couldn't open {FileName}. {Reason}";
 
@@ -35,4 +38,7 @@ public sealed record EmailFileOpenFailure(string FileName, string Reason)
         ArgumentException or NotSupportedException => "The file name is not valid.",
         _ => "The file could not be read.",
     };
+
+    /// <summary>For a failure after the file was read that is none of the above.</summary>
+    public const string UnexpectedReason = "The file could not be opened.";
 }

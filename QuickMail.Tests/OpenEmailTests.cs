@@ -205,11 +205,13 @@ public sealed class OpenEmailTests : IDisposable
     {
         var f = CreateVm();
 
-        Assert.False(await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "gone.eml")));
+        var path = Path.Combine(_dir, "gone.eml");
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
         Assert.Empty(f.Windows);
         var failure = Assert.Single(f.Failures);
-        Assert.Equal(new EmailFileOpenFailure("gone.eml", "The file could not be found."), failure);
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be found."), failure);
+        Assert.Equal("gone.eml", failure.FileName);
         Assert.Equal("QuickMail couldn't open gone.eml. The file could not be found.", failure.Message);
         Assert.Equal(("Could not open gone.eml: The file could not be found.", AnnouncementCategory.Silent), f.Announced.Last);
     }
@@ -222,7 +224,9 @@ public sealed class OpenEmailTests : IDisposable
         Assert.False(await f.Vm.OpenEmailFileAsync(Path.Combine(_dir, "no such folder", "gone.eml")));
 
         // The exception's own message would carry the whole path.
-        Assert.Equal(new EmailFileOpenFailure("gone.eml", "The file could not be found."), Assert.Single(f.Failures));
+        var failure = Assert.Single(f.Failures);
+        Assert.Equal("The file could not be found.", failure.Reason);
+        Assert.Equal("QuickMail couldn't open gone.eml. The file could not be found.", failure.Message);
     }
 
     [Fact]
@@ -251,7 +255,7 @@ public sealed class OpenEmailTests : IDisposable
 
         Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
-        Assert.Equal(new EmailFileOpenFailure("x.eml", "The file is empty."), Assert.Single(f.Failures));
+        Assert.Equal(new EmailFileOpenFailure(path, "The file is empty."), Assert.Single(f.Failures));
     }
 
     [Fact]
@@ -264,7 +268,22 @@ public sealed class OpenEmailTests : IDisposable
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             Assert.False(await f.Vm.OpenEmailFileAsync(path));
 
-        Assert.Equal(new EmailFileOpenFailure("busy.eml", "The file is in use by another program."), Assert.Single(f.Failures));
+        Assert.Equal(new EmailFileOpenFailure(path, "The file is in use by another program."), Assert.Single(f.Failures));
+    }
+
+    [Fact]
+    public async Task AFailureAfterTheRead_StillAsksForTheBox()
+    {
+        // An unsent file opens as a new message; the window for it failing must not leave the user with nothing.
+        var f = CreateVm();
+        f.Vm.ComposeRequested += _ => throw new InvalidOperationException("compose window failed");
+        var path = Path.Combine(_dir, "unsent.eml");
+        await File.WriteAllTextAsync(path, "X-Unsent: 1\r\nSubject: Draft\r\nContent-Type: text/plain\r\n\r\nHello\r\n",
+                                     TestContext.Current.CancellationToken);
+
+        Assert.False(await f.Vm.OpenEmailFileAsync(path));
+
+        Assert.Equal(new EmailFileOpenFailure(path, "The file could not be opened."), Assert.Single(f.Failures));
     }
 
     [Fact]
