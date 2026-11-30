@@ -32,7 +32,7 @@ internal static class SpellScan
         FindErrorIndex(new WpfTextEditor(box), start, forward);
 
     /// <inheritdoc cref="FindErrorIndex(TextBox, int, bool)"/>
-    internal static int FindErrorIndex(IPlainTextEditor box, int start, bool forward)
+    internal static int FindErrorIndex(IEditorText box, int start, bool forward)
     {
         var text = box.Text;
         if (string.IsNullOrEmpty(text)) return -1;
@@ -224,7 +224,7 @@ internal static class SpellScan
         FindReportableErrorIndex(new WpfTextEditor(box), start, forward);
 
     /// <inheritdoc cref="FindReportableErrorIndex(TextBox, int, bool)"/>
-    internal static int FindReportableErrorIndex(IPlainTextEditor box, int start, bool forward)
+    internal static int FindReportableErrorIndex(IEditorText box, int start, bool forward)
     {
         var text = box.Text;
         int firstSkipped = -1;
@@ -303,7 +303,7 @@ internal static class SpellScan
 /// </summary>
 internal sealed class TextBoxSpellSource : ISpellCheckSource
 {
-    private readonly IPlainTextEditor _box;
+    private readonly IEditorText _box;
     private int _scanEnd;           // exclusive upper bound; excludes quoted/forwarded text (#228)
     private bool _started;
     private bool _wrapped;
@@ -321,7 +321,7 @@ internal sealed class TextBoxSpellSource : ISpellCheckSource
     public TextBoxSpellSource(TextBox box, string displayName, int? scanEndExclusive = null)
         : this(new WpfTextEditor(box), displayName, scanEndExclusive) { }
 
-    public TextBoxSpellSource(IPlainTextEditor box, string displayName, int? scanEndExclusive = null)
+    public TextBoxSpellSource(IEditorText box, string displayName, int? scanEndExclusive = null)
     {
         _box = box;
         DisplayName = displayName;

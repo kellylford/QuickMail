@@ -6,8 +6,8 @@ using TheIdeaPlace.Editor;
 
 namespace QuickMail.Controls;
 
-/// <summary>A WPF <see cref="TextBox"/> as an <see cref="IPlainTextEditor"/>.</summary>
-internal sealed class WpfTextEditor : IPlainTextEditor
+/// <summary>A WPF <see cref="TextBox"/> as an <see cref="IEditorText"/>.</summary>
+internal sealed class WpfTextEditor : IEditorText
 {
     private readonly TextBox _box;
 

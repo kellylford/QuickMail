@@ -14,13 +14,13 @@ using TheIdeaPlace.Editor;
 
 namespace QuickMail.Views;
 
-// The Plain Text and Markdown body, behind IPlainTextEditor (#1099). With "Use the new message
+// The Plain Text and Markdown body, behind IEditorText (#1099). With "Use the new message
 // editor" off it is the WPF EditorTextBox the window has always had (BodyBox). With it on, BodyBox
 // stays collapsed and unbound and a hosted WinUI editor takes its place in the same grid cell.
 // HTML mode is RichBodyBox either way.
 public partial class ComposeWindow
 {
-    private IPlainTextEditor _plainBody = null!; // set by InitializePlainBody, in the constructor
+    private IEditorText _plainBody = null!; // set by InitializePlainBody, in the constructor
     private WinUiEditorHost? _newEditor;
 
     // The hosted editor's text as it was when it and the view model last agreed. The editor
@@ -39,7 +39,7 @@ public partial class ComposeWindow
     /// with the hosted rich editor in use, that one (for spelling and Alt+1/2/3, which work on
     /// text and positions and so are the same code in every mode).
     /// </summary>
-    private IPlainTextEditor PlainBody =>
+    private IEditorText PlainBody =>
         _vm.CurrentMode == ComposeMode.Html && _newRich != null ? _newRich : _plainBody;
 
     /// <summary>The plain editor as an element, for focus moves.</summary>

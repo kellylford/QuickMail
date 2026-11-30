@@ -6,16 +6,18 @@ using System.Windows.Documents;
 namespace TheIdeaPlace.Editor;
 
 /// <summary>
-/// What the compose window needs from a plain-text editor: the text, the selection, focus, and
-/// where the misspellings are. It is shaped after <see cref="TextBox"/> so the window's code reads
-/// the same whichever editor is behind it: the WPF <see cref="EditorTextBox"/>
-/// (<see cref="WpfTextEditor"/>) or the hosted WinUI editor (<see cref="WinUiEditorHost"/>, the
-/// #1099 experiment).
+/// The editor's text as an app works on it directly: the text, the selection, focus, and where
+/// the misspellings are. An app uses it for things the editor has no command for, such as
+/// putting a template in at the caret or stepping through misspellings in its own dialog. Get it
+/// from <see cref="EditorControl.TextEditing"/>.
+///
+/// <para>It is shaped after <see cref="TextBox"/>, so an app that also has an ordinary text box
+/// to fall back on can put the same interface over that and keep one set of code.</para>
 ///
 /// <para>Every index is a character index into <see cref="Text"/>, whose line breaks are
 /// "\r\n".</para>
 /// </summary>
-internal interface IPlainTextEditor
+public interface IEditorText
 {
     string Text { get; }
     int CaretIndex { get; set; }
@@ -28,7 +30,12 @@ internal interface IPlainTextEditor
     /// </summary>
     string SelectedText { get; set; }
 
+    /// <summary>Selects <paramref name="length"/> characters from <paramref name="start"/>; a length of 0 puts the caret there.</summary>
+#pragma warning disable CA1716 // the name is TextBox.Select's on purpose: one interface fits this editor and an ordinary text box
     void Select(int start, int length);
+#pragma warning restore CA1716
+
+    /// <summary>Puts the keyboard in the editor. True when it is there, or will be as soon as the editor can take it.</summary>
     bool Focus();
     bool IsKeyboardFocusWithin { get; }
 

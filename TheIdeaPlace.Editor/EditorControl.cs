@@ -124,6 +124,14 @@ public sealed partial class EditorControl : Grid
         }
     }
 
+    /// <summary>
+    /// The text of the form that is showing, for an app to read and change directly: selection,
+    /// caret, replacing the selection as one undo step, and the spelling queries. It is a
+    /// different object after <see cref="Show"/> changes the form, so ask for it each time
+    /// rather than keeping it.
+    /// </summary>
+    public IEditorText TextEditing => Active;
+
     /// <summary>True when the keyboard is in the editor.</summary>
     public bool HasFocus => !_closed && Active.HasFocus;
 

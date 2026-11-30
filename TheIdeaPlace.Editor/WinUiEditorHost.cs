@@ -34,7 +34,7 @@ namespace TheIdeaPlace.Editor;
 /// <para><b>Text.</b> <see cref="Text"/> and the selection members speak in the offsets the rest
 /// of QuickMail uses (line ends as one character each); see <see cref="RichEditOffsets"/>.</para>
 /// </summary>
-internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
+internal sealed class WinUiEditorHost : HwndHost, IEditorText
 {
     private readonly RichEditBox _editor;
     private readonly PlainTextSpelling? _spelling;
@@ -802,7 +802,7 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         return menu;
     }
 
-    // ── IPlainTextEditor ─────────────────────────────────────────────────────
+    // ── IEditorText ─────────────────────────────────────────────────────
 
     public string Text
     {
@@ -1258,14 +1258,14 @@ internal sealed class WinUiEditorHost : HwndHost, IPlainTextEditor
         if (PresentationSource.FromVisual(this) is HwndSource source) SetFocus(source.Handle);
     }
 
-    bool IPlainTextEditor.Focus()
+    bool IEditorText.Focus()
     {
         FocusWhenReady();
         return true;
     }
 
     /// <summary>For callers that hold the editor as text: Windows' answer, not WPF's record.</summary>
-    bool IPlainTextEditor.IsKeyboardFocusWithin => IsVisible && HasFocus;
+    bool IEditorText.IsKeyboardFocusWithin => IsVisible && HasFocus;
 
     /// <summary>
     /// True when Windows' keyboard focus is in this editor. This is the truth to go by: WPF's
