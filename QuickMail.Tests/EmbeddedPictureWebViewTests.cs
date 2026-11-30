@@ -410,12 +410,15 @@ public class EmbeddedPictureWebViewTests
     }
 
     /// <summary>
-    /// How long starting the WebView2 (its environment and controller) may take, apart from anything the
-    /// test proves. The first WebView2 a test run starts loads the runtime cold, which takes 17 to 24 s on a
-    /// CI runner, against 1 to 3 s for every one after it; and on run 46444925540 (#1163) a stall that
-    /// slowed the whole runner, SQLite tests in other collections included, came on top of that and pushed
-    /// this file's first test past the single 60 s limit it then had. A start that takes this long is
-    /// reported as such, never as a failure of the picture under test.
+    /// How long starting the WebView2 (its environment, controller and a first empty page) may take,
+    /// apart from anything the test proves. The first WebView2 a test run starts loads the runtime cold:
+    /// this file's first test took 17 to 24 s on CI, against 2 to 8 s for every WebView2 test after it.
+    /// Which test pays for that depends on xunit's ordering inside the WpfTests collection, not on
+    /// anything here; today it is this class. On run 46444925540 (#1163) the whole runner was also slow
+    /// from about 15:03:48 to 15:06:06 (SQLite, POP3 and Graph tests in other collections took 20 to 50 s
+    /// rather than 2 to 4 s), which pushed this file's first test past the single 60 s limit it then had.
+    /// A start that takes this long is reported as such, never as a failure of the picture under test;
+    /// the test's own steps keep their <see cref="Slow"/> bound.
     /// </summary>
     private static readonly TimeSpan Startup = TimeSpan.FromSeconds(120);
 
@@ -425,6 +428,7 @@ public class EmbeddedPictureWebViewTests
     private readonly System.Diagnostics.Stopwatch testClock = System.Diagnostics.Stopwatch.StartNew();
     private ITestOutputHelper? output;
     private string step = "not started";
+    private bool closed;
 
     /// <summary>
     /// Records that the test has reached <paramref name="name"/>, with the time since it began, in the
@@ -432,6 +436,7 @@ public class EmbeddedPictureWebViewTests
     /// </summary>
     private void Step(string name)
     {
+        if (closed) return;
         step = name;
         output?.WriteLine($"[{testClock.ElapsedMilliseconds,6} ms] {name}");
     }
@@ -457,14 +462,19 @@ public class EmbeddedPictureWebViewTests
                 env = await CoreWebView2Environment.CreateAsync(null, dir);
                 Step("creating the WebView2 controller");
                 controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
+                controller.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
+                controller.IsVisible = true;
+                // A first, empty page, so starting the renderer is part of the start too and every
+                // test's own first navigation runs on a WebView2 that is already warm.
+                Step("loading a first, empty page");
+                using var warmUp = MessageBodyNavigation.Navigate(controller.CoreWebView2, "<!DOCTYPE html><html><body></body></html>", "test");
+                Assert.True(await warmUp.WaitAsync(Startup), "The first, empty page never completed.");
             }, Startup, $"The WebView2 did not start within {Startup.TotalSeconds:0} s");
 
             Step("attaching the picture host");
             Run(async () =>
             {
-                controller!.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
-                controller.IsVisible = true;
-                var core = controller.CoreWebView2;
+                var core = controller!.CoreWebView2;
                 var host = EmbeddedPictureHost.Attach(core, env!);
                 Step("running the test");
                 await act(core, env!, host);
@@ -474,6 +484,7 @@ public class EmbeddedPictureWebViewTests
         finally
         {
             Step("closing");
+            closed = true;   // a step still pending from a timed-out start logs nothing after this
             controller?.Close();
             window.Close();
             try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
