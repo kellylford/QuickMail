@@ -175,3 +175,17 @@ keys: %v
 keys: p
 mode-is: plain
 typing-works
+
+# Ctrl released before Alt (written %^ here: modifiers come up in the reverse of the order written).
+# WPF sees only Alt go down and up, which it takes for Alt pressed alone, and opens the menu bar.
+# A person lifts the two keys in either order.
+== A Ctrl+Alt key with Ctrl released first does not open the menu bar
+modes: html
+text: one
+keys: %^2
+value-is: #StatusBox Heading 2.
+focus-is: Document body
+typing-works
+keys: %^0
+value-is: #StatusBox Normal text.
+typing-works
