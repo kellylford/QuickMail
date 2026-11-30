@@ -632,4 +632,37 @@ public class GraphMailServiceTests
         await Assert.ThrowsAsync<AccountNotConnectedException>(
             () => svc.GetFoldersAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
     }
+
+    // ── Full headers in Message Properties (#1155) ───────────────────────────
+
+    [Fact]
+    public async Task GetRawHeaders_ReadsTheHeaderBlockFromValue_WithImmutableIds()
+    {
+        var (svc, handler) = Make(url =>
+            url.EndsWith("/me/messages/m1/$value")
+                ? (HttpStatusCode.OK, "From: a@contoso.com\r\nSubject: Hi\r\n\r\nThe body\r\n")
+                : (HttpStatusCode.OK, MeJson));
+        var account = GraphAccount();
+        await svc.ConnectAsync(account, ct: TestContext.Current.CancellationToken);
+
+        var headers = await svc.GetRawHeadersAsync(account.Id, "inbox", "m1", TestContext.Current.CancellationToken);
+
+        Assert.Equal("From: a@contoso.com\r\nSubject: Hi", headers.Raw);
+        Assert.False(headers.Truncated);
+        Assert.Contains(handler.HeaderCalls, c => c.Url.EndsWith("/me/messages/m1/$value") && c.Prefer != null);
+    }
+
+    [Fact]
+    public async Task GetRawHeaders_NotFound_IsUnavailable()
+    {
+        var (svc, _) = Make(url =>
+            url.EndsWith("/me/messages/gone/$value")
+                ? (HttpStatusCode.NotFound, """{"error":{"code":"ErrorItemNotFound","message":"not found"}}""")
+                : (HttpStatusCode.OK, MeJson));
+        var account = GraphAccount();
+        await svc.ConnectAsync(account, ct: TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<MessageOriginalUnavailableException>(() =>
+            svc.GetRawHeadersAsync(account.Id, "inbox", "gone", TestContext.Current.CancellationToken));
+    }
 }

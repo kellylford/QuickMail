@@ -3,6 +3,7 @@
 ## Added
 
 - **Unsent email messages (.eml files) open as a new message you can send.** Some programs email a document by saving it as an unsent email message, an .eml file (the format QuickMail saves a message in by default when you ask it to), and opening it in your mail program. QuickMail now opens such a file in a new message window with the recipients, subject, text and attachments filled in, instead of read-only. That works whether a program opens it or you open it from File Explorer. Nothing is sent until you press Send, and the file isn't changed. An unsent message attached to an email you receive still opens to read. **Edit as New Message** on the Message menu starts a new message from any message the same way. (#1151)
+- **See a message's full headers in Properties.** Press **Alt+Enter** on a message, then **Full headers** (**Alt+H**) to list every header it arrived with, or **Copy raw headers** (**Alt+R**) to copy them exactly as the server holds them, for a mail administrator or a spam report. Fetching them doesn't mark the message read. (#1155)
 
 ## Fixed
 
