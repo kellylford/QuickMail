@@ -137,6 +137,50 @@ jobs:
           if ((Get-FileHash $kept).Hash -ne $before) { throw "$kept was overwritten." }
           if (-not (Test-Path QuickMail/Services/BugReportService.Credentials.cs)) { throw 'BugReportService.Credentials.cs was not written.' }
 
+  # The thread watch (#1138) is only ever needed on the run that fails, and twice it was found not to
+  # work only then. So prove it on every run: a deliberate straggler makes xunit force-exit a small
+  # filtered run, once with a foreground thread that never ends and once with a ProcessExit handler
+  # that holds the shutdown past the forced exit, and the job fails unless the report names the parked method each time. The
+  # stragglers run only here (QUICKMAIL_DELIBERATE_STRAGGLER); the build job's suite skips them.
+  thread-watch-proof:
+    if: github.ref_type != 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Write placeholder credential partials
+        shell: pwsh
+        run: ./scripts/write-credential-partials.ps1
+
+      - name: Build the tests
+        shell: pwsh
+        run: dotnet build QuickMail.Tests/QuickMail.Tests.csproj -c Release
+
+      - name: A foreground thread that never ends is named
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/prove-thread-watch.ps1 -Mode thread -ResultsDir proof/thread
+
+      - name: A ProcessExit handler that holds the shutdown is named
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/prove-thread-watch.ps1 -Mode process-exit -ResultsDir proof/process-exit
+
+      - name: Upload the proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: thread-watch-proof
+          path: proof/
+          retention-days: 7
+
   build:
     runs-on: windows-latest
     # contents: write creates the GitHub release; id-token: write lets azure/login exchange
@@ -199,8 +243,10 @@ jobs:
           # Child-process tests (ProcessTests: the uninstall data prompt's script, run through
           # powershell.exe) are opt-in for the same reason, and guarded below the same way.
           QUICKMAIL_RUN_PROCESS_TESTS: "1"
-          # If foreground threads outlive the run, xunit force-exits and fails it although every
-          # test passed. ForegroundThreadReport writes their stacks here; printed below and uploaded.
+          # If the test process outlives the run, xunit force-exits and fails it although every test
+          # passed. The thread watch (#1138, scripts/run-unit-tests.ps1) then writes every managed
+          # thread's stack here, and a minidump beside it; the script prints the report and both
+          # are uploaded.
           QUICKMAIL_FOREGROUND_THREAD_REPORT: ${{ github.workspace }}/QuickMail.Tests/TestResults/foreground-threads.txt
         # Both classes that were excluded here for driving the real clipboard now assert against an
         # injected IClipboardService instead, so nothing in the unit suite touches the OS clipboard
@@ -217,14 +263,10 @@ jobs:
         # means — the exit code alone cannot distinguish a failing assertion from a host-level
         # crash — but a non-zero exit is no longer tolerated on its own either.
         run: |
-          dotnet test QuickMail.Tests/QuickMail.Tests.csproj -c Release `
-            --logger "trx;LogFileName=results.trx"
+          ./scripts/run-unit-tests.ps1 -Report $env:QUICKMAIL_FOREGROUND_THREAD_REPORT `
+            -Dump QuickMail.Tests/TestResults/test-host.dmp -- `
+            QuickMail.Tests/QuickMail.Tests.csproj -c Release --logger "trx;LogFileName=results.trx"
           $testExit = $LASTEXITCODE
-          if (Test-Path $env:QUICKMAIL_FOREGROUND_THREAD_REPORT) {
-            Write-Host "::group::Foreground threads alive at exit"
-            Get-Content $env:QUICKMAIL_FOREGROUND_THREAD_REPORT | Write-Host
-            Write-Host "::endgroup::"
-          }
           $trx = "QuickMail.Tests/TestResults/results.trx"
           if (-not (Test-Path $trx)) {
             Write-Error "No trx produced at $trx (dotnet test exit=$testExit); failing."
@@ -368,6 +410,8 @@ jobs:
           path: |
             QuickMail.Tests/TestResults/results.trx
             QuickMail.Tests/TestResults/foreground-threads.txt
+            QuickMail.Tests/TestResults/tests-done.txt
+            QuickMail.Tests/TestResults/test-host.dmp
           retention-days: 7
 
       - name: Publish
