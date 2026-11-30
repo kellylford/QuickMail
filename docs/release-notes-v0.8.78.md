@@ -12,6 +12,7 @@
 - **An account shows as connected again after Refresh or Send and Receive reaches it.** If an account had lost its connection, the Accounts list could keep saying "disconnected" after F5 or F9 worked, until its folders changed or QuickMail restarted. A POP3 account that lost its connection now reconnects on Send and Receive and at the next scheduled check for new mail; one whose password was refused waits for Send and Receive, Reconnect or a change to its settings. (#1137)
 - **Closing the command palette in a message window returns you to the message.** Pressing Ctrl+Shift+P in an opened message and then Escape left you in the main window's message list. You now go back to the message, where you were reading. (#1148)
 - **Reopening a draft keeps its Bcc.** A draft saved with Bcc recipients lost them when you opened it again. (#1153)
+- **An email file you open from File Explorer comes to the front and keeps focus.** Its window opened behind File Explorer if QuickMail was already running, and if QuickMail was closed, the main window took focus back once it had loaded. (#1160)
 - **One Undo removes a paste in an HTML message.** After pasting formatted text, the first Ctrl+Z could undo only a spacing change, so it seemed to do nothing. (#1149)
 
 ## Reporting Issues
