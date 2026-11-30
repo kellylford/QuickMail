@@ -31,6 +31,9 @@ public sealed class ForegroundThreadReportTests : IDisposable
         Assert.InRange(marker.LastTest, before.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
         Assert.Equal(DateTimeKind.Utc, marker.LastTest.Kind);
         Assert.Null(marker.ProcessExit);
+        // The thread that loaded this assembly is a real, nonzero OS thread id.
+        Assert.NotNull(marker.MainThreadOsId);
+        Assert.NotEqual(0u, marker.MainThreadOsId);
     }
 
     [Fact]
@@ -42,6 +45,17 @@ public sealed class ForegroundThreadReportTests : IDisposable
         Assert.True(Marker.TryRead(_path, out var marker), File.ReadAllText(_path));
         Assert.NotNull(marker.ProcessExit);
         Assert.True(marker.ProcessExit >= marker.LastTest);
+    }
+
+    [Fact]
+    public void AnotherProcessesExit_IsNotTakenForTheRunsOwn()
+    {
+        // The VSTest adapter's discovery process runs this assembly too, and exits before the tests run.
+        File.WriteAllText(_path, $"processExit.{Environment.ProcessId + 1}={DateTime.UtcNow:O}{Environment.NewLine}");
+        ForegroundThreadReport.MarkTestsDone(_path);
+
+        Assert.True(Marker.TryRead(_path, out var marker), File.ReadAllText(_path));
+        Assert.Null(marker.ProcessExit);
     }
 
     [Fact]

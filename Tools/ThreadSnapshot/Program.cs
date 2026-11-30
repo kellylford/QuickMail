@@ -38,11 +38,15 @@ namespace QuickMail.Tools.ThreadSnapshot;
 /// </summary>
 internal static class Program
 {
-    /// <summary>After the last test: past a clean run's exit, and well before xunit's forced exit at 11 s.</summary>
+    /// <summary>
+    /// After the last test, and well before xunit's forced exit at 11 s. A clean full run can still be
+    /// exiting then (one was alive at 5.7 s), so a report on its own is not a failure; the exit time
+    /// it ends with says which it was.
+    /// </summary>
     private static TimeSpan FirstAt = TimeSpan.FromSeconds(5);
 
-    /// <summary>The second snapshot, to tell what is stuck from what is merely moving.</summary>
-    private static TimeSpan SecondAt = TimeSpan.FromSeconds(8);
+    /// <summary>The second snapshot, to tell what is stuck from what is merely moving; still before 11 s.</summary>
+    private static TimeSpan SecondAt = TimeSpan.FromSeconds(9);
 
     /// <summary>How long after the last test to keep waiting to see the process exit (the adapter kills it near 15 s).</summary>
     private static TimeSpan ExitWatchUntil = TimeSpan.FromSeconds(40);
@@ -77,20 +81,36 @@ internal static class Program
         try { proc = Process.GetProcessById(m.Pid); }
         catch (ArgumentException) { Log("the test process had already exited."); return 0; }
         using var _ = proc;
+        try
+        {
+            // A process started after the last test ran is not the test process, whatever its id.
+            if (proc.StartTime.ToUniversalTime() > m.LastTest)
+            {
+                Log($"process {m.Pid} started after the last test ran: the test process had exited and its id was reused.");
+                return 0;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Log("the test process had already exited.");
+            return 0;
+        }
 
         if (WaitForExitUntil(proc, m.LastTest + FirstAt))
         {
-            Log($"the test process exited {Since(m.LastTest)} after the last test; nothing to report.");
+            Log($"the test process exited {ExitedAfter(proc, m.LastTest)} after the last test; nothing to report.");
             return 0;
         }
 
         var report = new StringBuilder();
-        report.AppendLine($"The test process ({m.Pid}) was still alive {FirstAt.TotalSeconds:0} s after its last test ran ({m.LastTest:O}).");
+        report.AppendLine($"The test process ({m.Pid}) was still alive {Seconds(FirstAt)} after its last test ran ({m.LastTest:O}).");
         report.AppendLine("xunit force-exits a process still alive 11 s after the run, whatever is holding it, and calls that");
         report.AppendLine("\"Foreground threads were left running\". Every managed thread is listed below, foreground ones first.");
-        Snapshot(report, m.Pid, marker, m.LastTest, "First snapshot");
-        Write(output, report);
+        if (m.MainThreadOsId is null)
+            report.AppendLine("The marker does not say which thread is the main thread.");
 
+        // The dump first: it takes about a second, and it is the only record of a thread in native code,
+        // while the stack walk below took nearly 5 s on a runner.
         if (dump is not null)
         {
             report.AppendLine();
@@ -98,28 +118,39 @@ internal static class Program
             Write(output, report);
         }
 
+        Snapshot(report, m, marker, "First snapshot");
+        Write(output, report);
+
         if (WaitForExitUntil(proc, m.LastTest + SecondAt))
         {
             report.AppendLine();
-            report.AppendLine($"The process exited {Since(m.LastTest)} after the last test, before the second snapshot: a slow exit, not a hang.");
+            report.AppendLine($"The process exited {ExitedAfter(proc, m.LastTest)} after the last test, before the second snapshot.");
         }
         else
         {
-            Snapshot(report, m.Pid, marker, m.LastTest, "Second snapshot");
+            Snapshot(report, m, marker, "Second snapshot");
+            report.AppendLine();
+            report.AppendLine(WaitForExitUntil(proc, m.LastTest + ExitWatchUntil)
+                ? $"The test process exited {ExitedAfter(proc, m.LastTest)} after the last test."
+                : $"The test process was still alive {Since(m.LastTest)} after the last test, when this watcher stopped waiting.");
         }
         Write(output, report);
-
-        report.AppendLine();
-        report.AppendLine(WaitForExitUntil(proc, m.LastTest + ExitWatchUntil)
-            ? $"The test process exited {Since(m.LastTest)} after the last test."
-            : $"The test process was still alive {Since(m.LastTest)} after the last test, when this watcher stopped waiting.");
-        Write(output, report);
-        Log($"report written to {output}");
+        Log(proc.HasExited
+            ? $"the test process exited {ExitedAfter(proc, m.LastTest)} after the last test; report written to {output}"
+            : $"report written to {output}; the test process is still alive");
         return 0;
     }
 
-    private static void Snapshot(StringBuilder report, int pid, string markerPath, DateTime lastTest, string title)
+    /// <summary>When the process exited, measured from <paramref name="lastTest"/>; not when this watcher noticed.</summary>
+    private static string ExitedAfter(Process proc, DateTime lastTest)
     {
+        try { return Seconds(proc.ExitTime.ToUniversalTime() - lastTest); }
+        catch (InvalidOperationException) { return $"by {Since(lastTest)}"; }
+    }
+
+    private static void Snapshot(StringBuilder report, Marker marker, string markerPath, string title)
+    {
+        var (pid, lastTest, mainOsId) = (marker.Pid, marker.LastTest, marker.MainThreadOsId);
         report.AppendLine();
         report.AppendLine($"== {title}, {Since(lastTest)} after the last test ({DateTime.UtcNow:O})");
         if (Marker.TryRead(markerPath, out var m) && m.ProcessExit is { } exit)
@@ -139,14 +170,16 @@ internal static class Program
             using var runtime = target.ClrVersions[0].CreateRuntime();
             var live = runtime.Threads.Where(t => t.IsAlive).ToList();
             var foreground = live.Where(IsForeground).ToList();
-            var stragglers = foreground.Where(t => t.ManagedThreadId != 1).ToList();
-            report.AppendLine($"{live.Count} live managed threads, {foreground.Count} foreground; foreground besides the main thread: " +
-                              (stragglers.Count == 0 ? "none" : string.Join(", ", stragglers.Select(t => t.ManagedThreadId))) + ".");
+            var stragglers = foreground.Where(t => t.OSThreadId != mainOsId).ToList();
+            report.AppendLine($"{live.Count} live managed threads, {foreground.Count} foreground. Foreground besides the main thread: " +
+                              (stragglers.Count == 0 ? "none" : "managed thread " + string.Join(", ", stragglers.Select(t => t.ManagedThreadId))) + ".");
+            if (mainOsId is { } main && live.All(t => t.OSThreadId != main))
+                report.AppendLine($"The main thread (OS thread 0x{main:x}) is not among them: it is in native code, its native stack is in the minidump.");
             foreach (var thread in foreground.Concat(live.Where(t => !IsForeground(t))))
             {
                 report.AppendLine();
                 var notes = new List<string> { IsForeground(thread) ? "foreground" : "background" };
-                if (thread.ManagedThreadId == 1) notes.Add("managed id 1, normally the main thread");
+                if (thread.OSThreadId == mainOsId) notes.Add("main thread");
                 if (thread.IsFinalizer) notes.Add("finalizer");
                 report.AppendLine($"Managed thread {thread.ManagedThreadId}, OS thread 0x{thread.OSThreadId:x} " +
                                   $"({string.Join(", ", notes)}), state {thread.State}");

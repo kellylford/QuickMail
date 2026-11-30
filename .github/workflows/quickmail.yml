@@ -140,7 +140,7 @@ jobs:
   # The thread watch (#1138) is only ever needed on the run that fails, and twice it was found not to
   # work only then. So prove it on every run: a deliberate straggler makes xunit force-exit a small
   # filtered run, once with a foreground thread that never ends and once with a ProcessExit handler
-  # that never returns, and the job fails unless the report names the parked method each time. The
+  # that holds the shutdown past the forced exit, and the job fails unless the report names the parked method each time. The
   # stragglers run only here (QUICKMAIL_DELIBERATE_STRAGGLER); the build job's suite skips them.
   thread-watch-proof:
     if: github.ref_type != 'tag'
@@ -163,11 +163,13 @@ jobs:
         run: dotnet build QuickMail.Tests/QuickMail.Tests.csproj -c Release
 
       - name: A foreground thread that never ends is named
+        timeout-minutes: 5
         shell: pwsh
         run: ./scripts/prove-thread-watch.ps1 -Mode thread -ResultsDir proof/thread
 
-      - name: A ProcessExit handler that never returns is named
+      - name: A ProcessExit handler that holds the shutdown is named
         if: ${{ !cancelled() }}
+        timeout-minutes: 5
         shell: pwsh
         run: ./scripts/prove-thread-watch.ps1 -Mode process-exit -ResultsDir proof/process-exit
 

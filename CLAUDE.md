@@ -42,9 +42,10 @@ must set `IsBackground = true` too. That alone did not stop it in CI, so CI runs
 `scripts/run-unit-tests.ps1`, which starts a thread watch (`Tools/ThreadSnapshot`) as a separate
 process. The test assembly writes a marker when its last test has run (`ForegroundThreadReport`,
 `QUICKMAIL_TESTS_DONE_MARKER`, set by the script), and if the process is still alive 5 s later the
-watcher writes every managed thread's stack, foreground and background, the main thread included,
-to `foreground-threads.txt`, with a minidump. The Test step prints it and uploads both with the trx:
-read it there rather than guessing. It has never reproduced in the test VM. Two reports taken
+watcher writes a minidump and every managed thread's stack, foreground and background, the main
+thread labeled, to `foreground-threads.txt`, ending with when the process exited. A clean full run
+can still be exiting at 5 s, so the Test step prints the report only when `dotnet test` failed; it
+is uploaded with the trx either way: read it there rather than guessing. It has never reproduced in the test VM. Two reports taken
 inside the test process (at exit, then by a watch thread that looked only at foreground threads)
 found nothing on the runs that failed (#1138), which is why the snapshot is out of process; the
 `thread-watch-proof` job proves it on every run with a deliberate straggler

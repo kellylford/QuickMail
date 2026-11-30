@@ -14,7 +14,7 @@ namespace QuickMail.Tests;
 /// <remarks>
 /// Two ways to hold a process past its last test, which xunit reports identically ("Foreground
 /// threads were left running"): a foreground thread that never ends, and a <c>ProcessExit</c> handler
-/// that never returns. The report has to name the parked method in both.
+/// that holds the shutdown well past the forced exit. The report has to name the parked method in both.
 /// </remarks>
 public sealed class DeliberateStragglerTests
 {
@@ -43,6 +43,8 @@ public sealed class DeliberateStragglerTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void DeliberateStragglerParksHere() => Thread.Sleep(Timeout.Infinite);
 
+    // Past xunit's forced exit at 11 s, but not forever: a ProcessExit handler that never returns also
+    // blocks xunit's Environment.Exit, and nothing then ends the process or `dotnet test` (seen in CI).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void DeliberateProcessExitHangParksHere() => Thread.Sleep(Timeout.Infinite);
+    private static void DeliberateProcessExitHangParksHere() => Thread.Sleep(TimeSpan.FromSeconds(20));
 }

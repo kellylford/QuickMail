@@ -9,7 +9,7 @@
   that happened AND the watcher's report names the method the straggler is parked in.
 
     thread        a foreground thread that never ends
-    process-exit  a ProcessExit handler that never returns (no foreground thread at all)
+    process-exit  a ProcessExit handler that holds the shutdown for 20 s (no foreground thread at all)
 
   Expects QuickMail.Tests to be built already in Release.
 #>
@@ -20,7 +20,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$ResultsDir = [IO.Path]::GetFullPath($ResultsDir)
+$ResultsDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ResultsDir)
 New-Item -ItemType Directory -Force $ResultsDir | Out-Null
 $report = Join-Path $ResultsDir 'foreground-threads.txt'
 $trxName = 'results.trx'
@@ -66,11 +66,27 @@ else {
   if ($text -notmatch [regex]::Escape($expected)) {
     $problems += "The report does not name $expected, where the straggler is parked."
   }
-  if ($Mode -eq 'process-exit' -and $text -notmatch 'ProcessExit had been raised') {
-    $problems += 'The report does not say ProcessExit had been raised.'
+  # Either a listed thread is labeled the main thread, or the report says the main thread is not
+  # running managed code; both need the marker's mainThread id.
+  if ($text -notmatch ', main thread[,)]|The main thread \(OS thread 0x') {
+    $problems += 'The report does not identify the main thread.'
   }
-  if ($Mode -eq 'thread' -and $text -match 'foreground besides the main thread: none') {
-    $problems += 'The report found no foreground thread besides the main one, with one parked.'
+  if ($Mode -eq 'process-exit') {
+    if ($text -notmatch 'ProcessExit had been raised') {
+      $problems += 'The report does not say ProcessExit had been raised.'
+    }
+    if ($text -notmatch 'foreground besides the main thread: none') {
+      $problems += 'The report names a foreground straggler, with none started.'
+    }
+  }
+  if ($Mode -eq 'thread') {
+    if ($text -match 'foreground besides the main thread: none') {
+      $problems += 'The report found no foreground thread besides the main one, with one parked.'
+    }
+    # The runtime raises ProcessExit only once every foreground thread has ended.
+    if ($text -notmatch 'ProcessExit had not been raised') {
+      $problems += 'The report does not say ProcessExit had not been raised, with a foreground thread alive.'
+    }
   }
 }
 

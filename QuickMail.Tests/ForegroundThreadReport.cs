@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Xunit;
 
 // Disposed once every test in the assembly has run: the moment the watcher starts its clock.
@@ -48,9 +49,18 @@ internal static class ForegroundThreadReport
     [ModuleInitializer]
     internal static void Register()
     {
+        // The test assembly is the entry assembly, so this is the main thread: the one that returns from
+        // Main and then waits for the others, or runs the ProcessExit handlers. The watcher can't tell it
+        // from outside (its managed thread id is not reliably 1), so it is told.
+        _mainThreadOsId = GetCurrentThreadId();
         if (MarkerPath is not { } path) return;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => MarkProcessExit(path);
     }
+
+    private static uint _mainThreadOsId;
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 
     /// <summary>Records that the last test has run. Called once, by <see cref="TestsDoneMarker"/>.</summary>
     internal static void MarkTestsDone()
@@ -58,23 +68,32 @@ internal static class ForegroundThreadReport
         if (MarkerPath is { } path) MarkTestsDone(path);
     }
 
+    // One write, so the watcher never reads the process id without the time.
     internal static void MarkTestsDone(string path) =>
-        TryAppend(path, $"pid={Environment.ProcessId}{Environment.NewLine}lastTest={DateTime.UtcNow:O}");
+        TryAppend(path, string.Join(Environment.NewLine,
+            $"pid={Environment.ProcessId}",
+            $"mainThread={_mainThreadOsId.ToString(CultureInfo.InvariantCulture)}",
+            $"lastTest={DateTime.UtcNow:O}"));
 
-    internal static void MarkProcessExit(string path) => TryAppend(path, $"processExit={DateTime.UtcNow:O}");
+    // Keyed by process: the VSTest adapter also runs this assembly in a discovery process first, which
+    // exits before the tests start and must not be taken for the run's own shutdown.
+    internal static void MarkProcessExit(string path) =>
+        TryAppend(path, $"processExit.{Environment.ProcessId}={DateTime.UtcNow:O}");
 
     private static void TryAppend(string path, string lines)
     {
-        // A diagnostic must never be the reason a run fails.
+        // A diagnostic must never be the reason a run fails, so every exception is caught.
+#pragma warning disable CA1031
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             File.AppendAllText(path, lines + Environment.NewLine);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
             Console.Error.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Could not write {path}: {ex.Message}"));
         }
+#pragma warning restore CA1031
     }
 }
 

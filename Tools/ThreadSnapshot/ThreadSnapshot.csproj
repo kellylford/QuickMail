@@ -15,7 +15,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Keep in step with QuickMail.Tests.csproj. -->
     <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
   </ItemGroup>
 
