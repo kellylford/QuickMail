@@ -189,3 +189,15 @@ typing-works
 keys: %^0
 value-is: #StatusBox Normal text
 typing-works
+
+# The editor reports that its text changed; Editor Test shows it as a star after the name.
+== The title gets a star when the text changes and loses it when the text is back as it was
+modes: plain markdown html
+front-is: Untitled -
+type: a
+wait: 1
+front-is: Untitled* -
+keys: {BACKSPACE}
+wait: 1
+front-is: Untitled -
+typing-works

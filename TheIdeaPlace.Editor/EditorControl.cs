@@ -75,6 +75,27 @@ public sealed partial class EditorControl : Grid
     public event EventHandler? FormatChanged;
 
     /// <summary>
+    /// The text of the form that is showing changed: typing, a command, or the app setting it.
+    /// It is raised a moment after the change, not during it.
+    /// </summary>
+    public event EventHandler? TextChanged;
+
+    /// <summary>The caret moved or the selection changed, in the form that is showing.</summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>Files were dropped on the editor. The app decides what to do with them.</summary>
+    public event Action<IReadOnlyList<string>>? FilesDropped;
+
+    /// <summary>
+    /// Asked when the editor's context menu opens: extra items for the top of it, each a label
+    /// and what it does (spelling suggestions, for one). Null or an empty list adds nothing.
+    /// </summary>
+    public Func<IReadOnlyList<(string Text, Action Run)>>? ContextMenuItemsRequested { get; set; }
+
+    /// <summary>True while the editor's context menu is open, when Escape belongs to the menu.</summary>
+    public bool IsMenuOpen => !_closed && Active.IsMenuOpen;
+
+    /// <summary>
     /// An editor could not be created, or failed after it was: Windows refused its window. The
     /// editor has logged it. The app decides what to do, such as falling back to another editor.
     /// </summary>
@@ -249,6 +270,10 @@ public sealed partial class EditorControl : Grid
         Said = null;
         FormatChanged = null;
         Unavailable = null;
+        TextChanged = null;
+        SelectionChanged = null;
+        FilesDropped = null;
+        ContextMenuItemsRequested = null;
     }
 
     /// <summary>The plain editor. Internal: for this repository's apps until the public surface covers what they use it for.</summary>
@@ -280,6 +305,12 @@ public sealed partial class EditorControl : Grid
         host.FocusStrayed = () => Active.FocusEditor();
         if (!formatted) host.TabPressed = MarkdownTab;
         host.HostingFailed += ex => Unavailable?.Invoke(ex);
+        // Only the editor that is showing speaks for the control: the hidden one is being loaded
+        // or emptied behind it.
+        host.TextChanged += (_, e) => { if (ReferenceEquals(host, Active)) TextChanged?.Invoke(this, e); };
+        host.SelectionChanged += (_, e) => { if (ReferenceEquals(host, Active)) SelectionChanged?.Invoke(this, e); };
+        host.FilesDropped += files => FilesDropped?.Invoke(files);
+        host.ContextMenuItemsRequested = () => ContextMenuItemsRequested?.Invoke() ?? Array.Empty<(string Text, Action Run)>();
         if (_tabIndex != int.MaxValue) KeyboardNavigation.SetTabIndex(host, _tabIndex);
         return host;
     }

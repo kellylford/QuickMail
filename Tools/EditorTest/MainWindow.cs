@@ -34,6 +34,8 @@ internal sealed class MainWindow : Window
     private readonly EditorControl _editor = new("Document body");
     private string? _path;
     private StockWindow? _stock;
+    private bool _modified;
+    private string _cleanText = string.Empty;
 
     private bool Formatted => _editor.Format == EditorFormat.Formatted;
 
@@ -43,6 +45,16 @@ internal sealed class MainWindow : Window
         Height = 640;
 
         _editor.KeyRouter = (key, modifiers) => HandleKey(key, modifiers, fromEditor: true);
+        // The title carries a star while the text has changed since it was new, opened or saved.
+        // The editor reports a change a moment after it, so "changed" is decided by comparing
+        // with the text as it was when new, opened or saved, not by counting reports.
+        _editor.TextChanged += (_, _) =>
+        {
+            bool modified = !string.Equals(_editor.Text, _cleanText, StringComparison.Ordinal);
+            if (modified == _modified) return;
+            _modified = modified;
+            UpdateTitle();
+        };
         // What the editor has to say goes in the status box. This app announces nothing.
         _editor.Said += (text, _) => SetStatus(text);
         _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
@@ -258,7 +270,7 @@ internal sealed class MainWindow : Window
         _title.Text = string.Empty;
         SetFormatted(false);
         _editor.Text = string.Empty;
-        UpdateTitle();
+        MarkClean();
         SetStatus("New document.");
         _editor.FocusEditor();
     }
@@ -273,7 +285,7 @@ internal sealed class MainWindow : Window
             SetFormatted(false);
             _editor.Text = text;
             _path = dialog.FileName;
-            UpdateTitle();
+            MarkClean();
             SetStatus($"Opened {Path.GetFileName(_path)}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -295,7 +307,7 @@ internal sealed class MainWindow : Window
         {
             // The text only, in either form: the editor has no way yet to hand back HTML or Markdown.
             File.WriteAllText(_path, _editor.Text, new UTF8Encoding(false));
-            UpdateTitle();
+            MarkClean();
             SetStatus($"Saved {Path.GetFileName(_path)}" + (Formatted ? " as plain text; formatting is not saved yet." : "."));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -376,12 +388,19 @@ internal sealed class MainWindow : Window
         window.Show();
     }
 
+    private void MarkClean()
+    {
+        _cleanText = _editor.Text;
+        _modified = false;
+        UpdateTitle();
+    }
+
     private void UpdateTitle()
     {
         string name = _path == null ? "Untitled" : Path.GetFileName(_path);
         // The format's name between hyphens, as QuickMail's message window has it: the keyboard
         // tests read the format from the title.
-        Title = $"{name} - {FormatName(_editor.Format)} - Editor Test";
+        Title = $"{name}{(_modified ? "*" : string.Empty)} - {FormatName(_editor.Format)} - Editor Test";
     }
 
     private void SetStatus(string text) => _status.Text = text;
