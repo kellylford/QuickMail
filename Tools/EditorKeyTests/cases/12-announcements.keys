@@ -73,14 +73,16 @@ announced-as: Result at-once Heading 1
 keys: {DOWN}
 announced-as: Result at-once Normal text
 
-== Moving the caret within one kind of paragraph announces nothing
+# The kind of paragraph is named, not "nothing at all": the app can announce other things of its
+# own in the same two seconds (auto-save telling the user where a draft is being kept did).
+== Moving the caret within one kind of paragraph does not announce the kind again
 modes: html
 text: one two three
 caret: after "one"
 keys: {RIGHT}
-not-announced:
+not-announced: Normal text
 keys: {END}
-not-announced:
+not-announced: Normal text
 
 == Backspace at the start of a table cell announces start of cell, and Delete at its end, end of cell
 modes: html
@@ -102,9 +104,9 @@ caret: after "One"
 # Arriving in the cell is announced. That has to be over before the key whose silence is checked.
 wait: 2
 keys: {ENTER}
-not-announced:
+not-announced: Table cell
 keys: {LEFT}
-not-announced:
+not-announced: Table cell
 
 # The rest of the format commands in an HTML message.
 == Italic, underline and strikethrough on and off
