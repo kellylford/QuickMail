@@ -74,7 +74,7 @@ public static class RichTextDocumentConverter
     /// <c>![](cid:… "no description")</c>, and read back as undescribed. Without it, one trip
     /// through Markdown mode would quietly turn a forwarded picture into a decorative one.
     /// </summary>
-    public const string NoDescriptionTitle = "no description";
+    public const string NoDescriptionTitle = TheIdeaPlace.Editor.EditorDocument.NoDescriptionTitle;
 
     /// <summary>Smallest a picture is drawn in the editor, whatever size it declares.</summary>
     public const double MinEditorImageSize = TheIdeaPlace.Editor.EditorMetrics.MinImageSize;
@@ -429,7 +429,7 @@ public static class RichTextDocumentConverter
 
                 case "hr":
                     foreach (var b in FlushPending()) yield return b;
-                    yield return new Paragraph(new Run("──────────")) { Tag = TagHr };
+                    yield return new Paragraph(new Run(TheIdeaPlace.Editor.RichBody.RuleText)) { Tag = TagHr };
                     break;
 
                 case "table":
@@ -684,7 +684,7 @@ public static class RichTextDocumentConverter
     }
 
     /// <summary>How <see cref="ToHtml"/> writes an empty line.</summary>
-    public const string EmptyParagraphHtml = "<p><br /></p>";
+    public const string EmptyParagraphHtml = TheIdeaPlace.Editor.EditorHtml.EmptyParagraphHtml;
 
     /// <summary>
     /// <see cref="ToHtml"/> output without the empty lines at its very end, for the body that is

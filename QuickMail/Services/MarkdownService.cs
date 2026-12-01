@@ -97,7 +97,7 @@ public sealed class MarkdownService : IMarkdownService
         var sb = new StringBuilder(text.Length + 32);
         foreach (var line in text.Split('\n'))
         {
-            if (line.Length == 0) { sb.Append("<p><br /></p>\n"); continue; }
+            if (line.Length == 0) { sb.Append(RichTextDocumentConverter.EmptyParagraphHtml).Append('\n'); continue; }
             sb.Append("<p>").Append(WebUtility.HtmlEncode(line)).Append("</p>\n");
         }
         return sb.ToString();

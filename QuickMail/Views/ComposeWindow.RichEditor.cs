@@ -23,9 +23,10 @@ namespace QuickMail.Views;
 // NewRich first and falls through to its WPF code when it is null, so the WPF path is untouched
 // and remains what runs with the setting off, or if WinUI cannot start.
 //
-// The body goes in and out as RichParagraph lists: HTML -> FlowDocument (the existing converter)
-// -> FlowDocumentBody.Flatten -> the editor, and back the same way, so what is sent is written by the
-// same code as before.
+// The body goes in and out as RichParagraph lists, through the editor's own converters:
+// EditorHtml.Read into the editor, and EditorHtml, EditorMarkdown and EditorPlainText.Write out
+// of it. They give what the WPF editor's converter gives for the same body (the tests hold the
+// two equal), and unlike it they read any HTML without throwing.
 public partial class ComposeWindow
 {
     // Set once the control's formatted editor has been made and this window's handlers put on it.
@@ -202,19 +203,24 @@ public partial class ComposeWindow
     }
 
     /// <summary>The body from the hosted rich editor, in the three forms the view model takes.</summary>
-    private static RichBodySnapshot SnapshotNewRich(RichEditDocument rich) =>
-        RichTextDocumentConverter.Snapshot(FlowDocumentBody.ToDocument(rich.Read()));
+    private static RichBodySnapshot SnapshotNewRich(RichEditDocument rich)
+    {
+        var paragraphs = rich.Read();
+        return new RichBodySnapshot(EditorHtml.Write(paragraphs), EditorMarkdown.Write(paragraphs), EditorPlainText.Write(paragraphs));
+    }
 
     /// <summary>Loads HTML into the hosted rich editor. Not a user edit.</summary>
     private void LoadHtmlIntoNewRich(RichEditDocument rich, string html)
     {
         _newRichLoadedHtml = html ?? string.Empty;
+        // Reading cannot fail, whatever the HTML; it is the editor taking the body that can.
+        var paragraphs = EditorHtml.Read(_newRichLoadedHtml);
         bool wasSuppressingFormatting = _suppressFormattingAnnouncement;
         _suppressFormattingAnnouncement = true;
         _lastAnnouncedBlockType = null;
         try
         {
-            rich.Load(FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(_newRichLoadedHtml)));
+            rich.Load(paragraphs);
             _newRichLoadedText = _newRich!.Text;
             // The editor reports the caret's move to the top later, after the flag below is
             // down, and "Normal text" was then spoken as every reply opened. The kind of
@@ -285,7 +291,25 @@ public partial class ComposeWindow
         _editorControl?.ReleaseFormatted();
 
         _suppressRichTextChanged = true;
-        try { RichTextDocumentConverter.LoadInto(RichBodyBox, _newRichLoadedHtml, ResolveEditorImage); }
+        try
+        {
+            RichTextDocumentConverter.LoadInto(RichBodyBox, _newRichLoadedHtml, ResolveEditorImage);
+        }
+        catch (Exception loadFailure) when (loadFailure is InvalidOperationException or ArgumentException or COMException)
+        {
+            // The WPF editor's converter throws on HTML it cannot build a document from (a link
+            // inside a link). This handler is the last resort, with nothing behind it to catch
+            // that, so the message opens with an empty body rather than the app going down.
+            LogService.Log("The standard editor could not load the message body either; it is left empty", loadFailure);
+            // Whatever was loaded before the failure goes too: half a body would pass for all of it.
+            RichBodyBox.BeginChange();
+            try
+            {
+                RichBodyBox.Document.Blocks.Clear();
+                RichBodyBox.Document.Blocks.Add(new System.Windows.Documents.Paragraph());
+            }
+            finally { RichBodyBox.EndChange(); }
+        }
         finally { _suppressRichTextChanged = false; }
         SyncEditorVisibility();
         if (hadFocus) RichBodyBox.Focus();
@@ -400,7 +424,7 @@ public partial class ComposeWindow
             var html = Clipboard.ContainsData(DataFormats.Html)
                 ? ClipboardHtml.ExtractFragment(Clipboard.GetData(DataFormats.Html) as string)
                 : null;
-            var paragraphs = html == null ? null : FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(html));
+            var paragraphs = html == null ? null : EditorHtml.Read(html);
             // No formatted text, or nothing but empty paragraphs: the clipboard's text is the copy
             // to take. In a table cell its lines go in as lines of the cell, since a paragraph
             // break there would be a new cell; anywhere else the editor pastes it.
@@ -440,10 +464,9 @@ public partial class ComposeWindow
         if (paragraphs.Count == 0) return false;
         try
         {
-            var document = FlowDocumentBody.ToDocument(paragraphs);
             var data = new DataObject();
-            data.SetData(DataFormats.Html, ClipboardHtml.Build(RichTextDocumentConverter.ToHtml(document)));
-            data.SetData(DataFormats.UnicodeText, RichTextDocumentConverter.ToPlainText(document));
+            data.SetData(DataFormats.Html, ClipboardHtml.Build(EditorHtml.Write(paragraphs)));
+            data.SetData(DataFormats.UnicodeText, EditorPlainText.Write(paragraphs));
             Clipboard.SetDataObject(data, copy: true);
         }
         catch (COMException ex)

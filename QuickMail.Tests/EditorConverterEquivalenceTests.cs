@@ -11,8 +11,9 @@ namespace QuickMail.Tests;
 
 /// <summary>
 /// The editor component's own converters (<see cref="EditorHtml"/>, <see cref="EditorMarkdown"/>,
-/// <see cref="EditorPlainText"/>) against the path QuickMail uses today: a WPF document built by
-/// <see cref="RichTextDocumentConverter"/> and flattened by <see cref="FlowDocumentBody"/>
+/// <see cref="EditorPlainText"/>) against the path QuickMail used before them, and still uses
+/// for its WPF editor: a WPF document built by <see cref="RichTextDocumentConverter"/> and
+/// flattened by <see cref="FlowDocumentBody"/>, which now lives in this project as the measure
 /// (#1124). The component cannot depend on WPF documents, so it has converters that work on the
 /// editor's paragraphs; "correct" for them means the same answer as the old path, sample for
 /// sample, in both directions.

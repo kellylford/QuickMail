@@ -17,8 +17,13 @@ namespace QuickMail.Helpers;
 /// run of paragraphs itself. Structure that nests in the document (a quote holding a list holding
 /// paragraphs) is written on each paragraph, and rebuilt from that.
 ///
-/// <para>Nothing here needs a window, so the two conversions are tested on their own: HTML that
-/// goes in must come back out the same.</para>
+/// <para>This was how the app's message window moved a body to and from the hosted editor until
+/// the editor got converters of its own (EditorHtml, EditorMarkdown, EditorPlainText; #1124).
+/// The app no longer uses it. It is kept here, unchanged, as the measure those converters are
+/// held to: <see cref="QuickMail.Tests.EditorConverterEquivalenceTests"/> compares the two on a
+/// corpus of bodies. Do not change its behavior; a difference between it and the editor's
+/// converters is either a bug in them or a departure written down in
+/// <see cref="QuickMail.Tests.EditorConverterDepartureTests"/>.</para>
 /// </summary>
 internal static class FlowDocumentBody
 {
