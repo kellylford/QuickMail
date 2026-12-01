@@ -123,6 +123,9 @@ public partial class ComposeWindow
 
         _editorControl = control;
         _plainBody = host;
+        // What the editor reports for a command or a key, and that it changed the message.
+        control.Said += OnEditorSaid;
+        control.Edited += (_, _) => OnEditorEdited();
 
         // The two-way binding BodyBox had, by hand.
         host.TextChanged += OnNewEditorTextChanged;

@@ -2318,6 +2318,31 @@ public partial class ComposeWindow : Window
             PlainBody.Focus();
     }
 
+    /// <summary>
+    /// Runs a format command through the new editor, when it is the editor for the format in use:
+    /// Markdown, or HTML when the new formatted editor could be created. The editor does the
+    /// work, in Markdown or in formatted text; what it reports comes back through OnEditorSaid
+    /// and is announced there as this window has always announced it, and OnEditorEdited marks
+    /// the message edited. False when the older editors have the format, and their own code
+    /// below does the command.
+    /// </summary>
+    private bool RunEditorCommand(string id)
+    {
+        if (_editorControl is not { } control) return false;
+        var mode = _vm.CurrentMode;
+        if (mode == ComposeMode.PlainText) return false;
+        if (mode == ComposeMode.Html && _newRich == null) return false;
+
+        // As ApplyMarkdownEdit does: a Markdown edit moves the selection about, and that is not
+        // the user moving to a misspelling. Saved and restored, so an F7 session's own
+        // suppression survives.
+        var wasSuppressed = _suppressSpellingAnnouncement;
+        if (mode == ComposeMode.Markdown) _suppressSpellingAnnouncement = true;
+        try { control.Run(id); }
+        finally { _suppressSpellingAnnouncement = wasSuppressed; }
+        return true;
+    }
+
     private void ToggleMarkdownInline(string marker, string name)
     {
         var edit = MarkdownEditing.ToggleInline(
@@ -2328,8 +2353,8 @@ public partial class ComposeWindow : Window
 
     private void ToggleBold()
     {
+        if (RunEditorCommand("format.bold")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("**", "Bold"); return; }
-        if (NewRich is { } rich) { NewRichToggle(rich, rich.ToggleBold, "Bold"); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleBold.Execute(null, RichBodyBox);
         var on = Equals(RichBodyBox.Selection.GetPropertyValue(TextElement.FontWeightProperty), FontWeights.Bold);
@@ -2338,8 +2363,8 @@ public partial class ComposeWindow : Window
 
     private void ToggleItalic()
     {
+        if (RunEditorCommand("format.italic")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("*", "Italic"); return; }
-        if (NewRich is { } rich) { NewRichToggle(rich, rich.ToggleItalic, "Italic"); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleItalic.Execute(null, RichBodyBox);
         var on = Equals(RichBodyBox.Selection.GetPropertyValue(TextElement.FontStyleProperty), FontStyles.Italic);
@@ -2348,13 +2373,13 @@ public partial class ComposeWindow : Window
 
     private void ToggleUnderline()
     {
+        if (RunEditorCommand("format.underline")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             // Markdown has no underline and the pipeline blocks raw HTML.
             AnnounceFormatting("Underline is not available in Markdown. Use HTML mode for underline.");
             return;
         }
-        if (NewRich is { } rich) { NewRichToggle(rich, rich.ToggleUnderline, "Underline"); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleUnderline.Execute(null, RichBodyBox);
         var on = SelectionHasDecoration(TextDecorationLocation.Underline);
@@ -2363,8 +2388,8 @@ public partial class ComposeWindow : Window
 
     private void ToggleStrikethrough()
     {
+        if (RunEditorCommand("format.strikethrough")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("~~", "Strikethrough"); return; }
-        if (NewRich is { } rich) { NewRichToggle(rich, rich.ToggleStrikethrough, "Strikethrough"); return; }
         EnsureRichEditorFocused();
         var selection = RichBodyBox.Selection;
         var current = selection.GetPropertyValue(Inline.TextDecorationsProperty) as TextDecorationCollection;
@@ -2394,6 +2419,7 @@ public partial class ComposeWindow : Window
     /// </summary>
     internal void ApplyHeading(int level)
     {
+        if (RunEditorCommand($"format.heading{level}")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             var edit = MarkdownEditing.ToggleHeading(PlainBody.Text, PlainBody.CaretIndex, level);
@@ -2401,7 +2427,6 @@ public partial class ComposeWindow : Window
             AnnounceFormatting(edit.TurnedOn ? $"Heading {level}" : "Normal text");
             return;
         }
-        if (NewRich is { } rich) { NewRichApplyHeading(rich, level); return; }
 
         EnsureRichEditorFocused();
         var paragraphs = GetSelectedParagraphs();
@@ -2422,6 +2447,7 @@ public partial class ComposeWindow : Window
     /// </summary>
     internal void SetNormalText()
     {
+        if (RunEditorCommand("format.normal")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             ApplyMarkdownEdit(MarkdownEditing.SetNormalText(
@@ -2441,6 +2467,7 @@ public partial class ComposeWindow : Window
     /// </summary>
     internal void ToggleQuote()
     {
+        if (RunEditorCommand("format.quote")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             var edit = MarkdownEditing.ToggleQuote(PlainBody.Text, PlainBody.SelectionStart, PlainBody.SelectionLength);
@@ -2448,7 +2475,6 @@ public partial class ComposeWindow : Window
             AnnounceFormatting(edit.TurnedOn ? "Quote on" : "Quote off");
             return;
         }
-        if (NewRich is { } rich) { NewRichToggleQuote(rich); return; }
 
         EnsureRichEditorFocused();
         var paragraphs = GetSelectedParagraphs();
@@ -2708,6 +2734,7 @@ public partial class ComposeWindow : Window
 
     internal void ToggleList(bool ordered)
     {
+        if (RunEditorCommand(ordered ? "format.numberedList" : "format.bulletList")) return;
         var name = ordered ? "Numbered list" : "Bullet list";
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
@@ -2717,7 +2744,6 @@ public partial class ComposeWindow : Window
             AnnounceFormatting($"{name} {(edit.TurnedOn ? "on" : "off")}");
             return;
         }
-        if (NewRich is { } rich) { NewRichToggleList(rich, ordered); return; }
 
         EnsureRichEditorFocused();
         var command = ordered ? EditingCommands.ToggleNumbering : EditingCommands.ToggleBullets;
@@ -2780,6 +2806,7 @@ public partial class ComposeWindow : Window
 
     internal void ClearFormatting()
     {
+        if (RunEditorCommand("format.clear")) return;
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             var edit = MarkdownEditing.ClearFormatting(
@@ -2788,7 +2815,6 @@ public partial class ComposeWindow : Window
             AnnounceFormatting("Formatting cleared");
             return;
         }
-        if (NewRich is { } rich) { NewRichClearFormatting(rich); return; }
 
         EnsureRichEditorFocused();
         // ClearAllProperties resets character and paragraph formatting but not our

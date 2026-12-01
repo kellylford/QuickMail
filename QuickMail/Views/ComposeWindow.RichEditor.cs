@@ -119,7 +119,15 @@ public partial class ComposeWindow
             AccessibilityHelper.Announce(this, message.Text, category: AnnouncementCategory.Result);
             return;
         }
-        if (message.Key == Key.Return) AnnounceFormatting(message.Text);
+        if (message.Kind == EditorMessageKind.Hint)
+        {
+            AccessibilityHelper.Announce(this, message.Text, category: AnnouncementCategory.Hint);
+            return;
+        }
+        // A command's result, like Enter's, waits for the app to be idle and interrupts: a menu
+        // closing puts focus back in the body, and what a screen reader says for that would
+        // otherwise come after the result and replace it.
+        if (message.Source == EditorMessageSource.Command || message.Key == Key.Return) AnnounceFormatting(message.Text);
         else AccessibilityHelper.Announce(this, message.Text, category: AnnouncementCategory.Result);
     }
 
@@ -179,8 +187,6 @@ public partial class ComposeWindow
         host.SelectionChanged += OnNewRichSelectionChanged;
         host.PreviewKeyDown += BodyBox_PreviewKeyDown; // Alt+1/2/3 only: other keys come through KeyRouter
         host.KeyRouter = (key, modifiers) => RouteBodyKey(host, key, modifiers);
-        host.Said = OnEditorSaid;
-        host.Edited = OnEditorEdited;
         host.ReportsLocation = !_suppressFormattingAnnouncement;
         host.FocusStrayed = FocusActiveEditor;
         host.AltCombinationUsed = () => _suppressNextMenuActivation = true;
@@ -310,33 +316,6 @@ public partial class ComposeWindow
 
     // ── Commands ─────────────────────────────────────────────────────────────
 
-    private void NewRichToggle(RichEditDocument rich, Func<bool> toggle, string name)
-    {
-        EnsureNewRichFocused();
-        bool on = toggle();
-        _vm.MarkBodyDirty();
-        AnnounceFormatting(on ? $"{name} on" : $"{name} off");
-    }
-
-    private void NewRichApplyHeading(RichEditDocument rich, int level)
-    {
-        EnsureNewRichFocused();
-        bool on = rich.ToggleHeading(level);
-        AfterNewRichBlockEdit(rich);
-        AnnounceFormatting(on ? $"Heading {level}" : "Normal text");
-    }
-
-    private void NewRichToggleQuote(RichEditDocument rich)
-    {
-        EnsureNewRichFocused();
-        var (depth, turnedOff) = rich.ToggleQuote();
-        AfterNewRichBlockEdit(rich);
-        AnnounceFormatting(depth == 0 ? "Quote off"
-            : !turnedOff && depth == 1 ? "Quote on"
-            : !turnedOff ? $"Quote on, level {depth}"
-            : $"Quote, level {depth}");
-    }
-
     /// <summary>Sets one style on the selected paragraphs; never toggles, says nothing.</summary>
     private void NewRichApplyParagraphStyle(RichEditDocument rich, ComposeParagraphStyle style)
     {
@@ -356,14 +335,6 @@ public partial class ComposeWindow
         AfterNewRichBlockEdit(rich);
     }
 
-    private void NewRichToggleList(RichEditDocument rich, bool ordered)
-    {
-        EnsureNewRichFocused();
-        bool on = rich.ToggleList(ordered);
-        AfterNewRichBlockEdit(rich);
-        AnnounceFormatting($"{(ordered ? "Numbered list" : "Bullet list")} {(on ? "on" : "off")}");
-    }
-
     private void NewRichInsertLink(RichEditDocument rich)
     {
         var dialog = new InsertLinkDialog(rich.SelectedText().Trim()) { Owner = this };
@@ -378,14 +349,6 @@ public partial class ComposeWindow
         FocusActiveEditor();
         _vm.MarkBodyDirty();
         AnnounceFormatting("Link inserted");
-    }
-
-    private void NewRichClearFormatting(RichEditDocument rich)
-    {
-        EnsureNewRichFocused();
-        rich.ClearFormatting();
-        AfterNewRichBlockEdit(rich);
-        AnnounceFormatting("Formatting cleared");
     }
 
     /// <summary>The formatting at the cursor, one fact per entry, in the order <see cref="GetFormattingParts"/> gives.</summary>
