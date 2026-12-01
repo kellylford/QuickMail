@@ -34,7 +34,7 @@ public enum EditorFormat
 public sealed partial class EditorControl : Grid
 {
     private readonly string _label;
-    private readonly PlainTextSpelling? _spelling;
+    private readonly Func<PlainTextSpelling?>? _spelling;
     private readonly Func<string, System.Windows.Media.Imaging.BitmapSource?>? _resolveImage;
     private readonly WinUiEditorHost _plain;
     private WinUiEditorHost? _formatted;
@@ -54,7 +54,8 @@ public sealed partial class EditorControl : Grid
     {
     }
 
-    internal EditorControl(string label, PlainTextSpelling? spelling,
+    /// <param name="spelling">Makes the spelling for one inner editor; each gets its own. Null for none.</param>
+    internal EditorControl(string label, Func<PlainTextSpelling?>? spelling,
         Func<string, System.Windows.Media.Imaging.BitmapSource?>? resolveImage)
     {
         _label = label;
@@ -202,8 +203,12 @@ public sealed partial class EditorControl : Grid
     /// <para>Returns false, with nothing changed, when the form asked for cannot be shown: Windows
     /// would not create the formatted editor. <see cref="Unavailable"/> is raised as well, so the
     /// app can fall back to something else.</para>
+    ///
+    /// <para><paramref name="keepKeyboard"/> says whether the editor being shown gets the
+    /// keyboard. Left out, it gets it when the editor had it. An app says so itself when it knows
+    /// better: it asked the user a question first, and the editor had the keyboard before that.</para>
     /// </summary>
-    public bool Show(EditorFormat format, bool carryText = true)
+    public bool Show(EditorFormat format, bool carryText = true, bool? keepKeyboard = null)
     {
         if (_closed) return false;
         if (format == Format) return true;
@@ -216,30 +221,11 @@ public sealed partial class EditorControl : Grid
             FormatChanged?.Invoke(this, EventArgs.Empty);
             return true;
         }
-        bool hadFocus = EditorHasKeyboard();
+        bool hadFocus = keepKeyboard ?? EditorHasKeyboard();
         if (format == EditorFormat.Formatted)
         {
-            if (_formatted == null)
-            {
-                var host = NewHost(formatted: true);
-                host.Visibility = Visibility.Collapsed;
-                try
-                {
-                    // In a window that is already showing, this is where the editor's own window
-                    // is made, and where Windows can refuse.
-                    Children.Add(host);
-                }
-                catch (WinUiEditorHost.ContainerFailedException ex)
-                {
-                    Children.Remove(host);
-                    host.Close();
-                    EditorLog.Write("The formatted editor could not be created", ex);
-                    Unavailable?.Invoke(ex);
-                    return false;
-                }
-                _formatted = host;
-            }
-            if (carryText) _formatted.Rich!.Load(PlainParagraphs(_plain.Text));
+            if (!EnsureFormatted()) return false;
+            if (carryText) _formatted!.Rich!.Load(PlainParagraphs(_plain.Text));
         }
         else if (carryText)
         {
@@ -311,22 +297,72 @@ public sealed partial class EditorControl : Grid
     /// </summary>
     private void OnHostingFailed(WinUiEditorHost host, Exception ex)
     {
-        if (_closed) return;
-        if (ReferenceEquals(host, _formatted))
-        {
-            bool wasShowing = Format == EditorFormat.Formatted;
-            _formattedUnavailable = true;
-            _formatted = null;
-            Children.Remove(host);
-            host.Close();
-            if (wasShowing)
-            {
-                Format = EditorFormat.PlainText;
-                _plain.Visibility = Visibility.Visible;
-                FormatChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
+        if (_closed || OwnerHandlesHostingFailure) return;
+        if (ReferenceEquals(host, _formatted)) ReleaseFormatted();
         Unavailable?.Invoke(ex);
+    }
+
+    /// <summary>
+    /// True when the app deals with an editor Windows would not create by itself: it has other
+    /// editors of its own to fall back to, and calls <see cref="ReleaseFormatted"/> when it has.
+    /// QuickMail does. Otherwise the control lets the failed editor go, shows the plain one and
+    /// raises <see cref="Unavailable"/>.
+    /// </summary>
+    internal bool OwnerHandlesHostingFailure { get; set; }
+
+    /// <summary>
+    /// Makes the formatted editor without showing it, so content can be loaded into it first.
+    /// False when it cannot be made, now or the last time it was tried: it is not tried twice.
+    /// </summary>
+    internal bool EnsureFormatted()
+    {
+        if (_closed || _formattedUnavailable) return false;
+        if (_formatted != null) return true;
+        WinUiEditorHost? host = null;
+        try
+        {
+            host = NewHost(formatted: true);
+            host.Visibility = Visibility.Collapsed;
+            // In a window that is already showing, this is where the editor's own window is
+            // made, and where Windows can refuse.
+            Children.Add(host);
+        }
+#pragma warning disable CA1031 // whatever stops the formatted editor being made, the app goes on with another editor
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            if (host != null)
+            {
+                Children.Remove(host);
+                host.Close();
+            }
+            _formattedUnavailable = true;
+            EditorLog.Write("The formatted editor could not be created", ex);
+            if (!OwnerHandlesHostingFailure) Unavailable?.Invoke(ex);
+            return false;
+        }
+        _formatted = host;
+        return true;
+    }
+
+    /// <summary>
+    /// Lets a formatted editor that failed go: it is removed and closed, the plain form is the
+    /// one showing again, and the formatted form is not offered again.
+    /// </summary>
+    internal void ReleaseFormatted()
+    {
+        _formattedUnavailable = true;
+        if (_formatted is not { } host) return;
+        bool wasShowing = Format == EditorFormat.Formatted;
+        _formatted = null;
+        Children.Remove(host);
+        host.Close();
+        if (wasShowing)
+        {
+            Format = EditorFormat.PlainText;
+            _plain.Visibility = Visibility.Visible;
+            FormatChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private WinUiEditorHost Active => Format == EditorFormat.Formatted && _formatted != null ? _formatted : _plain;
@@ -340,8 +376,8 @@ public sealed partial class EditorControl : Grid
     private WinUiEditorHost NewHost(bool formatted)
     {
         var host = formatted
-            ? new WinUiEditorHost(_label, _spelling, rich: true, resolveImage: _resolveImage ?? (_ => null))
-            : new WinUiEditorHost(_label, _spelling);
+            ? new WinUiEditorHost(_label, _spelling?.Invoke(), rich: true, resolveImage: _resolveImage ?? (_ => null))
+            : new WinUiEditorHost(_label, _spelling?.Invoke());
         host.KeyRouter = RouteKey;
         host.KeyFailed = _keyFailed;
         host.AcceptsTab = _acceptsTab;

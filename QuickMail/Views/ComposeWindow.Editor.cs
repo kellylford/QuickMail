@@ -21,7 +21,12 @@ namespace QuickMail.Views;
 public partial class ComposeWindow
 {
     private IEditorText _plainBody = null!; // set by InitializePlainBody, in the constructor
-    private WinUiEditorHost? _newEditor;
+    // The editor, when this window uses the new one: one control that holds the plain editor
+    // (Plain Text and Markdown) and the formatted one (HTML), and shows the one in use.
+    private EditorControl? _editorControl;
+
+    /// <summary>The new plain editor, when this window uses the new editor.</summary>
+    private WinUiEditorHost? _newEditor => _editorControl?.PlainEditor;
 
     // The hosted editor's text as it was when it and the view model last agreed. The editor
     // reports its text in its own form (line breaks as "\r\n", whatever else the control changes
@@ -80,17 +85,24 @@ public partial class ComposeWindow
     /// </summary>
     private bool TryCreateNewEditor()
     {
+        EditorControl control;
         WinUiEditorHost host;
         try
         {
             s_windowsSpeller ??= new WindowsSpellChecker();
-            var spelling = new PlainTextSpelling(s_windowsSpeller, IsKnownWord);
-            host = new WinUiEditorHost("Message body", spelling)
+            var speller = s_windowsSpeller;
+            control = new EditorControl("Message body", () => new PlainTextSpelling(speller, IsKnownWord),
+                src => ResolveEditorImage(src) as System.Windows.Media.Imaging.BitmapSource)
             {
                 Margin = BodyBox.Margin,
                 VerticalAlignment = VerticalAlignment.Stretch,
+                EditorTabIndex = BodyBox.TabIndex,
+                // This window's commands have their keys in its own registry, where a user can
+                // change them; and it has the older editors to fall back to if this one fails.
+                HandlesDefaultKeys = false,
+                OwnerHandlesHostingFailure = true,
             };
-            System.Windows.Input.KeyboardNavigation.SetTabIndex(host, BodyBox.TabIndex);
+            host = control.PlainEditor;
             host.SetText(_vm.Body);
             _syncedBody = host.Text;
             LogService.Debug($"New editor: body of {_vm.Body.Length} characters loaded as {_syncedBody.Length}.");
@@ -106,10 +118,10 @@ public partial class ComposeWindow
         // BodyBox stays in the tree, collapsed and unbound, so nothing that names it breaks.
         BindingOperations.ClearBinding(BodyBox, TextBox.TextProperty);
         BodyBox.Visibility = Visibility.Collapsed;
-        Grid.SetRow(host, Grid.GetRow(BodyBox));
-        BodyEditorGrid.Children.Add(host);
+        Grid.SetRow(control, Grid.GetRow(BodyBox));
+        BodyEditorGrid.Children.Add(control);
 
-        _newEditor = host;
+        _editorControl = control;
         _plainBody = host;
 
         // The two-way binding BodyBox had, by hand.
@@ -153,16 +165,9 @@ public partial class ComposeWindow
         _registry.BindingsChanged -= OnBindingsChangedRefreshNewEditor;
         if (_themeService != null)
             _themeService.ThemeChanged -= OnThemeChangedRefreshNewEditor;
-        if (_newEditor is { } host)
-        {
-            host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
-            host.Close();   // clears the editor's own events and disposes the island
-        }
-        if (_newRich is { } rich)
-        {
-            rich.PreviewKeyDown -= BodyBox_PreviewKeyDown;
-            rich.Close();
-        }
+        if (_newEditor is { } host) host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
+        if (_newRich is { } rich) rich.PreviewKeyDown -= BodyBox_PreviewKeyDown;
+        _editorControl?.Close();   // clears both editors' own events and disposes their islands
     }
 
     // Words the user chose Ignore All for in this message.
@@ -331,8 +336,9 @@ public partial class ComposeWindow
         // it would be left with an editor that has been closed.
         if (_newRich != null) OnNewRichHostingFailed(ex);
         ReleaseNewEditor();
-        BodyEditorGrid.Children.Remove(host);
-        _newEditor = null;
+        if (_editorControl is { } control) BodyEditorGrid.Children.Remove(control);
+        _editorControl = null;
+        _newRichWired = false;
 
         _plainBody = new WpfTextEditor(BodyBox);
         BodyBox.SetBinding(TextBox.TextProperty,
@@ -391,11 +397,18 @@ public partial class ComposeWindow
     }
 
     /// <summary>Shows the plain editor in Plain Text and Markdown, and hides it in HTML mode.</summary>
-    private void SetPlainBodyVisibility(bool visible)
+    /// <summary>
+    /// Shows the body editor for the current format and hides the rest. With the new editor, its
+    /// control shows whichever of its two editors is in use, so only the control itself is shown
+    /// or hidden here: hidden when HTML has fallen back to the older rich editor.
+    /// </summary>
+    private void SyncEditorVisibility()
     {
-        var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        if (_newEditor != null) _newEditor.Visibility = visibility;
-        else BodyBox.Visibility = visibility;
+        bool html = _vm.CurrentMode == ComposeMode.Html;
+        bool olderRich = html && _newRich == null;
+        RichBodyBox.Visibility = olderRich ? Visibility.Visible : Visibility.Collapsed;
+        if (_editorControl != null) _editorControl.Visibility = olderRich ? Visibility.Collapsed : Visibility.Visible;
+        else BodyBox.Visibility = html ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void SetPlainBodyFont(FontFamily family)

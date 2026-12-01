@@ -28,7 +28,11 @@ namespace QuickMail.Views;
 // same code as before.
 public partial class ComposeWindow
 {
-    private WinUiEditorHost? _newRich;
+    // Set once the control's formatted editor has been made and this window's handlers put on it.
+    private bool _newRichWired;
+
+    /// <summary>The new formatted editor, once it has been made for this window; otherwise null.</summary>
+    private WinUiEditorHost? _newRich => _newRichWired ? _editorControl?.FormattedEditor : null;
 
     // The HTML last loaded into the rich editor, to hand to the WPF editor if hosting fails.
     private string _newRichLoadedHtml = string.Empty;
@@ -156,52 +160,20 @@ public partial class ComposeWindow
             return false;
         }
 
-        WinUiEditorHost host;
-        try
+        // The control makes it, hidden, in the window that is already showing: that is where the
+        // editor's own window is made and where Windows can refuse. CanHostIn said yes and
+        // Windows then said no, forced in the test VM, used to come out of the key that asked for
+        // HTML as "That did not work", every time it was pressed, leaving no way into HTML.
+        if (_editorControl is not { } control || !control.EnsureFormatted())
         {
-            s_windowsSpeller ??= new WindowsSpellChecker();
-            var spelling = new PlainTextSpelling(s_windowsSpeller, IsKnownWord);
-            host = new WinUiEditorHost("Message body", spelling, rich: true,
-                resolveImage: src => ResolveEditorImage(src) as BitmapSource)
-            {
-                Margin = BodyBox.Margin,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                Visibility = Visibility.Collapsed,
-            };
-            KeyboardNavigation.SetTabIndex(host, BodyBox.TabIndex);
-        }
-#pragma warning disable CA1031 // any failure to start WinUI must leave HTML mode to the WPF editor, whatever it throws
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            LogService.Log("The new message editor could not start for HTML mode; using the standard editor", ex);
+            LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor",
+                new WinUiEditorHost.ContainerFailedException());
             MessageEditorStatus.NoteHtmlFellBack();
             _newRichUnavailable = true;
             return false;
         }
-
-        System.Windows.Controls.Grid.SetRow(host, System.Windows.Controls.Grid.GetRow(BodyBox));
-        try
-        {
-            // In a window that is already showing, this is where the editor's own window is made:
-            // WPF builds an HwndHost's window as it joins the tree, not at the next layout.
-            BodyEditorGrid.Children.Add(host);
-        }
-#pragma warning disable CA1031 // whatever stops the editor's window being made, HTML mode goes to the WPF editor
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            // CanHostIn said yes and Windows then said no. Forced in the test VM, this used to
-            // come out of the key that asked for HTML as "That did not work", every time it was
-            // pressed, leaving no way into HTML at all.
-            BodyEditorGrid.Children.Remove(host);
-            host.Close();
-            LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor", ex);
-            MessageEditorStatus.NoteHtmlFellBack();
-            _newRichUnavailable = true;
-            return false;
-        }
-        _newRich = host;
+        var host = control.FormattedEditor!;
+        _newRichWired = true;
 
         host.TextChanged += OnNewRichTextChanged;
         host.SelectionChanged += OnNewRichSelectionChanged;
@@ -300,14 +272,13 @@ public partial class ComposeWindow
         MessageEditorStatus.NoteHtmlFellBack();
         bool hadFocus = host.HasFocus;
         host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
-        host.Close();
-        BodyEditorGrid.Children.Remove(host);
-        _newRich = null;
+        _newRichWired = false;
+        _editorControl?.ReleaseFormatted();
 
         _suppressRichTextChanged = true;
         try { RichTextDocumentConverter.LoadInto(RichBodyBox, _newRichLoadedHtml, ResolveEditorImage); }
         finally { _suppressRichTextChanged = false; }
-        RichBodyBox.Visibility = _vm.CurrentMode == ComposeMode.Html ? Visibility.Visible : Visibility.Collapsed;
+        SyncEditorVisibility();
         if (hadFocus) RichBodyBox.Focus();
     }
 

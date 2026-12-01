@@ -2006,15 +2006,30 @@ public partial class ComposeWindow : Window
         // HTML mode is the hosted rich editor's when the new editor is in use (#1099), and
         // RichBodyBox's otherwise.
         if (mode == ComposeMode.Html) EnsureNewRich();
-        // The editor about to be hidden gives up Windows' focus first: a hidden window must
-        // never be left holding the keyboard.
-        if (mode == ComposeMode.Html) _newEditor?.ReleaseFocus();
-        else _newRich?.ReleaseFocus();
         FormattingToolbarTray.Visibility = mode == ComposeMode.Html ? Visibility.Visible : Visibility.Collapsed;
-        RichBodyBox.Visibility           = mode == ComposeMode.Html && _newRich == null ? Visibility.Visible : Visibility.Collapsed;
-        if (_newRich != null)
-            _newRich.Visibility          = mode == ComposeMode.Html ? Visibility.Visible : Visibility.Collapsed;
-        SetPlainBodyVisibility(mode != ComposeMode.Html);
+        if (_editorControl is { } control)
+        {
+            if (mode == ComposeMode.Html && _newRich == null)
+            {
+                // HTML has fallen back to the older rich editor, and the control is about to be
+                // hidden: its editor gives up Windows' focus first. A hidden window must never
+                // be left holding the keyboard.
+                control.PlainEditor.ReleaseFocus();
+            }
+            else
+            {
+                // The control shows the editor for the format and hides the other, which gives up
+                // Windows' focus first. This window loads the content itself, and gives the
+                // keyboard to the body below, once the layout has been done.
+                control.Show(mode switch
+                {
+                    ComposeMode.Html => EditorFormat.Formatted,
+                    ComposeMode.Markdown => EditorFormat.Markdown,
+                    _ => EditorFormat.PlainText,
+                }, carryText: false, keepKeyboard: false);
+            }
+        }
+        SyncEditorVisibility();
         SetPlainBodyFont(mode == ComposeMode.Markdown ? new FontFamily("Consolas") : new FontFamily("Segoe UI"));
 
         SyncModeSelector();
