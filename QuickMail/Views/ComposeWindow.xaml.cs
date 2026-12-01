@@ -71,7 +71,7 @@ public partial class ComposeWindow : Window
         set
         {
             _suppressFormattingAnnouncementValue = value;
-            if (_newRich is { } host) host.ReportsLocation = !value;
+            if (_editorControl is { } control) control.ReportsLocation = !value;
         }
     }
 
@@ -2000,6 +2000,9 @@ public partial class ComposeWindow : Window
     {
         var mode = _vm.CurrentMode;
         var bodyHadFocus = _bodyHadFocusAtModeSwitch ?? AnyBodyHasFocus;
+        // Saved and put back, not lowered outright: this can run inside a span that holds
+        // announcements back for longer (a spelling session).
+        bool wasSuppressingFormatting = _suppressFormattingAnnouncement;
         _suppressFormattingAnnouncement = true;
         _lastAnnouncedBlockType = null;
 
@@ -2051,7 +2054,7 @@ public partial class ComposeWindow : Window
         // below no longer holds it back: without this it said "Normal text" after every switch.
         if (mode == ComposeMode.Html && NewRich is { } hosted)
             _lastAnnouncedBlockType = BlockLabel(hosted.BlockAtCaretWithTablePosition());
-        _suppressFormattingAnnouncement = false;
+        _suppressFormattingAnnouncement = wasSuppressingFormatting;
     }
 
     private void SyncModeSelector()

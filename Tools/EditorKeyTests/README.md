@@ -67,8 +67,9 @@ otherwise. `#` starts a comment.
 | `front-is: Insert Link` | The window in front must have this in its title. |
 | `focus-is: Subject` | UI Automation's focused element must have this in its name. `focus-is: #TitleBox` requires that automation id exactly. |
 | `value-is: #TitleBox abc` | The field with that automation id must hold exactly this text. After `type:`, it proves focus was in that field. |
-| `announced: Quote off` | QuickMail only: QuickMail gave this text to its announcement call since the last `keys:` or `type:` step (read from its debug log). Waits up to three seconds. It is what a screen reader is handed, not what one says. |
-| `not-announced: Table cell` | QuickMail only: after a second, that text has not been announced since the last key. With nothing after the colon: nothing at all was announced. |
+| `announced: Quote off` | QuickMail only: QuickMail gave this text to its announcement call, exactly once, since the last step that sent input (read from its debug log). Waits up to three seconds. It is what a screen reader is handed, not what one says. |
+| `announced-as: Result interrupt Bold on` | As `announced`, and it was made with that category (`Result`, `Hint`, `Status`) and that delivery: `interrupt`, or `at-once` for one that does not interrupt. |
+| `not-announced: Table cell` | QuickMail only: after two seconds, nothing containing that text has been announced since the last step that sent input. With nothing after the colon: nothing at all was announced. |
 | `said-is: Result Key` | Editor Test only: the kind and source of the editor's last message (`Result Command`, `Result Key`, `Location Caret`, `Hint Command`). Waits up to three seconds for it. |
 | `style-is: bold yes` | The formatting of the selection, or of the text at the caret, read through UI Automation: `bold yes/no`, `bullet yes/no` (any list item), `align left/centered/right/justified`. |
 | `typing-works` | Types a letter; it must arrive at the caret. Then removes it. |

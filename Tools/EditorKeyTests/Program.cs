@@ -275,6 +275,10 @@ internal static class Program
         foreach (var step in testCase.Steps)
         {
             string where = $"line {step.Line}, {step.Verb}";
+            // "Since the last key" starts at every step that sends input or moves the caret, not
+            // only keys: and type:, so an announcement check never reads back past one of them.
+            if (step.Verb is "text" or "markdown" or "caret" or "keys" or "type" or "window" or "typing-works")
+                _logMark = LogLength();
             switch (step.Verb)
             {
                 case "text":
@@ -303,13 +307,11 @@ internal static class Program
                 }
 
                 case "keys":
-                    _logMark = LogLength();
                     Keyboard.Send(step.Argument);
                     Thread.Sleep(120);
                     break;
 
                 case "type":
-                    _logMark = LogLength();
                     Keyboard.Type(CaseFile.Unescape(step.Argument));
                     Thread.Sleep(120);
                     break;
@@ -424,25 +426,52 @@ internal static class Program
                 }
 
                 case "announced":
+                case "announced-as":
                 {
-                    // QuickMail only. The text QuickMail gave to its announcement call since the
-                    // last keys: or type: step, read from its debug log, where every announcement
-                    // that passed the user's settings is written. It is what a screen reader is
-                    // handed, not what one says.
+                    // QuickMail only. What QuickMail gave to its announcement call since the last
+                    // step that sent input, read from its debug log, where every announcement that
+                    // passed the user's settings is written with how it was made. It is what a
+                    // screen reader is handed, not what one says.
+                    //   announced: Bold on
+                    //   announced-as: Result interrupt Bold on      (category, then interrupt or at-once)
+                    // Either way the text must have been announced exactly once.
+                    if (!File.Exists(_logFile)) { failures.Add($"{where}: QuickMail's debug log was not found at {_logFile}."); break; }
                     string expected = step.Argument;
-                    var said = Until(AnnouncedSinceMark, list => list.Contains(expected));
-                    if (!said.Contains(expected))
-                        failures.Add($"{where}: QuickMail should have announced '{expected}'; since the last key it announced {(said.Count == 0 ? "nothing" : string.Join(", ", said.Select(s => $"'{s}'")))}.");
+                    string? category = null;
+                    bool? interrupt = null;
+                    if (step.Verb == "announced-as")
+                    {
+                        var parts = step.Argument.Split(' ', 3);
+                        if (parts.Length < 3 || parts[1] is not ("interrupt" or "at-once"))
+                            throw new FormatException($"{where}: write 'announced-as: Result interrupt Bold on' (the category, then interrupt or at-once, then the text).");
+                        category = parts[0];
+                        interrupt = parts[1] == "interrupt";
+                        expected = parts[2];
+                    }
+                    var said = Until(AnnouncedSinceMark, list => list.Any(a => a.Text == expected));
+                    var matches = said.Where(a => a.Text == expected).ToList();
+                    string all = said.Count == 0 ? "nothing" : string.Join(", ", said.Select(a => $"'{a.Text}'"));
+                    if (matches.Count == 0)
+                        failures.Add($"{where}: QuickMail should have announced '{expected}'; since the last key it announced {all}.");
+                    else if (matches.Count > 1)
+                        failures.Add($"{where}: QuickMail announced '{expected}' {matches.Count} times; once was expected. Since the last key it announced {all}.");
+                    else if (category != null && (matches[0].Category != category || matches[0].Interrupt != interrupt))
+                        failures.Add($"{where}: '{expected}' should have been announced as {category}, {(interrupt == true ? "interrupt" : "at-once")}; it was {matches[0].Category}, {(matches[0].Interrupt ? "interrupt" : "at-once")}.");
                     break;
                 }
 
                 case "not-announced":
                 {
-                    // Given a second to arrive, and it must not have.
-                    Thread.Sleep(1000);
+                    // Given two seconds to arrive (a result can wait for the app to be idle), and
+                    // it must not have. With text: no announcement containing it.
+                    if (!File.Exists(_logFile)) { failures.Add($"{where}: QuickMail's debug log was not found at {_logFile}."); break; }
+                    Thread.Sleep(2000);
                     var said = AnnouncedSinceMark();
-                    if (step.Argument.Length == 0 ? said.Count > 0 : said.Contains(step.Argument))
-                        failures.Add($"{where}: QuickMail should not have announced {(step.Argument.Length == 0 ? "anything" : $"'{step.Argument}'")}; since the last key it announced {string.Join(", ", said.Select(s => $"'{s}'"))}.");
+                    bool heard = step.Argument.Length == 0
+                        ? said.Count > 0
+                        : said.Any(a => a.Text.Contains(step.Argument, StringComparison.Ordinal));
+                    if (heard)
+                        failures.Add($"{where}: QuickMail should not have announced {(step.Argument.Length == 0 ? "anything" : $"'{step.Argument}'")}; since the last key it announced {string.Join(", ", said.Select(a => $"'{a.Text}'"))}.");
                     break;
                 }
 
@@ -509,9 +538,11 @@ internal static class Program
     /// What QuickMail has announced since the last key, in order: the text of each "[UIA]
     /// Announce" line its debug log has gained. The app has the log open, so it is read shared.
     /// </summary>
-    private static List<string> AnnouncedSinceMark()
+    private sealed record Announcement(string Text, string Category, bool Interrupt);
+
+    private static List<Announcement> AnnouncedSinceMark()
     {
-        var found = new List<string>();
+        var found = new List<Announcement>();
         if (!File.Exists(_logFile)) return found;
         try
         {
@@ -525,8 +556,9 @@ internal static class Program
                 if (!line.Contains(marker, StringComparison.Ordinal)) continue;
                 int start = line.IndexOf("text='", StringComparison.Ordinal);
                 int end = line.LastIndexOf('\'');
-                if (start >= 0 && end > start + 6) found.Add(line.Substring(start + 6, end - start - 6));
-                else if (start >= 0 && end == start + 5) found.Add(string.Empty);
+                if (start < 0 || end < start + 5) continue;
+                string text = end > start + 6 ? line.Substring(start + 6, end - start - 6) : string.Empty;
+                found.Add(new Announcement(text, Field(line, "category=", start), Field(line, "interrupt=", start) == "True"));
             }
         }
         catch (IOException)
@@ -534,6 +566,16 @@ internal static class Program
             // Being written this instant: the caller reads again.
         }
         return found;
+    }
+
+    /// <summary>The word after <paramref name="name"/> in a log line, looked for before the text begins.</summary>
+    private static string Field(string line, string name, int before)
+    {
+        int at = line.LastIndexOf(name, before, StringComparison.Ordinal);
+        if (at < 0) return string.Empty;
+        int from = at + name.Length;
+        int to = line.IndexOf(' ', from);
+        return to < 0 ? line[from..] : line[from..to];
     }
 
     /// <summary>

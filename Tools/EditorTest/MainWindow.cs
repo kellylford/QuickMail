@@ -214,7 +214,7 @@ internal sealed class MainWindow : Window
             }
             // Items are never turned off. WPF's arrow keys skip a disabled menu item, unlike a
             // standard Windows menu, so the Format menu in Plain Text opened with nothing that could
-            // be reached (Kelly, 2026-11-29). A command that does not apply says so when it is
+            // be reached (reported 2026-11-29). A command that does not apply says so when it is
             // chosen: the editor reports it, and it is shown in the status box.
             menu.Items.Add(top);
         }

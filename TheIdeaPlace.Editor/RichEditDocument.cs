@@ -83,9 +83,10 @@ internal sealed class RichEditDocument
     // ─────────────────────────────── Loading ─────────────────────────────────
 
     /// <summary>
-    /// Raised after the document has been changed by code: loaded, emptied, inserted into, or a
-    /// paragraph given a different kind. The caret may now be in a different kind of paragraph
-    /// without having been moved there. Whoever keeps track of "which kind of paragraph the caret
+    /// Raised after the document has been changed by code: loaded, emptied, or a paragraph given
+    /// a different kind. The caret may now be in a different kind of paragraph without having
+    /// been moved there. Not raised by a paste or a template going in: where the caret ends up
+    /// after those is somewhere the user has not been told about, and is reported. Whoever keeps track of "which kind of paragraph the caret
     /// was last known to be in" takes its new answer from here, in one place, so that no caller
     /// of these operations has to remember to say so.
     /// </summary>
@@ -297,7 +298,6 @@ internal sealed class RichEditDocument
             Doc.ApplyDisplayUpdates();
             Doc.EndUndoGroup();
         }
-        Reshaped?.Invoke();
     }
 
     /// <summary>
@@ -333,7 +333,6 @@ internal sealed class RichEditDocument
             int caret = Math.Max(0, Doc.Selection.StartPosition - tail);
             Doc.Selection.SetRange(caret, caret);
         }
-        Reshaped?.Invoke();
     }
 
     /// <summary>Writes <paramref name="paragraphs"/> over <paramref name="target"/>; returns where they end.</summary>

@@ -85,7 +85,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         _editor.SelectionChanged += (_, _) => Guarded("selection changed", () =>
         {
             // What Ctrl+B switched on for the next typing is dropped once the caret is moved away.
-            if (!OwnerHandlesFormattedKeys && Rich is { } rich)
+            if (Rich is { } rich)
             {
                 rich.ForgetTypingFormatIfMoved();
                 // Off, the kind of paragraph is neither worked out (in a table that walks the
@@ -106,7 +106,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         {
             // The control resets fonts and sizes when it first loads, which is after a document
             // loaded as the window opened. They are put back, in place.
-            if (!OwnerHandlesFormattedKeys) Rich?.MendFonts();
+            Rich?.MendFonts();
             EditorLoaded?.Invoke(this, EventArgs.Empty);
         });
         // WPF's own record follows the editor, without WPF moving Windows' focus to do it: Alt
@@ -146,7 +146,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             // loading of the document, and the caret's first report after that arrives later.
             Rich.Reshaped += () => Guarded("document changed", () =>
             {
-                if (!OwnerHandlesFormattedKeys) _lastBlockLabel = CaretLabel(Rich);
+                _lastBlockLabel = CaretLabel(Rich);
             });
             _editor.CopyingToClipboard += (_, e) => Guarded("copy", () => { if (CopyRequested?.Invoke(false) == true) e.Handled = true; });
             _editor.CuttingToClipboard += (_, e) => Guarded("cut", () => { if (CopyRequested?.Invoke(true) == true) e.Handled = true; });
@@ -319,7 +319,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
         if (host.KeyRouter is { } router && router(key, modifiers)) return true;
 
-        if (!host.OwnerHandlesFormattedKeys && host.HandleOwnKey(key, modifiers, afterSelectAll)) return true;
+        if (host.HandleOwnKey(key, modifiers, afterSelectAll)) return true;
 
         if (key == Key.Tab && modifiers is ModifierKeys.None or ModifierKeys.Shift)
         {
@@ -344,15 +344,6 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
         return host.TryEditingChord(key, modifiers);
     }
-
-    /// <summary>
-    /// True while the owner does, in its own key router, what <see cref="HandleOwnKey"/> does:
-    /// Enter, Backspace and Delete in the formatted editor, the format kept for the next typing,
-    /// font repair on load, and stopping the control's own formatting keys. Nothing sets it any
-    /// more: QuickMail's message window did while it made these announcements itself (#1124).
-    /// Off, the editor needs no help from an app.
-    /// </summary>
-    internal bool OwnerHandlesFormattedKeys { get; set; }
 
     // Was the last key Ctrl+A? (The modifier keys arrive as keys of their own.)
     private bool _selectAllJustPressed;
@@ -407,8 +398,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
     /// <summary>
     /// What the editor has to say, for its owner to pass on or not. The editor announces nothing
-    /// itself. Only used while the editor handles its own keys (see
-    /// <see cref="OwnerHandlesFormattedKeys"/>): an owner that handles them says these itself.
+    /// itself.
     /// </summary>
     internal Action<EditorMessage>? Said { get; set; }
 
@@ -449,7 +439,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         var block = rich.BlockAtCaret();
         string label = RichEditDocument.LabelOf(block);
         // Known from now, in the form the caret reports use: a new line in a table cell is not
-        // then reported as arriving in that cell (Kelly, 2026-11-30).
+        // then reported as arriving in that cell (decided 2026-11-30).
         _lastBlockLabel = CaretLabel(rich);
         Edited?.Invoke();
         switch (result)

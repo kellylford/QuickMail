@@ -164,11 +164,12 @@ public sealed partial class EditorControl : Grid
 
     /// <summary>
     /// Whether the editor reports the kind of paragraph the caret has moved into
-    /// (<see cref="EditorMessageKind.Location"/>). On by default. Off, it neither reports nor
-    /// keeps track, so what is reported once it is turned on again starts from where the caret
-    /// is then. An app turns it off when its user does not want these, and around its own work
-    /// in the document that moves the caret for the user (a spelling dialog stepping through
-    /// words), turning it back on afterwards.
+    /// (<see cref="EditorMessageKind.Location"/>). On by default. Off, a move of the caret is
+    /// neither reported nor remembered, so once it is on again a report is made against where
+    /// the caret was last known to be before it was turned off. A change made by code (a
+    /// document loaded, a command) is remembered either way, so it is never reported as a move.
+    /// An app turns it off when its user does not want these, and around its own work in the
+    /// document that moves the caret for the user (a spelling dialog stepping through words).
     /// </summary>
     public bool ReportsLocation
     {
@@ -202,7 +203,7 @@ public sealed partial class EditorControl : Grid
     ///
     /// <para>Returns false, with nothing changed, when the form asked for cannot be shown: Windows
     /// would not create the formatted editor. <see cref="Unavailable"/> is raised as well, so the
-    /// app can fall back to something else.</para>
+    /// app can fall back to something else (unless the app has said it deals with that itself).</para>
     ///
     /// <para><paramref name="keepKeyboard"/> says whether the editor being shown gets the
     /// keyboard. Left out, it gets it when the editor had it. An app says so itself when it knows

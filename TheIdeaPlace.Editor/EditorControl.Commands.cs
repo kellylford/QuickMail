@@ -242,8 +242,10 @@ public sealed partial class EditorControl
                 result = edit.TurnedOn ? $"Heading {level}" : "Normal text";
                 break;
         }
+        // No Edited here: in Markdown a change is a change to the text, which TextChanged reports,
+        // and a command that leaves the text as it was (Normal Text on a normal line) has not
+        // edited anything.
         ApplyMarkdownEdit(edit);
-        Edited?.Invoke(this, EventArgs.Empty);
         Said?.Invoke(new EditorMessage(result, EditorMessageKind.Result, EditorMessageSource.Command));
         return true;
     }

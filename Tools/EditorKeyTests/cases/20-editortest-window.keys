@@ -7,7 +7,7 @@ fresh
 modes: plain
 typing-works
 
-# In the document Tab types a tab character, as in Notepad (Kelly, 2026-11-29); the document is
+# In the document Tab types a tab character, as in Notepad (decided 2026-11-29); the document is
 # left with F6 or Shift+Tab. From the other fields Tab moves on, and never stops on the menu bar.
 == Tab in the document types a tab and focus stays in the document
 modes: plain html

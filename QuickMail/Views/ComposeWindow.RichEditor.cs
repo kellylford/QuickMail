@@ -174,8 +174,8 @@ public partial class ComposeWindow
         // HTML as "That did not work", every time it was pressed, leaving no way into HTML.
         if (_editorControl is not { } control || !control.EnsureFormatted())
         {
-            LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor",
-                new WinUiEditorHost.ContainerFailedException());
+            // What stopped it is in the log already, from the editor.
+            LogService.Log("The new message editor could not be made for HTML mode; using the standard editor.");
             MessageEditorStatus.NoteHtmlFellBack();
             _newRichUnavailable = true;
             return false;
@@ -187,7 +187,6 @@ public partial class ComposeWindow
         host.SelectionChanged += OnNewRichSelectionChanged;
         host.PreviewKeyDown += BodyBox_PreviewKeyDown; // Alt+1/2/3 only: other keys come through KeyRouter
         host.KeyRouter = (key, modifiers) => RouteBodyKey(host, key, modifiers);
-        host.ReportsLocation = !_suppressFormattingAnnouncement;
         host.FocusStrayed = FocusActiveEditor;
         host.AltCombinationUsed = () => _suppressNextMenuActivation = true;
         host.KeyFailed = OnBodyKeyFailed;
@@ -210,6 +209,7 @@ public partial class ComposeWindow
     private void LoadHtmlIntoNewRich(RichEditDocument rich, string html)
     {
         _newRichLoadedHtml = html ?? string.Empty;
+        bool wasSuppressingFormatting = _suppressFormattingAnnouncement;
         _suppressFormattingAnnouncement = true;
         _lastAnnouncedBlockType = null;
         try
@@ -229,7 +229,7 @@ public partial class ComposeWindow
         }
         finally
         {
-            _suppressFormattingAnnouncement = false;
+            _suppressFormattingAnnouncement = wasSuppressingFormatting;
         }
     }
 
@@ -279,6 +279,9 @@ public partial class ComposeWindow
         bool hadFocus = host.HasFocus;
         host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
         _newRichWired = false;
+        // Not tried again in this window: the control will not make another, and asking would
+        // log the failure and count the fallback a second time.
+        _newRichUnavailable = true;
         _editorControl?.ReleaseFormatted();
 
         _suppressRichTextChanged = true;
@@ -532,9 +535,12 @@ public partial class ComposeWindow
             if (!IsLoaded || NewRich is not { } current) return;
             foreach (var (src, source) in decoded)
                 if (source is not null) _displayImages[src] = source;
+            // Saved and put back: pictures can arrive in the middle of a spelling session, which
+            // is holding these announcements back for longer.
+            bool wasSuppressingFormatting = _suppressFormattingAnnouncement;
             _suppressFormattingAnnouncement = true;
             try { current.RedrawPictures(info => decoded.TryGetValue(info.Src, out var s) && s is not null); }
-            finally { _suppressFormattingAnnouncement = false; }
+            finally { _suppressFormattingAnnouncement = wasSuppressingFormatting; }
             // Redrawing is not an edit: if the body was untouched, it still is.
             if (_newRichLoadedText != null && _newRich != null) _newRichLoadedText = _newRich.Text;
         }
