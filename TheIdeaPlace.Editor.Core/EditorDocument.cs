@@ -114,6 +114,7 @@ internal static class EditorDocument
         var sb = new StringBuilder();
         foreach (var inline in inlines)
         {
+            EditorWork.Add(1);
             switch (inline)
             {
                 case Break: sb.Append('\n'); break;
@@ -162,6 +163,7 @@ internal static class EditorDocument
     {
         for (int i = inlines.Count - 1; i >= 0; i--)
         {
+            EditorWork.Add(1);
             if (inlines[i] is Break lineBreak) return lineBreak;
             if (inlines[i] is not TextRun run || !string.IsNullOrWhiteSpace(run.Text)) return null;
         }
@@ -199,6 +201,7 @@ internal static class EditorDocument
     {
         foreach (var block in blocks)
         {
+            EditorWork.Add(1);
             switch (block)
             {
                 case Para p:
@@ -282,6 +285,7 @@ internal static class EditorDocument
     {
         foreach (var inline in inlines)
         {
+            EditorWork.Add(inline is TextRun counted ? 1 + counted.Text.Length : 1);
             switch (inline)
             {
                 case Break:
@@ -327,6 +331,7 @@ internal static class EditorDocument
             if (_open is not null && _open.SameFormatAs(run))
             {
                 (_more ??= new StringBuilder(_open.Text)).Append(run.Text);
+                EditorWork.Add(run.Text.Length); // the characters joined on
                 return;
             }
             Finish();
@@ -355,6 +360,7 @@ internal static class EditorDocument
         var sb = new StringBuilder();
         foreach (var inline in inlines)
         {
+            EditorWork.Add(1);
             switch (inline)
             {
                 case Break: sb.Append('\v'); break;
@@ -393,7 +399,9 @@ internal static class EditorDocument
     /// megabyte of one-character lines sixty-four quotes deep is written as a hundred and
     /// thirty megabytes. Half a million is far past any real message (a thousand lines ten
     /// quotes deep is ten thousand); once a body has used it up, the paragraphs after are
-    /// written with no nesting. The converter these are otherwise held equal to has no limit.
+    /// written with no nesting. It applies to Markdown and plain text only: HTML writes an
+    /// element where a quote or a list starts and ends, not a mark on every line, and keeps all
+    /// its structure. The converter these are otherwise held equal to has no limit.
     /// </summary>
     public const int MaxNestingWritten = 500_000;
 
@@ -408,17 +416,19 @@ internal static class EditorDocument
         public int[] Quote { get; }
         public int[] Level { get; }
 
-        public Nesting(IReadOnlyList<RichParagraph> paragraphs)
+        /// <param name="marksEveryLine">True for a form that writes each level in front of each line, which <see cref="MaxNestingWritten"/> limits.</param>
+        public Nesting(IReadOnlyList<RichParagraph> paragraphs, bool marksEveryLine)
         {
             Quote = new int[paragraphs.Count];
             Level = new int[paragraphs.Count];
-            long left = MaxNestingWritten;
+            long left = marksEveryLine ? MaxNestingWritten : long.MaxValue;
             for (int i = 0; i < paragraphs.Count; i++)
             {
+                EditorWork.Add(1);
                 var p = paragraphs[i];
                 int quote = Math.Clamp(p.QuoteDepth, 0, MaxQuoteDepth);
                 int level = p.List == RichListKind.None ? 0 : Math.Clamp(p.ListLevel, 0, MaxListLevel);
-                if (quote + level > 0)
+                if (marksEveryLine && quote + level > 0)
                 {
                     long lines = LinesOf(p);
                     if ((quote + level) * lines > left)
@@ -440,6 +450,7 @@ internal static class EditorDocument
             long lines = 1;
             foreach (var run in p.Runs)
             {
+                EditorWork.Add(run.Text.Length);
                 foreach (char c in run.Text)
                     if (c is '\v' or '\n') lines++;
             }
@@ -453,11 +464,15 @@ internal static class EditorDocument
     /// picture source it refuses. Text is not an address and is not checked: see
     /// <see cref="EditorAddress"/>.
     /// </summary>
-    public static List<Block> Build(IReadOnlyList<RichParagraph> paragraphs)
+    /// <param name="marksEveryLine">
+    /// True when the blocks are for Markdown or plain text, which write every level of nesting
+    /// in front of every line and are held to <see cref="MaxNestingWritten"/>; false for HTML.
+    /// </param>
+    public static List<Block> Build(IReadOnlyList<RichParagraph> paragraphs, bool marksEveryLine)
     {
         var blocks = new List<Block>();
         int index = 0;
-        Build(paragraphs, new Nesting(paragraphs), ref index, depth: 0, blocks);
+        Build(paragraphs, new Nesting(paragraphs, marksEveryLine), ref index, depth: 0, blocks);
         if (blocks.Count == 0) blocks.Add(new Para());
         return blocks;
     }
@@ -466,6 +481,7 @@ internal static class EditorDocument
     {
         while (i < ps.Count)
         {
+            EditorWork.Add(1);
             var p = ps[i];
             if (at.Quote[i] < depth) return;
             if (at.Quote[i] > depth)
@@ -491,6 +507,7 @@ internal static class EditorDocument
         var list = new ListBlock { Numbered = kind == RichListKind.Numbered };
         while (i < ps.Count)
         {
+            EditorWork.Add(1);
             var p = ps[i];
             if (at.Quote[i] != depth || p.IsCell || p.List == RichListKind.None || at.Level[i] < level) break;
             if (at.Level[i] > level)
@@ -514,6 +531,7 @@ internal static class EditorDocument
         var table = new TableBlock();
         while (i < ps.Count && ps[i].Table == id && at.Quote[i] == depth)
         {
+            EditorWork.Add(1);
             int rowIndex = ps[i].Row;
             var row = new List<Cell>();
             while (i < ps.Count && ps[i].Table == id && ps[i].Row == rowIndex && at.Quote[i] == depth)
@@ -531,6 +549,7 @@ internal static class EditorDocument
 
     private static Para BuildPara(RichParagraph p, bool inHeaderCell)
     {
+        EditorWork.Add(1 + p.Runs.Count);
         if (p.Rule)
         {
             var rule = new Para { Tag = TagHr, Bold = inHeaderCell };

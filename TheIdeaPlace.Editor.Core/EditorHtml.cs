@@ -74,6 +74,8 @@ internal static class EditorHtml
 
         foreach (var node in nodes)
         {
+            // A div is looked through for a block among its children.
+            EditorWork.Add(node.Name == "div" ? 1 + node.Children.Count : 1);
             switch (node.Name)
             {
                 // Much HTML mail wraps everything in divs. A div holding blocks is a
@@ -181,7 +183,9 @@ internal static class EditorHtml
     /// </summary>
     private static void DropBlockEndBreak(List<Inline> inlines)
     {
-        if (LastLineBreak(inlines) is { } last) inlines.Remove(last);
+        if (LastLineBreak(inlines) is not { } last) return;
+        EditorWork.Add(inlines.Count); // the list is searched for it
+        inlines.Remove(last);
     }
 
     private static string? FenceLanguageOf(HtmlNode preNode)
@@ -195,18 +199,20 @@ internal static class EditorHtml
     private static TableBlock? BuildTable(HtmlNode node, CellTextBudget cells)
     {
         // Every row under the table, including the rows of a table inside one of its cells.
-        var rowNodes = node.Descendants("tr").ToList();
+        var rowNodes = node.Rows().ToList();
         if (rowNodes.Count == 0) return null;
 
         var table = new TableBlock();
-        foreach (var rowNode in rowNodes)
+        foreach (var (rowNode, insideCell) in rowNodes)
         {
             var row = new List<Cell>();
             foreach (var cellNode in rowNode.Children.Where(c => c.Name is "td" or "th"))
             {
                 bool isHeader = cellNode.Name == "th";
                 var cp = new Para { Bold = isHeader };
-                AddInlines(new InlineSink(cp.Inlines, cells), cellNode.Children, default);
+                // A row inside a cell holds text that cell has taken already: only such second
+                // and later copies are counted against the limit, never the first.
+                AddInlines(new InlineSink(cp.Inlines, insideCell ? cells : null), cellNode.Children, default);
                 row.Add(new Cell((isHeader ? "TH" : "TD") + AlignmentOf(cellNode.Style), cp));
             }
             table.Rows.Add(row);
@@ -267,7 +273,8 @@ internal static class EditorHtml
         /// </param>
         public void CloseLink(bool atItsEnd)
         {
-            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0)
+            // In a cell whose text is counted, the address is shown only if all of it is allowed.
+            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0 && (Cells is null || Cells.Afford(_openHref.Length)))
                 _open.Inlines.Add(new TextRun(_openHref));
             _open = null;
             Target = Block;
@@ -277,22 +284,45 @@ internal static class EditorHtml
     }
 
     /// <summary>
-    /// How much text one read may put into table cells. A cell holds the text of everything
+    /// How much one read may copy into table cells a second time. A cell holds everything
     /// inside it, a table inside it included, and that table's rows are rows of the outer table
-    /// as well; so text inside tables nested eighty deep is taken eighty times, and a megabyte
-    /// of it becomes eighty. Ordinary mail nests a few layout tables and comes nowhere near
-    /// the limit, which is eight times the length of the HTML (and never under 64,000
-    /// characters); past it, cells take no more text. Each piece of text and each line break
-    /// counts as sixteen characters more than it holds, since a cell of many thousand tiny
-    /// pieces costs far more to hold and write than its length says. The outermost cell is
-    /// read first, so all the text is still there once. The converter this one is otherwise
-    /// held equal to has no limit.
+    /// as well; so what is inside tables nested eighty deep is taken eighty times, and a
+    /// megabyte of it becomes eighty.
+    ///
+    /// <para>The first copy of anything is never counted and never dropped: it is what the
+    /// outermost cell around it takes, and all the first copies together are no more than the
+    /// HTML holds. What is counted is every further copy, taken by the cells of rows that are
+    /// themselves inside a cell: text, line breaks, pictures (their source and description),
+    /// the description left by a picture that was refused, and the address an empty link shows.
+    /// Each piece counts as sixteen characters more than it holds, since many thousand tiny
+    /// pieces cost far more to hold and write than their length says. The limit is seven times
+    /// the length of the HTML (and never under 64,000 characters), so with the first copies a
+    /// read takes at most eight times what the HTML holds. Past the limit the inner cells take
+    /// nothing more; nothing that appears once in the HTML is lost by it, since every piece is
+    /// in the outermost cell around it. The limit is met only when the copies come to more than
+    /// seven times the whole HTML: text inside more than eight tables, one inside another, with
+    /// next to no markup around it (ten tables around nothing but words meet it; five do not),
+    /// or fewer tables around text broken into very many tiny pieces. Mail with a few layout
+    /// tables around its content does not come near it. The converter this one is otherwise
+    /// held equal to has no limit.</para>
     /// </summary>
     private sealed class CellTextBudget(string? html)
     {
         private const int PieceCost = 16;
 
-        public long Left { get; private set; } = Math.Max(64_000L, 8L * (html?.Length ?? 0));
+        public long Left { get; private set; } = Math.Max(64_000L, 7L * (html?.Length ?? 0));
+
+        /// <summary>True when a piece of this length is allowed whole, and counts it; otherwise nothing more is.</summary>
+        public bool Afford(int length)
+        {
+            if (Left < PieceCost + length)
+            {
+                Left = 0;
+                return false;
+            }
+            Left -= PieceCost + length;
+            return true;
+        }
 
         /// <summary>The text, or as much of its start as is still allowed.</summary>
         public string Take(string text)
@@ -319,6 +349,7 @@ internal static class EditorHtml
     {
         foreach (var node in nodes)
         {
+            EditorWork.Add(1 + node.Text.Length);
             var target = sink.Target;
             switch (node.Name)
             {
@@ -384,9 +415,15 @@ internal static class EditorHtml
                         alt = null;
                     var src = WebUtility.HtmlDecode(node.Src ?? string.Empty);
                     if (EditorAddress.Safe(src, AddressUse.Picture) is { } source)
+                    {
+                        if (sink.Cells is { } counted && !counted.Afford(source.Length + (alt?.Length ?? 0))) break;
                         target.Add(new Picture(new EditorImage(source, alt, PixelsOf(node.Width), PixelsOf(node.Height))));
+                    }
                     else if (!string.IsNullOrEmpty(alt))
-                        target.Add(StyleRun(new TextRun($"[{alt}]"), style));
+                    {
+                        var described = sink.Cells is { } left ? left.Take($"[{alt}]") : $"[{alt}]";
+                        if (described.Length > 0) target.Add(StyleRun(new TextRun(described), style));
+                    }
                     break;
 
                 default:
@@ -434,14 +471,17 @@ internal static class EditorHtml
     public static string Write(IReadOnlyList<RichParagraph> paragraphs)
     {
         var sb = new StringBuilder();
-        EmitBlocks(sb, Build(paragraphs));
+        EmitBlocks(sb, Build(paragraphs, marksEveryLine: false));
         return sb.ToString().TrimEnd('\n');
     }
 
     internal static void EmitBlocks(StringBuilder sb, IEnumerable<Block> blocks)
     {
         foreach (var block in blocks)
+        {
+            EditorWork.Add(1);
             EmitBlock(sb, block);
+        }
     }
 
     internal static void EmitBlock(StringBuilder sb, Block block)
@@ -538,6 +578,7 @@ internal static class EditorHtml
     {
         foreach (var inline in inlines)
         {
+            EditorWork.Add(inline is TextRun counted ? 1 + counted.Text.Length : 1);
             switch (inline)
             {
                 case Break:
@@ -636,10 +677,13 @@ internal static class EditorHtml
             var beyond = new List<string>();
             var beyondOpen = new Dictionary<string, int>(StringComparer.Ordinal);
             int i = 0;
+            // Work done, for EditorWork: each tag, each character scanned past, each element closed.
+            long steps = 0;
 
             while (i < html.Length)
             {
                 int lt = html.IndexOf('<', i);
+                steps += 1 + (lt < 0 ? html.Length - i : lt - i);
                 if (lt < 0)
                 {
                     AppendText(stack.Peek(), html[i..]);
@@ -652,11 +696,13 @@ internal static class EditorHtml
                 if (lt + 3 < html.Length && html[lt + 1] == '!')
                 {
                     int endC = html.IndexOf('>', lt);
+                    steps += endC < 0 ? html.Length - lt : endC - lt;
                     i = endC < 0 ? html.Length : endC + 1;
                     continue;
                 }
 
                 int gt = TagEnd(html, lt + 1);
+                steps += gt < 0 ? html.Length - lt : gt - lt;
                 if (gt < 0) { AppendText(stack.Peek(), html[lt..]); break; }
 
                 var raw = html[(lt + 1)..gt].Trim();
@@ -681,6 +727,7 @@ internal static class EditorHtml
                         // Closes an element beyond the depth cap, and those opened after it.
                         while (true)
                         {
+                            steps++;
                             var last = beyond[^1];
                             beyond.RemoveAt(beyond.Count - 1);
                             beyondOpen[last]--;
@@ -691,10 +738,12 @@ internal static class EditorHtml
                     // Pop to the matching open element if one exists.
                     if (open.GetValueOrDefault(name) > 0)
                     {
+                        steps += beyond.Count;
                         beyond.Clear();
                         beyondOpen.Clear();
                         while (stack.Count > 1)
                         {
+                            steps++;
                             var popped = stack.Pop().Name;
                             open[popped]--;
                             if (popped == name) break;
@@ -707,6 +756,7 @@ internal static class EditorHtml
                 if (name is "script" or "style")
                 {
                     int close = html.IndexOf("</" + name, i, StringComparison.OrdinalIgnoreCase);
+                    steps += close < 0 ? html.Length - i : close - i;
                     if (close < 0) break;
                     int closeGt = html.IndexOf('>', close);
                     i = closeGt < 0 ? html.Length : closeGt + 1;
@@ -750,6 +800,7 @@ internal static class EditorHtml
                 open[name] = open.GetValueOrDefault(name) + 1;
             }
 
+            EditorWork.Add(steps);
             return root;
         }
 
@@ -830,6 +881,7 @@ internal static class EditorHtml
 
         public string InnerText()
         {
+            EditorWork.Add(1 + Text.Length);
             if (Name.Length == 0) return WebUtility.HtmlDecode(Text);
             var sb = new StringBuilder();
             foreach (var child in Children)
@@ -840,12 +892,20 @@ internal static class EditorHtml
             return sb.ToString();
         }
 
-        public IEnumerable<HtmlNode> Descendants(string name)
+        /// <summary>
+        /// Every row under this element, in document order, the rows of a table inside a cell
+        /// included, each with whether it is inside a cell of a row above it. A row that is has
+        /// had its text taken already, by that cell.
+        /// </summary>
+        public IEnumerable<(HtmlNode Row, bool InsideCell)> Rows(bool insideCell = false)
         {
             foreach (var child in Children)
             {
-                if (child.Name == name) yield return child;
-                foreach (var d in child.Descendants(name)) yield return d;
+                EditorWork.Add(1);
+                if (child.Name == "tr") yield return (child, insideCell);
+                // Only a cell that is read as one counts: a td or th straight under a row.
+                bool isCell = Name == "tr" && child.Name is "td" or "th";
+                foreach (var row in child.Rows(insideCell || isCell)) yield return row;
             }
         }
     }

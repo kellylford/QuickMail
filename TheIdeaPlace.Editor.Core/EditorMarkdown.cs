@@ -13,14 +13,17 @@ internal static class EditorMarkdown
     public static string Write(IReadOnlyList<RichParagraph> paragraphs)
     {
         var sb = new StringBuilder();
-        EmitBlocks(sb, Build(paragraphs));
+        EmitBlocks(sb, Build(paragraphs, marksEveryLine: true));
         return sb.ToString().Trim('\n');
     }
 
     private static void EmitBlocks(StringBuilder sb, IEnumerable<Block> blocks)
     {
         foreach (var block in blocks)
+        {
+            EditorWork.Add(1);
             EmitBlock(sb, block);
+        }
     }
 
     /// <summary>
@@ -32,6 +35,7 @@ internal static class EditorMarkdown
     {
         foreach (var line in QuoteLines(quote))
         {
+            EditorWork.Add(1 + line.Marks); // a line, and each mark written in front of it
             for (int n = 0; n < line.Marks; n++) sb.Append("> ");
             sb.Append(line.Text).Append('\n');
         }
@@ -56,7 +60,11 @@ internal static class EditorMarkdown
         {
             if (block is Quote nested)
             {
-                foreach (var line in QuoteLines(nested)) inner.Add((true, line));
+                foreach (var line in QuoteLines(nested))
+                {
+                    EditorWork.Add(1); // a line handed up one level
+                    inner.Add((true, line));
+                }
                 inner.Add((false, new QuoteLine(0, string.Empty))); // the blank line after a quote
                 continue;
             }
@@ -215,6 +223,7 @@ internal static class EditorMarkdown
     {
         foreach (var inline in inlines)
         {
+            EditorWork.Add(inline is TextRun counted ? 1 + counted.Text.Length : 1);
             switch (inline)
             {
                 case Break:

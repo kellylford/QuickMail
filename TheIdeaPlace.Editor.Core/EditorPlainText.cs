@@ -19,8 +19,82 @@ internal static class EditorPlainText
     public static string Write(IReadOnlyList<RichParagraph> paragraphs)
     {
         var lines = new List<string>();
-        AddLines(lines, Build(paragraphs), quoteDepth: 0);
+        AddLines(lines, Build(paragraphs, marksEveryLine: true), quoteDepth: 0);
         return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// The text with every line ended by a line feed alone: a carriage return and line feed
+    /// together, or a carriage return on its own, becomes one line feed. The Windows edit
+    /// control hands its text back with both; everything the editor gives an app has one.
+    /// </summary>
+    public static string WithLineFeeds(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        return text.Contains('\r', StringComparison.Ordinal)
+            ? text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n')
+            : text;
+    }
+
+    // ───────────────────────────── plain text → HTML ───────────────────────────
+
+    /// <summary>
+    /// Plain text as HTML: a paragraph for each line, the text escaped, each paragraph on a line
+    /// of its own, and an empty line written as <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c>. No text at
+    /// all gives no HTML at all.
+    ///
+    /// <para>With <paramref name="quoteMarks"/>, lines that begin with "&gt;", the way plain-text
+    /// mail marks quoted text, become a real blockquote, one inside another for each mark, and
+    /// the marks (with one space after them) are taken off the text. Without it every line is
+    /// plain text, marks and all.</para>
+    ///
+    /// <para>This is the rule the app's message window has for a plain body going to HTML, and
+    /// it is held equal to it by a test. Kept from it: a line of only spaces is a paragraph of
+    /// spaces, not an empty line; a carriage return on its own is not a line end, and stays in
+    /// the line; and the result ends with a line end.</para>
+    /// </summary>
+    public static string ToHtml(string? text, bool quoteMarks)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+
+        var unified = text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        if (!quoteMarks) return ParagraphsHtml(unified);
+
+        var parsed = unified.Split('\n').Select(line =>
+        {
+            var prefix = MarkdownEditing.QuotePrefixLength(line, out int depth);
+            return (Depth: depth, Text: line[prefix..]);
+        }).ToList();
+        if (parsed.All(l => l.Depth == 0)) return ParagraphsHtml(unified);
+
+        var sb = new StringBuilder(text.Length + 64);
+        int open = 0;
+        int i = 0;
+        while (i < parsed.Count)
+        {
+            // A run of lines at one quote depth is written as paragraphs at that depth.
+            int depth = parsed[i].Depth;
+            var run = new List<string>();
+            while (i < parsed.Count && parsed[i].Depth == depth)
+                run.Add(parsed[i++].Text);
+
+            for (; open < depth; open++) sb.Append("<blockquote>\n");
+            for (; open > depth; open--) sb.Append("</blockquote>\n");
+            sb.Append(ParagraphsHtml(string.Join("\n", run)));
+        }
+        for (; open > 0; open--) sb.Append("</blockquote>\n");
+        return sb.ToString();
+    }
+
+    private static string ParagraphsHtml(string text)
+    {
+        var sb = new StringBuilder(text.Length + 32);
+        foreach (var line in text.Split('\n'))
+        {
+            if (line.Length == 0) { sb.Append(EditorHtml.EmptyParagraphHtml).Append('\n'); continue; }
+            sb.Append("<p>").Append(WebUtility.HtmlEncode(line)).Append("</p>\n");
+        }
+        return sb.ToString();
     }
 
     /// <param name="quoteDepth">
@@ -33,6 +107,7 @@ internal static class EditorPlainText
         string? marks = null;
         foreach (var block in blocks)
         {
+            EditorWork.Add(1);
             if (block is Quote quote)
             {
                 AddLines(lines, quote.Blocks, quoteDepth + 1);
@@ -66,6 +141,7 @@ internal static class EditorPlainText
             marks ??= string.Concat(Enumerable.Repeat("> ", quoteDepth));
             for (int n = first; n < lines.Count; n++)
                 lines[n] = lines[n].Length == 0 ? marks[..^1] : marks + lines[n];
+            EditorWork.Add((long)(lines.Count - first) * (1 + marks.Length)); // each line, and the marks put in front of it
         }
     }
 
@@ -85,6 +161,7 @@ internal static class EditorPlainText
         var lines = new List<string>();
         foreach (var segment in segments)
         {
+            EditorWork.Add(1);
             var html = new StringBuilder();
             EditorHtml.EmitInlines(html, segment, p.Bold);
             var text = HtmlToText(html.ToString());
@@ -104,6 +181,7 @@ internal static class EditorPlainText
     /// </summary>
     private static string HtmlToText(string html)
     {
+        EditorWork.Add(html.Length);
         if (html.Length == 0) return string.Empty;
 
         var sb = new StringBuilder(html.Length);

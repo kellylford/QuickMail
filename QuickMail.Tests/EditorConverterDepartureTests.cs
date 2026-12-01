@@ -29,10 +29,26 @@ public class EditorConverterDepartureTests
 
     private static string OldMarkdown(List<RichParagraph> body) => RichTextDocumentConverter.ToMarkdown(FlowDocumentBody.ToDocument(body));
 
+    private static string OldPlainText(List<RichParagraph> body) => RichTextDocumentConverter.ToPlainText(FlowDocumentBody.ToDocument(body));
+
+    /// <summary>What to do when one of the assertions about the older converter fails: said in every such failure.</summary>
+    private const string TheOlderConverterChanged =
+        "The older converter's output for this input has changed. If that was a deliberate fix there, " +
+        "check whether what this test pins is still a departure from it, and update the editor's rule and this test together.";
+
+    /// <summary>The older converter gives exactly this for the input. It is here so that each departure is on record as one.</summary>
+    private static void AssertOldPathGives(string expected, string actual)
+    {
+        if (string.Equals(expected, actual, StringComparison.Ordinal)) return;
+        Assert.Fail($"{TheOlderConverterChanged}\n--- it gave before ---\n{expected}\n--- it gives now ---\n{actual}\n");
+    }
+
     /// <summary>What the editor reads from HTML holding a link inside a link, having shown that the old path throws on it.</summary>
     private static List<RichParagraph> ReadWhereTheOldPathThrows(string html)
     {
-        Assert.Throws<InvalidOperationException>(() => RichTextDocumentConverter.FromHtml(html));
+        var thrown = Record.Exception(() => RichTextDocumentConverter.FromHtml(html));
+        Assert.True(thrown is InvalidOperationException,
+            $"{TheOlderConverterChanged}\nIt threw InvalidOperationException on a link inside a link before; now: {(thrown is null ? "it does not throw" : thrown.GetType().FullName)}.");
         return EditorHtml.Read(html);
     }
 
@@ -169,7 +185,7 @@ public class EditorConverterDepartureTests
 
         Assert.Equal("\"tab control line\"", Runs(read));
         Assert.Equal("<p>tab control line</p>", EditorHtml.Write(read));
-        Assert.Equal(
+        AssertOldPathGives(
             "\"tab\" -> java\tscript:alert(1) | \" \" | \"control\" -> \u0001javascript:alert(1) | \" \" | \"line\" -> java\nscript:alert(1)",
             Runs(OldRead(Html)));
     }
@@ -186,7 +202,7 @@ public class EditorConverterDepartureTests
         var read = EditorHtml.Read(Html);
 
         Assert.Equal("\"tel\" -> tel:+15551234 | \" ftp office \" | \"upper\" -> HTTPS://Example.com/ | \" \" | \"mail\" -> MailTo:a@example.com", Runs(read));
-        Assert.Equal(
+        AssertOldPathGives(
             "\"tel\" -> tel:+15551234 | \" \" | \"ftp\" -> ftp://example.com/ | \" \" | \"office\" -> ms-word:ofe|u|https://example.com/x | \" \" | \"upper\" -> HTTPS://Example.com/ | \" \" | \"mail\" -> MailTo:a@example.com",
             Runs(OldRead(Html)));
     }
@@ -204,7 +220,7 @@ public class EditorConverterDepartureTests
         var read = EditorHtml.Read(Html);
 
         Assert.Equal("\"spaces\" -> https://example.com/a%20bc", Runs(read));
-        Assert.Equal("\"spaces\" ->  https://example.com/a b\tc ", Runs(OldRead(Html)));
+        AssertOldPathGives("\"spaces\" ->  https://example.com/a b\tc ", Runs(OldRead(Html)));
     }
 
     /// <summary>
@@ -224,7 +240,7 @@ public class EditorConverterDepartureTests
 
         // A picture that is refused leaves its description in brackets, or nothing when it has none.
         Assert.Equal("\"[Relative] [Protocol relative] [Share] [Script]  \" | image CID:upper alt Upper | \" \" | image cid:spaced alt Spaced", Runs(read));
-        Assert.Equal(
+        AssertOldPathGives(
             "image logo.png alt Relative | \" \" | image //example.com/x.png alt Protocol relative | \" \" | image \\\\server\\share\\x.png alt Share | \" \" | " +
             "image java\tscript:alert(1) alt Script | \" \" | image ftp://example.com/x.png alt null | \" \" | image CID:upper alt Upper | \" \" | image  cid:spaced  alt Spaced",
             Runs(OldRead(Html)));
@@ -260,7 +276,7 @@ public class EditorConverterDepartureTests
             "run data tel (tel:+15551234) spaced (https://example.com/a%20b) tab\n" +
             "Pictures: [File][Empty][Relative][Image: Kept]\n",
             EditorPlainText.Write(body));
-        Assert.Equal(
+        AssertOldPathGives(
             "<p><a href=\"javascript:alert(1)\">run</a> <a href=\"data:text/plain,x\">data</a> <a href=\"tel:+15551234\">tel</a> " +
             "<a href=\"https://example.com/a b\">spaced</a> <a href=\"java\tscript:alert(1)\">tab</a></p>\n" +
             "<p>Pictures: <img src=\"file:///c:/x.png\" alt=\"File\" /><img src=\"\" alt=\"Empty\" /><img src=\"logo.png\" alt=\"Relative\" />" +
@@ -280,7 +296,7 @@ public class EditorConverterDepartureTests
         Assert.Equal("<p>before</p>\n<p>negative</p>\n<p>after</p>", EditorHtml.Write(body));
         Assert.Equal("before\n\nnegative\n\nafter", EditorMarkdown.Write(body));
         Assert.Equal("before\nnegative\nafter", EditorPlainText.Write(body));
-        Assert.Equal("<p>before</p>", OldHtml(body));
+        AssertOldPathGives("<p>before</p>", OldHtml(body));
     }
 
     /// <summary>The old path never returns from this body: its list builder stops without taking the item, and is called again.</summary>
@@ -326,7 +342,7 @@ public class EditorConverterDepartureTests
             "[plain](https://example.com/a?b=1&c=2)\n\n" +
             "![Paren](<cid:a)b>)![](<cid:a(b> \"no description\")![Plain](cid:plain)![](<https://example.com/%3Cx%3E.png>)",
             EditorMarkdown.Write(body));
-        Assert.Equal(
+        AssertOldPathGives(
             "[parens](https://example.com/a_(b%29)\n\n" +
             "[close](https://example.com/a%29b)\n\n" +
             "[angles](https://example.com/?a=<b>)\n\n" +
@@ -351,8 +367,44 @@ public class EditorConverterDepartureTests
         ];
 
         Assert.Equal("```\none\n```\n\n```\ntwo\n```\n\n```\nthree\n```\n\n```python\nfour\n```", EditorMarkdown.Write(body));
-        Assert.Equal("```c sharp\none\n```\n\n```js\nalert\ntwo\n```\n\n```a`b\nthree\n```\n\n```python\nfour\n```", OldMarkdown(body));
+        AssertOldPathGives("```c sharp\none\n```\n\n```js\nalert\ntwo\n```\n\n```a`b\nthree\n```\n\n```python\nfour\n```", OldMarkdown(body));
     }
+
+    /// <summary>
+    /// The samples of the equivalence corpus that are compared with the old path in HTML and
+    /// plain text but not in Markdown, because their Markdown differs on purpose: here is
+    /// exactly what the Markdown of each is. (That each still differs from the old path's is
+    /// checked beside the corpus.)
+    /// </summary>
+    private static readonly Dictionary<string, string> MarkdownOfSamplesThatDifferInMarkdownOnly = new()
+    {
+        ["html: link with an address holding quotes and a parenthesis"] =
+            "[odd](<https://example.com/a_(b)?q=\"x\">)",
+        ["html: attribute value and address holding a greater-than sign"] =
+            "Text [link](<https://example.com/?a%3Eb>)",
+        ["built: link with a parenthesis and quotes in its address"] =
+            "[odd](<https://example.com/a_(b)?q=\"x\"&r=%3Cy%3E>)",
+        ["built: text that looks like markup, linked to an address holding angle brackets"] =
+            "<p>not a paragraph</p><br /><script>x</script>\n\n[<a href=\"x\">not a link</a>](<https://example.com/?a=%3Cb%3E>)",
+        ["built: picture sources holding a parenthesis or an angle bracket"] =
+            "![Paren](<cid:a)b>)![](<cid:a(b> \"no description\")![](<https://example.com/%3Cx%3E.png>)",
+        ["built: code block languages holding white space"] =
+            "```\none\n```\n\n```\ntwo\n```\n\n```\nthree\n```",
+    };
+
+    public static TheoryData<string> SamplesThatDifferInMarkdownOnly() => new(MarkdownOfSamplesThatDifferInMarkdownOnly.Keys);
+
+    [StaTheory]
+    [MemberData(nameof(SamplesThatDifferInMarkdownOnly))]
+    public void WriteMarkdown_OfASampleThatDiffersInMarkdownOnly_IsExactlyThis(string sample) =>
+        Assert.Equal(MarkdownOfSamplesThatDifferInMarkdownOnly[sample], EditorMarkdown.Write(EditorConverterEquivalenceTests.ParagraphSample(sample)));
+
+    /// <summary>Every sample left out of the Markdown theory has its Markdown pinned above: none is left out and unchecked.</summary>
+    [Fact]
+    public void EverySampleThatDiffersInMarkdownOnly_HasItsMarkdownPinned() =>
+        Assert.Equal(
+            EditorConverterEquivalenceTests.SamplesDifferentInMarkdownOnly.Order(StringComparer.Ordinal),
+            MarkdownOfSamplesThatDifferInMarkdownOnly.Keys.Order(StringComparer.Ordinal));
 
     // ───────────────────────────── hostile nesting and size ────────────────────
 
@@ -495,15 +547,34 @@ public class EditorConverterDepartureTests
         Assert.EndsWith("\ntop", plain, StringComparison.Ordinal);
     }
 
-    // ───────────────────────────── time in line with size ──────────────────────
+    // ───────────────────────────── work in line with size ──────────────────────
 
     // The tests above show that hostile input finishes and does not overflow. They cannot show
     // that the work is in line with the size: at their sizes, work that grew with the square
-    // of the size would finish inside the limit too. These time one size and four times that
-    // size. Work in line with size takes about four times as long; work that grows with the
-    // square takes sixteen times. The limit between the two is wide because a CI machine is noisy.
+    // of the size would finish inside the limit too. These do, and without a clock: timing
+    // one size against four times that size depends on the machine (one such test failed on
+    // work that was in line with size, because of what fitted in the processor's own memory
+    // at one size and not the other).
+    //
+    // What is measured is the converters' own count of their work (EditorWork: a step for each
+    // tag, node, block and line looked at, and for each character scanned past or copied). It
+    // is exact: the same input gives the same count on any machine, every time. Work in line
+    // with size takes four times the steps for four times the size; work that grows with the
+    // square takes sixteen times.
+    //
+    // The two faults these were written for, in the converter the editor's are held equal to,
+    // and what each would have scored (neither is in the editor's converters):
+    //  - A closing tag looked through every open element for one of its name. Counting one
+    //    step for each element looked at, 40,000 unclosed elements and 1,200,000 stray closing
+    //    tags are 48,000,000,000 steps, and four times as many of each are sixteen times that.
+    //    Here a closing tag asks a count of open names: 5,040,310 steps, then 20,160,310.
+    //  - A piece of text was joined to the run before it by making a new string of both.
+    //    Counting the characters copied, 30,000 one-letter pieces are 450,015,000 and 120,000
+    //    are 7,200,060,000: sixteen times. Here the pieces are gathered and made into a string
+    //    once: 570,049 steps in all, then 2,280,049.
 
-    private const double MostGrowthForFourTimesTheSize = 10;
+    private const double MostStepsForFourTimesTheSize = 4.5;
+    private const long StepsThatDoNotGrow = 1000;
 
     private static long ReadAndWriteAll(string html)
     {
@@ -511,54 +582,43 @@ public class EditorConverterDepartureTests
         return EditorHtml.Write(read).Length + EditorMarkdown.Write(read).Length + EditorPlainText.Write(read).Length;
     }
 
-    /// <summary>The quickest of three runs, which is the one least disturbed by whatever else the machine was doing.</summary>
-    private static TimeSpan QuickestOfThree(string html)
+    private static long StepsFor(string html)
     {
-        var quickest = TimeSpan.MaxValue;
-        for (int run = 0; run < 3; run++)
-        {
-            GC.Collect();
-            var watch = Stopwatch.StartNew();
-            ReadAndWriteAll(html);
-            watch.Stop();
-            if (watch.Elapsed < quickest) quickest = watch.Elapsed;
-        }
-        return quickest;
+        EditorWork.Reset();
+        ReadAndWriteAll(html);
+        return EditorWork.Steps;
     }
 
-    private static void AssertTimeGrowsInLineWithSize(Func<int, string> html, int size)
+    private static void AssertStepsGrowInLineWithSize(Func<int, string> html, int size)
     {
-        var smallHtml = html(size);
-        var largeHtml = html(4 * size);
-        ReadAndWriteAll(smallHtml); // once before anything is timed, so the code is compiled
+        long small = StepsFor(html(size));
+        long large = StepsFor(html(4 * size));
 
-        // Measured up to three times, and one measurement inside the limit is enough: a busy
-        // machine can make one measurement look bad, but cannot make work that grows with the
-        // square look good three times running.
-        var measured = new List<string>();
-        for (int attempt = 0; attempt < 3; attempt++)
-        {
-            var small = QuickestOfThree(smallHtml);
-            var large = QuickestOfThree(largeHtml);
-            if (large.TotalMilliseconds <= small.TotalMilliseconds * MostGrowthForFourTimesTheSize) return;
-            measured.Add($"{small.TotalMilliseconds:F1} ms then {large.TotalMilliseconds:F1} ms ({large.TotalMilliseconds / small.TotalMilliseconds:F1} times)");
-        }
-        Assert.Fail($"Four times the size (from {size}) took more than {MostGrowthForFourTimesTheSize} times as long, three times running: {string.Join("; ", measured)}.");
+        Assert.True(small > size, $"Size {size} counted only {small} steps: the work is not being counted.");
+        Assert.True(large <= (MostStepsForFourTimesTheSize * small) + StepsThatDoNotGrow,
+            $"Size {size} took {small} steps and size {4 * size} took {large}: {(double)large / small:F2} times the steps for four times the size.");
     }
+
+    /// <summary>The count is exact: the same input counts the same steps every time.</summary>
+    [Fact]
+    public void TheSameInput_CountsTheSameSteps()
+    {
+        var html = Repeat(DocumentChunk, 50);
+
+        Assert.Equal(StepsFor(html), StepsFor(html));
+    }
+
+    private const string DocumentChunk =
+        "<p>Hello <b>bold</b> and <a href=\"https://example.com/\">a link</a><br>second line</p><ul><li>One</li><li>Two<ol><li>Nested</li></ol></li></ul>" +
+        "<blockquote><p>Quoted &amp; <i>italic</i></p></blockquote><table><tr><th>H</th><td>D</td></tr></table><div>Line<br></div>\n";
 
     [Fact]
-    public void ADocument_TakesTimeInLineWithItsSize()
-    {
-        const string Chunk =
-            "<p>Hello <b>bold</b> and <a href=\"https://example.com/\">a link</a><br>second line</p><ul><li>One</li><li>Two<ol><li>Nested</li></ol></li></ul>" +
-            "<blockquote><p>Quoted &amp; <i>italic</i></p></blockquote><table><tr><th>H</th><td>D</td></tr></table><div>Line<br></div>\n";
-
-        AssertTimeGrowsInLineWithSize(n => Repeat(Chunk, n), 500);
-    }
+    public void ADocument_TakesWorkInLineWithItsSize() =>
+        AssertStepsGrowInLineWithSize(n => Repeat(DocumentChunk, n), 500);
 
     [Fact]
-    public void OneLongParagraph_TakesTimeInLineWithItsSize() =>
-        AssertTimeGrowsInLineWithSize(n => "<p>" + Repeat("word <b>bold</b> <i>i</i><br>", n) + "</p>", 6000);
+    public void OneLongParagraph_TakesWorkInLineWithItsSize() =>
+        AssertStepsGrowInLineWithSize(n => "<p>" + Repeat("word <b>bold</b> <i>i</i><br>", n) + "</p>", 6000);
 
     [Theory]
     [InlineData("span")]
@@ -572,29 +632,26 @@ public class EditorConverterDepartureTests
     [InlineData("ol><li")]
     [InlineData("table><tr><td")]
     [InlineData("a href=\"https://example.com/\"")]
-    public void NestedElements_TakeTimeInLineWithTheirNumber(string tag)
+    public void NestedElements_TakeWorkInLineWithTheirNumber(string tag)
     {
         var name = tag.Split(' ', '>')[0];
 
-        AssertTimeGrowsInLineWithSize(n => Repeat("<" + tag + ">", n) + "deep" + Repeat("</" + name + ">", n) + "<p>after</p>", 400000);
+        AssertStepsGrowInLineWithSize(n => Repeat("<" + tag + ">", n) + "deep" + Repeat("</" + name + ">", n) + "<p>after</p>", 400000);
     }
 
     [Fact]
-    public void NestedQuotesWithTextAtEachLevel_TakeTimeInLineWithTheirNumber() =>
-        AssertTimeGrowsInLineWithSize(n => Repeat("<blockquote><p>level</p>", n), 6000);
+    public void NestedQuotesWithTextAtEachLevel_TakeWorkInLineWithTheirNumber() =>
+        AssertStepsGrowInLineWithSize(n => Repeat("<blockquote><p>level</p>", n), 6000);
 
-    /// <summary>
-    /// Both numbers grow together: looking through every open element for each stray closing
-    /// tag, as the old parser does, takes sixteen times as long for four times as many of each.
-    /// </summary>
+    /// <summary>Both numbers grow together, so looking through the open elements for each closing tag would count sixteen times the steps.</summary>
     [Fact]
-    public void UnclosedElementsThenStrayClosingTags_TakeTimeInLineWithTheirNumber() =>
-        AssertTimeGrowsInLineWithSize(n => Repeat("<span>", n) + "text" + Repeat("</i>", 30 * n), 40000);
+    public void UnclosedElementsThenStrayClosingTags_TakeWorkInLineWithTheirNumber() =>
+        AssertStepsGrowInLineWithSize(n => Repeat("<span>", n) + "text" + Repeat("</i>", 30 * n), 40000);
 
-    /// <summary>Joining each piece to the run before it by making a new string each time is the work that grows with the square.</summary>
+    /// <summary>Each piece joined on counts its own characters; copying the run so far each time would count sixteen times the steps.</summary>
     [Fact]
-    public void AdjacentPiecesOfTheSameFormat_TakeTimeInLineWithTheirNumber() =>
-        AssertTimeGrowsInLineWithSize(n => "<p>" + Repeat("<b>a</b>", n) + "</p>", 30000);
+    public void AdjacentPiecesOfTheSameFormat_TakeWorkInLineWithTheirNumber() =>
+        AssertStepsGrowInLineWithSize(n => "<p>" + Repeat("<b>a</b>", n) + "</p>", 30000);
 
     [Theory]
     [InlineData("< ", 1000000)]
@@ -603,21 +660,78 @@ public class EditorConverterDepartureTests
     [InlineData("&amp;<br>", 20000)]
     [InlineData("<li>", 1000000)]
     [InlineData("<td><tr>", 500000)]
-    public void ManyOfOneBrokenPiece_TakeTimeInLineWithTheirNumber(string piece, int size) =>
-        AssertTimeGrowsInLineWithSize(n => Repeat(piece, n), size);
+    public void ManyOfOneBrokenPiece_TakeWorkInLineWithTheirNumber(string piece, int size) =>
+        AssertStepsGrowInLineWithSize(n => Repeat(piece, n), size);
 
     [Theory]
     [InlineData("<blockquote><blockquote><blockquote>", "a<br>", 12000)]
     [InlineData("<ul>", "<li>item</li>", 12000)]
     [InlineData("<ol><li>top<ul>", "<li>nested <b>item</b></li>", 12000)]
     [InlineData("<table>", "<tr><td>a</td><td>b</td></tr>", 6000)]
-    // Large on purpose. At thirty thousand lines the whole job took nine milliseconds on the CI
-    // machine and four times the lines took sixteen times as long, three times running, though
-    // the work is in line with size (from half a million lines to two million it takes four
-    // and a half times as long): at that size what fits in the processor's own memory decides.
-    [InlineData("<pre>", "line\n", 400000)]
-    public void ManyLinesOfOneStructure_TakeTimeInLineWithTheirNumber(string opening, string line, int size) =>
-        AssertTimeGrowsInLineWithSize(n => opening + Repeat(line, n), size);
+    [InlineData("<pre>", "line\n", 30000)]
+    public void ManyLinesOfOneStructure_TakeWorkInLineWithTheirNumber(string opening, string line, int size) =>
+        AssertStepsGrowInLineWithSize(n => opening + Repeat(line, n), size);
+
+    // Steps count what the converters look at and copy themselves. Memory is the other place
+    // work that grows with the square shows (a string rebuilt for every piece added to it), so
+    // where copying is the risk the memory asked for is measured too, as .NET counts it for
+    // this thread. For the same input it is the same to within a few thousand bytes from run
+    // to run (the runtime compiles a method again once it has been used enough, and keeps a
+    // few buffers from the first use; hence the runs before measuring). It is not exact as the
+    // step count is, so the limit is wide: about four times the memory is in line with size,
+    // sixteen times is the square, and the limit is six.
+
+    private const double MostMemoryForFourTimesTheSize = 6;
+
+    private static long MemoryAskedFor(string html)
+    {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        ReadAndWriteAll(html);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
+    private static void AssertMemoryGrowsInLineWithSize(Func<int, string> html, int size)
+    {
+        var smallHtml = html(size);
+        var largeHtml = html(4 * size);
+        for (int run = 0; run < 3; run++)
+        {
+            ReadAndWriteAll(smallHtml);
+            ReadAndWriteAll(largeHtml);
+        }
+
+        long small = MemoryAskedFor(smallHtml);
+        long large = MemoryAskedFor(largeHtml);
+
+        Assert.True(large <= MostMemoryForFourTimesTheSize * small,
+            $"Size {size} asked for {small} bytes and size {4 * size} for {large}: {(double)large / small:F2} times the memory for four times the size.");
+    }
+
+    [Fact]
+    public void ADocument_TakesMemoryInLineWithItsSize() =>
+        AssertMemoryGrowsInLineWithSize(n => Repeat(DocumentChunk, n), 500);
+
+    [Fact]
+    public void OneLongParagraph_TakesMemoryInLineWithItsSize() =>
+        AssertMemoryGrowsInLineWithSize(n => "<p>" + Repeat("word <b>bold</b> <i>i</i><br>", n) + "</p>", 6000);
+
+    /// <summary>Joining each piece on by making a new string of the run so far would ask for sixteen times the memory.</summary>
+    [Fact]
+    public void AdjacentPiecesOfTheSameFormat_TakeMemoryInLineWithTheirNumber() =>
+        AssertMemoryGrowsInLineWithSize(n => "<p>" + Repeat("<b>a</b>", n) + "</p>", 30000);
+
+    [Fact]
+    public void NestedQuotesWithTextAtEachLevel_TakeMemoryInLineWithTheirNumber() =>
+        AssertMemoryGrowsInLineWithSize(n => Repeat("<blockquote><p>level</p>", n), 6000);
+
+    [Theory]
+    [InlineData("<blockquote><blockquote><blockquote>", "a<br>", 12000)]
+    [InlineData("<ul>", "<li>item</li>", 12000)]
+    [InlineData("<ol><li>top<ul>", "<li>nested <b>item</b></li>", 12000)]
+    [InlineData("<table>", "<tr><td>a</td><td>b</td></tr>", 6000)]
+    [InlineData("<pre>", "line\n", 30000)]
+    public void ManyLinesOfOneStructure_TakeMemoryInLineWithTheirNumber(string opening, string line, int size) =>
+        AssertMemoryGrowsInLineWithSize(n => opening + Repeat(line, n), size);
 
     // ───────────────────────────── size in line with size ──────────────────────
 
@@ -677,51 +791,155 @@ public class EditorConverterDepartureTests
         Assert.True(EditorPlainText.Write(read).Length <= most, $"The plain text written is {EditorPlainText.Write(read).Length} characters from {html.Length}.");
     }
 
+    private static string InTables(string content, int depth) =>
+        Repeat("<table><tr><td>", depth) + content + Repeat("</td></tr></table>", depth);
+
+    /// <summary>Everything a read took: its text, and the source and description of its pictures.</summary>
+    private static long ContentOf(List<RichParagraph> read) =>
+        read.Sum(p => p.Runs.Sum(r => r.Image is { } image ? (long)image.Src.Length + (image.Alt?.Length ?? 0) : r.Text.Length));
+
+    private static string AllOf(List<RichParagraph> read) =>
+        string.Join("\n", read.Select(p => string.Concat(p.Runs.Select(r => r.Image is { } image ? image.Src + " " + image.Alt : r.Text))));
+
     /// <summary>
     /// A cell holds the text of the tables inside it, so the old path takes this megabyte
-    /// eighty-five times. Here cells stop taking text at eight times the length of the HTML;
-    /// the outermost cell is read first, so the whole text is still there.
+    /// eighty-five times. Here the first copy is always taken (the outermost cell's) and the
+    /// further copies stop at seven times the length of the HTML: eight times in all.
     /// </summary>
     [Fact]
     public void TextInsideDeeplyNestedTables_IsTakenAtMostEightTimes_AndIsAllThereOnce()
     {
         var words = Repeat("word ", Megabyte / 5);
-        var html = Repeat("<table><tr><td>", 85) + words + Repeat("</td></tr></table>", 85);
+        var html = InTables(words, 85);
 
         var read = EditorHtml.Read(html);
 
-        Assert.True(read.Sum(p => (long)p.Text.Length) <= 8L * html.Length);
+        Assert.True(ContentOf(read) <= 8L * html.Length, $"{ContentOf(read)} characters from {html.Length}.");
         Assert.Equal(words, read[0].Text);
     }
 
-    /// <summary>Tables nested a few deep, as layout tables are, are nowhere near the limit: every level has all its text.</summary>
-    [Fact]
-    public void TextInsideTablesNestedAFewDeep_IsAllTakenAtEveryLevel()
+    /// <summary>
+    /// Tables nested a few deep around text, as layout tables are, are inside the limit: every
+    /// level has all its text, exactly as it has from the old path, which is run on the same input.
+    /// </summary>
+    [StaFact]
+    public void TextInsideTablesNestedFiveDeep_IsAllTakenAtEveryLevel_AsTheOldPathTakesIt()
     {
         var words = Repeat("word ", 20000);
+        var html = InTables(words, 5);
 
-        var read = EditorHtml.Read(Repeat("<table><tr><td>", 5) + words + Repeat("</td></tr></table>", 5));
+        var read = EditorHtml.Read(html);
 
         Assert.Equal(5, read.Count);
         Assert.All(read, p => Assert.Equal(words, p.Text));
+        var old = OldRead(html);
+        AssertOldPathGives("5 cells, " + (5L * words.Length) + " characters", old.Count + " cells, " + old.Sum(p => (long)p.Text.Length) + " characters");
     }
 
-    /// <summary>The old path writes this line with three hundred marks, and the HTML with three hundred quotes.</summary>
+    /// <summary>
+    /// Ten deep around nothing but text is where the limit is first met: the old path, run
+    /// here, copies the text into the cell at every one of the ten levels; the editor takes it
+    /// whole into the outermost cell and stops the copies at eight times the HTML in all.
+    /// </summary>
+    [StaFact]
+    public void TextInsideTablesNestedTenDeep_IsTakenTenTimesByTheOldPath_AndAtMostEightHere()
+    {
+        var words = Repeat("word ", 20000);
+        var html = InTables(words, 10);
+
+        var read = EditorHtml.Read(html);
+
+        Assert.Equal(10, read.Count);
+        Assert.Equal(words, read[0].Text);
+        Assert.True(ContentOf(read) <= 8L * html.Length, $"{ContentOf(read)} characters from {html.Length}.");
+        Assert.True(ContentOf(read) > 7L * words.Length, $"Only {ContentOf(read)} characters from {html.Length}: the copies stopped early.");
+        var old = OldRead(html);
+        AssertOldPathGives("10 cells, " + (10L * words.Length) + " characters", old.Count + " cells, " + old.Sum(p => (long)p.Text.Length) + " characters");
+    }
+
+    /// <summary>
+    /// The first copy of a piece is never what is dropped. Two outer rows, each holding tables
+    /// nested deep around its own text: the copies of the first row's text use up the whole
+    /// limit, and the second row's text, and a word that appears once at its end, are still
+    /// read, because a first copy is not counted against the limit.
+    /// </summary>
     [Fact]
+    public void TheCopiesOfOneRowsText_DoNotCostAnotherRowItsOwn()
+    {
+        var first = Repeat("first ", Megabyte / 12);
+        var second = Repeat("second ", Megabyte / 14);
+        var html = "<table><tr><td>" + InTables(first, 85) + "</td></tr><tr><td>" + InTables(second, 85) + "ONLYONCE</td></tr></table>";
+
+        var read = EditorHtml.Read(html);
+
+        Assert.True(ContentOf(read) <= 8L * html.Length, $"{ContentOf(read)} characters from {html.Length}.");
+        Assert.Contains(read, p => p.Text == first);
+        Assert.Contains(read, p => p.Text == second + "ONLYONCE");
+    }
+
+    /// <summary>
+    /// What the limit counts besides text: the address an empty link shows, pictures, and the
+    /// description left by a picture that was refused. Each is copied into every level's cell by
+    /// the old path. Here each stays inside eight times the HTML, in what is read and in all
+    /// three forms written, and what appears once (the text of the table after) is there.
+    /// </summary>
+    [Theory]
+    [InlineData("empty links with long addresses")]
+    [InlineData("pictures with long sources and descriptions")]
+    [InlineData("refused pictures with long descriptions")]
+    public void WhatDeepTablesCopyBesidesText_IsCountedToo(string shape)
+    {
+        var (piece, once) = shape switch
+        {
+            "empty links with long addresses" => ("<a href=\"https://example.com/" + new string('a', 200) + "\"></a>", "https://example.com/" + new string('a', 200)),
+            "pictures with long sources and descriptions" => ("<img src=\"cid:" + new string('p', 100) + "\" alt=\"" + new string('d', 100) + "\">", "cid:" + new string('p', 100) + " " + new string('d', 100)),
+            "refused pictures with long descriptions" => ("<img src=\"file:///x\" alt=\"" + new string('d', 200) + "\">", "[" + new string('d', 200) + "]"),
+            _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "No such shape."),
+        };
+        var html = InTables(Repeat(piece, Megabyte / piece.Length), 85) + "<table><tr><td>TAIL</td></tr></table>";
+        long most = 9L * html.Length; // eight times what is read, and the markup each form writes around it
+
+        var read = EditorHtml.Read(html);
+
+        Assert.True(ContentOf(read) <= 8L * html.Length, $"{ContentOf(read)} characters from {html.Length}.");
+        Assert.True(EditorHtml.Write(read).Length <= most, $"HTML: {EditorHtml.Write(read).Length} from {html.Length}.");
+        Assert.True(EditorMarkdown.Write(read).Length <= most, $"Markdown: {EditorMarkdown.Write(read).Length} from {html.Length}.");
+        Assert.True(EditorPlainText.Write(read).Length <= most, $"Plain text: {EditorPlainText.Write(read).Length} from {html.Length}.");
+        var all = AllOf(read);
+        Assert.Contains(once, all, StringComparison.Ordinal);
+        Assert.Contains(read, p => p.Text == "TAIL");
+        // The outermost cell has every piece: none of the first copies was dropped.
+        Assert.Equal(Megabyte / piece.Length, Count(AllOf([read[0]]), once));
+    }
+
+    /// <summary>
+    /// The old path reads this three hundred quotes deep, writes the line with three hundred
+    /// marks and the HTML with three hundred quotes; it is run here to show so.
+    /// </summary>
+    [StaFact]
     public void AQuoteDeeperThanTheLimit_IsReadAndWrittenAtTheLimit()
     {
-        var read = EditorHtml.Read(Repeat("<blockquote>", 300) + "<p>deep</p>");
+        var html = Repeat("<blockquote>", 300) + "<p>deep</p>";
+
+        var read = EditorHtml.Read(html);
 
         Assert.Equal(EditorDocument.MaxQuoteDepth, Assert.Single(read).QuoteDepth);
         Assert.Equal(Repeat("> ", EditorDocument.MaxQuoteDepth) + "deep", EditorPlainText.Write(read));
         Assert.Equal(Repeat("> ", EditorDocument.MaxQuoteDepth) + "deep", EditorMarkdown.Write(read));
         Assert.Equal(EditorDocument.MaxQuoteDepth, Count(EditorHtml.Write(read), "<blockquote>"));
+        var old = OldRead(html);
+        AssertOldPathGives("300", Assert.Single(old).QuoteDepth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        AssertOldPathGives(Repeat("> ", 300) + "deep", OldPlainText(old));
+        AssertOldPathGives(Repeat("> ", 300) + "deep", OldMarkdown(old));
+        AssertOldPathGives("300", Count(OldHtml(old), "<blockquote>").ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>
     /// Twenty thousand one-line paragraphs fifty quotes deep would have a million levels written
-    /// in front of them. The first ten thousand use up the half million a body is allowed, and
-    /// keep their depth; the rest are written with none. The old path has no such limit.
+    /// in front of them. In Markdown and plain text the first ten thousand use up the half
+    /// million a body is allowed, and keep their depth; the rest are written with none. HTML
+    /// writes an element where a quote starts and ends, not a mark on every line, and keeps
+    /// every paragraph in its quote. The old path has no such limit.
     /// </summary>
     [Fact]
     public void Write_StopsNestingWhenABodyHasUsedUpItsAllowance()
@@ -740,7 +958,7 @@ public class EditorConverterDepartureTests
         Assert.Contains("\n" + Repeat("> ", 50) + "line 9999\n", markdown, StringComparison.Ordinal);
         Assert.EndsWith("\n\nline 19999", markdown, StringComparison.Ordinal);
         Assert.Equal(50, Count(html, "<blockquote>"));
-        Assert.EndsWith("<p>line 19999</p>", html, StringComparison.Ordinal);
+        Assert.EndsWith("<p>line 19999</p>\n" + Repeat("</blockquote>\n", 49) + "</blockquote>", html, StringComparison.Ordinal);
     }
 
     /// <summary>One paragraph of more lines than the allowance: every line is written, with no nesting at all.</summary>
