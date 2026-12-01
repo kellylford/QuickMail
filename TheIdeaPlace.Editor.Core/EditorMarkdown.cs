@@ -1,0 +1,230 @@
+using System.Text;
+
+using static TheIdeaPlace.Editor.EditorDocument;
+
+namespace TheIdeaPlace.Editor;
+
+/// <summary>
+/// Markdown from the editor's paragraphs: what a message written with formatting becomes when
+/// the user switches to writing it as Markdown.
+/// </summary>
+internal static class EditorMarkdown
+{
+    public static string Write(IReadOnlyList<RichParagraph> paragraphs)
+    {
+        var sb = new StringBuilder();
+        EmitBlocks(sb, Build(paragraphs));
+        return sb.ToString().Trim('\n');
+    }
+
+    private static void EmitBlocks(StringBuilder sb, IEnumerable<Block> blocks)
+    {
+        foreach (var block in blocks)
+            EmitBlock(sb, block);
+    }
+
+    /// <summary>
+    /// A quote is its content's Markdown with "&gt; " in front of every line.
+    /// Blank lines become a bare "&gt;" so a quote of several paragraphs reads back as
+    /// one quote; a list or a nested quote inside it just gains the marker.
+    /// </summary>
+    private static void EmitQuote(StringBuilder sb, Quote quote)
+    {
+        var inner = new StringBuilder();
+        EmitBlocks(inner, quote.Blocks);
+        foreach (var line in inner.ToString().Trim('\n').Split('\n'))
+            sb.Append(line.Length == 0 ? ">" : "> " + line).Append('\n');
+        sb.Append('\n');
+    }
+
+    private static void EmitBlock(StringBuilder sb, Block block)
+    {
+        switch (block)
+        {
+            case Para p:
+                var tag = p.Tag;
+                if (tag == TagHr) { sb.Append("---\n\n"); return; }
+                if (IsPreTag(tag))
+                {
+                    sb.Append("```").Append(PreLanguageOf(tag) ?? string.Empty).Append('\n')
+                      .Append(InlinesPlainText(p.Inlines)).Append("\n```\n\n");
+                    return;
+                }
+                var prefix = tag switch
+                {
+                    "H1" => "# ",
+                    "H2" => "## ",
+                    "H3" => "### ",
+                    "H4" => "#### ",
+                    "H5" => "##### ",
+                    "H6" => "###### ",
+                    _ => string.Empty,
+                };
+                sb.Append(prefix);
+                EmitInlines(sb, p.Inlines, p.Bold, string.Empty);
+                sb.Append("\n\n");
+                break;
+
+            case ListBlock list:
+                int n = 1;
+                foreach (var item in list.Items)
+                {
+                    var marker = list.Numbered ? $"{n}. " : "- ";
+                    n++;
+                    sb.Append(marker);
+                    // Continuation lines must be indented to the marker's width
+                    // ("1. " needs three spaces) for nested content to read back.
+                    var indent = new string(' ', marker.Length);
+                    if (item.Count == 1 && item[0] is Para ip)
+                        EmitInlines(sb, ip.Inlines, ip.Bold, indent);
+                    else
+                        sb.Append(ListItemMarkdown(item, indent));
+                    sb.Append('\n');
+                }
+                sb.Append('\n');
+                break;
+
+            case TableBlock table:
+                EmitTable(sb, table);
+                break;
+
+            case Quote quote:
+                EmitQuote(sb, quote);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Markdown for a list item of several blocks. A nested list directly after a
+    /// paragraph joins with a single newline (a blank line would make the list
+    /// loose); other neighbors keep the blank line between them.
+    /// </summary>
+    private static string ListItemMarkdown(List<Block> item, string indent)
+    {
+        var parts = new List<(bool IsList, string Text)>();
+        foreach (var block in item)
+        {
+            var part = new StringBuilder();
+            EmitBlock(part, block);
+            parts.Add((block is ListBlock, part.ToString().Trim('\n')));
+        }
+        var joined = new StringBuilder();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0)
+                joined.Append(parts[i].IsList && !parts[i - 1].IsList ? "\n" : "\n\n");
+            joined.Append(parts[i].Text);
+        }
+        return joined.ToString().Replace("\n", "\n" + indent, StringComparison.Ordinal);
+    }
+
+    private static void EmitTable(StringBuilder sb, TableBlock table)
+    {
+        var rows = table.Rows;
+        if (rows.Count == 0) return;
+
+        var cellTexts = rows
+            .Select(r => r.Select(CellMarkdown).ToList())
+            .ToList();
+        int columns = cellTexts.Max(r => r.Count);
+        if (columns == 0) return;
+
+        string RowLine(List<string> cells) =>
+            "| " + string.Join(" | ", Enumerable.Range(0, columns)
+                .Select(i => i < cells.Count ? cells[i] : string.Empty)) + " |";
+
+        // The first row is the header (pipe tables require one); its alignment
+        // drives the delimiter row.
+        sb.Append(RowLine(cellTexts[0])).Append('\n');
+        var delimiters = Enumerable.Range(0, columns).Select(i =>
+        {
+            var cell = i < rows[0].Count ? rows[0][i] : null;
+            return CellInfo(cell).Align switch
+            {
+                "center" => ":---:",
+                "right" => "---:",
+                "left" => ":---",
+                _ => "---",
+            };
+        });
+        sb.Append("| ").AppendJoin(" | ", delimiters).Append(" |\n");
+        for (int r = 1; r < cellTexts.Count; r++)
+            sb.Append(RowLine(cellTexts[r])).Append('\n');
+        sb.Append('\n');
+    }
+
+    private static string CellMarkdown(Cell cell)
+    {
+        var sb = new StringBuilder();
+        EmitInlines(sb, cell.Paragraph.Inlines, cell.Paragraph.Bold, string.Empty);
+        return sb.ToString().Replace('\n', ' ').Replace("|", "\\|", StringComparison.Ordinal).Trim();
+    }
+
+    private static void EmitInlines(StringBuilder sb, List<Inline> inlines, bool baselineBold, string continuationPrefix)
+    {
+        foreach (var inline in inlines)
+        {
+            switch (inline)
+            {
+                case Break:
+                    sb.Append('\n').Append(continuationPrefix);
+                    break;
+
+                case Picture { Image: var image }:
+                    sb.Append("![").Append((image.Alt ?? string.Empty).Replace("]", @"\]", StringComparison.Ordinal)).Append("](")
+                      .Append(image.Src);
+                    if (image.Alt is null)
+                        sb.Append(" \"").Append(NoDescriptionTitle).Append('"');
+                    sb.Append(')');
+                    break;
+
+                case TextRun run:
+                    bool bold = run.Bold && !baselineBold;
+                    string marker = run.Code ? "`"
+                        : (bold, run.Italic) switch
+                        {
+                            (true, true) => "***",
+                            (true, false) => "**",
+                            (false, true) => "*",
+                            _ => string.Empty,
+                        };
+                    var strike = run.Strike ? "~~" : string.Empty;
+                    // Underline has no Markdown form: the text passes through unstyled.
+                    // Words that look like a Markdown image stay words: "![x](cid:y)" typed in a
+                    // message must not become a picture after a switch to Markdown.
+                    var text = run.Text.Replace("![", @"!\[", StringComparison.Ordinal);
+                    if (marker.Length > 0 || strike.Length > 0)
+                    {
+                        // Emphasis markers don't survive leading or trailing spaces.
+                        var trimmed = text.Trim();
+                        if (trimmed.Length == 0) { sb.Append(text); break; }
+                        var leading = text[..(text.Length - text.TrimStart().Length)];
+                        var trailing = text[(leading.Length + trimmed.Length)..];
+                        sb.Append(leading).Append(strike).Append(marker)
+                          .Append(trimmed)
+                          .Append(marker).Append(strike).Append(trailing);
+                    }
+                    else
+                    {
+                        sb.Append(text);
+                    }
+                    break;
+
+                case Link link:
+                    var inner = new StringBuilder();
+                    EmitInlines(inner, link.Inlines, baselineBold, continuationPrefix);
+                    var url = link.Href ?? string.Empty;
+                    if (url.Length == 0)
+                        sb.Append(inner);
+                    else if (string.Equals(inner.ToString(), url, StringComparison.Ordinal))
+                        sb.Append(url); // a bare address stays bare
+                    else
+                    {
+                        var escapedUrl = url.Replace(")", "%29", StringComparison.Ordinal);
+                        sb.Append('[').Append(inner).Append("](").Append(escapedUrl).Append(')');
+                    }
+                    break;
+            }
+        }
+    }
+}
