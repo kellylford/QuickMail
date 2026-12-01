@@ -196,3 +196,58 @@ text: one **two** three
 keys: ^a
 keys: ^{SPACE}
 announced-as: Result interrupt Formatting cleared
+
+# Paths the third review found with no case. These were written after the move, from reading what
+# the message window did before it; they record what QuickMail does now.
+== Moving the caret into a list item and into a quote announces where it is
+modes: html
+markdown: - one\n\nbody\n\n> quoted
+caret: after "bo"
+keys: {UP}
+announced-as: Result at-once Bullet list item
+keys: {DOWN}
+announced-as: Result at-once Normal text
+keys: {DOWN}
+announced-as: Result at-once Quote
+
+== Enter at the end of a heading announces the normal text that follows
+modes: html
+markdown: # Title
+caret: end
+keys: {ENTER}
+announced-as: Result at-once Normal text
+
+== Headings 1 and 3
+modes: html
+text: one
+keys: ^%1
+announced-as: Result interrupt Heading 1
+keys: ^%3
+announced-as: Result interrupt Heading 3
+keys: ^%3
+announced-as: Result interrupt Normal text
+
+== Quote on a line that is already quoted turns the quote off
+modes: html
+markdown: > one
+caret: end
+keys: ^+9
+announced-as: Result interrupt Quote off
+
+== Pasting paragraphs that end in a heading announces where the caret ends up
+modes: html
+markdown: body\n\n# Title
+keys: ^a
+keys: ^c
+caret: after "body"
+keys: ^v
+announced-as: Result at-once Heading 1
+
+== A command chosen from the Format menu is announced once, after the menu has closed
+modes: html
+text: one
+keys: ^a
+keys: %o
+keys: b
+announced-as: Result interrupt Bold on
+typing-works
