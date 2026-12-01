@@ -389,7 +389,9 @@ internal static class EditorDocument
 
     /// <summary>
     /// The nested blocks the flat paragraphs stand for; never empty. Link and picture addresses
-    /// go through <see cref="EditorAddress.Safe"/> here, so no writer can write one it refuses.
+    /// go through <see cref="EditorAddress.Safe"/> here, so no writer writes a link target or a
+    /// picture source it refuses. Text is not an address and is not checked: see
+    /// <see cref="EditorAddress"/>.
     /// </summary>
     public static List<Block> Build(IReadOnlyList<RichParagraph> paragraphs)
     {

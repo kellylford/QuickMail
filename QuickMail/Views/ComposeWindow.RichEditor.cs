@@ -293,7 +293,12 @@ public partial class ComposeWindow
         _suppressRichTextChanged = true;
         try
         {
-            RichTextDocumentConverter.LoadInto(RichBodyBox, _newRichLoadedHtml, ResolveEditorImage);
+            // Through the editor's reader and writer first. What comes out holds no link inside a
+            // link, which this editor's converter throws on, is no deeper than the reader's cap,
+            // and has only addresses the editor allows; for a well-formed message it is the same
+            // HTML. The message being replied to is not lost because the new editor was.
+            RichTextDocumentConverter.LoadInto(RichBodyBox,
+                EditorHtml.Write(EditorHtml.Read(_newRichLoadedHtml)), ResolveEditorImage);
         }
         catch (Exception loadFailure) when (loadFailure is InvalidOperationException or ArgumentException or COMException)
         {

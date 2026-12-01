@@ -26,7 +26,9 @@ public static class EditorLinks
             && uri.Scheme is "http" or "https" or "mailto"
             && (uri.Scheme == "mailto" || uri.Host.Contains('.', StringComparison.Ordinal)))
         {
-            url = uri.ToString();
+            // AbsoluteUri, not ToString: ToString turns %20 back into a space, and the address
+            // the person typed with %20 in it would then be held, and sent, with a space.
+            url = uri.AbsoluteUri;
             return true;
         }
         return false;

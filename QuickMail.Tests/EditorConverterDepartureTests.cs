@@ -83,7 +83,18 @@ public class EditorConverterDepartureTests
     [InlineData("?query=1", "?query=1")]
     [InlineData("//example.com/protocol-relative", "//example.com/protocol-relative")]
     [InlineData("path/with:colon", "path/with:colon")]
-    [InlineData(" https://example.com/a b\tc ", "https://example.com/abc")]
+    [InlineData(" https://example.com/a b\tc ", "https://example.com/a%20bc")]
+    [InlineData("https://contoso.example/Shared Documents/a.docx", "https://contoso.example/Shared%20Documents/a.docx")]
+    [InlineData("mailto:ava@example.com?subject=Hi there", "mailto:ava@example.com?subject=Hi%20there")]
+    [InlineData("https://bank.example.com\u00A0@evil.example/", "https://bank.example.com\u00A0@evil.example/")]
+    [InlineData("page.html?a=1&b=2", "page.html?a=1&b=2")]
+    [InlineData("javascript&#58;alert(1)", null)]
+    [InlineData("javascript&colon;alert(1)", null)]
+    [InlineData("a&b/page.html", null)]
+    [InlineData("\\\\attacker\\share\\doc", null)]
+    [InlineData("folder\\file.html", null)]
+    [InlineData("sms:+15551234", "sms:+15551234")]
+    [InlineData("TEL:+15551234", "TEL:+15551234")]
     [InlineData("ht\ntps://example.com/", "https://example.com/")]
     [InlineData("javascript:alert(1)", null)]
     [InlineData(" JavaScript:alert(1)", null)]
@@ -94,7 +105,7 @@ public class EditorConverterDepartureTests
     [InlineData("vbscript:x", null)]
     [InlineData("data:text/html,x", null)]
     [InlineData("file:///c:/x.txt", null)]
-    [InlineData("tel:+15551234", null)]
+    [InlineData("tel:+15551234", "tel:+15551234")]
     [InlineData("ftp://example.com/", null)]
     [InlineData("ms-word:ofe|u|https://example.com/x", null)]
     [InlineData("cid:part1", null)]
@@ -110,6 +121,7 @@ public class EditorConverterDepartureTests
     [InlineData("cid:part1", "cid:part1")]
     [InlineData("CID:part1", "CID:part1")]
     [InlineData(" cid:spaced ", "cid:spaced")]
+    [InlineData("https://example.com/my logo.png", "https://example.com/my%20logo.png")]
     [InlineData("https://example.com/p.png?a=1&b=2", "https://example.com/p.png?a=1&b=2")]
     [InlineData("http://example.com/p.png", "http://example.com/p.png")]
     [InlineData("logo.png", null)]
@@ -139,22 +151,29 @@ public class EditorConverterDepartureTests
         Assert.Equal("<p>tab control line</p>", EditorHtml.Write(read));
     }
 
-    /// <summary>The old path keeps tel:, ftp: and ms-word: as link targets.</summary>
+    /// <summary>
+    /// The old path keeps ftp: and ms-word: as link targets too. A telephone link, common in a
+    /// signature, is kept by both.
+    /// </summary>
     [Fact]
     public void Read_KeepsOnlyWebAndMailSchemes_WhateverTheirCase()
     {
         var read = EditorHtml.Read("<p><a href=\"tel:+15551234\">tel</a> <a href=\"ftp://example.com/\">ftp</a> <a href=\"ms-word:ofe|u|https://example.com/x\">office</a> <a href=\"HTTPS://Example.com/\">upper</a> <a href=\"MailTo:a@example.com\">mail</a></p>");
 
-        Assert.Equal("\"tel ftp office \" | \"upper\" -> HTTPS://Example.com/ | \" \" | \"mail\" -> MailTo:a@example.com", Runs(read));
+        Assert.Equal("\"tel\" -> tel:+15551234 | \" ftp office \" | \"upper\" -> HTTPS://Example.com/ | \" \" | \"mail\" -> MailTo:a@example.com", Runs(read));
     }
 
-    /// <summary>The old path keeps the address with its spaces and its tab.</summary>
+    /// <summary>
+    /// The old path keeps the address with its spaces and its tab as written. Here it is kept as
+    /// a browser reads it: the ends trimmed, the tab gone, and the space inside written as %20,
+    /// never taken out, which would make it a different address.
+    /// </summary>
     [Fact]
-    public void Read_TakesWhiteSpaceOutOfAnAddressItKeeps()
+    public void Read_KeepsAnAddressAsABrowserReadsIt_WithItsInnerSpace()
     {
         var read = EditorHtml.Read("<p><a href=\" https://example.com/a b&#9;c \">spaces</a></p>");
 
-        Assert.Equal("\"spaces\" -> https://example.com/abc", Runs(read));
+        Assert.Equal("\"spaces\" -> https://example.com/a%20bc", Runs(read));
     }
 
     /// <summary>
@@ -192,16 +211,16 @@ public class EditorConverterDepartureTests
         ];
 
         Assert.Equal(
-            "<p>run data tel <a href=\"https://example.com/ab\">spaced</a> tab</p>\n" +
+            "<p>run data <a href=\"tel:+15551234\">tel</a> <a href=\"https://example.com/a%20b\">spaced</a> tab</p>\n" +
             "<p>Pictures: [File][Empty][Relative]<img src=\"cid:ok\" alt=\"Kept\" /></p>\n" +
             "<p><br /></p>",
             EditorHtml.Write(body));
         Assert.Equal(
-            "run data tel [spaced](https://example.com/ab) tab\n\n" +
+            "run data [tel](tel:+15551234) [spaced](https://example.com/a%20b) tab\n\n" +
             "Pictures: [File][Empty][Relative]![Kept](cid:ok)",
             EditorMarkdown.Write(body));
         Assert.Equal(
-            "run data tel spaced (https://example.com/ab) tab\n" +
+            "run data tel (tel:+15551234) spaced (https://example.com/a%20b) tab\n" +
             "Pictures: [File][Empty][Relative][Image: Kept]\n",
             EditorPlainText.Write(body));
     }
