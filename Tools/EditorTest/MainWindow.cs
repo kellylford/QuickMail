@@ -60,9 +60,15 @@ internal sealed class MainWindow : Window
         // in the box's item status, where the keyboard tests read them ("Result Command").
         _editor.Said += message =>
         {
+            // Not while the box holds content a Show command put there: see ShowContent.
+            if (_statusHoldsContent) return;
             SetStatus(message.Text);
             AutomationProperties.SetItemStatus(_status, $"{message.Kind} {message.Source}");
         };
+        // The title names the form that is showing, whoever changed it: this app's own format
+        // commands, or the control itself (LoadHtml shows the formatted form; a formatted editor
+        // Windows would not keep goes back to plain text).
+        _editor.FormatChanged += (_, _) => UpdateTitle();
         _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
         DefineCommands();
 
@@ -185,6 +191,8 @@ internal sealed class MainWindow : Window
 
         AddEditorCommands("Insert", "_Insert");
         Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample, separatorBefore: true);
+        // Ctrl+Shift+T was free: neither this app nor the editor uses it.
+        Add("_Insert", "Load Sample _HTML", Key.T, C | S, LoadSampleHtml);
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
     }
@@ -255,17 +263,34 @@ internal sealed class MainWindow : Window
     /// </summary>
     private void ShowAsHtml()
     {
-        try
-        {
-            SetStatus(OnOneLine(_editor.GetHtml()));
-        }
-        catch (NotSupportedException ex)
-        {
-            SetStatus(ex.Message);
-        }
+        // This app has no Markdown reader and gives the editor none, so in Markdown there is no
+        // HTML: the editor says so by returning false, and the reason is shown.
+        ShowContent(_editor.TryGetHtml(out var html)
+            ? OnOneLine(html)
+            : "There is no HTML in Markdown: the editor does not read Markdown, and this app gives it no converter.", "Content Html");
     }
 
-    private void ShowAsMarkdown() => SetStatus(OnOneLine(_editor.GetMarkdown()));
+    private void ShowAsMarkdown() => ShowContent(OnOneLine(_editor.GetMarkdown()), "Content Markdown");
+
+    /// <summary>
+    /// Puts the document's content in the status box, and keeps it there until the next key.
+    ///
+    /// <para>The editor reports where the caret is a moment after the key that moved it, into
+    /// the same box. Such a report arriving after a Show command would write over the content
+    /// the user asked for, so while <see cref="_statusHoldsContent"/> is set what the editor
+    /// says is not shown; any key pressed, in the document or anywhere in the window, clears
+    /// it. The box's item status says what is in it ("Content Html", "Content Markdown"), in
+    /// place of the kind of the editor's last message, which no longer describes the box.</para>
+    /// </summary>
+    private void ShowContent(string content, string itemStatus)
+    {
+        SetStatus(content);
+        AutomationProperties.SetItemStatus(_status, itemStatus);
+        _statusHoldsContent = true;
+    }
+
+    // Set by the two Show commands, cleared at the start of the next key. See ShowContent.
+    private bool _statusHoldsContent;
 
     /// <summary>The text with each line end shown as a backslash and an n, so it fits the one-line status box and no line end is lost.</summary>
     private static string OnOneLine(string text) =>
@@ -277,6 +302,9 @@ internal sealed class MainWindow : Window
     /// </summary>
     private bool HandleKey(Key key, ModifierKeys modifiers, bool fromEditor)
     {
+        // Any key ends the hold a Show command put on the status box (see ShowContent). Both
+        // paths come through here: the window's own key handler and the editor's key router.
+        _statusHoldsContent = false;
         if (key == Key.F6 && (modifiers == ModifierKeys.None || modifiers == ModifierKeys.Shift))
         {
             CyclePane(back: modifiers == ModifierKeys.Shift);
@@ -391,6 +419,23 @@ internal sealed class MainWindow : Window
         };
         _editor.FormattedDocument!.Load(paragraphs);
         SetStatus("Sample document loaded.");
+    }
+
+    /// <summary>The HTML <see cref="LoadSampleHtml"/> loads: a heading, a paragraph with a bold word and a link, and a quote.</summary>
+    internal const string SampleHtml =
+        "<h2>Loaded heading</h2><p>A <strong>bold</strong> word and a <a href=\"https://example.com/\">link</a>.</p>" +
+        "<blockquote><p>A quoted line.</p></blockquote>";
+
+    /// <summary>
+    /// Loads a fixed piece of HTML through the editor's own LoadHtml, from whichever form is
+    /// showing: the control changes the form itself, and the title follows from its
+    /// FormatChanged. The status is written once, here; what the editor says afterwards is
+    /// shown as usual, so a report of the caret's place after the load would be seen.
+    /// </summary>
+    private void LoadSampleHtml()
+    {
+        SetStatus(_editor.LoadHtml(SampleHtml) ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+        AutomationProperties.SetItemStatus(_status, string.Empty);
     }
 
     // ── Windows ──────────────────────────────────────────────────────────────

@@ -101,6 +101,18 @@ public sealed partial class EditorControl : Grid
     /// <summary>
     /// An editor could not be created, or failed after it was: Windows refused its window. The
     /// editor has logged it. The app decides what to do, such as falling back to another editor.
+    ///
+    /// <para>For the formatted editor this can come after <see cref="Show"/> or
+    /// <see cref="LoadHtml"/> has returned true: Windows usually reports the failure later, and
+    /// always does when the app's window was not showing yet. By the time this is raised the
+    /// formatted editor has been let go and is not offered again, <see cref="Format"/> is
+    /// <see cref="EditorFormat.PlainText"/> (<see cref="FormatChanged"/> has been raised), and
+    /// the plain editor is showing. What it holds: when content was put into the formatted
+    /// editor through this control (<see cref="LoadHtml"/>, <see cref="Text"/>, or
+    /// <see cref="Show"/> carrying the text across), that content as plain text, as
+    /// <see cref="GetPlainText"/> would have given it; otherwise the text the plain editor had
+    /// before. Formatting, and edits the user made in the formatted editor before it failed,
+    /// are lost.</para>
     /// </summary>
     public event Action<Exception>? Unavailable;
 
@@ -149,9 +161,23 @@ public sealed partial class EditorControl : Grid
         set
         {
             if (_closed) return;
-            if (Format == EditorFormat.Formatted) _formatted!.Rich!.Load(PlainParagraphs(value ?? string.Empty));
+            if (Format == EditorFormat.Formatted) LoadFormatted(PlainParagraphs(value ?? string.Empty));
             else _plain.SetText(value ?? string.Empty);
         }
+    }
+
+    /// <summary>
+    /// What this control last loaded into the formatted editor, kept for one purpose: Windows
+    /// can report that the formatted editor's window could not be made after content has been
+    /// loaded into it, and the plain editor that is then shown must hold that content's words,
+    /// not what it held before the load.
+    /// </summary>
+    private IReadOnlyList<RichParagraph>? _loadedIntoFormatted;
+
+    private void LoadFormatted(IReadOnlyList<RichParagraph> paragraphs)
+    {
+        _loadedIntoFormatted = paragraphs;
+        _formatted!.Rich!.Load(paragraphs);
     }
 
     /// <summary>
@@ -203,7 +229,10 @@ public sealed partial class EditorControl : Grid
     ///
     /// <para>Returns false, with nothing changed, when the form asked for cannot be shown: Windows
     /// would not create the formatted editor. <see cref="Unavailable"/> is raised as well, so the
-    /// app can fall back to something else (unless the app has said it deals with that itself).</para>
+    /// app can fall back to something else (unless the app has said it deals with that itself).
+    /// True means the form is showing now, not that it will stay: Windows can report later that
+    /// the formatted editor's window could not be made, and <see cref="Unavailable"/> says what
+    /// the app can rely on then.</para>
     ///
     /// <para><paramref name="keepKeyboard"/> says whether the editor being shown gets the
     /// keyboard. Left out, it gets it when the editor had it. An app says so itself when it knows
@@ -226,7 +255,7 @@ public sealed partial class EditorControl : Grid
         if (format == EditorFormat.Formatted)
         {
             if (!EnsureFormatted()) return false;
-            if (carryText) _formatted!.Rich!.Load(PlainParagraphs(_plain.Text));
+            if (carryText) LoadFormatted(PlainParagraphs(_plain.Text));
         }
         else if (carryText)
         {
@@ -355,11 +384,19 @@ public sealed partial class EditorControl : Grid
         _formattedUnavailable = true;
         if (_formatted is not { } host) return;
         bool wasShowing = Format == EditorFormat.Formatted;
+        var loaded = _loadedIntoFormatted;
+        _loadedIntoFormatted = null;
         _formatted = null;
         Children.Remove(host);
         host.Close();
         if (wasShowing)
         {
+            // The plain editor still holds what it held before the formatted form was shown.
+            // When this control loaded something into the formatted editor since, that is what
+            // the user was to see, so its words go into the plain editor in place of the stale
+            // text. Not for an app that deals with the failure itself: it has its own copy of
+            // what it loaded, and puts it where it wants it.
+            if (loaded != null && !OwnerHandlesHostingFailure) _plain.SetText(EditorPlainText.Write(loaded));
             Format = EditorFormat.PlainText;
             _plain.Visibility = Visibility.Visible;
             FormatChanged?.Invoke(this, EventArgs.Empty);

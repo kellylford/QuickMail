@@ -70,7 +70,7 @@ otherwise. `#` starts a comment.
 | `announced: Quote off` | QuickMail only: QuickMail gave this text to its announcement call, exactly once, since the last step that sent input (read from its debug log). Waits up to three seconds. It is what a screen reader is handed, not what one says. |
 | `announced-as: Result interrupt Bold on` | As `announced`, and it was made with that category (`Result`, `Hint`, `Status`) and that delivery: `interrupt`, or `at-once` for one that does not interrupt. |
 | `not-announced: Table cell` | QuickMail only: after two seconds, nothing containing that text has been announced since the last step that sent input. With nothing after the colon: nothing at all was announced. |
-| `said-is: Result Key` | Editor Test only: the kind and source of the editor's last message (`Result Command`, `Result Key`, `Location Caret`, `Hint Command`). Waits up to three seconds for it. |
+| `said-is: Result Key` | Editor Test only: the kind and source of the editor's last message (`Result Command`, `Result Key`, `Location Caret`, `Hint Command`), or, after one of its Show Document commands, what the status box holds (`Content Html`, `Content Markdown`). Waits up to three seconds for it. |
 | `style-is: bold yes` | The formatting of the selection, or of the text at the caret, read through UI Automation: `bold yes/no`, `bullet yes/no` (any list item), `align left/centered/right/justified`. |
 | `typing-works` | Types a letter; it must arrive at the caret. Then removes it. |
 | `markdown-is: one **two**` | HTML only: switches to Markdown, compares the body, and switches back. |
