@@ -611,7 +611,11 @@ public class EditorConverterDepartureTests
     [InlineData("<ul>", "<li>item</li>", 12000)]
     [InlineData("<ol><li>top<ul>", "<li>nested <b>item</b></li>", 12000)]
     [InlineData("<table>", "<tr><td>a</td><td>b</td></tr>", 6000)]
-    [InlineData("<pre>", "line\n", 30000)]
+    // Large on purpose. At thirty thousand lines the whole job took nine milliseconds on the CI
+    // machine and four times the lines took sixteen times as long, three times running, though
+    // the work is in line with size (from half a million lines to two million it takes four
+    // and a half times as long): at that size what fits in the processor's own memory decides.
+    [InlineData("<pre>", "line\n", 400000)]
     public void ManyLinesOfOneStructure_TakeTimeInLineWithTheirNumber(string opening, string line, int size) =>
         AssertTimeGrowsInLineWithSize(n => opening + Repeat(line, n), size);
 
