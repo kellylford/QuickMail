@@ -12,7 +12,9 @@ namespace TheIdeaPlace.Editor;
 /// <para>Every rule here was ported from the app's first converter, which went through a WPF
 /// document, and is held to it by tests that compare the two on a corpus of bodies. Where a rule
 /// looks odd, it is the rule a message written or read before this converter existed already
-/// follows; change one only together with the corpus.</para>
+/// follows; change one only together with the corpus. The few places these converters depart
+/// from that one on purpose (hostile mail it is not safe on) each say so where they do, and
+/// have tests of their own.</para>
 /// </summary>
 internal static class EditorDocument
 {
@@ -205,7 +207,7 @@ internal static class EditorDocument
                     if (listLevel >= 0)
                     {
                         paragraph.List = list;
-                        paragraph.ListLevel = listLevel;
+                        paragraph.ListLevel = Math.Min(listLevel, MaxListLevel);
                     }
                     output.Add(paragraph);
                     break;
@@ -271,6 +273,13 @@ internal static class EditorDocument
 
     private static void AddRuns(List<RichRun> target, List<Inline> inlines, bool baselineBold, string? link)
     {
+        var joiner = new RunJoiner(target);
+        AddRuns(joiner, inlines, baselineBold, link);
+        joiner.Finish();
+    }
+
+    private static void AddRuns(RunJoiner target, List<Inline> inlines, bool baselineBold, string? link)
+    {
         foreach (var inline in inlines)
         {
             switch (inline)
@@ -284,7 +293,7 @@ internal static class EditorDocument
                     break;
 
                 case TextRun run when run.Text.Length > 0:
-                    Append(target, new RichRun(
+                    target.AddText(new RichRun(
                         RichBody.Clean(run.Text),
                         Bold: run.Bold && !baselineBold,
                         Italic: run.Italic,
@@ -301,13 +310,43 @@ internal static class EditorDocument
         }
     }
 
-    /// <summary>Adds a run, joining it to the one before when nothing but the text differs.</summary>
-    private static void Append(List<RichRun> target, RichRun run)
+    /// <summary>
+    /// Adds runs to a paragraph, joining a text run to the one before when nothing but the text
+    /// differs. The joined text is gathered and made into a string once, when the next run that
+    /// does not join arrives: joining string to string each time made a paragraph of many
+    /// thousand same-format pieces (as hostile HTML can be) take time that grew with the square
+    /// of their number.
+    /// </summary>
+    private sealed class RunJoiner(List<RichRun> target)
     {
-        if (target.Count > 0 && target[^1] is { Image: null, IsLineBreak: false } last && last.SameFormatAs(run))
-            target[^1] = last with { Text = last.Text + run.Text };
-        else
+        private RichRun? _open;
+        private StringBuilder? _more;
+
+        public void AddText(RichRun run)
+        {
+            if (_open is not null && _open.SameFormatAs(run))
+            {
+                (_more ??= new StringBuilder(_open.Text)).Append(run.Text);
+                return;
+            }
+            Finish();
+            _open = run;
+        }
+
+        /// <summary>A line break or a picture, which nothing joins to.</summary>
+        public void Add(RichRun run)
+        {
+            Finish();
             target.Add(run);
+        }
+
+        public void Finish()
+        {
+            if (_open is null) return;
+            target.Add(_more is null ? _open : _open with { Text = _more.ToString() });
+            _open = null;
+            _more = null;
+        }
     }
 
     /// <summary>A code block's text as the editor holds it: its line breaks as the editor's own.</summary>
@@ -328,7 +367,30 @@ internal static class EditorDocument
 
     // ─────────────────────────── paragraphs → blocks ─────────────────────────
 
-    /// <summary>The nested blocks the flat paragraphs stand for; never empty.</summary>
+    /// <summary>
+    /// How deep quotes, lists and HTML elements may nest. Deeper than this is flattened to this
+    /// depth: every walk over a document calls itself once per level, so a body nested many
+    /// thousand deep (which only hostile mail is) would otherwise end the process.
+    /// </summary>
+    public const int MaxDepth = 256;
+
+    /// <summary>
+    /// How deep a list may nest; deeper items are kept, at this level. Lower than
+    /// <see cref="MaxDepth"/> because a list can be this deep inside a quote that deep.
+    /// </summary>
+    public const int MaxListLevel = 64;
+
+    // A depth or level below zero is read as zero, and one above the cap as the cap. The
+    // converter these are otherwise held equal to drops everything from a paragraph with a
+    // negative quote depth on, and never returns from a list item with a negative level.
+    private static int QuoteOf(RichParagraph p) => Math.Clamp(p.QuoteDepth, 0, MaxDepth);
+
+    private static int LevelOf(RichParagraph p) => Math.Clamp(p.ListLevel, 0, MaxListLevel);
+
+    /// <summary>
+    /// The nested blocks the flat paragraphs stand for; never empty. Link and picture addresses
+    /// go through <see cref="EditorAddress.Safe"/> here, so no writer can write one it refuses.
+    /// </summary>
     public static List<Block> Build(IReadOnlyList<RichParagraph> paragraphs)
     {
         var blocks = new List<Block>();
@@ -343,8 +405,8 @@ internal static class EditorDocument
         while (i < ps.Count)
         {
             var p = ps[i];
-            if (p.QuoteDepth < depth) return;
-            if (p.QuoteDepth > depth)
+            if (QuoteOf(p) < depth) return;
+            if (QuoteOf(p) > depth)
             {
                 var quote = new Quote();
                 Build(ps, ref i, depth + 1, quote.Blocks);
@@ -368,8 +430,8 @@ internal static class EditorDocument
         while (i < ps.Count)
         {
             var p = ps[i];
-            if (p.QuoteDepth != depth || p.IsCell || p.List == RichListKind.None || p.ListLevel < level) break;
-            if (p.ListLevel > level)
+            if (QuoteOf(p) != depth || p.IsCell || p.List == RichListKind.None || LevelOf(p) < level) break;
+            if (LevelOf(p) > level)
             {
                 // A deeper item belongs inside the item before it.
                 var nested = BuildList(ps, ref i, depth, level + 1);
@@ -388,11 +450,11 @@ internal static class EditorDocument
     {
         int id = ps[i].Table;
         var table = new TableBlock();
-        while (i < ps.Count && ps[i].Table == id && ps[i].QuoteDepth == depth)
+        while (i < ps.Count && ps[i].Table == id && QuoteOf(ps[i]) == depth)
         {
             int rowIndex = ps[i].Row;
             var row = new List<Cell>();
-            while (i < ps.Count && ps[i].Table == id && ps[i].Row == rowIndex && ps[i].QuoteDepth == depth)
+            while (i < ps.Count && ps[i].Table == id && ps[i].Row == rowIndex && QuoteOf(ps[i]) == depth)
             {
                 var p = ps[i];
                 row.Add(new Cell(
@@ -443,8 +505,9 @@ internal static class EditorDocument
                 at++;
                 continue;
             }
-            // Everything in a row with the same address is one link.
-            var hyperlink = new Link { Href = run.Link };
+            // Everything in a row with the same address is one link. An address that may not be
+            // kept leaves the link with none, and its text is then written as text.
+            var hyperlink = new Link { Href = EditorAddress.Safe(run.Link, AddressUse.Link) };
             while (at < p.Runs.Count && string.Equals(p.Runs[at].Link, run.Link, StringComparison.Ordinal))
                 AddInline(hyperlink.Inlines, p.Runs[at++], p);
             paragraph.Inlines.Add(hyperlink);
@@ -456,7 +519,12 @@ internal static class EditorDocument
     {
         if (run.Image is { } image)
         {
-            target.Add(new Picture(image));
+            // A picture whose source may not be kept is written as the reader leaves one it
+            // refuses: its description in brackets, or nothing when it has none.
+            if (EditorAddress.Safe(image.Src, AddressUse.Picture) is { } source)
+                target.Add(new Picture(source == image.Src ? image : image with { Src = source }));
+            else if (!string.IsNullOrEmpty(image.Alt))
+                target.Add(new TextRun($"[{image.Alt}]"));
             return;
         }
         // A run may hold line breaks (text typed with Shift+Enter comes back that way).

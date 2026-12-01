@@ -30,11 +30,62 @@ internal static class EditorMarkdown
     /// </summary>
     private static void EmitQuote(StringBuilder sb, Quote quote)
     {
-        var inner = new StringBuilder();
-        EmitBlocks(inner, quote.Blocks);
-        foreach (var line in inner.ToString().Trim('\n').Split('\n'))
-            sb.Append(line.Length == 0 ? ">" : "> " + line).Append('\n');
+        foreach (var line in QuoteLines(quote))
+        {
+            for (int n = 0; n < line.Marks; n++) sb.Append("> ");
+            sb.Append(line.Text).Append('\n');
+        }
         sb.Append('\n');
+    }
+
+    /// <summary>One line of a quote: <see cref="Text"/> with "&gt; " in front of it <see cref="Marks"/> times.</summary>
+    private readonly record struct QuoteLine(int Marks, string Text);
+
+    /// <summary>
+    /// The quote's lines, each still apart from its marks. A quote inside a quote hands its
+    /// lines up and each gains a mark, so the text of a line is written once however deep it
+    /// is: writing every line again at each level out made a deeply nested quote take time
+    /// that grew with its depth times its length.
+    /// </summary>
+    private static List<QuoteLine> QuoteLines(Quote quote)
+    {
+        // The content's lines: its own (no marks yet) and those of quotes inside it.
+        var inner = new List<(bool Nested, QuoteLine Line)>();
+        var part = new StringBuilder();
+        foreach (var block in quote.Blocks)
+        {
+            if (block is Quote nested)
+            {
+                foreach (var line in QuoteLines(nested)) inner.Add((true, line));
+                inner.Add((false, new QuoteLine(0, string.Empty))); // the blank line after a quote
+                continue;
+            }
+            part.Clear();
+            EmitBlock(part, block);
+            if (part.Length == 0) continue;
+            // Every block's Markdown ends at a line end, so its lines are those before the last one.
+            foreach (var text in part.ToString(0, part.Length - 1).Split('\n'))
+                inner.Add((false, new QuoteLine(0, text)));
+        }
+
+        // Blank lines at the start and end are not part of the quote.
+        int start = 0;
+        int end = inner.Count;
+        while (start < end && IsBlank(inner[start])) start++;
+        while (end > start && IsBlank(inner[end - 1])) end--;
+
+        var lines = new List<QuoteLine>(Math.Max(1, end - start));
+        if (start == end) lines.Add(new QuoteLine(0, ">"));
+        for (int i = start; i < end; i++)
+        {
+            var (isNested, line) = inner[i];
+            lines.Add(isNested ? line with { Marks = line.Marks + 1 }
+                : line.Text.Length == 0 ? new QuoteLine(0, ">")
+                : new QuoteLine(1, line.Text));
+        }
+        return lines;
+
+        static bool IsBlank((bool Nested, QuoteLine Line) entry) => !entry.Nested && entry.Line.Text.Length == 0;
     }
 
     private static void EmitBlock(StringBuilder sb, Block block)
@@ -46,7 +97,7 @@ internal static class EditorMarkdown
                 if (tag == TagHr) { sb.Append("---\n\n"); return; }
                 if (IsPreTag(tag))
                 {
-                    sb.Append("```").Append(PreLanguageOf(tag) ?? string.Empty).Append('\n')
+                    sb.Append("```").Append(FenceLanguage(PreLanguageOf(tag))).Append('\n')
                       .Append(InlinesPlainText(p.Inlines)).Append("\n```\n\n");
                     return;
                 }
@@ -172,7 +223,7 @@ internal static class EditorMarkdown
 
                 case Picture { Image: var image }:
                     sb.Append("![").Append((image.Alt ?? string.Empty).Replace("]", @"\]", StringComparison.Ordinal)).Append("](")
-                      .Append(image.Src);
+                      .Append(Destination(image.Src));
                     if (image.Alt is null)
                         sb.Append(" \"").Append(NoDescriptionTitle).Append('"');
                     sb.Append(')');
@@ -219,12 +270,53 @@ internal static class EditorMarkdown
                     else if (string.Equals(inner.ToString(), url, StringComparison.Ordinal))
                         sb.Append(url); // a bare address stays bare
                     else
-                    {
-                        var escapedUrl = url.Replace(")", "%29", StringComparison.Ordinal);
-                        sb.Append('[').Append(inner).Append("](").Append(escapedUrl).Append(')');
-                    }
+                        sb.Append('[').Append(inner).Append("](").Append(Destination(url)).Append(')');
                     break;
             }
         }
     }
+
+    /// <summary>
+    /// A link's or picture's address as the destination between the parentheses. An address
+    /// holding a space, a parenthesis, an angle bracket, a backslash or a control character is
+    /// written in the angle-bracket form, with the characters that would end that form early
+    /// (angle brackets, a backslash, line ends) percent-encoded, so no address can close the
+    /// destination before its end or start another construct after it.
+    ///
+    /// <para>A departure from the converter this one is otherwise held equal to, which writes a
+    /// link's address with only ")" percent-encoded and a picture's exactly as it is.</para>
+    /// </summary>
+    private static string Destination(string address)
+    {
+        bool plain = true;
+        foreach (char c in address)
+        {
+            if (c is ' ' or '(' or ')' or '<' or '>' or '\\' || char.IsControl(c)) { plain = false; break; }
+        }
+        if (plain) return address;
+
+        var sb = new StringBuilder(address.Length + 8).Append('<');
+        foreach (char c in address)
+        {
+            sb.Append(c switch
+            {
+                '<' => "%3C",
+                '>' => "%3E",
+                '\\' => "%5C",
+                '\r' => "%0D",
+                '\n' => "%0A",
+                _ => c.ToString(),
+            });
+        }
+        return sb.Append('>').ToString();
+    }
+
+    /// <summary>
+    /// The language to write after a code fence's opening marks: none when it holds white space
+    /// or a backtick, which would end the fence line's language early or stop the line from
+    /// opening a fence at all. (A departure: the converter this one is otherwise held equal to
+    /// writes whatever the language is.)
+    /// </summary>
+    private static string FenceLanguage(string? language) =>
+        language is null || language.Any(c => c == '`' || char.IsWhiteSpace(c)) ? string.Empty : language;
 }

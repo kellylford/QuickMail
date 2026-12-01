@@ -9,18 +9,26 @@ namespace TheIdeaPlace.Editor;
 /// <summary>
 /// The editor's paragraphs from HTML, and HTML from them. The HTML understood is the bounded
 /// subset a message body is written in: p, div, h1 to h6, ul/ol/li, blockquote, pre/code, hr,
-/// table/tr/th/td, strong/em/u/del/code, a, img, br. Anything else gives its text.
+/// table/tr/th/td, strong/em/u/del/code, a, img, br. Most other elements give the text inside
+/// them; a few shapes lose content (a list directly inside a list, a table with no row, the
+/// text of a link whose unquoted address ends in "/"), as they always have.
 ///
-/// <para>Scripts, styles and comments are dropped while reading, and a link or picture whose
-/// address is a script, data or file address loses the address, so what is read can be written
-/// straight back into a message.</para>
+/// <para>Scripts, styles and comments are dropped while reading, and a link or picture keeps
+/// its address only when <see cref="EditorAddress.Safe"/> allows it, so what is read can be
+/// written straight back into a message. Reading never throws, whatever the HTML.</para>
+///
+/// <para>The rules are those of the converter the app had first, proven equal on a corpus of
+/// bodies, except where a comment here says this one departs from it: a link inside a link,
+/// which addresses are kept, and how deep elements may nest.</para>
 /// </summary>
 internal static class EditorHtml
 {
     // ───────────────────────────── HTML → paragraphs ───────────────────────────
 
-    /// <summary>The paragraphs the HTML stands for; one empty paragraph when it holds nothing.</summary>
-    /// <exception cref="InvalidOperationException">A link holds another link.</exception>
+    /// <summary>
+    /// The paragraphs the HTML stands for. HTML with no content at all gives one empty
+    /// paragraph; a table whose rows have no cells gives none.
+    /// </summary>
     public static List<RichParagraph> Read(string? html)
     {
         var root = HtmlNode.Parse(html ?? string.Empty);
@@ -80,7 +88,7 @@ internal static class EditorHtml
                 case "p" or "div":
                     foreach (var b in FlushPending()) yield return b;
                     var para = new Para();
-                    AddInlines(para.Inlines, insideLink: false, node.Children, default);
+                    AddInlines(para.Inlines, node.Children);
                     DropBlockEndBreak(para.Inlines);
                     yield return para;
                     break;
@@ -88,7 +96,7 @@ internal static class EditorHtml
                 case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
                     foreach (var b in FlushPending()) yield return b;
                     var heading = new Para { Tag = "H" + (node.Name[1] - '0'), Bold = true };
-                    AddInlines(heading.Inlines, insideLink: false, node.Children, default);
+                    AddInlines(heading.Inlines, node.Children);
                     DropBlockEndBreak(heading.Inlines);
                     yield return heading;
                     break;
@@ -154,7 +162,7 @@ internal static class EditorHtml
 
                 default:
                     // Text or inline element at block level: gather it.
-                    AddInlines(pendingInlines, insideLink: false, [node], default);
+                    AddInlines(pendingInlines, [node]);
                     break;
             }
         }
@@ -198,7 +206,7 @@ internal static class EditorHtml
             {
                 bool isHeader = cellNode.Name == "th";
                 var cp = new Para { Bold = isHeader };
-                AddInlines(cp.Inlines, insideLink: false, cellNode.Children, default);
+                AddInlines(cp.Inlines, cellNode.Children);
                 row.Add(new Cell((isHeader ? "TH" : "TD") + AlignmentOf(cellNode.Style), cp));
             }
             table.Rows.Add(row);
@@ -221,11 +229,58 @@ internal static class EditorHtml
         bool Bold = false, bool Italic = false, bool Underline = false,
         bool Strike = false, bool Code = false);
 
-    /// <param name="insideLink">True when <paramref name="target"/> is a link's content: a link cannot hold a link.</param>
-    private static void AddInlines(List<Inline> target, bool insideLink, List<HtmlNode> nodes, InlineStyle style)
+    /// <summary>
+    /// Where inline content is being added: a paragraph's inlines, or the inlines of the link
+    /// that is open. One is shared by every level of one <see cref="AddInlines(List{Inline}, List{HtmlNode})"/>
+    /// call, so that a link can be closed from inside an element nested in it.
+    /// </summary>
+    private sealed class InlineSink(List<Inline> block)
+    {
+        /// <summary>The block's own inlines, which the open link is one of.</summary>
+        public List<Inline> Block { get; } = block;
+
+        public List<Inline> Target { get; private set; } = block;
+
+        private Link? _open;
+        private string _openHref = string.Empty;
+
+        public bool LinkIsOpen => _open is not null;
+
+        public Link OpenLink(string href)
+        {
+            var link = new Link();
+            Block.Add(link);
+            _open = link;
+            _openHref = href;
+            Target = link.Inlines;
+            return link;
+        }
+
+        /// <summary>Ends the open link; content after this goes to the block again.</summary>
+        /// <param name="atItsEnd">
+        /// True at the link's own end, where a link with an address and nothing in it is given
+        /// its address to show. False when another link starting is what ends it: a link cut
+        /// short before it held anything shows nothing, as in a browser.
+        /// </param>
+        public void CloseLink(bool atItsEnd)
+        {
+            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0)
+                _open.Inlines.Add(new TextRun(_openHref));
+            _open = null;
+            Target = Block;
+        }
+
+        public bool IsOpen(Link link) => ReferenceEquals(_open, link);
+    }
+
+    private static void AddInlines(List<Inline> target, List<HtmlNode> nodes) =>
+        AddInlines(new InlineSink(target), nodes, default);
+
+    private static void AddInlines(InlineSink sink, List<HtmlNode> nodes, InlineStyle style)
     {
         foreach (var node in nodes)
         {
+            var target = sink.Target;
             switch (node.Name)
             {
                 case "":
@@ -243,39 +298,40 @@ internal static class EditorHtml
                     break;
 
                 case "strong" or "b":
-                    AddInlines(target, insideLink, node.Children, style with { Bold = true });
+                    AddInlines(sink, node.Children, style with { Bold = true });
                     break;
 
                 case "em" or "i":
-                    AddInlines(target, insideLink, node.Children, style with { Italic = true });
+                    AddInlines(sink, node.Children, style with { Italic = true });
                     break;
 
                 case "u" or "ins":
-                    AddInlines(target, insideLink, node.Children, style with { Underline = true });
+                    AddInlines(sink, node.Children, style with { Underline = true });
                     break;
 
                 case "del" or "s" or "strike":
-                    AddInlines(target, insideLink, node.Children, style with { Strike = true });
+                    AddInlines(sink, node.Children, style with { Strike = true });
                     break;
 
                 case "code":
-                    AddInlines(target, insideLink, node.Children, style with { Code = true });
+                    AddInlines(sink, node.Children, style with { Code = true });
                     break;
 
                 case "a":
-                    var link = new Link();
+                    // A link that starts inside a link ends the open one first, as a browser's
+                    // parser does: two links one after the other, never one inside the other.
+                    // Formatting around the inner link still applies to it. (The converter this
+                    // one is otherwise held equal to builds a WPF document, which refuses a link
+                    // inside a link by throwing InvalidOperationException, so one malformed
+                    // message could not be opened at all.)
+                    if (sink.LinkIsOpen) sink.CloseLink(atItsEnd: false);
                     var href = WebUtility.HtmlDecode(node.Href ?? string.Empty);
-                    // The author's exact href is kept, but never a script, data or file address.
-                    if (href.Length > 0 && !IsDangerousHref(href))
-                        link.Href = href;
-                    AddInlines(link.Inlines, insideLink: true, node.Children, style);
-                    if (link.Inlines.Count == 0 && href.Length > 0)
-                        link.Inlines.Add(new TextRun(href));
-                    // The converter this one is held equal to builds a WPF document, which refuses
-                    // a link inside a link with this exception, once the inner link is complete.
-                    if (insideLink)
-                        throw new InvalidOperationException("A link cannot hold another link.");
-                    target.Add(link);
+                    var link = sink.OpenLink(href);
+                    // The address is kept only when the allow list has it; otherwise the link's
+                    // text stays, with no target.
+                    link.Href = EditorAddress.Safe(href, AddressUse.Link);
+                    AddInlines(sink, node.Children, style);
+                    if (sink.IsOpen(link)) sink.CloseLink(atItsEnd: true);
                     break;
 
                 case "img":
@@ -285,14 +341,14 @@ internal static class EditorHtml
                         && string.Equals(WebUtility.HtmlDecode(node.Title ?? string.Empty), NoDescriptionTitle, StringComparison.Ordinal))
                         alt = null;
                     var src = WebUtility.HtmlDecode(node.Src ?? string.Empty);
-                    if (src.Length > 0 && !IsDangerousHref(src))
-                        target.Add(new Picture(new EditorImage(src, alt, PixelsOf(node.Width), PixelsOf(node.Height))));
+                    if (EditorAddress.Safe(src, AddressUse.Picture) is { } source)
+                        target.Add(new Picture(new EditorImage(source, alt, PixelsOf(node.Width), PixelsOf(node.Height))));
                     else if (!string.IsNullOrEmpty(alt))
                         target.Add(StyleRun(new TextRun($"[{alt}]"), style));
                     break;
 
                 default:
-                    AddInlines(target, insideLink, node.Children, style);
+                    AddInlines(sink, node.Children, style);
                     break;
             }
         }
@@ -302,15 +358,6 @@ internal static class EditorHtml
         int.TryParse(value?.Trim().TrimEnd('x', 'p', 'X', 'P'), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
             ? n
             : null;
-
-    private static bool IsDangerousHref(string href)
-    {
-        var s = href.TrimStart();
-        return s.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)
-            || s.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase)
-            || s.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
-            || s.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
-    }
 
     /// <summary>Collapses every run of whitespace (including newlines) to a single space.</summary>
     private static string CollapseWhitespace(string text)
@@ -529,11 +576,23 @@ internal static class EditorHtml
         private static readonly HashSet<string> VoidTags =
             ["br", "hr", "img", "meta", "link", "input", "area", "base", "col", "embed", "source", "track", "wbr"];
 
+        /// <summary>Elements that start on a line of their own.</summary>
+        private static readonly HashSet<string> StartsALine =
+            ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "pre", "table", "tr"];
+
         public static HtmlNode Parse(string html)
         {
             var root = new HtmlNode { Name = "root" };
             var stack = new Stack<HtmlNode>();
             stack.Push(root);
+            // How many open elements have each name, so a closing tag with nothing to close
+            // costs nothing: looking through every open element for each one made a run of
+            // stray closing tags after many unclosed elements take time that grew with their product.
+            var open = new Dictionary<string, int>(StringComparer.Ordinal) { [root.Name] = 1 };
+            // Elements opened deeper than MaxDepth. They are left out of the tree, but their names
+            // are kept so that their closing tags close them and not an element higher up.
+            var beyond = new List<string>();
+            var beyondOpen = new Dictionary<string, int>(StringComparer.Ordinal);
             int i = 0;
 
             while (i < html.Length)
@@ -575,9 +634,30 @@ internal static class EditorHtml
 
                 if (closing)
                 {
+                    if (beyondOpen.GetValueOrDefault(name) > 0)
+                    {
+                        // Closes an element beyond the depth cap, and those opened after it.
+                        while (true)
+                        {
+                            var last = beyond[^1];
+                            beyond.RemoveAt(beyond.Count - 1);
+                            beyondOpen[last]--;
+                            if (last == name) break;
+                        }
+                        continue;
+                    }
                     // Pop to the matching open element if one exists.
-                    if (stack.Any(n => n.Name == name))
-                        while (stack.Count > 1 && stack.Pop().Name != name) { }
+                    if (open.GetValueOrDefault(name) > 0)
+                    {
+                        beyond.Clear();
+                        beyondOpen.Clear();
+                        while (stack.Count > 1)
+                        {
+                            var popped = stack.Pop().Name;
+                            open[popped]--;
+                            if (popped == name) break;
+                        }
+                    }
                     continue;
                 }
 
@@ -588,6 +668,23 @@ internal static class EditorHtml
                     if (close < 0) break;
                     int closeGt = html.IndexOf('>', close);
                     i = closeGt < 0 ? html.Length : closeGt + 1;
+                    continue;
+                }
+
+                bool leaf = selfClosed || VoidTags.Contains(name);
+                if (!leaf && stack.Count > MaxDepth)
+                {
+                    // Too deep to open another level (see MaxDepth). The element is left out and
+                    // what it holds is kept, as content of the deepest element that is open. The
+                    // converter this one is otherwise held equal to nests without limit, and a
+                    // message nested many thousand deep ends the process when it is walked.
+                    beyond.Add(name);
+                    beyondOpen[name] = beyondOpen.GetValueOrDefault(name) + 1;
+                    // Where a block would have started, a line starts, so that the paragraphs
+                    // left out do not run together as one line of text.
+                    var deepest = stack.Peek().Children;
+                    if (StartsALine.Contains(name) && deepest.Count > 0 && deepest[^1].Name != "br")
+                        deepest.Add(new HtmlNode { Name = "br" });
                     continue;
                 }
 
@@ -606,8 +703,9 @@ internal static class EditorHtml
                 };
                 stack.Peek().Children.Add(node);
 
-                if (!selfClosed && !VoidTags.Contains(name))
-                    stack.Push(node);
+                if (leaf) continue;
+                stack.Push(node);
+                open[name] = open.GetValueOrDefault(name) + 1;
             }
 
             return root;

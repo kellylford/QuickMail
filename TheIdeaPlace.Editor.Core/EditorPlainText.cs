@@ -8,49 +8,65 @@ namespace TheIdeaPlace.Editor;
 /// <summary>
 /// Plain text from the editor's paragraphs: the text/plain part of a message written with
 /// formatting. One line is one line: each paragraph is a line of its own, an empty paragraph
-/// one empty line, each list item and table row a line, so going to plain text and back neither
-/// adds nor removes a line. A quote gets "&gt; " in front of each line, the way plain-text mail
-/// has always marked quoted text.
+/// one empty line, each list item and table row a line, so a body of text keeps its line count
+/// on the way to plain text. The exceptions are a paragraph holding nothing but pictures with
+/// no description, which gives no line, and a table row whose cells are all empty, which gives
+/// none either. A quote gets "&gt; " in front of each line, the way plain-text mail has always marked
+/// quoted text.
 /// </summary>
 internal static class EditorPlainText
 {
-    public static string Write(IReadOnlyList<RichParagraph> paragraphs) =>
-        string.Join("\n", LinesOf(Build(paragraphs)));
-
-    private static List<string> LinesOf(IEnumerable<Block> blocks)
+    public static string Write(IReadOnlyList<RichParagraph> paragraphs)
     {
         var lines = new List<string>();
+        AddLines(lines, Build(paragraphs), quoteDepth: 0);
+        return string.Join("\n", lines);
+    }
+
+    /// <param name="quoteDepth">
+    /// How many quotes the blocks are inside. Each line gets all its quote marks at once, where
+    /// it is made: marking every line again at each level out made a deeply nested quote take
+    /// time that grew with its depth times its length.
+    /// </param>
+    private static void AddLines(List<string> lines, IEnumerable<Block> blocks, int quoteDepth)
+    {
+        string? marks = null;
         foreach (var block in blocks)
         {
             if (block is Quote quote)
             {
-                lines.AddRange(LinesOf(quote.Blocks).Select(line => line.Length == 0 ? ">" : "> " + line));
+                AddLines(lines, quote.Blocks, quoteDepth + 1);
                 continue;
             }
+            int first = lines.Count;
             if (IsEmptyLine(block))
             {
                 lines.AddRange(Enumerable.Repeat(string.Empty, EmptyLineCount((Para)block)));
-                continue;
             }
-            if (block is Para para && para.Tag is not TagHr && !IsPreTag(para.Tag))
+            else if (block is Para para && para.Tag is not TagHr && !IsPreTag(para.Tag))
             {
                 // Line by line at its line breaks, so two in a row keep their empty line:
                 // the text from HTML below merges runs of blank lines.
                 lines.AddRange(ParagraphLines(para));
-                continue;
             }
-            if (block is Para pre && IsPreTag(pre.Tag))
+            else if (block is Para pre && IsPreTag(pre.Tag))
             {
                 lines.AddRange(InlinesPlainText(pre.Inlines).Split('\n'));
-                continue;
             }
-            var html = new StringBuilder();
-            EditorHtml.EmitBlock(html, block);
-            var text = HtmlToText(html.ToString());
-            // A list item or table row is a line; blank lines here are only spacing.
-            lines.AddRange(text.Split('\n').Where(l => l.Length > 0));
+            else
+            {
+                var html = new StringBuilder();
+                EditorHtml.EmitBlock(html, block);
+                var text = HtmlToText(html.ToString());
+                // A list item or table row is a line; blank lines here are only spacing.
+                lines.AddRange(text.Split('\n').Where(l => l.Length > 0));
+            }
+            if (quoteDepth == 0) continue;
+            // An empty line in a quote is a bare mark, with no space after it.
+            marks ??= string.Concat(Enumerable.Repeat("> ", quoteDepth));
+            for (int n = first; n < lines.Count; n++)
+                lines[n] = lines[n].Length == 0 ? marks[..^1] : marks + lines[n];
         }
-        return lines;
     }
 
     /// <summary>

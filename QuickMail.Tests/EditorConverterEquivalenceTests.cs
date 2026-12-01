@@ -15,7 +15,13 @@ namespace QuickMail.Tests;
 /// <see cref="RichTextDocumentConverter"/> and flattened by <see cref="FlowDocumentBody"/>
 /// (#1124). The component cannot depend on WPF documents, so it has converters that work on the
 /// editor's paragraphs; "correct" for them means the same answer as the old path, sample for
-/// sample, in both directions. Where the old path throws, the new one must throw the same.
+/// sample, in both directions.
+///
+/// <para>Nothing here may throw: a sample on which either path throws fails its test. The few
+/// inputs on which the editor's converters differ from the old path on purpose (a link inside a
+/// link, addresses that are not allowed, depths below zero or past the limit, Markdown that an
+/// address could break out of) are not in this corpus; <see cref="EditorConverterDepartureTests"/>
+/// pins what they give, and says what the old path does with each.</para>
 ///
 /// <para>A failure names its sample and shows both outputs in full.</para>
 /// </summary>
@@ -25,6 +31,14 @@ public class EditorConverterEquivalenceTests
 
     private const string Emoji = "\U0001F600";
     private const string Nbsp = "\u00A0";
+
+    // Characters the editor gives a meaning of its own, which text may not carry. Made from
+    // their numbers so that this file holds none of them.
+    private static readonly string Nul = ((char)0).ToString();
+    private static readonly string ObjectChar = ((char)0xFFFC).ToString();
+    private static readonly string LineSeparator = ((char)0x2028).ToString();
+    private static readonly string PrivateUse = ((char)0xE001).ToString();
+    private static readonly string LoneSurrogate = ((char)0xD83D).ToString();
 
     private static readonly (string Name, string Html)[] HtmlCorpus =
     [
@@ -95,12 +109,10 @@ public class EditorConverterEquivalenceTests
         ("link holding a line break", "<p><a href=\"https://example.com/\">first<br>second</a></p>"),
         ("link holding a picture", "<p><a href=\"https://example.com/\"><img src=\"cid:logo\" alt=\"Logo\" /></a></p>"),
         ("link holding a picture and text", "<p><a href=\"https://example.com/\"><img src=\"cid:logo\" alt=\"Logo\" /> Home</a></p>"),
-        ("link inside a link", "<p><a href=\"https://example.com/one\">outer <a href=\"https://example.com/two\">inner</a></a></p>"),
-        ("link inside formatting inside a link", "<p><a href=\"https://example.com/one\">outer <b><a href=\"https://example.com/two\">inner</a></b></a></p>"),
         ("link in a heading", "<h2>Read <a href=\"https://example.com/\">this</a> first</h2>"),
         ("relative link", "<p><a href=\"/path/page.html\">relative</a> and <a href=\"#top\">fragment</a></p>"),
         ("link with unquoted and single-quoted attributes", "<p><a href=https://example.com/a>one</a> <a href='https://example.com/b' target=_blank>two</a></p>"),
-        ("link with an address holding quotes and a parenthesis", "<p><a href=\"https://example.com/a_(b)?q=&quot;x&quot;\">odd</a></p>"),
+        ("link with an address holding quotes", "<p><a href=\"https://example.com/a?q=&quot;x&quot;&amp;r='y'\">odd</a></p>"),
         ("link at block level", "See <a href=\"https://example.com/\">this</a>"),
 
         // Headings.
@@ -260,7 +272,7 @@ public class EditorConverterEquivalenceTests
         ("whole document", "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Title text</title><style>p { color: red; }</style></head><body style=\"margin:0\"><p>Body text.</p><script>alert('x < y');</script><p>More.</p></body></html>"),
         ("style and script in the body", "<style type=\"text/css\">.a > .b { color: red }</style><p>Shown</p><script type=\"text/javascript\">if (a < b) { document.write('<p>no</p>'); }</script><p>Also shown</p>"),
         ("unclosed script", "<p>Shown</p><script>never closed <p>hidden</p>"),
-        ("attribute holding a greater-than sign", "<p title=\"a > b\">Text <a href=\"https://example.com/?a>b\" title='x>y'>link</a></p>"),
+        ("attribute holding a greater-than sign", "<p title=\"a > b\">Text <a title='x>y' href=\"https://example.com/?a=b\" rel=\"a>b\">link</a></p>"),
         ("tag never finished", "<p>Text</p><b unfinished"),
         ("empty and odd tags", "<p>a<>b< >c</>d<1>e</p>"),
         ("self-closed and void tags", "<p>a<br/>b<wbr>c<input type=\"text\">d<span/>e<meta name=\"x\"></p>"),
@@ -270,7 +282,52 @@ public class EditorConverterEquivalenceTests
         ("center and font layout", "<center><font size=\"2\"><b>Notice</b><br>Line two</font></center><br><font face=\"Courier\">Mono</font>"),
         ("definition list and other blocks left as text", "<dl><dt>Term</dt><dd>Definition</dd></dl><figure><figcaption>Caption</figcaption></figure>"),
         ("newsletter fragment", "<table width=\"600\"><tr><td><h1>News</h1><p>Lead <a href=\"https://example.com/read?utm_source=mail&amp;utm_medium=email\">Read more</a></p><ul><li>One</li><li>Two</li></ul></td></tr><tr><td><img src=\"https://example.com/footer.png\" width=\"600\" height=\"40\" alt=\"\"></td></tr></table>"),
+
+        // The parser's edges.
+        ("style whose closing tag never ends", "<p>Shown</p><style>p { color: red }</style"),
+        ("script whose closing tag never ends", "<p>Shown</p><script>x()</script"),
+        ("comment that never ends", "<p>Shown</p><!-- never closed <p>hidden</p>"),
+        ("markup declaration three characters from the end", "<p>Shown</p><!x"),
+        ("markup declaration two characters from the end", "<p>Shown</p><!"),
+        ("markup declaration four characters from the end", "<p>Shown</p><!xy"),
+        ("quoted attribute value that never ends", "<p>Before <a href=\"x>text</a></p><p>after</p>"),
+        ("spaces around the equals sign", "<p><a href = \"https://example.com/\" title= 'x' >spaced</a> <img src = cid:sp alt = \"Spaced\"></p>"),
+        ("attributes with no value", "<p><img alt src=cid:x> <img src=cid:y alt> <a href>no address</a></p>"),
+        ("duplicate attributes", "<p><a href=\"https://example.com/1\" href=\"https://example.com/2\">first wins</a> <img src=\"cid:1\" src=\"cid:2\" alt=\"one\" alt=\"two\"></p>"),
+        ("unquoted href ending in a slash", "<p><a href=https://example.com/>this text is not in the link</a> after</p>"),
+        ("headings seven and zero", "<h7>Seven</h7><h0>Zero</h0><p>after</p>"),
+        ("code block with an empty language class", "<pre><code class=\"language-\">x\n</code></pre>"),
+        ("picture sources that are refused", "<p>a <img src=\"vbscript:x\" alt=\"VB\"> b <img src=\"file:///c:/x.png\" alt=\"File\"> c <img src=\"  javascript:alert(1)\" alt=\"Script\"> d <img src=\"FILE://server/x.png\"> e</p>"),
+        ("picture title that is entity-encoded", "<p><img src=\"cid:t\" alt=\"\" title=\"no&#32;description\"> <img src=\"cid:u\" title=\"no&nbsp;description\"> <img src=\"cid:v\" alt=\"\" title=\"No Description\"></p>"),
+        ("picture sizes that are not whole numbers", "<p><img src=\"cid:a\" alt=\"a\" width=\"12.5\" height=\"10\"> <img src=\"cid:b\" alt=\"b\" width=\"+5\" height=\"5\"> <img src=\"cid:c\" alt=\"c\" width=\"99999999999\" height=\"5\"> <img src=\"cid:d\" alt=\"d\" width=\"\u0661\u0662\" height=\"\uFF11\uFF12\"> <img src=\"cid:e\" alt=\"e\" width=\"1e2\" height=\"0x10\"></p>"),
+        ("cell outside a row", "<table><td>loose cell</td><tr><td>in a row</td></tr></table>"),
+        ("row outside a table", "<tr><td>row with no table</td></tr><p>after</p>"),
+        ("list item outside a list", "<li>loose item</li><p>after</p>"),
+        ("list directly inside a list", "<ul><li>one</li><ul><li>not kept</li></ul><li>two</li></ul>"),
+        ("table with cells and no row", "<p>before</p><table><td>not kept</td></table><p>after</p>"),
+        ("table whose only row has no cells", "<table><tr></tr></table>"),
+        ("numbered list with a start and item values", "<ol start=\"3\"><li>three</li><li value=\"5\">five</li></ol>"),
+        ("entities at the edges of what is valid", "<p>a&#0;b &#x110000; &apos;apos&apos; &#xD800; &#57343; &#x10FFFF; end</p>"),
+        ("reserved characters in text", "<p>a" + ObjectChar + "b" + LineSeparator + "c" + PrivateUse + "d" + Nul + "e</p><pre>x" + ObjectChar + "y" + Nul + "z</pre>"),
+
+        // What the app's own Markdown service writes.
+        ("Markdig: whole document", FromMarkdown(
+            "# Report\n\nIntro with **bold**, *italic*, ***both***, ~~struck~~ and `code`.\nA second line in the same paragraph.\n\n" +
+            "## Lists\n\n- First\n- Second\n  - Nested one\n  - Nested two\n    1. Deep one\n    2. Deep two\n- Third\n\n1. One\n2. Two\n   - Bullet inside\n3. Three\n\n" +
+            "### Table\n\n| Name | Size | Note |\n| :--- | ---: | :---: |\n| One | 12 | **bold** |\n| Two | 34 | [link](https://example.com/) |\n\n" +
+            "```csharp\nint n = 1;\n\n    indented();\n```\n\n" +
+            "See https://example.com/auto and <https://example.com/angle> or mail <ava@example.com>.\n\n" +
+            "![Sales chart](cid:chart) and ![](cid:decorative) and ![](cid:undescribed \"no description\")\n\n" +
+            "> Quoted *text*\n> second line\n>\n> > Nested quote\n>\n> - quoted item\n\n---\n\nThanks,\nSam\n")),
+        ("Markdig: nested lists", FromMarkdown("1. One\n   1. One a\n      - bullet\n      - bullet two\n   2. One b\n2. Two\n\n- loose\n\n- items\n\n  with a second paragraph\n")),
+        ("Markdig: table with alignment", FromMarkdown("| Left | Center | Right | None |\n| :-- | :-: | --: | --- |\n| a | b | c | d |\n| `code` | *em* | ~~del~~ | a \\| b |\n")),
+        ("Markdig: code fences", FromMarkdown("```\nplain fence\n```\n\n```python\nprint(\"<&>\")\n```\n\n    indented code\n    second line\n")),
+        ("Markdig: links and pictures", FromMarkdown("[text](https://example.com/a?b=1&c=2 \"title\") www.example.com https://example.com/x. [mail](mailto:ava@example.com)\n\n![Described](https://example.com/p.png \"A title\")\n")),
+        ("Markdig: quote and emphasis", FromMarkdown("> # Heading in a quote\n> **bold *bold italic* bold** and _under_ and `a < b`\n\nLine one  \nline two\\\nline three\n")),
+        ("Markdig: raw HTML is text", FromMarkdown("<b>not bold</b> <script>alert(1)</script>\n\n<div>not a div</div>\n")),
     ];
+
+    private static string FromMarkdown(string markdown) => new QuickMail.Services.MarkdownService().ToHtml(markdown);
 
     // ─────────────────────────── the paragraph corpus ──────────────────────────
 
@@ -316,9 +373,8 @@ public class EditorConverterEquivalenceTests
         ("link with an empty address", () => [P(new RichRun("before "), new RichRun("no address", Link: ""), new RichRun(" after"))]),
         ("links in a row", () => [P(new RichRun("a", Link: "https://example.com/1"), new RichRun("b", Link: "https://example.com/2"), new RichRun("c", Italic: true, Link: "https://example.com/2"), new RichRun("d"), new RichRun("e", Link: "https://example.com/2"))]),
         ("link whose text is its address", () => [P(new RichRun("https://example.com/", Link: "https://example.com/"), new RichRun(" "), new RichRun("ava@example.com", Link: "mailto:ava@example.com"), new RichRun(" "), new RichRun("HTTPS://EXAMPLE.COM/", Link: "https://example.com/"))]),
-        ("link with a parenthesis and quotes in its address", () => [P(new RichRun("odd", Link: "https://example.com/a_(b)?q=\"x\"&r=<y>"))]),
-        ("link with a script address", () => [P(new RichRun("run", Link: "javascript:alert(1)"), new RichRun(" "), new RichRun("data", Link: "data:text/plain,x"))]),
-        ("link that is not an address", () => [P(new RichRun("odd", Link: "not a url"), new RichRun("rel", Link: "/relative/path"))]),
+        ("link with quotes in its address", () => [P(new RichRun("odd", Link: "https://example.com/a?q=\"x\"&r='y'"))]),
+        ("links with no scheme", () => [P(new RichRun("word", Link: "notaurl"), new RichRun("rel", Link: "/relative/path"), new RichRun("frag", Link: "#top"), new RichRun("query", Link: "?a=1"))]),
         ("every formatting combination", () =>
         [
             P(Enumerable.Range(0, 32).Select(n => new RichRun(
@@ -429,7 +485,16 @@ public class EditorConverterEquivalenceTests
         ("markdown characters in text", () => [P("*stars* _under_ `ticks` # hash ![alt](cid:x) [text](url) a|b > quote - dash 1. one"), P(new RichRun("![bold](x)", Bold: true), new RichRun("![code](y)", Code: true)), P(new RichRun("![in a link](z)", Link: "https://example.com/"))]),
         ("characters above ASCII", () => [P("caf\u00E9 na\u00EFve \u2014 \u201Cquoted\u201D \u00A9 \u4E2D\u6587 \u00FF \u0100")]),
         ("text holding a line feed and a carriage return", () => [P("one\ntwo\r\nthree"), With(P("code\nwith a line feed"), p => p.Pre = true)]),
-        ("text that looks like markup", () => [P("<p>not a paragraph</p><br /><script>x</script>"), P(new RichRun("<a href=\"x\">not a link</a>", Link: "https://example.com/?a=<b>"))]),
+        ("text that looks like markup", () => [P("<p>not a paragraph</p><br /><script>x</script>"), P(new RichRun("<a href=\"x\">not a link</a>", Link: "https://example.com/?a=b"))]),
+        ("text that is a NUL, a lone surrogate or a control character", () => [P(Nul), P("a" + Nul + "b"), P(LoneSurrogate), P("x" + LoneSurrogate + "y"), P("a\u0001b\u001Bc\u007Fd"), P(new RichRun("\u0002", Bold: true))]),
+        ("pictures with sizes below zero", () => [P(Image("cid:n", "Negative", -5, -7), Image("cid:m", "Mixed", 5, -1), Image("cid:k", "Other", -1, 5))]),
+        ("picture source holding quotes", () => [P(Image("cid:a\"b'c&d", "Quotes in the source"))]),
+        ("picture with an alt of spaces", () => [P(Image("cid:w", "   ")), P(new RichRun("text "), Image("cid:v", " \t "))]),
+        ("picture inside a code block", () => [With(P(new RichRun("code "), Image("cid:in", "In code"), new RichRun(" more\vline two")), p => p.Pre = true)]),
+        ("paragraph that is only a line break inside a link", () => [P(new RichRun("\v", Link: "https://example.com/")), P("after")]),
+        ("code runs holding backticks", () => [P(new RichRun("a`b", Code: true), new RichRun(" "), new RichRun("``", Code: true), new RichRun(" plain ` tick"))]),
+        ("list fifty levels deep", () => [Item("top", RichListKind.Bullet, 0), Item("fifty deep", RichListKind.Numbered, 50), Item("top again", RichListKind.Bullet, 0)]),
+        ("quote fifty deep", () => [P("top"), With(P("fifty deep"), p => p.QuoteDepth = 50), Item("item at forty", RichListKind.Bullet, 2, quote: 40), P("top again")]),
         ("everything in one body", () =>
         [
             With(P("Report"), p => p.Heading = 1),
@@ -486,6 +551,13 @@ public class EditorConverterEquivalenceTests
             oldPath: () => Describe(FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(html))),
             newPath: () => Describe(EditorHtml.Read(html)));
     }
+
+    /// <summary>No HTML at all, which the old path reads as empty HTML.</summary>
+    [StaFact]
+    public void Read_OfNull_GivesTheParagraphsTheOldPathGives() =>
+        AssertSame("null", "(null)",
+            oldPath: () => Describe(FlowDocumentBody.Flatten(RichTextDocumentConverter.FromHtml(null!))),
+            newPath: () => Describe(EditorHtml.Read(null)));
 
     [StaTheory]
     [MemberData(nameof(HtmlSamples))]
@@ -554,13 +626,12 @@ public class EditorConverterEquivalenceTests
 
     /// <summary>
     /// Runs both paths and fails with the sample, its input and both outputs when they differ.
-    /// A path that throws is compared by the exception it throws: the new converter is to refuse
-    /// what the old one refuses.
+    /// An exception from either path is not caught, and fails the test: "both threw" is not agreement.
     /// </summary>
     private static void AssertSame(string sample, string input, Func<string> oldPath, Func<string> newPath)
     {
-        var expected = Outcome(oldPath);
-        var actual = Outcome(newPath);
+        var expected = oldPath();
+        var actual = newPath();
         if (string.Equals(expected, actual, StringComparison.Ordinal)) return;
 
         int at = 0;
@@ -572,19 +643,7 @@ public class EditorConverterEquivalenceTests
             $"--- editor converter ---\n{Visible(actual)}\n");
     }
 
-    private static string Outcome(Func<string> path)
-    {
-        try
-        {
-            return path();
-        }
-        catch (Exception ex)
-        {
-            return "THROWS " + ex.GetType().FullName;
-        }
-    }
-
-    private static string DescribeSource(Func<List<RichParagraph>> source) => Outcome(() => Describe(source()));
+    private static string DescribeSource(Func<List<RichParagraph>> source) => Describe(source());
 
     /// <summary>Control and non-ASCII characters as escapes, so two outputs that differ by one can be told apart in a log.</summary>
     private static string Visible(string text)
