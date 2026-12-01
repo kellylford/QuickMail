@@ -338,22 +338,6 @@ public partial class ComposeWindow
         AfterNewRichBlockEdit(rich);
     }
 
-    private void NewRichInsertLink(RichEditDocument rich)
-    {
-        var dialog = new InsertLinkDialog(rich.SelectedText().Trim()) { Owner = this };
-        // Through SafeModal, the one way a modal is opened (#1123). The compose window hosts no
-        // WebView2 body, so nothing is parked; the source test requires every site to come this way.
-        if (SafeModal.ShowDialog(dialog) != true)
-        {
-            FocusActiveEditor();
-            return;
-        }
-        rich.InsertLink(dialog.DisplayText, dialog.Url);
-        FocusActiveEditor();
-        _vm.MarkBodyDirty();
-        AnnounceFormatting("Link inserted");
-    }
-
     /// <summary>The formatting at the cursor, one fact per entry, in the order <see cref="GetFormattingParts"/> gives.</summary>
     private static List<string> NewRichFormattingParts(RichEditDocument rich)
     {

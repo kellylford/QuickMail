@@ -179,7 +179,8 @@ internal sealed class MainWindow : Window
 
         AddEditorCommands("Format", "F_ormat");
 
-        Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample);
+        AddEditorCommands("Insert", "_Insert");
+        Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample, separatorBefore: true);
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
     }

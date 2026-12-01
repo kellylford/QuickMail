@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Input;
 
 namespace TheIdeaPlace.Editor;
@@ -63,6 +64,9 @@ public enum EditorMessageSource
 /// <param name="Key">The key, when <paramref name="Source"/> is a key: Enter, Tab, Backspace or Delete.</param>
 public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source, Key Key = Key.None);
 
+/// <summary>A link to put in: the text to show and the address it goes to.</summary>
+public sealed record EditorLink(string Text, string Url);
+
 public sealed partial class EditorControl
 {
     private const ModifierKeys Ctrl = ModifierKeys.Control, Shift = ModifierKeys.Shift, Alt = ModifierKeys.Alt;
@@ -91,6 +95,8 @@ public sealed partial class EditorControl
         new("format.bulletList", "Format", "Bullet List", "Bullet _List", Key.L, Ctrl | Shift, true, false, true),
         new("format.numberedList", "Format", "Numbered List", "Nu_mbered List", Key.N, Ctrl | Shift, true, false, false),
         new("format.quote", "Format", "Quote", "_Quote", Key.D9, Ctrl | Shift, true, false, false),
+
+        new("insert.link", "Insert", "Insert Link…", "Insert _Link…", Key.L, Ctrl, true, false, false),
     };
 
     // The default keys are the ones QuickMail's message window has always had for these
@@ -124,6 +130,13 @@ public sealed partial class EditorControl
     /// </summary>
     public event EventHandler? Edited;
 
+    /// <summary>
+    /// Asks the user for a link, for Insert Link. It is given the selected text, to offer as the
+    /// text to show, and returns the link, or null when the user cancelled. Left unset, the editor
+    /// shows its own dialog. An app sets it to use a dialog of its own.
+    /// </summary>
+    public Func<string, EditorLink?>? LinkDialog { get; set; }
+
     /// <summary>Whether the command applies now. False for an unknown id.</summary>
     public bool CanRun(string id)
     {
@@ -143,6 +156,8 @@ public sealed partial class EditorControl
         // Straight to the editor, not through the app's key router: the app may have mapped this
         // key to this command.
         if (command.KeyIsEditing) return Active.PerformEditingKey(command.Key, command.Modifiers);
+
+        if (command.Id == "insert.link") return InsertLink(command);
 
         if (Format == EditorFormat.Markdown)
         {
@@ -181,6 +196,44 @@ public sealed partial class EditorControl
         };
         Edited?.Invoke(this, EventArgs.Empty);
         Said?.Invoke(new EditorMessage(result, EditorMessageKind.Result, EditorMessageSource.Command));
+        return true;
+    }
+
+    /// <summary>
+    /// Insert Link: asks for the link (the app's dialog, or the editor's own), puts it in place of
+    /// the selection, as formatted text or as Markdown, and leaves the keyboard in the editor
+    /// whether or not a link went in.
+    /// </summary>
+    private bool InsertLink(EditorCommand command)
+    {
+        bool markdown = Format == EditorFormat.Markdown;
+        var document = FormattedDocument;
+        if (!markdown && document == null)
+        {
+            Said?.Invoke(new EditorMessage($"{command.Title.TrimEnd('…')} is for the formatted editor.", EditorMessageKind.Hint, EditorMessageSource.Command));
+            return false;
+        }
+
+        string selected = (markdown ? _plain.SelectedText : document!.SelectedText()).Trim();
+        var link = LinkDialog != null ? LinkDialog(selected) : InsertLinkWindow.Ask(Window.GetWindow(this), selected);
+        if (link == null)
+        {
+            Active.FocusWhenReady();
+            return false;
+        }
+
+        if (markdown)
+        {
+            var text = _plain;
+            ApplyMarkdownEdit(MarkdownEditing.InsertLink(text.Text, text.SelectionStart, text.SelectionLength, link.Text, link.Url));
+        }
+        else
+        {
+            document!.InsertLink(link.Text, link.Url);
+        }
+        Active.FocusWhenReady();
+        if (!markdown) Edited?.Invoke(this, EventArgs.Empty);
+        Said?.Invoke(new EditorMessage("Link inserted", EditorMessageKind.Result, EditorMessageSource.Command));
         return true;
     }
 

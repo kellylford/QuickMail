@@ -124,6 +124,13 @@ public partial class ComposeWindow
         _editorControl = control;
         _plainBody = host;
         // What the editor reports for a command or a key, and that it changed the message.
+        // Insert Link asks with this window's own dialog, opened the one way a modal is opened
+        // here (#1123).
+        control.LinkDialog = selected =>
+        {
+            var dialog = new InsertLinkDialog(selected) { Owner = this };
+            return SafeModal.ShowDialog(dialog) == true ? new EditorLink(dialog.DisplayText, dialog.Url) : null;
+        };
         control.Said += OnEditorSaid;
         control.Edited += (_, _) => OnEditorEdited();
 

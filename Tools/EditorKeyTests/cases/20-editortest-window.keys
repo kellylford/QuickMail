@@ -76,7 +76,7 @@ focus-is: Bold
 keys: {DOWN}
 focus-is: Italic
 keys: {RIGHT}
-focus-is: Sample Document
+focus-is: Insert Link
 keys: {RIGHT}
 focus-is: Keys
 keys: {ESC}

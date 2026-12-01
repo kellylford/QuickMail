@@ -2771,8 +2771,8 @@ public partial class ComposeWindow : Window
 
     private void InsertLink()
     {
+        if (RunEditorCommand("insert.link")) return;
         var inMarkdown = _vm.CurrentMode == ComposeMode.Markdown;
-        if (!inMarkdown && NewRich is { } rich) { NewRichInsertLink(rich); return; }
         var selectionText = inMarkdown
             ? PlainBody.SelectedText.Trim()
             : RichBodyBox.Selection.Text.Trim();
