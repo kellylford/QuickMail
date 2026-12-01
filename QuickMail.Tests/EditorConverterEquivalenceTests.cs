@@ -22,7 +22,9 @@ namespace QuickMail.Tests;
 /// inputs on which the editor's converters differ from the old path on purpose (a link inside a
 /// link, addresses that are not allowed, depths below zero or past the limit, Markdown that an
 /// address could break out of) are not in this corpus; <see cref="EditorConverterDepartureTests"/>
-/// pins what they give, and says what the old path does with each.</para>
+/// pins what they give, and what the old path does with each. A sample that differs in its
+/// Markdown alone stays in the corpus and is left out of the Markdown theory only, so its HTML
+/// and plain text are still compared.</para>
 ///
 /// <para>A failure names its sample and shows both outputs in full.</para>
 /// </summary>
@@ -114,6 +116,7 @@ public class EditorConverterEquivalenceTests
         ("relative link", "<p><a href=\"/path/page.html\">relative</a> and <a href=\"#top\">fragment</a></p>"),
         ("link with unquoted and single-quoted attributes", "<p><a href=https://example.com/a>one</a> <a href='https://example.com/b' target=_blank>two</a></p>"),
         ("link with an address holding quotes", "<p><a href=\"https://example.com/a?q=&quot;x&quot;&amp;r='y'\">odd</a></p>"),
+        ("link with an address holding quotes and a parenthesis", "<p><a href=\"https://example.com/a_(b)?q=&quot;x&quot;\">odd</a></p>"),
         ("link at block level", "See <a href=\"https://example.com/\">this</a>"),
 
         // Headings.
@@ -273,7 +276,7 @@ public class EditorConverterEquivalenceTests
         ("whole document", "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Title text</title><style>p { color: red; }</style></head><body style=\"margin:0\"><p>Body text.</p><script>alert('x < y');</script><p>More.</p></body></html>"),
         ("style and script in the body", "<style type=\"text/css\">.a > .b { color: red }</style><p>Shown</p><script type=\"text/javascript\">if (a < b) { document.write('<p>no</p>'); }</script><p>Also shown</p>"),
         ("unclosed script", "<p>Shown</p><script>never closed <p>hidden</p>"),
-        ("attribute holding a greater-than sign", "<p title=\"a > b\">Text <a title='x>y' href=\"https://example.com/?a=b\" rel=\"a>b\">link</a></p>"),
+        ("attribute holding a greater-than sign", "<p title=\"a > b\">Text <a title='x>y' href=\"https://example.com/?a>b\" rel=\"a>b\">link</a></p>"),
         ("tag never finished", "<p>Text</p><b unfinished"),
         ("empty and odd tags", "<p>a<>b< >c</>d<1>e</p>"),
         ("self-closed and void tags", "<p>a<br/>b<wbr>c<input type=\"text\">d<span/>e<meta name=\"x\"></p>"),
@@ -375,6 +378,9 @@ public class EditorConverterEquivalenceTests
         ("links in a row", () => [P(new RichRun("a", Link: "https://example.com/1"), new RichRun("b", Link: "https://example.com/2"), new RichRun("c", Italic: true, Link: "https://example.com/2"), new RichRun("d"), new RichRun("e", Link: "https://example.com/2"))]),
         ("link whose text is its address", () => [P(new RichRun("https://example.com/", Link: "https://example.com/"), new RichRun(" "), new RichRun("ava@example.com", Link: "mailto:ava@example.com"), new RichRun(" "), new RichRun("HTTPS://EXAMPLE.COM/", Link: "https://example.com/"))]),
         ("link with quotes in its address", () => [P(new RichRun("odd", Link: "https://example.com/a?q=\"x\"&r='y'"))]),
+        ("link with a parenthesis and quotes in its address", () => [P(new RichRun("odd", Link: "https://example.com/a_(b)?q=\"x\"&r=<y>"))]),
+        ("picture sources holding a parenthesis or an angle bracket", () => [P(Image("cid:a)b", "Paren"), Image("cid:a(b", null), Image("https://example.com/<x>.png", ""))]),
+        ("code block languages holding white space", () => [With(P("one"), p => { p.Pre = true; p.PreLanguage = "c sharp"; }), With(P("two"), p => { p.Pre = true; p.PreLanguage = "js\nalert"; }), With(P("three"), p => { p.Pre = true; p.PreLanguage = "a`b"; })]),
         ("links with no scheme", () => [P(new RichRun("word", Link: "notaurl"), new RichRun("rel", Link: "/relative/path"), new RichRun("frag", Link: "#top"), new RichRun("query", Link: "?a=1"))]),
         ("every formatting combination", () =>
         [
@@ -486,7 +492,7 @@ public class EditorConverterEquivalenceTests
         ("markdown characters in text", () => [P("*stars* _under_ `ticks` # hash ![alt](cid:x) [text](url) a|b > quote - dash 1. one"), P(new RichRun("![bold](x)", Bold: true), new RichRun("![code](y)", Code: true)), P(new RichRun("![in a link](z)", Link: "https://example.com/"))]),
         ("characters above ASCII", () => [P("caf\u00E9 na\u00EFve \u2014 \u201Cquoted\u201D \u00A9 \u4E2D\u6587 \u00FF \u0100")]),
         ("text holding a line feed and a carriage return", () => [P("one\ntwo\r\nthree"), With(P("code\nwith a line feed"), p => p.Pre = true)]),
-        ("text that looks like markup", () => [P("<p>not a paragraph</p><br /><script>x</script>"), P(new RichRun("<a href=\"x\">not a link</a>", Link: "https://example.com/?a=b"))]),
+        ("text that looks like markup", () => [P("<p>not a paragraph</p><br /><script>x</script>"), P(new RichRun("<a href=\"x\">not a link</a>", Link: "https://example.com/?a=<b>"))]),
         ("text that is a NUL, a lone surrogate or a control character", () => [P(Nul), P("a" + Nul + "b"), P(LoneSurrogate), P("x" + LoneSurrogate + "y"), P("a\u0001b\u001Bc\u007Fd"), P(new RichRun("\u0002", Bold: true))]),
         ("pictures with sizes below zero", () => [P(Image("cid:n", "Negative", -5, -7), Image("cid:m", "Mixed", 5, -1), Image("cid:k", "Other", -1, 5))]),
         ("picture source holding quotes", () => [P(Image("cid:a\"b'c&d", "Quotes in the source"))]),
@@ -533,6 +539,26 @@ public class EditorConverterEquivalenceTests
 
     public static TheoryData<string> ParagraphSamples() => new(ParagraphsByName.Keys);
 
+    /// <summary>
+    /// Samples whose Markdown differs from the old path's on purpose, and nothing else about
+    /// them: an address holding a parenthesis or an angle bracket (written in angle brackets),
+    /// a code fence language holding white space (left out). They stay in every HTML and
+    /// plain-text theory, and <see cref="EditorConverterDepartureTests"/> pins the Markdown.
+    /// </summary>
+    private static readonly HashSet<string> DifferentInMarkdownOnly =
+    [
+        "html: link with an address holding quotes and a parenthesis",
+        "html: attribute holding a greater-than sign",
+        "built: link with a parenthesis and quotes in its address",
+        "built: text that looks like markup",
+        "built: picture sources holding a parenthesis or an angle bracket",
+        "built: code block languages holding white space",
+    ];
+
+    public static TheoryData<string> ParagraphSamplesEqualInMarkdown() => new(ParagraphsByName.Keys.Where(name => !DifferentInMarkdownOnly.Contains(name)));
+
+    public static TheoryData<string> ParagraphSamplesDifferentInMarkdown() => new(DifferentInMarkdownOnly);
+
     // ─────────────────────────────── the proof ─────────────────────────────────
 
     [Fact]
@@ -541,6 +567,21 @@ public class EditorConverterEquivalenceTests
         Assert.True(HtmlCorpus.Length >= 60, $"The HTML corpus has {HtmlCorpus.Length} samples.");
         Assert.Equal(HtmlCorpus.Length, HtmlByName.Count);
         Assert.Equal(HtmlCorpus.Length + ParagraphCorpus.Length, ParagraphsByName.Count);
+    }
+
+    /// <summary>
+    /// The samples left out of the Markdown theory are there, and do differ: one that had come
+    /// to give the same Markdown as the old path would belong back in the theory.
+    /// </summary>
+    [StaTheory]
+    [MemberData(nameof(ParagraphSamplesDifferentInMarkdown))]
+    public void WriteMarkdown_DiffersFromTheOldPath_OnlyWhereItIsSaidTo(string sample)
+    {
+        var source = ParagraphsByName[sample];
+
+        Assert.NotEqual(
+            RichTextDocumentConverter.ToMarkdown(FlowDocumentBody.ToDocument(source())),
+            EditorMarkdown.Write(source()));
     }
 
     [StaTheory]
@@ -592,7 +633,7 @@ public class EditorConverterEquivalenceTests
     }
 
     [StaTheory]
-    [MemberData(nameof(ParagraphSamples))]
+    [MemberData(nameof(ParagraphSamplesEqualInMarkdown))]
     public void WriteMarkdown_GivesTheMarkdownTheOldPathGives(string sample)
     {
         var source = ParagraphsByName[sample];

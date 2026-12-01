@@ -32,12 +32,12 @@ internal static class EditorHtml
     public static List<RichParagraph> Read(string? html)
     {
         var root = HtmlNode.Parse(html ?? string.Empty);
-        var blocks = BuildBlocks(root.Children).ToList();
+        var blocks = BuildBlocks(root.Children, new CellTextBudget(html)).ToList();
         if (blocks.Count == 0) blocks.Add(new Para());
         return Flatten(blocks);
     }
 
-    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes)
+    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes, CellTextBudget cells)
     {
         // Bare inline content between block elements is gathered into a paragraph.
         var pendingInlines = new List<Inline>();
@@ -81,7 +81,7 @@ internal static class EditorHtml
                 // instead of running together as one paragraph of text.
                 case "div" when node.Children.Any(c => BlockElements.Contains(c.Name)):
                     foreach (var b in FlushPending()) yield return b;
-                    foreach (var inner in BuildBlocks(node.Children))
+                    foreach (var inner in BuildBlocks(node.Children, cells))
                         yield return inner;
                     break;
 
@@ -106,7 +106,7 @@ internal static class EditorHtml
                     var list = new ListBlock { Numbered = node.Name == "ol" };
                     foreach (var li in node.Children.Where(c => c.Name == "li"))
                     {
-                        var item = BuildBlocks(li.Children).ToList();
+                        var item = BuildBlocks(li.Children, cells).ToList();
                         if (item.Count == 0) item.Add(new Para());
                         list.Items.Add(item);
                     }
@@ -119,7 +119,7 @@ internal static class EditorHtml
                     // A container, not a flag on each paragraph: nested quotes, and
                     // headings or lists inside a quote, all keep their structure.
                     var quote = new Quote();
-                    quote.Blocks.AddRange(BuildBlocks(node.Children));
+                    quote.Blocks.AddRange(BuildBlocks(node.Children, cells));
                     if (quote.Blocks.Count > 0)
                         yield return quote;
                     break;
@@ -147,13 +147,13 @@ internal static class EditorHtml
 
                 case "table":
                     foreach (var b in FlushPending()) yield return b;
-                    var table = BuildTable(node);
+                    var table = BuildTable(node, cells);
                     if (table != null) yield return table;
                     break;
 
                 case "html" or "body":
                     foreach (var b in FlushPending()) yield return b;
-                    foreach (var inner in BuildBlocks(node.Children))
+                    foreach (var inner in BuildBlocks(node.Children, cells))
                         yield return inner;
                     break;
 
@@ -192,7 +192,7 @@ internal static class EditorHtml
         return token?["language-".Length..];
     }
 
-    private static TableBlock? BuildTable(HtmlNode node)
+    private static TableBlock? BuildTable(HtmlNode node, CellTextBudget cells)
     {
         // Every row under the table, including the rows of a table inside one of its cells.
         var rowNodes = node.Descendants("tr").ToList();
@@ -206,7 +206,7 @@ internal static class EditorHtml
             {
                 bool isHeader = cellNode.Name == "th";
                 var cp = new Para { Bold = isHeader };
-                AddInlines(cp.Inlines, cellNode.Children);
+                AddInlines(new InlineSink(cp.Inlines, cells), cellNode.Children, default);
                 row.Add(new Cell((isHeader ? "TH" : "TD") + AlignmentOf(cellNode.Style), cp));
             }
             table.Rows.Add(row);
@@ -234,8 +234,11 @@ internal static class EditorHtml
     /// that is open. One is shared by every level of one <see cref="AddInlines(List{Inline}, List{HtmlNode})"/>
     /// call, so that a link can be closed from inside an element nested in it.
     /// </summary>
-    private sealed class InlineSink(List<Inline> block)
+    private sealed class InlineSink(List<Inline> block, CellTextBudget? cells = null)
     {
+        /// <summary>Set when the content is a table cell's: what its text is counted against.</summary>
+        public CellTextBudget? Cells { get; } = cells;
+
         /// <summary>The block's own inlines, which the open link is one of.</summary>
         public List<Inline> Block { get; } = block;
 
@@ -273,6 +276,42 @@ internal static class EditorHtml
         public bool IsOpen(Link link) => ReferenceEquals(_open, link);
     }
 
+    /// <summary>
+    /// How much text one read may put into table cells. A cell holds the text of everything
+    /// inside it, a table inside it included, and that table's rows are rows of the outer table
+    /// as well; so text inside tables nested eighty deep is taken eighty times, and a megabyte
+    /// of it becomes eighty. Ordinary mail nests a few layout tables and comes nowhere near
+    /// the limit, which is eight times the length of the HTML (and never under 64,000
+    /// characters); past it, cells take no more text. Each piece of text and each line break
+    /// counts as sixteen characters more than it holds, since a cell of many thousand tiny
+    /// pieces costs far more to hold and write than its length says. The outermost cell is
+    /// read first, so all the text is still there once. The converter this one is otherwise
+    /// held equal to has no limit.
+    /// </summary>
+    private sealed class CellTextBudget(string? html)
+    {
+        private const int PieceCost = 16;
+
+        public long Left { get; private set; } = Math.Max(64_000L, 8L * (html?.Length ?? 0));
+
+        /// <summary>The text, or as much of its start as is still allowed.</summary>
+        public string Take(string text)
+        {
+            if (text.Length == 0) return text;
+            Left -= PieceCost;
+            if (text.Length <= Left)
+            {
+                Left -= text.Length;
+                return text;
+            }
+            int keep = (int)Math.Max(0, Left);
+            // Not half of a character written as a pair.
+            if (keep > 0 && char.IsHighSurrogate(text[keep - 1])) keep--;
+            Left = 0;
+            return text[..keep];
+        }
+    }
+
     private static void AddInlines(List<Inline> target, List<HtmlNode> nodes) =>
         AddInlines(new InlineSink(target), nodes, default);
 
@@ -284,16 +323,19 @@ internal static class EditorHtml
             switch (node.Name)
             {
                 case "":
+                    if (sink.Cells is { Left: <= 0 }) break;
                     // HTML whitespace: runs of whitespace collapse to one space; a space at the
                     // start of a line (the start of the content or right after a <br>) is not shown.
                     var decoded = CollapseWhitespace(WebUtility.HtmlDecode(node.Text));
                     if (target.Count == 0 || target[^1] is Break)
                         decoded = decoded.TrimStart();
+                    if (sink.Cells is { } cells) decoded = cells.Take(decoded);
                     if (decoded.Length > 0)
                         target.Add(StyleRun(new TextRun(decoded), style));
                     break;
 
                 case "br":
+                    if (sink.Cells is { } lines && lines.Take("\n").Length == 0) break;
                     target.Add(new Break());
                     break;
 

@@ -6,9 +6,11 @@ using TheIdeaPlace.Editor;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// The flat form a message body takes on its way to and from the hosted editor (#1099, HTML
-/// mode). Whatever HTML QuickMail can hold must come back out of it unchanged, since what is
-/// sent is written from the document rebuilt from the editor.
+/// <see cref="FlowDocumentBody"/>, the flat form of a WPF document, on its own: HTML that goes
+/// through it and back must come out unchanged, and each paragraph must carry its structure.
+/// The app no longer sends a message through it (the hosted editor has converters of its own,
+/// #1124); it is the measure <see cref="EditorConverterEquivalenceTests"/> holds those
+/// converters to, so these tests keep the measure itself honest.
 /// </summary>
 public class RichBodyModelTests
 {

@@ -213,9 +213,9 @@ internal static class EditorPlainText
                     {
                         var text = sb.ToString(linkTextStart, sb.Length - linkTextStart).Trim();
                         var decodedHref = WebUtility.HtmlDecode(linkHref);
+                        // No check of the scheme here: the only links in this HTML are ones the
+                        // writer made from addresses EditorAddress.Safe allowed (see Build).
                         if (decodedHref.Length > 0
-                            && !decodedHref.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)
-                            && !decodedHref.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
                             && !string.Equals(text, decodedHref, StringComparison.OrdinalIgnoreCase)
                             && !string.Equals("mailto:" + text, decodedHref, StringComparison.OrdinalIgnoreCase))
                         {

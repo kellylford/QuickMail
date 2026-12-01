@@ -220,7 +220,7 @@ internal static class EditorDocument
 
                 case Quote q:
                     // A quote starts its own structure: the editor has no list item that holds a quote.
-                    FlattenBlocks(q.Blocks, quote + 1, RichListKind.None, -1, output, ref tables);
+                    FlattenBlocks(q.Blocks, Math.Min(quote + 1, MaxQuoteDepth), RichListKind.None, -1, output, ref tables);
                     break;
 
                 case TableBlock table:
@@ -368,24 +368,84 @@ internal static class EditorDocument
     // ─────────────────────────── paragraphs → blocks ─────────────────────────
 
     /// <summary>
-    /// How deep quotes, lists and HTML elements may nest. Deeper than this is flattened to this
-    /// depth: every walk over a document calls itself once per level, so a body nested many
-    /// thousand deep (which only hostile mail is) would otherwise end the process.
+    /// How deep HTML elements may nest. Deeper than this is flattened to this depth: every walk
+    /// over a document calls itself once per level, so a body nested many thousand deep (which
+    /// only hostile mail is) would otherwise end the process.
     /// </summary>
     public const int MaxDepth = 256;
 
     /// <summary>
-    /// How deep a list may nest; deeper items are kept, at this level. Lower than
-    /// <see cref="MaxDepth"/> because a list can be this deep inside a quote that deep.
+    /// How deep a quote may nest; deeper paragraphs are kept, at this depth. Markdown and plain
+    /// text write a mark for every level in front of every line of a quote, so the depth is
+    /// also how many times over a quote of short lines can grow when it is written. The
+    /// converter these are otherwise held equal to has no limit, and writes a line a thousand
+    /// quotes deep with a thousand marks.
     /// </summary>
+    public const int MaxQuoteDepth = 64;
+
+    /// <summary>How deep a list may nest; deeper items are kept, at this level.</summary>
     public const int MaxListLevel = 64;
 
-    // A depth or level below zero is read as zero, and one above the cap as the cap. The
-    // converter these are otherwise held equal to drops everything from a paragraph with a
-    // negative quote depth on, and never returns from a list item with a negative level.
-    private static int QuoteOf(RichParagraph p) => Math.Clamp(p.QuoteDepth, 0, MaxDepth);
+    /// <summary>
+    /// How many levels of nesting one body may have written in front of its lines, all told:
+    /// each line counts once for every quote it is in and every list level it is at. Markdown
+    /// and plain text write two characters or more per level per line, so without a limit a
+    /// megabyte of one-character lines sixty-four quotes deep is written as a hundred and
+    /// thirty megabytes. Half a million is far past any real message (a thousand lines ten
+    /// quotes deep is ten thousand); once a body has used it up, the paragraphs after are
+    /// written with no nesting. The converter these are otherwise held equal to has no limit.
+    /// </summary>
+    public const int MaxNestingWritten = 500_000;
 
-    private static int LevelOf(RichParagraph p) => Math.Clamp(p.ListLevel, 0, MaxListLevel);
+    /// <summary>
+    /// The quote depth and list level each paragraph is built at: its own, held within the
+    /// limits above. A depth or level below zero is read as zero. (The converter these are
+    /// otherwise held equal to drops everything from a paragraph with a negative quote depth
+    /// on, and never returns from a list item with a negative level.)
+    /// </summary>
+    private sealed class Nesting
+    {
+        public int[] Quote { get; }
+        public int[] Level { get; }
+
+        public Nesting(IReadOnlyList<RichParagraph> paragraphs)
+        {
+            Quote = new int[paragraphs.Count];
+            Level = new int[paragraphs.Count];
+            long left = MaxNestingWritten;
+            for (int i = 0; i < paragraphs.Count; i++)
+            {
+                var p = paragraphs[i];
+                int quote = Math.Clamp(p.QuoteDepth, 0, MaxQuoteDepth);
+                int level = p.List == RichListKind.None ? 0 : Math.Clamp(p.ListLevel, 0, MaxListLevel);
+                if (quote + level > 0)
+                {
+                    long lines = LinesOf(p);
+                    if ((quote + level) * lines > left)
+                    {
+                        // As deep as what is left allows for every line of this paragraph.
+                        int allowed = (int)(left / lines);
+                        quote = Math.Min(quote, allowed);
+                        level = Math.Min(level, allowed - quote);
+                    }
+                    left -= (quote + level) * lines;
+                }
+                Quote[i] = quote;
+                Level[i] = level;
+            }
+        }
+
+        private static long LinesOf(RichParagraph p)
+        {
+            long lines = 1;
+            foreach (var run in p.Runs)
+            {
+                foreach (char c in run.Text)
+                    if (c is '\v' or '\n') lines++;
+            }
+            return lines;
+        }
+    }
 
     /// <summary>
     /// The nested blocks the flat paragraphs stand for; never empty. Link and picture addresses
@@ -397,26 +457,26 @@ internal static class EditorDocument
     {
         var blocks = new List<Block>();
         int index = 0;
-        Build(paragraphs, ref index, depth: 0, blocks);
+        Build(paragraphs, new Nesting(paragraphs), ref index, depth: 0, blocks);
         if (blocks.Count == 0) blocks.Add(new Para());
         return blocks;
     }
 
-    private static void Build(IReadOnlyList<RichParagraph> ps, ref int i, int depth, List<Block> target)
+    private static void Build(IReadOnlyList<RichParagraph> ps, Nesting at, ref int i, int depth, List<Block> target)
     {
         while (i < ps.Count)
         {
             var p = ps[i];
-            if (QuoteOf(p) < depth) return;
-            if (QuoteOf(p) > depth)
+            if (at.Quote[i] < depth) return;
+            if (at.Quote[i] > depth)
             {
                 var quote = new Quote();
-                Build(ps, ref i, depth + 1, quote.Blocks);
+                Build(ps, at, ref i, depth + 1, quote.Blocks);
                 if (quote.Blocks.Count > 0) target.Add(quote);
                 continue;
             }
-            if (p.IsCell) target.Add(BuildTable(ps, ref i, depth));
-            else if (p.List != RichListKind.None) target.Add(BuildList(ps, ref i, depth, level: 0));
+            if (p.IsCell) target.Add(BuildTable(ps, at, ref i, depth));
+            else if (p.List != RichListKind.None) target.Add(BuildList(ps, at, ref i, depth, level: 0));
             else
             {
                 target.Add(BuildPara(p, inHeaderCell: false));
@@ -425,18 +485,18 @@ internal static class EditorDocument
         }
     }
 
-    private static ListBlock BuildList(IReadOnlyList<RichParagraph> ps, ref int i, int depth, int level)
+    private static ListBlock BuildList(IReadOnlyList<RichParagraph> ps, Nesting at, ref int i, int depth, int level)
     {
         var kind = ps[i].List;
         var list = new ListBlock { Numbered = kind == RichListKind.Numbered };
         while (i < ps.Count)
         {
             var p = ps[i];
-            if (QuoteOf(p) != depth || p.IsCell || p.List == RichListKind.None || LevelOf(p) < level) break;
-            if (LevelOf(p) > level)
+            if (at.Quote[i] != depth || p.IsCell || p.List == RichListKind.None || at.Level[i] < level) break;
+            if (at.Level[i] > level)
             {
                 // A deeper item belongs inside the item before it.
-                var nested = BuildList(ps, ref i, depth, level + 1);
+                var nested = BuildList(ps, at, ref i, depth, level + 1);
                 if (list.Items.Count == 0) list.Items.Add([new Para()]);
                 list.Items[^1].Add(nested);
                 continue;
@@ -448,15 +508,15 @@ internal static class EditorDocument
         return list;
     }
 
-    private static TableBlock BuildTable(IReadOnlyList<RichParagraph> ps, ref int i, int depth)
+    private static TableBlock BuildTable(IReadOnlyList<RichParagraph> ps, Nesting at, ref int i, int depth)
     {
         int id = ps[i].Table;
         var table = new TableBlock();
-        while (i < ps.Count && ps[i].Table == id && QuoteOf(ps[i]) == depth)
+        while (i < ps.Count && ps[i].Table == id && at.Quote[i] == depth)
         {
             int rowIndex = ps[i].Row;
             var row = new List<Cell>();
-            while (i < ps.Count && ps[i].Table == id && ps[i].Row == rowIndex && QuoteOf(ps[i]) == depth)
+            while (i < ps.Count && ps[i].Table == id && ps[i].Row == rowIndex && at.Quote[i] == depth)
             {
                 var p = ps[i];
                 row.Add(new Cell(
