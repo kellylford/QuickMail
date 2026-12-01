@@ -91,8 +91,8 @@ wait: 2
 keys: {DELETE}
 announced: End of cell
 
-# Decided by Kelly on 2026-11-30: a new line inside a cell says nothing. It used to be followed by
-# the cell being announced again, from a mismatch in how the last place was remembered.
+# A new line inside a cell says nothing (decided 2026-11-30). It used to be followed by the cell
+# being announced again, from a mismatch in how the last place was remembered.
 == Enter inside a table cell announces nothing
 modes: html
 markdown: | Name | Size |\n| --- | --- |\n| One | 12 |
@@ -103,3 +103,92 @@ keys: {ENTER}
 not-announced:
 keys: {LEFT}
 not-announced:
+
+# The rest of the format commands in an HTML message.
+== Italic, underline and strikethrough on and off
+modes: html
+text: one
+keys: ^a
+keys: ^i
+announced: Italic on
+keys: ^i
+announced: Italic off
+keys: ^u
+announced: Underline on
+keys: ^u
+announced: Underline off
+keys: ^+x
+announced: Strikethrough on
+keys: ^+x
+announced: Strikethrough off
+
+== A numbered list on and off
+modes: html
+text: one
+keys: ^+n
+announced: Numbered list on
+keys: ^+n
+announced: Numbered list off
+
+== Clear formatting
+modes: html
+text: one
+keys: ^a
+keys: ^b
+announced: Bold on
+keys: ^{SPACE}
+announced: Formatting cleared
+
+# The format commands in Markdown write Markdown into the text and announce in the same words.
+== Markdown: bold on and off
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^b
+announced: Bold on
+text-is: one **two** three
+keys: ^b
+announced: Bold off
+text-is: one two three
+
+== Markdown: a heading, and back to normal text
+modes: markdown
+text: one
+keys: ^%2
+announced: Heading 2
+text-is: ## one
+keys: ^%0
+announced: Normal text
+text-is: one
+
+== Markdown: quote, bullet list and numbered list
+modes: markdown
+text: one
+keys: ^+9
+announced: Quote on
+keys: ^+9
+announced: Quote off
+keys: ^+l
+announced: Bullet list on
+keys: ^+l
+announced: Bullet list off
+keys: ^+n
+announced: Numbered list on
+keys: ^+n
+announced: Numbered list off
+text-is: one
+
+== Markdown: underline is refused, with the reason
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^u
+announced: Underline is not available in Markdown. Use HTML mode for underline.
+text-is: one two three
+
+== Markdown: clear formatting
+modes: markdown
+text: one **two** three
+keys: ^a
+keys: ^{SPACE}
+announced: Formatting cleared
