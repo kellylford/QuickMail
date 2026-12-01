@@ -38,12 +38,20 @@ public partial class PropertiesWindow : Window
         };
 
         Loaded += OnLoaded;
+        AddHandler(Keyboard.GotKeyboardFocusEvent,
+            new KeyboardFocusChangedEventHandler(OnAnyGotKeyboardFocus), handledEventsToo: true);
         // Escape and Close need no wiring: every caller shows this window modally, and the Close
         // button's IsCancel closes a modal window on either.
     }
 
     /// <summary>Where focus is as the Full headers section is about to be added.</summary>
     private HeadersFocus.Before _focusBeforeHeaders;
+
+    /// <summary>The row container <see cref="OnLoaded"/> put focus on, or null until it has.</summary>
+    private ListViewItem? _openingItem;
+
+    /// <summary>Whether focus has gone anywhere but <see cref="_openingItem"/> since the window opened.</summary>
+    private bool _movedSinceOpen;
 
     private void OnFullHeadersAdding()
     {
@@ -52,7 +60,41 @@ public partial class PropertiesWindow : Window
         _focusBeforeHeaders = new HeadersFocus.Before(
             OnFullHeadersButton: ReferenceEquals(focused, FullHeadersButton),
             Nowhere: focused is null || ReferenceEquals(focused, this) || !IsKeyboardFocusWithin,
-            Row: row);
+            Row: row,
+            OnList: ReferenceEquals(focused, PropertiesList),
+            OnOpeningRow: row is not null && !_movedSinceOpen && ReferenceEquals(focused, _openingItem));
+    }
+
+    private void OnAnyGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // The window itself takes focus for a moment as it is switched back to; that is not the user
+        // going anywhere.
+        if (_openingItem is not null && e.NewFocus is not null
+            && !ReferenceEquals(e.NewFocus, _openingItem) && !ReferenceEquals(e.NewFocus, this))
+            _movedSinceOpen = true;
+    }
+
+    /// <summary>
+    /// Focus that lands on the list itself goes on to a row, as in a list view. It happens when Tab
+    /// comes back into the list after Full headers' Reset threw away the row container the list's one
+    /// Tab stop led to, and on a click in the list's empty space.
+    /// </summary>
+    private void OnListGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.NewFocus, PropertiesList)) return;
+        var row = PropertiesList.SelectedItem
+                  ?? (PropertiesList.Items.Count > 0 ? PropertiesList.Items[0] : null);
+        if (row is not null && PropertiesList.ItemContainerGenerator.ContainerFromItem(row) is ListViewItem item)
+            item.Focus();
+    }
+
+    /// <summary>A click in the list is the user choosing, even on the row that already has focus.</summary>
+    private void OnListPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // A column header or the scroll bar chooses no row.
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(PropertiesList, source) is ListViewItem)
+            _movedSinceOpen = true;
     }
 
     /// <summary>
@@ -78,10 +120,46 @@ public partial class PropertiesWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        PropertiesList.Focus();
+        FocusOpeningRow();
         AccessibilityHelper.Announce(this,
             "Press Enter or Ctrl+C to copy the selected row.",
             category: AnnouncementCategory.Hint);
+    }
+
+    /// <summary>
+    /// Opens on a row, as a list view does: the selected one, else the first, selected. Focus on the
+    /// ListView itself names the list and no row, and leaves its first row a second Tab stop.
+    /// </summary>
+    private void FocusOpeningRow()
+    {
+        var row = PropertiesList.SelectedItem
+                  ?? (PropertiesList.Items.Count > 0 ? PropertiesList.Items[0] : null);
+        if (row is null)
+        {
+            PropertiesList.Focus();
+            return;
+        }
+
+        if (PropertiesList.SelectedItem is null)
+            PropertiesList.SelectedItem = row;
+        PropertiesList.ScrollIntoView(row);
+        var item = PropertiesList.ItemContainerGenerator.ContainerFromItem(row) as ListViewItem;
+        if (item is null)
+        {
+            PropertiesList.UpdateLayout();   // generate the containers now rather than on the next pass
+            item = PropertiesList.ItemContainerGenerator.ContainerFromItem(row) as ListViewItem;
+        }
+
+        if (item is null)
+        {
+            PropertiesList.Focus();
+            return;
+        }
+
+        // Before an owned modal window is active this sets only logical focus, which WPF gives the
+        // keyboard on activation, so a false return is not a reason to fall back to the list.
+        _openingItem = item;
+        item.Focus();
     }
 
     private void PropertyList_KeyDown(object sender, KeyEventArgs e)
@@ -125,15 +203,24 @@ internal static class HeadersFocus
     /// <param name="OnFullHeadersButton">On the Full headers button, which is disabled as the rows land.</param>
     /// <param name="Nowhere">On nothing in this window.</param>
     /// <param name="Row">The list row focus was on, if any: the rows arrive as one Reset, which drops it.</param>
-    internal readonly record struct Before(bool OnFullHeadersButton, bool Nowhere, FlatRow? Row);
+    /// <param name="OnList">On the list itself rather than one of its rows, which is no place to leave it.</param>
+    /// <param name="OnOpeningRow">
+    /// On the row the window put focus on as it opened, and focus has not been anywhere else since: Full
+    /// headers pressed straight after opening the window, which is asking to see them.
+    /// </param>
+    internal readonly record struct Before(
+        bool OnFullHeadersButton, bool Nowhere, FlatRow? Row, bool OnList = false, bool OnOpeningRow = false);
 
     /// <summary>
     /// The row to focus, or null to leave focus where it is. The new section if focus was on the Full
-    /// headers button or nowhere; the same row again if it was on a row; otherwise nothing changes —
-    /// a user who went to another button while the headers loaded stays there.
+    /// headers button, nowhere, on the list itself, or still on the row the window opened on; the same
+    /// row again if the user had gone to a row; otherwise nothing changes — a user who went to another
+    /// button while the headers loaded stays there.
     /// </summary>
     internal static FlatRow? Decide(Before before, FlatRow section) =>
-        before.OnFullHeadersButton || before.Nowhere ? section : before.Row;
+        before.OnFullHeadersButton || before.Nowhere || before.OnList || before.OnOpeningRow
+            ? section
+            : before.Row;
 }
 
 /// <summary>
