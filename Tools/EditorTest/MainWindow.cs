@@ -26,7 +26,7 @@ namespace EditorTest;
 internal sealed class MainWindow : Window
 {
     private sealed record Command(string Menu, string Title, Key Key, ModifierKeys Modifiers, Action Run,
-        Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false);
+        Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false, bool BackToEditorAfterMenu = false);
 
     private readonly List<Command> _commands = new();
     private readonly TextBox _title = new() { MinWidth = 300 };
@@ -175,6 +175,10 @@ internal sealed class MainWindow : Window
         Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormat(EditorFormat.PlainText));
         Add("_View", "_Markdown", Key.D2, C | S, () => SetFormat(EditorFormat.Markdown));
         Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormat(EditorFormat.Formatted));
+        // The document as the editor hands it to an app, shown in the status box. The keys were
+        // free: neither this app nor the editor uses Ctrl+Shift+H or Ctrl+Shift+M.
+        _commands.Add(new Command("_View", "Show Document as _HTML", Key.H, C | S, ShowAsHtml, SeparatorBefore: true, BackToEditorAfterMenu: true));
+        _commands.Add(new Command("_View", "Show Document as Mar_kdown", Key.M, C | S, ShowAsMarkdown, BackToEditorAfterMenu: true));
         Add("_View", "_Stock Windows Editor Control", Key.K, C | S, OpenStockWindow, separatorBefore: true);
 
         AddEditorCommands("Format", "F_ormat");
@@ -240,8 +244,32 @@ internal sealed class MainWindow : Window
     {
         command.Run();
         // A menu leaves WPF's focus on the editor's host; the editor has to be given the keyboard.
-        if (fromMenu && IsVisible && command.Menu is "_Edit" or "F_ormat" or "_Insert") _editor.FocusEditor();
+        if (fromMenu && IsVisible && (command.BackToEditorAfterMenu || command.Menu is "_Edit" or "F_ormat" or "_Insert")) _editor.FocusEditor();
     }
+
+    // ── The document's content ───────────────────────────────────────────────
+
+    /// <summary>
+    /// Writes the document as HTML in the status box, on one line. In Markdown the editor has no
+    /// HTML to give (it writes Markdown and does not read it), and says so: that is shown instead.
+    /// </summary>
+    private void ShowAsHtml()
+    {
+        try
+        {
+            SetStatus(OnOneLine(_editor.GetHtml()));
+        }
+        catch (NotSupportedException ex)
+        {
+            SetStatus(ex.Message);
+        }
+    }
+
+    private void ShowAsMarkdown() => SetStatus(OnOneLine(_editor.GetMarkdown()));
+
+    /// <summary>The text with each line end shown as a backslash and an n, so it fits the one-line status box and no line end is lost.</summary>
+    private static string OnOneLine(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Replace("\n", "\\n", StringComparison.Ordinal);
 
     /// <summary>
     /// A key for the app. From the editor it arrives through the editor's key router, before the
