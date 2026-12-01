@@ -251,3 +251,46 @@ keys: %o
 keys: b
 announced-as: Result interrupt Bold on
 typing-works
+
+# Insert Link. Written against the message window running the command itself, before it moves to
+# the editor.
+== Insert Link in an HTML message announces that the link went in
+modes: html
+type: "See "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+type: https://example.com/page
+keys: {TAB}
+type: the site
+keys: {ENTER}
+announced-as: Result interrupt Link inserted
+front-is: New Message
+typing-works
+
+== Insert Link in Markdown writes the link and announces it
+modes: markdown
+text: See
+caret: end
+type: " "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+type: https://example.com/page
+keys: {TAB}
+type: the site
+keys: {ENTER}
+announced-as: Result interrupt Link inserted
+text-is: See [the site](https://example.com/page)
+typing-works
+
+== Escape in Insert Link announces nothing about a link
+modes: html markdown
+type: "See "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+keys: {ESC}
+not-announced: Link inserted
+front-is: New Message
+typing-works
