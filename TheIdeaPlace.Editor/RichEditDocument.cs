@@ -1522,6 +1522,40 @@ internal sealed class RichEditDocument
     /// row 1, column 2", "Code block", "Quote", "Normal text". The words QuickMail has always
     /// announced for them.
     /// </summary>
+    /// <summary>
+    /// Everything about the formatting at the caret or across the selection, one fact for each
+    /// entry: the kind of paragraph (with the place in a table), bold, italic, underline and
+    /// strikethrough as on, off or mixed, code, the font's name and its size in points, a
+    /// picture at the caret with its description, and a link with its address. For an app to
+    /// show or speak when its user asks what the formatting is.
+    /// </summary>
+    internal List<string> DescribeFormatting()
+    {
+        var block = BlockAtCaretWithTablePosition();
+        var (bold, italic, underline, strike, code) = CharacterState();
+        // A heading is bold as a whole; that is the heading, not Bold.
+        if (block.Heading > 0) bold = "off";
+        var parts = new List<string>
+        {
+            LabelOf(block),
+            $"Bold {bold}",
+            $"Italic {italic}",
+            $"Underline {underline}",
+            $"Strikethrough {strike}",
+        };
+        if (code && !block.Pre) parts.Add("Code on");
+        var format = Doc.Selection.CharacterFormat;
+        string name = format.Name;
+        float size = format.Size;
+        parts.Add(string.IsNullOrEmpty(name) ? "Font mixed" : $"Font {name}");
+        parts.Add(float.IsNaN(size) || size <= 0 ? "Size mixed" : string.Create(CultureInfo.InvariantCulture, $"{size:0.##} point"));
+        if (ImageAtCaret() is { } picture)
+            parts.Add(picture.Info.Alt is { Length: > 0 } alt ? $"Image, {alt}" : picture.Info.AccessibleName);
+        if (LinkAtCaret() is { } address)
+            parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
+        return parts;
+    }
+
     internal static string LabelOf(BlockInfo block)
     {
         string label;

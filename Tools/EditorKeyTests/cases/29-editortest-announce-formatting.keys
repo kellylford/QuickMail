@@ -1,0 +1,51 @@
+# Format, Announce Formatting (Ctrl+T): everything about the formatting at the caret, written to
+# Status and announced. It is the one thing Editor Test announces, and only when asked for with
+# this command: it is for testing with a screen reader, where a tester needs to hear what the
+# editor holds without leaving the document.
+#
+# What is checked here is the text, in Status. That it is spoken is for a person to check.
+targets: editortest
+
+== Announce Formatting on plain words
+modes: html
+type: plain words
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+said-is: Formatting
+focus-is: Document body
+typing-works
+
+== Announce Formatting on a Heading 1
+modes: html
+type: a heading
+keys: ^%1
+keys: ^t
+value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
+keys: ^%0
+
+== Announce Formatting on bold italic text in a bullet list
+modes: html
+type: an item
+keys: ^+l
+keys: ^a
+keys: ^b
+keys: ^i
+keys: ^t
+value-is: #StatusBox Bullet list item, Bold on, Italic on, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+keys: ^b
+keys: ^i
+keys: ^+l
+
+== Announce Formatting next to a picture and in a link
+modes: html
+type: "one "
+keys: ^+i
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point, Image, A red rectangle
+
+== Announce Formatting in Plain Text and in Markdown
+modes: plain markdown
+type: words
+keys: ^t
+said-is: Formatting
+typing-works

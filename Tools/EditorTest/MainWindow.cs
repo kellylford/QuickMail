@@ -211,6 +211,9 @@ internal sealed class MainWindow : Window
             () => ShowContent(_editor.FormattedDocument?.FontsForTest() ?? "not the formatted editor", "Content Fonts"), BackToEditorAfterMenu: true));
 
         AddEditorCommands("Format", "F_ormat");
+        // Asked for on 2026-12-02: one command that speaks all the formatting at the caret, for
+        // testing with a screen reader. Ctrl+T is the key QuickMail gives the same command.
+        Add("F_ormat", "_Announce Formatting", Key.T, C, AnnounceFormatting, separatorBefore: true);
 
         AddEditorCommands("Insert", "_Insert");
         Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample, separatorBefore: true);
@@ -565,6 +568,27 @@ internal sealed class MainWindow : Window
             "<ul><li>Item <img src=\"cid:plain-picture-4\" alt=\"In a list\" width=\"48\" height=\"32\"></li></ul>" +
             "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+    }
+
+    /// <summary>
+    /// Says everything about the formatting at the caret: the kind of paragraph, bold, italic,
+    /// underline, strikethrough, code, the font and its size, a picture, a link. It is written
+    /// to Status and also announced, which is the one thing this app announces: it is said
+    /// because the user asked for it with this command, not on its own.
+    /// </summary>
+    private void AnnounceFormatting()
+    {
+        string text = _editor.FormattedDocument is { } document
+            ? string.Join(", ", document.DescribeFormatting())
+            : _editor.Format == EditorFormat.Markdown ? "Markdown, no formatting of its own" : "Plain text, no formatting";
+        SetStatus(text);
+        AutomationProperties.SetItemStatus(_status, "Formatting");
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
+            ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status);
+        peer?.RaiseNotificationEvent(
+            AutomationNotificationKind.Other,
+            AutomationNotificationProcessing.ImportantMostRecent,
+            text, "EditorTestFormatting");
     }
 
     /// <summary>
