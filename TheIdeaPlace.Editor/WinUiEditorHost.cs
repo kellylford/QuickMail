@@ -842,6 +842,56 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// For tests: this editor's island is lost now, as when the element is moved to a window
     /// that refuses it. The island is released and the failure is reported the real way.
     /// </summary>
+    /// <summary>
+    /// For tests: what the control itself gives UI Automation, at the caret or for the
+    /// selection, for the text attributes that carry structure: the style's id and name
+    /// (heading, quote, list item and so on are style ids), the bullet style, and the font's
+    /// name, size and weight for comparison. It is asked of the control's own automation peer,
+    /// the same provider an assistive technology's request reaches, so it shows what the
+    /// control reports and nothing about what any one screen reader does with it.
+    /// </summary>
+    internal string ReportedTextAttributesForTest()
+    {
+        var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(_editor);
+        if (peer?.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Text)
+            is not Microsoft.UI.Xaml.Automation.Provider.ITextProvider text)
+            return "the control gives no text pattern";
+        var selection = text.GetSelection();
+        if (selection == null || selection.Length == 0) return "no selection or caret range";
+        var range = selection[0];
+        // UI Automation's ids for text attributes (UIAutomationClient.h).
+        var attributes = new (string Name, int Id)[]
+        {
+            ("StyleId", 40034), ("StyleName", 40033), ("BulletStyle", 40002),
+            ("FontName", 40005), ("FontSize", 40006), ("FontWeight", 40007),
+            ("IndentationLeading", 40011), ("IndentationTrailing", 40013), ("IsReadOnly", 40015),
+        };
+        var parts = new List<string>();
+        foreach (var (name, id) in attributes)
+        {
+            string value;
+            try
+            {
+                object got = range.GetAttributeValue(id);
+                value = got switch
+                {
+                    null => "(null)",
+                    string s => $"\"{s}\"",
+                    IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                    _ => got.GetType().Name,
+                };
+            }
+#pragma warning disable CA1031 // a test read: whatever the provider throws for an attribute is the finding
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                value = "threw " + ex.GetType().Name;
+            }
+            parts.Add($"{name}={value}");
+        }
+        return string.Join(", ", parts);
+    }
+
     internal void FailHostingForTesting() =>
         ReportHostingFailed(new InvalidOperationException("Forced for testing: the editor's island was taken away."));
 

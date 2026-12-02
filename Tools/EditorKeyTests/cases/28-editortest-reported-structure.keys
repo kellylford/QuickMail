@@ -1,0 +1,73 @@
+# What the editor control reports to UI Automation about structure: the style id and style name
+# of the text at the caret, in a normal paragraph, a heading, a list item and a quote. View,
+# Show Reported Text Attributes (Ctrl+Shift+Q) asks the control's own automation peer, which is
+# what an assistive technology's request reaches, and writes the answer to Status.
+#
+# Reported from use (2026-12-02): on a Heading 1 line the font attributes are read out (18
+# point and so on) and the style, "heading 1", is not. This run is to find out what the control
+# gives for each kind of paragraph. The expected values are not known yet: every value-is step
+# below is a question, and what the run prints for it is the answer. They will be replaced by
+# the real values, and by whatever is decided the editor should report.
+targets: editortest
+
+== What the control reports for a normal paragraph
+modes: html
+type: plain words
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: a normal paragraph
+said-is: Content Reported
+
+== What the control reports for a Heading 1
+modes: html
+type: a heading
+keys: ^%1
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: Heading 1
+keys: ^%0
+
+== What the control reports for a Heading 2
+modes: html
+type: a heading
+keys: ^%2
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: Heading 2
+keys: ^%0
+
+== What the control reports for a bullet list item
+modes: html
+type: an item
+keys: ^+l
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: a bullet list item
+keys: ^+l
+
+== What the control reports for a numbered list item
+modes: html
+type: an item
+keys: ^+n
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: a numbered list item
+keys: ^+n
+
+== What the control reports for a quote
+modes: html
+type: quoted words
+keys: ^+9
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: a quote
+keys: ^+9
+
+== What the control reports for bold text
+modes: html
+type: bold words
+keys: ^a
+keys: ^b
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: bold text selected
+keys: ^b
+
+== What the plain editor reports
+modes: plain
+type: plain words
+keys: ^+q
+value-is: #StatusBox to be filled in from the first run: the plain editor

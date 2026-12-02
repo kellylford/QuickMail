@@ -202,6 +202,11 @@ internal sealed class MainWindow : Window
         // ordinary text. Ctrl+Shift+F was free here and in the editor.
         Add("_View", "Larger Te_xt", Key.F, C | S, LargerText);
         // What font and size each stretch of the formatted document has. Ctrl+Shift+W was free.
+        // What the control reports to UI Automation for the text at the caret: the style id and
+        // name a heading, quote or list item should carry. Ctrl+Shift+Q was free.
+        _commands.Add(new Command("_View", "Show _Reported Text Attributes", Key.Q, C | S,
+            () => ShowContent((_editor.FormattedEditor is { } formatted && _editor.Format == EditorFormat.Formatted
+                    ? formatted : _editor.PlainEditor).ReportedTextAttributesForTest(), "Content Reported"), BackToEditorAfterMenu: true));
         _commands.Add(new Command("_View", "Sho_w Fonts", Key.W, C | S,
             () => ShowContent(_editor.FormattedDocument?.FontsForTest() ?? "not the formatted editor", "Content Fonts"), BackToEditorAfterMenu: true));
 
