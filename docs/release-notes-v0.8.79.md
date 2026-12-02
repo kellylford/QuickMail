@@ -1,5 +1,8 @@
 # QuickMail v0.8.79 Release Notes
 
+## Fixed
+
+- **Links in plain-text messages open the right address.** A link written inside angle brackets, the usual way in plain-text mail (`<https://example.com/page>`), took the closing bracket with it, so your browser was sent the address with `%3E` on the end and often showed an error page. Links inside quotation marks broke the same way. They now stop where the address ends, in the plain-text view, in a message shown as plain text, and in a message saved as a web page. (#1184)
 
 ## Reporting Issues
 
