@@ -1009,7 +1009,12 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         }
         set
         {
-            _editor.Document.Selection.SetText(TextSetOptions.None, RichEditOffsets.ToRaw(value ?? string.Empty));
+            string text = value ?? string.Empty;
+            // In the formatted editor the object character (U+FFFC) is where a picture is. As
+            // text (pasted from somewhere that used it as a stand-in) it would be taken for a
+            // picture, and next to a real one, for that picture again. It never goes in as text.
+            if (Rich != null) text = text.Replace(((char)0xFFFC).ToString(), string.Empty, StringComparison.Ordinal);
+            _editor.Document.Selection.SetText(TextSetOptions.None, RichEditOffsets.ToRaw(text));
             _text = null;
         }
     }
@@ -1057,19 +1062,18 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// The font and size of ordinary text. In the formatted editor the control answers a new
     /// base font by setting every character to it, which would turn code into plain words and
     /// headings into body text, and was seen to leave a heading in the code font; so what is
-    /// code is noted first and every font is put back after. The control does its resetting
-    /// before the setter returns (read back in a test straight after and two seconds later).
+    /// every font is put on again after, from what the document says each stretch is (code is
+    /// known by a mark it carries, not by its font). The control does its resetting before the
+    /// setter returns (read back in a test straight after and two seconds later).
     /// </summary>
     public void SetFont(string familyName, double size)
     {
         bool sameFamily = string.Equals(_editor.FontFamily?.Source, familyName, StringComparison.Ordinal);
         bool sameSize = size <= 0 || _editor.FontSize == size;
         if (sameFamily && sameSize) return;
-        var code = Rich?.CodeNow();
         if (!sameFamily) _editor.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(familyName);
         if (!sameSize) _editor.FontSize = size;
-        if (Rich is not { } rich || code == null) return;
-        rich.PutFontsBack(code);
+        Rich?.MendFonts(afterFontChange: true);
     }
 
     /// <summary>
@@ -1392,8 +1396,12 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 FocusOwed = false;
                 CancelFocusRetry();
             }
-            else if (++attempts >= 20)
+            else if (Hosting != EditorHosting.Pending && ++attempts >= 20)
             {
+                // Tries are counted only once Windows has been asked for this editor's window.
+                // LayoutUpdated is raised for every window's layout, so before this editor's
+                // own window shows, another window could use the tries up, and the keyboard
+                // asked for before the window opened would never be taken and stay owed.
                 CancelFocusRetry();
                 // With its island made, an editor that still could not take the keyboard is
                 // not going to, and is owed nothing more: the debt must not outlive the tries

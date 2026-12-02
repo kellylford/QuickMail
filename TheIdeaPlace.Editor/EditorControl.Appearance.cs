@@ -31,8 +31,9 @@ public sealed partial class EditorControl
 
     /// <summary>
     /// The font of the plain editor (Plain Text and Markdown): a family name such as "Consolas".
-    /// Until one is set the editor has the control's own font. Setting null afterwards changes
-    /// nothing: the font last given stays.
+    /// Until one is set the editor has the control's own font. Setting null afterwards leaves
+    /// the font as it is, and later changes of <see cref="EditorFontSize"/> no longer reach
+    /// this editor.
     /// </summary>
     public string? PlainFontFamily
     {
@@ -47,8 +48,9 @@ public sealed partial class EditorControl
 
     /// <summary>
     /// The font the formatted editor's text has where nothing else is set (headings and code
-    /// have their own). Until one is set the editor has the control's own font; setting null
-    /// afterwards changes nothing.
+    /// have their own). Until one is set the editor has the control's own font. Setting null
+    /// afterwards leaves the font as it is, and later changes of <see cref="EditorFontSize"/>
+    /// no longer reach this editor.
     /// </summary>
     public string? FormattedFontFamily
     {

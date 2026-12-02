@@ -170,6 +170,7 @@ public sealed partial class EditorControl
         if (_closed) return false;
         // Read first: nothing is shown or replaced until there is something to load.
         var paragraphs = EditorHtml.Read(html, out var charge);
+        LastLoadWasSimplified = false;
         if (Format != EditorFormat.Formatted && !Show(EditorFormat.Formatted, carryText: false)) return false;
         LoadFormatted(paragraphs);
         LastLoadWasSimplified = charge.Refused > 0;

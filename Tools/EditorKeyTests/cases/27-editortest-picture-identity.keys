@@ -99,9 +99,9 @@ keys: ^+g
 value-is: #StatusBox Sample HTML loaded.
 wait: 2
 keys: ^+y
-value-is: #StatusBox known, known
+value-is: #StatusBox known, known, known, known, known
 keys: ^+h
-value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
 
 # A change of text size, as an app's theme or text scale change makes (View, Larger Text,
 # Ctrl+Shift+F). The control answers a new base font by setting every character to it. Code is
@@ -118,17 +118,17 @@ wait: 2
 keys: ^+f
 value-is: #StatusBox Text size 16.
 keys: ^+y
-value-is: #StatusBox known, known
+value-is: #StatusBox known, known, known, known, known
 keys: ^+h
-value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
 keys: ^+f
 value-is: #StatusBox Text size 18.
 wait: 2
 keys: ^+h
-value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
 keys: ^z
 keys: ^+h
-value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
 typing-works
 
 == Text typed after a picture and formatting over it leave the picture known
@@ -163,3 +163,41 @@ keys: ^%2
 keys: ^+y
 value-is: #StatusBox known
 keys: ^%0
+
+# With something to undo, the fonts put back after a change of size are one undo step of their
+# own. Taking it back changes how the text looks and nothing about what it is: code is code by
+# the mark it carries, not by its font. The next Undo takes back the typing.
+== Undo after a change of text size, with typing before it, loses no code
+modes: plain
+fresh
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+wait: 2
+keys: ^{HOME}
+type: x
+keys: ^+f
+value-is: #StatusBox Text size 16.
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p>xBefore <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
+keys: ^+y
+value-is: #StatusBox known, known, known, known, known
+
+# Code typed into, and Clear Formatting over it.
+== Text typed inside loaded code is code, and Clear Formatting makes it plain
+modes: plain
+fresh
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+wait: 2
+caret: after "inline"
+type: d
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inlined code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
+keys: ^a
+keys: ^{SPACE}
+keys: ^+y
+value-is: #StatusBox known, known, known, known, known

@@ -69,10 +69,31 @@ internal sealed class RichEditDocument
     /// </summary>
     private readonly Dictionary<int, EditorImage> _pictures = new();
 
-    // Where inline code was loaded, so its font can be put back (see MendFonts). Ranges move
-    // with the text around them.
-    private readonly List<ITextRange> _codeRanges = new();
-    private bool _loading;
+    // Inline code is text that carries this mark: a kerning size of 50 points, which the
+    // control keeps with each character, draws nothing for on text smaller than that, and
+    // reports to nobody. The code font is how code looks, and is put on from the mark; it is
+    // not what makes text code. It used to be, and the control sets fonts on its own (after a
+    // load, and whenever it is given a new base font or size), so code was sent as plain words
+    // after any font write nobody had thought of. Text typed inside or after code takes the
+    // mark with the rest of the character format, as it took the font. A picture's number
+    // (see _pictures) is a kerning size of 100 points or more, so the two cannot be confused.
+    private const int CodeMarkTwips = 1000;
+
+    private static bool IsCodeMark(float kerning) =>
+        !float.IsNaN(kerning) && (int)Math.Round(kerning * 20) == CodeMarkTwips;
+
+    /// <summary>Takes the code mark off the text between two positions, and off the caret when they are the same. Pictures keep their numbers.</summary>
+    private void ClearCodeMark(int from, int to)
+    {
+        if (from == to)
+        {
+            var caret = Doc.GetRange(from, to).CharacterFormat;
+            if (IsCodeMark(caret.Kerning)) Doc.Selection.CharacterFormat.Kerning = 0;
+            return;
+        }
+        foreach (var run in FormatRuns(from, to))
+            if (run.Code) Doc.GetRange(run.Start, run.End).CharacterFormat.Kerning = 0;
+    }
 
     /// <param name="resolveImage">The picture for a <c>src</c> as the editor draws it, or null for a placeholder.</param>
     public RichEditDocument(RichEditBox editor, Func<string, BitmapSource?> resolveImage)
@@ -112,9 +133,10 @@ internal sealed class RichEditDocument
     public void Load(IReadOnlyList<RichParagraph> paragraphs)
     {
         _pictures.Clear();
-        _codeRanges.Clear();
+        // A load clears the undo history, so no object from before it can come back: the
+        // numbers start again.
+        _lastPictureTag = 0;
         _typingFormat = null;
-        _loading = true;
         Doc.BatchDisplayUpdates();
         try
         {
@@ -137,11 +159,11 @@ internal sealed class RichEditDocument
                 caret.Strikethrough = FormatEffect.Off;
                 caret.Size = BaseSize;
                 caret.Name = BaseFont;
+                caret.Kerning = 0;
             }
         }
         finally
         {
-            _loading = false;
             Doc.ApplyDisplayUpdates();
         }
         Doc.ClearUndoRedoHistory();
@@ -159,13 +181,12 @@ internal sealed class RichEditDocument
     /// in the moment between: Ctrl+B pressed straight after switching to HTML was undone with
     /// nothing said, and the text typed next went in plain.</para>
     /// </summary>
-    /// <param name="codeNow">
-    /// Null after a load: inline code is what was loaded as code. After the control was given a
-    /// new base font: what was code just before (<see cref="CodeNow"/>), and then every
-    /// character is first given the base font by name. The control cannot be relied on for
-    /// that: given a new font it left a heading in the code font.
+    /// <param name="afterFontChange">
+    /// True after the control was given a new base font or size: every character is first
+    /// given the base font by name. The control cannot be relied on for that: given a new font
+    /// it left a heading in the code font.
     /// </param>
-    public void MendFonts(IReadOnlyList<ITextRange>? codeNow = null)
+    public void MendFonts(bool afterFontChange = false)
     {
         EnsureTypingFormat();
 
@@ -176,10 +197,14 @@ internal sealed class RichEditDocument
         // code font back off, and inline code would be sent as plain text.
         bool nothingToUndo = !Doc.CanUndo();
         Doc.BatchDisplayUpdates();
+        // One undo step. With history, Ctrl+Z takes this back whole before the user's own last
+        // edit: fonts then look as the control left them, but nothing changes what is sent,
+        // since no font here carries meaning.
+        Doc.BeginUndoGroup();
         try
         {
             // Only the font's name: sizes, bold and the rest are left as they are.
-            if (codeNow != null) Doc.GetRange(0, raw.Length).CharacterFormat.Name = BaseFont;
+            if (afterFontChange) Doc.GetRange(0, raw.Length).CharacterFormat.Name = BaseFont;
             foreach (var slot in Slots(raw, 0, raw.Length))
             {
                 var paragraph = Doc.GetRange(slot.Start, slot.Start + slot.Length);
@@ -195,13 +220,14 @@ internal sealed class RichEditDocument
                     paragraph.CharacterFormat.Name = CodeFontName;
                 }
             }
-            foreach (var code in codeNow ?? _codeRanges)
+            foreach (var run in FormatRuns(0, raw.Length))
             {
-                if (code.EndPosition > code.StartPosition) code.CharacterFormat.Name = CodeFontName;
+                if (run.Code) Doc.GetRange(run.Start, run.End).CharacterFormat.Name = CodeFontName;
             }
         }
         finally
         {
+            Doc.EndUndoGroup();
             Doc.ApplyDisplayUpdates();
         }
         if (nothingToUndo) Doc.ClearUndoRedoHistory();
@@ -247,6 +273,7 @@ internal sealed class RichEditDocument
                 characters.Strikethrough = FormatEffect.Off;
                 characters.Size = BaseSize;
                 characters.Name = BaseFont;
+                characters.Kerning = 0;
             }
             _typingFormat = null;
         }
@@ -394,6 +421,7 @@ internal sealed class RichEditDocument
             characters.Strikethrough = FormatEffect.Off;
             characters.Size = BaseSize;
             characters.Name = BaseFont;
+            characters.Kerning = 0;
             if (wholeDocument)
             {
                 var paragraphFormat = written0.ParagraphFormat;
@@ -471,7 +499,7 @@ internal sealed class RichEditDocument
                 if (run.Underline) format.Underline = UnderlineType.Single;
                 if (run.Strike) format.Strikethrough = FormatEffect.On;
                 if (run.Code || p.Pre) format.Name = CodeFontName;
-                if (_loading && run.Code && !p.Pre) _codeRanges.Add(Doc.GetRange(from, to));
+                if (run.Code && !p.Pre) format.Kerning = CodeMarkTwips / 20f;
             }
 
             bool firstOfLink = run.Link is not null
@@ -576,8 +604,18 @@ internal sealed class RichEditDocument
     }
 
     /// <param name="drawing">What to draw, when the caller has already asked for it; otherwise it is asked for here.</param>
-    private void InsertImageAt(int from, int to, EditorImage info, BitmapSource? drawing = null)
+    /// <param name="sameAs">
+    /// The number of the object this one is drawn in place of, when it is the same record
+    /// drawn again (its bytes arrived). The new object carries the same number, so drawing
+    /// again uses no numbers up. Null gives the object a number of its own.
+    /// </param>
+    private void InsertImageAt(int from, int to, EditorImage info, BitmapSource? drawing = null, int? sameAs = null)
     {
+        // Before anything is touched: an object that cannot be given a number must never get
+        // into the document. It would be shown and not sent, or, having taken the character
+        // format of the picture before it, be sent as that picture.
+        if (sameAs == null && _lastPictureTag >= LastTagTwips - FirstTagTwips)
+            throw new InvalidOperationException("This document has had more pictures put in it than the editor can tell apart.");
         var bitmap = drawing ?? _resolveImage(info.Src);
         double width = bitmap?.PixelWidth ?? 64, height = bitmap?.PixelHeight ?? 48;
         if (bitmap is not null && info.Width is > 0)
@@ -599,11 +637,20 @@ internal sealed class RichEditDocument
         using var png = new MemoryStream(EncodePng(bitmap ?? Placeholder()));
         range.InsertImage((int)Math.Round(width), (int)Math.Round(height), 0, VerticalCharacterAlignment.Baseline,
             info.AccessibleName, png.AsRandomAccessStream());
-        // The number that says which picture this object is. See _pictures.
-        if (_lastPictureTag >= LastTagTwips - FirstTagTwips)
-            throw new InvalidOperationException("This document has had more pictures put in it than the editor can tell apart.");
-        int tag = ++_lastPictureTag;
-        Doc.GetRange(from, from + 1).CharacterFormat.Kerning = (FirstTagTwips + tag) / 20f;
+        // The number that says which picture this object is. See _pictures. If it cannot be
+        // put on, the object comes out again and the failure goes to the caller.
+        int tag = sameAs ?? _lastPictureTag + 1;
+        try
+        {
+            Doc.GetRange(from, from + 1).CharacterFormat.Kerning = (FirstTagTwips + tag) / 20f;
+            if (TagAt(from) != tag) throw new InvalidOperationException("The control did not keep a picture's number.");
+        }
+        catch
+        {
+            Doc.GetRange(from, from + 1).SetText(TextSetOptions.None, string.Empty);
+            throw;
+        }
+        if (sameAs == null) _lastPictureTag = tag;
         _pictures[tag] = info;
     }
 
@@ -709,33 +756,10 @@ internal sealed class RichEditDocument
                 format.Bold == FormatEffect.On, format.Italic == FormatEffect.On,
                 format.Underline is not (UnderlineType.None or UnderlineType.Undefined),
                 format.Strikethrough == FormatEffect.On,
-                IsCodeFontName(format.Name), linkType, link));
+                IsCodeMark(format.Kerning), linkType, link));
             at = end;
         }
         return runs;
-    }
-
-    /// <summary>
-    /// The text that is code right now, as ranges, which move with the text. Code is known only
-    /// by its font, and giving the control a new base font or size sets every character to
-    /// that font; so whoever does that asks for this first and calls <see cref="PutFontsBack"/>
-    /// after. This reads the document as it is, so it covers code that was typed or pasted
-    /// since the load as well as code that was loaded.
-    /// </summary>
-    public List<ITextRange> CodeNow()
-    {
-        string raw = Raw();
-        return FormatRuns(0, raw.Length).Where(r => r.Code).Select(r => Doc.GetRange(r.Start, r.End)).ToList();
-    }
-
-    /// <summary>
-    /// After the control was given a new base font: the code font goes back on what was code
-    /// (<see cref="CodeNow"/>, asked for before the change), and headings and code blocks get
-    /// their own sizes and font again (<see cref="MendFonts"/>).
-    /// </summary>
-    public void PutFontsBack(IReadOnlyList<ITextRange> code)
-    {
-        MendFonts(code);
     }
 
     /// <summary>
@@ -758,18 +782,14 @@ internal sealed class RichEditDocument
                 range.MoveEnd(TextRangeUnit.CharacterFormat, 1);
                 int end = Math.Min(Math.Max(range.EndPosition, at + 1), to);
                 var characters = Doc.GetRange(at, end).CharacterFormat;
-                runs.Add(string.Create(CultureInfo.InvariantCulture, $"{at}-{end} {characters.Name} {characters.Size}"));
+                runs.Add(string.Create(CultureInfo.InvariantCulture, $"{at}-{end} {characters.Name} {characters.Size}{(IsCodeMark(characters.Kerning) ? " code" : "")}"));
                 at = end;
             }
             parts.Add($"[{format.Style} kt={format.KeepTogether} kn={format.KeepWithNext}] {string.Join(", ", runs)}");
         }
-        var code = string.Join(", ", _codeRanges.Select(r => $"{r.StartPosition}-{r.EndPosition}"));
-        return string.Join(" | ", parts) + " | loaded code: " + (code.Length == 0 ? "none" : code);
+        return string.Join(" | ", parts);
     }
 
-    private static bool IsCodeFontName(string? name) =>
-        !string.IsNullOrEmpty(name)
-        && (name.Contains("Consolas", StringComparison.OrdinalIgnoreCase) || name.Contains("Cascadia", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The paragraphs the selection takes in, cut down to what is selected: for Copy.</summary>
     public List<RichParagraph> ReadSelection()
@@ -933,11 +953,24 @@ internal sealed class RichEditDocument
     private Dictionary<int, EditorImage> PicturePositions(string raw)
     {
         var positions = new Dictionary<int, EditorImage>();
-        if (_pictures.Count == 0) return positions;
+        int unknown = 0;
         for (int i = raw.IndexOf(ObjectChar); i >= 0; i = raw.IndexOf(ObjectChar, i + 1))
+        {
             if (TagAt(i) is { } tag && _pictures.TryGetValue(tag, out var info)) positions[i] = info;
+            else unknown++;
+        }
+        // An object the editor does not know is shown and not sent. That must never pass
+        // unseen: it is logged, once for each change in how many there are.
+        if (unknown != _unknownObjects)
+        {
+            _unknownObjects = unknown;
+            if (unknown > 0)
+                EditorLog.Write($"{unknown} object(s) in the formatted document carry no picture number the editor gave out, and are left out of what is read from it.");
+        }
         return positions;
     }
+
+    private int _unknownObjects;
 
     // A tag is written as the "kerning size" of the object's character: a number the control
     // keeps with the character, draws nothing for on a picture, and reports to nobody. The
@@ -1050,7 +1083,7 @@ internal sealed class RichEditDocument
         {
             if (!arrived(info)) continue;
             if (_resolveImage(info.Src) is not { } drawing) continue;
-            InsertImageAt(position, position + 1, info, drawing);
+            InsertImageAt(position, position + 1, info, drawing, sameAs: TagAt(position));
         }
         Doc.Selection.SetRange(start, end);
     }
@@ -1376,6 +1409,7 @@ internal sealed class RichEditDocument
             format.Underline = UnderlineType.None;
             format.Strikethrough = FormatEffect.Off;
             format.Name = BaseFont;
+            ClearCodeMark(Doc.Selection.StartPosition, Doc.Selection.EndPosition);
             SetNormal();
         }
         finally { Doc.EndUndoGroup(); }
@@ -1445,7 +1479,7 @@ internal sealed class RichEditDocument
             UnderlineType.Undefined => "mixed",
             _ => "on",
         };
-        return (Effect(format.Bold), Effect(format.Italic), underline, Effect(format.Strikethrough), IsCodeFontName(format.Name));
+        return (Effect(format.Bold), Effect(format.Italic), underline, Effect(format.Strikethrough), IsCodeMark(format.Kerning));
     }
 
     // ─────────────────────────────── Enter ───────────────────────────────────

@@ -468,19 +468,6 @@ internal sealed class MainWindow : Window
     /// Show and LoadHtml have returned true. From there on it is the control's real handling:
     /// the plain editor comes back with the words, the keyboard and the title.
     /// </summary>
-    /// <summary>
-    /// Makes ordinary text two units larger in both forms, as an app does when its theme or
-    /// text size changes. In the formatted editor the control answers by setting every
-    /// character to the base font; code and headings must come through it as they were.
-    /// </summary>
-    private void LargerText()
-    {
-        _editor.PlainFontFamily ??= "Consolas";
-        _editor.FormattedFontFamily ??= "Segoe UI";
-        _editor.EditorFontSize = (_editor.EditorFontSize > 0 ? _editor.EditorFontSize : 14) + 2;
-        SetStatus($"Text size {_editor.EditorFontSize}.");
-    }
-
     private void BreakFormattedEditor()
     {
         if (_editor.FormattedEditor is { } host)
@@ -549,8 +536,26 @@ internal sealed class MainWindow : Window
         SetStatus(_editor.LoadHtml(
             "<p>Before <img src=\"cid:plain-picture-1\" alt=\"First loaded\" width=\"48\" height=\"32\"> between " +
             "<img src=\"cid:plain-picture-2\" alt=\"Second loaded\" width=\"48\" height=\"32\"> after</p>" +
-            "<p>Some <code>inline code</code> here</p><h2>A heading</h2>")
+            "<p>Some <code>inline code</code> here</p><h2>A heading</h2>" +
+            // A picture that is a link, one in a list item and one in a table cell: each is
+            // written into the document by a different path after the picture itself goes in.
+            "<p><a href=\"https://example.com/\"><img src=\"cid:plain-picture-3\" alt=\"Linked\" width=\"48\" height=\"32\"></a></p>" +
+            "<ul><li>Item <img src=\"cid:plain-picture-4\" alt=\"In a list\" width=\"48\" height=\"32\"></li></ul>" +
+            "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+    }
+
+    /// <summary>
+    /// Makes ordinary text two units larger in both forms, as an app does when its theme or
+    /// text size changes. In the formatted editor the control answers by setting every
+    /// character to the base font; code and headings must come through it as they were.
+    /// </summary>
+    private void LargerText()
+    {
+        _editor.PlainFontFamily ??= "Consolas";
+        _editor.FormattedFontFamily ??= "Segoe UI";
+        _editor.EditorFontSize = (_editor.EditorFontSize > 0 ? _editor.EditorFontSize : 14) + 2;
+        SetStatus($"Text size {_editor.EditorFontSize}.");
     }
 
     private void DescribePicture()
