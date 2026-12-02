@@ -48,10 +48,10 @@ internal static class EditorPlainText
     /// the marks (with one space after them) are taken off the text. Without it every line is
     /// plain text, marks and all.</para>
     ///
-    /// <para>This is the rule the app's message window has for a plain body going to HTML, and
-    /// it is held equal to it by a test. Kept from it: a line of only spaces is a paragraph of
-    /// spaces, not an empty line; a carriage return on its own is not a line end, and stays in
-    /// the line; and the result ends with a line end.</para>
+    /// <para>This is the one reader of a plain body going to HTML: the app's message window
+    /// calls it too, and a test pins what it gives. In it, a line of only spaces is a paragraph
+    /// of spaces, not an empty line; a carriage return on its own is not a line end, and stays
+    /// in the line; and the result ends with a line end.</para>
     /// </summary>
     public static string ToHtml(string? text, bool quoteMarks)
     {

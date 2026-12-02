@@ -125,22 +125,7 @@ internal static class EditorMarkdown
                 break;
 
             case ListBlock list:
-                int n = 1;
-                foreach (var item in list.Items)
-                {
-                    var marker = list.Numbered ? $"{n}. " : "- ";
-                    n++;
-                    sb.Append(marker);
-                    // Continuation lines must be indented to the marker's width
-                    // ("1. " needs three spaces) for nested content to read back.
-                    var indent = new string(' ', marker.Length);
-                    if (item.Count == 1 && item[0] is Para ip)
-                        EmitInlines(sb, ip.Inlines, ip.Bold, indent);
-                    else
-                        sb.Append(ListItemMarkdown(item, indent));
-                    sb.Append('\n');
-                }
-                sb.Append('\n');
+                EmitList(sb, list, string.Empty);
                 break;
 
             case TableBlock table:
@@ -154,27 +139,106 @@ internal static class EditorMarkdown
     }
 
     /// <summary>
-    /// Markdown for a list item of several blocks. A nested list directly after a
-    /// paragraph joins with a single newline (a blank line would make the list
-    /// loose); other neighbors keep the blank line between them.
+    /// A list's Markdown: each item's marker and content and a line end, then a line end.
+    ///
+    /// <para>Lines after an item's first are indented to its marker's width ("1. " needs three
+    /// spaces) for nested content to read back, and a list inside an item is indented by every
+    /// item it is inside. Each line gets all of that when it is written, here, with
+    /// <paramref name="outer"/> the indent of the items this list is inside. Each item used to
+    /// indent the finished text of the lists inside it, so the text of an item in a list
+    /// sixty-four deep was copied several times at every one of the levels around it.</para>
     /// </summary>
-    private static string ListItemMarkdown(List<Block> item, string indent)
+    private static void EmitList(StringBuilder sb, ListBlock list, string outer)
     {
-        var parts = new List<(bool IsList, string Text)>();
-        foreach (var block in item)
+        int n = 1;
+        foreach (var item in list.Items)
         {
-            var part = new StringBuilder();
-            EmitBlock(part, block);
-            parts.Add((block is ListBlock, part.ToString().Trim('\n')));
+            EditorWork.Add(1 + outer.Length); // an item, and the indent written after its line end
+            var marker = list.Numbered ? $"{n}. " : "- ";
+            n++;
+            sb.Append(marker);
+            var own = new string(' ', marker.Length);
+            if (item.Count != 1 || item[0] is not Para only)
+            {
+                EmitListItem(sb, item, outer + own);
+            }
+            else if (outer.Length == 0)
+            {
+                EmitInlines(sb, only.Inlines, only.Bold, own);
+            }
+            else
+            {
+                var line = new StringBuilder();
+                EmitInlines(line, only.Inlines, only.Bold, own);
+                AppendIndented(sb, line.ToString(), outer);
+            }
+            sb.Append('\n').Append(outer);
         }
-        var joined = new StringBuilder();
-        for (int i = 0; i < parts.Count; i++)
+        sb.Append('\n').Append(outer);
+    }
+
+    /// <summary>
+    /// A list item of several blocks, every line after its first indented by
+    /// <paramref name="indent"/>. A nested list directly after a paragraph joins with a single
+    /// line end (a blank line would make the list loose); other neighbors keep the blank line
+    /// between them. Each block's Markdown is taken without the line ends before and after it.
+    /// </summary>
+    private static void EmitListItem(StringBuilder sb, List<Block> item, string indent)
+    {
+        var part = new StringBuilder();
+        for (int i = 0; i < item.Count; i++)
         {
+            bool isList = item[i] is ListBlock;
             if (i > 0)
-                joined.Append(parts[i].IsList && !parts[i - 1].IsList ? "\n" : "\n\n");
-            joined.Append(parts[i].Text);
+            {
+                sb.Append('\n').Append(indent);
+                if (!isList || item[i - 1] is ListBlock) sb.Append('\n').Append(indent);
+            }
+            if (item[i] is ListBlock nested)
+            {
+                int start = sb.Length;
+                EmitList(sb, nested, indent);
+                // The line ends that end the list are not part of the item. Every line end in
+                // the list was written with this indent after it, so the list ends with a line
+                // end and exactly this indent only where a line end is the last thing in it. (A
+                // deeper indent is this one and more spaces: the character before is a space.)
+                while (sb.Length - start > indent.Length && EndsWithLineEndAnd(sb, indent))
+                    sb.Length -= indent.Length + 1;
+            }
+            else
+            {
+                part.Clear();
+                EmitBlock(part, item[i]);
+                AppendIndented(sb, part.ToString().Trim('\n'), indent);
+            }
         }
-        return joined.ToString().Replace("\n", "\n" + indent, StringComparison.Ordinal);
+    }
+
+    /// <summary>Appends the text with the indent after each of its line ends.</summary>
+    private static void AppendIndented(StringBuilder sb, string text, string indent)
+    {
+        EditorWork.Add(text.Length); // the characters copied
+        int from = 0;
+        while (true)
+        {
+            int lineEnd = text.IndexOf('\n', from);
+            if (lineEnd < 0) break;
+            sb.Append(text, from, lineEnd + 1 - from).Append(indent);
+            EditorWork.Add(indent.Length);
+            from = lineEnd + 1;
+        }
+        sb.Append(text, from, text.Length - from);
+    }
+
+    private static bool EndsWithLineEndAnd(StringBuilder sb, string indent)
+    {
+        int at = sb.Length - indent.Length;
+        if (at < 1 || sb[at - 1] != '\n') return false;
+        for (int i = 0; i < indent.Length; i++)
+        {
+            if (sb[at + i] != indent[i]) return false;
+        }
+        return true;
     }
 
     private static void EmitTable(StringBuilder sb, TableBlock table)

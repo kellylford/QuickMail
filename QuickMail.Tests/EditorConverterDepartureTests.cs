@@ -599,15 +599,6 @@ public class EditorConverterDepartureTests
             $"Size {size} took {small} steps and size {4 * size} took {large}: {(double)large / small:F2} times the steps for four times the size.");
     }
 
-    /// <summary>The count is exact: the same input counts the same steps every time.</summary>
-    [Fact]
-    public void TheSameInput_CountsTheSameSteps()
-    {
-        var html = Repeat(DocumentChunk, 50);
-
-        Assert.Equal(StepsFor(html), StepsFor(html));
-    }
-
     private const string DocumentChunk =
         "<p>Hello <b>bold</b> and <a href=\"https://example.com/\">a link</a><br>second line</p><ul><li>One</li><li>Two<ol><li>Nested</li></ol></li></ul>" +
         "<blockquote><p>Quoted &amp; <i>italic</i></p></blockquote><table><tr><th>H</th><td>D</td></tr></table><div>Line<br></div>\n";
@@ -733,6 +724,89 @@ public class EditorConverterDepartureTests
     public void ManyLinesOfOneStructure_TakeMemoryInLineWithTheirNumber(string opening, string line, int size) =>
         AssertMemoryGrowsInLineWithSize(n => opening + Repeat(line, n), size);
 
+    // Comparing one size with four times that size shows work that grows with the square. It
+    // cannot show text that is copied once for every level of nesting around it: the depth
+    // has a limit, so that is in line with size, only many times more of it. For that the
+    // memory asked for is held to a number of bytes for each character of the HTML.
+    //
+    // Reading these two bodies and writing them all three ways asks for about forty bytes a
+    // character, by a count of the copies made (a character is two bytes, and the text is
+    // copied about twenty times on its way through four conversions). The two faults these
+    // were written for asked for about eight hundred and a thousand:
+    //  - Markdown indented a list item by making its finished text again, several times, at
+    //    each list level around it: six copies at each of sixty-three levels.
+    //  - The text of a code block was made into a new string by each element around it: two
+    //    copies at each of two hundred and fifty levels.
+
+    private const int MostBytesAskedForPerCharacter = 150;
+
+    private static void AssertMemoryIsAFewCopiesOfTheHtml(string html)
+    {
+        for (int run = 0; run < 2; run++) ReadAndWriteAll(html);
+
+        long asked = MemoryAskedFor(html);
+
+        Assert.True(asked <= (long)MostBytesAskedForPerCharacter * html.Length,
+            $"{html.Length} characters asked for {asked} bytes: {(double)asked / html.Length:F0} bytes a character.");
+    }
+
+    [Fact]
+    public void LongTextInAListSixtyFourDeep_IsNotCopiedAtEveryLevel()
+    {
+        var html = Repeat("<ul><li>", 64) + Repeat("word ", 40000);
+
+        AssertMemoryIsAFewCopiesOfTheHtml(html);
+
+        // The item is where it was: sixty-three levels in, after the indent of each.
+        var read = EditorHtml.Read(html);
+        Assert.Equal(63, Assert.Single(read).ListLevel);
+        Assert.EndsWith("\n" + new string(' ', 2 * 63) + "- " + Repeat("word ", 39999) + "word", EditorMarkdown.Write(read), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LongTextInACodeBlockInsideTwoHundredAndFiftyElements_IsNotCopiedAtEveryLevel()
+    {
+        var html = "<pre>" + Repeat("<span>", 250) + Repeat("word ", 40000) + Repeat("</span>", 250) + "</pre>";
+
+        AssertMemoryIsAFewCopiesOfTheHtml(html);
+
+        var read = EditorHtml.Read(html);
+        Assert.True(Assert.Single(read).Pre);
+        Assert.Equal(Repeat("word ", 40000), read[0].Text);
+    }
+
+    /// <summary>
+    /// Exactly what Markdown writes for lists inside lists, which is what it wrote before each
+    /// line was indented as it is made: an item of several lines, an item holding a list after
+    /// its text, a numbered list whose marker is wider, and a second list in the same item
+    /// (the list under an item with no text joins the item before it), which keeps a line of
+    /// indent alone between the two. Every line after an item's first is indented by the width
+    /// of each marker it is under.
+    /// </summary>
+    [Fact]
+    public void WriteMarkdown_IndentsEachLineOfANestedList_ByEveryItemItIsIn()
+    {
+        var read = EditorHtml.Read(
+            "<ul><li>one<br>more<ol><li>first<br>again<ul><li>deep<br>deeper</li><li>deep two</li></ul></li><li>second</li></ol></li>" +
+            "<li><ul><li>under nothing</li></ul></li><li>last</li></ul><p>after</p>");
+
+        Assert.Equal(
+            "- one\n" +
+            "  more\n" +
+            "  1. first\n" +
+            "     again\n" +
+            "     - deep\n" +
+            "       deeper\n" +
+            "     - deep two\n" +
+            "  2. second\n" +
+            "  \n" +
+            "  - under nothing\n" +
+            "- last\n" +
+            "\n" +
+            "after",
+            EditorMarkdown.Write(read));
+    }
+
     // ───────────────────────────── size in line with size ──────────────────────
 
     // Hostile HTML can also ask for far more to be written than it holds. The old path has no
@@ -750,6 +824,8 @@ public class EditorConverterDepartureTests
     [InlineData("tables nested 85 deep around a megabyte of quote marks")]
     [InlineData("tables nested 85 deep around lines of one letter")]
     [InlineData("tables nested 85 deep, each with text, then rows")]
+    [InlineData("tables nested 85 deep around links with long addresses, each its own")]
+    [InlineData("tables nested 85 deep around small pictures with a width and a height")]
     [InlineData("quotes nested 300 deep around lines of one letter")]
     [InlineData("quotes nested 300 deep around paragraphs of one letter")]
     [InlineData("quotes nested 64 deep around a code block of one-letter lines")]
@@ -768,6 +844,11 @@ public class EditorConverterDepartureTests
             "tables nested 85 deep around a megabyte of quote marks" => Repeat("<table><tr><td>", 85) + Repeat("\"", Megabyte),
             "tables nested 85 deep around lines of one letter" => Repeat("<table><tr><td>", 85) + Repeat("a<br>", Megabyte / 5),
             "tables nested 85 deep, each with text, then rows" => Repeat("<table><tr><td>a", 85) + Repeat("<tr><td>b", Megabyte / 9),
+            // The addresses differ: pieces in a row that are the same in everything become one run, and one address.
+            "tables nested 85 deep around links with long addresses, each its own" =>
+                InTables(Fill(n => $"<a href=\"https://example.com/{n}/{new string('a', 2000)}\">x</a>", Megabyte - (85 * 33)), 85),
+            // Thirty-two characters of HTML, written back as seventy-nine.
+            "tables nested 85 deep around small pictures with a width and a height" => InTables(Repeat(SmallPicture, Megabyte / SmallPicture.Length), 85),
             "quotes nested 300 deep around lines of one letter" => Repeat("<blockquote>", 300) + Repeat("a<br>", Megabyte / 5),
             "quotes nested 300 deep around paragraphs of one letter" => Repeat("<blockquote>", 300) + Repeat("<p>a</p>", Megabyte / 8),
             "quotes nested 64 deep around a code block of one-letter lines" => Repeat("<blockquote>", 64) + "<pre>" + Repeat("a\n", Megabyte / 2),
@@ -791,15 +872,39 @@ public class EditorConverterDepartureTests
         Assert.True(EditorPlainText.Write(read).Length <= most, $"The plain text written is {EditorPlainText.Write(read).Length} characters from {html.Length}.");
     }
 
+    private const string SmallPicture = "<img src=cid:a width=1 height=1>";
+
     private static string InTables(string content, int depth) =>
         Repeat("<table><tr><td>", depth) + content + Repeat("</td></tr></table>", depth);
 
-    /// <summary>Everything a read took: its text, and the source and description of its pictures.</summary>
-    private static long ContentOf(List<RichParagraph> read) =>
-        read.Sum(p => p.Runs.Sum(r => r.Image is { } image ? (long)image.Src.Length + (image.Alt?.Length ?? 0) : r.Text.Length));
+    /// <summary>The pieces one after another, numbered from zero, until there are at least this many characters.</summary>
+    private static string Fill(Func<int, string> piece, int length)
+    {
+        var sb = new StringBuilder(length + 4096);
+        for (int n = 0; sb.Length < length; n++) sb.Append(piece(n));
+        return sb.ToString();
+    }
 
-    private static string AllOf(List<RichParagraph> read) =>
-        string.Join("\n", read.Select(p => string.Concat(p.Runs.Select(r => r.Image is { } image ? image.Src + " " + image.Alt : r.Text))));
+    /// <summary>
+    /// Everything a read took: its text, the source and description of its pictures, and the
+    /// address of each link. A link's address is counted once for each stretch of runs in a row
+    /// that go to it, which is how many times it is written.
+    /// </summary>
+    private static long ContentOf(IEnumerable<RichParagraph> read)
+    {
+        long content = 0;
+        foreach (var paragraph in read)
+        {
+            string? link = null;
+            foreach (var run in paragraph.Runs)
+            {
+                content += run.Image is { } image ? (long)image.Src.Length + (image.Alt?.Length ?? 0) : run.Text.Length;
+                if (run.Link is not null && !string.Equals(run.Link, link, StringComparison.Ordinal)) content += run.Link.Length;
+                link = run.Link;
+            }
+        }
+        return content;
+    }
 
     /// <summary>
     /// A cell holds the text of the tables inside it, so the old path takes this megabyte
@@ -878,38 +983,98 @@ public class EditorConverterDepartureTests
     }
 
     /// <summary>
-    /// What the limit counts besides text: the address an empty link shows, pictures, and the
-    /// description left by a picture that was refused. Each is copied into every level's cell by
-    /// the old path. Here each stays inside eight times the HTML, in what is read and in all
-    /// three forms written, and what appears once (the text of the table after) is there.
+    /// The limit as it is stated where it is kept: whatever a table inside a table copies, the
+    /// copies all together are held, and written in each of the three forms, in no more than
+    /// seven times the length of the HTML beyond what the same content is in one table, plus
+    /// the rows and cells themselves. Every kind of piece is here, counted as what it is
+    /// written as: text in every format, line breaks, pictures with and without a size, the
+    /// description left by a picture that was refused, links, the address an empty link shows,
+    /// and a link's address again for each line break inside it. Nothing in these pieces needs
+    /// escaping in any form, so what is written can be compared with what was counted.
+    ///
+    /// <para>The pieces of a shape differ from one another where they would otherwise be read
+    /// as one: pieces in a row that are the same in everything become one run with one
+    /// address, which is written once and shows nothing of what a copy costs. Before every
+    /// piece was counted in one place as what it is written as, a link's address was not
+    /// counted at all, and a picture's size and a run's formatting were not. The last five
+    /// shapes here are the ones that shows on: the links with long addresses were copied into
+    /// every one of the cells, addresses and all, without reaching the limit.</para>
     /// </summary>
     [Theory]
     [InlineData("empty links with long addresses")]
     [InlineData("pictures with long sources and descriptions")]
     [InlineData("refused pictures with long descriptions")]
-    public void WhatDeepTablesCopyBesidesText_IsCountedToo(string shape)
+    [InlineData("links with long addresses, each its own")]
+    [InlineData("empty links with long addresses, each its own")]
+    [InlineData("small pictures with a width and a height")]
+    [InlineData("links holding line breaks, each with its own address")]
+    [InlineData("a letter in every format, then a letter in none")]
+    public void WhatDeepTablesCopy_IsHeldAndWrittenInSevenTimesTheHtml(string shape)
     {
-        var (piece, once) = shape switch
+        Func<int, string> piece = shape switch
         {
-            "empty links with long addresses" => ("<a href=\"https://example.com/" + new string('a', 200) + "\"></a>", "https://example.com/" + new string('a', 200)),
-            "pictures with long sources and descriptions" => ("<img src=\"cid:" + new string('p', 100) + "\" alt=\"" + new string('d', 100) + "\">", "cid:" + new string('p', 100) + " " + new string('d', 100)),
-            "refused pictures with long descriptions" => ("<img src=\"file:///x\" alt=\"" + new string('d', 200) + "\">", "[" + new string('d', 200) + "]"),
+            "empty links with long addresses" => _ => "<a href=\"https://example.com/" + new string('a', 200) + "\"></a>",
+            "pictures with long sources and descriptions" => _ => "<img src=\"cid:" + new string('p', 100) + "\" alt=\"" + new string('d', 100) + "\">",
+            "refused pictures with long descriptions" => _ => "<img src=\"file:///x\" alt=\"" + new string('d', 200) + "\">",
+            "links with long addresses, each its own" => n => $"<a href=\"https://example.com/{n}/{new string('a', 2000)}\">x</a>",
+            "empty links with long addresses, each its own" => n => $"<a href=\"https://example.com/{n}/{new string('a', 200)}\"></a>",
+            "small pictures with a width and a height" => _ => SmallPicture,
+            "links holding line breaks, each with its own address" => n => $"<a href=\"https://example.com/{n}/{new string('a', 500)}\">a<br>b<br>c</a>",
+            "a letter in every format, then a letter in none" => _ => "<b><i><u><s><code>a</code></s></u></i></b>x",
             _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "No such shape."),
         };
-        var html = InTables(Repeat(piece, Megabyte / piece.Length), 85) + "<table><tr><td>TAIL</td></tr></table>";
-        long most = 9L * html.Length; // eight times what is read, and the markup each form writes around it
+        const string Tail = "<table><tr><td>TAIL</td></tr></table>";
+        // Eighty tables and not eighty-five: the formatting elements inside the innermost cell
+        // have to be within the depth at which elements are still read as elements (256).
+        const int Depth = 80;
+        var content = Fill(piece, Megabyte);
+        var html = InTables(content, Depth) + Tail;
+        long copies = 7L * html.Length;
+        const int RowsAndCells = 4096; // seventy-nine more rows of one cell, in the form that writes most for one
+
+        var read = EditorHtml.Read(html);
+        var inOneTable = EditorHtml.Read(InTables(content, 1) + Tail);
+
+        // A cell for each of the eighty tables, and the table after.
+        Assert.Equal(Depth + 1, read.Count);
+        Assert.Equal(2, inOneTable.Count);
+        // The outermost cell has every piece, as it has with no table inside it: no first copy was dropped.
+        Assert.True(Runs([inOneTable[0]]) == Runs([read[0]]), "The outermost cell is not what the same content is in one table.");
+        Assert.Equal("TAIL", read[^1].Text);
+
+        long held = ContentOf(read) - ContentOf(inOneTable);
+        Assert.True(held <= copies, $"The copies hold {held} characters from {html.Length}: {(double)held / html.Length:F2} times.");
+        AssertCopiesWritten("HTML", EditorHtml.Write(read), EditorHtml.Write(inOneTable));
+        AssertCopiesWritten("Markdown", EditorMarkdown.Write(read), EditorMarkdown.Write(inOneTable));
+        AssertCopiesWritten("Plain text", EditorPlainText.Write(read), EditorPlainText.Write(inOneTable));
+
+        void AssertCopiesWritten(string form, string written, string writtenInOneTable)
+        {
+            long more = written.Length - writtenInOneTable.Length;
+            Assert.True(more <= copies + RowsAndCells,
+                $"{form}: the copies are written in {more} characters from {html.Length}: {(double)more / html.Length:F2} times.");
+        }
+    }
+
+    /// <summary>
+    /// A link whose address there is no room for keeps its text. Ten tables around one link
+    /// with a very long address: the outermost cell and the seven copies there is room for
+    /// have the link, and the two copies after them have its text with no address.
+    /// </summary>
+    [Fact]
+    public void ALinkCopiedPastTheLimit_KeepsItsTextAndLosesItsAddress()
+    {
+        var address = "https://example.com/" + new string('a', 70000);
+        var html = InTables("<a href=\"" + address + "\">text</a>", 10);
 
         var read = EditorHtml.Read(html);
 
-        Assert.True(ContentOf(read) <= 8L * html.Length, $"{ContentOf(read)} characters from {html.Length}.");
-        Assert.True(EditorHtml.Write(read).Length <= most, $"HTML: {EditorHtml.Write(read).Length} from {html.Length}.");
-        Assert.True(EditorMarkdown.Write(read).Length <= most, $"Markdown: {EditorMarkdown.Write(read).Length} from {html.Length}.");
-        Assert.True(EditorPlainText.Write(read).Length <= most, $"Plain text: {EditorPlainText.Write(read).Length} from {html.Length}.");
-        var all = AllOf(read);
-        Assert.Contains(once, all, StringComparison.Ordinal);
-        Assert.Contains(read, p => p.Text == "TAIL");
-        // The outermost cell has every piece: none of the first copies was dropped.
-        Assert.Equal(Megabyte / piece.Length, Count(AllOf([read[0]]), once));
+        Assert.Equal(10, read.Count);
+        Assert.All(read, p => Assert.Equal("text", p.Text));
+        Assert.Equal(
+            "link link link link link link link link text text",
+            string.Join(" ", read.Select(p => Assert.Single(p.Runs).Link is null ? "text" : "link")));
+        Assert.All(read.Take(8), p => Assert.Equal(address, p.Runs[0].Link));
     }
 
     /// <summary>

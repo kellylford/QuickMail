@@ -32,12 +32,12 @@ internal static class EditorHtml
     public static List<RichParagraph> Read(string? html)
     {
         var root = HtmlNode.Parse(html ?? string.Empty);
-        var blocks = BuildBlocks(root.Children, new CellTextBudget(html)).ToList();
+        var blocks = BuildBlocks(root.Children, new CellCopyBudget(html)).ToList();
         if (blocks.Count == 0) blocks.Add(new Para());
         return Flatten(blocks);
     }
 
-    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes, CellTextBudget cells)
+    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes, CellCopyBudget cells)
     {
         // Bare inline content between block elements is gathered into a paragraph.
         var pendingInlines = new List<Inline>();
@@ -196,10 +196,10 @@ internal static class EditorHtml
         return token?["language-".Length..];
     }
 
-    private static TableBlock? BuildTable(HtmlNode node, CellTextBudget cells)
+    private static TableBlock? BuildTable(HtmlNode node, CellCopyBudget cells)
     {
         // Every row under the table, including the rows of a table inside one of its cells.
-        var rowNodes = node.Rows().ToList();
+        var rowNodes = node.Rows();
         if (rowNodes.Count == 0) return null;
 
         var table = new TableBlock();
@@ -239,29 +239,42 @@ internal static class EditorHtml
     /// Where inline content is being added: a paragraph's inlines, or the inlines of the link
     /// that is open. One is shared by every level of one <see cref="AddInlines(List{Inline}, List{HtmlNode})"/>
     /// call, so that a link can be closed from inside an element nested in it.
+    ///
+    /// <para>It is also the one place a piece is added, and so the one place a copy is counted:
+    /// nothing reaches a paragraph's inlines except through <see cref="Add"/> and
+    /// <see cref="OpenLink"/>, which both go through <see cref="Counted"/>.</para>
     /// </summary>
-    private sealed class InlineSink(List<Inline> block, CellTextBudget? cells = null)
+    private sealed class InlineSink(List<Inline> block, CellCopyBudget? copies = null)
     {
-        /// <summary>Set when the content is a table cell's: what its text is counted against.</summary>
-        public CellTextBudget? Cells { get; } = cells;
-
-        /// <summary>The block's own inlines, which the open link is one of.</summary>
-        public List<Inline> Block { get; } = block;
-
-        public List<Inline> Target { get; private set; } = block;
-
         private Link? _open;
         private string _openHref = string.Empty;
 
+        /// <summary>The inlines being added to: those of the open link, or the block's own.</summary>
+        private List<Inline> Target => _open?.Inlines ?? block;
+
         public bool LinkIsOpen => _open is not null;
 
-        public Link OpenLink(string href)
+        /// <summary>True when the content is a counted copy and nothing more of it can be taken.</summary>
+        public bool Full => copies is { Left: <= 0 };
+
+        /// <summary>True at the start of the content and right after a line break.</summary>
+        public bool AtLineStart => Target.Count == 0 || Target[^1] is Break;
+
+        /// <summary>Adds a piece of text, a line break or a picture; in a counted copy, only if there is room for it.</summary>
+        public void Add(Inline inline)
         {
-            var link = new Link();
-            Block.Add(link);
+            if (Counted(inline)) Target.Add(inline);
+        }
+
+        /// <param name="written">The address as the HTML has it, which an empty link shows.</param>
+        /// <param name="kept">The address the link goes to, or null when it may not be kept.</param>
+        public Link OpenLink(string written, string? kept)
+        {
+            var link = new Link { Href = kept };
+            Counted(link);
+            block.Add(link);
             _open = link;
-            _openHref = href;
-            Target = link.Inlines;
+            _openHref = written;
             return link;
         }
 
@@ -273,14 +286,44 @@ internal static class EditorHtml
         /// </param>
         public void CloseLink(bool atItsEnd)
         {
-            // In a cell whose text is counted, the address is shown only if all of it is allowed.
-            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0 && (Cells is null || Cells.Afford(_openHref.Length)))
-                _open.Inlines.Add(new TextRun(_openHref));
+            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0)
+                Add(new TextRun(_openHref));
             _open = null;
-            Target = Block;
         }
 
         public bool IsOpen(Link link) => ReferenceEquals(_open, link);
+
+        /// <summary>
+        /// Counts the piece against what copies may still take, when this content is a copy
+        /// (see <see cref="CellCopyBudget"/>), and says whether it is to be added. Every piece
+        /// is counted as what it is written as (<see cref="Inline.WrittenLength"/>), whatever
+        /// kind it is. With no room left: text is cut to what there is room for, a link keeps
+        /// its text and loses its address, and anything else is left out, and after it
+        /// everything else is too.
+        /// </summary>
+        private bool Counted(Inline inline)
+        {
+            if (copies is null) return true;
+            switch (inline)
+            {
+                case TextRun run:
+                    run.Text = copies.Take(run.Text, run.WrittenLength - run.Text.Length);
+                    return run.Text.Length > 0;
+
+                case Link link:
+                    // A long address that there is no room for does not end the copy: text after it may still fit.
+                    if (link.WrittenLength > 0 && !copies.Afford(link.WrittenLength, orNothingMore: false))
+                        link.Href = null;
+                    return true;
+
+                default:
+                    long length = inline.WrittenLength;
+                    // The writers end a link at a line break and start it again after, so a
+                    // line break inside a link has the link's address written once more.
+                    if (inline is Break && _open is not null) length += _open.WrittenLength;
+                    return copies.Afford(length, orNothingMore: true);
+            }
+        }
     }
 
     /// <summary>
@@ -290,45 +333,56 @@ internal static class EditorHtml
     /// megabyte of it becomes eighty.
     ///
     /// <para>The first copy of anything is never counted and never dropped: it is what the
-    /// outermost cell around it takes, and all the first copies together are no more than the
-    /// HTML holds. What is counted is every further copy, taken by the cells of rows that are
-    /// themselves inside a cell: text, line breaks, pictures (their source and description),
-    /// the description left by a picture that was refused, and the address an empty link shows.
-    /// Each piece counts as sixteen characters more than it holds, since many thousand tiny
-    /// pieces cost far more to hold and write than their length says. The limit is seven times
-    /// the length of the HTML (and never under 64,000 characters), so with the first copies a
-    /// read takes at most eight times what the HTML holds. Past the limit the inner cells take
-    /// nothing more; nothing that appears once in the HTML is lost by it, since every piece is
-    /// in the outermost cell around it. The limit is met only when the copies come to more than
-    /// seven times the whole HTML: text inside more than eight tables, one inside another, with
-    /// next to no markup around it (ten tables around nothing but words meet it; five do not),
-    /// or fewer tables around text broken into very many tiny pieces. Mail with a few layout
-    /// tables around its content does not come near it. The converter this one is otherwise
-    /// held equal to has no limit.</para>
+    /// outermost cell around it takes. What is counted is every further copy, taken by the
+    /// cells of rows that are themselves inside a cell. Each piece of a copy is counted, where
+    /// it is added (<see cref="InlineSink"/>), as the most characters any of the three forms
+    /// writes for it (<see cref="Inline.WrittenLength"/>): text with the elements its
+    /// formatting is written as, a line break, a picture with its source, description and
+    /// size, a link's address with its anchor, and that address again for each line break
+    /// inside the link. No piece counts as less than sixteen characters more than it holds,
+    /// since many thousand tiny pieces cost far more to hold and write than their length
+    /// says.</para>
+    ///
+    /// <para>The limit is seven times the length of the HTML (and never under 64,000
+    /// characters). So the copies, all together, are held and written in no more than seven
+    /// times the length of the HTML, beyond what the same content is with no table inside a
+    /// table, plus the rows and cells themselves, which are never more than the HTML has.
+    /// That holds for each of HTML, Markdown and plain text, counting an escaped character as
+    /// one (an ampersand is five in HTML wherever it is, in the first copy too). Past the limit
+    /// the inner cells take nothing more, except that a link whose address there is no room for
+    /// keeps its text while that still fits. Nothing that appears once in the HTML is lost by
+    /// it, since every piece is in the outermost cell around it.</para>
+    ///
+    /// <para>The limit is met only when the copies come to more than seven times the whole
+    /// HTML: content inside more than eight tables, one inside another, with next to no markup
+    /// around it (ten tables around nothing but words meet it; five do not), or fewer tables
+    /// around content broken into very many tiny pieces. A piece is counted as about what the
+    /// HTML itself spent on it, so mail with a few layout tables around its content does not
+    /// come near it. The converter this one is otherwise held equal to has no limit.</para>
     /// </summary>
-    private sealed class CellTextBudget(string? html)
+    private sealed class CellCopyBudget(string? html)
     {
-        private const int PieceCost = 16;
-
         public long Left { get; private set; } = Math.Max(64_000L, 7L * (html?.Length ?? 0));
 
-        /// <summary>True when a piece of this length is allowed whole, and counts it; otherwise nothing more is.</summary>
-        public bool Afford(int length)
+        /// <summary>True when there is room for a piece written in this many characters, and counts it.</summary>
+        /// <param name="orNothingMore">True when a piece there is no room for ends the copies: nothing after it is taken.</param>
+        public bool Afford(long length, bool orNothingMore)
         {
-            if (Left < PieceCost + length)
+            if (Left < length)
             {
-                Left = 0;
+                if (orNothingMore) Left = 0;
                 return false;
             }
-            Left -= PieceCost + length;
+            Left -= length;
             return true;
         }
 
-        /// <summary>The text, or as much of its start as is still allowed.</summary>
-        public string Take(string text)
+        /// <summary>The text, or as much of its start as there is still room for.</summary>
+        /// <param name="around">What is written around the text, counted with it.</param>
+        public string Take(string text, long around)
         {
             if (text.Length == 0) return text;
-            Left -= PieceCost;
+            Left -= around;
             if (text.Length <= Left)
             {
                 Left -= text.Length;
@@ -350,24 +404,21 @@ internal static class EditorHtml
         foreach (var node in nodes)
         {
             EditorWork.Add(1 + node.Text.Length);
-            var target = sink.Target;
             switch (node.Name)
             {
                 case "":
-                    if (sink.Cells is { Left: <= 0 }) break;
+                    if (sink.Full) break;
                     // HTML whitespace: runs of whitespace collapse to one space; a space at the
                     // start of a line (the start of the content or right after a <br>) is not shown.
                     var decoded = CollapseWhitespace(WebUtility.HtmlDecode(node.Text));
-                    if (target.Count == 0 || target[^1] is Break)
+                    if (sink.AtLineStart)
                         decoded = decoded.TrimStart();
-                    if (sink.Cells is { } cells) decoded = cells.Take(decoded);
                     if (decoded.Length > 0)
-                        target.Add(StyleRun(new TextRun(decoded), style));
+                        sink.Add(StyleRun(new TextRun(decoded), style));
                     break;
 
                 case "br":
-                    if (sink.Cells is { } lines && lines.Take("\n").Length == 0) break;
-                    target.Add(new Break());
+                    sink.Add(new Break());
                     break;
 
                 case "strong" or "b":
@@ -399,10 +450,9 @@ internal static class EditorHtml
                     // message could not be opened at all.)
                     if (sink.LinkIsOpen) sink.CloseLink(atItsEnd: false);
                     var href = WebUtility.HtmlDecode(node.Href ?? string.Empty);
-                    var link = sink.OpenLink(href);
                     // The address is kept only when the allow list has it; otherwise the link's
                     // text stays, with no target.
-                    link.Href = EditorAddress.Safe(href, AddressUse.Link);
+                    var link = sink.OpenLink(href, EditorAddress.Safe(href, AddressUse.Link));
                     AddInlines(sink, node.Children, style);
                     if (sink.IsOpen(link)) sink.CloseLink(atItsEnd: true);
                     break;
@@ -415,15 +465,9 @@ internal static class EditorHtml
                         alt = null;
                     var src = WebUtility.HtmlDecode(node.Src ?? string.Empty);
                     if (EditorAddress.Safe(src, AddressUse.Picture) is { } source)
-                    {
-                        if (sink.Cells is { } counted && !counted.Afford(source.Length + (alt?.Length ?? 0))) break;
-                        target.Add(new Picture(new EditorImage(source, alt, PixelsOf(node.Width), PixelsOf(node.Height))));
-                    }
+                        sink.Add(new Picture(new EditorImage(source, alt, PixelsOf(node.Width), PixelsOf(node.Height))));
                     else if (!string.IsNullOrEmpty(alt))
-                    {
-                        var described = sink.Cells is { } left ? left.Take($"[{alt}]") : $"[{alt}]";
-                        if (described.Length > 0) target.Add(StyleRun(new TextRun(described), style));
-                    }
+                        sink.Add(StyleRun(new TextRun($"[{alt}]"), style));
                     break;
 
                 default:
@@ -879,17 +923,31 @@ internal static class EditorHtml
             return result;
         }
 
+        /// <summary>The text inside this element, with a line feed for each &lt;br&gt;.</summary>
         public string InnerText()
         {
-            EditorWork.Add(1 + Text.Length);
-            if (Name.Length == 0) return WebUtility.HtmlDecode(Text);
             var sb = new StringBuilder();
+            AppendInnerText(sb);
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Every level writes into the one builder. Making a string of its own at each level
+        /// copied the text once for every element around it: 256 times over, at the deepest.
+        /// </summary>
+        private void AppendInnerText(StringBuilder sb)
+        {
+            EditorWork.Add(1 + Text.Length);
+            if (Name.Length == 0)
+            {
+                sb.Append(WebUtility.HtmlDecode(Text));
+                return;
+            }
             foreach (var child in Children)
             {
-                if (child.Name == "br") { sb.Append('\n'); continue; }
-                sb.Append(child.InnerText());
+                if (child.Name == "br") sb.Append('\n');
+                else child.AppendInnerText(sb);
             }
-            return sb.ToString();
         }
 
         /// <summary>
@@ -897,15 +955,26 @@ internal static class EditorHtml
         /// included, each with whether it is inside a cell of a row above it. A row that is has
         /// had its text taken already, by that cell.
         /// </summary>
-        public IEnumerable<(HtmlNode Row, bool InsideCell)> Rows(bool insideCell = false)
+        public List<(HtmlNode Row, bool InsideCell)> Rows()
+        {
+            var rows = new List<(HtmlNode Row, bool InsideCell)>();
+            AddRows(rows, insideCell: false);
+            return rows;
+        }
+
+        /// <summary>
+        /// Every level adds to the one list. An iterator at each level handed each row up
+        /// through every element around it, once per level for every row.
+        /// </summary>
+        private void AddRows(List<(HtmlNode Row, bool InsideCell)> rows, bool insideCell)
         {
             foreach (var child in Children)
             {
                 EditorWork.Add(1);
-                if (child.Name == "tr") yield return (child, insideCell);
+                if (child.Name == "tr") rows.Add((child, insideCell));
                 // Only a cell that is read as one counts: a td or th straight under a row.
                 bool isCell = Name == "tr" && child.Name is "td" or "th";
-                foreach (var row in child.Rows(insideCell || isCell)) yield return row;
+                child.AddRows(rows, insideCell || isCell);
             }
         }
     }

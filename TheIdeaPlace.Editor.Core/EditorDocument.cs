@@ -72,7 +72,24 @@ internal static class EditorDocument
         public Para Paragraph { get; } = paragraph;
     }
 
-    internal abstract class Inline;
+    internal abstract class Inline
+    {
+        /// <summary>
+        /// What a piece counts as at the least. Many thousand tiny pieces cost far more to hold
+        /// and write than their length says.
+        /// </summary>
+        protected const int LeastLength = 16;
+
+        /// <summary>
+        /// The most characters any of the three writers writes for this piece: its own text and
+        /// addresses at their length, and the markup the longest form puts around them. It is
+        /// what the reader counts a copy of the piece as (see <c>CellCopyBudget</c> in
+        /// <see cref="EditorHtml"/>), so a new kind of piece has to say what it is written as
+        /// before it can be read at all. Characters a form has to escape are counted as one
+        /// each, as they are in the HTML they came from.
+        /// </summary>
+        public abstract long WrittenLength { get; }
+    }
 
     internal sealed class TextRun(string text) : Inline
     {
@@ -82,13 +99,50 @@ internal static class EditorDocument
         public bool Underline { get; set; }
         public bool Strike { get; set; }
         public bool Code { get; set; }
+
+        /// <summary>
+        /// The text and the elements HTML writes around it, the longest form: strong, em, u,
+        /// del and code, each with its closing tag. Markdown's marks come to ten at most.
+        /// </summary>
+        public override long WrittenLength =>
+            Text.Length + Math.Max(LeastLength,
+                (Bold ? "<strong></strong>".Length : 0) + (Italic ? "<em></em>".Length : 0) + (Underline ? "<u></u>".Length : 0)
+                + (Strike ? "<del></del>".Length : 0) + (Code ? "<code></code>".Length : 0));
     }
 
-    internal sealed class Break : Inline;
+    internal sealed class Break : Inline
+    {
+        /// <summary>HTML writes the longest form, "&lt;br /&gt;" and a line end.</summary>
+        public override long WrittenLength => LeastLength + 1;
+    }
 
     internal sealed class Picture(EditorImage image) : Inline
     {
         public EditorImage Image { get; } = image;
+
+        /// <summary>The longer of the HTML element and the Markdown picture.</summary>
+        public override long WrittenLength
+        {
+            get
+            {
+                long html = "<img src=\"\" />".Length + Image.Src.Length;
+                if (Image.Alt is not null) html += " alt=\"\"".Length + Image.Alt.Length;
+                if (Image.Width is > 0 && Image.Height is > 0)
+                    html += " width=\"\" height=\"\" style=\"max-width: 100%; height: auto;\"".Length
+                        + Digits(Image.Width.Value) + Digits(Image.Height.Value);
+                // The address may be put in angle brackets; a picture with no description gets a title saying so.
+                long markdown = "![](<>)".Length + Image.Src.Length
+                    + (Image.Alt?.Length ?? " \"\"".Length + NoDescriptionTitle.Length);
+                return Math.Max(html, markdown);
+            }
+        }
+
+        private static int Digits(int positive)
+        {
+            int digits = 1;
+            while (positive >= 10) { positive /= 10; digits++; }
+            return digits;
+        }
     }
 
     /// <summary>A link. <see cref="Href"/> is null when the address was missing or not one to keep.</summary>
@@ -96,6 +150,14 @@ internal static class EditorDocument
     {
         public string? Href { get; set; }
         public List<Inline> Inlines { get; } = [];
+
+        /// <summary>
+        /// The address and the anchor HTML writes around the link's content, the longest form
+        /// (Markdown's brackets come to six at most). What the link holds is counted piece by
+        /// piece. A link with no address is written as its content alone.
+        /// </summary>
+        public override long WrittenLength =>
+            Href is { Length: > 0 } ? Math.Max(LeastLength, "<a href=\"\"></a>".Length) + Href.Length : 0;
     }
 
     /// <summary>True when the tag marks a code block ("PRE" or "PRE:language").</summary>

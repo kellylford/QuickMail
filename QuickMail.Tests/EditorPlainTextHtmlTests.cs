@@ -13,56 +13,83 @@ namespace QuickMail.Tests;
 /// line ends made one kind (<see cref="EditorPlainText.WithLineFeeds"/>, which
 /// <c>GetMarkdown</c> and <c>GetPlainText</c> use).
 ///
-/// <para>The HTML rule is the one QuickMail's message window has always had for a plain body
-/// (<see cref="MarkdownService.PlainTextToHtml"/>). The editor's copy is held equal to it here,
-/// sample for sample, so the two cannot drift apart; nothing needs a window.</para>
+/// <para>There is one reader of a plain body going to HTML. QuickMail's message window
+/// (<see cref="MarkdownService.PlainTextToHtml"/>) had the rule first and the editor had a copy
+/// held equal to it; now the message window calls the editor's. What it gives for each sample
+/// is written out here, so a change to the rule shows as a change to mail; nothing needs a
+/// window.</para>
 /// </summary>
 public class EditorPlainTextHtmlTests
 {
-    private static readonly (string Name, string Text)[] Corpus =
+    private const string Empty = "<p><br /></p>\n";
+    private const string Quote = "<blockquote>\n";
+    private const string EndQuote = "</blockquote>\n";
+
+    private static string Times(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
+
+    /// <summary>Each sample, and its HTML with quote marks read.</summary>
+    private static readonly (string Name, string Text, string Html)[] Corpus =
     [
-        ("empty", ""),
-        ("one line", "one line"),
-        ("two lines", "one\ntwo"),
-        ("a blank line between", "one\n\ntwo"),
-        ("three blank lines between", "one\n\n\n\ntwo"),
-        ("leading blank lines", "\n\none"),
-        ("trailing blank lines", "one\n\n"),
-        ("only a line end", "\n"),
-        ("only blank lines", "\n\n\n"),
-        ("a quote", "> quoted"),
-        ("a quote with no space after the mark", ">quoted"),
-        ("quotes at two, three and four levels", "> one\n> > two\n> > > three\n> > > > four"),
-        ("quote marks run together", ">>two\n>>>three\n>>>>four"),
-        ("quote marks run together, then a space", ">> two\n>>> three"),
-        ("a mark with two spaces after it", ">  two spaces"),
-        ("a space before the mark", " > not a quote"),
-        ("plain lines around a quote", "before\n> quoted\n> more\nafter"),
-        ("quote, plain, quote", "> one\nplain\n> two"),
-        ("a quote ending the text", "plain\n> last"),
-        ("a quote starting the text", "> first\nplain"),
-        ("a blank line inside a quote", "> one\n\n> two"),
-        ("a bare mark inside a quote", "> one\n>\n> two"),
-        ("a bare mark alone", ">"),
-        ("a deeper quote straight after plain text", "plain\n> > > deep\nplain again"),
-        ("depth going down by two", "> > > deep\n> shallow"),
-        ("a quote of blank and marked lines", ">\n>\n> text\n>"),
-        ("lines of only spaces", "one\n   \ntwo\n "),
-        ("a quoted line of only spaces", ">    \n> text"),
-        ("tabs", "\tindented\tcolumns\n>\tquoted tab"),
-        ("Windows line ends", "one\r\ntwo\r\n\r\nthree\r\n"),
-        ("Windows line ends in a quote", "> one\r\n> two\r\nplain\r\n"),
-        ("carriage returns on their own", "one\rtwo\r\rthree"),
-        ("a carriage return on its own in a quote", "> one\r> two"),
-        ("mixed line ends", "one\r\ntwo\nthree\rfour"),
-        ("characters that need escaping", "Fish & chips <b> > \"quoted\" 'single' &amp; \u00A9 \u00A0 \U0001F600"),
-        ("a greater-than sign inside a line", "1 > 0 and a -> b"),
-        ("escaping inside a quote", "> <script>alert(1)</script> & more"),
-        ("markdown characters", "# not a heading\n- not a list\n**not bold**"),
-        ("a very long line", new string('x', 20000) + " end"),
-        ("a very long quoted line", "> " + new string('y', 20000)),
-        ("many levels", new string('>', 40) + " forty deep"),
-        ("a reply", "Thanks, that works.\n\nOn Monday, Ava wrote:\n> Can we meet?\n>\n> On Friday, Sam wrote:\n> > Here is the plan.\n> >\n> > Sam\n>\n> Ava\n\n-- \nSam"),
+        ("empty", "", ""),
+        ("one line", "one line", "<p>one line</p>\n"),
+        ("two lines", "one\ntwo", "<p>one</p>\n<p>two</p>\n"),
+        ("a blank line between", "one\n\ntwo", "<p>one</p>\n" + Empty + "<p>two</p>\n"),
+        ("three blank lines between", "one\n\n\n\ntwo", "<p>one</p>\n" + Empty + Empty + Empty + "<p>two</p>\n"),
+        ("leading blank lines", "\n\none", Empty + Empty + "<p>one</p>\n"),
+        ("trailing blank lines", "one\n\n", "<p>one</p>\n" + Empty + Empty),
+        ("only a line end", "\n", Empty + Empty),
+        ("only blank lines", "\n\n\n", Empty + Empty + Empty + Empty),
+        ("a quote", "> quoted", Quote + "<p>quoted</p>\n" + EndQuote),
+        ("a quote with no space after the mark", ">quoted", Quote + "<p>quoted</p>\n" + EndQuote),
+        ("quotes at two, three and four levels", "> one\n> > two\n> > > three\n> > > > four",
+            Quote + "<p>one</p>\n" + Quote + "<p>two</p>\n" + Quote + "<p>three</p>\n" + Quote + "<p>four</p>\n" + EndQuote + EndQuote + EndQuote + EndQuote),
+        ("quote marks run together", ">>two\n>>>three\n>>>>four",
+            Quote + Quote + "<p>two</p>\n" + Quote + "<p>three</p>\n" + Quote + "<p>four</p>\n" + EndQuote + EndQuote + EndQuote + EndQuote),
+        ("quote marks run together, then a space", ">> two\n>>> three",
+            Quote + Quote + "<p>two</p>\n" + Quote + "<p>three</p>\n" + EndQuote + EndQuote + EndQuote),
+        ("a mark with two spaces after it", ">  two spaces", Quote + "<p> two spaces</p>\n" + EndQuote),
+        ("a space before the mark", " > not a quote", "<p> &gt; not a quote</p>\n"),
+        ("plain lines around a quote", "before\n> quoted\n> more\nafter",
+            "<p>before</p>\n" + Quote + "<p>quoted</p>\n<p>more</p>\n" + EndQuote + "<p>after</p>\n"),
+        ("quote, plain, quote", "> one\nplain\n> two",
+            Quote + "<p>one</p>\n" + EndQuote + "<p>plain</p>\n" + Quote + "<p>two</p>\n" + EndQuote),
+        ("a quote ending the text", "plain\n> last", "<p>plain</p>\n" + Quote + "<p>last</p>\n" + EndQuote),
+        ("a quote starting the text", "> first\nplain", Quote + "<p>first</p>\n" + EndQuote + "<p>plain</p>\n"),
+        ("a blank line inside a quote", "> one\n\n> two",
+            Quote + "<p>one</p>\n" + EndQuote + Empty + Quote + "<p>two</p>\n" + EndQuote),
+        ("a bare mark inside a quote", "> one\n>\n> two", Quote + "<p>one</p>\n" + Empty + "<p>two</p>\n" + EndQuote),
+        ("a bare mark alone", ">", Quote + Empty + EndQuote),
+        ("a deeper quote straight after plain text", "plain\n> > > deep\nplain again",
+            "<p>plain</p>\n" + Quote + Quote + Quote + "<p>deep</p>\n" + EndQuote + EndQuote + EndQuote + "<p>plain again</p>\n"),
+        ("depth going down by two", "> > > deep\n> shallow",
+            Quote + Quote + Quote + "<p>deep</p>\n" + EndQuote + EndQuote + "<p>shallow</p>\n" + EndQuote),
+        ("a quote of blank and marked lines", ">\n>\n> text\n>", Quote + Empty + Empty + "<p>text</p>\n" + Empty + EndQuote),
+        ("lines of only spaces", "one\n   \ntwo\n ", "<p>one</p>\n<p>   </p>\n<p>two</p>\n<p> </p>\n"),
+        ("a quoted line of only spaces", ">    \n> text", Quote + "<p>   </p>\n<p>text</p>\n" + EndQuote),
+        ("tabs", "\tindented\tcolumns\n>\tquoted tab",
+            "<p>\tindented\tcolumns</p>\n" + Quote + "<p>\tquoted tab</p>\n" + EndQuote),
+        ("Windows line ends", "one\r\ntwo\r\n\r\nthree\r\n", "<p>one</p>\n<p>two</p>\n" + Empty + "<p>three</p>\n" + Empty),
+        ("Windows line ends in a quote", "> one\r\n> two\r\nplain\r\n",
+            Quote + "<p>one</p>\n<p>two</p>\n" + EndQuote + "<p>plain</p>\n" + Empty),
+        ("carriage returns on their own", "one\rtwo\r\rthree", "<p>one\rtwo\r\rthree</p>\n"),
+        ("a carriage return on its own in a quote", "> one\r> two", Quote + "<p>one\r&gt; two</p>\n" + EndQuote),
+        ("mixed line ends", "one\r\ntwo\nthree\rfour", "<p>one</p>\n<p>two</p>\n<p>three\rfour</p>\n"),
+        ("characters that need escaping", "Fish & chips <b> > \"quoted\" 'single' &amp; \u00A9 \u00A0 \U0001F600",
+            "<p>Fish &amp; chips &lt;b&gt; &gt; &quot;quoted&quot; &#39;single&#39; &amp;amp; &#169; &#160; &#128512;</p>\n"),
+        ("a greater-than sign inside a line", "1 > 0 and a -> b", "<p>1 &gt; 0 and a -&gt; b</p>\n"),
+        ("escaping inside a quote", "> <script>alert(1)</script> & more",
+            Quote + "<p>&lt;script&gt;alert(1)&lt;/script&gt; &amp; more</p>\n" + EndQuote),
+        ("markdown characters", "# not a heading\n- not a list\n**not bold**",
+            "<p># not a heading</p>\n<p>- not a list</p>\n<p>**not bold**</p>\n"),
+        ("a very long line", new string('x', 20000) + " end", "<p>" + new string('x', 20000) + " end</p>\n"),
+        ("a very long quoted line", "> " + new string('y', 20000), Quote + "<p>" + new string('y', 20000) + "</p>\n" + EndQuote),
+        ("many levels", new string('>', 40) + " forty deep", Times(Quote, 40) + "<p>forty deep</p>\n" + Times(EndQuote, 40)),
+        ("a reply", "Thanks, that works.\n\nOn Monday, Ava wrote:\n> Can we meet?\n>\n> On Friday, Sam wrote:\n> > Here is the plan.\n> >\n> > Sam\n>\n> Ava\n\n-- \nSam",
+            "<p>Thanks, that works.</p>\n" + Empty + "<p>On Monday, Ava wrote:</p>\n"
+            + Quote + "<p>Can we meet?</p>\n" + Empty + "<p>On Friday, Sam wrote:</p>\n"
+            + Quote + "<p>Here is the plan.</p>\n" + Empty + "<p>Sam</p>\n" + EndQuote
+            + Empty + "<p>Ava</p>\n" + EndQuote
+            + Empty + "<p>-- </p>\n<p>Sam</p>\n"),
     ];
 
     public static TheoryData<string> Samples() => new(Corpus.Select(s => s.Name));
@@ -76,23 +103,28 @@ public class EditorPlainTextHtmlTests
     public void TheCorpusHasNoNameTwice() =>
         Assert.Equal(Corpus.Length, Corpus.Select(s => s.Name).Distinct().Count());
 
-    /// <summary>With quote marks read: exactly what QuickMail's message window makes of the same plain body.</summary>
+    /// <summary>
+    /// With quote marks read: a paragraph for each line, a quote for each level of marks, and
+    /// exactly this HTML. The message window's entry point gives the same, being the same reader.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Samples))]
-    public void ToHtml_WithQuoteMarks_GivesWhatTheMessageWindowGives(string sample)
+    public void ToHtml_WithQuoteMarks_IsExactlyThis(string sample)
     {
-        var text = TextOf(sample);
-        var expected = new MarkdownService().PlainTextToHtml(text);
+        var (_, text, expected) = Corpus.Single(s => s.Name == sample);
 
         var actual = EditorPlainText.ToHtml(text, quoteMarks: true);
+        var fromTheMessageWindow = new MarkdownService().PlainTextToHtml(text);
 
         Assert.True(string.Equals(expected, actual, StringComparison.Ordinal),
-            $"Sample \"{sample}\".\n--- the message window ---\n{Visible(expected)}\n--- the editor ---\n{Visible(actual)}\n");
+            $"Sample \"{sample}\".\n--- expected ---\n{Visible(expected)}\n--- the editor ---\n{Visible(actual)}\n");
+        Assert.True(string.Equals(expected, fromTheMessageWindow, StringComparison.Ordinal),
+            $"Sample \"{sample}\".\n--- expected ---\n{Visible(expected)}\n--- the message window ---\n{Visible(fromTheMessageWindow)}\n");
     }
 
     /// <summary>
     /// Without quote marks read: the same rule with the marks left as text. For text holding no
-    /// line that begins with a mark that is the message window's HTML too.
+    /// line that begins with a mark that is the HTML with quote marks read, too.
     /// </summary>
     [Theory]
     [MemberData(nameof(Samples))]
@@ -114,7 +146,7 @@ public class EditorPlainTextHtmlTests
             string.Concat(lines.Select(line => (line.Length == 0 ? "<p><br /></p>" : "<p>" + System.Net.WebUtility.HtmlEncode(line) + "</p>") + "\n")),
             html);
         if (!lines.Any(line => line.StartsWith('>')))
-            Assert.Equal(new MarkdownService().PlainTextToHtml(text), html);
+            Assert.Equal(Corpus.Single(s => s.Name == sample).Html, html);
     }
 
     [Fact]
