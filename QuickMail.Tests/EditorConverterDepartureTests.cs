@@ -1182,6 +1182,273 @@ public class EditorConverterDepartureTests
         }
     }
 
+    // ───────────────────────────── one bound on what is read ───────────────────
+
+    // The limits above each hold one construct. These are for the bound that holds whatever
+    // the construct is: every piece is charged, where the reader adds it, as what it is
+    // written as, against one allowance for the whole read (ReadBudget in EditorHtml). The
+    // two inputs here have nothing to do with tables inside tables, and before that bound
+    // each was written in thousands of megabytes: a link's address was written again after
+    // every line break inside the link, and Markdown filled every table row out to the
+    // widest. The old path has no limit on either, and is not run on them.
+
+    /// <summary>An unclosed link with a long address around lines of one letter.</summary>
+    private static string LinkAroundLines(int addressLength, int lines) =>
+        "<a href=\"https://x/" + new string('x', addressLength) + "\">" + Repeat("a<br>", lines);
+
+    /// <summary>A table whose first row has many empty cells, above rows of one cell.</summary>
+    private static string WideRowAboveShortRows(int cells, int rows) =>
+        "<table><tr>" + Repeat("<td></td>", cells) + "</tr>" + Repeat("<tr><td>r</td></tr>", rows) + "</table>";
+
+    /// <summary>
+    /// Two bytes a character, and each character written is copied several times on its way
+    /// (a builder, the string made of it, and for plain text the HTML it is made from).
+    /// </summary>
+    private const int MostBytesAskedForPerCharacterWritten = 32;
+
+    /// <summary>
+    /// Reads the HTML and writes it all three ways, and holds each form to the bound as
+    /// EditorHtml states it (MostWritten: 64 times the HTML and 16,000,000 more), and the
+    /// memory asked for to what writing that much takes.
+    /// </summary>
+    private static (List<RichParagraph> Read, EditorHtml.ReadCharge Charge, string Markdown) ReadAndWriteWithinTheBound(string html)
+    {
+        long most = EditorHtml.MostWritten(html.Length);
+        Assert.Equal((64L * html.Length) + 16_000_000, most);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        var read = EditorHtml.Read(html, out var charge);
+        long htmlWritten = EditorHtml.Write(read).Length;
+        var markdown = EditorMarkdown.Write(read);
+        long plainWritten = EditorPlainText.Write(read).Length;
+
+        long asked = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(htmlWritten <= most, $"The HTML written is {htmlWritten} characters from {html.Length}; the bound is {most}.");
+        Assert.True(markdown.Length <= most, $"The Markdown written is {markdown.Length} characters from {html.Length}; the bound is {most}.");
+        Assert.True(plainWritten <= most, $"The plain text written is {plainWritten} characters from {html.Length}; the bound is {most}.");
+        Assert.True(asked <= MostBytesAskedForPerCharacterWritten * most,
+            $"{html.Length} characters asked for {asked} bytes: {(double)asked / most:F1} for each character of the bound.");
+        Assert.True(charge.Charged <= charge.Allowance, $"Charged {charge.Charged} of an allowance of {charge.Allowance}.");
+        Assert.Equal(EditorHtml.AllowanceForAnyHtml + ((long)EditorHtml.AllowanceForEachCharacter * html.Length), charge.Allowance);
+        return (read, charge, markdown);
+    }
+
+    /// <summary>
+    /// About a megabyte: an address of half a million characters around a hundred thousand
+    /// lines. Written with the address on every line it is fifty thousand megabytes in each
+    /// form. Here the address is on the lines the allowance has room for, and every line is
+    /// still there: no word is left out, only the address.
+    /// </summary>
+    [Fact]
+    public void AMegabyteOfLinesInsideALinkWithALongAddress_IsWrittenWithinTheBound_AndKeepsEveryLine()
+    {
+        const int Lines = 100_000;
+        var html = LinkAroundLines(500_000, Lines);
+        Assert.InRange(html.Length, 1_000_000, Megabyte);
+
+        var (read, charge, _) = ReadAndWriteWithinTheBound(html);
+
+        Assert.True(charge.Refused > 0, "Nothing was refused: the input did not reach the allowance.");
+        var runs = Assert.Single(read).Runs;
+        // Every line's letter is there, in order, with nothing else but the line breaks.
+        Assert.Equal(new string('a', Lines), string.Concat(runs.Select(r => r.Text)).Replace("\v", string.Empty, StringComparison.Ordinal));
+        Assert.Equal(Lines, runs.Count(r => r.Text == "a"));
+        // The first lines have the address, and after the first line without it none has.
+        int linked = runs.Count(r => r.Link is not null);
+        Assert.InRange(linked, 1, Lines - 1);
+        Assert.All(runs.Where(r => r.Text == "a").Take(linked), r => Assert.Equal(500_010, r.Link?.Length));
+        Assert.All(runs.Where(r => r.Text == "a").Skip(linked), r => Assert.Null(r.Link));
+        Assert.True((long)linked * 500_010 <= charge.Allowance, $"{linked} lines have the address; the allowance is {charge.Allowance}.");
+        // In plain text too: a line for each, the linked ones with the address after the letter.
+        var plain = EditorPlainText.Write(read).Split('\n');
+        Assert.Equal(Lines, plain.Count(line => line.StartsWith('a')));
+        Assert.Equal(Lines - linked, plain.Count(line => line == "a"));
+    }
+
+    /// <summary>
+    /// Under a megabyte: one row of fifty thousand empty cells above twenty-five thousand rows
+    /// of one cell. Markdown filled every row out to fifty thousand cells: nearly four
+    /// thousand megabytes. Here the first row and the row of dashes are that wide, and each
+    /// row after is written with the cell it has. Nothing is refused by the reader: this
+    /// limit is the Markdown writer's own (MaxTablePaddingWritten).
+    /// </summary>
+    [Fact]
+    public void AMegabyteOfOneWideRowAboveShortRows_IsWrittenWithinTheBound_EachRowWithItsOwnCells()
+    {
+        var html = WideRowAboveShortRows(50_000, 25_000);
+        Assert.InRange(html.Length, 900_000, Megabyte);
+
+        var (read, charge, markdown) = ReadAndWriteWithinTheBound(html);
+
+        Assert.Equal(0, charge.Refused);
+        Assert.Equal(75_000, read.Count);
+        var lines = markdown.Split('\n');
+        Assert.Equal(25_002, lines.Length);
+        Assert.Equal("| " + Repeat(" | ", 49_999) + " |", lines[0]);
+        Assert.Equal("| ---" + Repeat(" | ---", 49_999) + " |", lines[1]);
+        Assert.All(lines.Skip(2), line => Assert.Equal("| r |", line));
+        Assert.True(markdown.Length <= 2L * html.Length, $"The Markdown written is {markdown.Length} characters from {html.Length}.");
+    }
+
+    /// <summary>The address is written for no more lines than the allowance has room for, so the work does not grow with lines times address.</summary>
+    [Fact]
+    public void LinesInsideALinkWithALongAddress_TakeWorkInLineWithTheirSize() =>
+        AssertStepsGrowInLineWithSize(n => LinkAroundLines(5 * n, n), 12_500);
+
+    /// <summary>Counting a step for each cell written, filling every row out to the widest would count sixteen times the steps.</summary>
+    [Fact]
+    public void OneWideRowAboveShortRows_TakesWorkInLineWithItsSize() =>
+        AssertStepsGrowInLineWithSize(n => WideRowAboveShortRows(2 * n, n), 6_250);
+
+    [Fact]
+    public void LinesInsideALinkWithALongAddress_TakeMemoryInLineWithTheirSize() =>
+        AssertMemoryGrowsInLineWithSize(n => LinkAroundLines(5 * n, n), 10_000);
+
+    [Fact]
+    public void OneWideRowAboveShortRows_TakesMemoryInLineWithItsSize() =>
+        AssertMemoryGrowsInLineWithSize(n => WideRowAboveShortRows(2 * n, n), 6_250);
+
+    // What a piece there is no room for becomes, exactly. The allowance of a real read is
+    // never under four million, so each of these gives the read a small one, enough for the
+    // pieces before the one it is about. Every one shows the same HTML read with room, which
+    // is what the old path gives too.
+
+    /// <summary>
+    /// A link's address is charged when the link starts and again at each line break inside
+    /// it, since that is how many times it is written. With no room to write it again, the
+    /// lines the link has keep the address and the rest of what is inside it is text.
+    /// </summary>
+    [Fact]
+    public void ALinkWithNoRoomToBeWrittenAgainAfterALineBreak_KeepsItsAddressOnTheLinesBefore()
+    {
+        const string Html = "<p><a href=\"https://example.com/0123456789\">one<br>two<br>three</a> after</p>";
+
+        // The address and its anchor are 46, a line break 17, a word its length and 16:
+        // 46 + 19, then 46 + 17 + 19 for the second line, is 147. The third line's 46 does not fit.
+        var read = EditorHtml.Read(Html, out var charge, allowance: 150);
+
+        Assert.Equal(147, charge.Charged);
+        Assert.True(charge.Refused > 0);
+        Assert.Equal("\"one\" -> https://example.com/0123456789 | \"\v\" | \"two\" -> https://example.com/0123456789 | \"\v\" | \"three after\"", Runs(read));
+        Assert.Equal(
+            "<p><a href=\"https://example.com/0123456789\">one</a><br />\n<a href=\"https://example.com/0123456789\">two</a><br />\nthree after</p>",
+            EditorHtml.Write(read));
+        Assert.Equal("[one](https://example.com/0123456789)\n[two](https://example.com/0123456789)\nthree after", EditorMarkdown.Write(read));
+        Assert.Equal("one (https://example.com/0123456789)\ntwo (https://example.com/0123456789)\nthree after", EditorPlainText.Write(read));
+
+        var withRoom = EditorHtml.Read(Html, out var whole);
+        Assert.Equal(0, whole.Refused);
+        Assert.Equal(
+            "<p><a href=\"https://example.com/0123456789\">one</a><br />\n<a href=\"https://example.com/0123456789\">two</a><br />\n<a href=\"https://example.com/0123456789\">three</a> after</p>",
+            EditorHtml.Write(withRoom));
+    }
+
+    /// <summary>A link there is no room for when it starts keeps its text and has no address. The full stop after it, which is small, still fits.</summary>
+    [Fact]
+    public void ALinkWithNoRoomForItsAddress_KeepsItsText()
+    {
+        const string Html = "<p>See <a href=\"https://example.com/0123456789\">the site</a>.</p>";
+
+        var read = EditorHtml.Read(Html, out var charge, allowance: 40);
+
+        Assert.Equal(20 + 17, charge.Charged);
+        Assert.True(charge.Refused > 0);
+        Assert.Equal("\"See the site.\"", Runs(read));
+        Assert.Equal("<p>See the site.</p>", EditorHtml.Write(read));
+        Assert.Equal("<p>See <a href=\"https://example.com/0123456789\">the site</a>.</p>", EditorHtml.Write(EditorHtml.Read(Html)));
+    }
+
+    /// <summary>
+    /// A picture there is no room for becomes its description in brackets, as a picture whose
+    /// source is refused does; a decorative one, which has none, leaves nothing.
+    /// </summary>
+    [Fact]
+    public void APictureWithNoRoom_BecomesItsDescription()
+    {
+        const string Html = "<p>Before <img src=\"cid:chart\" alt=\"Sales chart\"> <img src=\"cid:deco\" alt=\"\"> after</p>";
+
+        var read = EditorHtml.Read(Html, out var charge, allowance: 40);
+
+        Assert.True(charge.Refused > 0);
+        Assert.Equal("\"Before [Sales chart]  after\"", Runs(read));
+        Assert.Equal("<p>Before [Sales chart]  after</p>", EditorHtml.Write(read));
+        Assert.Equal(
+            "<p>Before <img src=\"cid:chart\" alt=\"Sales chart\" /> <img src=\"cid:deco\" alt=\"\" /> after</p>",
+            EditorHtml.Write(EditorHtml.Read(Html)));
+    }
+
+    /// <summary>Text there is no room for loses its formatting and stays where it was, with every character.</summary>
+    [Fact]
+    public void FormattedTextWithNoRoom_KeepsItsWordsAndLosesItsFormatting()
+    {
+        const string Html = "<p><b>bold</b> <i>italic</i> <u>under</u> plain</p>";
+
+        // Bold is 4 and 17, the space 1 and 16, italic 6 and 16: 60. The underlined word does not fit.
+        var read = EditorHtml.Read(Html, out var charge, allowance: 60);
+
+        Assert.Equal(60, charge.Charged);
+        Assert.True(charge.Refused > 0);
+        Assert.Equal("bold italic under plain", Assert.Single(read).Text);
+        Assert.Equal("<p><strong>bold</strong> <em>italic</em> under plain</p>", EditorHtml.Write(read));
+        Assert.Equal("**bold** *italic* under plain", EditorMarkdown.Write(read));
+        Assert.Equal("<p><strong>bold</strong> <em>italic</em> <u>under</u> plain</p>", EditorHtml.Write(EditorHtml.Read(Html)));
+    }
+
+    /// <summary>A table with rows of different widths is written as it always was: every row as wide as the widest.</summary>
+    [Fact]
+    public void WriteMarkdown_FillsOutTheShortRowsOfATable()
+    {
+        var read = EditorHtml.Read("<table><tr><td>1</td><td>2</td><td>3</td></tr><tr><td>only one</td></tr><tr><td>a</td><td>b</td></tr></table>");
+
+        Assert.Equal("| 1 | 2 | 3 |\n| --- | --- | --- |\n| only one |  |  |\n| a | b |  |", EditorMarkdown.Write(read));
+    }
+
+    /// <summary>
+    /// A body may have a hundred thousand empty cells written to fill out short rows. A
+    /// table that needs exactly that many is filled out; one that needs more has its first
+    /// row and its row of dashes at full width and each row after with the cells it has. The
+    /// old path, run here, fills out every row of both.
+    /// </summary>
+    [StaFact]
+    public void WriteMarkdown_FillsOutShortRowsOnlyWhileTheBodyHasAllowanceForIt()
+    {
+        Assert.Equal(100_000, EditorDocument.MaxTablePaddingWritten);
+        static string Table(int shortRows) =>
+            "<table><tr>" + Repeat("<td>h</td>", 1001) + "</tr>" + Repeat("<tr><td>x</td></tr>", shortRows) + "</table>";
+        var header = "| h" + Repeat(" | h", 1000) + " |";
+        var dashes = "| ---" + Repeat(" | ---", 1000) + " |";
+        var filledOut = "| x" + Repeat(" | ", 1000) + " |";
+
+        var atTheAllowance = EditorMarkdown.Write(EditorHtml.Read(Table(100))).Split('\n');
+        var pastIt = EditorMarkdown.Write(EditorHtml.Read(Table(101))).Split('\n');
+
+        Assert.Equal(102, atTheAllowance.Length);
+        Assert.Equal(header, atTheAllowance[0]);
+        Assert.Equal(dashes, atTheAllowance[1]);
+        Assert.All(atTheAllowance.Skip(2), line => Assert.Equal(filledOut, line));
+        Assert.Equal(103, pastIt.Length);
+        Assert.Equal(header, pastIt[0]);
+        Assert.Equal(dashes, pastIt[1]);
+        Assert.All(pastIt.Skip(2), line => Assert.Equal("| x |", line));
+        var old = OldMarkdown(OldRead(Table(101))).Split('\n');
+        AssertOldPathGives(filledOut, old.Last(line => line.Length > 0));
+    }
+
+    /// <summary>The allowance is one for the whole body: the first table uses sixty thousand of it, and the second, which needs as many, has too little left.</summary>
+    [Fact]
+    public void WriteMarkdown_CountsTheEmptyCellsOfEveryTableInTheBodyTogether()
+    {
+        var table = "<table><tr>" + Repeat("<td>h</td>", 1001) + "</tr>" + Repeat("<tr><td>x</td></tr>", 60) + "</table>";
+
+        var lines = EditorMarkdown.Write(EditorHtml.Read(table + table)).Split('\n');
+
+        // Each table is its first row, its dashes and sixty rows, and a blank line is between them.
+        Assert.Equal(62 + 1 + 62, lines.Length);
+        Assert.All(lines.Skip(2).Take(60), line => Assert.Equal("| x" + Repeat(" | ", 1000) + " |", line));
+        Assert.Equal(string.Empty, lines[62]);
+        Assert.All(lines.Skip(65), line => Assert.Equal("| x |", line));
+    }
+
     // ───────────────────────────── helpers ─────────────────────────────────────
 
     private static RichParagraph Para(params RichRun[] runs)

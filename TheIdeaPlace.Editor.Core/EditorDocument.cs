@@ -63,6 +63,14 @@ internal static class EditorDocument
     internal sealed class TableBlock : Block
     {
         public List<List<Cell>> Rows { get; } = [];
+
+        /// <summary>
+        /// True when Markdown writes a row shorter than the widest with empty cells up to its
+        /// width, as it always has. False for a table there is no allowance left to do that
+        /// for (<see cref="MaxTablePaddingWritten"/>): its rows after the first are then
+        /// written with the cells they have.
+        /// </summary>
+        public bool PadsShortRows { get; set; } = true;
     }
 
     /// <summary>A table cell. <see cref="Tag"/> is "TH" or "TD", then ":L", ":C" or ":R" when it has an alignment.</summary>
@@ -83,10 +91,12 @@ internal static class EditorDocument
         /// <summary>
         /// The most characters any of the three writers writes for this piece: its own text and
         /// addresses at their length, and the markup the longest form puts around them. It is
-        /// what the reader counts a copy of the piece as (see <c>CellCopyBudget</c> in
+        /// what the reader charges the piece as (see <c>ReadBudget</c> in
         /// <see cref="EditorHtml"/>), so a new kind of piece has to say what it is written as
         /// before it can be read at all. Characters a form has to escape are counted as one
-        /// each, as they are in the HTML they came from.
+        /// each, as they are in the HTML they came from. A link's address is written again
+        /// after every line break inside the link, which the reader charges where it adds the
+        /// line break.
         /// </summary>
         public abstract long WrittenLength { get; }
     }
@@ -466,6 +476,21 @@ internal static class EditorDocument
     /// its structure. The converter these are otherwise held equal to has no limit.
     /// </summary>
     public const int MaxNestingWritten = 500_000;
+
+    /// <summary>
+    /// How many empty cells one body may have written to bring short table rows up to the
+    /// width of the widest row, all told. Markdown writes every row of a table at that width,
+    /// three characters for each cell a row does not have, so without a limit one row of
+    /// fifty thousand cells above twenty-five thousand rows of one cell (under a megabyte of
+    /// HTML) is written as nearly four thousand megabytes. A hundred thousand is far past any
+    /// real table (a thousand rows that are each twenty cells short is twenty thousand). A
+    /// table whose short rows need more than a body has left is written with the first row and
+    /// the row of dashes under it at full width, as a table must have, and each row after
+    /// with the cells it has, which a reader of such tables fills out with empty cells. It
+    /// applies to Markdown only: the other forms write only the cells a row has. The converter
+    /// these are otherwise held equal to has no limit.
+    /// </summary>
+    public const int MaxTablePaddingWritten = 100_000;
 
     /// <summary>
     /// The quote depth and list level each paragraph is built at: its own, held within the

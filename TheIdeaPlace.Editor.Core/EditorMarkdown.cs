@@ -13,8 +13,45 @@ internal static class EditorMarkdown
     public static string Write(IReadOnlyList<RichParagraph> paragraphs)
     {
         var sb = new StringBuilder();
-        EmitBlocks(sb, Build(paragraphs, marksEveryLine: true));
+        var blocks = Build(paragraphs, marksEveryLine: true);
+        long padding = MaxTablePaddingWritten;
+        LimitTablePadding(blocks, ref padding);
+        EmitBlocks(sb, blocks);
         return sb.ToString().Trim('\n');
+    }
+
+    /// <summary>
+    /// Marks the tables whose short rows there is no allowance left to fill out
+    /// (<see cref="EditorDocument.MaxTablePaddingWritten"/>), in the order they are written. A table whose
+    /// rows are all one width needs nothing, and is never marked.
+    /// </summary>
+    private static void LimitTablePadding(List<Block> blocks, ref long left)
+    {
+        foreach (var block in blocks)
+        {
+            EditorWork.Add(1);
+            switch (block)
+            {
+                case Quote quote:
+                    LimitTablePadding(quote.Blocks, ref left);
+                    break;
+
+                case ListBlock list:
+                    foreach (var item in list.Items) LimitTablePadding(item, ref left);
+                    break;
+
+                case TableBlock table:
+                    int columns = 0;
+                    foreach (var row in table.Rows) columns = Math.Max(columns, row.Count);
+                    // The first row is written at full width whatever happens: it is the header.
+                    long empty = 0;
+                    for (int r = 1; r < table.Rows.Count; r++) empty += columns - table.Rows[r].Count;
+                    EditorWork.Add(2L * table.Rows.Count);
+                    if (empty <= left) left -= empty;
+                    else table.PadsShortRows = false;
+                    break;
+            }
+        }
     }
 
     private static void EmitBlocks(StringBuilder sb, IEnumerable<Block> blocks)
@@ -252,13 +289,22 @@ internal static class EditorMarkdown
         int columns = cellTexts.Max(r => r.Count);
         if (columns == 0) return;
 
-        string RowLine(List<string> cells) =>
-            "| " + string.Join(" | ", Enumerable.Range(0, columns)
-                .Select(i => i < cells.Count ? cells[i] : string.Empty)) + " |";
+        // A row at this width: its cells, then empty ones for those it does not have.
+        void AppendRow(List<string> cells, int width)
+        {
+            EditorWork.Add(1 + width); // a row, and each cell written
+            sb.Append("| ");
+            for (int i = 0; i < width; i++)
+            {
+                if (i > 0) sb.Append(" | ");
+                if (i < cells.Count) sb.Append(cells[i]);
+            }
+            sb.Append(" |\n");
+        }
 
         // The first row is the header (pipe tables require one); its alignment
-        // drives the delimiter row.
-        sb.Append(RowLine(cellTexts[0])).Append('\n');
+        // drives the delimiter row. Both are as wide as the widest row.
+        AppendRow(cellTexts[0], columns);
         var delimiters = Enumerable.Range(0, columns).Select(i =>
         {
             var cell = i < rows[0].Count ? rows[0][i] : null;
@@ -271,8 +317,10 @@ internal static class EditorMarkdown
             };
         });
         sb.Append("| ").AppendJoin(" | ", delimiters).Append(" |\n");
+        // Every other row is as wide too, unless the body has no allowance left for the
+        // empty cells that takes (MaxTablePaddingWritten): then a row has the cells it has.
         for (int r = 1; r < cellTexts.Count; r++)
-            sb.Append(RowLine(cellTexts[r])).Append('\n');
+            AppendRow(cellTexts[r], table.PadsShortRows ? columns : Math.Max(1, cellTexts[r].Count));
         sb.Append('\n');
     }
 
@@ -300,6 +348,7 @@ internal static class EditorMarkdown
 
     private static void AppendPicture(StringBuilder sb, EditorImage image)
     {
+        EditorWork.Add(image.Src.Length + (image.Alt?.Length ?? 0)); // the characters written
         sb.Append("![").Append((image.Alt ?? string.Empty).Replace("]", @"\]", StringComparison.Ordinal)).Append("](")
           .Append(Destination(image.Src));
         if (image.Alt is null)
@@ -358,6 +407,7 @@ internal static class EditorMarkdown
                     var inner = new StringBuilder();
                     EmitInlines(inner, link.Inlines, baselineBold, continuationPrefix);
                     var url = link.Href ?? string.Empty;
+                    EditorWork.Add(inner.Length + url.Length); // the link's text copied in, and its address, written each time
                     if (url.Length == 0)
                         sb.Append(inner);
                     else if (string.Equals(inner.ToString(), url, StringComparison.Ordinal))

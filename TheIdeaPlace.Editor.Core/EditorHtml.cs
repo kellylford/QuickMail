@@ -19,7 +19,8 @@ namespace TheIdeaPlace.Editor;
 ///
 /// <para>The rules are those of the converter the app had first, proven equal on a corpus of
 /// bodies, except where a comment here says this one departs from it: a link inside a link,
-/// which addresses are kept, and how deep elements may nest.</para>
+/// which addresses are kept, how deep elements may nest, and how much one read may take
+/// (<c>ReadBudget</c>).</para>
 /// </summary>
 internal static class EditorHtml
 {
@@ -29,15 +30,49 @@ internal static class EditorHtml
     /// The paragraphs the HTML stands for. HTML with no content at all gives one empty
     /// paragraph; a table whose rows have no cells gives none.
     /// </summary>
-    public static List<RichParagraph> Read(string? html)
+    public static List<RichParagraph> Read(string? html) => Read(html, out _);
+
+    /// <summary>
+    /// <see cref="Read(string)"/>, and what the read was charged (see <see cref="ReadBudget"/>).
+    /// For tests: one that reads ordinary mail asserts that nothing was refused, and one that
+    /// pins what a refused piece becomes gives an allowance small enough to refuse it.
+    /// </summary>
+    /// <param name="allowance">The allowance for first copies, in place of the one worked out from the HTML's length.</param>
+    internal static List<RichParagraph> Read(string? html, out ReadCharge charge, long? allowance = null)
     {
-        var root = HtmlNode.Parse(html ?? string.Empty);
-        var blocks = BuildBlocks(root.Children, new CellCopyBudget(html)).ToList();
+        html ??= string.Empty;
+        var budget = new ReadBudget(html.Length, allowance);
+        var root = HtmlNode.Parse(html);
+        var blocks = BuildBlocks(root.Children, budget).ToList();
         if (blocks.Count == 0) blocks.Add(new Para());
+        charge = new ReadCharge(budget.Allowance, budget.Charged, budget.Refused);
         return Flatten(blocks);
     }
 
-    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes, CellCopyBudget cells)
+    /// <summary>
+    /// What one read was charged. <see cref="Refused"/> is how many pieces there was no room
+    /// for, first copies and copies in nested tables alike: zero means the read is exactly
+    /// what it would be with no limit at all.
+    /// </summary>
+    /// <param name="Allowance">What first copies could be charged in all.</param>
+    /// <param name="Charged">What first copies were charged.</param>
+    /// <param name="Refused">How many pieces there was no room for.</param>
+    internal readonly record struct ReadCharge(long Allowance, long Charged, long Refused);
+
+    /// <summary>What first copies may be charged for each character of the HTML.</summary>
+    internal const int AllowanceForEachCharacter = 32;
+
+    /// <summary>What first copies may be charged whatever the HTML's length.</summary>
+    internal const long AllowanceForAnyHtml = 4_000_000;
+
+    /// <summary>
+    /// The most characters any of the three writers writes from what <see cref="Read(string)"/>
+    /// gives for HTML of this length, counting an escaped character as one. See
+    /// <see cref="ReadBudget"/> for what it is made of.
+    /// </summary>
+    internal static long MostWritten(int htmlLength) => (64L * htmlLength) + 16_000_000;
+
+    private static IEnumerable<Block> BuildBlocks(List<HtmlNode> nodes, ReadBudget budget)
     {
         // Bare inline content between block elements is gathered into a paragraph.
         var pendingInlines = new List<Inline>();
@@ -83,14 +118,14 @@ internal static class EditorHtml
                 // instead of running together as one paragraph of text.
                 case "div" when node.Children.Any(c => BlockElements.Contains(c.Name)):
                     foreach (var b in FlushPending()) yield return b;
-                    foreach (var inner in BuildBlocks(node.Children, cells))
+                    foreach (var inner in BuildBlocks(node.Children, budget))
                         yield return inner;
                     break;
 
                 case "p" or "div":
                     foreach (var b in FlushPending()) yield return b;
                     var para = new Para();
-                    AddInlines(para.Inlines, node.Children);
+                    AddInlines(para.Inlines, node.Children, budget);
                     DropBlockEndBreak(para.Inlines);
                     yield return para;
                     break;
@@ -98,7 +133,7 @@ internal static class EditorHtml
                 case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
                     foreach (var b in FlushPending()) yield return b;
                     var heading = new Para { Tag = "H" + (node.Name[1] - '0'), Bold = true };
-                    AddInlines(heading.Inlines, node.Children);
+                    AddInlines(heading.Inlines, node.Children, budget);
                     DropBlockEndBreak(heading.Inlines);
                     yield return heading;
                     break;
@@ -108,7 +143,7 @@ internal static class EditorHtml
                     var list = new ListBlock { Numbered = node.Name == "ol" };
                     foreach (var li in node.Children.Where(c => c.Name == "li"))
                     {
-                        var item = BuildBlocks(li.Children, cells).ToList();
+                        var item = BuildBlocks(li.Children, budget).ToList();
                         if (item.Count == 0) item.Add(new Para());
                         list.Items.Add(item);
                     }
@@ -121,7 +156,7 @@ internal static class EditorHtml
                     // A container, not a flag on each paragraph: nested quotes, and
                     // headings or lists inside a quote, all keep their structure.
                     var quote = new Quote();
-                    quote.Blocks.AddRange(BuildBlocks(node.Children, cells));
+                    quote.Blocks.AddRange(BuildBlocks(node.Children, budget));
                     if (quote.Blocks.Count > 0)
                         yield return quote;
                     break;
@@ -130,7 +165,9 @@ internal static class EditorHtml
                     foreach (var b in FlushPending()) yield return b;
                     var fenceLang = FenceLanguageOf(node);
                     var pre = new Para { Tag = string.IsNullOrEmpty(fenceLang) ? TagPre : TagPre + ":" + fenceLang };
-                    // <pre> content is whitespace-significant; lines become line breaks.
+                    // <pre> content is whitespace-significant; lines become line breaks. It is
+                    // not charged to the read's budget: it is the HTML's own text, once, written
+                    // with a line end for each line and nothing else that could be left out.
                     var lines = node.InnerText().TrimEnd('\n').Split('\n');
                     for (int i = 0; i < lines.Length; i++)
                     {
@@ -149,13 +186,13 @@ internal static class EditorHtml
 
                 case "table":
                     foreach (var b in FlushPending()) yield return b;
-                    var table = BuildTable(node, cells);
+                    var table = BuildTable(node, budget);
                     if (table != null) yield return table;
                     break;
 
                 case "html" or "body":
                     foreach (var b in FlushPending()) yield return b;
-                    foreach (var inner in BuildBlocks(node.Children, cells))
+                    foreach (var inner in BuildBlocks(node.Children, budget))
                         yield return inner;
                     break;
 
@@ -164,7 +201,7 @@ internal static class EditorHtml
 
                 default:
                     // Text or inline element at block level: gather it.
-                    AddInlines(pendingInlines, [node]);
+                    AddInlines(pendingInlines, [node], budget);
                     break;
             }
         }
@@ -196,7 +233,7 @@ internal static class EditorHtml
         return token?["language-".Length..];
     }
 
-    private static TableBlock? BuildTable(HtmlNode node, CellCopyBudget cells)
+    private static TableBlock? BuildTable(HtmlNode node, ReadBudget budget)
     {
         // Every row under the table, including the rows of a table inside one of its cells.
         var rowNodes = node.Rows();
@@ -210,9 +247,9 @@ internal static class EditorHtml
             {
                 bool isHeader = cellNode.Name == "th";
                 var cp = new Para { Bold = isHeader };
-                // A row inside a cell holds text that cell has taken already: only such second
-                // and later copies are counted against the limit, never the first.
-                AddInlines(new InlineSink(cp.Inlines, insideCell ? cells : null), cellNode.Children, default);
+                // A row inside a cell holds text that cell has taken already: such second and
+                // later copies are charged as copies, which may be left out; the first never is.
+                AddInlines(new InlineSink(cp.Inlines, budget, isCopy: insideCell), cellNode.Children, default);
                 row.Add(new Cell((isHeader ? "TH" : "TD") + AlignmentOf(cellNode.Style), cp));
             }
             table.Rows.Add(row);
@@ -237,33 +274,58 @@ internal static class EditorHtml
 
     /// <summary>
     /// Where inline content is being added: a paragraph's inlines, or the inlines of the link
-    /// that is open. One is shared by every level of one <see cref="AddInlines(List{Inline}, List{HtmlNode})"/>
+    /// that is open. One is shared by every level of one <see cref="AddInlines(List{Inline}, List{HtmlNode}, ReadBudget)"/>
     /// call, so that a link can be closed from inside an element nested in it.
     ///
-    /// <para>It is also the one place a piece is added, and so the one place a copy is counted:
-    /// nothing reaches a paragraph's inlines except through <see cref="Add"/> and
-    /// <see cref="OpenLink"/>, which both go through <see cref="Counted"/>.</para>
+    /// <para>It is also the one place a piece is added, and so the one place a piece is charged
+    /// to the read's budget (<see cref="ReadBudget"/>): nothing reaches the inlines of a
+    /// paragraph or a cell except through <see cref="Add"/> and <see cref="OpenLink"/>, which
+    /// both go through <see cref="Admit"/>. (A code block's text and a rule are put in their
+    /// paragraphs directly: see where they are read.)</para>
     /// </summary>
-    private sealed class InlineSink(List<Inline> block, CellCopyBudget? copies = null)
+    /// <param name="block">The inlines of the paragraph or cell.</param>
+    /// <param name="budget">What the whole read may still take.</param>
+    /// <param name="isCopy">True for the cell of a row inside a cell, whose content the outer cell has taken already.</param>
+    private sealed class InlineSink(List<Inline> block, ReadBudget budget, bool isCopy = false)
     {
         private Link? _open;
         private string _openHref = string.Empty;
 
+        /// <summary>
+        /// What the open link's address and anchor are written in, each time they are written;
+        /// zero with no link open, or one that has no address.
+        /// </summary>
+        private long _openLength;
+
+        /// <summary>
+        /// The inlines of the open link while pieces are added to it. Null with no link open,
+        /// and for the rest of a link whose address there was no room to write again.
+        /// </summary>
+        private List<Inline>? _inLink;
+
         /// <summary>The inlines being added to: those of the open link, or the block's own.</summary>
-        private List<Inline> Target => _open?.Inlines ?? block;
+        private List<Inline> Target => _inLink ?? block;
 
         public bool LinkIsOpen => _open is not null;
 
-        /// <summary>True when the content is a counted copy and nothing more of it can be taken.</summary>
-        public bool Full => copies is { Left: <= 0 };
+        /// <summary>
+        /// True when the content is a copy and nothing more of it can be taken. Asking counts
+        /// as a piece refused: it is asked only for a piece that is then left out.
+        /// </summary>
+        public bool CopyIsFull()
+        {
+            if (!isCopy || budget.CopiesLeft > 0) return false;
+            budget.Refuse();
+            return true;
+        }
 
         /// <summary>True at the start of the content and right after a line break.</summary>
         public bool AtLineStart => Target.Count == 0 || Target[^1] is Break;
 
-        /// <summary>Adds a piece of text, a line break or a picture; in a counted copy, only if there is room for it.</summary>
+        /// <summary>Adds a piece of text, a line break or a picture, as the budget admits it.</summary>
         public void Add(Inline inline)
         {
-            if (Counted(inline)) Target.Add(inline);
+            if (Admit(inline) is { } admitted) Target.Add(admitted);
         }
 
         /// <param name="written">The address as the HTML has it, which an empty link shows.</param>
@@ -271,10 +333,12 @@ internal static class EditorHtml
         public Link OpenLink(string written, string? kept)
         {
             var link = new Link { Href = kept };
-            Counted(link);
+            Admit(link);
             block.Add(link);
             _open = link;
             _openHref = written;
+            _openLength = link.WrittenLength;
+            _inLink = link.Inlines;
             return link;
         }
 
@@ -286,118 +350,238 @@ internal static class EditorHtml
         /// </param>
         public void CloseLink(bool atItsEnd)
         {
-            if (atItsEnd && _open is { Inlines.Count: 0 } && _openHref.Length > 0)
+            // A link whose address ended early is not empty: what it held went to the block.
+            if (atItsEnd && _open is { Inlines.Count: 0 } && _inLink is not null && _openHref.Length > 0)
                 Add(new TextRun(_openHref));
             _open = null;
+            _openLength = 0;
+            _inLink = null;
         }
 
         public bool IsOpen(Link link) => ReferenceEquals(_open, link);
 
         /// <summary>
-        /// Counts the piece against what copies may still take, when this content is a copy
-        /// (see <see cref="CellCopyBudget"/>), and says whether it is to be added. Every piece
-        /// is counted as what it is written as (<see cref="Inline.WrittenLength"/>), whatever
-        /// kind it is. With no room left: text is cut to what there is room for, a link keeps
-        /// its text and loses its address, and anything else is left out, and after it
-        /// everything else is too.
+        /// Charges the piece to the read's budget as what it is written as
+        /// (<see cref="Inline.WrittenLength"/>), whatever kind it is, and gives what is to be
+        /// added: the piece, the piece with less to it, or nothing. What a piece there is no
+        /// room for becomes depends on whether it is a copy: see <see cref="ReadBudget"/>.
         /// </summary>
-        private bool Counted(Inline inline)
+        private Inline? Admit(Inline inline) => isCopy ? AdmitCopy(inline) : AdmitFirst(inline);
+
+        /// <summary>
+        /// A first copy with no room keeps its words. Text loses its formatting; a link loses
+        /// its address and keeps its text; a picture becomes its description, as a picture
+        /// whose source is refused does; a line break stays. A piece there is no room for is
+        /// not charged, so a smaller piece after it may still fit.
+        /// </summary>
+        private Inline? AdmitFirst(Inline inline)
         {
-            if (copies is null) return true;
             switch (inline)
             {
                 case TextRun run:
-                    run.Text = copies.Take(run.Text, run.WrittenLength - run.Text.Length);
-                    return run.Text.Length > 0;
+                    if (!budget.Afford(run.WrittenLength))
+                        run.Bold = run.Italic = run.Underline = run.Strike = run.Code = false;
+                    return run;
+
+                case Link link:
+                    if (link.WrittenLength > 0 && !budget.Afford(link.WrittenLength))
+                        link.Href = null;
+                    return link;
+
+                case Break:
+                    // The writers end a link at a line break and start it again after, so a
+                    // line break inside a link has the link's address written once more. With
+                    // no room for that, the address ends here: the lines the link has keep it,
+                    // and the rest of what is inside the link is added as text.
+                    if (_openLength > 0 && !budget.Afford(_openLength))
+                    {
+                        _openLength = 0;
+                        _inLink = null;
+                    }
+                    budget.Afford(inline.WrittenLength);
+                    return inline;
+
+                case Picture picture:
+                    if (budget.Afford(picture.WrittenLength)) return picture;
+                    return string.IsNullOrEmpty(picture.Image.Alt) ? null : new TextRun($"[{picture.Image.Alt}]");
+
+                default:
+                    return inline;
+            }
+        }
+
+        /// <summary>
+        /// A copy with no room is left out: text is cut to what there is room for, a link keeps
+        /// its text and loses its address, and anything else is left out, and after it
+        /// everything else is too.
+        /// </summary>
+        private Inline? AdmitCopy(Inline inline)
+        {
+            switch (inline)
+            {
+                case TextRun run:
+                    run.Text = budget.TakeCopy(run.Text, run.WrittenLength - run.Text.Length);
+                    return run.Text.Length > 0 ? run : null;
 
                 case Link link:
                     // A long address that there is no room for does not end the copy: text after it may still fit.
-                    if (link.WrittenLength > 0 && !copies.Afford(link.WrittenLength, orNothingMore: false))
+                    if (link.WrittenLength > 0 && !budget.AffordCopy(link.WrittenLength, orNothingMore: false))
                         link.Href = null;
-                    return true;
+                    return link;
 
                 default:
-                    long length = inline.WrittenLength;
-                    // The writers end a link at a line break and start it again after, so a
-                    // line break inside a link has the link's address written once more.
-                    if (inline is Break && _open is not null) length += _open.WrittenLength;
-                    return copies.Afford(length, orNothingMore: true);
+                    // A line break inside a link has the link's address written once more.
+                    long length = inline.WrittenLength + (inline is Break ? _openLength : 0);
+                    return budget.AffordCopy(length, orNothingMore: true) ? inline : null;
             }
         }
     }
 
     /// <summary>
-    /// How much one read may copy into table cells a second time. A cell holds everything
-    /// inside it, a table inside it included, and that table's rows are rows of the outer table
-    /// as well; so what is inside tables nested eighty deep is taken eighty times, and a
-    /// megabyte of it becomes eighty.
-    ///
-    /// <para>The first copy of anything is never counted and never dropped: it is what the
-    /// outermost cell around it takes. What is counted is every further copy, taken by the
-    /// cells of rows that are themselves inside a cell. Each piece of a copy is counted, where
-    /// it is added (<see cref="InlineSink"/>), as the most characters any of the three forms
-    /// writes for it (<see cref="Inline.WrittenLength"/>): text with the elements its
+    /// How much one read may take: the one bound on how much HTML can make the writers write.
+    /// HTML can ask for far more to be written than it holds by having one thing written many
+    /// times: a link's address once for every line break inside the link, or what is inside
+    /// tables nested eighty deep once for every table around it. So every piece is charged,
+    /// where it is added (<see cref="InlineSink"/>), as the most characters any of the three
+    /// forms writes for it (<see cref="Inline.WrittenLength"/>): text with the elements its
     /// formatting is written as, a line break, a picture with its source, description and
     /// size, a link's address with its anchor, and that address again for each line break
     /// inside the link. No piece counts as less than sixteen characters more than it holds,
     /// since many thousand tiny pieces cost far more to hold and write than their length
-    /// says.</para>
+    /// says. A new kind of piece needs no rule of its own here: it is charged what it says it
+    /// is written as.
     ///
-    /// <para>The limit is seven times the length of the HTML (and never under 64,000
-    /// characters). So the copies, all together, are held and written in no more than seven
-    /// times the length of the HTML, beyond what the same content is with no table inside a
-    /// table, plus the rows and cells themselves, which are never more than the HTML has.
-    /// That holds for each of HTML, Markdown and plain text, counting an escaped character as
-    /// one (an ampersand is five in HTML wherever it is, in the first copy too). Past the limit
-    /// the inner cells take nothing more, except that a link whose address there is no room for
-    /// keeps its text while that still fits. Nothing that appears once in the HTML is lost by
-    /// it, since every piece is in the outermost cell around it.</para>
+    /// <para><b>First copies</b> are every piece but those in the cells of a row inside a
+    /// cell. They may be charged <see cref="AllowanceForEachCharacter"/> (32) times the length
+    /// of the HTML and <see cref="AllowanceForAnyHtml"/> (4,000,000) more. Their words are
+    /// never left out: all the text of first copies is no longer than the HTML it came from.
+    /// With no room for a piece, what goes is what is written around the words. Text loses its
+    /// formatting. A link loses its address and keeps its text. A link with no room to have
+    /// its address written again after a line break keeps the address on the lines it has, and
+    /// the rest of what is inside it is text. A picture becomes its description in brackets,
+    /// as a picture whose source is refused does, and one with no description leaves nothing.
+    /// A line break stays. A piece there is no room for is not charged, so a smaller piece
+    /// after it may still fit: long addresses go first, and formatting, the smallest, last.</para>
     ///
-    /// <para>The limit is met only when the copies come to more than seven times the whole
-    /// HTML: content inside more than eight tables, one inside another, with next to no markup
-    /// around it (ten tables around nothing but words meet it; five do not), or fewer tables
-    /// around content broken into very many tiny pieces. A piece is counted as about what the
-    /// HTML itself spent on it, so mail with a few layout tables around its content does not
-    /// come near it. The converter this one is otherwise held equal to has no limit.</para>
+    /// <para><b>Copies</b> are the pieces in the cells of rows that are themselves inside a
+    /// cell. A cell holds everything inside it, a table inside it included, and that table's
+    /// rows are rows of the outer table as well; so what is inside tables nested eighty deep is
+    /// taken eighty times. The first of those, taken by the outermost cell, is a first copy.
+    /// The rest are charged to an allowance of their own, seven times the length of the HTML
+    /// (and never under 64,000), because a copy can be left out whole, words and all, where a
+    /// first copy cannot, and so that the copies of one row's text cannot cost another row,
+    /// or anything else in the message, what it holds. Past it the inner cells take nothing
+    /// more, except that a link whose address there is no room for keeps its text while that
+    /// still fits. Nothing that appears once in the HTML is lost by it.</para>
+    ///
+    /// <para><b>The bound.</b> From HTML of n characters, what <see cref="Read(string)"/>
+    /// gives is written by each of <see cref="Write"/>, <see cref="EditorMarkdown.Write"/> and
+    /// <see cref="EditorPlainText.Write"/> in no more than 64 n + 16,000,000 characters
+    /// (<see cref="MostWritten"/>). That is made of: the pieces charged, at most
+    /// 32 n + 4,000,000 for first copies and 7 n (or 64,000) for copies; the pieces not
+    /// charged, which are the words of first copies, at most n, and line breaks, at most a
+    /// quarter of n of them at seven characters each; and what is written for paragraphs,
+    /// list items, rows, cells and quotes, which is a few characters for each element the HTML
+    /// has, and the marks and empty cells that <see cref="EditorDocument.MaxNestingWritten"/> and
+    /// <see cref="EditorDocument.MaxTablePaddingWritten"/> allow, which do not grow with n. A code block's
+    /// text and a rule are not charged either: each is written once, as long as the HTML has it.</para>
+    ///
+    /// <para>All of this is counted before escaping, an escaped character as one. Escaping
+    /// comes after and multiplies what it touches: HTML writes an ampersand as five characters
+    /// and a quote mark as six, in text and in an address alike, and Markdown writes an angle
+    /// bracket or a backslash in an address as three. So content that is nothing but such
+    /// characters is written in up to six times what is stated here.</para>
+    ///
+    /// <para><b>Ordinary mail does not come near either allowance.</b> A piece is charged about
+    /// what the HTML itself spent on it: the mail of other mail programs, and what the editor
+    /// writes, are charged between one and four times their length. The most a well-formed
+    /// body can be charged is about fifteen times: every line one letter long and in all five
+    /// formats is fifty-eight for the letter and seventeen for the line break, from five
+    /// characters of HTML. The one ordinary shape charged at a higher rate is a link around
+    /// many lines, and the 4,000,000 is there for it: to be refused anything, a body has to
+    /// be charged more than that, which takes an address longer than a thousand characters
+    /// around more than four thousand lines. Copies meet their allowance only inside more
+    /// than eight tables, one inside another, with next to no markup around the content (ten
+    /// tables around nothing but words meet it; five do not). A test reads every sample of the
+    /// corpus the converters are proven on and fails if any piece was refused, or if a sample
+    /// was charged more than half of 32 times its length. The converter this one is otherwise
+    /// held equal to has no limit.</para>
     /// </summary>
-    private sealed class CellCopyBudget(string? html)
+    private sealed class ReadBudget
     {
-        public long Left { get; private set; } = Math.Max(64_000L, 7L * (html?.Length ?? 0));
+        private long _left;
 
-        /// <summary>True when there is room for a piece written in this many characters, and counts it.</summary>
-        /// <param name="orNothingMore">True when a piece there is no room for ends the copies: nothing after it is taken.</param>
-        public bool Afford(long length, bool orNothingMore)
+        /// <param name="htmlLength">The length of the HTML being read.</param>
+        /// <param name="allowance">For tests: the allowance for first copies, in place of the one the length gives.</param>
+        public ReadBudget(int htmlLength, long? allowance = null)
         {
-            if (Left < length)
+            Allowance = allowance ?? AllowanceForAnyHtml + ((long)AllowanceForEachCharacter * htmlLength);
+            _left = Allowance;
+            CopiesLeft = Math.Max(64_000L, 7L * htmlLength);
+        }
+
+        /// <summary>What first copies may be charged in all.</summary>
+        public long Allowance { get; }
+
+        /// <summary>What first copies have been charged.</summary>
+        public long Charged => Allowance - _left;
+
+        /// <summary>What copies may still be charged.</summary>
+        public long CopiesLeft { get; private set; }
+
+        /// <summary>How many pieces there was no room for, first copies and copies alike.</summary>
+        public long Refused { get; private set; }
+
+        public void Refuse() => Refused++;
+
+        /// <summary>True when there is room for a first copy written in this many characters, and charges it.</summary>
+        public bool Afford(long length)
+        {
+            if (_left < length)
             {
-                if (orNothingMore) Left = 0;
+                Refused++;
                 return false;
             }
-            Left -= length;
+            _left -= length;
             return true;
         }
 
-        /// <summary>The text, or as much of its start as there is still room for.</summary>
-        /// <param name="around">What is written around the text, counted with it.</param>
-        public string Take(string text, long around)
+        /// <summary>True when there is room for a piece of a copy written in this many characters, and charges it.</summary>
+        /// <param name="orNothingMore">True when a piece there is no room for ends the copies: nothing after it is taken.</param>
+        public bool AffordCopy(long length, bool orNothingMore)
+        {
+            if (CopiesLeft < length)
+            {
+                Refused++;
+                if (orNothingMore) CopiesLeft = 0;
+                return false;
+            }
+            CopiesLeft -= length;
+            return true;
+        }
+
+        /// <summary>The text of a copy, or as much of its start as there is still room for.</summary>
+        /// <param name="around">What is written around the text, charged with it.</param>
+        public string TakeCopy(string text, long around)
         {
             if (text.Length == 0) return text;
-            Left -= around;
-            if (text.Length <= Left)
+            CopiesLeft -= around;
+            if (text.Length <= CopiesLeft)
             {
-                Left -= text.Length;
+                CopiesLeft -= text.Length;
                 return text;
             }
-            int keep = (int)Math.Max(0, Left);
+            Refused++;
+            int keep = (int)Math.Max(0, CopiesLeft);
             // Not half of a character written as a pair.
             if (keep > 0 && char.IsHighSurrogate(text[keep - 1])) keep--;
-            Left = 0;
+            CopiesLeft = 0;
             return text[..keep];
         }
     }
 
-    private static void AddInlines(List<Inline> target, List<HtmlNode> nodes) =>
-        AddInlines(new InlineSink(target), nodes, default);
+    private static void AddInlines(List<Inline> target, List<HtmlNode> nodes, ReadBudget budget) =>
+        AddInlines(new InlineSink(target, budget), nodes, default);
 
     private static void AddInlines(InlineSink sink, List<HtmlNode> nodes, InlineStyle style)
     {
@@ -407,7 +591,7 @@ internal static class EditorHtml
             switch (node.Name)
             {
                 case "":
-                    if (sink.Full) break;
+                    if (sink.CopyIsFull()) break;
                     // HTML whitespace: runs of whitespace collapse to one space; a space at the
                     // start of a line (the start of the content or right after a <br>) is not shown.
                     var decoded = CollapseWhitespace(WebUtility.HtmlDecode(node.Text));
@@ -630,6 +814,7 @@ internal static class EditorHtml
                     break;
 
                 case Picture { Image: var img }:
+                    EditorWork.Add(img.Src.Length + (img.Alt?.Length ?? 0)); // the characters written
                     sb.Append("<img src=\"").Append(WebUtility.HtmlEncode(img.Src)).Append('"');
                     // Decorative is alt="" so assistive technology skips the picture. A picture
                     // nobody has described keeps no alt at all rather than claiming to be decorative.
@@ -662,6 +847,7 @@ internal static class EditorHtml
                         EmitInlines(sb, link.Inlines, baselineBold);
                         break;
                     }
+                    EditorWork.Add(href.Length); // the address, written each time
                     sb.Append("<a href=\"").Append(WebUtility.HtmlEncode(href)).Append("\">");
                     EmitInlines(sb, link.Inlines, baselineBold);
                     sb.Append("</a>");
