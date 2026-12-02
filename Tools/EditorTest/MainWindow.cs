@@ -204,9 +204,7 @@ internal sealed class MainWindow : Window
         // What font and size each stretch of the formatted document has. Ctrl+Shift+W was free.
         // What the control reports to UI Automation for the text at the caret: the style id and
         // name a heading, quote or list item should carry. Ctrl+Shift+Q was free.
-        _commands.Add(new Command("_View", "Show _Reported Text Attributes", Key.Q, C | S,
-            () => ShowContent((_editor.FormattedEditor is { } formatted && _editor.Format == EditorFormat.Formatted
-                    ? formatted : _editor.PlainEditor).ReportedTextAttributesForTest(), "Content Reported"), BackToEditorAfterMenu: true));
+        _commands.Add(new Command("_View", "Show _Reported Text Attributes", Key.Q, C | S, ShowReportedAttributes, BackToEditorAfterMenu: true));
         _commands.Add(new Command("_View", "Sho_w Fonts", Key.W, C | S,
             () => ShowContent(_editor.FormattedDocument?.FontsForTest() ?? "not the formatted editor", "Content Fonts"), BackToEditorAfterMenu: true));
 
@@ -568,6 +566,19 @@ internal sealed class MainWindow : Window
             "<ul><li>Item <img src=\"cid:plain-picture-4\" alt=\"In a list\" width=\"48\" height=\"32\"></li></ul>" +
             "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+    }
+
+    /// <summary>
+    /// Writes to Status what the editor reports to a UI Automation client for the text at the
+    /// caret. It is asked from another thread, as a client asks, and the answer arrives a moment
+    /// later; until then Status says it is being read.
+    /// </summary>
+    private async void ShowReportedAttributes()
+    {
+        ShowContent("Reading what the editor reports...", "Content Reading");
+        string id = _editor.Format == EditorFormat.Formatted ? "HtmlMessageBody" : "PlainMessageBody";
+        string answer = await ReportedAttributes.ReadAsync(new WindowInteropHelper(this).Handle, id);
+        ShowContent(answer, "Content Reported");
     }
 
     /// <summary>

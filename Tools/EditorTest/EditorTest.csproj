@@ -31,6 +31,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <ProjectReference Include="..\..\TheIdeaPlace.Editor\TheIdeaPlace.Editor.csproj" />
     <!-- The exe carries the Windows App SDK; the editor library only compiles against it. Same
          version as the library and QuickMail. -->

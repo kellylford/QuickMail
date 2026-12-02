@@ -21,6 +21,16 @@ type: a heading
 keys: ^%1
 keys: ^t
 value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
+# The first run said 10.5 point here, with the caret at the end of the heading. These steps show
+# what size the heading's text has, and what size a letter typed at its end gets.
+keys: ^+w
+value-is: #StatusBox to be filled in: fonts of a heading with the caret at its end
+type: x
+keys: ^+w
+value-is: #StatusBox to be filled in: fonts after a letter typed at the end of the heading
+keys: {HOME}
+keys: ^t
+value-is: #StatusBox to be filled in: Announce Formatting with the caret at the start of the heading
 keys: ^%0
 
 == Announce Formatting on bold italic text in a bullet list

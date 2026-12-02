@@ -1,7 +1,9 @@
 # What the editor control reports to UI Automation about structure: the style id and style name
 # of the text at the caret, in a normal paragraph, a heading, a list item and a quote. View,
-# Show Reported Text Attributes (Ctrl+Shift+Q) asks the control's own automation peer, which is
-# what an assistive technology's request reaches, and writes the answer to Status.
+# Show Reported Text Attributes (Ctrl+Shift+Q) asks as a UI Automation client does, from a thread
+# of its own, and writes the answer to Status. (Asked in process, of WinUI's own automation
+# peer, there is no text pattern: the text provider is the rich edit control's, and WinUI hands
+# that to clients itself. The first run of this file found that out.)
 #
 # Reported from use (2026-12-02): on a Heading 1 line the font attributes are read out (18
 # point and so on) and the style, "heading 1", is not. This run is to find out what the control
