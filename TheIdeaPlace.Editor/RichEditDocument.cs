@@ -707,6 +707,34 @@ internal sealed class RichEditDocument
         return runs;
     }
 
+    /// <summary>
+    /// The text that is code right now, as ranges, which move with the text. Code is known only
+    /// by its font, and giving the control a new base font or size sets every character to
+    /// that font; so whoever does that asks for this first and calls <see cref="PutFontsBack"/>
+    /// after. This reads the document as it is, so it covers code that was typed or pasted
+    /// since the load as well as code that was loaded.
+    /// </summary>
+    public List<ITextRange> CodeNow()
+    {
+        string raw = Raw();
+        return FormatRuns(0, raw.Length).Where(r => r.Code).Select(r => Doc.GetRange(r.Start, r.End)).ToList();
+    }
+
+    /// <summary>
+    /// After the control was given a new base font: the code font goes back on what was code
+    /// (<see cref="CodeNow"/>, asked for before the change), and headings and code blocks get
+    /// their own sizes and font again (<see cref="MendFonts"/>).
+    /// </summary>
+    public void PutFontsBack(IReadOnlyList<ITextRange> code)
+    {
+        if (Raw().Length == 0) return;
+        bool nothingToUndo = !Doc.CanUndo();
+        foreach (var range in code)
+            if (range.EndPosition > range.StartPosition) range.CharacterFormat.Name = CodeFontName;
+        MendFonts();
+        if (nothingToUndo) Doc.ClearUndoRedoHistory();
+    }
+
     private static bool IsCodeFontName(string? name) =>
         !string.IsNullOrEmpty(name)
         && (name.Contains("Consolas", StringComparison.OrdinalIgnoreCase) || name.Contains("Cascadia", StringComparison.OrdinalIgnoreCase));

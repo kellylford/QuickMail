@@ -192,6 +192,9 @@ internal sealed class MainWindow : Window
         // For testing what the control does when Windows refuses the formatted editor, which
         // cannot be made to happen otherwise. Ctrl+Shift+B was free here and in the editor.
         Add("_View", "_Break the Formatted Editor (for Testing)", Key.B, C | S, BreakFormattedEditor);
+        // What an app's theme or text size change does: the editor is given a new size for
+        // ordinary text. Ctrl+Shift+F was free here and in the editor.
+        Add("_View", "Larger Te_xt", Key.F, C | S, LargerText);
 
         AddEditorCommands("Format", "F_ormat");
 
@@ -462,6 +465,19 @@ internal sealed class MainWindow : Window
     /// Show and LoadHtml have returned true. From there on it is the control's real handling:
     /// the plain editor comes back with the words, the keyboard and the title.
     /// </summary>
+    /// <summary>
+    /// Makes ordinary text two units larger in both forms, as an app does when its theme or
+    /// text size changes. In the formatted editor the control answers by setting every
+    /// character to the base font; code and headings must come through it as they were.
+    /// </summary>
+    private void LargerText()
+    {
+        _editor.PlainFontFamily ??= "Consolas";
+        _editor.FormattedFontFamily ??= "Segoe UI";
+        _editor.EditorFontSize = (_editor.EditorFontSize > 0 ? _editor.EditorFontSize : 14) + 2;
+        SetStatus($"Text size {_editor.EditorFontSize}.");
+    }
+
     private void BreakFormattedEditor()
     {
         if (_editor.FormattedEditor is { } host)
@@ -529,7 +545,8 @@ internal sealed class MainWindow : Window
     {
         SetStatus(_editor.LoadHtml(
             "<p>Before <img src=\"cid:plain-picture-1\" alt=\"First loaded\" width=\"48\" height=\"32\"> between " +
-            "<img src=\"cid:plain-picture-2\" alt=\"Second loaded\" width=\"48\" height=\"32\"> after</p>")
+            "<img src=\"cid:plain-picture-2\" alt=\"Second loaded\" width=\"48\" height=\"32\"> after</p>" +
+            "<p>Some <code>inline code</code> here</p><h2>A heading</h2>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
     }
 

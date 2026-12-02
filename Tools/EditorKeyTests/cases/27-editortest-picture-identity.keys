@@ -101,7 +101,33 @@ wait: 2
 keys: ^+y
 value-is: #StatusBox known, known
 keys: ^+h
-value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+
+# A change of text size, as an app's theme or text scale change makes (View, Larger Text,
+# Ctrl+Shift+F). The control answers a new base font by setting every character to it. Code is
+# known only by its font, so it was sent as plain words after that; the editor now notes what
+# is code before the change and puts the fonts back after. Twice here, with a wait, because the
+# control may do its resetting a moment after it is asked.
+== A change of text size keeps inline code, headings and pictures
+modes: plain
+fresh
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+wait: 2
+keys: ^+f
+value-is: #StatusBox Text size 16.
+wait: 2
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+keys: ^+f
+value-is: #StatusBox Text size 18.
+wait: 2
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
+typing-works
 
 == Text typed after a picture and formatting over it leave the picture known
 modes: html

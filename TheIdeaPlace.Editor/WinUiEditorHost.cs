@@ -1053,10 +1053,25 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// <summary>Reported to screen readers as the editor's shortcut key, e.g. "Alt+Y".</summary>
     public void SetAcceleratorKey(string? key) => WinUiAutomation.SetAcceleratorKey(_editor, key ?? string.Empty);
 
+    /// <summary>
+    /// The font and size of ordinary text. In the formatted editor the control answers a new
+    /// base font by setting every character to it, which would turn code into plain words and
+    /// headings into body text; so what is code is noted first and the fonts are put back
+    /// after, at once and again when the control has settled, since it may do its resetting a
+    /// moment later.
+    /// </summary>
     public void SetFont(string familyName, double size)
     {
-        _editor.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(familyName);
-        if (size > 0) _editor.FontSize = size;
+        bool sameFamily = string.Equals(_editor.FontFamily?.Source, familyName, StringComparison.Ordinal);
+        bool sameSize = size <= 0 || _editor.FontSize == size;
+        if (sameFamily && sameSize) return;
+        var code = Rich?.CodeNow();
+        if (!sameFamily) _editor.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(familyName);
+        if (!sameSize) _editor.FontSize = size;
+        if (Rich is not { } rich || code == null) return;
+        rich.PutFontsBack(code);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () =>
+            Guarded("putting fonts back after a change of font", () => Rich?.PutFontsBack(code)));
     }
 
     /// <summary>
