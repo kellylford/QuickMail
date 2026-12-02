@@ -202,6 +202,9 @@ internal sealed class MainWindow : Window
         // Pictures through the control's public members, with a picture this app draws itself,
         // so no file has to be chosen. Ctrl+Shift+I, J and R were free here and in the editor.
         Add("_Insert", "Sample _Picture", Key.I, C | S, InsertSamplePicture, separatorBefore: true);
+        // Ctrl+Shift+U and Ctrl+Shift+E were free here and in the editor.
+        Add("_Insert", "_Undescribed Picture", Key.U, C | S, InsertUndescribedPicture);
+        Add("_Insert", "D_escribe Picture", Key.E, C | S, DescribePicture);
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
@@ -472,13 +475,13 @@ internal sealed class MainWindow : Window
 
     // ── Pictures ─────────────────────────────────────────────────────────────
 
-    /// <summary>The address of the one picture this app can draw.</summary>
+    /// <summary>The address of the described sample picture.</summary>
     internal const string SamplePictureAddress = "cid:sample-picture";
 
-    /// <summary>What the editor draws for <see cref="SamplePictureAddress"/>: a red rectangle, 48 by 32.</summary>
+    /// <summary>What the editor draws for any of this app's pictures (an address starting "cid:"): a red rectangle, 48 by 32.</summary>
     private static System.Windows.Media.Imaging.BitmapSource? SamplePicture(string address)
     {
-        if (!string.Equals(address, SamplePictureAddress, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!address.StartsWith("cid:", StringComparison.OrdinalIgnoreCase)) return null;
         const int width = 48, height = 32;
         var pixels = new byte[width * height * 4];
         for (int i = 0; i < pixels.Length; i += 4)
@@ -496,26 +499,40 @@ internal sealed class MainWindow : Window
     private void InsertSamplePicture()
     {
         if (!_editor.InsertPicture(new EditorImage(SamplePictureAddress, "A red rectangle", 48, 32)))
-            SetOwnStatus("Plain text cannot hold a picture.");
+            SetStatus("Plain text cannot hold a picture.");
+    }
+
+    /// <summary>
+    /// Puts in a picture with no description, at an address of its own: "cid:plain-picture-1"
+    /// for the first in a document that holds no picture, then 2, 3 and so on. Pictures that
+    /// differ only in their address are what tells one picture from another when both have the
+    /// same name, which every picture with no description has.
+    /// </summary>
+    private void InsertUndescribedPicture()
+    {
+        if (_editor.Pictures.Count == 0) _undescribed = 0;
+        if (_editor.InsertPicture(new EditorImage($"cid:plain-picture-{_undescribed + 1}", null, 48, 32))) _undescribed++;
+        else SetStatus("Plain text cannot hold a picture.");
+    }
+
+    private int _undescribed;
+
+    private void DescribePicture()
+    {
+        if (_editor.PictureAtCaret is { } picture) _editor.DescribePicture(picture, "Described");
+        else SetStatus("No picture at the caret.");
     }
 
     private void MarkPictureDecorative()
     {
         if (_editor.PictureAtCaret is { } picture) _editor.DescribePicture(picture, string.Empty);
-        else SetOwnStatus("No picture at the caret.");
+        else SetStatus("No picture at the caret.");
     }
 
     private void RemovePicture()
     {
         if (_editor.PictureAtCaret is { } picture) _editor.RemovePicture(picture);
-        else SetOwnStatus("No picture at the caret.");
-    }
-
-    /// <summary>A status line of this app's own, not one of the editor's messages: the item status is cleared.</summary>
-    private void SetOwnStatus(string text)
-    {
-        SetStatus(text);
-        AutomationProperties.SetItemStatus(_status, string.Empty);
+        else SetStatus("No picture at the caret.");
     }
 
     // ── Windows ──────────────────────────────────────────────────────────────

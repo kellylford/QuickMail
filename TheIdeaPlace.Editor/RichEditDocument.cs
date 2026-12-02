@@ -51,7 +51,40 @@ internal sealed class RichEditDocument
 
     private readonly RichEditBox _editor;
     private readonly Func<string, BitmapSource?> _resolveImage;
-    private readonly List<(ITextRange Range, EditorImage Info)> _images = new();
+    private readonly List<PictureSlot> _images = new();
+
+    /// <summary>
+    /// One picture in the document, for as long as the document lives. The control will not say
+    /// which picture an object is, so identity is kept here, per picture: where it is (a range
+    /// on its character, empty while the picture is deleted), and every description it has had.
+    /// A changed description is a new version of the same slot, never a second record, so
+    /// nothing that Undo brings back is ever matched against another picture's history.
+    /// </summary>
+    private sealed class PictureSlot
+    {
+        public PictureSlot(ITextRange range, EditorImage first)
+        {
+            Range = range;
+            Versions.Add(first);
+        }
+
+        public ITextRange Range { get; set; }
+
+        /// <summary>The picture as first put in, then as each change of description left it.</summary>
+        public List<EditorImage> Versions { get; } = new();
+
+        /// <summary>Which version the document shows now. Undo and Redo move it; see SettleVersion.</summary>
+        public int Current { get; set; }
+
+        public EditorImage Info => Versions[Current];
+
+        /// <summary>True when the range is on an object character in this text.</summary>
+        public bool IsOn(string raw)
+        {
+            int at = Range.StartPosition;
+            return Range.EndPosition == at + 1 && at < raw.Length && raw[at] == ObjectChar;
+        }
+    }
 
     // Where inline code was loaded, so its font can be put back (see MendFonts). Ranges move
     // with the text around them.
@@ -551,9 +584,11 @@ internal sealed class RichEditDocument
         format.SetIndents(0, LevelIndent * (quoteDepth + listLevel), quoteDepth);
     }
 
-    private void InsertImageAt(int from, int to, EditorImage info)
+    /// <param name="slot">The picture this draws again (a new description, or its bytes arrived); null for a picture new to the document.</param>
+    /// <param name="drawing">What to draw, when the caller has already asked for it; otherwise it is asked for here.</param>
+    private void InsertImageAt(int from, int to, EditorImage info, PictureSlot? slot = null, BitmapSource? drawing = null)
     {
-        var bitmap = _resolveImage(info.Src);
+        var bitmap = drawing ?? _resolveImage(info.Src);
         double width = bitmap?.PixelWidth ?? 64, height = bitmap?.PixelHeight ?? 48;
         if (bitmap is not null && info.Width is > 0)
         {
@@ -574,7 +609,9 @@ internal sealed class RichEditDocument
         using var png = new MemoryStream(EncodePng(bitmap ?? Placeholder()));
         range.InsertImage((int)Math.Round(width), (int)Math.Round(height), 0, VerticalCharacterAlignment.Baseline,
             info.AccessibleName, png.AsRandomAccessStream());
-        _images.Add((Doc.GetRange(from, from + 1), info));
+        var on = Doc.GetRange(from, from + 1);
+        if (slot == null) _images.Add(new PictureSlot(on, info));
+        else slot.Range = on;
     }
 
     private static byte[] EncodePng(BitmapSource bitmap)
@@ -851,60 +888,77 @@ internal sealed class RichEditDocument
     /// </summary>
     private Dictionary<int, EditorImage> PicturePositions(string raw)
     {
-        var positions = new Dictionary<int, EditorImage>();
-        foreach (var (range, info) in _images)
+        var placed = new Dictionary<int, PictureSlot>();
+        foreach (var slot in _images)
+            if (slot.IsOn(raw)) placed[slot.Range.StartPosition] = slot;
+
+        if (placed.Count != _images.Count)
         {
-            int at = range.StartPosition;
-            if (range.EndPosition == at + 1 && at < raw.Length && raw[at] == ObjectChar)
-                positions[at] = info;
+            // Objects no slot is on: deleted pictures that Undo brought back.
+            var orphans = new List<int>();
+            for (int i = raw.IndexOf(ObjectChar); i >= 0; i = raw.IndexOf(ObjectChar, i + 1))
+                if (!placed.ContainsKey(i)) orphans.Add(i);
+            if (orphans.Count > 0)
+            {
+                var empty = _images.Where(s => !s.IsOn(raw)).ToList();
+                // With one picture gone there is nothing to tell apart. With several, an object
+                // goes only to a slot that has had its name, where any slot has.
+                var names = empty.Count > 1 ? orphans.ToDictionary(o => o, ObjectNameAt) : null;
+                foreach (var slot in empty)
+                {
+                    if (orphans.Count == 0) break;
+                    var mine = names == null ? orphans
+                        : orphans.Where(o => names[o] is { } name && slot.Versions.Any(v => v.AccessibleName == name)).ToList();
+                    if (mine.Count == 0)
+                    {
+                        // No object carries a name this slot has had. If the control gave names
+                        // at all, the picture is still deleted; if it gave none, go by place.
+                        if (names != null && names.Values.Any(n => n != null)) continue;
+                        mine = orphans;
+                    }
+                    // The first at or after the empty range (one before it, for a range left
+                    // just past its picture); failing that, the last one before it.
+                    int at = slot.Range.StartPosition;
+                    int found = mine.FirstOrDefault(o => o >= at - 1, mine[^1]);
+                    orphans.Remove(found);
+                    slot.Range = Doc.GetRange(found, found + 1);
+                    placed[found] = slot;
+                }
+            }
         }
-        if (positions.Count != _images.Count) PutBackChangedPictures(positions);
-        if (positions.Count == _images.Count) return positions;
-        var orphans = new List<int>();
-        for (int i = raw.IndexOf(ObjectChar); i >= 0; i = raw.IndexOf(ObjectChar, i + 1))
-            if (!positions.ContainsKey(i)) orphans.Add(i);
-        for (int i = 0; i < _images.Count && orphans.Count > 0; i++)
+
+        var positions = new Dictionary<int, EditorImage>(placed.Count);
+        foreach (var (at, slot) in placed)
         {
-            var (range, info) = _images[i];
-            int at = range.StartPosition;
-            if (range.EndPosition == at + 1 && at < raw.Length && raw[at] == ObjectChar) continue;
-            // The first orphan at or after the empty range (one before it, for a range left
-            // just past its picture); failing that, the last one before it.
-            int pick = orphans.FindIndex(o => o >= at - 1);
-            if (pick < 0) pick = orphans.Count - 1;
-            int found = orphans[pick];
-            orphans.RemoveAt(pick);
-            positions[found] = info;
-            _images[i] = (Doc.GetRange(found, found + 1), info);
+            if (slot.Versions.Count > 1) SettleVersion(slot, at);
+            positions[at] = slot.Info;
         }
         return positions;
     }
 
     /// <summary>
-    /// Undo after a picture's description was changed. The change drew the picture again in the
-    /// same place, so the range of the new record still covers one object after Undo: the old
-    /// object, come back. Nothing about ranges tells the two apart. The object itself does: it
-    /// carries the name it was drawn with. Where the object under a record does not carry that
-    /// record's name, and a record set aside at the same place (an empty range) has the name the
-    /// object does carry, the two change places. Redo is the same exchange the other way.
+    /// Undo and Redo after a picture's description was changed. The change drew the picture
+    /// again in the same place, so after Undo the slot is on the old object, come back. Nothing
+    /// about ranges tells the two apart. The object itself does: it carries the name it was
+    /// drawn with. Where that is not the name of the version the slot counts as current, the
+    /// slot moves to the version that has it: the one before (Undo), else the one after (Redo),
+    /// else any. Only this picture's own versions are looked at.
+    ///
+    /// <para>Two versions with the same name are two equal descriptions, with one exception: a
+    /// description typed as the very words used for a picture with none ("Image with no
+    /// description", "Decorative image"). Undo between those two is not seen.</para>
     /// </summary>
-    private void PutBackChangedPictures(Dictionary<int, EditorImage> positions)
+    private void SettleVersion(PictureSlot slot, int at)
     {
-        foreach (int at in positions.Keys.ToList())
+        string? name = ObjectNameAt(at);
+        if (name == null || name == slot.Info.AccessibleName) return;
+        bool Is(int index) => index >= 0 && index < slot.Versions.Count && slot.Versions[index].AccessibleName == name;
+        if (Is(slot.Current - 1)) slot.Current--;
+        else if (Is(slot.Current + 1)) slot.Current++;
+        else
         {
-            var shown = positions[at];
-            string? name = ObjectNameAt(at);
-            if (name == null || string.Equals(name, shown.AccessibleName, StringComparison.Ordinal)) continue;
-            int aside = _images.FindIndex(i =>
-                i.Range.StartPosition == i.Range.EndPosition
-                && i.Range.StartPosition >= at && i.Range.StartPosition <= at + 1
-                && string.Equals(i.Info.AccessibleName, name, StringComparison.Ordinal));
-            int current = _images.FindIndex(i => ReferenceEquals(i.Info, shown));
-            if (aside < 0 || current < 0) continue;
-            var back = _images[aside].Info;
-            _images[aside] = (Doc.GetRange(at, at + 1), back);
-            _images[current] = (Doc.GetRange(at, at), shown);
-            positions[at] = back;
+            int other = slot.Versions.FindIndex(v => v.AccessibleName == name);
+            if (other >= 0) slot.Current = other;
         }
     }
 
@@ -983,19 +1037,27 @@ internal sealed class RichEditDocument
         Doc.BeginUndoGroup();
         try
         {
-            // The old record is kept, in front of the new one and with an empty range, so that
-            // Undo, which puts the old object back, finds the picture it was.
-            int old = _images.FindIndex(i => i.Range.StartPosition == position && i.Range.EndPosition == position + 1);
-            var before = old >= 0 ? _images[old].Info : null;
-            if (old >= 0) _images.RemoveAt(old);
-            InsertImageAt(position, position + 1, info);
-            if (before is not null) _images.Insert(_images.Count - 1, (Doc.GetRange(position, position), before));
+            // A new version of the same picture. The earlier ones are kept, so that Undo, which
+            // puts the old object back, finds the description it had (SettleVersion). Versions
+            // after the current one go: they were reached by Redo, and a new edit ends Redo.
+            var slot = _images.Find(s => s.Range.StartPosition == position && s.Range.EndPosition == position + 1);
+            InsertImageAt(position, position + 1, info, slot);
+            if (slot != null)
+            {
+                slot.Versions.RemoveRange(slot.Current + 1, slot.Versions.Count - slot.Current - 1);
+                slot.Versions.Add(info);
+                slot.Current = slot.Versions.Count - 1;
+            }
             Doc.Selection.SetRange(position, position);
         }
         finally { Doc.EndUndoGroup(); }
     }
 
     /// <summary>Draws pictures whose bytes have arrived since the body was loaded (a reply's quoted pictures).</summary>
+    /// <remarks>
+    /// The picture source is asked once for each picture <paramref name="arrived"/> lets through,
+    /// and a picture it has nothing for is left as it is drawn now.
+    /// </remarks>
     public void RedrawPictures(Func<EditorImage, bool> arrived)
     {
         var raw = Raw();
@@ -1004,8 +1066,9 @@ internal sealed class RichEditDocument
         foreach (var (position, info) in PicturePositions(raw).OrderByDescending(p => p.Key).ToList())
         {
             if (!arrived(info)) continue;
-            _images.RemoveAll(i => i.Range.StartPosition == position && i.Range.EndPosition == position + 1);
-            InsertImageAt(position, position + 1, info);
+            if (_resolveImage(info.Src) is not { } drawing) continue;
+            var slot = _images.Find(s => s.Range.StartPosition == position && s.Range.EndPosition == position + 1);
+            InsertImageAt(position, position + 1, info, slot, drawing);
         }
         Doc.Selection.SetRange(start, end);
     }

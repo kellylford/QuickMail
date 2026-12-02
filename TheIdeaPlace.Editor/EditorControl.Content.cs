@@ -160,8 +160,8 @@ public sealed partial class EditorControl
     /// said so at once. True: the content is in the formatted editor. Windows can still report
     /// afterwards that the formatted editor's window could not be made (always so when the
     /// app's window is not showing yet). <see cref="Unavailable"/> is then raised, the plain
-    /// form is shown, and it holds the plain text of what was loaded here, so the words are not
-    /// lost though their formatting is. An app that must keep the formatting keeps the HTML
+    /// form is shown, and it holds the plain text of what the formatted editor held (what was
+    /// loaded here, with any edits since), so the words are not lost though their formatting is. An app that must keep the formatting keeps the HTML
     /// until <see cref="FormattedReady"/> is raised (or <see cref="IsFormattedReady"/> is
     /// true), and handles <see cref="Unavailable"/>.</para>
     /// </summary>

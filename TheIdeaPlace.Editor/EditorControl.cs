@@ -107,11 +107,10 @@ public sealed partial class EditorControl : Grid
     /// always does when the app's window was not showing yet. By the time this is raised the
     /// formatted editor has been let go and is not offered again, <see cref="Format"/> is
     /// <see cref="EditorFormat.PlainText"/> (<see cref="FormatChanged"/> has been raised), and
-    /// the plain editor is showing. What it holds: when content was put into the formatted
-    /// editor through this control (<see cref="LoadHtml"/>, <see cref="Text"/>, or
-    /// <see cref="Show"/> carrying the text across), that content as plain text, as
-    /// <see cref="GetPlainText"/> would have given it; otherwise the text the plain editor had
-    /// before. Formatting is lost. If the editor had the keyboard, or had been asked to take
+    /// the plain editor is showing. What it holds: the formatted editor's content as it stood,
+    /// edits included, as plain text (as <see cref="GetPlainText"/> would have given it). If
+    /// the formatted editor was empty and nothing had been loaded into it, the plain editor
+    /// keeps the text it had before. Formatting is lost. If the editor had the keyboard, or had been asked to take
     /// it, the plain editor has it.</para>
     ///
     /// <para>An app that must not lose formatting keeps its own copy of what it loaded until
@@ -243,8 +242,10 @@ public sealed partial class EditorControl : Grid
     /// conversion passes <paramref name="carryText"/> false and loads the content itself.
     ///
     /// <para>Returns false, with nothing changed, when the form asked for cannot be shown: Windows
-    /// would not create the formatted editor. <see cref="Unavailable"/> is raised as well, so the
-    /// app can fall back to something else (unless the app has said it deals with that itself).
+    /// would not create the formatted editor. The first time that happens <see cref="Unavailable"/>
+    /// is raised as well, so the app can fall back to something else (unless the app has said it
+    /// deals with that itself); after that the formatted form is not tried again, and asking
+    /// for it returns false with nothing raised.
     /// True means the form is showing now, not that it will stay: Windows can report later that
     /// the formatted editor's window could not be made, and <see cref="Unavailable"/> says what
     /// the app can rely on then.</para>
@@ -336,7 +337,7 @@ public sealed partial class EditorControl : Grid
     internal WinUiEditorHost? FormattedEditor => _formatted;
 
     /// <summary>The formatted document, while the formatted editor is showing; otherwise null. Internal, as <see cref="PlainEditor"/>.</summary>
-    internal RichEditDocument? FormattedDocument => Format == EditorFormat.Formatted ? _formatted?.Rich : null;
+    internal RichEditDocument? FormattedDocument => !_closed && Format == EditorFormat.Formatted ? _formatted?.Rich : null;
 
     /// <summary>
     /// Windows reported, after the fact, that an editor's window could not be made. This is how
@@ -442,7 +443,14 @@ public sealed partial class EditorControl : Grid
     {
         try
         {
-            if (host.Rich is { } document) return EditorPlainText.Write(document.Read());
+            if (host.Rich is { } document)
+            {
+                string words = EditorPlainText.Write(document.Read());
+                // Nothing was loaded and nothing typed (an app showed the formatted form
+                // meaning to load later): the plain editor keeps what it had.
+                if (words.Length == 0 && _loadedIntoFormatted == null) return null;
+                return words;
+            }
         }
 #pragma warning disable CA1031 // a document that can no longer be read must not stop the plain editor being shown
         catch (Exception ex)

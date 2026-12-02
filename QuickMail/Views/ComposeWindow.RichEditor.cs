@@ -282,7 +282,9 @@ public partial class ComposeWindow
         LogService.Log("The new message editor could not be hosted for HTML mode; using the standard editor", ex);
         if (_newRich is not { } host) return;
         MessageEditorStatus.NoteHtmlFellBack();
-        bool hadFocus = host.HasFocus;
+        // It had the keyboard, or was asked to take it and never could: the switch to HTML hands
+        // the keyboard over before Windows has said whether the editor can be made.
+        bool hadFocus = host.HasFocus || host.FocusOwed;
         host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
         _newRichWired = false;
         // Not tried again in this window: the control will not make another, and asking would

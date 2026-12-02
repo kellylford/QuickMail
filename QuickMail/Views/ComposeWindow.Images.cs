@@ -271,14 +271,17 @@ public partial class ComposeWindow
 
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
-            var markdown = $"![{result.Alt.Replace("]", @"\]")}]({info.Src})";
+            var markdown = TheIdeaPlace.Editor.EditorMarkdown.Picture(info);
             PlainBody.SelectedText = markdown;
             PlainBody.Select(PlainBody.SelectionStart + markdown.Length, 0);
         }
         else if (_vm.CurrentMode == ComposeMode.Html && NewRich is not null && _editorControl is { } control)
         {
-            // The editor marks the body changed (Edited) and says the result (Said) itself.
-            control.InsertPicture(info);
+            // The editor marks the body changed (Edited) and says the result (Said) itself. It
+            // answers false only if its formatted form has gone since the check above; the
+            // picture is then in no body, and the user is told, in the words used when a
+            // picture could not be shrunk.
+            if (!control.InsertPicture(info)) AnnounceFormatting($"{name} was not inserted");
             return;
         }
         else if (_vm.CurrentMode == ComposeMode.Html)

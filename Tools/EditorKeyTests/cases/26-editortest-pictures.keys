@@ -127,6 +127,88 @@ said-is: Result Command
 text-is: one ![A red rectangle](cid:sample-picture)
 typing-works
 
+# Pictures with the same name. A picture with no description is named the same as every other
+# one, so nothing but the editor's own record says which is which. Insert, Undescribed Picture
+# (Ctrl+Shift+U) puts each in at an address of its own (plain-picture-1, 2, ...), and Describe
+# Picture (Ctrl+Shift+E) describes the one at the caret as "Described". The addresses in the
+# HTML show whether each picture is still itself.
+
+== Two pictures with no description keep their own addresses
+modes: html
+keys: ^+u
+keys: ^+u
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== Undo of one picture's new description does not take the neighbor's old one
+modes: html
+keys: ^+u
+keys: ^+u
+keys: ^+e
+value-is: #StatusBox Description changed
+keys: {LEFT 2}
+keys: ^+e
+value-is: #StatusBox Description changed
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^y
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== A deleted neighbor does not come back in place of the picture whose description was undone
+modes: html
+keys: ^+u
+keys: ^+u
+keys: {BACKSPACE}
+keys: ^+e
+value-is: #StatusBox Description changed
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== Described twice, Undo goes back one description at a time
+modes: html
+keys: ^+u
+keys: ^+e
+keys: ^+j
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^y
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== Everything deleted and brought back: each picture is still itself
+modes: html
+keys: ^+u
+type: " and "
+keys: ^+u
+keys: ^a
+keys: {DELETE}
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /> and <img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== A new description after Undo replaces the one that was undone
+modes: html
+keys: ^+u
+keys: ^+e
+keys: ^z
+keys: ^+j
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
 == Plain text holds no picture
 modes: plain
 type: "one "

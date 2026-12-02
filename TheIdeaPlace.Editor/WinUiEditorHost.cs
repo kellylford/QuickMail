@@ -1227,6 +1227,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         _source = null;
         _container = IntPtr.Zero;
         s_hosts.Remove(this);
+        // The window is gone. If the element is put in another, Windows decides again there.
+        if (Hosting == EditorHosting.Ready) Hosting = EditorHosting.Pending;
     }
 
     /// <summary>Tab or Shift+Tab out of the island: carry on through WPF's tab order.</summary>
@@ -1417,6 +1419,10 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     public void ReleaseFocus()
     {
+        // An editor being hidden is owed nothing: a retry left running would take the keyboard
+        // back from wherever the user has gone since.
+        CancelFocusRetry();
+        FocusOwed = false;
         if (!HasFocus) return;
         if (PresentationSource.FromVisual(this) is HwndSource source) SetFocus(source.Handle);
     }

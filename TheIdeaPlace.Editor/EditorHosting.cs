@@ -1,7 +1,7 @@
 namespace TheIdeaPlace.Editor;
 
 /// <summary>Where an inner editor stands with Windows, which makes its window at the first layout and not before.</summary>
-public enum EditorHosting
+internal enum EditorHosting
 {
     /// <summary>Windows has not been asked yet: the editor is not in a window that has been laid out.</summary>
     Pending,

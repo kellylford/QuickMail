@@ -48,7 +48,9 @@ public sealed partial class EditorControl
     /// Markdown the picture's Markdown is written. Returns false, with nothing changed and
     /// nothing said, in Plain Text, which cannot hold a picture: what to offer instead is the
     /// app's choice. Says "Image inserted", or "Decorative image inserted" for a picture with an
-    /// empty description, through <see cref="Said"/>.
+    /// empty description, through <see cref="Said"/>. The document keeps a copy of the record;
+    /// ask <see cref="PictureAtCaret"/> or <see cref="Pictures"/> for the one to pass to
+    /// <see cref="DescribePicture"/> and <see cref="RemovePicture"/>.
     /// </summary>
     public bool InsertPicture(EditorImage picture)
     {
@@ -63,7 +65,9 @@ public sealed partial class EditorControl
         }
         else if (FormattedDocument is { } document)
         {
-            document.InsertImage(picture);
+            // A copy: pictures are found by their record, so one record must never be in the
+            // document twice (an app passing PictureAtCaret back in would do that).
+            document.InsertImage(picture with { });
             Edited?.Invoke(this, EventArgs.Empty);
         }
         else
@@ -118,7 +122,9 @@ public sealed partial class EditorControl
     public void RedrawPictures(Func<EditorImage, bool>? which = null)
     {
         if (FormattedDocument is not { } document) return;
-        document.RedrawPictures(info => (which == null || which(info)) && ResolvePicture(info.Src) != null);
+        // The document asks the source once for each picture let through, and leaves alone one
+        // the source has nothing for.
+        document.RedrawPictures(info => which == null || which(info));
     }
 
     private (RichEditDocument Document, int Position)? Find(EditorImage picture)
