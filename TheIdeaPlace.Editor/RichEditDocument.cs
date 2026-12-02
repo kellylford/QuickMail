@@ -1354,6 +1354,7 @@ internal sealed class RichEditDocument
         if (blocks.Count == 0) return false;
         bool turnOff = blocks.All(b => b.Heading == level);
         Edit(() => { foreach (var block in blocks) SetHeading(RangeOf(block), turnOff ? 0 : level); });
+        CaretTakesHeading(turnOff ? 0 : level);
         return !turnOff;
     }
 
@@ -1366,6 +1367,24 @@ internal sealed class RichEditDocument
             foreach (var block in blocks)
                 if (level > 0 || block.Heading > 0) SetHeading(RangeOf(block), level);
         });
+        if (blocks.Count > 0) CaretTakesHeading(level);
+    }
+
+    /// <summary>
+    /// With nothing selected, a heading command changes the caret's own format as well as the
+    /// paragraph's text. The control keeps a format for the caret that is separate from the
+    /// text around it, and the next letter typed takes that: a line made a heading had the
+    /// letter typed next at its end come out in body size (seen in a test, twice: setting the
+    /// paragraph mark's format as well did not change it).
+    /// </summary>
+    private void CaretTakesHeading(int level)
+    {
+        var selection = Doc.Selection;
+        if (selection.StartPosition != selection.EndPosition) return;
+        var caret = selection.CharacterFormat;
+        caret.Size = level == 0 ? BaseSize : HeadingSize(level);
+        caret.Bold = level == 0 ? FormatEffect.Off : FormatEffect.On;
+        RememberTypingFormat();
     }
 
     /// <summary>
