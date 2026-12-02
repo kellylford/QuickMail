@@ -486,6 +486,7 @@ public sealed partial class EditorControl : Grid
         host.FilesDropped += files => FilesDropped?.Invoke(files);
         host.ContextMenuItemsRequested = () => ContextMenuItemsRequested?.Invoke() ?? Array.Empty<(string Text, Action Run)>();
         if (_tabIndex != int.MaxValue) KeyboardNavigation.SetTabIndex(host, _tabIndex);
+        ApplyAppearance(host, formatted);
         return host;
     }
 

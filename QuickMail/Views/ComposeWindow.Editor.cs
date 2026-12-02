@@ -152,7 +152,8 @@ public partial class ComposeWindow
         // cannot be had apart. QuickMail's own spelling announcements, Next Misspelling and Check
         // Spelling ask Windows' spell checker directly and do not need the underlines. Whether to
         // turn them on is an open question for the experiment (#1099).
-        host.IsSpellCheckEnabled = false;
+        // Set on the control, which gives it to the formatted editor too when that is made.
+        control.ShowsWindowsSpelling = false;
 
         ApplyNewEditorTheme();
         // After the window's own key handlers (wired in XAML), so those still go first.
@@ -374,36 +375,29 @@ public partial class ComposeWindow
 
     private void OnBindingsChangedRefreshNewEditor(object? sender, EventArgs e)
     {
-        var key = _registry.GetGestureText("compose.focusBody");
-        _newEditor?.SetAcceleratorKey(key);
-        _newRich?.SetAcceleratorKey(key);
+        if (_editorControl is { } control) control.AcceleratorKey = _registry.GetGestureText("compose.focusBody");
     }
 
     /// <summary>Gives the hosted editor the colors and font BodyBox's style would have had.</summary>
     private void ApplyNewEditorTheme()
     {
-        if (_newEditor == null) return;
+        if (_editorControl is not { } control) return;
         Color Token(string key, Color fallback) =>
             TryFindResource(key) is SolidColorBrush brush ? brush.Color : fallback;
 
-        _newEditor.ApplyColors(
+        // The control keeps these and gives them to both of its editors, the formatted one too
+        // when it is made later.
+        control.SetColors(
             Token("Theme.InputBackground", SystemColors.WindowColor),
             Token("Theme.TextPrimary", SystemColors.WindowTextColor),
             Token("Theme.InputBorder", SystemColors.ActiveBorderColor),
             Token("Theme.Accent", SystemColors.HighlightColor));
-        _newEditor.SetAcceleratorKey(_registry.GetGestureText("compose.focusBody"));
+        control.AcceleratorKey = _registry.GetGestureText("compose.focusBody");
         // BodyBox is collapsed but still in the tree, so its inherited font size is the theme's.
-        _newEditor.SetFont((_plainBodyFont ?? BodyBox.FontFamily).Source, BodyBox.FontSize);
-
-        if (_newRich == null) return;
-        _newRich.ApplyColors(
-            Token("Theme.InputBackground", SystemColors.WindowColor),
-            Token("Theme.TextPrimary", SystemColors.WindowTextColor),
-            Token("Theme.InputBorder", SystemColors.ActiveBorderColor),
-            Token("Theme.Accent", SystemColors.HighlightColor));
-        _newRich.SetAcceleratorKey(_registry.GetGestureText("compose.focusBody"));
+        control.EditorFontSize = BodyBox.FontSize;
+        control.PlainFontFamily = (_plainBodyFont ?? BodyBox.FontFamily).Source;
         // As the WPF rich editor's document: Segoe UI at the body size.
-        _newRich.SetFont("Segoe UI", BodyBox.FontSize);
+        control.FormattedFontFamily = "Segoe UI";
     }
 
     /// <summary>Shows the plain editor in Plain Text and Markdown, and hides it in HTML mode.</summary>
@@ -424,7 +418,7 @@ public partial class ComposeWindow
     private void SetPlainBodyFont(FontFamily family)
     {
         _plainBodyFont = family;
-        if (_newEditor != null) _newEditor.SetFont(family.Source, BodyBox.FontSize);
+        if (_editorControl is { } control && _newEditor != null) control.PlainFontFamily = family.Source;
         else BodyBox.FontFamily = family;
     }
 }

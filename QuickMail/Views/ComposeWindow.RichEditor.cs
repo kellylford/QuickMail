@@ -197,8 +197,8 @@ public partial class ComposeWindow
         host.PasteRequested = OnNewRichPaste;
         host.CopyRequested = OnNewRichCopy;
         host.ContextMenuItemsRequested = NewEditorSpellingMenuItems;
-        host.IsSpellCheckEnabled = false; // see the note where the plain editor is made
-        ApplyNewEditorTheme();
+        // Colors, fonts, the shortcut key and Windows' spelling marks were set on the control,
+        // which gave them to this editor when it made it.
         return true;
     }
 
