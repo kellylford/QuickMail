@@ -1056,9 +1056,9 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// <summary>
     /// The font and size of ordinary text. In the formatted editor the control answers a new
     /// base font by setting every character to it, which would turn code into plain words and
-    /// headings into body text; so what is code is noted first and the fonts are put back
-    /// after, at once and again when the control has settled, since it may do its resetting a
-    /// moment later.
+    /// headings into body text, and was seen to leave a heading in the code font; so what is
+    /// code is noted first and every font is put back after. The control does its resetting
+    /// before the setter returns (read back in a test straight after and two seconds later).
     /// </summary>
     public void SetFont(string familyName, double size)
     {
@@ -1070,8 +1070,6 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         if (!sameSize) _editor.FontSize = size;
         if (Rich is not { } rich || code == null) return;
         rich.PutFontsBack(code);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () =>
-            Guarded("putting fonts back after a change of font", () => Rich?.PutFontsBack(code)));
     }
 
     /// <summary>

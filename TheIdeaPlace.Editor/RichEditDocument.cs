@@ -159,7 +159,13 @@ internal sealed class RichEditDocument
     /// in the moment between: Ctrl+B pressed straight after switching to HTML was undone with
     /// nothing said, and the text typed next went in plain.</para>
     /// </summary>
-    public void MendFonts()
+    /// <param name="codeNow">
+    /// Null after a load: inline code is what was loaded as code. After the control was given a
+    /// new base font: what was code just before (<see cref="CodeNow"/>), and then every
+    /// character is first given the base font by name. The control cannot be relied on for
+    /// that: given a new font it left a heading in the code font.
+    /// </param>
+    public void MendFonts(IReadOnlyList<ITextRange>? codeNow = null)
     {
         EnsureTypingFormat();
 
@@ -172,6 +178,8 @@ internal sealed class RichEditDocument
         Doc.BatchDisplayUpdates();
         try
         {
+            // Only the font's name: sizes, bold and the rest are left as they are.
+            if (codeNow != null) Doc.GetRange(0, raw.Length).CharacterFormat.Name = BaseFont;
             foreach (var slot in Slots(raw, 0, raw.Length))
             {
                 var paragraph = Doc.GetRange(slot.Start, slot.Start + slot.Length);
@@ -187,7 +195,7 @@ internal sealed class RichEditDocument
                     paragraph.CharacterFormat.Name = CodeFontName;
                 }
             }
-            foreach (var code in _codeRanges)
+            foreach (var code in codeNow ?? _codeRanges)
             {
                 if (code.EndPosition > code.StartPosition) code.CharacterFormat.Name = CodeFontName;
             }
@@ -727,12 +735,7 @@ internal sealed class RichEditDocument
     /// </summary>
     public void PutFontsBack(IReadOnlyList<ITextRange> code)
     {
-        if (Raw().Length == 0) return;
-        bool nothingToUndo = !Doc.CanUndo();
-        foreach (var range in code)
-            if (range.EndPosition > range.StartPosition) range.CharacterFormat.Name = CodeFontName;
-        MendFonts();
-        if (nothingToUndo) Doc.ClearUndoRedoHistory();
+        MendFonts(code);
     }
 
     /// <summary>
