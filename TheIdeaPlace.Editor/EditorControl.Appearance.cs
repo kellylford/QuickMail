@@ -35,7 +35,12 @@ public sealed partial class EditorControl
     public string? PlainFontFamily
     {
         get => _plainFontFamily;
-        set { _plainFontFamily = value; ApplyFonts(); }
+        set
+        {
+            if (_plainFontFamily == value) return;
+            _plainFontFamily = value;
+            if (!_closed) ApplyFont(_plain);
+        }
     }
 
     /// <summary>
@@ -45,7 +50,14 @@ public sealed partial class EditorControl
     public string? FormattedFontFamily
     {
         get => _formattedFontFamily;
-        set { _formattedFontFamily = value; ApplyFonts(); }
+        set
+        {
+            // Only when it changes, and only the formatted editor: giving that control a font
+            // sets every character in it to the font, which would undo a code font.
+            if (_formattedFontFamily == value) return;
+            _formattedFontFamily = value;
+            if (!_closed && _formatted != null) ApplyFont(_formatted);
+        }
     }
 
     /// <summary>
@@ -55,7 +67,12 @@ public sealed partial class EditorControl
     public double EditorFontSize
     {
         get => _fontSize;
-        set { _fontSize = value; ApplyFonts(); }
+        set
+        {
+            if (_fontSize == value) return;
+            _fontSize = value;
+            ApplyFonts();
+        }
     }
 
     /// <summary>
