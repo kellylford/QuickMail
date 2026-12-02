@@ -395,7 +395,7 @@ public static class MessageExport
             else if (derived)
                 sb.Append("<p class=\"qm-note\">This message has no plain-text version. This is text extracted from its formatted version.</p>");
             sb.Append("<div class=\"qm-plain\">")
-              .Append(MessageBodyHtmlBuilder.AutoLinkPlainTextUrls(e(text)))
+              .Append(MessageBodyHtmlBuilder.LinkifyPlainText(text ?? string.Empty))
               .Append("</div>");
         }
 
