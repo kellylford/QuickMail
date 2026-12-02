@@ -111,10 +111,25 @@ public sealed partial class EditorControl : Grid
     /// editor through this control (<see cref="LoadHtml"/>, <see cref="Text"/>, or
     /// <see cref="Show"/> carrying the text across), that content as plain text, as
     /// <see cref="GetPlainText"/> would have given it; otherwise the text the plain editor had
-    /// before. Formatting, and edits the user made in the formatted editor before it failed,
-    /// are lost.</para>
+    /// before. Formatting is lost. If the editor had the keyboard, or had been asked to take
+    /// it, the plain editor has it.</para>
+    ///
+    /// <para>An app that must not lose formatting keeps its own copy of what it loaded until
+    /// <see cref="FormattedReady"/> is raised (or <see cref="IsFormattedReady"/> is true).</para>
     /// </summary>
     public event Action<Exception>? Unavailable;
+
+    /// <summary>
+    /// Windows has made the formatted editor's window, so what <see cref="Show"/> and
+    /// <see cref="LoadHtml"/> reported as done will not be undone by a late refusal. Raised a
+    /// moment after the window's first layout with the formatted editor in it; for each
+    /// formatted editor, either this or <see cref="Unavailable"/> is raised, not both, unless
+    /// the control is later moved to another window, where Windows decides again.
+    /// </summary>
+    public event EventHandler? FormattedReady;
+
+    /// <summary>True once Windows has made the formatted editor's window. See <see cref="FormattedReady"/>.</summary>
+    public bool IsFormattedReady => !_closed && _formatted?.Hosting == EditorHosting.Ready;
 
     /// <summary>
     /// A key pressed in the editor is offered here first, before the editor acts on it. Return
@@ -304,6 +319,10 @@ public sealed partial class EditorControl : Grid
         Edited = null;
         FormatChanged = null;
         Unavailable = null;
+        FormattedReady = null;
+        MarkdownToHtml = null;
+        LinkDialog = null;
+        _pictureSource = null;
         TextChanged = null;
         SelectionChanged = null;
         FilesDropped = null;
@@ -379,28 +398,59 @@ public sealed partial class EditorControl : Grid
     /// Lets a formatted editor that failed go: it is removed and closed, the plain form is the
     /// one showing again, and the formatted form is not offered again.
     /// </summary>
+    /// <remarks>
+    /// This is the one place a formatted editor that failed is dealt with, whenever the failure
+    /// comes (before anything was loaded, after a load, or long after, when the control is moved
+    /// to a window that refuses it). Everything that follows from the failure is decided here
+    /// together: what the plain editor holds, who has the keyboard, and which form is showing.
+    /// </remarks>
     internal void ReleaseFormatted()
     {
         _formattedUnavailable = true;
         if (_formatted is not { } host) return;
         bool wasShowing = Format == EditorFormat.Formatted;
-        var loaded = _loadedIntoFormatted;
+        // An app that deals with the failure itself has its own copy of what it loaded and its
+        // own editor to show: the plain editor's text and the keyboard are left to it.
+        bool ours = wasShowing && !OwnerHandlesHostingFailure;
+        string? words = ours ? WordsOf(host) : null;
+        // The keyboard was in the failed editor, or it was asked for the keyboard and could
+        // never take it (Show hands the keyboard over before Windows has said yes or no).
+        bool keyboard = ours && (host.FocusOwed || EditorHasKeyboard());
         _loadedIntoFormatted = null;
         _formatted = null;
         Children.Remove(host);
         host.Close();
-        if (wasShowing)
+        if (!wasShowing) return;
+        if (words != null) _plain.SetText(words);
+        Format = EditorFormat.PlainText;
+        _plain.Visibility = Visibility.Visible;
+        if (keyboard)
         {
-            // The plain editor still holds what it held before the formatted form was shown.
-            // When this control loaded something into the formatted editor since, that is what
-            // the user was to see, so its words go into the plain editor in place of the stale
-            // text. Not for an app that deals with the failure itself: it has its own copy of
-            // what it loaded, and puts it where it wants it.
-            if (loaded != null && !OwnerHandlesHostingFailure) _plain.SetText(EditorPlainText.Write(loaded));
-            Format = EditorFormat.PlainText;
-            _plain.Visibility = Visibility.Visible;
-            FormatChanged?.Invoke(this, EventArgs.Empty);
+            UpdateLayout();
+            _plain.FocusWhenReady();
         }
+        FormatChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The words of a formatted editor that is being let go, as plain text: what it holds now,
+    /// edits included (its document outlives its window). If the document cannot be read any
+    /// more, what this control last loaded into it. Null when there is neither, and the plain
+    /// editor keeps the text it had.
+    /// </summary>
+    private string? WordsOf(WinUiEditorHost host)
+    {
+        try
+        {
+            if (host.Rich is { } document) return EditorPlainText.Write(document.Read());
+        }
+#pragma warning disable CA1031 // a document that can no longer be read must not stop the plain editor being shown
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            EditorLog.Write("The failed formatted editor's document could not be read; using what was last loaded", ex);
+        }
+        return _loadedIntoFormatted is { } loaded ? EditorPlainText.Write(loaded) : null;
     }
 
     private WinUiEditorHost Active => Format == EditorFormat.Formatted && _formatted != null ? _formatted : _plain;
@@ -423,6 +473,8 @@ public sealed partial class EditorControl : Grid
         host.FocusStrayed = () => Active.FocusEditor();
         if (!formatted) host.TabPressed = MarkdownTab;
         host.HostingFailed += ex => OnHostingFailed(host, ex);
+        if (formatted)
+            host.HostingReady += () => { if (!_closed && ReferenceEquals(host, _formatted)) FormattedReady?.Invoke(this, EventArgs.Empty); };
         // Only the editor that is showing speaks for the control.
         host.Said = message => { if (ReferenceEquals(host, Active)) Said?.Invoke(message); };
         host.Edited = () => { if (ReferenceEquals(host, Active)) Edited?.Invoke(this, EventArgs.Empty); };

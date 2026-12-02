@@ -18,7 +18,9 @@ public sealed partial class EditorControl
     /// form is showing. The editor writes Markdown and has no Markdown reader of its own, so
     /// which reader is used, and what it allows, is the app's choice. It is given the editor's
     /// text, lines ended with a line feed, and what it returns is returned as it is: the editor
-    /// does not check it. Null (the default) means the app has none.
+    /// does not check it. Null (the default) means the app has none. It is called on the UI
+    /// thread, inside <see cref="GetHtml"/> and <see cref="TryGetHtml"/>, and anything it throws
+    /// comes out of them unchanged.
     /// </summary>
     public Func<string, string>? MarkdownToHtml { get; set; }
 
@@ -38,8 +40,8 @@ public sealed partial class EditorControl
     /// <para><b>Plain Text:</b> one paragraph for each line, the text escaped, and an empty line
     /// as <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c>; with <see cref="PlainQuoteMarks"/> on, lines that
     /// begin with "&gt;" are a blockquote. Nothing else in the text is read as markup or as
-    /// Markdown. Every paragraph is followed by a line feed, the last one too, and an editor
-    /// with no text in it gives an empty string.</para>
+    /// Markdown. Lines of the HTML end with a line feed and the last has none, as in the
+    /// formatted form; an editor with no text in it gives an empty string.</para>
     ///
     /// <para><b>Markdown:</b> what <see cref="MarkdownToHtml"/> makes of the text. When the app
     /// has set no converter there is no HTML to give, and this throws; an app that would rather
@@ -77,7 +79,8 @@ public sealed partial class EditorControl
                 html = convert(EditorPlainText.WithLineFeeds(_plain.Text)) ?? string.Empty;
                 return true;
             default:
-                html = EditorPlainText.ToHtml(_plain.Text, PlainQuoteMarks);
+                // No line feed after the last paragraph, as in the formatted form.
+                html = EditorPlainText.ToHtml(_plain.Text, PlainQuoteMarks).TrimEnd('\n');
                 return true;
         }
     }
@@ -159,7 +162,8 @@ public sealed partial class EditorControl
     /// app's window is not showing yet). <see cref="Unavailable"/> is then raised, the plain
     /// form is shown, and it holds the plain text of what was loaded here, so the words are not
     /// lost though their formatting is. An app that must keep the formatting keeps the HTML
-    /// until it is sure, and handles <see cref="Unavailable"/>.</para>
+    /// until <see cref="FormattedReady"/> is raised (or <see cref="IsFormattedReady"/> is
+    /// true), and handles <see cref="Unavailable"/>.</para>
     /// </summary>
     public bool LoadHtml(string? html)
     {

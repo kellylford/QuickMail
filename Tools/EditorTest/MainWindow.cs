@@ -69,6 +69,9 @@ internal sealed class MainWindow : Window
         // commands, or the control itself (LoadHtml shows the formatted form; a formatted editor
         // Windows would not keep goes back to plain text).
         _editor.FormatChanged += (_, _) => UpdateTitle();
+        // Windows refused the formatted editor, or took its window away. The control has put
+        // the plain editor back by now; this app only says so.
+        _editor.Unavailable += _ => SetStatus("The formatted editor is unavailable. Plain text is showing.");
         _editor.KeyFailed = ex => SetStatus($"That did not work: {ex.GetType().Name}: {ex.Message}");
         DefineCommands();
 
@@ -186,6 +189,9 @@ internal sealed class MainWindow : Window
         _commands.Add(new Command("_View", "Show Document as _HTML", Key.H, C | S, ShowAsHtml, SeparatorBefore: true, BackToEditorAfterMenu: true));
         _commands.Add(new Command("_View", "Show Document as Mar_kdown", Key.M, C | S, ShowAsMarkdown, BackToEditorAfterMenu: true));
         Add("_View", "_Stock Windows Editor Control", Key.K, C | S, OpenStockWindow, separatorBefore: true);
+        // For testing what the control does when Windows refuses the formatted editor, which
+        // cannot be made to happen otherwise. Ctrl+Shift+B was free here and in the editor.
+        Add("_View", "_Break the Formatted Editor (for Testing)", Key.B, C | S, BreakFormattedEditor);
 
         AddEditorCommands("Format", "F_ormat");
 
@@ -443,6 +449,27 @@ internal sealed class MainWindow : Window
         AutomationProperties.SetItemStatus(_status, string.Empty);
     }
 
+    /// <summary>
+    /// Makes the formatted editor fail the way it does when Windows refuses its window. With a
+    /// formatted editor already made, its window is taken away now. With none yet, the next one
+    /// is refused where Windows would refuse it, at the window's next layout, which is after
+    /// Show and LoadHtml have returned true. From there on it is the control's real handling:
+    /// the plain editor comes back with the words, the keyboard and the title.
+    /// </summary>
+    private void BreakFormattedEditor()
+    {
+        if (_editor.FormattedEditor is { } host)
+        {
+            SetStatus("The formatted editor's window was taken away.");
+            host.FailHostingForTesting();
+        }
+        else
+        {
+            WinUiEditorHost.FailNextFormattedIsland = true;
+            SetStatus("The next formatted editor will be refused.");
+        }
+    }
+
     // ── Pictures ─────────────────────────────────────────────────────────────
 
     /// <summary>The address of the one picture this app can draw.</summary>
@@ -536,5 +563,10 @@ internal sealed class MainWindow : Window
         Title = $"{name}{(_modified ? "*" : string.Empty)} - {FormatName(_editor.Format)} - Editor Test";
     }
 
-    private void SetStatus(string text) => _status.Text = text;
+    /// <summary>Writes the status line. The item status describes the line before it, so it is cleared; a caller that has one sets it afterwards.</summary>
+    private void SetStatus(string text)
+    {
+        _status.Text = text;
+        AutomationProperties.SetItemStatus(_status, string.Empty);
+    }
 }

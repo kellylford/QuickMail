@@ -168,7 +168,7 @@ text-is: one
 modes: plain
 text: one\n\ntwo & <three>
 keys: ^+h
-value-is: #StatusBox <p>one</p>\\n<p><br /></p>\\n<p>two &amp; &lt;three&gt;</p>\\n
+value-is: #StatusBox <p>one</p>\\n<p><br /></p>\\n<p>two &amp; &lt;three&gt;</p>
 said-is: Content Html
 keys: ^+m
 value-is: #StatusBox one\\n\\ntwo & <three>
@@ -179,7 +179,7 @@ typing-works
 modes: plain
 text: plain\n> quoted\n>> deeper\n> back\nafter
 keys: ^+h
-value-is: #StatusBox <p>plain</p>\\n<blockquote>\\n<p>quoted</p>\\n<blockquote>\\n<p>deeper</p>\\n</blockquote>\\n<p>back</p>\\n</blockquote>\\n<p>after</p>\\n
+value-is: #StatusBox <p>plain</p>\\n<blockquote>\\n<p>quoted</p>\\n<blockquote>\\n<p>deeper</p>\\n</blockquote>\\n<p>back</p>\\n</blockquote>\\n<p>after</p>
 keys: ^+m
 value-is: #StatusBox plain\\n> quoted\\n>> deeper\\n> back\\nafter
 text-is: plain\n> quoted\n>> deeper\n> back\nafter

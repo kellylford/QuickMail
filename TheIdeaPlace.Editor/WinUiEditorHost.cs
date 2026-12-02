@@ -805,6 +805,46 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     public event Action<Exception>? HostingFailed;
 
+    /// <summary>
+    /// Where this editor stands with Windows: its island not attempted yet, made, or refused.
+    /// Windows decides at the window's first layout, after the constructor and after content
+    /// may have been loaded, and decides again if the element is moved to another window. An
+    /// owner acts on the change (<see cref="HostingReady"/>, <see cref="HostingFailed"/>), not
+    /// on having added the element without an exception.
+    /// </summary>
+    public EditorHosting Hosting { get; private set; }
+
+    /// <summary>The island has been made: <see cref="Hosting"/> is <see cref="EditorHosting.Ready"/>. Raised a moment after, as <see cref="HostingFailed"/> is.</summary>
+    public event Action? HostingReady;
+
+    /// <summary>
+    /// True when this editor was asked for the keyboard and has not been able to take it yet
+    /// (it is not laid out, or has no island). An owner that replaces a failed editor gives
+    /// the keyboard to the replacement when this is true.
+    /// </summary>
+    public bool FocusOwed { get; private set; }
+
+    /// <summary>
+    /// For tests: the next formatted editor's island fails where Windows would refuse it, in
+    /// <see cref="BuildWindowCore"/>, and takes the real path from there. Nothing in an app sets it.
+    /// </summary>
+    internal static bool FailNextFormattedIsland { get; set; }
+
+    /// <summary>
+    /// For tests: this editor's island is lost now, as when the element is moved to a window
+    /// that refuses it. The island is released and the failure is reported the real way.
+    /// </summary>
+    internal void FailHostingForTesting() =>
+        ReportHostingFailed(new InvalidOperationException("Forced for testing: the editor's island was taken away."));
+
+    private void ReportHostingFailed(Exception ex)
+    {
+        ReleaseIsland();
+        Hosting = EditorHosting.Failed;
+        var failed = HostingFailed;
+        Dispatcher.BeginInvoke(() => failed?.Invoke(ex));
+    }
+
     /// <summary>Windows would not create the plain child window the island sits in.</summary>
     public sealed class ContainerFailedException : InvalidOperationException
     {
@@ -832,6 +872,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         EditorLoaded = null;
         FilesDropped = null;
         HostingFailed = null;
+        HostingReady = null;
+        FocusOwed = false;
         TabPressed = null;
         PasteRequested = null;
         CopyRequested = null;
@@ -1146,12 +1188,20 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             throw new ContainerFailedException();
         try
         {
+            if (Rich != null && FailNextFormattedIsland)
+            {
+                FailNextFormattedIsland = false;
+                throw new InvalidOperationException("Forced for testing: the formatted editor's island was refused.");
+            }
             _source = new DesktopWindowXamlSource();
             _source.Initialize(new WindowId((ulong)_container));
             _source.Content = _editor;
             _source.TakeFocusRequested += OnTakeFocusRequested;
             Resize();
             if (!s_hosts.Contains(this)) s_hosts.Add(this);
+            Hosting = EditorHosting.Ready;
+            var ready = HostingReady;
+            Dispatcher.BeginInvoke(() => { if (Hosting == EditorHosting.Ready) ready?.Invoke(); });
         }
 #pragma warning disable CA1031 // whatever WinUI throws here, the window must get its other editor back, not lose its body
         catch (Exception ex)
@@ -1159,9 +1209,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         {
             // This runs at the window's first layout, long after the constructor returned, so the
             // owner's fallback has to be asked for. The empty container is still a valid child.
-            ReleaseIsland();
-            var failed = HostingFailed;
-            Dispatcher.BeginInvoke(() => failed?.Invoke(ex));
+            ReportHostingFailed(ex);
         }
         return new HandleRef(this, _container);
     }
@@ -1316,12 +1364,23 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     public void FocusWhenReady()
     {
         CancelFocusRetry();
-        if (TryFocus()) return;
-        // Not laid out yet: try again each time layout settles, a few times at most.
+        FocusOwed = !TryFocus();
+        if (!FocusOwed) return;
+        // Not laid out yet: try again each time layout settles, a few times at most. When the
+        // tries run out the keyboard is still owed (FocusOwed): an editor whose island failed
+        // never takes it, and its owner gives it to what replaces this editor.
         int attempts = 0;
         _focusRetry = (_, _) =>
         {
-            if (TryFocus() || ++attempts >= 20) CancelFocusRetry();
+            if (TryFocus())
+            {
+                FocusOwed = false;
+                CancelFocusRetry();
+            }
+            else if (++attempts >= 20)
+            {
+                CancelFocusRetry();
+            }
         };
         LayoutUpdated += _focusRetry;
     }
