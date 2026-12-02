@@ -305,6 +305,20 @@ internal sealed class App : IDisposable
         return element?.Current.ItemStatus;
     }
 
+    /// <summary>
+    /// Whether a control found by automation id reports itself checked: "yes", "no", or null
+    /// when there is no such control or it does not report a checked state at all (it has no
+    /// toggle pattern). A menu item is in the tree only while its menu is open.
+    /// </summary>
+    public string? CheckedOf(string automationId)
+    {
+        var element = _compose?.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, automationId));
+        if (element == null) return null;
+        return element.TryGetCurrentPattern(TogglePattern.Pattern, out object pattern)
+            ? ((TogglePattern)pattern).Current.ToggleState == ToggleState.On ? "yes" : "no"
+            : null;
+    }
+
     public bool HasExited => _process.HasExited;
 
     public void Dispose()

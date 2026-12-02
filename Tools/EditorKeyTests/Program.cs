@@ -475,6 +475,20 @@ internal static class Program
                     break;
                 }
 
+                case "checked-is":
+                {
+                    // "#ViewMarkdown yes": the control with that automation id reports itself
+                    // checked (yes) or not (no), through its toggle state, which is what a
+                    // screen reader is given. A menu item can be found only while its menu is open.
+                    var parts = step.Argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length != 2) { failures.Add($"{where}: checked-is needs an id and yes or no."); break; }
+                    string id = parts[0].TrimStart('#'), expected = parts[1];
+                    string? actual = Until(() => _app.CheckedOf(id), v => v == expected);
+                    if (actual != expected)
+                        failures.Add($"{where}: #{id} should report checked '{expected}'; it reports '{actual ?? "no checked state, or was not found"}'.");
+                    break;
+                }
+
                 case "said-is":
                 {
                     // "Result Command", "Result Key", "Location Caret", "Hint Command": the kind

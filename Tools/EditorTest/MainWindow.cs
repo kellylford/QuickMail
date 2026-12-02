@@ -26,7 +26,8 @@ namespace EditorTest;
 internal sealed class MainWindow : Window
 {
     private sealed record Command(string Menu, string Title, Key Key, ModifierKeys Modifiers, Action Run,
-        Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false, bool BackToEditorAfterMenu = false);
+        Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false, bool BackToEditorAfterMenu = false,
+        Func<bool>? Checked = null);
 
     private readonly List<Command> _commands = new();
     private readonly TextBox _title = new() { MinWidth = 300 };
@@ -181,9 +182,14 @@ internal sealed class MainWindow : Window
         // the editor's to handle, so they are menu-only here.
         AddEditorCommands("Edit", "_Edit");
 
-        Add("_View", "_Plain Text", Key.D1, C | S, () => SetFormat(EditorFormat.PlainText));
-        Add("_View", "_Markdown", Key.D2, C | S, () => SetFormat(EditorFormat.Markdown));
-        Add("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormat(EditorFormat.Formatted));
+        // The format in use is the checked one of these three: the menu says which it is, as
+        // the title does. Checked is asked each time the menu opens.
+        _commands.Add(new Command("_View", "_Plain Text", Key.D1, C | S, () => SetFormat(EditorFormat.PlainText),
+            Checked: () => _editor.Format == EditorFormat.PlainText));
+        _commands.Add(new Command("_View", "_Markdown", Key.D2, C | S, () => SetFormat(EditorFormat.Markdown),
+            Checked: () => _editor.Format == EditorFormat.Markdown));
+        _commands.Add(new Command("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormat(EditorFormat.Formatted),
+            Checked: () => _editor.Format == EditorFormat.Formatted));
         // The document as the editor hands it to an app, shown in the status box. The keys were
         // free: neither this app nor the editor uses Ctrl+Shift+H or Ctrl+Shift+M.
         _commands.Add(new Command("_View", "Show Document as _HTML", Key.H, C | S, ShowAsHtml, SeparatorBefore: true, BackToEditorAfterMenu: true));
@@ -246,6 +252,17 @@ internal sealed class MainWindow : Window
                 // InputGestureText is only drawn; the accelerator key is what is reported.
                 AutomationProperties.SetAcceleratorKey(item, Gesture(command));
                 item.Click += (_, _) => Run(command, fromMenu: true);
+                if (command.Checked is { } isChecked)
+                {
+                    // A checkable item, so that its checked state is reported as a state and
+                    // not only drawn. WPF turns the check over by itself when the item is
+                    // chosen; what is true is put back each time the menu opens and after the
+                    // command has run (choosing the format already in use must leave it checked).
+                    item.IsCheckable = true;
+                    item.SetValue(AutomationProperties.AutomationIdProperty, "View" + command.Title.Replace("_", string.Empty).Split(' ')[0]);
+                    top.SubmenuOpened += (_, _) => item.IsChecked = isChecked();
+                    item.Click += (_, _) => item.IsChecked = isChecked();
+                }
                 top.Items.Add(item);
             }
             // Items are never turned off. WPF's arrow keys skip a disabled menu item, unlike a

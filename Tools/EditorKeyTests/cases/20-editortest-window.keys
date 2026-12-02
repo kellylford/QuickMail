@@ -201,3 +201,42 @@ keys: {BACKSPACE}
 wait: 1
 front-is: Untitled -
 typing-works
+
+# The View menu shows which format is in use: that item, and only that one, reports itself
+# checked. Read as the checked state a screen reader is given (the item's toggle state), with
+# the menu open, after the format was chosen from the menu, by its key, and by the control
+# itself (Load Sample HTML shows the formatted form).
+== The View menu shows the format in use as checked
+modes: plain
+keys: %v
+checked-is: #ViewPlain yes
+checked-is: #ViewMarkdown no
+checked-is: #ViewFormatted no
+keys: m
+mode-is: markdown
+keys: %v
+checked-is: #ViewPlain no
+checked-is: #ViewMarkdown yes
+checked-is: #ViewFormatted no
+keys: m
+mode-is: markdown
+keys: %v
+checked-is: #ViewMarkdown yes
+keys: {ESC}
+keys: {ESC}
+keys: ^+3
+mode-is: html
+keys: %v
+checked-is: #ViewPlain no
+checked-is: #ViewMarkdown no
+checked-is: #ViewFormatted yes
+keys: p
+mode-is: plain
+keys: ^+t
+mode-is: html
+keys: %v
+checked-is: #ViewFormatted yes
+checked-is: #ViewPlain no
+keys: p
+mode-is: plain
+typing-works

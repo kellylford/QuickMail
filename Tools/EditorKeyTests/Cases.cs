@@ -35,7 +35,7 @@ internal static class CaseFile
         // Doing
         "keys", "type", "wait", "window",
         // Checking
-        "caret-is", "selection-is", "text-is", "mode-is", "front-is", "focus-is", "typing-works", "markdown-is", "value-is", "style-is", "said-is", "announced", "announced-as", "not-announced",
+        "caret-is", "selection-is", "text-is", "mode-is", "front-is", "focus-is", "typing-works", "markdown-is", "value-is", "style-is", "said-is", "checked-is", "announced", "announced-as", "not-announced",
     };
 
     public static List<Case> Load(string path)
