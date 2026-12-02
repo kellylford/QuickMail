@@ -219,6 +219,27 @@ internal static class EditorMarkdown
         return sb.ToString().Replace('\n', ' ').Replace("|", "\\|", StringComparison.Ordinal).Trim();
     }
 
+    /// <summary>
+    /// The Markdown for one picture, as <see cref="Write"/> writes it inside a document: the
+    /// description in the brackets, the address after it, and a title of "no description" for a
+    /// picture that has none (an empty pair of brackets is a decorative picture).
+    /// </summary>
+    public static string Picture(EditorImage image)
+    {
+        var sb = new StringBuilder();
+        AppendPicture(sb, image);
+        return sb.ToString();
+    }
+
+    private static void AppendPicture(StringBuilder sb, EditorImage image)
+    {
+        sb.Append("![").Append((image.Alt ?? string.Empty).Replace("]", @"\]", StringComparison.Ordinal)).Append("](")
+          .Append(Destination(image.Src));
+        if (image.Alt is null)
+            sb.Append(" \"").Append(NoDescriptionTitle).Append('"');
+        sb.Append(')');
+    }
+
     private static void EmitInlines(StringBuilder sb, List<Inline> inlines, bool baselineBold, string continuationPrefix)
     {
         foreach (var inline in inlines)
@@ -231,11 +252,7 @@ internal static class EditorMarkdown
                     break;
 
                 case Picture { Image: var image }:
-                    sb.Append("![").Append((image.Alt ?? string.Empty).Replace("]", @"\]", StringComparison.Ordinal)).Append("](")
-                      .Append(Destination(image.Src));
-                    if (image.Alt is null)
-                        sb.Append(" \"").Append(NoDescriptionTitle).Append('"');
-                    sb.Append(')');
+                    AppendPicture(sb, image);
                     break;
 
                 case TextRun run:

@@ -912,9 +912,16 @@ internal sealed class RichEditDocument
         return null;
     }
 
-    /// <summary>True while the picture that was at <paramref name="position"/> is still that picture.</summary>
-    public bool IsImageAt(int position, EditorImage info) =>
-        PicturePositions(Raw()).TryGetValue(position, out var now) && ReferenceEquals(now, info);
+    /// <summary>
+    /// Where this very picture (the same record, not an equal one) is now, or null when it is
+    /// not in the body: deleted, or replaced by a changed copy.
+    /// </summary>
+    public int? PositionOf(EditorImage info)
+    {
+        foreach (var (position, now) in PicturePositions(Raw()))
+            if (ReferenceEquals(now, info)) return position;
+        return null;
+    }
 
     public void RemoveImage(int position)
     {

@@ -275,10 +275,11 @@ public partial class ComposeWindow
             PlainBody.SelectedText = markdown;
             PlainBody.Select(PlainBody.SelectionStart + markdown.Length, 0);
         }
-        else if (_vm.CurrentMode == ComposeMode.Html && NewRich is { } rich)
+        else if (_vm.CurrentMode == ComposeMode.Html && NewRich is not null && _editorControl is { } control)
         {
-            rich.InsertImage(info);
-            _vm.MarkBodyDirty();
+            // The editor marks the body changed (Edited) and says the result (Said) itself.
+            control.InsertPicture(info);
+            return;
         }
         else if (_vm.CurrentMode == ComposeMode.Html)
         {

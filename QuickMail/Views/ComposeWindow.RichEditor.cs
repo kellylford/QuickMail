@@ -492,12 +492,11 @@ public partial class ComposeWindow
     /// <summary>Image Properties for the picture at the caret in the hosted rich editor.</summary>
     private void NewRichShowImageProperties(RichEditDocument rich)
     {
-        if (rich.ImageAtCaret() is not { } picture)
+        if (_editorControl is not { } control || control.PictureAtCaret is not { } info)
         {
             AnnounceFormatting("No image at the cursor");
             return;
         }
-        var (position, info) = picture;
         var dialog = new ImageDescriptionDialog(DescribeForContext(info), existing: info) { Owner = this };
         _imageDialog = dialog;
         dialog.Completed += result =>
@@ -506,25 +505,11 @@ public partial class ComposeWindow
             Dispatcher.BeginInvoke(ShowNextImageDialog);
             FocusActiveEditor();
             if (result is null) return;
-            // The dialog is modeless: the picture may have gone, or moved, while it was open.
-            var now = NewRich?.ImageAtCaret();
-            if (_vm.CurrentMode != ComposeMode.Html || NewRich is not { } current
-                || !(current.IsImageAt(position, info) || (now is { } found && ReferenceEquals(found.Info, info))))
-            {
-                AnnounceFormatting("That image is no longer in the message");
-                return;
-            }
-            int at = current.IsImageAt(position, info) ? position : now!.Value.Position;
-            if (result.Remove)
-            {
-                current.RemoveImage(at);
-                _vm.MarkBodyDirty();
-                AnnounceFormatting("Image removed");
-                return;
-            }
-            current.ReplaceImage(at, info with { Alt = result.Alt });
-            _vm.MarkBodyDirty();
-            AnnounceFormatting(result.Decorative ? "Marked as decorative" : "Description changed");
+            // The dialog is modeless: the picture may have gone, or moved, while it was open. The
+            // editor finds it wherever it is now, says so when it has gone, marks the body
+            // changed and says the result.
+            if (result.Remove) control.RemovePicture(info);
+            else control.DescribePicture(info, result.Alt);
         };
         dialog.Show();
     }
@@ -544,7 +529,7 @@ public partial class ComposeWindow
             // be slow to decode cannot freeze the window.
             var decoded = await Task.Run(() => sources.ToDictionary(
                 s => s.Src, s => (ImageSource?)ImageProcessing.ForDisplay(s.Bytes!), StringComparer.OrdinalIgnoreCase));
-            if (!IsLoaded || NewRich is not { } current) return;
+            if (!IsLoaded || NewRich is null || _editorControl is not { } current) return;
             foreach (var (src, source) in decoded)
                 if (source is not null) _displayImages[src] = source;
             // Saved and put back: pictures can arrive in the middle of a spelling session, which

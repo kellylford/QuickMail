@@ -414,7 +414,7 @@ public sealed partial class EditorControl : Grid
     private WinUiEditorHost NewHost(bool formatted)
     {
         var host = formatted
-            ? new WinUiEditorHost(_label, _spelling?.Invoke(), rich: true, resolveImage: _resolveImage ?? (_ => null))
+            ? new WinUiEditorHost(_label, _spelling?.Invoke(), rich: true, resolveImage: ResolvePicture)
             : new WinUiEditorHost(_label, _spelling?.Invoke());
         host.KeyRouter = RouteKey;
         host.KeyFailed = _keyFailed;

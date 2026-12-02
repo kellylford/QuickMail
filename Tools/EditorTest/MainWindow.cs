@@ -31,7 +31,7 @@ internal sealed class MainWindow : Window
     private readonly List<Command> _commands = new();
     private readonly TextBox _title = new() { MinWidth = 300 };
     private readonly TextBox _status = new() { IsReadOnly = true, IsTabStop = true, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 2, 4, 2) };
-    private readonly EditorControl _editor = new("Document body");
+    private readonly EditorControl _editor = new("Document body") { PictureSource = SamplePicture };
     private string? _path;
     private StockWindow? _stock;
     private bool _modified;
@@ -193,6 +193,11 @@ internal sealed class MainWindow : Window
         Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample, separatorBefore: true);
         // Ctrl+Shift+T was free: neither this app nor the editor uses it.
         Add("_Insert", "Load Sample _HTML", Key.T, C | S, LoadSampleHtml);
+        // Pictures through the control's public members, with a picture this app draws itself,
+        // so no file has to be chosen. Ctrl+Shift+I, J and R were free here and in the editor.
+        Add("_Insert", "Sample _Picture", Key.I, C | S, InsertSamplePicture, separatorBefore: true);
+        Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
+        Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
     }
@@ -435,6 +440,54 @@ internal sealed class MainWindow : Window
     private void LoadSampleHtml()
     {
         SetStatus(_editor.LoadHtml(SampleHtml) ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+        AutomationProperties.SetItemStatus(_status, string.Empty);
+    }
+
+    // ── Pictures ─────────────────────────────────────────────────────────────
+
+    /// <summary>The address of the one picture this app can draw.</summary>
+    internal const string SamplePictureAddress = "cid:sample-picture";
+
+    /// <summary>What the editor draws for <see cref="SamplePictureAddress"/>: a red rectangle, 48 by 32.</summary>
+    private static System.Windows.Media.Imaging.BitmapSource? SamplePicture(string address)
+    {
+        if (!string.Equals(address, SamplePictureAddress, StringComparison.OrdinalIgnoreCase)) return null;
+        const int width = 48, height = 32;
+        var pixels = new byte[width * height * 4];
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i + 2] = 0xC0; // red (the order is blue, green, red, unused)
+            pixels[i + 3] = 0xFF;
+        }
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(width, height, 96, 96,
+            System.Windows.Media.PixelFormats.Bgr32, null, pixels, width * 4);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    /// <summary>Puts the sample picture at the caret. The editor reports the result; in Plain Text it does nothing, and this app says why.</summary>
+    private void InsertSamplePicture()
+    {
+        if (!_editor.InsertPicture(new EditorImage(SamplePictureAddress, "A red rectangle", 48, 32)))
+            SetOwnStatus("Plain text cannot hold a picture.");
+    }
+
+    private void MarkPictureDecorative()
+    {
+        if (_editor.PictureAtCaret is { } picture) _editor.DescribePicture(picture, string.Empty);
+        else SetOwnStatus("No picture at the caret.");
+    }
+
+    private void RemovePicture()
+    {
+        if (_editor.PictureAtCaret is { } picture) _editor.RemovePicture(picture);
+        else SetOwnStatus("No picture at the caret.");
+    }
+
+    /// <summary>A status line of this app's own, not one of the editor's messages: the item status is cleared.</summary>
+    private void SetOwnStatus(string text)
+    {
+        SetStatus(text);
         AutomationProperties.SetItemStatus(_status, string.Empty);
     }
 
