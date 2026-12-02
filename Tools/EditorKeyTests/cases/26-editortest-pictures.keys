@@ -12,7 +12,7 @@ keys: ^+i
 value-is: #StatusBox Image inserted
 said-is: Result Command
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /></p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 keys: ^+m
 value-is: #StatusBox one ![A red rectangle](cid:sample-picture)
 focus-is: Document body
@@ -24,7 +24,7 @@ type: "one "
 keys: ^+i
 type: " two"
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /> two</p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /> two</p>
 
 == A picture takes the place of the selection
 modes: html
@@ -32,7 +32,7 @@ text: one two three
 caret: select "two"
 keys: ^+i
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /> three</p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /> three</p>
 
 == Undo takes the picture out and Redo puts it back
 modes: html
@@ -43,7 +43,7 @@ keys: ^+h
 value-is: #StatusBox <p>one </p>
 keys: ^y
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /></p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
 == The picture before the caret is marked decorative
 modes: html
@@ -53,7 +53,7 @@ keys: ^+j
 value-is: #StatusBox Marked as decorative
 said-is: Result Command
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="" width="48" height="32" /></p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 keys: ^+m
 value-is: #StatusBox one ![](cid:sample-picture)
 typing-works
@@ -66,16 +66,22 @@ keys: {LEFT}
 keys: ^+j
 value-is: #StatusBox Marked as decorative
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="" width="48" height="32" /></p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
-== Undo after a new description brings the old one back
+== Undo after a new description brings the old one back, and Redo the new one
 modes: html
 type: "one "
 keys: ^+i
 keys: ^+j
 keys: ^z
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /></p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^y
+keys: ^+h
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
 == A picture is removed, and Undo brings it back
 modes: html
@@ -90,7 +96,7 @@ keys: ^+h
 value-is: #StatusBox <p>one  two</p>
 keys: ^z
 keys: ^+h
-value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /> two</p>
+value-is: #StatusBox <p>one <img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /> two</p>
 typing-works
 
 == With no picture at the caret nothing changes
@@ -110,7 +116,7 @@ type: " and "
 keys: ^+i
 keys: ^+j
 keys: ^+h
-value-is: #StatusBox <p><img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" /> and <img src="cid:sample-picture" alt="" width="48" height="32" /></p>
+value-is: #StatusBox <p><img src="cid:sample-picture" alt="A red rectangle" width="48" height="32" style="max-width: 100%; height: auto;" /> and <img src="cid:sample-picture" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
 == In Markdown the picture is written as Markdown
 modes: markdown

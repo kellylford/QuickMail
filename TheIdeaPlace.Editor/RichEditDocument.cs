@@ -858,6 +858,7 @@ internal sealed class RichEditDocument
             if (range.EndPosition == at + 1 && at < raw.Length && raw[at] == ObjectChar)
                 positions[at] = info;
         }
+        if (positions.Count != _images.Count) PutBackChangedPictures(positions);
         if (positions.Count == _images.Count) return positions;
         var orphans = new List<int>();
         for (int i = raw.IndexOf(ObjectChar); i >= 0; i = raw.IndexOf(ObjectChar, i + 1))
@@ -877,6 +878,49 @@ internal sealed class RichEditDocument
             _images[i] = (Doc.GetRange(found, found + 1), info);
         }
         return positions;
+    }
+
+    /// <summary>
+    /// Undo after a picture's description was changed. The change drew the picture again in the
+    /// same place, so the range of the new record still covers one object after Undo: the old
+    /// object, come back. Nothing about ranges tells the two apart. The object itself does: it
+    /// carries the name it was drawn with. Where the object under a record does not carry that
+    /// record's name, and a record set aside at the same place (an empty range) has the name the
+    /// object does carry, the two change places. Redo is the same exchange the other way.
+    /// </summary>
+    private void PutBackChangedPictures(Dictionary<int, EditorImage> positions)
+    {
+        foreach (int at in positions.Keys.ToList())
+        {
+            var shown = positions[at];
+            string? name = ObjectNameAt(at);
+            if (name == null || string.Equals(name, shown.AccessibleName, StringComparison.Ordinal)) continue;
+            int aside = _images.FindIndex(i =>
+                i.Range.StartPosition == i.Range.EndPosition
+                && i.Range.StartPosition >= at && i.Range.StartPosition <= at + 1
+                && string.Equals(i.Info.AccessibleName, name, StringComparison.Ordinal));
+            int current = _images.FindIndex(i => ReferenceEquals(i.Info, shown));
+            if (aside < 0 || current < 0) continue;
+            var back = _images[aside].Info;
+            _images[aside] = (Doc.GetRange(at, at + 1), back);
+            _images[current] = (Doc.GetRange(at, at), shown);
+            positions[at] = back;
+        }
+    }
+
+    /// <summary>The name the object at a position was drawn with, or null when the control does not give it.</summary>
+    private string? ObjectNameAt(int position)
+    {
+        try
+        {
+            Doc.GetRange(position, position + 1).GetText(TextGetOptions.UseObjectText, out string text);
+            text = text.TrimEnd('\r', '\n');
+            return text.Length == 0 || text[0] == ObjectChar ? null : text;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The Content-IDs and other sources of the pictures in the body now.</summary>
