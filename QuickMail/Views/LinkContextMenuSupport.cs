@@ -42,13 +42,13 @@ public static class LinkContextMenuSupport
     /// dismisses this menu from one that means "close the message".
     /// </summary>
     /// <param name="composeTo">
-    /// Opens QuickMail's own compose window addressed to a <c>mailto:</c> link's recipient. Without
-    /// it such a link would only ever be handed to the OS default mail handler, which for most
-    /// people is a different mail client.
+    /// Opens QuickMail's own compose window for a <c>mailto:</c> link. Both Open and New Message to
+    /// This Address use it: an email link is never handed to the mail program Windows has
+    /// registered, which would take every field the sender wrote into it (see <see cref="MailtoLink"/>).
     /// </param>
     public static LinkMenuState Attach(CoreWebView2 core, CoreWebView2Environment environment,
                                        IClipboardService clipboard, Action<string> reportFailure,
-                                       Action<string> composeTo)
+                                       Action<MailtoRequest> composeTo)
     {
         ArgumentNullException.ThrowIfNull(core);
         ArgumentNullException.ThrowIfNull(environment);
@@ -105,10 +105,15 @@ public static class LinkContextMenuSupport
     /// every test, and would have made a failed copy open a compose window addressed to
     /// "Could not copy the link address."
     /// </summary>
+    /// <param name="OpenExternal">
+    /// Hands a non-email link to Windows. Null means <see cref="ExternalUriPolicy.TryOpenExternal"/>;
+    /// tests pass their own so that running Open never starts a browser.
+    /// </param>
     public sealed record MenuContext(
         IClipboardService Clipboard,
         Action<string> Report,
-        Action<string> ComposeTo);
+        Action<MailtoRequest> ComposeTo,
+        Func<string, bool>? OpenExternal = null);
 
     /// <summary>One entry in the menu: what it is called and what choosing it does.</summary>
     public sealed record MenuEntry(string Label, Action<MenuContext> Run);
@@ -134,7 +139,8 @@ public static class LinkContextMenuSupport
                 // Reports the one failure the user would otherwise see as nothing happening at
                 // all — no browser registered, no mail handler, a shell error — and reports empty
                 // on success so a retry retires the earlier notice, exactly as Copy does.
-                ctx.Report(ExternalUriPolicy.TryOpenExternal(link.Href)
+                // An email link opens QuickMail's compose window, as activating it does.
+                ctx.Report(MailtoLink.Open(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal)
                     ? string.Empty
                     : "Could not open the link.")),
             new("Copy Address", ctx => Copy(ctx, link.Href, "Link address")),
@@ -144,7 +150,8 @@ public static class LinkContextMenuSupport
             items.Add(new("Copy Text", ctx => Copy(ctx, link.Text, "Link text")));
 
         if (MailtoRecipient(link.Href) is { } recipient)
-            items.Add(new("New Message to This Address", ctx => ctx.ComposeTo(recipient)));
+            // Only the address, as the item's name says; Open takes the subject too.
+            items.Add(new("New Message to This Address", ctx => ctx.ComposeTo(new MailtoRequest(recipient, null))));
 
         return items;
     }
@@ -174,30 +181,10 @@ public static class LinkContextMenuSupport
     }
 
     /// <summary>
-    /// The recipient of a <c>mailto:</c> link, or null for any other scheme. Only the address is
-    /// taken: a mailto may carry subject and body parameters, and those are message content
-    /// deciding what a composed message says.
+    /// The recipient of a <c>mailto:</c> link, or null for any other scheme or an unusable address.
+    /// Read by <see cref="MailtoLink.Parse"/>, the one reading of an email link.
     /// </summary>
-    public static string? MailtoRecipient(string? href)
-    {
-        if (!ExternalUriPolicy.IsAllowed(href)) return null;
-        if (!href!.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return null;
-
-        // Taken from the raw string rather than through Uri: for a mailto, .NET puts the address in
-        // UserInfo and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong.
-        var address = href["mailto:".Length..];
-
-        var separator = address.IndexOf('?');
-        if (separator >= 0) address = address[..separator];
-
-        address = Uri.UnescapeDataString(address).Trim();
-
-        // A percent-encoded newline is a header-injection attempt; it must not reach compose.
-        return address.Length == 0
-            || address.Contains('\r') || address.Contains('\n')
-            ? null
-            : address;
-    }
+    public static string? MailtoRecipient(string? href) => MailtoLink.Parse(href)?.Address;
 
     /// <summary>
     /// True when the link's display text is worth offering separately from its destination. An
