@@ -15,6 +15,8 @@ public class EditorMarkdownPictureTests
     [InlineData("cid:abc", null, "![](cid:abc \"no description\")")]
     [InlineData("cid:abc", "a ] bracket", @"![a \] bracket](cid:abc)")]
     [InlineData("https://example.com/a.png", "Web", "![Web](https://example.com/a.png)")]
+    // The address goes through the allow list, as in a document: a space is written as %20.
+    [InlineData("https://example.com/a (1).png", "Space", "![Space](<https://example.com/a%20(1).png>)")]
     public void Picture_IsWrittenAsMarkdown(string src, string? alt, string expected) =>
         Assert.Equal(expected, EditorMarkdown.Picture(new EditorImage(src, alt)));
 

@@ -226,9 +226,12 @@ internal static class EditorMarkdown
     /// </summary>
     public static string Picture(EditorImage image)
     {
-        var sb = new StringBuilder();
-        AppendPicture(sb, image);
-        return sb.ToString();
+        // Through the document writer itself, not a copy of its rule: the address goes through
+        // the same allow list, and a picture whose address is refused is written as the
+        // writer writes it.
+        var paragraph = new RichParagraph();
+        paragraph.Runs.Add(new RichRun(RichBody.ObjectChar, Image: image));
+        return Write(new[] { paragraph }).TrimEnd('\n', '\r');
     }
 
     private static void AppendPicture(StringBuilder sb, EditorImage image)
