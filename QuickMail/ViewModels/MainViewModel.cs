@@ -9353,13 +9353,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Opens a new message addressed to <paramref name="address"/> — the link context menu's
-    /// "New Message to This Address" on a <c>mailto:</c> link (issue #671). Handing the URI to the OS
+    /// Opens a new message addressed to <paramref name="address"/>, for a <c>mailto:</c> link in a
+    /// message: activated, or chosen from the link menu (issue #671). Handing the link to the OS
     /// instead would open whichever mail client is registered, which for most people is not this
-    /// one. Only the address is carried: a mailto may also specify a subject and body, and those
-    /// come from message content, which does not get to write the user's mail.
+    /// one, and would pass on every field the sender wrote into it. Only the address and a subject
+    /// are carried (<see cref="Helpers.MailtoLink"/>): the subject is shown in the compose window,
+    /// where the user sees it before anything is sent. The body, cc, bcc and the rest come from
+    /// message content, which does not get to write the user's mail.
     /// </summary>
-    public void ComposeToAddress(string address)
+    public void ComposeToAddress(string address, string? subject = null)
     {
         if (string.IsNullOrWhiteSpace(address)) return;
 
@@ -9368,6 +9370,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Kind      = ComposeKind.NewMessage,
             AccountId = SelectedAccount?.Id ?? Guid.Empty,
             To        = address,
+            Subject   = subject ?? string.Empty,
         });
     }
 

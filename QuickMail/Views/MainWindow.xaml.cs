@@ -4372,7 +4372,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // in-app popup #483 was about) are gone either way.
             _linkMenu = LinkContextMenuSupport.Attach(
                 MessageBody.CoreWebView2, _webViewEnvironment!, ClipboardService.Default,
-                ReportLinkMenuResult, address => _vm.ComposeToAddress(address));
+                ReportLinkMenuResult, ComposeFromLink);
             // Off, then on again once the handler that empties the menu is attached. The
             // reordering alone bought nothing: this setting DEFAULTS to true, so a throw before
             // the handler is wired would have left Chromium's own menu live on untrusted content.
@@ -4493,7 +4493,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
                         HandleQuickMailUri(uri);
                     else
-                        OpenExternal(uri);
+                        OpenLink(uri);
                 });
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
@@ -4502,7 +4502,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // As NavigationStarting: nothing opens that the user did not ask for.
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
-                _linkGate.Request(target, () => OpenExternal(target));
+                _linkGate.Request(target, () => OpenLink(target));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -4875,8 +4875,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _linkMenuStatusText = null;
     }
 
-    private static void OpenExternal(string uri) =>
-        Helpers.ExternalUriPolicy.TryOpenExternal(uri);
+    /// <summary>
+    /// Opens a link the user activated in the message: an email link in QuickMail's own compose
+    /// window, with only its address and subject, and anything else through the allow-list to
+    /// Windows. See <see cref="Helpers.MailtoLink"/>.
+    /// </summary>
+    private void OpenLink(string uri) =>
+        Helpers.MailtoLink.Open(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal);
+
+    private void ComposeFromLink(Helpers.MailtoRequest request) =>
+        _vm.ComposeToAddress(request.Address, request.Subject);
 
     // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
     // push focus into the HTML document body so the user can read/navigate content.
@@ -7211,7 +7219,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _ = _vm.ArchiveMessagesAsync([toArchive!]);   // why is set whenever toArchive is null
             win.Close();
         };
-        winVm.ComposeToAction = address => _vm.ComposeToAddress(address);
+        winVm.ComposeToAction = request => _vm.ComposeToAddress(request.Address, request.Subject);
 
         // Rules from the message being read: its own message and account, not the main list's
         // selection, and focus comes back to this window when the Rules Manager closes. A refusal

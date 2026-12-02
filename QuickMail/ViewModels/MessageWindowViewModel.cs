@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuickMail.Helpers;
 using QuickMail.Models;
 
 namespace QuickMail.ViewModels;
@@ -65,11 +66,11 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     public Action? ManageRulesAction { get; set; }
 
     /// <summary>
-    /// Opens a new message addressed to the given address — the link menu's "Compose to This
-    /// Address" on a mailto: link (issue #671). Wired to MainViewModel so the compose window is
-    /// created the same way it is everywhere else.
+    /// Opens a new message for a mailto: link in this message, activated or chosen from the link
+    /// menu (issue #671). Wired to MainViewModel so the compose window is created the same way it
+    /// is everywhere else.
     /// </summary>
-    public Action<string>? ComposeToAction { get; set; }
+    public Action<MailtoRequest>? ComposeToAction { get; set; }
     public Func<AttachmentModel?, Task>? OpenAttachmentAction   { get; set; }
     public Func<AttachmentModel?, Task>? SaveAttachmentAction   { get; set; }
     public Func<Task>? SaveAllAttachmentsAction { get; set; }
