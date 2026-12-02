@@ -114,9 +114,15 @@ fresh
 keys: ^+g
 value-is: #StatusBox Sample HTML loaded.
 wait: 2
+keys: ^+w
+value-is: #StatusBox fonts after the load, to be filled in from the first run
 keys: ^+f
 value-is: #StatusBox Text size 16.
+keys: ^+w
+value-is: #StatusBox fonts straight after the change, to be filled in from the first run
 wait: 2
+keys: ^+w
+value-is: #StatusBox fonts two seconds after the change, to be filled in from the first run
 keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>
 keys: ^+f

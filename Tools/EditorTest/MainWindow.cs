@@ -195,6 +195,9 @@ internal sealed class MainWindow : Window
         // What an app's theme or text size change does: the editor is given a new size for
         // ordinary text. Ctrl+Shift+F was free here and in the editor.
         Add("_View", "Larger Te_xt", Key.F, C | S, LargerText);
+        // What font and size each stretch of the formatted document has. Ctrl+Shift+W was free.
+        _commands.Add(new Command("_View", "Sho_w Fonts", Key.W, C | S,
+            () => ShowContent(_editor.FormattedDocument?.FontsForTest() ?? "not the formatted editor", "Content Fonts"), BackToEditorAfterMenu: true));
 
         AddEditorCommands("Format", "F_ormat");
 

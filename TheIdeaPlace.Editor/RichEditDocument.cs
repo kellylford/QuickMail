@@ -735,6 +735,35 @@ internal sealed class RichEditDocument
         if (nothingToUndo) Doc.ClearUndoRedoHistory();
     }
 
+    /// <summary>
+    /// For tests: each paragraph's style and marks, and the font and size of each stretch of
+    /// one character format in it, as "[Heading2 kt=Off kn=Off] 0-9 Segoe UI 20 | ...". It
+    /// shows what the control did to fonts, which the HTML only shows by its consequences.
+    /// </summary>
+    internal string FontsForTest()
+    {
+        string raw = Raw();
+        var parts = new List<string>();
+        foreach (var slot in Slots(raw, 0, raw.Length))
+        {
+            var format = Doc.GetRange(slot.Start, slot.Start + slot.Length).ParagraphFormat;
+            var runs = new List<string>();
+            int at = slot.Start, to = slot.Start + slot.Length;
+            while (at < to)
+            {
+                var range = Doc.GetRange(at, at);
+                range.MoveEnd(TextRangeUnit.CharacterFormat, 1);
+                int end = Math.Min(Math.Max(range.EndPosition, at + 1), to);
+                var characters = Doc.GetRange(at, end).CharacterFormat;
+                runs.Add(string.Create(CultureInfo.InvariantCulture, $"{at}-{end} {characters.Name} {characters.Size}"));
+                at = end;
+            }
+            parts.Add($"[{format.Style} kt={format.KeepTogether} kn={format.KeepWithNext}] {string.Join(", ", runs)}");
+        }
+        var code = string.Join(", ", _codeRanges.Select(r => $"{r.StartPosition}-{r.EndPosition}"));
+        return string.Join(" | ", parts) + " | loaded code: " + (code.Length == 0 ? "none" : code);
+    }
+
     private static bool IsCodeFontName(string? name) =>
         !string.IsNullOrEmpty(name)
         && (name.Contains("Consolas", StringComparison.OrdinalIgnoreCase) || name.Contains("Cascadia", StringComparison.OrdinalIgnoreCase));
