@@ -55,7 +55,7 @@
          WebView2Loader.dll under a TheIdeaPlace.Editor\ folder). Private means an app that uses
          this library references the same package itself, at the same version, as QuickMail and
          the test app do. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.1-experimental" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
