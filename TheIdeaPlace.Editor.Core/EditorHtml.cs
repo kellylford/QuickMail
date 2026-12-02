@@ -370,8 +370,8 @@ internal static class EditorHtml
 
         /// <summary>
         /// A first copy with no room keeps its words. Text loses its formatting; a link loses
-        /// its address and keeps its text; a picture becomes its description, as a picture
-        /// whose source is refused does; a line break stays. A piece there is no room for is
+        /// its address and keeps its text; a picture becomes its description, unformatted, in
+        /// the brackets a picture whose source is refused gets; a line break stays. A piece there is no room for is
         /// not charged, so a smaller piece after it may still fit.
         /// </summary>
         private Inline? AdmitFirst(Inline inline)
@@ -459,7 +459,8 @@ internal static class EditorHtml
     /// formatting. A link loses its address and keeps its text. A link with no room to have
     /// its address written again after a line break keeps the address on the lines it has, and
     /// the rest of what is inside it is text. A picture becomes its description in brackets,
-    /// as a picture whose source is refused does, and one with no description leaves nothing.
+    /// as a picture whose source is refused does, but with no formatting, and one with no
+    /// description leaves nothing.
     /// A line break stays. A piece there is no room for is not charged, so a smaller piece
     /// after it may still fit: long addresses go first, and formatting, the smallest, last.</para>
     ///
@@ -498,7 +499,8 @@ internal static class EditorHtml
     /// body can be charged is about fifteen times: every line one letter long and in all five
     /// formats is fifty-eight for the letter and seventeen for the line break, from five
     /// characters of HTML. The one ordinary shape charged at a higher rate is a link around
-    /// many lines, and the 4,000,000 is there for it: to be refused anything, a body has to
+    /// many lines (twenty times when those same lines are inside a link with a short address,
+    /// and more as the address grows), and the 4,000,000 is there for it: to be refused anything, a body has to
     /// be charged more than that, which takes an address longer than a thousand characters
     /// around more than four thousand lines. Copies meet their allowance only inside more
     /// than eight tables, one inside another, with next to no markup around the content (ten
