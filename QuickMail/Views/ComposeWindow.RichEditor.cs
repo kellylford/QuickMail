@@ -214,7 +214,13 @@ public partial class ComposeWindow
     {
         _newRichLoadedHtml = html ?? string.Empty;
         // Reading cannot fail, whatever the HTML; it is the editor taking the body that can.
-        var paragraphs = EditorHtml.Read(_newRichLoadedHtml);
+        var paragraphs = EditorHtml.Read(_newRichLoadedHtml, out var charge);
+        // A message written to make an editor write far more than it holds is read with its
+        // words kept and some formatting, link addresses or pictures left out. Logged, so a
+        // report of a reply that lost its links can be explained; whether to tell the user is
+        // not decided yet.
+        if (charge.Refused > 0)
+            LogService.Log($"Compose: the message body was simplified on loading ({charge.Refused} pieces of {_newRichLoadedHtml.Length} characters of HTML had no room).");
         bool wasSuppressingFormatting = _suppressFormattingAnnouncement;
         _suppressFormattingAnnouncement = true;
         _lastAnnouncedBlockType = null;
@@ -284,7 +290,8 @@ public partial class ComposeWindow
         MessageEditorStatus.NoteHtmlFellBack();
         // It had the keyboard, or was asked to take it and never could: the switch to HTML hands
         // the keyboard over before Windows has said whether the editor can be made.
-        bool hadFocus = host.HasFocus || host.FocusOwed;
+        // The control decides this in one place, for its own fallback and for this one.
+        bool hadFocus = _editorControl?.EditorHasKeyboard() ?? host.HasFocus;
         host.PreviewKeyDown -= BodyBox_PreviewKeyDown;
         _newRichWired = false;
         // Not tried again in this window: the control will not make another, and asking would

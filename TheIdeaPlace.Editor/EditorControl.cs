@@ -127,7 +127,12 @@ public sealed partial class EditorControl : Grid
     /// </summary>
     public event EventHandler? FormattedReady;
 
-    /// <summary>True once Windows has made the formatted editor's window. See <see cref="FormattedReady"/>.</summary>
+    /// <summary>
+    /// True while Windows has the formatted editor's window made: from <see cref="FormattedReady"/>
+    /// until the app's window is destroyed or the control is closed. A window closed before
+    /// Windows has reported either way gets neither <see cref="FormattedReady"/> nor
+    /// <see cref="Unavailable"/>.
+    /// </summary>
     public bool IsFormattedReady => !_closed && _formatted?.Hosting == EditorHosting.Ready;
 
     /// <summary>
@@ -296,9 +301,16 @@ public sealed partial class EditorControl : Grid
     /// format is chosen from a menu bar). In the second case focus comes back to the editor when
     /// the menu closes, so the form being shown then has to be the one to get it.
     /// </summary>
-    private bool EditorHasKeyboard()
+    /// <remarks>
+    /// Or an editor has been asked for the keyboard and has not been able to take it yet: the
+    /// app asked before its window was showing, or Windows has not yet said whether the editor
+    /// just shown can be made. The keyboard is the editor's then too, and goes with whichever
+    /// form is shown next.
+    /// </remarks>
+    internal bool EditorHasKeyboard()
     {
-        if (Active.HasFocus) return true;
+        if (_closed) return false;
+        if (Active.HasFocus || Hosts().Any(host => host.FocusOwed)) return true;
         var scope = FocusManager.GetFocusScope(this);
         var focused = scope == null ? null : FocusManager.GetFocusedElement(scope);
         return focused != null && Hosts().Any(host => ReferenceEquals(host, focused));
@@ -416,7 +428,7 @@ public sealed partial class EditorControl : Grid
         string? words = ours ? WordsOf(host) : null;
         // The keyboard was in the failed editor, or it was asked for the keyboard and could
         // never take it (Show hands the keyboard over before Windows has said yes or no).
-        bool keyboard = ours && (host.FocusOwed || EditorHasKeyboard());
+        bool keyboard = ours && EditorHasKeyboard();
         _loadedIntoFormatted = null;
         _formatted = null;
         Children.Remove(host);

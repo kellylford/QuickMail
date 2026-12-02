@@ -67,7 +67,7 @@ internal static class EditorHtml
 
     /// <summary>
     /// The most characters any of the three writers writes from what <see cref="Read(string)"/>
-    /// gives for HTML of this length, counting an escaped character as one. See
+    /// gives for HTML of this length, escapes included. See
     /// <see cref="ReadBudget"/> for what it is made of.
     /// </summary>
     internal static long MostWritten(int htmlLength) => (64L * htmlLength) + 16_000_000;
@@ -326,7 +326,13 @@ internal static class EditorHtml
         public void Add(Inline inline)
         {
             if (Admit(inline) is { } admitted) Target.Add(admitted);
+            else if (_open is not null) _openLostAPiece = true;
         }
+
+        // True when something inside the open link was left out for want of room. Such a link
+        // is not an empty link, and is not given its address to show: a picture there was no
+        // room for must not turn into a thousand-character address as a word.
+        private bool _openLostAPiece;
 
         /// <param name="written">The address as the HTML has it, which an empty link shows.</param>
         /// <param name="kept">The address the link goes to, or null when it may not be kept.</param>
@@ -351,8 +357,9 @@ internal static class EditorHtml
         public void CloseLink(bool atItsEnd)
         {
             // A link whose address ended early is not empty: what it held went to the block.
-            if (atItsEnd && _open is { Inlines.Count: 0 } && _inLink is not null && _openHref.Length > 0)
+            if (atItsEnd && !_openLostAPiece && _open is { Inlines.Count: 0 } && _inLink is not null && _openHref.Length > 0)
                 Add(new TextRun(_openHref));
+            _openLostAPiece = false;
             _open = null;
             _openLength = 0;
             _inLink = null;
@@ -480,18 +487,20 @@ internal static class EditorHtml
     /// <see cref="EditorPlainText.Write"/> in no more than 64 n + 16,000,000 characters
     /// (<see cref="MostWritten"/>). That is made of: the pieces charged, at most
     /// 32 n + 4,000,000 for first copies and 7 n (or 64,000) for copies; the pieces not
-    /// charged, which are the words of first copies, at most n, and line breaks, at most a
-    /// quarter of n of them at seven characters each; and what is written for paragraphs,
+    /// charged, which are the words of first copies, at most n before they are escaped and six n
+    /// after, and line breaks, at most a quarter of n of them at up to fourteen characters each
+    /// (an empty paragraph is written as a paragraph holding a break); and what is written for paragraphs,
     /// list items, rows, cells and quotes, which is a few characters for each element the HTML
     /// has, and the marks and empty cells that <see cref="EditorDocument.MaxNestingWritten"/> and
     /// <see cref="EditorDocument.MaxTablePaddingWritten"/> allow, which do not grow with n. A code block's
     /// text and a rule are not charged either: each is written once, as long as the HTML has it.</para>
     ///
-    /// <para>All of this is counted before escaping, an escaped character as one. Escaping
-    /// comes after and multiplies what it touches: HTML writes an ampersand as five characters
-    /// and a quote mark as six, in text and in an address alike, and Markdown writes an angle
-    /// bracket or a backslash in an address as three. So content that is nothing but such
-    /// characters is written in up to six times what is stated here.</para>
+    /// <para>A piece is charged as it is written, escapes included
+    /// (<see cref="EditorDocument.EscapedLength"/>): HTML writes an ampersand as five characters
+    /// and a quote mark as six, in text and in an address alike, so an address made of such
+    /// characters is charged several times its length each time it is written. The words that
+    /// are not charged can also be written longer than the HTML had them, up to six times (a
+    /// quote mark is one character there and six here); that is within the 64 n.</para>
     ///
     /// <para><b>Ordinary mail does not come near either allowance.</b> A piece is charged about
     /// what the HTML itself spent on it: the mail of other mail programs, and what the editor

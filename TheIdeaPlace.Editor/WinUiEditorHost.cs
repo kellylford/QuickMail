@@ -1382,6 +1382,11 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             else if (++attempts >= 20)
             {
                 CancelFocusRetry();
+                // With its island made, an editor that still could not take the keyboard is
+                // not going to, and is owed nothing more: the debt must not outlive the tries
+                // and send the keyboard here long after the user has gone elsewhere. Without
+                // an island the debt stands, for whoever replaces this editor.
+                if (Hosting == EditorHosting.Ready) FocusOwed = false;
             }
         };
         LayoutUpdated += _focusRetry;

@@ -169,9 +169,21 @@ public sealed partial class EditorControl
     {
         if (_closed) return false;
         // Read first: nothing is shown or replaced until there is something to load.
-        var paragraphs = EditorHtml.Read(html);
+        var paragraphs = EditorHtml.Read(html, out var charge);
         if (Format != EditorFormat.Formatted && !Show(EditorFormat.Formatted, carryText: false)) return false;
         LoadFormatted(paragraphs);
+        LastLoadWasSimplified = charge.Refused > 0;
         return true;
     }
+
+    /// <summary>
+    /// True when the last <see cref="LoadHtml"/> left something out of what the HTML asked
+    /// for. HTML can be written to make an editor hold and write far more than the HTML's own
+    /// size (one long address repeated on every line, tables nested many deep), so a load has
+    /// an allowance, sized from the HTML's length and far above what mail from a mail program
+    /// uses. Past it the words are all kept, and what goes is formatting, link addresses and
+    /// pictures (a picture becomes its description). The editor says nothing about it itself:
+    /// an app that wants its user to know asks here after loading.
+    /// </summary>
+    public bool LastLoadWasSimplified { get; private set; }
 }

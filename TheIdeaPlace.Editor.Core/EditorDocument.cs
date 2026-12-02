@@ -93,8 +93,8 @@ internal static class EditorDocument
         /// addresses at their length, and the markup the longest form puts around them. It is
         /// what the reader charges the piece as (see <c>ReadBudget</c> in
         /// <see cref="EditorHtml"/>), so a new kind of piece has to say what it is written as
-        /// before it can be read at all. Characters a form has to escape are counted as one
-        /// each, as they are in the HTML they came from. A link's address is written again
+        /// before it can be read at all. Characters a form has to escape are counted as the
+        /// several they are written as (<see cref="EscapedLength"/>). A link's address is written again
         /// after every line break inside the link, which the reader charges where it adds the
         /// line break.
         /// </summary>
@@ -115,7 +115,7 @@ internal static class EditorDocument
         /// del and code, each with its closing tag. Markdown's marks come to ten at most.
         /// </summary>
         public override long WrittenLength =>
-            Text.Length + Math.Max(LeastLength,
+            EscapedLength(Text) + Math.Max(LeastLength,
                 (Bold ? "<strong></strong>".Length : 0) + (Italic ? "<em></em>".Length : 0) + (Underline ? "<u></u>".Length : 0)
                 + (Strike ? "<del></del>".Length : 0) + (Code ? "<code></code>".Length : 0));
     }
@@ -135,14 +135,14 @@ internal static class EditorDocument
         {
             get
             {
-                long html = "<img src=\"\" />".Length + Image.Src.Length;
-                if (Image.Alt is not null) html += " alt=\"\"".Length + Image.Alt.Length;
+                long html = "<img src=\"\" />".Length + EscapedLength(Image.Src);
+                if (Image.Alt is not null) html += " alt=\"\"".Length + EscapedLength(Image.Alt);
                 if (Image.Width is > 0 && Image.Height is > 0)
                     html += " width=\"\" height=\"\" style=\"max-width: 100%; height: auto;\"".Length
                         + Digits(Image.Width.Value) + Digits(Image.Height.Value);
                 // The address may be put in angle brackets; a picture with no description gets a title saying so.
-                long markdown = "![](<>)".Length + Image.Src.Length
-                    + (Image.Alt?.Length ?? " \"\"".Length + NoDescriptionTitle.Length);
+                long markdown = "![](<>)".Length + EscapedLength(Image.Src)
+                    + (Image.Alt is { } alt ? EscapedLength(alt) : " \"\"".Length + NoDescriptionTitle.Length);
                 return Math.Max(html, markdown);
             }
         }
@@ -167,7 +167,37 @@ internal static class EditorDocument
         /// piece. A link with no address is written as its content alone.
         /// </summary>
         public override long WrittenLength =>
-            Href is { Length: > 0 } ? Math.Max(LeastLength, "<a href=\"\"></a>".Length) + Href.Length : 0;
+            Href is { Length: > 0 } ? Math.Max(LeastLength, "<a href=\"\"></a>".Length) + EscapedLength(Href) : 0;
+    }
+
+    /// <summary>
+    /// The most characters any writer writes for this text or address: its length, and more for
+    /// each character a writer writes as several. HTML writes an ampersand as five, an angle
+    /// bracket as four, a quotation mark as six, an apostrophe as five, a character from 160 to
+    /// 255 as six, and a character outside the basic plane (two units here) as up to nine.
+    /// Markdown writes a backslash in an address as three and puts a backslash before a bar or
+    /// a square bracket. Counting these is what makes the read's allowance a limit on what is
+    /// written, and not only on what is held: an address made of ampersands is charged as the
+    /// five characters each is written as.
+    /// </summary>
+    internal static long EscapedLength(string text)
+    {
+        long extra = 0;
+        foreach (char c in text)
+        {
+            extra += c switch
+            {
+                '&' => 4,
+                '<' or '>' => 3,
+                '"' => 5,
+                '\'' => 4,
+                '\\' => 2,
+                '|' or '[' or ']' => 1,
+                >= (char)160 and <= (char)255 => 5,
+                _ => char.IsSurrogate(c) ? 4 : 0,
+            };
+        }
+        return text.Length + extra;
     }
 
     /// <summary>True when the tag marks a code block ("PRE" or "PRE:language").</summary>

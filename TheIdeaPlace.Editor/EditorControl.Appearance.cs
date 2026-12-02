@@ -4,7 +4,8 @@ namespace TheIdeaPlace.Editor;
 
 // How the editor looks, and the one thing about it that is reported but not seen (its shortcut
 // key). Each setting is kept by the control and given to both inner editors, the formatted one
-// too when it is made later, so an app sets a thing once and at any time.
+// too when it is made later, so an app sets a thing once and at any time. Like every member of
+// the control, these are for the UI thread.
 public sealed partial class EditorControl
 {
     private (Color Background, Color Foreground, Color Border, Color Accent)? _colors;
@@ -30,7 +31,8 @@ public sealed partial class EditorControl
 
     /// <summary>
     /// The font of the plain editor (Plain Text and Markdown): a family name such as "Consolas".
-    /// Null leaves the control's own.
+    /// Until one is set the editor has the control's own font. Setting null afterwards changes
+    /// nothing: the font last given stays.
     /// </summary>
     public string? PlainFontFamily
     {
@@ -45,7 +47,8 @@ public sealed partial class EditorControl
 
     /// <summary>
     /// The font the formatted editor's text has where nothing else is set (headings and code
-    /// have their own). Null leaves the control's own.
+    /// have their own). Until one is set the editor has the control's own font; setting null
+    /// afterwards changes nothing.
     /// </summary>
     public string? FormattedFontFamily
     {
@@ -62,7 +65,8 @@ public sealed partial class EditorControl
 
     /// <summary>
     /// The size of ordinary text in both forms, in WPF's units (1/96 inch). Zero, the default,
-    /// leaves the control's own. A font is applied only where its family has been set.
+    /// leaves the control's own. The size goes with a family: it is applied to an editor only
+    /// once that editor's family has been set.
     /// </summary>
     public double EditorFontSize
     {
@@ -94,16 +98,16 @@ public sealed partial class EditorControl
     /// <summary>
     /// Whether Windows marks misspellings in the editor with its own underlines. Windows'
     /// checker also corrects words as they are typed when this is on, so an app with spelling
-    /// of its own turns it off. Null (the default) leaves the control as Windows made it.
+    /// of its own leaves it off. Off by default.
     /// </summary>
-    public bool? ShowsWindowsSpelling
+    public bool ShowsWindowsSpelling
     {
-        get => _spellingMarks;
+        get => _spellingMarks ?? false;
         set
         {
             _spellingMarks = value;
-            if (_closed || value is not { } on) return;
-            foreach (var host in Hosts()) host.IsSpellCheckEnabled = on;
+            if (_closed) return;
+            foreach (var host in Hosts()) host.IsSpellCheckEnabled = value;
         }
     }
 
