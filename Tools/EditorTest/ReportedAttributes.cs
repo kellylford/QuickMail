@@ -24,7 +24,7 @@ internal static class ReportedAttributes
     [
         ("StyleId", 40034), ("StyleName", 40033), ("BulletStyle", 40002),
         ("FontName", 40005), ("FontSize", 40006), ("FontWeight", 40007),
-        ("IndentationLeading", 40011), ("IndentationTrailing", 40013),
+        ("IndentationLeading", 40011), ("IndentationTrailing", 40012),
     ];
 
     /// <summary>Asks on a thread of its own, and gives the answer or what went wrong as text.</summary>

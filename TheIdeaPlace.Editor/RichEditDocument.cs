@@ -214,8 +214,9 @@ internal sealed class RichEditDocument
                 var style = format.Style;
                 if (style is >= ParagraphStyle.Heading1 and <= ParagraphStyle.Heading6)
                 {
-                    paragraph.CharacterFormat.Size = HeadingSize(style - ParagraphStyle.Heading1 + 1);
-                    paragraph.CharacterFormat.Bold = FormatEffect.On;
+                    var heading = WithItsMark(paragraph).CharacterFormat;
+                    heading.Size = HeadingSize(style - ParagraphStyle.Heading1 + 1);
+                    heading.Bold = FormatEffect.On;
                 }
                 else if (format.KeepTogether == FormatEffect.On && format.KeepWithNext != FormatEffect.On && slot.Length > 0)
                 {
@@ -592,9 +593,23 @@ internal sealed class RichEditDocument
             if (paragraph.ParagraphFormat.KeepTogether == FormatEffect.On) LeaveCodeBlock(paragraph);
             paragraph.ParagraphFormat.KeepTogether = FormatEffect.Off;
         }
-        var format = paragraph.CharacterFormat;
+        var format = WithItsMark(paragraph).CharacterFormat;
         format.Size = level == 0 ? BaseSize : HeadingSize(level);
         format.Bold = level == 0 ? FormatEffect.Off : FormatEffect.On;
+    }
+
+    /// <summary>
+    /// A paragraph's text together with the paragraph mark that ends it. What is typed at the
+    /// end of a paragraph takes the format of that mark, not of the last letter: a line made a
+    /// heading by its text alone had the next letter typed at its end come out in body size
+    /// (seen in a test: the heading at 18 point and the letter after it at 10.5).
+    /// </summary>
+    private ITextRange WithItsMark(ITextRange paragraph)
+    {
+        string raw = Raw();
+        int end = paragraph.EndPosition;
+        bool markFollows = end >= raw.Length || raw[end] == '\r';
+        return markFollows ? Doc.GetRange(paragraph.StartPosition, end + 1) : paragraph;
     }
 
     /// <summary>

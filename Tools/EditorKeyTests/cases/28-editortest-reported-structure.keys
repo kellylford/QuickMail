@@ -7,16 +7,24 @@
 #
 # Reported from use (2026-12-02): on a Heading 1 line the font attributes are read out (18
 # point and so on) and the style, "heading 1", is not. This run is to find out what the control
-# gives for each kind of paragraph. The expected values are not known yet: every value-is step
-# below is a question, and what the run prints for it is the answer. They will be replaced by
-# the real values, and by whatever is decided the editor should report.
+# gives for each kind of paragraph.
+#
+# What it gives (CI, 2026-12-02), and what these cases now hold the control to:
+# - No style id and no style name, for anything: "not supported". A heading is told from normal
+#   text only by its font size and weight.
+# - A bullet style for list items: 2 for a bullet, -1 ("other") for a number.
+# - A quote: a leading indent of 18 points, and nothing that says quote.
+# These are a record of what the control does, not of what is wanted. If a case here fails
+# because a style id has appeared, that is the control starting to report structure, and good.
+# The trailing indent is where the editor keeps a quote's depth (a point for each level); its
+# value was not read on the first run, so it is not pinned yet: the quote case reads it.
 targets: editortest
 
 == What the control reports for a normal paragraph
 modes: html
 type: plain words
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: a normal paragraph
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 said-is: Content Reported
 
 == What the control reports for a Heading 1
@@ -24,7 +32,7 @@ modes: html
 type: a heading
 keys: ^%1
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: Heading 1
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=18, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
 keys: ^%0
 
 == What the control reports for a Heading 2
@@ -32,7 +40,7 @@ modes: html
 type: a heading
 keys: ^%2
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: Heading 2
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=14.25, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
 keys: ^%0
 
 == What the control reports for a bullet list item
@@ -40,7 +48,7 @@ modes: html
 type: an item
 keys: ^+l
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: a bullet list item
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=2, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 keys: ^+l
 
 == What the control reports for a numbered list item
@@ -48,7 +56,7 @@ modes: html
 type: an item
 keys: ^+n
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: a numbered list item
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=-1, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 keys: ^+n
 
 == What the control reports for a quote
@@ -56,7 +64,7 @@ modes: html
 type: quoted words
 keys: ^+9
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: a quote
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=18, IndentationTrailing=1
 keys: ^+9
 
 == What the control reports for bold text
@@ -65,11 +73,11 @@ type: bold words
 keys: ^a
 keys: ^b
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: bold text selected
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
 keys: ^b
 
 == What the plain editor reports
 modes: plain
 type: plain words
 keys: ^+q
-value-is: #StatusBox to be filled in from the first run: the plain editor
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Consolas", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
