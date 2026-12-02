@@ -150,7 +150,7 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
     <!-- Editor experiment (#1099). Only the WinUI part of the Windows App SDK: the whole SDK adds
          about 50 MB of AI and ML libraries, and its single-file exe does not start. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
 
   <ItemGroup>

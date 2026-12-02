@@ -35,7 +35,7 @@
     <ProjectReference Include="..\..\TheIdeaPlace.Editor\TheIdeaPlace.Editor.csproj" />
     <!-- The exe carries the Windows App SDK; the editor library only compiles against it. Same
          version as the library and QuickMail. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
 
 </Project>
