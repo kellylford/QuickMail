@@ -22,9 +22,9 @@ keys: ^%1
 keys: ^t
 value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
 # The first run said 10.5 point here, and it was right: the heading's text was 18 point and a
-# letter typed at its end came out at 10.5, because the mark that ends the paragraph had been
-# left at body size and typing at the end takes the mark's format. The heading command now
-# sets the mark too. These steps hold it: the letter typed at the end is heading size.
+# letter typed at its end came out at 10.5. The control keeps a format for the caret apart from
+# the text, and typing takes that; the heading command now sets it. These steps hold it: the
+# letter typed at the end is heading size.
 keys: ^+w
 value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18
 type: x
@@ -61,3 +61,20 @@ type: words
 keys: ^t
 said-is: Formatting
 typing-works
+
+# A heading must not reach the blank line below it. (A fix tried for the size at a heading's end
+# stretched the heading's format over the next paragraph when that one was empty.)
+== A heading above a blank line leaves the blank line as normal text
+modes: html
+type: Title
+keys: {ENTER}
+keys: {ENTER}
+keys: {UP}
+keys: {UP}
+keys: ^%1
+keys: {DOWN}
+type: x
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-5 Segoe UI 18 | [Normal kt=Off kn=Off] 6-7 Segoe UI 10.5 | [Normal kt=Off kn=Off] 
+keys: ^+h
+value-is: #StatusBox <h1>Title</h1>\\n<p>x</p>\\n<p><br /></p>

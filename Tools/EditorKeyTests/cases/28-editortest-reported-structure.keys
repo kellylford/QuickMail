@@ -81,3 +81,13 @@ modes: plain
 type: plain words
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Consolas", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
+
+# Which platform version answered the questions above: Help, Editor Platform Version writes the
+# version of the WinUI assembly that is loaded. The values in this file were first recorded on
+# Windows App SDK 1.8. This step names the version so that a run on another one says so.
+== The platform version the editor control comes from
+modes: html
+keys: %h
+keys: v
+value-is: #StatusBox to be filled in from the first run: the platform version
+said-is: Content Version

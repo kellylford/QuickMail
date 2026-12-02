@@ -593,16 +593,17 @@ internal sealed class RichEditDocument
             if (paragraph.ParagraphFormat.KeepTogether == FormatEffect.On) LeaveCodeBlock(paragraph);
             paragraph.ParagraphFormat.KeepTogether = FormatEffect.Off;
         }
-        var format = WithItsMark(paragraph).CharacterFormat;
+        var format = paragraph.CharacterFormat;
         format.Size = level == 0 ? BaseSize : HeadingSize(level);
         format.Bold = level == 0 ? FormatEffect.Off : FormatEffect.On;
     }
 
     /// <summary>
-    /// A paragraph's text together with the paragraph mark that ends it. What is typed at the
-    /// end of a paragraph takes the format of that mark, not of the last letter: a line made a
-    /// heading by its text alone had the next letter typed at its end come out in body size
-    /// (seen in a test: the heading at 18 point and the letter after it at 10.5).
+    /// A paragraph's text together with the paragraph mark that ends it, for a range that
+    /// leaves the mark out: the stretches the font repair walks do. Never for a range that
+    /// already takes its mark in, as the ranges of the heading commands do. There the character
+    /// after the range is the next paragraph's first, and when that paragraph is empty it is
+    /// its mark: the range would reach over the blank line below and format it as a heading.
     /// </summary>
     private ITextRange WithItsMark(ITextRange paragraph)
     {

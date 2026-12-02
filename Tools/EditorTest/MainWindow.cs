@@ -230,6 +230,9 @@ internal sealed class MainWindow : Window
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
+        // Which version of the platform the editor control comes from. No key: from the menu.
+        _commands.Add(new Command("_Help", "Editor Platform _Version", Key.None, ModifierKeys.None, ShowPlatformVersion,
+            MenuOnly: true, BackToEditorAfterMenu: true));
     }
 
     private void AddEditorCommands(string group, string menu)
@@ -282,6 +285,8 @@ internal sealed class MainWindow : Window
 
     private static string Gesture(Command c)
     {
+        // A command with no key shows none and reports none.
+        if (c.Key == Key.None) return string.Empty;
         var sb = new StringBuilder();
         if ((c.Modifiers & ModifierKeys.Control) != 0) sb.Append("Ctrl+");
         if ((c.Modifiers & ModifierKeys.Alt) != 0) sb.Append("Alt+");
@@ -640,6 +645,20 @@ internal sealed class MainWindow : Window
         if (_stock is { IsLoaded: true }) { _stock.Activate(); return; }
         _stock = new StockWindow { Owner = null };
         _stock.Show();
+    }
+
+    /// <summary>
+    /// Writes to Status the version of WinUI the editor control comes from, read from the
+    /// assembly that is loaded: what the app is running on, not what a project file asks for.
+    /// </summary>
+    private void ShowPlatformVersion()
+    {
+        var assembly = typeof(Microsoft.UI.Xaml.Controls.RichEditBox).Assembly;
+        string? informational = System.Reflection.CustomAttributeExtensions
+            .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion;
+        string? file = System.Reflection.CustomAttributeExtensions
+            .GetCustomAttribute<System.Reflection.AssemblyFileVersionAttribute>(assembly)?.Version;
+        ShowContent($"WinUI {assembly.GetName().Name} {assembly.GetName().Version}, file {file ?? "unknown"}, product {informational ?? "unknown"}", "Content Version");
     }
 
     private void ShowKeys()
