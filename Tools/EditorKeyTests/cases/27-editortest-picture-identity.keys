@@ -104,11 +104,11 @@ keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
 
 # A change of text size, as an app's theme or text scale change makes (View, Larger Text,
-# Ctrl+Shift+F). The control answers a new base font by setting every character to it. Code is
-# known only by its font, so it was sent as plain words after that; the editor now notes what
-# is code before the change and sets every font after. It also left the heading here in the
-# code font (seen with View, Show Fonts, Ctrl+Shift+W, which shows each stretch's font), so the
-# heading was written as code. The size is changed twice, with a wait after the second.
+# Ctrl+Shift+F). The control answers a new base font by setting every character to it, and was
+# seen to leave the heading here in the code font (View, Show Fonts, Ctrl+Shift+W, shows each
+# stretch's font). While code was known by its font, inline code was then sent as plain words
+# and the heading as code. Code is now known by a mark it carries, and fonts are put on from
+# what the document says. The size is changed twice, with a wait after the second.
 == A change of text size keeps inline code, headings and pictures
 modes: plain
 fresh
@@ -164,11 +164,12 @@ keys: ^+y
 value-is: #StatusBox known
 keys: ^%0
 
-# With something to undo, the fonts put on again after a change of size are undone before the
-# user's own typing is. Taking them back changes how the text looks and nothing about what it
-# is: code is code by the mark it carries, not by its font. One Undo is not enough to reach the
-# typing (seen in CI: after two, the typed letter was still there), so this presses four: by
-# then the typing is gone, and the code, the heading and every picture are as they were loaded.
+# With something to undo, the fonts put on again after a change of size are one undo step,
+# which Undo takes back before the user's own typing. Taking it back changes how the text
+# looks and nothing about what it is: code is code by the mark it carries, not by its font.
+# So the first Undo leaves the typing, and the second takes it back. (When this app changed
+# the family and the size in two calls there were two such steps, and two presses did not
+# reach the typing.) The count is exact on purpose: one more hidden step would fail here.
 == Undo after a change of text size, with typing before it, loses no code
 modes: plain
 fresh
@@ -182,8 +183,6 @@ value-is: #StatusBox Text size 16.
 keys: ^z
 keys: ^+h
 value-is: #StatusBox <p>xBefore <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
-keys: ^z
-keys: ^z
 keys: ^z
 keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
@@ -208,3 +207,20 @@ keys: ^a
 keys: ^{SPACE}
 keys: ^+y
 value-is: #StatusBox known, known, known, known, known
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some inlined code here</p>\\n<p>A heading</p>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>
+
+== Clear Formatting with nothing selected, at the end of inline code: what is typed next is not code
+modes: plain
+fresh
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+wait: 2
+keys: ^{HOME}
+keys: {DOWN}
+keys: {HOME}
+keys: {RIGHT 16}
+keys: ^{SPACE}
+type: z
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code>z here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>

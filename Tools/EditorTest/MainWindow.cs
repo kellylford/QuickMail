@@ -31,7 +31,7 @@ internal sealed class MainWindow : Window
     private readonly List<Command> _commands = new();
     private readonly TextBox _title = new() { MinWidth = 300 };
     private readonly TextBox _status = new() { IsReadOnly = true, IsTabStop = true, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 2, 4, 2) };
-    private readonly EditorControl _editor = new("Document body") { PictureSource = SamplePicture };
+    private readonly EditorControl _editor = new("Document body") { PictureSource = SamplePicture, PlainFontFamily = "Consolas", FormattedFontFamily = "Segoe UI" };
     private string? _path;
     private StockWindow? _stock;
     private bool _modified;
@@ -530,7 +530,7 @@ internal sealed class MainWindow : Window
     private void ShowPictureTags() =>
         ShowContent(_editor.FormattedDocument?.PictureTags() ?? "not the formatted editor", "Content Tags");
 
-    /// <summary>Loads a paragraph with two pictures in it through LoadHtml: for what a load, and the control's resetting of fonts after one, does to pictures.</summary>
+    /// <summary>Loads pictures (plain, linked, in a list item, in a table cell), inline code and a heading through LoadHtml: for what a load, and the control's resetting of fonts after one, does to them.</summary>
     private void LoadSampleHtmlWithPicture()
     {
         SetStatus(_editor.LoadHtml(
@@ -552,8 +552,8 @@ internal sealed class MainWindow : Window
     /// </summary>
     private void LargerText()
     {
-        _editor.PlainFontFamily ??= "Consolas";
-        _editor.FormattedFontFamily ??= "Segoe UI";
+        // The families were given when the control was made, so this is one change of font,
+        // and one undo step in a document with history.
         _editor.EditorFontSize = (_editor.EditorFontSize > 0 ? _editor.EditorFontSize : 14) + 2;
         SetStatus($"Text size {_editor.EditorFontSize}.");
     }

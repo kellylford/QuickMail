@@ -33,9 +33,10 @@ namespace TheIdeaPlace.Editor;
 /// "widow control" from one table to the next, which is how rows and tables are told apart
 /// again. What is sent is a real table.</para>
 ///
-/// <para><b>Pictures.</b> RichEdit will not say which picture an object is, so each inserted
-/// picture is remembered with a range on its character. A TOM range moves with the text around
-/// it, so it still finds its picture after edits; a deleted picture leaves an empty range.</para>
+/// <para><b>Pictures.</b> RichEdit will not say which picture an object is, so each object
+/// carries a number on its own character, which the control keeps with it through edits, Undo
+/// and Redo, and the editor looks the picture up by that. Inline code is known the same way,
+/// by a mark its characters carry. See <c>_pictures</c> and <c>CodeMarkTwips</c>.</para>
 /// </summary>
 internal sealed class RichEditDocument
 {
@@ -61,10 +62,10 @@ internal sealed class RichEditDocument
     /// everything it does to it: deleting, Undo and Redo, moving, and its own resetting of
     /// fonts after a load.
     ///
-    /// <para>A number is given to an object, not to a picture: a picture drawn again (a new
-    /// description, or its bytes arriving) is a new object with a new number. For a new
-    /// description the number stands for the new record, and the old object, if Undo brings it
-    /// back, still carries the number of the old one. Entries are never taken out while the
+    /// <para>A new description draws the picture again as a new object with a new number,
+    /// which stands for the new record; the old object, if Undo brings it back, still carries
+    /// the number of the old one. A picture drawn again because its bytes arrived is the same
+    /// record, and the new object carries the number the old one had. Entries are never taken out while the
     /// document lives, since Undo can bring any object back; a load starts again.</para>
     /// </summary>
     private readonly Dictionary<int, EditorImage> _pictures = new();
@@ -87,8 +88,8 @@ internal sealed class RichEditDocument
     {
         if (from == to)
         {
-            var caret = Doc.GetRange(from, to).CharacterFormat;
-            if (IsCodeMark(caret.Kerning)) Doc.Selection.CharacterFormat.Kerning = 0;
+            // The caret: what is typed next is not code. Nothing is at the caret to lose a number.
+            Doc.Selection.CharacterFormat.Kerning = 0;
             return;
         }
         foreach (var run in FormatRuns(from, to))
@@ -165,17 +166,19 @@ internal sealed class RichEditDocument
         finally
         {
             Doc.ApplyDisplayUpdates();
+            // Also when the load threw part of the way: the picture numbers have started
+            // again, so nothing from before the load may come back by Undo.
+            Doc.ClearUndoRedoHistory();
         }
-        Doc.ClearUndoRedoHistory();
         Reshaped?.Invoke();
     }
 
     /// <summary>
     /// The control sets every character to its own font and size when it finishes loading, which
-    /// is after a body loaded as the window opened. That loses what a font or a size stands for
-    /// here: a heading's size, a code block's font, and inline code, which is known only by its
-    /// font and would be sent as plain text. This puts them back from what survives (paragraph
-    /// styles, the code block mark, and the remembered inline code).
+    /// is after a body loaded as the window opened. That loses how things look: a heading's
+    /// size, and the code font of a code block and of inline code. This puts them on again from
+    /// what the document says each stretch is (paragraph styles, the code block mark, and the
+    /// mark inline code carries). No font here carries meaning.
     ///
     /// <para>It replaces loading the body a second time, which also threw away anything done
     /// in the moment between: Ctrl+B pressed straight after switching to HTML was undone with
@@ -193,13 +196,12 @@ internal sealed class RichEditDocument
         var raw = Raw();
         if (raw.Length == 0) return;
         // With nothing to undo yet (the usual case: the body was loaded a moment ago), the
-        // history is cleared again afterwards. Otherwise one Ctrl+Z too many would take the
-        // code font back off, and inline code would be sent as plain text.
+        // history is cleared again afterwards, so this is not a step Undo stops at.
         bool nothingToUndo = !Doc.CanUndo();
         Doc.BatchDisplayUpdates();
-        // One undo step. With history, Ctrl+Z takes this back whole before the user's own last
-        // edit: fonts then look as the control left them, but nothing changes what is sent,
-        // since no font here carries meaning.
+        // One undo step for each call, so one for each change of font. With history, Ctrl+Z
+        // takes it back whole before the user's own last edit: fonts then look as the control
+        // left them, but nothing changes what is sent, since no font here carries meaning.
         Doc.BeginUndoGroup();
         try
         {
@@ -498,8 +500,13 @@ internal sealed class RichEditDocument
                 if (run.Italic) format.Italic = FormatEffect.On;
                 if (run.Underline) format.Underline = UnderlineType.Single;
                 if (run.Strike) format.Strikethrough = FormatEffect.On;
+                // Text is code when it carries the mark or sits in a code block. A code block's
+                // own text needs no mark. But a line of a code block that is put into another
+                // paragraph (pasted into a sentence) is not in a block any more: it carries
+                // the mark, or it would look like code and be sent as plain words.
+                bool inBlock = p.Pre && paragraphFormat;
                 if (run.Code || p.Pre) format.Name = CodeFontName;
-                if (run.Code && !p.Pre) format.Kerning = CodeMarkTwips / 20f;
+                if ((run.Code || p.Pre) && !inBlock) format.Kerning = CodeMarkTwips / 20f;
             }
 
             bool firstOfLink = run.Link is not null
@@ -560,6 +567,19 @@ internal sealed class RichEditDocument
     /// and weight of what it now is, which is what the command means; a body being loaded sets
     /// only the style on a normal paragraph, so bold text in it stays bold.
     /// </summary>
+    /// <summary>
+    /// A paragraph stops being a code block. Every way out comes through here, so that what
+    /// the paragraph's text is and how it looks change together: the block mark goes, the text
+    /// goes back to the base font, and any inline code mark on it goes too (inline code pasted
+    /// into the block would otherwise be plain to look at and sent as code).
+    /// </summary>
+    private void LeaveCodeBlock(ITextRange paragraph)
+    {
+        paragraph.ParagraphFormat.KeepTogether = FormatEffect.Off;
+        paragraph.CharacterFormat.Name = BaseFont;
+        ClearCodeMark(paragraph.StartPosition, paragraph.EndPosition);
+    }
+
     private void SetHeading(ITextRange paragraph, int level)
     {
         level = Math.Clamp(level, 0, 6);
@@ -569,6 +589,7 @@ internal sealed class RichEditDocument
             // "Keep with next" and "keep together" mean a table cell and a code block here; a
             // heading style must not bring either with it.
             paragraph.ParagraphFormat.KeepWithNext = FormatEffect.Off;
+            if (paragraph.ParagraphFormat.KeepTogether == FormatEffect.On) LeaveCodeBlock(paragraph);
             paragraph.ParagraphFormat.KeepTogether = FormatEffect.Off;
         }
         var format = paragraph.CharacterFormat;
@@ -1072,19 +1093,34 @@ internal sealed class RichEditDocument
     /// <remarks>
     /// The picture source is asked once for each picture <paramref name="arrived"/> lets through,
     /// and a picture it has nothing for is left as it is drawn now. Each is drawn again as the
-    /// same picture: the new object carries a new number for the same record.
+    /// same picture: the new object carries the number the old one had.
     /// </remarks>
     public void RedrawPictures(Func<EditorImage, bool> arrived)
     {
         var raw = Raw();
         var selection = Doc.Selection;
         int start = selection.StartPosition, end = selection.EndPosition;
-        foreach (var (position, info) in PicturePositions(raw).OrderByDescending(p => p.Key).ToList())
+        // Drawing a picture again is three changes to the document (the old object out, the
+        // new one in, its number on). Undone one at a time, the first Undo would take only the
+        // number off, and the picture would be dropped from what is sent or sent as the one
+        // before it. So the whole redraw is one step; and with nothing to undo before it, it
+        // is no step at all, as for a load.
+        bool nothingToUndo = !Doc.CanUndo();
+        Doc.BeginUndoGroup();
+        try
         {
-            if (!arrived(info)) continue;
-            if (_resolveImage(info.Src) is not { } drawing) continue;
-            InsertImageAt(position, position + 1, info, drawing, sameAs: TagAt(position));
+            foreach (var (position, info) in PicturePositions(raw).OrderByDescending(p => p.Key).ToList())
+            {
+                if (!arrived(info)) continue;
+                if (_resolveImage(info.Src) is not { } drawing) continue;
+                InsertImageAt(position, position + 1, info, drawing, sameAs: TagAt(position));
+            }
         }
+        finally
+        {
+            Doc.EndUndoGroup();
+        }
+        if (nothingToUndo) Doc.ClearUndoRedoHistory();
         Doc.Selection.SetRange(start, end);
     }
 
@@ -1358,11 +1394,7 @@ internal sealed class RichEditDocument
             {
                 var range = RangeOf(block);
                 if (block.Heading > 0) SetHeading(range, 0);
-                if (block.Pre)
-                {
-                    range.ParagraphFormat.KeepTogether = FormatEffect.Off;
-                    range.CharacterFormat.Name = BaseFont;
-                }
+                if (block.Pre) LeaveCodeBlock(range);
                 SetQuoteAndList(range, 0, block.List, block.ListLevel);
             }
         });
@@ -1548,10 +1580,10 @@ internal sealed class RichEditDocument
                     if (onEmptyLastLine) Doc.GetRange(caret - 1, caret).SetText(TextSetOptions.None, "\r");
                     var after = Doc.GetRange(caret, caret);
                     after.Expand(TextRangeUnit.Paragraph);
-                    after.ParagraphFormat.KeepTogether = FormatEffect.Off;
-                    after.CharacterFormat.Name = BaseFont;
+                    LeaveCodeBlock(after);
                     Doc.Selection.SetRange(caret, caret);
                     Doc.Selection.CharacterFormat.Name = BaseFont;
+                    Doc.Selection.CharacterFormat.Kerning = 0;
                     return EnterResult.LeftCode;
                 }
                 Doc.GetRange(caret, caret).SetText(TextSetOptions.None, "\v");

@@ -109,6 +109,14 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             Rich?.MendFonts();
             EditorLoaded?.Invoke(this, EventArgs.Empty);
         });
+        // A keyboard this editor is owed is paid when it becomes visible, once layout has
+        // arranged it (WPF refuses focus to an element it has not arranged). The other moment
+        // is its window being made: see BuildWindowCore.
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true && FocusOwed)
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, PayFocusDebt);
+        };
         // WPF's own record follows the editor, without WPF moving Windows' focus to do it: Alt
         // keys, which still go through WPF, and focus restored after a dialog start from here.
         _editor.GotFocus += (_, _) =>
@@ -819,8 +827,8 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
     /// <summary>
     /// True when this editor was asked for the keyboard and has not been able to take it yet
-    /// (it is not laid out, or has no island). An owner that replaces a failed editor gives
-    /// the keyboard to the replacement when this is true.
+    /// (it is not visible, or has no island). It takes it when that changes; an owner that
+    /// replaces a failed editor gives the keyboard to the replacement when this is true.
     /// </summary>
     public bool FocusOwed { get; private set; }
 
@@ -883,7 +891,6 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         AltCombinationUsed = null;
         KeyFailed = null;
         if (ReferenceEquals(s_wanted, this)) s_wanted = null;
-        CancelFocusRetry();
         s_hosts.Remove(this);
         Dispose();
     }
@@ -1218,7 +1225,12 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             if (!s_hosts.Contains(this)) s_hosts.Add(this);
             Hosting = EditorHosting.Ready;
             var ready = HostingReady;
-            Dispatcher.BeginInvoke(() => { if (Hosting == EditorHosting.Ready) ready?.Invoke(); });
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (Hosting != EditorHosting.Ready) return;
+                ready?.Invoke();
+                PayFocusDebt();
+            });
         }
 #pragma warning disable CA1031 // whatever WinUI throws here, the window must get its other editor back, not lose its body
         catch (Exception ex)
@@ -1382,44 +1394,28 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     public void FocusWhenReady()
     {
-        CancelFocusRetry();
         FocusOwed = !TryFocus();
-        if (!FocusOwed) return;
-        // Not laid out yet: try again each time layout settles, a few times at most. When the
-        // tries run out the keyboard is still owed (FocusOwed): an editor whose island failed
-        // never takes it, and its owner gives it to what replaces this editor.
-        int attempts = 0;
-        _focusRetry = (_, _) =>
-        {
-            if (TryFocus())
-            {
-                FocusOwed = false;
-                CancelFocusRetry();
-            }
-            else if (Hosting != EditorHosting.Pending && ++attempts >= 20)
-            {
-                // Tries are counted only once Windows has been asked for this editor's window.
-                // LayoutUpdated is raised for every window's layout, so before this editor's
-                // own window shows, another window could use the tries up, and the keyboard
-                // asked for before the window opened would never be taken and stay owed.
-                CancelFocusRetry();
-                // With its island made, an editor that still could not take the keyboard is
-                // not going to, and is owed nothing more: the debt must not outlive the tries
-                // and send the keyboard here long after the user has gone elsewhere. Without
-                // an island the debt stands, for whoever replaces this editor.
-                if (Hosting == EditorHosting.Ready) FocusOwed = false;
-            }
-        };
-        LayoutUpdated += _focusRetry;
     }
 
-    private EventHandler? _focusRetry;
-
-    private void CancelFocusRetry()
+    /// <summary>
+    /// Gives this editor the keyboard it was asked to take and could not (it was not visible,
+    /// or Windows had not made its window). Called when one of those two things changes for
+    /// this editor: its window is made, or it becomes visible. Those are the only things that
+    /// stop it taking the keyboard, so there is nothing to count and nothing to try again.
+    /// (It used to try again at every layout pass, which every window's layout raises, up to a
+    /// number of times; when and whether it gave up took three fixes and was still wrong.)
+    ///
+    /// <para>If the user has put the keyboard in another control of this window since, it
+    /// stays there and the debt is dropped.</para>
+    /// </summary>
+    private void PayFocusDebt()
     {
-        if (_focusRetry == null) return;
-        LayoutUpdated -= _focusRetry;
-        _focusRetry = null;
+        if (!FocusOwed || !IsVisible || _source == null) return;
+        FocusOwed = false;
+        if (PresentationSource.FromVisual(this) is HwndSource root
+            && GetActiveWindow() == root.Handle && IsWindowEnabled(root.Handle) && !MayTakeFocus())
+            return;
+        TryFocus();
     }
 
     private bool TryFocus()
@@ -1445,9 +1441,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     public void ReleaseFocus()
     {
-        // An editor being hidden is owed nothing: a retry left running would take the keyboard
-        // back from wherever the user has gone since.
-        CancelFocusRetry();
+        // An editor being hidden is owed nothing.
         FocusOwed = false;
         if (!HasFocus) return;
         if (PresentationSource.FromVisual(this) is HwndSource source) SetFocus(source.Handle);

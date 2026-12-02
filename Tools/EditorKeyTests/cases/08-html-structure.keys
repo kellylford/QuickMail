@@ -122,7 +122,7 @@ markdown: Some `inline code` here
 text-is: Some inline code here
 markdown-is: Some `inline code` here
 
-== A code block keeps its font, so it is still a code block when sent
+== A code block is still a code block when sent
 modes: html
 markdown: ```\nline one\nline two\n```
 markdown-is: ```\nline one\nline two\n```
