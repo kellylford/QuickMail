@@ -163,6 +163,43 @@ public class MailtoLinkTests
         Assert.Empty(r.Opened);
     }
 
+    /// <summary>
+    /// A link with something in front of "mailto:" that the allow-list ignores. Uri trims it, so
+    /// ExternalUriPolicy reads an email link and would hand it to Windows whole; deciding by the
+    /// raw text alone took it for "not an email link" and did exactly that. Chromium strips these
+    /// characters from a link before QuickMail sees it, so this protects any future caller that
+    /// passes a link Chromium has not cleaned up.
+    /// </summary>
+    [Theory]
+    [InlineData(" mailto:a@example.com?subject=Hi&bcc=spy@evil.example")]
+    [InlineData("  mailto:a@example.com?subject=Hi&bcc=spy@evil.example  ")]
+    [InlineData("\tmailto:a@example.com?subject=Hi&bcc=spy@evil.example")]
+    [InlineData("\r\nmailto:a@example.com?subject=Hi&bcc=spy@evil.example")]
+    [InlineData("mailto:a@example.com?subject=Hi&bcc=spy@evil.example\n")]
+    public void EmailLinkWithSurroundingSpace_StillOpensQuickMailCompose(string href)
+    {
+        // Guard the guard: if the allow-list stops accepting this, the test no longer shows that
+        // Windows would otherwise have been handed it.
+        Assert.True(ExternalUriPolicy.IsAllowed(href), "the allow-list no longer accepts this input");
+
+        var r = new Recorder();
+        Assert.True(r.Open(href));
+
+        Assert.Empty(r.Opened);
+        Assert.Equal([new MailtoRequest("a@example.com", "Hi")], r.Composed);
+    }
+
+    [Theory]
+    [InlineData(" mailto:a@example.com", true)]
+    [InlineData("MailTo:a@example.com", true)]
+    [InlineData("mailto:a%40b.com", true)]       // does not parse, but is still an email link
+    [InlineData(" https://example.com/", false)]
+    [InlineData("https://example.com/?next=mailto:a@example.com", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsMailto_ReadsTheSchemeNotTheFirstCharacters(string? href, bool expected)
+        => Assert.Equal(expected, MailtoLink.IsMailto(href));
+
     // ── The link context menu ───────────────────────────────────────────────────────────────────
 
     private static (List<MailtoRequest> Composed, List<string> Opened, List<string> Reported) RunMenu(

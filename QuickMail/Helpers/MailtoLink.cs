@@ -22,9 +22,32 @@ public static class MailtoLink
 
     private const string Scheme = "mailto:";
 
-    /// <summary>True when <paramref name="uri"/> is an email link, usable or not.</summary>
-    public static bool IsMailto(string? uri) =>
-        uri is not null && uri.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// True when <paramref name="uri"/> is an email link, usable or not. Decided by the scheme
+    /// <see cref="Uri"/> reads, which is what <see cref="ExternalUriPolicy"/> goes by, and also by the
+    /// text once what <see cref="Uri"/> ignores around it is removed, for a link it cannot parse.
+    /// Checking only the first characters of the raw text let " mailto:…" through as not an email
+    /// link, while the allow-list, which trims it, accepted it as one and handed it to Windows whole.
+    /// </summary>
+    public static bool IsMailto(string? uri)
+    {
+        if (string.IsNullOrEmpty(uri)) return false;
+        if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
+            && string.Equals(parsed.Scheme, Uri.UriSchemeMailto, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return Trimmed(uri).StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The text without the spaces and control characters around it, which <see cref="Uri"/> ignores.</summary>
+    private static string Trimmed(string uri)
+    {
+        int start = 0, end = uri.Length;
+        while (start < end && IsIgnored(uri[start])) start++;
+        while (end > start && IsIgnored(uri[end - 1])) end--;
+        return uri[start..end];
+
+        static bool IsIgnored(char c) => c <= ' ' || char.IsWhiteSpace(c);
+    }
 
     /// <summary>
     /// The address and subject of an email link, or null when it is not one QuickMail can write to:
@@ -36,7 +59,10 @@ public static class MailtoLink
 
         // Taken from the raw string rather than through Uri: for a mailto, .NET puts the address in
         // UserInfo and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong.
-        var rest = href![Scheme.Length..];
+        // Read without what Uri ignores around it, so " mailto:…" reads as the link Uri sees.
+        var link = Trimmed(href!);
+        if (!link.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)) return null;
+        var rest = link[Scheme.Length..];
         var separator = rest.IndexOf('?');
         var address = Uri.UnescapeDataString(separator >= 0 ? rest[..separator] : rest).Trim();
         var query = separator >= 0 ? rest[(separator + 1)..] : string.Empty;
