@@ -1,0 +1,80 @@
+# Format, Announce Formatting (Ctrl+T): everything about the formatting at the caret, written to
+# Status and announced. It is the one thing Editor Test announces, and only when asked for with
+# this command: it is for testing with a screen reader, where a tester needs to hear what the
+# editor holds without leaving the document.
+#
+# What is checked here is the text, in Status. That it is spoken is for a person to check.
+targets: editortest
+
+== Announce Formatting on plain words
+modes: html
+type: plain words
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+said-is: Formatting
+focus-is: Document body
+typing-works
+
+== Announce Formatting on a Heading 1
+modes: html
+type: a heading
+keys: ^%1
+keys: ^t
+value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
+# The first run said 10.5 point here, and it was right: the heading's text was 18 point and a
+# letter typed at its end came out at 10.5. The control keeps a format for the caret apart from
+# the text, and typing takes that; the heading command now sets it. These steps hold it: the
+# letter typed at the end is heading size.
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18
+type: x
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-10 Segoe UI 18
+keys: {HOME}
+keys: ^t
+value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
+keys: ^%0
+
+== Announce Formatting on bold italic text in a bullet list
+modes: html
+type: an item
+keys: ^+l
+keys: ^a
+keys: ^b
+keys: ^i
+keys: ^t
+value-is: #StatusBox Bullet list item, Bold on, Italic on, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+keys: ^b
+keys: ^i
+keys: ^+l
+
+== Announce Formatting next to a picture and in a link
+modes: html
+type: "one "
+keys: ^+i
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point, Image, A red rectangle
+
+== Announce Formatting in Plain Text and in Markdown
+modes: plain markdown
+type: words
+keys: ^t
+said-is: Formatting
+typing-works
+
+# A heading must not reach the blank line below it. (A fix tried for the size at a heading's end
+# stretched the heading's format over the next paragraph when that one was empty.)
+== A heading above a blank line leaves the blank line as normal text
+modes: html
+type: Title
+keys: {ENTER}
+keys: {ENTER}
+keys: {UP}
+keys: {UP}
+keys: ^%1
+keys: {DOWN}
+type: x
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-5 Segoe UI 18 | [Normal kt=Off kn=Off] 6-7 Segoe UI 10.5 | [Normal kt=Off kn=Off] 
+keys: ^+h
+value-is: #StatusBox <h1>Title</h1>\\n<p>x</p>\\n<p><br /></p>

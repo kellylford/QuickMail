@@ -1,0 +1,151 @@
+# What the editor does on its own, with no help from the app that hosts it. Editor Test gives the
+# editor no handling for these keys, so a pass here is the editor's own doing. Formatting is read
+# through UI Automation (style-is): the text alone cannot show bold, a list item or centering.
+targets: editortest
+
+== Bold switched on with nothing selected holds for the next typing
+modes: html
+type: a
+keys: ^b
+value-is: #StatusBox Bold on
+type: b
+text-is: ab
+caret: select "b"
+style-is: bold yes
+caret: select "a"
+style-is: bold no
+caret: end
+keys: ^b
+value-is: #StatusBox Bold off
+
+== The control's own centering key does nothing
+modes: plain html
+text: one
+keys: ^e
+style-is: align left
+text-is: one
+typing-works
+
+== The control's own right-align key does nothing
+modes: plain html
+text: one
+keys: ^r
+style-is: align left
+text-is: one
+typing-works
+
+== Ctrl+Shift+L is the editor's Bullet List key, not the control's own list key
+modes: plain
+text: one
+keys: ^+l
+style-is: bullet no
+value-is: #StatusBox Bullet List is for the formatted editor.
+text-is: one
+typing-works
+
+== Strikethrough, a heading beyond 3, and Clear Formatting
+modes: html
+text: one
+keys: ^a
+keys: ^+x
+value-is: #StatusBox Strikethrough on
+keys: ^b
+value-is: #StatusBox Bold on
+style-is: bold yes
+keys: ^{SPACE}
+value-is: #StatusBox Formatting cleared
+keys: ^a
+style-is: bold no
+keys: ^%5
+value-is: #StatusBox Heading 5
+keys: ^%0
+value-is: #StatusBox Normal text
+text-is: one
+
+== A bulleted list item is a list item, and Enter on an empty item leaves the list
+modes: html
+keys: ^+l
+type: a
+style-is: bullet yes
+keys: {ENTER}
+style-is: bullet yes
+keys: {ENTER}
+style-is: bullet no
+type: b
+caret: select "a"
+style-is: bullet yes
+caret: select "b"
+style-is: bullet no
+
+== Delete after Select All leaves an empty, plain document
+modes: html
+keys: ^+l
+type: a
+keys: {ENTER}
+type: b
+keys: ^a
+keys: {DELETE}
+text-is:
+style-is: bullet no
+typing-works
+
+# The words are the ones QuickMail uses for these results.
+== Quote on and off
+modes: html
+text: one
+keys: ^+9
+value-is: #StatusBox Quote on
+keys: ^+9
+value-is: #StatusBox Quote off
+text-is: one
+typing-works
+
+== A numbered list on and off
+modes: html
+text: one
+keys: ^+n
+value-is: #StatusBox Numbered list on
+style-is: bullet yes
+keys: ^+n
+value-is: #StatusBox Numbered list off
+style-is: bullet no
+text-is: one
+
+# What the editor reports as the caret moves into a different kind of paragraph, and after Tab and
+# Enter change one. Editor Test shows every report in its status box.
+== Tab on a list item reports its new level
+modes: html
+keys: ^+l
+type: a
+keys: {TAB}
+wait: 0.5
+value-is: #StatusBox Bullet list item, level 2
+keys: +{TAB}
+wait: 0.5
+value-is: #StatusBox Bullet list item
+keys: ^+l
+
+== Moving the caret into a heading and out of it reports where it is
+modes: html
+text: one\ntwo
+caret: after "one"
+keys: ^%2
+value-is: #StatusBox Heading 2
+keys: {DOWN}
+wait: 0.5
+value-is: #StatusBox Normal text
+keys: {UP}
+wait: 0.5
+value-is: #StatusBox Heading 2
+keys: ^%0
+
+== Enter on an empty list item leaves the list and reports normal text
+modes: html
+keys: ^+l
+value-is: #StatusBox Bullet list on
+type: a
+keys: {ENTER}
+keys: {ENTER}
+wait: 0.5
+value-is: #StatusBox Normal text
+style-is: bullet no

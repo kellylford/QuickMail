@@ -7,6 +7,8 @@ using QuickMail.Services;
 using QuickMail.ViewModels;
 using QuickMail.Views;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail;
 
 [SuppressMessage("Design", "CA1001", Justification = "Disposable fields are disposed in OnExit; WPF Application does not support IDisposable.")]
@@ -305,6 +307,13 @@ public partial class App : Application
         Profile = profile;
 
         LogService.Configure(profile.ProfileDir);
+
+        // The message editor is a self-contained component and has no log of its own (#1124):
+        // it writes to whatever the app gives it here.
+        TheIdeaPlace.Editor.EditorLog.Sink = LogService.Log;
+        TheIdeaPlace.Editor.EditorLog.ErrorSink = LogService.Log;
+        TheIdeaPlace.Editor.EditorLog.DebugSink = LogService.Debug;
+        TheIdeaPlace.Editor.EditorLog.DebugEnabledProbe = () => LogService.DebugMode;
 
         // Point the journal at the profile now; whether it actually records is decided below from
         // the ConnectionDiagnostics setting (off by default).
@@ -882,6 +891,8 @@ public partial class App : Application
     }
     protected override void OnExit(ExitEventArgs e)
     {
+        // The WinUI side of the new message editor (#1099), if a message ever used it.
+        if (TheIdeaPlace.Editor.WinUiRuntime.IsStarted) TheIdeaPlace.Editor.WinUiRuntime.Shutdown();
         // Copied messages and attachments. Kept while the clipboard still offers them: Windows holds the
         // paths after QuickMail has gone, and pasting into Explorer afterwards would find nothing. The next
         // start tidies them (DeleteAbandoned). Otherwise nothing can paste them, so they go now.
@@ -1004,6 +1015,8 @@ public partial class App : Application
         if (!_mainWindowShown) LogService.Enabled = true;
         for (var cur = e.Exception; cur != null; cur = cur.InnerException)
             LogService.Log("Dispatcher", cur);
+        // Where it was thrown, with /debug: the type and message alone rarely say.
+        LogService.Debug($"Dispatcher exception stack: {e.Exception}");
 
         // ui-probe (#180): unattended — a modal error box would park the run on an
         // invisible dialog until the orchestrator's kill timeout and destroy the

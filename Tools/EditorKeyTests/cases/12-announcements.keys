@@ -1,0 +1,296 @@
+# What QuickMail announces for the things the editor does in an HTML message: the text it hands to
+# a screen reader, read from its debug log. These were written against QuickMail making the
+# announcements itself, and passed, before that work moved into the editor; they must go on
+# passing afterwards. Each says how the announcement is made as well: a command's result, and
+# Enter's, waits for the app to be idle and interrupts; the list level after Tab, the edge of a
+# table cell and where the caret is are said at once, without interrupting. The fixture profile has every announcement setting at its default, which
+# includes Announce formatting while navigating.
+
+== Bold on and off
+modes: html
+text: one
+keys: ^a
+keys: ^b
+announced-as: Result interrupt Bold on
+keys: ^b
+announced-as: Result interrupt Bold off
+
+== A heading, and back to normal text
+modes: html
+text: one
+keys: ^%2
+announced-as: Result interrupt Heading 2
+keys: ^%0
+announced-as: Result interrupt Normal text
+
+== Quote on and off
+modes: html
+text: one
+keys: ^+9
+announced-as: Result interrupt Quote on
+keys: ^+9
+announced-as: Result interrupt Quote off
+
+== A bullet list on and off
+modes: html
+text: one
+keys: ^+l
+announced-as: Result interrupt Bullet list on
+keys: ^+l
+announced-as: Result interrupt Bullet list off
+
+== Tab on a list item announces its new level, and Shift+Tab the level it returns to
+modes: html
+markdown: - one
+caret: end
+keys: {TAB}
+announced-as: Result at-once Bullet list item, level 2
+keys: +{TAB}
+announced-as: Result at-once Bullet list item
+
+== Enter on an empty list item announces normal text
+modes: html
+markdown: - one
+caret: end
+keys: {ENTER}
+keys: {ENTER}
+announced-as: Result interrupt Normal text
+
+== Enter on an empty quoted line announces quote off
+modes: html
+markdown: > one
+caret: end
+keys: {ENTER}
+keys: {ENTER}
+announced-as: Result interrupt Quote off
+
+== Moving the caret into a heading and out of it announces where it is
+modes: html
+markdown: # Title\n\nbody
+caret: after "bo"
+keys: {UP}
+announced-as: Result at-once Heading 1
+keys: {DOWN}
+announced-as: Result at-once Normal text
+
+# The kind of paragraph is named, not "nothing at all": the app can announce other things of its
+# own in the same two seconds (auto-save telling the user where a draft is being kept did).
+== Moving the caret within one kind of paragraph does not announce the kind again
+modes: html
+text: one two three
+caret: after "one"
+keys: {RIGHT}
+not-announced: Normal text
+keys: {END}
+not-announced: Normal text
+
+== Backspace at the start of a table cell announces start of cell, and Delete at its end, end of cell
+modes: html
+markdown: | Name | Size |\n| --- | --- |\n| One | 12 |
+caret: before "12"
+keys: {BACKSPACE}
+announced-as: Result at-once Start of cell
+caret: after "12"
+wait: 2
+keys: {DELETE}
+announced-as: Result at-once End of cell
+
+# A new line inside a cell says nothing (decided 2026-11-30). It used to be followed by the cell
+# being announced again, from a mismatch in how the last place was remembered.
+== Enter inside a table cell announces nothing
+modes: html
+markdown: | Name | Size |\n| --- | --- |\n| One | 12 |
+caret: after "One"
+# Arriving in the cell is announced. That has to be over before the key whose silence is checked.
+wait: 2
+keys: {ENTER}
+not-announced: Table cell
+keys: {LEFT}
+not-announced: Table cell
+
+# The rest of the format commands in an HTML message.
+== Italic, underline and strikethrough on and off
+modes: html
+text: one
+keys: ^a
+keys: ^i
+announced-as: Result interrupt Italic on
+keys: ^i
+announced-as: Result interrupt Italic off
+keys: ^u
+announced-as: Result interrupt Underline on
+keys: ^u
+announced-as: Result interrupt Underline off
+keys: ^+x
+announced-as: Result interrupt Strikethrough on
+keys: ^+x
+announced-as: Result interrupt Strikethrough off
+
+== A numbered list on and off
+modes: html
+text: one
+keys: ^+n
+announced-as: Result interrupt Numbered list on
+keys: ^+n
+announced-as: Result interrupt Numbered list off
+
+== Clear formatting
+modes: html
+text: one
+keys: ^a
+keys: ^b
+announced-as: Result interrupt Bold on
+keys: ^{SPACE}
+announced-as: Result interrupt Formatting cleared
+
+# The format commands in Markdown write Markdown into the text and announce in the same words.
+== Markdown: bold on and off
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^b
+announced-as: Result interrupt Bold on
+text-is: one **two** three
+keys: ^b
+announced-as: Result interrupt Bold off
+text-is: one two three
+
+== Markdown: a heading, and back to normal text
+modes: markdown
+text: one
+keys: ^%2
+announced-as: Result interrupt Heading 2
+text-is: ## one
+keys: ^%0
+announced-as: Result interrupt Normal text
+text-is: one
+
+== Markdown: quote, bullet list and numbered list
+modes: markdown
+text: one
+keys: ^+9
+announced-as: Result interrupt Quote on
+keys: ^+9
+announced-as: Result interrupt Quote off
+keys: ^+l
+announced-as: Result interrupt Bullet list on
+keys: ^+l
+announced-as: Result interrupt Bullet list off
+keys: ^+n
+announced-as: Result interrupt Numbered list on
+keys: ^+n
+announced-as: Result interrupt Numbered list off
+text-is: one
+
+== Markdown: underline is refused, with the reason
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^u
+announced-as: Result interrupt Underline is not available in Markdown. Use HTML mode for underline.
+text-is: one two three
+
+== Markdown: clear formatting
+modes: markdown
+text: one **two** three
+keys: ^a
+keys: ^{SPACE}
+announced-as: Result interrupt Formatting cleared
+
+# Paths the third review found with no case. These were written after the move, from reading what
+# the message window did before it; they record what QuickMail does now.
+== Moving the caret into a list item and into a quote announces where it is
+modes: html
+markdown: - one\n\nbody\n\n> quoted
+caret: after "bo"
+keys: {UP}
+announced-as: Result at-once Bullet list item
+keys: {DOWN}
+announced-as: Result at-once Normal text
+keys: {DOWN}
+announced-as: Result at-once Quote
+
+== Enter at the end of a heading announces the normal text that follows
+modes: html
+markdown: # Title
+caret: end
+keys: {ENTER}
+announced-as: Result at-once Normal text
+
+== Headings 1 and 3
+modes: html
+text: one
+keys: ^%1
+announced-as: Result interrupt Heading 1
+keys: ^%3
+announced-as: Result interrupt Heading 3
+keys: ^%3
+announced-as: Result interrupt Normal text
+
+== Quote on a line that is already quoted turns the quote off
+modes: html
+markdown: > one
+caret: end
+keys: ^+9
+announced-as: Result interrupt Quote off
+
+== Pasting paragraphs that end in a heading announces where the caret ends up
+modes: html
+markdown: body\n\n# Title
+keys: ^a
+keys: ^c
+caret: after "body"
+keys: ^v
+announced-as: Result at-once Heading 1
+
+== A command chosen from the Format menu is announced once, after the menu has closed
+modes: html
+text: one
+keys: ^a
+keys: %o
+keys: b
+announced-as: Result interrupt Bold on
+typing-works
+
+# Insert Link. Written against the message window running the command itself, before it moves to
+# the editor.
+== Insert Link in an HTML message announces that the link went in
+modes: html
+type: "See "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+type: https://example.com/page
+keys: {TAB}
+type: the site
+keys: {ENTER}
+announced-as: Result interrupt Link inserted
+front-is: New Message
+typing-works
+
+== Insert Link in Markdown writes the link and announces it
+modes: markdown
+text: See
+caret: end
+type: " "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+type: https://example.com/page
+keys: {TAB}
+type: the site
+keys: {ENTER}
+announced-as: Result interrupt Link inserted
+text-is: See [the site](https://example.com/page)
+typing-works
+
+== Escape in Insert Link announces nothing about a link
+modes: html markdown
+type: "See "
+keys: ^k
+wait: 1.5
+front-is: Insert Link
+keys: {ESC}
+not-announced: Link inserted
+front-is: New Message
+typing-works

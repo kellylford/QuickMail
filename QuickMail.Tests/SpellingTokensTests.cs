@@ -1,6 +1,8 @@
 using QuickMail.Helpers;
 using Xunit;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 /// <summary>
