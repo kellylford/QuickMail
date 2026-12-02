@@ -77,4 +77,4 @@ type: x
 keys: ^+w
 value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-5 Segoe UI 18 | [Normal kt=Off kn=Off] 6-7 Segoe UI 10.5 | [Normal kt=Off kn=Off] 
 keys: ^+h
-value-is: #StatusBox <h1>Title</h1>\n<p>x</p>\n<p><br /></p>
+value-is: #StatusBox <h1>Title</h1>\\n<p>x</p>\\n<p><br /></p>
