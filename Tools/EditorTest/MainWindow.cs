@@ -205,6 +205,9 @@ internal sealed class MainWindow : Window
         // Ctrl+Shift+U and Ctrl+Shift+E were free here and in the editor.
         Add("_Insert", "_Undescribed Picture", Key.U, C | S, InsertUndescribedPicture);
         Add("_Insert", "D_escribe Picture", Key.E, C | S, DescribePicture);
+        // An experiment: what number each picture carries. Ctrl+Shift+Y and Ctrl+Shift+G were free.
+        _commands.Add(new Command("_Insert", "Show Picture _Tags", Key.Y, C | S, ShowPictureTags, BackToEditorAfterMenu: true));
+        Add("_Insert", "Load Sample HTML _with a Picture", Key.G, C | S, LoadSampleHtmlWithPicture);
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
@@ -516,6 +519,19 @@ internal sealed class MainWindow : Window
     }
 
     private int _undescribed;
+
+    /// <summary>An experiment: writes the number each picture carries into the status box, held like a Show command's content.</summary>
+    private void ShowPictureTags() =>
+        ShowContent(_editor.FormattedDocument?.PictureTags() ?? "not the formatted editor", "Content Tags");
+
+    /// <summary>Loads a paragraph with two pictures in it through LoadHtml: for what a load, and the control's resetting of fonts after one, does to pictures.</summary>
+    private void LoadSampleHtmlWithPicture()
+    {
+        SetStatus(_editor.LoadHtml(
+            "<p>Before <img src=\"cid:plain-picture-1\" alt=\"First loaded\" width=\"48\" height=\"32\"> between " +
+            "<img src=\"cid:plain-picture-2\" alt=\"Second loaded\" width=\"48\" height=\"32\"> after</p>")
+            ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+    }
 
     private void DescribePicture()
     {

@@ -1,0 +1,86 @@
+# Which picture is which, after Undo. The control will not say which picture an object is, and
+# a picture with no description has the same name as every other one. These cases put pictures
+# in at addresses of their own (Insert, Undescribed Picture, Ctrl+Shift+U), delete them and bring
+# them back in ways that leave nothing but the editor's own record to tell them apart, and read
+# the HTML: the addresses show whether each picture is still itself.
+#
+# They also read the number each picture's character carries (Insert, Show Picture Tags,
+# Ctrl+Shift+Y): whether the control keeps such a number through Undo, Redo and a load decides
+# how the editor can know its pictures at all.
+targets: editortest
+
+== Each picture carries its own number
+modes: html
+keys: ^+u
+keys: ^+u
+keys: ^+y
+value-is: #StatusBox 1, 2
+said-is: Content Tags
+
+== Two deleted one at a time, one brought back: it is the one on screen that is sent
+modes: html
+keys: ^+u
+keys: ^+u
+keys: {HOME}
+keys: {DELETE}
+keys: {DELETE}
+keys: ^z
+keys: ^+y
+value-is: #StatusBox 2
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^z
+keys: ^+y
+value-is: #StatusBox 1, 2
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== Put in out of order, all deleted and brought back: each is still itself
+modes: html
+keys: ^+u
+keys: {HOME}
+keys: ^+u
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^a
+keys: {DELETE}
+keys: ^z
+keys: ^+y
+value-is: #StatusBox 2, 1
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+
+== A picture described again carries a new number, and Undo brings the old number back
+modes: html
+keys: ^+u
+keys: ^+e
+keys: ^+y
+value-is: #StatusBox 2
+keys: ^z
+keys: ^+y
+value-is: #StatusBox 1
+keys: ^y
+keys: ^+y
+value-is: #StatusBox 2
+
+== Pictures loaded into a formatted editor made a moment ago keep their numbers
+modes: plain
+fresh
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+wait: 2
+keys: ^+y
+value-is: #StatusBox 2, 1
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>
+
+== Text typed after a picture, and the picture's number
+modes: html
+keys: ^+u
+type: abc
+keys: ^+y
+value-is: #StatusBox 1
+keys: ^a
+keys: ^b
+keys: ^+y
+value-is: #StatusBox 1

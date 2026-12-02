@@ -612,6 +612,40 @@ internal sealed class RichEditDocument
         var on = Doc.GetRange(from, from + 1);
         if (slot == null) _images.Add(new PictureSlot(on, info));
         else slot.Range = on;
+        // An experiment (see PictureTags): a number on the object's own character, in a
+        // character property that draws nothing and is reported to nobody.
+        try { on.CharacterFormat.Kerning = ++_lastPictureTag; }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or NotImplementedException or InvalidOperationException)
+        {
+            EditorLog.Write("A picture could not be given its tag", ex);
+        }
+    }
+
+    private int _lastPictureTag;
+
+    /// <summary>
+    /// An experiment, for tests only: the number each picture in the body carries, in document
+    /// order, as "3, 1"; "none" for an object that carries no number. The question it answers is
+    /// whether the control keeps a number set on a picture's character through Undo, Redo and
+    /// its own resetting of fonts, so that a picture could be known by what it carries and not
+    /// by where it was.
+    /// </summary>
+    internal string PictureTags()
+    {
+        string raw = Raw();
+        var tags = new List<string>();
+        for (int i = raw.IndexOf(ObjectChar); i >= 0; i = raw.IndexOf(ObjectChar, i + 1))
+        {
+            float value;
+            try { value = Doc.GetRange(i, i + 1).CharacterFormat.Kerning; }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or NotImplementedException or InvalidOperationException)
+            {
+                tags.Add("error");
+                continue;
+            }
+            tags.Add(value >= 1 && value < 100000 ? ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture) : "none");
+        }
+        return tags.Count == 0 ? "no pictures" : string.Join(", ", tags);
     }
 
     private static byte[] EncodePng(BitmapSource bitmap)
