@@ -205,7 +205,7 @@ internal sealed class MainWindow : Window
         // Ctrl+Shift+U and Ctrl+Shift+E were free here and in the editor.
         Add("_Insert", "_Undescribed Picture", Key.U, C | S, InsertUndescribedPicture);
         Add("_Insert", "D_escribe Picture", Key.E, C | S, DescribePicture);
-        // An experiment: what number each picture carries. Ctrl+Shift+Y and Ctrl+Shift+G were free.
+        // Whether the editor knows which picture each object is. Ctrl+Shift+Y and Ctrl+Shift+G were free.
         _commands.Add(new Command("_Insert", "Show Picture _Tags", Key.Y, C | S, ShowPictureTags, BackToEditorAfterMenu: true));
         Add("_Insert", "Load Sample HTML _with a Picture", Key.G, C | S, LoadSampleHtmlWithPicture);
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
@@ -520,7 +520,7 @@ internal sealed class MainWindow : Window
 
     private int _undescribed;
 
-    /// <summary>An experiment: writes the number each picture carries into the status box, held like a Show command's content.</summary>
+    /// <summary>Writes, for each picture in document order, whether the editor knows which picture it is; held in the status box like a Show command's content.</summary>
     private void ShowPictureTags() =>
         ShowContent(_editor.FormattedDocument?.PictureTags() ?? "not the formatted editor", "Content Tags");
 

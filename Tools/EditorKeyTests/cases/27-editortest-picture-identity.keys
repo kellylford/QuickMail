@@ -1,20 +1,24 @@
 # Which picture is which, after Undo. The control will not say which picture an object is, and
-# a picture with no description has the same name as every other one. These cases put pictures
-# in at addresses of their own (Insert, Undescribed Picture, Ctrl+Shift+U), delete them and bring
-# them back in ways that leave nothing but the editor's own record to tell them apart, and read
-# the HTML: the addresses show whether each picture is still itself.
+# a picture with no description has the same name as every other one. So each picture's
+# character carries a number, which the control keeps with it, and the editor knows the picture
+# by that. These cases put pictures in at addresses of their own (Insert, Undescribed Picture,
+# Ctrl+Shift+U), delete them and bring them back in ways that leave nothing else to tell them
+# apart, and read the HTML: the addresses show whether each picture is still itself.
 #
-# They also read the number each picture's character carries (Insert, Show Picture Tags,
-# Ctrl+Shift+Y): whether the control keeps such a number through Undo, Redo and a load decides
-# how the editor can know its pictures at all.
+# Insert, Show Picture Tags (Ctrl+Shift+Y) says, for each picture in document order, whether the
+# editor knows which picture it is. A picture the editor does not know is left out of what is
+# sent, so "unknown" anywhere here is a picture that would be lost.
+#
+# Two of these cases failed before pictures carried numbers: the editor matched what Undo
+# brought back by place and by name, and sent the wrong picture.
 targets: editortest
 
-== Each picture carries its own number
+== Each picture is known
 modes: html
 keys: ^+u
 keys: ^+u
 keys: ^+y
-value-is: #StatusBox 1, 2
+value-is: #StatusBox known, known
 said-is: Content Tags
 
 == Two deleted one at a time, one brought back: it is the one on screen that is sent
@@ -26,12 +30,12 @@ keys: {DELETE}
 keys: {DELETE}
 keys: ^z
 keys: ^+y
-value-is: #StatusBox 2
+value-is: #StatusBox known
 keys: ^+h
 value-is: #StatusBox <p><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 keys: ^z
 keys: ^+y
-value-is: #StatusBox 1, 2
+value-is: #StatusBox known, known
 keys: ^+h
 value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
@@ -46,41 +50,88 @@ keys: ^a
 keys: {DELETE}
 keys: ^z
 keys: ^+y
-value-is: #StatusBox 2, 1
+value-is: #StatusBox known, known
 keys: ^+h
 value-is: #StatusBox <p><img src="cid:plain-picture-2" width="48" height="32" style="max-width: 100%; height: auto;" /><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
-== A picture described again carries a new number, and Undo brings the old number back
+== A picture described again is known before and after Undo and Redo
 modes: html
 keys: ^+u
 keys: ^+e
 keys: ^+y
-value-is: #StatusBox 2
+value-is: #StatusBox known
 keys: ^z
 keys: ^+y
-value-is: #StatusBox 1
+value-is: #StatusBox known
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 keys: ^y
 keys: ^+y
-value-is: #StatusBox 2
+value-is: #StatusBox known
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
 
-== Pictures loaded into a formatted editor made a moment ago keep their numbers
+== A description changed back to an earlier one, undone and redone all the way
+modes: html
+keys: ^+u
+keys: ^+e
+keys: ^+j
+keys: ^+e
+keys: ^z
+keys: ^z
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^y
+keys: ^y
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^y
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" alt="Described" width="48" height="32" style="max-width: 100%; height: auto;" /></p>
+keys: ^+j
+value-is: #StatusBox Marked as decorative
+
+== Pictures loaded into a formatted editor made a moment ago are known
 modes: plain
 fresh
 keys: ^+g
 value-is: #StatusBox Sample HTML loaded.
 wait: 2
 keys: ^+y
-value-is: #StatusBox 2, 1
+value-is: #StatusBox known, known
 keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>
 
-== Text typed after a picture, and the picture's number
+== Text typed after a picture and formatting over it leave the picture known
 modes: html
 keys: ^+u
 type: abc
 keys: ^+y
-value-is: #StatusBox 1
+value-is: #StatusBox known
 keys: ^a
 keys: ^b
 keys: ^+y
-value-is: #StatusBox 1
+value-is: #StatusBox known
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" /><strong>abc</strong></p>
+
+== Formatting cleared over a picture leaves it known
+modes: html
+keys: ^+u
+type: abc
+keys: ^a
+keys: ^{SPACE}
+keys: ^+y
+value-is: #StatusBox known
+keys: ^+h
+value-is: #StatusBox <p><img src="cid:plain-picture-1" width="48" height="32" style="max-width: 100%; height: auto;" />abc</p>
+
+== A heading made of a line with a picture leaves it known
+modes: html
+keys: ^+u
+type: abc
+keys: ^%2
+keys: ^+y
+value-is: #StatusBox known
+keys: ^%0
