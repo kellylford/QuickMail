@@ -110,12 +110,16 @@ public static class MessageBodyHtmlBuilder
         @"</([A-Za-z][^\s/>]*)(?:[\s/](?:[^>""']|""[^""]*""|'[^']*')*)>";
 
     private static readonly Regex AutoLinkUrl = new(
-        @"\b((?:https?|mailto):[^\s<>""']+)",
+        // An apostrophe may be part of an address ("/wiki/Schrodinger's_cat"), so it does not end one,
+        // unless an apostrophe opened it: in "['https://a.com/x','https://b.com/y']" the next one closes it.
+        @"(?<=')(?:https?|mailto):[^\s<>""']+|\b(?:https?|mailto):[^\s<>""]+",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         HtmlRegexTimeout);
 
     private static readonly char[] AutoLinkTrailingPunct =
-        ['.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\''];
+        ['.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\'',
+         // Curly and angled quotation marks, which many mail programs type by themselves.
+         '\u2018', '\u2019', '\u201A', '\u201C', '\u201D', '\u201E', '\u00AB', '\u00BB', '\u2039', '\u203A'];
 
     /// <summary>
     /// An <c>&lt;img&gt;</c> carrying a non-empty <c>alt</c>. An empty <c>alt=""</c> is deliberately
@@ -638,8 +642,7 @@ public static class MessageBodyHtmlBuilder
     public static string BuildPlainTextHtmlDocument(string? subject, string text, string? note, string? themeCss = null)
     {
         var clipped  = Truncate(text ?? string.Empty, MaxReaderTextChars);
-        var encoded  = WebUtility.HtmlEncode(clipped);
-        var linked   = AutoLinkPlainTextUrls(encoded);
+        var linked   = LinkifyPlainText(clipped);
         var titleTag = $"<title>{WebUtility.HtmlEncode(subject ?? string.Empty)}</title>";
         var noteHtml = string.IsNullOrWhiteSpace(note)
             ? string.Empty
@@ -659,24 +662,75 @@ public static class MessageBodyHtmlBuilder
                "</head><body tabindex=\"0\">" + noteHtml + linked + "</body></html>";
     }
 
-    public static string AutoLinkPlainTextUrls(string encoded)
+    /// <summary>
+    /// Plain text as HTML, with its http, https and mailto addresses made links. Takes the text
+    /// as it is, NOT already escaped: links are found first, and then the text between them, each
+    /// address and each link's text are escaped separately.
+    /// <para>The order matters. Escaping first turned the "&lt;" and "&gt;" plain-text mail puts
+    /// around a link into "&amp;lt;" and "&amp;gt;", which are made of characters an address may
+    /// contain, so the link ran on through them. "&lt;https://…/Ew&gt;" was linked as
+    /// "https://…/Ew&amp;gt", which the page reads as "…/Ew&gt;", and the browser was sent
+    /// "…/Ew%3E". Quotes went the same way.</para>
+    /// </summary>
+    public static string LinkifyPlainText(string text)
     {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
         try
         {
-            return AutoLinkUrl.Replace(encoded, m =>
+            var sb = new System.Text.StringBuilder(text.Length + 64);
+            var last = 0;
+            foreach (Match m in AutoLinkUrl.Matches(text))
             {
-                var url      = m.Value;
-                var trailing = string.Empty;
-                while (url.Length > 0 && Array.IndexOf(AutoLinkTrailingPunct, url[^1]) >= 0)
-                {
-                    trailing = url[^1] + trailing;
-                    url = url[..^1];
-                }
-                if (url.Length == 0) return m.Value;
-                return $"<a href=\"{url}\" rel=\"nofollow noreferrer\">{url}</a>{trailing}";
-            });
+                var url = TrimTrailingPunctuation(m.Value);
+                // "https:)" trims to the bare scheme, which is not an address.
+                if (url.IndexOf(':') is var colon && (colon < 0 || url.AsSpan(colon + 1).Trim('/').IsEmpty)) continue;
+                sb.Append(WebUtility.HtmlEncode(text[last..m.Index]));
+                var encodedUrl = WebUtility.HtmlEncode(url);
+                sb.Append("<a href=\"").Append(encodedUrl).Append("\" rel=\"nofollow noreferrer\">")
+                  .Append(encodedUrl).Append("</a>");
+                last = m.Index + url.Length;
+            }
+            sb.Append(WebUtility.HtmlEncode(text[last..]));
+            return sb.ToString();
         }
-        catch (RegexMatchTimeoutException) { return encoded; }
+        // No links rather than half-linked text: what is shown is still the whole message.
+        catch (RegexMatchTimeoutException) { return WebUtility.HtmlEncode(text); }
+    }
+
+    /// <summary>
+    /// The address without the punctuation that ends the sentence around it. A closing bracket is
+    /// left on when the address opened it: "https://en.wikipedia.org/wiki/Mercury_(planet)".
+    /// </summary>
+    private static string TrimTrailingPunctuation(string url)
+    {
+        // Counted once, then kept up to date as characters come off: counting again for each one took
+        // seconds on an address followed by a very long run of closing brackets.
+        Span<int> unopened = [Unopened(url, '(', ')'), Unopened(url, '[', ']'), Unopened(url, '{', '}')];
+
+        var end = url.Length;
+        while (end > 0 && Array.IndexOf(AutoLinkTrailingPunct, url[end - 1]) >= 0)
+        {
+            var kind = url[end - 1] switch { ')' => 0, ']' => 1, '}' => 2, _ => -1 };
+            if (kind >= 0)
+            {
+                if (unopened[kind] <= 0) break;
+                unopened[kind]--;
+            }
+            end--;
+        }
+        return url[..end];
+
+        // How many more closing brackets than opening ones.
+        static int Unopened(string s, char open, char close)
+        {
+            var n = 0;
+            foreach (var ch in s)
+            {
+                if (ch == close) n++;
+                else if (ch == open) n--;
+            }
+            return n;
+        }
     }
 
     /// <summary>

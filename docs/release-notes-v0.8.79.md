@@ -4,6 +4,7 @@
 
 - **Forwarding a message with an attachment no longer locks up QuickMail.** With a screen reader running, pressing Forward while reading the message could open the Include Attachments dialog with nothing in it responding to the keyboard, not even Escape. The dialog now opens on the first attachment and its keys work. From a message in its own window, the dialog also belongs to that window rather than the main one. (#1188)
 - **Include Attachments reads its attachments by name.** A screen reader could read an internal name for each attachment. The list is now named Attachments, and each item is its file name and size. (#1188)
+- **Links in plain-text messages open the right address.** A link written inside angle brackets, the usual way in plain-text mail (`<https://example.com/page>`), took the closing bracket with it, so your browser was sent the address with `%3E` on the end and often showed an error page. Links inside quotation marks broke the same way. They now stop where the address ends, in the plain-text view, in a message shown as plain text, and in a message saved as a web page. (#1184) Contributed by [douglawlor](https://github.com/douglawlor).
 
 ## Reporting Issues
 
