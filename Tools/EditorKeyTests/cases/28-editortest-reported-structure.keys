@@ -16,13 +16,21 @@
 # - A quote: a leading indent of 18 points, and nothing that says quote.
 # These are a record of what the control does, not of what is wanted. If a case here fails
 # because a style id has appeared, that is the control starting to report structure, and good.
-# The trailing indent is where the editor keeps a quote's depth (a point for each level); its
-# value was not read on the first run, so it is not pinned yet: the quote case reads it.
+# The trailing indent is where the editor keeps a quote's depth (a point for each level): the
+# quote case holds it at 1 for one level.
+#
+# Each case moves to the start of its line (Home) before asking. With nothing selected the
+# answer is for the character at the caret, and at the end of a line that is the mark that
+# ends the paragraph, not the text. (The bold case asks with the text selected.)
+#
+# An answer that is a COM object other than UI Automation's own "not supported" and "mixed"
+# is shown as "unrecognized COM object", so "not supported" here is that answer and no other.
 targets: editortest
 
 == What the control reports for a normal paragraph
 modes: html
 type: plain words
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 said-is: Content Reported
@@ -31,6 +39,7 @@ said-is: Content Reported
 modes: html
 type: a heading
 keys: ^%1
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=18, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
 keys: ^%0
@@ -39,6 +48,7 @@ keys: ^%0
 modes: html
 type: a heading
 keys: ^%2
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=14.25, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
 keys: ^%0
@@ -47,6 +57,7 @@ keys: ^%0
 modes: html
 type: an item
 keys: ^+l
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=2, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 keys: ^+l
@@ -55,6 +66,7 @@ keys: ^+l
 modes: html
 type: an item
 keys: ^+n
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=-1, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 keys: ^+n
@@ -63,6 +75,7 @@ keys: ^+n
 modes: html
 type: quoted words
 keys: ^+9
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=18, IndentationTrailing=1
 keys: ^+9
@@ -79,6 +92,7 @@ keys: ^b
 == What the plain editor reports
 modes: plain
 type: plain words
+keys: {HOME}
 keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Consolas", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 

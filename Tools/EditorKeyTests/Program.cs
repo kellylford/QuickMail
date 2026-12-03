@@ -269,6 +269,10 @@ internal static class Program
     private static void RunCase(Case testCase, string mode, List<string> failures)
     {
         if (_app!.HasExited) throw new InvalidOperationException($"{App.Target.AppName} is not running.");
+        // A case that read a second window and passed must have gone back to the main one.
+        // If it did not, the cases after it would read a window that may be gone.
+        if (!_app.AttendsMain)
+            throw new InvalidOperationException("The case before this one ended while reading a second window ('attend'); it must end with 'attend: main'.");
         SwitchTo(mode);
         ClearBody();
 
@@ -319,6 +323,12 @@ internal static class Program
                 case "window":
                     // "main" or "message": switch windows, as with Alt+Tab or the taskbar.
                     _app.SwitchToWindow(message: step.Argument == "message");
+                    break;
+
+                case "attend":
+                    // Editor Test only: read another window of the app from here on, or
+                    // "main" again. Nothing is brought to the front.
+                    _app.Attend(step.Argument);
                     break;
 
                 case "wait":

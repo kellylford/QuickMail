@@ -226,8 +226,18 @@ public sealed partial class EditorControl : Grid
     public bool HasFocus => !_closed && Active.HasFocus;
 
     /// <summary>
-    /// Puts the keyboard in the editor. Safe to call before the window has finished opening: the
-    /// editor takes the keyboard as soon as it can.
+    /// Puts the keyboard in the editor, now if it can take it. When it cannot yet, it is owed
+    /// the keyboard and takes it when it can:
+    /// <list type="bullet">
+    /// <item>Called before the app's window is shown, this says where the keyboard starts in
+    /// that window. The editor takes it when the window opens, over the focus WPF gives the
+    /// window's first control by itself. An app that wants the keyboard to start somewhere
+    /// else does not call this before showing the window.</item>
+    /// <item>Called while the editor is hidden, or while the app's window is not the active
+    /// one, the editor takes the keyboard when it is showing in the active window again,
+    /// unless another control of the window has the keyboard by then: the user is there, and
+    /// stays there.</item>
+    /// </list>
     /// </summary>
     public void FocusEditor()
     {

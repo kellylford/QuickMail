@@ -19,12 +19,26 @@ namespace EditorTest;
 /// the editor has no public surface yet; each such place is marked "editor surface" and goes away
 /// as that surface is designed (#1124 step 4 onward).</para>
 ///
-/// <para>Nothing is announced by this app. A command's result is written to the status box,
-/// which is an ordinary read-only text box: F6 reaches it, and a screen reader reads it like any
-/// other. Whether and how the editor should announce anything is a design question still open.</para>
+/// <para>This app announces one thing, and only when asked: Format, Announce Formatting.
+/// Everything else, a command's result included, is written to the status box, which is an
+/// ordinary read-only text box: F6 reaches it, and a screen reader reads it like any other.
+/// Whether and how the editor should announce anything is a design question still open.</para>
 /// </summary>
 internal sealed class MainWindow : Window
 {
+    /// <summary>When a window asks the editor to take the keyboard as it opens.</summary>
+    internal enum KeyboardAtStart
+    {
+        /// <summary>Once the window has drawn itself, when the editor can take it at once. What the app's own window does.</summary>
+        WhenRendered,
+
+        /// <summary>In the constructor, before the window is shown: the editor is owed the keyboard and takes it when the window opens.</summary>
+        BeforeShown,
+
+        /// <summary>As <see cref="BeforeShown"/>, with the Title field given focus first.</summary>
+        TitleThenDocumentBeforeShown,
+    }
+
     private sealed record Command(string Menu, string Title, Key Key, ModifierKeys Modifiers, Action Run,
         Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false, bool BackToEditorAfterMenu = false,
         Func<bool>? Checked = null);
@@ -34,14 +48,18 @@ internal sealed class MainWindow : Window
     private readonly TextBox _status = new() { IsReadOnly = true, IsTabStop = true, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 2, 4, 2) };
     private readonly EditorControl _editor = new("Document body") { PictureSource = SamplePicture, PlainFontFamily = "Consolas", FormattedFontFamily = "Segoe UI" };
     private string? _path;
+    private readonly string _untitled;
     private StockWindow? _stock;
     private bool _modified;
     private string _cleanText = string.Empty;
 
     private bool Formatted => _editor.Format == EditorFormat.Formatted;
 
-    public MainWindow()
+    /// <param name="keyboard">When the editor is asked to take the keyboard as the window opens.</param>
+    /// <param name="untitled">What a document with no file is called in the title: a second window has its own, so the two can be told apart.</param>
+    public MainWindow(KeyboardAtStart keyboard = KeyboardAtStart.WhenRendered, string untitled = "Untitled")
     {
+        _untitled = untitled;
         Width = 900;
         Height = 640;
 
@@ -56,7 +74,7 @@ internal sealed class MainWindow : Window
             _modified = modified;
             UpdateTitle();
         };
-        // What the editor has to say goes in the status box. This app announces nothing.
+        // What the editor has to say goes in the status box, and is not announced.
         // The words go in the status box. What kind of message it was, and what led to it, go
         // in the box's item status, where the keyboard tests read them ("Result Command").
         _editor.Said += message =>
@@ -111,9 +129,24 @@ internal sealed class MainWindow : Window
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (HandleKey(key, Keyboard.Modifiers, fromEditor: false)) e.Handled = true;
         };
-        // The window opens with the caret in the document. Asked for at Loaded, WPF then gave focus
-        // to the first control, the Title field; ContentRendered comes after that.
-        ContentRendered += (_, _) => _editor.FocusEditor();
+        // The window opens with the caret in the document. Asked for at Loaded, when the editor
+        // can already take the keyboard, WPF then gave focus to the first control, the Title
+        // field; ContentRendered comes after that. Asked for before the window is shown, the
+        // editor is owed the keyboard and takes it when the window opens, over WPF's first
+        // focus: the Focus menu's second windows open that way, so that path is tested too.
+        switch (keyboard)
+        {
+            case KeyboardAtStart.BeforeShown:
+                _editor.FocusEditor();
+                break;
+            case KeyboardAtStart.TitleThenDocumentBeforeShown:
+                _title.Focus();
+                _editor.FocusEditor();
+                break;
+            default:
+                ContentRendered += (_, _) => _editor.FocusEditor();
+                break;
+        }
         UpdateTitle();
         SetStatus("Ready.");
     }
@@ -229,6 +262,17 @@ internal sealed class MainWindow : Window
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
+        // The editor asked for the keyboard when it cannot take it yet, which no other command
+        // here does: each of these makes the editor owe the keyboard and pay it later. Nothing
+        // gives the editor the keyboard afterwards but the editor itself. Ctrl+Shift+4, 5, 6 and
+        // 7 were free here and in the editor.
+        Add("Foc_us", "_Hide the Document, Ask for the Keyboard, Show It Again", Key.D4, C | S, () => HideAskShow(behindSecondWindow: false));
+        Add("Foc_us", "Open a _Second Window That Asks for the Keyboard Before It Is Shown", Key.D5, C | S,
+            () => OpenSecondWindow(KeyboardAtStart.BeforeShown));
+        Add("Foc_us", "Open a Second Window with the _Title Focused, Then the Document Asked For", Key.D6, C | S,
+            () => OpenSecondWindow(KeyboardAtStart.TitleThenDocumentBeforeShown));
+        Add("Foc_us", "Hide the Document, Ask, and Show It Again _Behind a Second Window", Key.D7, C | S, () => HideAskShow(behindSecondWindow: true));
+
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
         // Which version of the platform the editor control comes from. No key: from the menu.
         _commands.Add(new Command("_Help", "Editor Platform _Version", Key.None, ModifierKeys.None, ShowPlatformVersion,
@@ -265,12 +309,12 @@ internal sealed class MainWindow : Window
                 {
                     // A checkable item, so that its checked state is reported as a state and
                     // not only drawn. WPF turns the check over by itself when the item is
-                    // chosen; what is true is put back each time the menu opens and after the
-                    // command has run (choosing the format already in use must leave it checked).
+                    // chosen, which is wrong when the format chosen is the one already in use;
+                    // what is true is put back each time the menu opens. That is the only
+                    // time it can be seen or read: choosing an item closes the menu.
                     item.IsCheckable = true;
                     item.SetValue(AutomationProperties.AutomationIdProperty, "View" + command.Title.Replace("_", string.Empty).Split(' ')[0]);
                     top.SubmenuOpened += (_, _) => item.IsChecked = isChecked();
-                    item.Click += (_, _) => item.IsChecked = isChecked();
                 }
                 top.Items.Add(item);
             }
@@ -340,7 +384,7 @@ internal sealed class MainWindow : Window
         _statusHoldsContent = true;
     }
 
-    // Set by the two Show commands, cleared at the start of the next key. See ShowContent.
+    // Set by the Show commands and Announce Formatting, cleared at the start of the next key. See ShowContent.
     private bool _statusHoldsContent;
 
     /// <summary>The text with each line end shown as a backslash and an n, so it fits the one-line status box and no line end is lost.</summary>
@@ -558,7 +602,12 @@ internal sealed class MainWindow : Window
     private void ShowPictureTags() =>
         ShowContent(_editor.FormattedDocument?.PictureTags() ?? "not the formatted editor", "Content Tags");
 
-    /// <summary>Loads pictures (plain, linked, in a list item, in a table cell), inline code and a heading through LoadHtml: for what a load, and the control's resetting of fonts after one, does to them.</summary>
+    /// <summary>
+    /// Loads pictures (plain, linked, in a list item, in a table cell), inline code, a heading
+    /// and, at the end, a code block with a normal paragraph above and below it, through
+    /// LoadHtml: for what a load, and the control's resetting of fonts after one, does to them,
+    /// and for the keys that leave a code block or join it to the paragraph beside it.
+    /// </summary>
     private void LoadSampleHtmlWithPicture()
     {
         SetStatus(_editor.LoadHtml(
@@ -569,7 +618,9 @@ internal sealed class MainWindow : Window
             // written into the document by a different path after the picture itself goes in.
             "<p><a href=\"https://example.com/\"><img src=\"cid:plain-picture-3\" alt=\"Linked\" width=\"48\" height=\"32\"></a></p>" +
             "<ul><li>Item <img src=\"cid:plain-picture-4\" alt=\"In a list\" width=\"48\" height=\"32\"></li></ul>" +
-            "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>")
+            "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>" +
+            // Last, so that nothing before it moves: Ctrl+End, then Up, is the code block's line.
+            "<p>Above the code.</p><pre><code>code line</code></pre><p>Below the code.</p>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
     }
 
@@ -590,15 +641,16 @@ internal sealed class MainWindow : Window
     /// Says everything about the formatting at the caret: the kind of paragraph, bold, italic,
     /// underline, strikethrough, code, the font and its size, a picture, a link. It is written
     /// to Status and also announced, which is the one thing this app announces: it is said
-    /// because the user asked for it with this command, not on its own.
+    /// because the user asked for it with this command, not on its own. In Status it is held
+    /// like a Show command's content, so that a report of the caret's place arriving a moment
+    /// later does not write over it.
     /// </summary>
     private void AnnounceFormatting()
     {
         string text = _editor.FormattedDocument is { } document
             ? string.Join(", ", document.DescribeFormatting())
             : _editor.Format == EditorFormat.Markdown ? "Markdown, no formatting of its own" : "Plain text, no formatting";
-        SetStatus(text);
-        AutomationProperties.SetItemStatus(_status, "Formatting");
+        ShowContent(text, "Formatting");
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
             ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status);
         peer?.RaiseNotificationEvent(
@@ -639,6 +691,55 @@ internal sealed class MainWindow : Window
     }
 
     // ── Windows ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Hides the document, asks the editor to take the keyboard while it is hidden, and shows
+    /// the document again half a second later. The editor cannot take the keyboard while
+    /// hidden, so it owes it, and pays when it is visible again. Nothing else here gives it
+    /// the keyboard.
+    /// </summary>
+    /// <param name="behindSecondWindow">
+    /// A second document window is opened first and takes the keyboard itself, so this window
+    /// is not the active one when its document shows again. The editor must leave the second
+    /// window its keyboard, and take the keyboard it is owed when this window is activated
+    /// again, which is when the second window is closed. Nothing but the editor gives it then.
+    /// </param>
+    private void HideAskShow(bool behindSecondWindow)
+    {
+        _editor.Visibility = Visibility.Collapsed;
+        _editor.FocusEditor();
+        SetStatus("The document is hidden and has been asked to take the keyboard.");
+        if (behindSecondWindow)
+        {
+            var second = new MainWindow(KeyboardAtStart.WhenRendered, "Second");
+            second.Closed += (_, _) => Activate();
+            second.Show();
+        }
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            _editor.Visibility = Visibility.Visible;
+            SetStatus("The document is showing again.");
+        };
+        timer.Start();
+    }
+
+    /// <summary>
+    /// Opens a second document window, named Second in its title, whose constructor asks the
+    /// editor to take the keyboard before the window is shown. When it closes, this window
+    /// comes back with the keyboard in its document.
+    /// </summary>
+    private void OpenSecondWindow(KeyboardAtStart keyboard)
+    {
+        var second = new MainWindow(keyboard, "Second");
+        second.Closed += (_, _) =>
+        {
+            Activate();
+            _editor.FocusEditor();
+        };
+        second.Show();
+    }
 
     public void OpenStockWindow()
     {
@@ -691,7 +792,7 @@ internal sealed class MainWindow : Window
 
     private void UpdateTitle()
     {
-        string name = _path == null ? "Untitled" : Path.GetFileName(_path);
+        string name = _path == null ? _untitled : Path.GetFileName(_path);
         // The format's name between hyphens, as QuickMail's message window has it: the keyboard
         // tests read the format from the title.
         Title = $"{name}{(_modified ? "*" : string.Empty)} - {FormatName(_editor.Format)} - Editor Test";
