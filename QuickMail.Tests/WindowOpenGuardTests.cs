@@ -521,6 +521,30 @@ public class SafeModalTests
 [Collection("WpfTests")]
 public class FailureReportTests
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnableWindow(IntPtr hWnd, bool enable);
+
+    /// <summary>
+    /// <see cref="BodyKeyRelay.CanRun"/>: a command queued from a message body runs only in a window that is
+    /// open and not disabled by a modal. Here, in the WpfTests collection, because it needs a real handle.
+    /// </summary>
+    [StaFact]
+    public void ARelayedCommand_RunsOnlyInAWindowThatIsOpenAndEnabled()
+    {
+        var win = new Window();
+        try
+        {
+            Assert.False(BodyKeyRelay.CanRun(win));   // no handle yet
+            var handle = new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+            Assert.True(BodyKeyRelay.CanRun(win));
+            EnableWindow(handle, false);              // what a modal dialog does to the other windows
+            Assert.False(BodyKeyRelay.CanRun(win));
+            EnableWindow(handle, true);
+        }
+        finally { win.Close(); }
+        Assert.False(BodyKeyRelay.CanRun(win));
+    }
+
     [StaFact]
     public void TheReportNamesWhatFailedAndTheInnermostError()
     {
@@ -640,7 +664,9 @@ public class ComposeOpenCallSiteTests
     [InlineData("MainWindow.xaml.cs", "DeferWindowOpen", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
     [InlineData("MainWindow.xaml.cs", "ReportOpenFailureAsync", "await open", "ReportWindowOpenFailure(")]
     [InlineData("MessageWindow.xaml.cs", "RelayGesture", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
+    [InlineData("MessageWindow.xaml.cs", "RelayCommandFromBody", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
     [InlineData("MessageWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
+    [InlineData("MarkdownPreviewWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
     public void EachDeferredHelper_DefersAndReports(string file, string member, string defers, string reports)
     {
         var text = MemberText(file, member);
@@ -648,6 +674,29 @@ public class ComposeOpenCallSiteTests
         var reportAt = text.IndexOf(reports, StringComparison.Ordinal);
         Assert.True(deferAt >= 0, $"{member} no longer has {defers}.");
         Assert.True(reportAt > deferAt, $"{member} must report through {reports} inside what it defers.");
+    }
+
+    /// <summary>
+    /// A key from the message body runs its command after WebView2's callback returns, in the main window
+    /// as in a message window (whose own test raises the key).
+    /// </summary>
+    [Fact]
+    public void MainWindowsKeyHandler_RelaysCommandsWhoseKeyCameFromTheBody()
+    {
+        var body = MethodBodyOf("MainWindow.xaml.cs", "async void", "OnWindowKeyDown");
+
+        Assert.Matches(@"OriginalSource, MessageBody\)\)\s+DeferWindowOpen\(", body);
+        Assert.Matches(@"OriginalSource, MessageBody\)\)\s+RelayCommandFromBody\(", body);
+    }
+
+    /// <summary>The attachment dialog belongs to the window Forward was pressed in, both ways a window forwards.</summary>
+    [Fact]
+    public void ForwardFromAMessageWindow_AsksFromThatWindow()
+    {
+        var source = Source("MainWindow.xaml.cs");
+
+        Assert.Equal(2, Regex.Count(source, @"attachments => ShowForwardAttachmentDialogAsync\(attachments, win\)"));
+        Assert.Contains("Owner = askedFrom is { IsVisible: true, WindowState: not WindowState.Minimized }", source, StringComparison.Ordinal);
     }
 
     /// <summary>Every command relayed out of a message body goes through one of those helpers.</summary>

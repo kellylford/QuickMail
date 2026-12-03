@@ -3,8 +3,11 @@
 // list has focus, and the key handler swallowed a key whenever any command owned it, so the copy
 // never reached the header fields or the message body.
 
+using System;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -70,5 +73,65 @@ public class MessageWindowCopyGestureTests
 
         Assert.False(MessageWindow.DispatchRegistryGesture(command, Key.Insert, ModifierKeys.Control));
         Assert.Equal(0, ran);
+    }
+
+    [StaFact]
+    public void A_key_from_the_message_body_is_handed_to_the_relay_not_run_inside_the_callback()
+    {
+        // Forward's attachment dialog opened inside WebView2's AcceleratorKeyPressed callback and the
+        // keyboard locked up: the command must not run until the caller has returned.
+        var ran = 0;
+        Action? relayed = null;
+        var command = new CommandDefinition(id: "test.forward", category: "Mail", title: "Forward",
+            execute: () => ran++, isAvailable: () => true);
+
+        Assert.True(MessageWindow.DispatchRegistryGesture(command, Key.F, ModifierKeys.Control, a => relayed = a));
+        Assert.Equal(0, ran);
+        Assert.NotNull(relayed);
+        relayed();
+        Assert.Equal(1, ran);
+    }
+
+    [StaFact]
+    public void The_key_handler_relays_a_key_raised_by_the_body_and_runs_any_other_at_once()
+    {
+        var win = new MessageWindow(new MessageWindowViewModel(), new StubImapMailService(), new StubLocalStoreService());
+        using var source = new HwndSource(0, 0, 0, 0, 0, "relay test", IntPtr.Zero);
+        try
+        {
+            var ran = 0;
+            RegistryOf(win).Register(new CommandDefinition(id: "test.relay", category: "Mail", title: "Relay",
+                execute: () => ran++, defaultKey: Key.F9, defaultModifiers: ModifierKeys.None));
+            bool Raise(string element)
+            {
+                var target = win.FindName(element) as UIElement;
+                Assert.NotNull(target);
+                var e = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.F9)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                target.RaiseEvent(e);
+                return e.Handled;
+            }
+
+            Assert.True(Raise("MessageBody"));
+            Assert.Equal(0, ran);   // queued, not run inside the callback
+
+            Assert.True(Raise("SubjectField"));
+            Assert.Equal(1, ran);
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+
+    [StaFact]
+    public void An_unavailable_command_from_the_message_body_is_not_relayed()
+    {
+        var relayed = 0;
+        var command = new CommandDefinition(id: "test.copy", category: "Mail", title: "Copy",
+            execute: () => { }, isAvailable: () => false);
+
+        Assert.False(MessageWindow.DispatchRegistryGesture(command, Key.C, ModifierKeys.Control, _ => relayed++));
+        Assert.Equal(0, relayed);
     }
 }
