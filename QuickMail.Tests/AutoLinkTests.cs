@@ -101,6 +101,49 @@ public class AutoLinkTests
         Assert.Contains("</a>.", html);
     }
 
+    [Theory]
+    [InlineData("https://en.wikipedia.org/wiki/Schrodinger's_cat")]
+    [InlineData("https://example.com/search?q=o'brien&page=2")]
+    public void ApostropheInsideTheLink_IsKept(string url)
+    {
+        var (href, text) = OnlyLink(MessageBodyHtmlBuilder.LinkifyPlainText($"See {url} for more"));
+        Assert.Equal(url, href);
+        Assert.Equal(url, text);
+    }
+
+    [Theory]
+    [InlineData("See '", "', then reply")]
+    [InlineData("(see '", "')")]
+    [InlineData("See \"", "\".")]
+    public void QuotedLinkFollowedByPunctuation_StopsAtTheQuote(string before, string after)
+    {
+        var html = MessageBodyHtmlBuilder.LinkifyPlainText(before + Zoom + after);
+        Assert.Equal(Zoom, OnlyLink(html).Href);
+        Assert.EndsWith("</a>" + System.Net.WebUtility.HtmlEncode(after), html);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/a_(b)", ")")]
+    [InlineData("https://example.com/a[1]", "].")]
+    [InlineData("https://example.com/{id}", "},")]
+    public void OnlyTheBracketTheLinkDidNotOpen_IsLeftOut(string url, string after)
+    {
+        var html = MessageBodyHtmlBuilder.LinkifyPlainText(url + after);
+        Assert.Equal(url, OnlyLink(html).Href);
+        Assert.EndsWith("</a>" + after, html);
+    }
+
+    [Fact]
+    public void ALongRunOfClosingBrackets_IsLeftOutOfTheLink()
+    {
+        // Trimming used to rescan the whole address for every bracket. No time limit here, which would
+        // fail at random on a busy machine; this pins the result.
+        var run = new string(')', MessageBodyHtmlBuilder.MaxReaderTextChars - 100);
+        var html = MessageBodyHtmlBuilder.LinkifyPlainText("https://example.com/a" + run);
+        Assert.Equal("https://example.com/a", OnlyLink(html).Href);
+        Assert.EndsWith("</a>" + run, html);
+    }
+
     [Fact]
     public void MailtoLink_IsLinked()
     {

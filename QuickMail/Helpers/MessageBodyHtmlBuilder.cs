@@ -110,7 +110,9 @@ public static class MessageBodyHtmlBuilder
         @"</([A-Za-z][^\s/>]*)(?:[\s/](?:[^>""']|""[^""]*""|'[^']*')*)>";
 
     private static readonly Regex AutoLinkUrl = new(
-        @"\b((?:https?|mailto):[^\s<>""']+)",
+        // An apostrophe may be part of an address ("/wiki/Schrodinger's_cat"). One that closes a
+        // quotation is at the end, where TrimTrailingPunctuation takes it off.
+        @"\b((?:https?|mailto):[^\s<>""]+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         HtmlRegexTimeout);
 
@@ -698,20 +700,32 @@ public static class MessageBodyHtmlBuilder
     /// </summary>
     private static string TrimTrailingPunctuation(string url)
     {
-        while (url.Length > 0 && Array.IndexOf(AutoLinkTrailingPunct, url[^1]) >= 0)
-        {
-            var close = url[^1];
-            var open = close switch { ')' => '(', ']' => '[', '}' => '{', _ => '\0' };
-            if (open != '\0' && Occurrences(url, open) >= Occurrences(url, close))
-                break;
-            url = url[..^1];
-        }
-        return url;
+        // Counted once, then kept up to date as characters come off: counting again for each one took
+        // seconds on an address followed by a very long run of closing brackets.
+        Span<int> unopened = [Unopened(url, '(', ')'), Unopened(url, '[', ']'), Unopened(url, '{', '}')];
 
-        static int Occurrences(string s, char c)
+        var end = url.Length;
+        while (end > 0 && Array.IndexOf(AutoLinkTrailingPunct, url[end - 1]) >= 0)
+        {
+            var kind = url[end - 1] switch { ')' => 0, ']' => 1, '}' => 2, _ => -1 };
+            if (kind >= 0)
+            {
+                if (unopened[kind] <= 0) break;
+                unopened[kind]--;
+            }
+            end--;
+        }
+        return url[..end];
+
+        // How many more closing brackets than opening ones.
+        static int Unopened(string s, char open, char close)
         {
             var n = 0;
-            foreach (var ch in s) if (ch == c) n++;
+            foreach (var ch in s)
+            {
+                if (ch == close) n++;
+                else if (ch == open) n--;
+            }
             return n;
         }
     }
