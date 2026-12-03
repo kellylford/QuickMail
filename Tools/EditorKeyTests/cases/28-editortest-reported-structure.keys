@@ -83,11 +83,15 @@ keys: ^+q
 value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Consolas", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
 
 # Which platform version answered the questions above: Help, Editor Platform Version writes the
-# version of the WinUI assembly that is loaded. The values in this file were first recorded on
-# Windows App SDK 1.8. This step names the version so that a run on another one says so.
+# version of the WinUI assembly that is loaded. The values in this file were recorded on Windows
+# App SDK 1.8 (the build named below). The same values came back on 2.7.0 and on
+# 2.7.1-experimental (2026-12-02, on a side branch; the experimental build named itself as file
+# 3.0.0.0, product 3.0.0.0+5594549b002ae098cdb75ec8e26682c22c3f326c). When the package is
+# moved to another version this step fails and names the new build: read the rest of the file's
+# results as that version's, and put the new build here.
 == The platform version the editor control comes from
 modes: html
 keys: %h
 keys: v
-value-is: #StatusBox to be filled in from the first run: the platform version
+value-is: #StatusBox WinUI Microsoft.WinUI 3.0.0.0, file 3.0.0.2608, product 3.0.0.0+b497e527e22752d08aabb176820923028f16f003
 said-is: Content Version
