@@ -380,6 +380,10 @@ public sealed partial class EditorControl : Grid
     {
         if (_closed) return;
         _closed = true;
+        // Whatever of the editor's own listens to it (an EditorAnnouncer) lets go now.
+        var closed = Closed;
+        Closed = null;
+        closed?.Invoke();
         foreach (var host in Hosts()) host.Close();
         // Nothing is raised after this, and nothing the app subscribed keeps the app alive.
         _keyRouter = null;
@@ -397,6 +401,12 @@ public sealed partial class EditorControl : Grid
         FilesDropped = null;
         ContextMenuItemsRequested = null;
     }
+
+    /// <summary>True once <see cref="Close"/> has been called: nothing is raised any more.</summary>
+    internal bool IsClosed => _closed;
+
+    /// <summary>Raised once, at the start of <see cref="Close"/>, for the editor's own helpers that hold on to it.</summary>
+    internal event Action? Closed;
 
     /// <summary>The plain editor. Internal: for this repository's apps until the public surface covers what they use it for.</summary>
     internal WinUiEditorHost PlainEditor => _plain;

@@ -1,0 +1,130 @@
+# View, Announce Editor Reports (Ctrl+Shift+O). The editor announces nothing by itself: it
+# raises messages, and the app decides. Checked, Editor Test makes the editor's own announcer
+# (EditorAnnouncer) for its editor, and every message is passed to assistive technology as a
+# notification as well as being written to Status. Unchecked, which is how the app starts, the
+# announcer is let go and the messages are only written.
+#
+# These cases cannot hear. What they hold:
+# - the item's checked state, read as the state a screen reader is given, off at the start;
+# - with it checked, every kind of message still arrives in Status with its kind and source,
+#   the keyboard stays in the document, and typing works;
+# - a window closed with it checked, and the app going on, do no harm.
+# What is spoken, and whether it is heard after the line the caret moved to, is for a person
+# to check with a screen reader.
+#
+# Format, Announce Formatting (Ctrl+T) announces on its own, as it always has, whether this
+# is checked or not: it does not go through the announcer.
+targets: editortest
+
+== Announce Editor Reports is unchecked when the app starts, and is checked and unchecked by its key
+fresh
+modes: plain
+keys: %v
+checked-is: #ViewAnnounce no
+keys: {ESC}
+keys: {ESC}
+keys: ^+o
+value-is: #StatusBox Editor reports are announced.
+keys: %v
+checked-is: #ViewAnnounce yes
+checked-is: #ViewPlain yes
+keys: {ESC}
+keys: {ESC}
+typing-works
+keys: ^+o
+value-is: #StatusBox Editor reports are not announced.
+keys: %v
+checked-is: #ViewAnnounce no
+keys: {ESC}
+keys: {ESC}
+typing-works
+
+== Chosen from the View menu, it is checked, and the keyboard is back in the document
+modes: plain
+keys: %v
+keys: a
+value-is: #StatusBox Editor reports are announced.
+focus-is: Document body
+typing-works
+keys: %v
+checked-is: #ViewAnnounce yes
+keys: a
+value-is: #StatusBox Editor reports are not announced.
+typing-works
+
+# A result from a command, a result from a key, a report of where the caret is, and a result
+# from a command chosen from a menu: each is in Status as it is with the announcer off.
+== With reports announced, every message still arrives in Status
+modes: html
+keys: ^+o
+value-is: #StatusBox Editor reports are announced.
+text: one\ntwo
+caret: after "one"
+keys: ^%2
+value-is: #StatusBox Heading 2
+said-is: Result Command
+keys: {DOWN}
+value-is: #StatusBox Normal text
+said-is: Location Caret
+keys: {UP}
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: ^%0
+value-is: #StatusBox Normal text
+keys: ^+l
+value-is: #StatusBox Bullet list on
+keys: {TAB}
+value-is: #StatusBox Bullet list item, level 2
+said-is: Result Key
+keys: +{TAB}
+keys: ^+l
+value-is: #StatusBox Bullet list off
+keys: %o
+keys: b
+value-is: #StatusBox Bold on
+said-is: Result Command
+focus-is: Document body
+typing-works
+keys: ^b
+keys: ^t
+said-is: Formatting
+typing-works
+keys: ^+o
+value-is: #StatusBox Editor reports are not announced.
+
+== With reports announced, a hint for a command that does not apply still arrives in Status
+modes: plain
+keys: ^+o
+value-is: #StatusBox Editor reports are announced.
+text: one
+keys: %o
+keys: b
+value-is: #StatusBox Bold is for the formatted editor.
+said-is: Hint Command
+text-is: one
+typing-works
+keys: ^+o
+value-is: #StatusBox Editor reports are not announced.
+
+# A second window, with its own editor and its own announcer, closed while a command's result
+# may still be waiting to be said: the app goes on, and the first window has the keyboard.
+== A window closed with reports announced does no harm
+modes: plain
+keys: ^+5
+attend: Second
+front-is: Second -
+wait: 1
+keys: ^+o
+value-is: #StatusBox Editor reports are announced.
+keys: ^b
+value-is: #StatusBox Bold is for the formatted editor.
+keys: %{F4}
+attend: main
+front-is: Untitled
+wait: 0.8
+typing-works
+keys: %v
+checked-is: #ViewAnnounce no
+keys: {ESC}
+keys: {ESC}
+typing-works

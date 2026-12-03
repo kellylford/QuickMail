@@ -19,10 +19,12 @@ namespace EditorTest;
 /// the editor has no public surface yet; each such place is marked "editor surface" and goes away
 /// as that surface is designed (#1124 step 4 onward).</para>
 ///
-/// <para>This app announces one thing, and only when asked: Format, Announce Formatting.
-/// Everything else, a command's result included, is written to the status box, which is an
-/// ordinary read-only text box: F6 reaches it, and a screen reader reads it like any other.
-/// Whether and how the editor should announce anything is a design question still open.</para>
+/// <para>As it starts, this app announces one thing, and only when asked: Format, Announce
+/// Formatting. Everything else, a command's result included, is written to the status box,
+/// which is an ordinary read-only text box: F6 reaches it, and a screen reader reads it like
+/// any other. With View, Announce Editor Reports checked, the editor's own announcer
+/// (<see cref="EditorAnnouncer"/>) also passes each message to assistive technology as a
+/// notification, the way an app with no announcements of its own would have it done.</para>
 /// </summary>
 internal sealed class MainWindow : Window
 {
@@ -169,8 +171,37 @@ internal sealed class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        // Closing the editor stops an announcer by itself; this app owns the one it made, and
+        // lets go of it first.
+        _announcer?.Dispose();
+        _announcer = null;
         _editor.Close();
         base.OnClosed(e);
+    }
+
+    // The editor's own announcer, while View, Announce Editor Reports is checked; otherwise null.
+    private EditorAnnouncer? _announcer;
+
+    /// <summary>
+    /// View, Announce Editor Reports. On, the editor's announcer is made for this window's
+    /// editor: every message the editor raises is then passed to assistive technology as a
+    /// notification, as well as being written to Status. Off, the announcer is let go and the
+    /// messages are only written. This is the app choosing to have the editor's reports
+    /// spoken; the editor itself announces nothing either way.
+    /// </summary>
+    private void ToggleAnnouncer()
+    {
+        if (_announcer == null)
+        {
+            _announcer = new EditorAnnouncer(_editor);
+            SetStatus("Editor reports are announced.");
+        }
+        else
+        {
+            _announcer.Dispose();
+            _announcer = null;
+            SetStatus("Editor reports are not announced.");
+        }
     }
 
     // ── The editor ───────────────────────────────────────────────────────────
@@ -229,6 +260,10 @@ internal sealed class MainWindow : Window
             Checked: () => _editor.Format == EditorFormat.Markdown));
         _commands.Add(new Command("_View", "_Formatted (HTML)", Key.D3, C | S, () => SetFormat(EditorFormat.Formatted),
             Checked: () => _editor.Format == EditorFormat.Formatted));
+        // Whether what the editor reports is passed to assistive technology, by the editor's
+        // own announcer. Off when the app starts. Ctrl+Shift+O was free here and in the editor.
+        _commands.Add(new Command("_View", "_Announce Editor Reports", Key.O, C | S, ToggleAnnouncer, SeparatorBefore: true,
+            BackToEditorAfterMenu: true, Checked: () => _announcer != null));
         // The document as the editor hands it to an app, shown in the status box. The keys were
         // free: neither this app nor the editor uses Ctrl+Shift+H or Ctrl+Shift+M.
         _commands.Add(new Command("_View", "Show Document as _HTML", Key.H, C | S, ShowAsHtml, SeparatorBefore: true, BackToEditorAfterMenu: true));
