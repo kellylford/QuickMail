@@ -521,6 +521,30 @@ public class SafeModalTests
 [Collection("WpfTests")]
 public class FailureReportTests
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnableWindow(IntPtr hWnd, bool enable);
+
+    /// <summary>
+    /// <see cref="BodyKeyRelay.CanRun"/>: a command queued from a message body runs only in a window that is
+    /// open and not disabled by a modal. Here, in the WpfTests collection, because it needs a real handle.
+    /// </summary>
+    [StaFact]
+    public void ARelayedCommand_RunsOnlyInAWindowThatIsOpenAndEnabled()
+    {
+        var win = new Window();
+        try
+        {
+            Assert.False(BodyKeyRelay.CanRun(win));   // no handle yet
+            var handle = new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+            Assert.True(BodyKeyRelay.CanRun(win));
+            EnableWindow(handle, false);              // what a modal dialog does to the other windows
+            Assert.False(BodyKeyRelay.CanRun(win));
+            EnableWindow(handle, true);
+        }
+        finally { win.Close(); }
+        Assert.False(BodyKeyRelay.CanRun(win));
+    }
+
     [StaFact]
     public void TheReportNamesWhatFailedAndTheInnermostError()
     {
