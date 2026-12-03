@@ -1448,6 +1448,44 @@ internal sealed class RichEditDocument
         return block with { TableRow = row, TableColumn = column };
     }
 
+    /// <summary>
+    /// Puts the caret at the start of the nearest heading after (or before) the paragraph it
+    /// is in, and scrolls it into view. False, with nothing moved, when there is none. The
+    /// caret's own paragraph does not count, heading or not. Not an edit.
+    /// </summary>
+    public bool GoToHeading(bool forward)
+    {
+        var here = BlockAtCaret();
+        int? found = null;
+        if (forward)
+        {
+            int length = Doc.GetRange(0, 0).StoryLength;
+            int at = here.End;
+            for (int guard = 0; at < length && guard < 100_000; guard++)
+            {
+                var block = BlockAt(at);
+                if (block.Heading > 0) { found = block.Start; break; }
+                if (block.End <= at) break;
+                at = block.End;
+            }
+        }
+        else
+        {
+            int at = here.Start;
+            for (int guard = 0; at > 0 && guard < 100_000; guard++)
+            {
+                var block = BlockAt(at - 1);
+                if (block.Heading > 0) { found = block.Start; break; }
+                if (block.Start >= at) break;
+                at = block.Start;
+            }
+        }
+        if (found is not { } start) return false;
+        Doc.Selection.SetRange(start, start);
+        Doc.Selection.ScrollIntoView(PointOptions.Start);
+        return true;
+    }
+
     /// <summary>The paragraphs the selection touches.</summary>
     public List<BlockInfo> SelectedBlocks()
     {

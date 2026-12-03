@@ -54,6 +54,9 @@
                 <MenuItem Header="_Copy" Command="ApplicationCommands.Copy" AutomationProperties.AcceleratorKey="Ctrl+C"/>
                 <MenuItem Header="_Paste" Command="ApplicationCommands.Paste" AutomationProperties.AcceleratorKey="Ctrl+V"/>
                 <MenuItem Header="Select _All" Command="ApplicationCommands.SelectAll" AutomationProperties.AcceleratorKey="Ctrl+A"/>
+                <Separator/>
+                <MenuItem Header="_Next Heading" sc:CommandShortcut.Id="compose.nextHeading" Click="MenuNextHeading_Click"/>
+                <MenuItem Header="Previous _Heading" sc:CommandShortcut.Id="compose.previousHeading" Click="MenuPreviousHeading_Click"/>
             </MenuItem>
             <MenuItem Header="_View">
                 <MenuItem Header="_Plain Text" x:Name="MenuModePlain"

@@ -307,4 +307,41 @@ public class MarkdownEditingTests
         Assert.Equal("Quote, level 2", MarkdownEditing.DescribeFormattingParts("> > deep", 5)[0]);
         Assert.Equal("Heading 3, quote", MarkdownEditing.DescribeFormattingParts("> ### T", 7)[0]);
     }
+
+    // ── Moving by heading ─────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void FindHeading_GoesToTheNearestHeadingLine_NotTheCaretsOwn(string lineEnd)
+    {
+        string text = string.Join(lineEnd, "# One", "body", "## Two", "more", "> ### Three", "end");
+        int one = 0;
+        int two = text.IndexOf("## Two", System.StringComparison.Ordinal);
+        int three = text.IndexOf("> ### Three", System.StringComparison.Ordinal);
+        int body = text.IndexOf("body", System.StringComparison.Ordinal);
+
+        Assert.Equal(two, MarkdownEditing.FindHeading(text, one, forward: true));
+        Assert.Equal(two, MarkdownEditing.FindHeading(text, body + 2, forward: true));
+        Assert.Equal(three, MarkdownEditing.FindHeading(text, two + 3, forward: true));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(text, three, forward: true));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(text, text.Length, forward: true));
+
+        Assert.Equal(three, MarkdownEditing.FindHeading(text, text.Length, forward: false));
+        Assert.Equal(two, MarkdownEditing.FindHeading(text, three + 4, forward: false));
+        Assert.Equal(one, MarkdownEditing.FindHeading(text, two, forward: false));
+        Assert.Equal(one, MarkdownEditing.FindHeading(text, body, forward: false));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(text, 3, forward: false));
+    }
+
+    [Fact]
+    public void FindHeading_IgnoresLinesThatOnlyLookLikeHeadings()
+    {
+        // No space after the marks, seven marks, and a line inside a fenced code block.
+        const string text = "start\n#NoSpace\n####### seven\n```\n# in a fence\n```\nend";
+        Assert.Equal(-1, MarkdownEditing.FindHeading(text, 0, forward: true));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(text, text.Length, forward: false));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(string.Empty, 0, forward: true));
+        Assert.Equal(-1, MarkdownEditing.FindHeading(string.Empty, 0, forward: false));
+    }
 }

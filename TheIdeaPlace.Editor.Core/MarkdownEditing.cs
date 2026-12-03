@@ -369,6 +369,47 @@ public static class MarkdownEditing
         return fences % 2 == 1;
     }
 
+    // ── Moving by heading ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Where the nearest heading line after (or before) the caret's line starts, or -1 when
+    /// there is none. A heading is a line that starts with one to six # and a space, after any
+    /// quote marks, and is not inside a fenced code block. The caret's own line does not count.
+    /// </summary>
+    public static int FindHeading(string text, int caretIndex, bool forward)
+    {
+        var (lineStart, lineEnd) = LineBoundsAt(text, caretIndex);
+        if (forward)
+        {
+            int at = lineEnd;
+            while (at < text.Length)
+            {
+                int start = at + 1;
+                int end = text.IndexOf('\n', start);
+                if (end < 0) end = text.Length;
+                if (IsHeadingLine(text, start, end)) return start;
+                at = end;
+            }
+            return -1;
+        }
+        int before = lineStart;
+        while (before > 0)
+        {
+            int end = before - 1;
+            int start = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
+            if (IsHeadingLine(text, start, end)) return start;
+            before = start;
+        }
+        return -1;
+    }
+
+    private static bool IsHeadingLine(string text, int start, int end)
+    {
+        var line = text[start..end];
+        var content = line[QuotePrefixLength(line, out _)..];
+        return HeadingPrefixLength(content, out _) > 0 && !IsInsideFencedCodeBlock(text, start);
+    }
+
     // ── Line helpers ──────────────────────────────────────────────────────────
 
     private static (int Start, int End) LineBoundsAt(string text, int index)

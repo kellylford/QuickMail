@@ -98,6 +98,12 @@ public sealed partial class EditorControl
         new("edit.copy", "Edit", "Copy", "_Copy", Key.C, Ctrl, false, true, false),
         new("edit.paste", "Edit", "Paste", "_Paste", Key.V, Ctrl, false, true, false),
         new("edit.selectAll", "Edit", "Select All", "Select _All", Key.A, Ctrl, false, true, false),
+        // Moving by heading: what a screen reader's own heading keys do in a web page and
+        // cannot do in an edit field. H is those keys' letter, and Ctrl+Alt is where the
+        // heading commands below already are (Ctrl+Alt+1 to 6). Ctrl+Alt with the arrow keys
+        // or the Page keys would have read better, and screen readers use both.
+        new("edit.nextHeading", "Edit", "Next Heading", "_Next Heading", Key.H, Ctrl | Alt, true, false, true),
+        new("edit.previousHeading", "Edit", "Previous Heading", "Previous _Heading", Key.H, Ctrl | Alt | Shift, true, false, false),
 
         new("format.bold", "Format", "Bold", "_Bold", Key.B, Ctrl, true, false, false),
         new("format.italic", "Format", "Italic", "_Italic", Key.I, Ctrl, true, false, false),
@@ -177,6 +183,8 @@ public sealed partial class EditorControl
         if (command.KeyIsEditing) return Active.PerformEditingKey(command.Key, command.Modifiers);
 
         if (command.Id == "insert.link") return InsertLink(command);
+        if (command.Id == "edit.nextHeading") return GoToHeading(command, forward: true);
+        if (command.Id == "edit.previousHeading") return GoToHeading(command, forward: false);
 
         if (Format == EditorFormat.Markdown)
         {
@@ -254,6 +262,55 @@ public sealed partial class EditorControl
         if (!markdown) Edited?.Invoke(this, EventArgs.Empty);
         Said?.Invoke(new EditorMessage("Link inserted", EditorMessageKind.Result, EditorMessageSource.Command));
         return true;
+    }
+
+    /// <summary>
+    /// Next Heading and Previous Heading: the caret goes to the start of the nearest heading's
+    /// line after, or before, the paragraph it is in, and the line is scrolled into view. From
+    /// inside a heading, Previous Heading goes to the heading before it, not to its own start.
+    /// Nothing is edited, so Undo is as it was.
+    ///
+    /// <para>In the formatted editor the move is a move like any other: where the caret now is
+    /// is reported as for an arrow key (<see cref="EditorMessageKind.Location"/>), under
+    /// <see cref="ReportedStructure"/>, <see cref="HeadingReports"/> and
+    /// <see cref="ReportsLocation"/>. Nothing more is said for the command itself. In Markdown
+    /// a heading is a line that starts with one to six # and a space (after any quote marks,
+    /// and not inside a fenced code block); there is no report there, as for any move in
+    /// Markdown.</para>
+    ///
+    /// <para>With no heading in that direction the caret stays where it is, the command
+    /// returns false and a hint says so: "No next heading", "No previous heading".</para>
+    /// </summary>
+    private bool GoToHeading(EditorCommand command, bool forward)
+    {
+        bool markdown = Format == EditorFormat.Markdown;
+        var document = FormattedDocument;
+        if (!markdown && document == null)
+        {
+            Said?.Invoke(new EditorMessage($"{command.Title} is for the formatted editor.", EditorMessageKind.Hint, EditorMessageSource.Command));
+            return false;
+        }
+        if (!Active.HasFocus) Active.FocusWhenReady();
+
+        bool moved;
+        if (markdown)
+        {
+            var text = _plain;
+            int at = MarkdownEditing.FindHeading(text.Text, text.CaretIndex, forward);
+            moved = at >= 0;
+            if (moved)
+            {
+                text.Select(at, 0);
+                text.ScrollTo(at);
+            }
+        }
+        else
+        {
+            moved = document!.GoToHeading(forward);
+        }
+        if (!moved)
+            Said?.Invoke(new EditorMessage(forward ? "No next heading" : "No previous heading", EditorMessageKind.Hint, EditorMessageSource.Command));
+        return moved;
     }
 
     /// <summary>

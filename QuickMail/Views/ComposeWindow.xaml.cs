@@ -2270,6 +2270,25 @@ public partial class ComposeWindow : Window
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
+        // Moving by heading is the new editor's own (#1124): it knows where the headings are,
+        // in a formatted message and in Markdown. The keys are the editor's defaults. With the
+        // previous editors, and in Plain Text, the commands are not offered; chosen from the
+        // Edit menu there, they say why nothing happened.
+        bool EditorMovesByHeading() =>
+            _editorControl != null && _vm.CurrentMode != ComposeMode.PlainText && !UsesWpfRich;
+
+        _registry.Register(new CommandDefinition(
+            id: "compose.nextHeading", category: "Compose", title: "Next Heading",
+            execute: NextHeading,
+            defaultKey: Key.H, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt,
+            isAvailable: EditorMovesByHeading));
+
+        _registry.Register(new CommandDefinition(
+            id: "compose.previousHeading", category: "Compose", title: "Previous Heading",
+            execute: PreviousHeading,
+            defaultKey: Key.H, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift,
+            isAvailable: EditorMovesByHeading));
+
         _registry.Register(new CommandDefinition(
             id: "compose.openPreview", category: "Compose", title: "Open Preview",
             execute: OpenPreview,
@@ -2345,6 +2364,31 @@ public partial class ComposeWindow : Window
         finally { _suppressSpellingAnnouncement = wasSuppressed; }
         return true;
     }
+
+    private void NextHeading() => GoToHeading("edit.nextHeading", "Next Heading");
+
+    private void PreviousHeading() => GoToHeading("edit.previousHeading", "Previous Heading");
+
+    /// <summary>
+    /// Next Heading and Previous Heading, which the new editor carries out: the caret goes to
+    /// the heading's line, and what the editor then reports comes back through OnEditorSaid as
+    /// for any move of the caret (the kind of paragraph, when the user has asked to hear
+    /// formatting while navigating; a hint when there is no heading that way, or in Plain
+    /// Text). The previous editors have no such command, and say so.
+    /// </summary>
+    private void GoToHeading(string editorCommand, string title)
+    {
+        if (_editorControl is { } control && !UsesWpfRich)
+        {
+            control.Run(editorCommand);
+            return;
+        }
+        AccessibilityHelper.Announce(this, $"{title} is for the new message editor.", category: AnnouncementCategory.Hint);
+    }
+
+    private void MenuNextHeading_Click(object sender, RoutedEventArgs e) => NextHeading();
+
+    private void MenuPreviousHeading_Click(object sender, RoutedEventArgs e) => PreviousHeading();
 
     private void ToggleMarkdownInline(string marker, string name)
     {
