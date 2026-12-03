@@ -85,6 +85,32 @@ public class SelectorItemAccessibilityTests
         finally { window.Close(); }
     }
 
+    // Forward's attachment dialog: the list is named, and its item is the file rather than the type name.
+    [StaFact]
+    public void ForwardAttachmentDialog_ListAndItemPeerNames_AreTheAttachments()
+    {
+        EnsureThemedApplication();
+        var attachment = new AttachmentModel { FileName = "report.pdf", FileSize = 4096 };
+        var vm = new ForwardAttachmentDialogViewModel([attachment]);
+        var window = new ForwardAttachmentDialogWindow(vm) { ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            DrainDispatcher();
+            var list = window.FindName("AttachmentList") as ItemsControl;
+            Assert.NotNull(list);
+            var peer = UIElementAutomationPeer.CreatePeerForElement(list);
+            Assert.NotNull(peer);
+
+            Assert.Equal("Attachments", peer.GetName());
+            var names = (peer.GetChildren() ?? new List<AutomationPeer>())
+                .OfType<ItemAutomationPeer>().Select(p => p.GetName()).ToList();
+            Assert.Equal(new[] { $"report.pdf, {attachment.FileSizeDisplay}" }, names);
+        }
+        finally { window.Close(); }
+    }
+
     // The Sounds tab's three lists, read the way a screen reader reads them (#912).
     [StaFact]
     public void SoundsTab_ItemPeerNames_AreCleanDisplayNames()
