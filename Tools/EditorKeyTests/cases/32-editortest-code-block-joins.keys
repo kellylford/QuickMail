@@ -1,0 +1,96 @@
+# Backspace and Delete that join a code block to the paragraph beside it. The control keeps
+# one paragraph's format for the joined paragraph and leaves every character the font it had,
+# so text from a block looked like code in a normal paragraph and was sent as plain words, and
+# normal text joined into a block was in the base font. The editor now does the join itself
+# (the deletion is still the control's own) and applies one rule to the result:
+#
+# - The joined paragraph is a code block: all of its text is in the code font, with no inline
+#   code mark. The block is what makes its text code.
+# - It is not: the text that came out of the block is plain text. Nobody marked those words as
+#   inline code; they were code because of the block. Other editors do the same when a line of
+#   a code block is joined to a paragraph.
+#
+# Which paragraph's format the control keeps (CI, 2026-12-03): the upper one's, in every case
+# here. So text joined to the end of a block becomes part of the block, and a block joined to
+# the end of a normal paragraph becomes normal text.
+#
+# The sample (Insert, Load Sample HTML with a Picture, Ctrl+Shift+G) ends with "Above the
+# code.", a code block "code line", and "Below the code.". After each join a letter is typed,
+# to show the caret's own format is the joined paragraph's too. View, Show Fonts
+# (Ctrl+Shift+W) with the line selected gives that paragraph alone: "kt=On" is a code block.
+targets: editortest
+
+== Delete at the end of a code block: the paragraph after it becomes part of the block
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {END}
+keys: {DELETE}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=On kn=Off] 0-25 Consolas 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<pre><code>code linexBelow the code.\\n</code></pre>
+
+== Backspace at the start of the paragraph after a code block: it becomes part of the block
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {HOME}
+keys: {BACKSPACE}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=On kn=Off] 0-25 Consolas 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<pre><code>code linexBelow the code.\\n</code></pre>
+
+== Backspace at the start of a code block with a normal paragraph above: the block's text becomes normal text
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {HOME}
+keys: {BACKSPACE}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-25 Segoe UI 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.xcode line</p>\\n<p>Below the code.</p>
+
+# One undo step: the join and what it did to fonts come back together.
+== A join at a code block is one undo step
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {HOME}
+keys: {BACKSPACE}
+keys: ^z
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<pre><code>code line\\n</code></pre>\\n<p>Below the code.</p>
+
+# A selection that runs from the block into the paragraph after it, deleted: the same join.
+# The selection is the end of the block's line, the mark that ends it, and "Below ".
+== A selection from a code block into the next paragraph, deleted: what is left of the paragraph joins the block
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {END}
+keys: +{RIGHT 7}
+keys: {DELETE}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=On kn=Off] 0-19 Consolas 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<pre><code>code linexthe code.\\n</code></pre>

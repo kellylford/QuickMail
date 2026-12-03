@@ -402,6 +402,14 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell", key);
             if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell", key);
 
+            // A code block joined to the paragraph beside it: the text that changes sides
+            // becomes what its new paragraph is. See JoinAtCodeBlock.
+            if (modifiers == ModifierKeys.None && rich.JoinAtCodeBlock(backspace: key == Key.Back))
+            {
+                Edited?.Invoke();
+                return true;
+            }
+
             // Delete changes the text beside a caret that stays where it is, so a format
             // worked out for the caret there no longer stands: what is there afterwards decides.
             if (key == Key.Delete) rich.ForgetTypingFormat();

@@ -1837,6 +1837,112 @@ internal sealed class RichEditDocument
         return EnterResult.HeadingBreak;
     }
 
+    // ─────────────────────── A code block joined to its neighbor ─────────────
+
+    /// <summary>
+    /// Backspace or Delete where it joins a code block to the paragraph beside it: Backspace
+    /// at the start of a paragraph, Delete at the end of one, or either with a selection that
+    /// runs from one paragraph into another, when the first or the last of them is a code
+    /// block. The deletion is the control's own. What the joined paragraph is, is whatever the
+    /// control makes it (it keeps one paragraph's format for the whole). Then the one rule for
+    /// code is applied to it, as one undo step with the deletion:
+    /// <list type="bullet">
+    /// <item>It is a code block: all of its text is in the code font and none of it carries
+    /// the inline code mark. The block is what makes its text code.</item>
+    /// <item>It is not: the text that came out of a block is plain text, in the base font
+    /// with no mark, at a heading's size and weight if it joined a heading. It was code
+    /// because of the block it was in, and nobody marked those words as inline code. Other
+    /// editors do the same: a code block's line joined to a paragraph becomes that
+    /// paragraph's text. Inline code that was already in the other paragraph keeps its mark.</item>
+    /// </list>
+    /// Left to the control, the text kept the font it had and nothing else: text from a block
+    /// looked like code in a normal paragraph and was sent as plain words, and normal text
+    /// joined into a block was in the base font.
+    /// </summary>
+    /// <returns>False when the key is not such a join; it is then left to the control.</returns>
+    public bool JoinAtCodeBlock(bool backspace)
+    {
+        var selection = Doc.Selection;
+        int from = selection.StartPosition, to = selection.EndPosition;
+        BlockInfo upper, lower;
+        if (from == to)
+        {
+            var here = BlockAt(from);
+            if (backspace)
+            {
+                if (from != here.Start || from == 0) return false;
+                lower = here;
+                upper = BlockAt(from - 1);
+                // At the start of a list item or a quoted paragraph Backspace is the
+                // control's: it deals with the list or the indent first.
+                if (lower.List != RichListKind.None || lower.QuoteDepth > 0) return false;
+            }
+            else
+            {
+                int last = Doc.GetRange(0, 0).StoryLength - 1;
+                if (from != here.End - 1 || here.End > last) return false;
+                upper = here;
+                lower = BlockAt(here.End);
+            }
+            // Nothing but the mark that ends the upper paragraph lies between the two.
+            if (upper.End != lower.Start) return false;
+            from = upper.End - 1;
+            to = upper.End;
+        }
+        else
+        {
+            upper = BlockAt(from);
+            lower = BlockAt(to);
+            if (upper.Start == lower.Start) return false;
+            if (SelectedBlocks().Any(block => block.InTable)) return false;
+        }
+        if (upper.InTable || lower.InTable || (!upper.Pre && !lower.Pre)) return false;
+
+        // What stays of each paragraph: the upper one's text before the deletion, and the
+        // lower one's after it, with the mark that ends it.
+        int upperKept = from - upper.Start, lowerKept = lower.End - to;
+        int lengthBefore = Raw().Length;
+        Doc.BeginUndoGroup();
+        try
+        {
+            if (selection.StartPosition != selection.EndPosition) selection.SetText(TextSetOptions.None, string.Empty);
+            else selection.Delete(TextRangeUnit.Character, backspace ? -1 : 1);
+            // The control did something else with the key (it did not take the text out):
+            // that is its answer, and the key is done.
+            if (Raw().Length != lengthBefore - (to - from)) return true;
+
+            var joined = BlockAt(from);
+            if (joined.Pre)
+            {
+                Doc.GetRange(joined.Start, joined.End).CharacterFormat.Name = CodeFontName;
+                ClearCodeMark(joined.Start, joined.End);
+            }
+            else
+            {
+                if (upper.Pre) OutOfBlock(upper.Start, upper.Start + upperKept, joined);
+                if (lower.Pre) OutOfBlock(from, from + lowerKept, joined);
+            }
+            Doc.Selection.SetRange(from, from);
+            SetCaretFormat();
+        }
+        finally { Doc.EndUndoGroup(); }
+        return true;
+    }
+
+    /// <summary>Text that was in a code block and is now part of a paragraph that is not one: it is that paragraph's plain text.</summary>
+    private void OutOfBlock(int from, int to, BlockInfo now)
+    {
+        if (to <= from) return;
+        var format = Doc.GetRange(from, to).CharacterFormat;
+        format.Name = BaseFont;
+        if (now.Heading > 0)
+        {
+            format.Size = HeadingSize(now.Heading);
+            format.Bold = FormatEffect.On;
+        }
+        ClearCodeMark(from, to);
+    }
+
     // ─────────────────────────────── Text for spelling ───────────────────────
 
     /// <summary>
