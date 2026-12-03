@@ -2,7 +2,7 @@
 
 ## Changed
 
-- **Email links in a message open a new message in QuickMail.** Activating an email link, or choosing **Open** on it from the link's context menu, used to hand it to whichever mail program Windows has registered. That program also received anything else the link asked for: copies to other people, message text, and in some mail programs a file from your computer to attach. QuickMail now opens its own new message, with the address filled in and the subject if the link gives one, so unsubscribe links still work. Everything else in the link is ignored, and nothing is sent until you press Send.
+- **Email links in a message open a new message in QuickMail.** Activating an email link, or choosing **Open** on it from the link's context menu, used to hand it to whichever mail program Windows has registered. That program also received anything else the link asked for: copies to other people, message text, and in some mail programs a file from your computer to attach. QuickMail now opens its own new message, with the address filled in and the subject if the link gives one, so unsubscribe links still work. Everything else in the link is ignored, and nothing is sent until you press Send. (#1196)
 
 ## Fixed
 
