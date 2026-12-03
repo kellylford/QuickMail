@@ -90,15 +90,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 rich.ForgetTypingFormatIfMoved();
                 // Off, the kind of paragraph is neither worked out (in a table that walks the
                 // table) nor remembered.
-                if (ReportsLocation)
-                {
-                    string label = CaretLabel(rich);
-                    if (label != _lastBlockLabel)
-                    {
-                        _lastBlockLabel = label;
-                        Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Caret));
-                    }
-                }
+                if (ReportsLocation) ReportCaretMove(rich);
             }
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         });
@@ -155,7 +147,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             // loading of the document, and the caret's first report after that arrives later.
             Rich.Reshaped += () => Guarded("document changed", () =>
             {
-                _lastBlockLabel = CaretLabel(Rich);
+                _lastLocation = CaretLocation(Rich);
             });
             _editor.CopyingToClipboard += (_, e) => Guarded("copy", () => { if (CopyRequested?.Invoke(false) == true) e.Handled = true; });
             _editor.CuttingToClipboard += (_, e) => Guarded("cut", () => { if (CopyRequested?.Invoke(true) == true) e.Handled = true; });
@@ -431,13 +423,33 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
     // The kind of paragraph the caret was last known to be in. Moving the caret within the same
     // kind says nothing; so does finding it in a kind that code has just put it in. It is always
-    // the same form of the name (with the table position), so "Table cell" and "Table cell, row
-    // 1, column 2" are never taken for two different places.
-    private string _lastBlockLabel = "Normal text";
+    // read the same way (with the table position), so a cell is never taken for two different
+    // places because its row and column were worked out one time and not the other.
+    private EditorLocation _lastLocation = EditorLocation.NormalText;
     private DateTime _cellEdgeSaid;
 
-    private static string CaretLabel(RichEditDocument rich) =>
-        RichEditDocument.LabelOf(rich.BlockAtCaretWithTablePosition());
+    private static EditorLocation CaretLocation(RichEditDocument rich) =>
+        RichEditDocument.LocationOf(rich.BlockAtCaretWithTablePosition());
+
+    /// <summary>
+    /// The caret moved, or the selection changed. A report is made when the kind of paragraph
+    /// the caret is in has changed, and the kind is what its words say
+    /// (<see cref="EditorLocation.Describe"/>): the words are what has always been compared, so
+    /// what is reported, and when, is what it was before the facts were carried too.
+    /// </summary>
+    private void ReportCaretMove(RichEditDocument rich)
+    {
+        var now = CaretLocation(rich);
+        var before = _lastLocation;
+        _lastLocation = now;
+        string words = now.Describe();
+        if (words == before.Describe()) return;
+        Said?.Invoke(new EditorMessage(words, EditorMessageKind.Location, EditorMessageSource.Caret)
+        {
+            Location = now,
+            PreviousLocation = before,
+        });
+    }
 
     private bool RefuseAtCellEdge(string where, Key key)
     {
@@ -455,13 +467,16 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// </summary>
     private bool HandleEnter(RichEditDocument rich)
     {
+        // The paragraph Enter is pressed in, read here and not taken from the last report: with
+        // reports turned off for a while, the last report is not where the caret is.
+        var from = rich.BlockAtCaret();
         var result = rich.HandleEnter();
         if (result == RichEditDocument.EnterResult.NotHandled) return false;
         var block = rich.BlockAtCaret();
         string label = RichEditDocument.LabelOf(block);
         // Known from now, in the form the caret reports use: a new line in a table cell is not
         // then reported as arriving in that cell (decided 2026-11-30).
-        _lastBlockLabel = CaretLabel(rich);
+        _lastLocation = CaretLocation(rich);
         Edited?.Invoke();
         switch (result)
         {
@@ -477,7 +492,14 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 break;
             case RichEditDocument.EnterResult.HeadingBreak:
                 // The paragraph after a heading is a different kind: where the caret now is.
-                if (ReportsLocation) Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key, Key.Return));
+                if (ReportsLocation)
+                {
+                    Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key, Key.Return)
+                    {
+                        Location = _lastLocation,
+                        PreviousLocation = RichEditDocument.LocationOf(from),
+                    });
+                }
                 break;
             default:
                 // A new line in the same block: nothing has changed that needs saying.

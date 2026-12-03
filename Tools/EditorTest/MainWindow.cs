@@ -79,6 +79,12 @@ internal sealed class MainWindow : Window
         // in the box's item status, where the keyboard tests read them ("Result Command").
         _editor.Said += message =>
         {
+            if (message.Kind == EditorMessageKind.Location)
+            {
+                _lastLocationMessage = message;
+                // The report being shown is the last one: a newer one takes its place.
+                if (_statusHoldsContent && _statusHoldsLocationReport) { ShowLastLocationReport(); return; }
+            }
             // Not while the box holds content a Show command put there: see ShowContent.
             if (_statusHoldsContent) return;
             SetStatus(message.Text);
@@ -259,6 +265,8 @@ internal sealed class MainWindow : Window
         // Whether the editor knows which picture each object is. Ctrl+Shift+Y and Ctrl+Shift+G were free.
         _commands.Add(new Command("_Insert", "Show Picture _Tags", Key.Y, C | S, ShowPictureTags, BackToEditorAfterMenu: true));
         Add("_Insert", "Load Sample HTML _with a Picture", Key.G, C | S, LoadSampleHtmlWithPicture);
+        // One of every kind of paragraph the editor reports. Ctrl+Shift+8 was free here and in the editor.
+        Add("_Insert", "Load Sample HTML with Stru_cture", Key.D8, C | S, LoadSampleHtmlWithStructure);
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
 
@@ -272,6 +280,10 @@ internal sealed class MainWindow : Window
         Add("Foc_us", "Open a Second Window with the _Title Focused, Then the Document Asked For", Key.D6, C | S,
             () => OpenSecondWindow(KeyboardAtStart.TitleThenDocumentBeforeShown));
         Add("Foc_us", "Hide the Document, Ask, and Show It Again _Behind a Second Window", Key.D7, C | S, () => HideAskShow(behindSecondWindow: true));
+
+        // What the editor reports about the structure of the document, and what this app asks
+        // it to report. Ctrl+Shift+P was free here and in the editor.
+        _commands.Add(new Command("_Reports", "Show _Last Location Report", Key.P, C | S, ShowLastLocationReport, BackToEditorAfterMenu: true));
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
         // Which version of the platform the editor control comes from. No key: from the menu.
@@ -313,7 +325,9 @@ internal sealed class MainWindow : Window
                     // what is true is put back each time the menu opens. That is the only
                     // time it can be seen or read: choosing an item closes the menu.
                     item.IsCheckable = true;
-                    item.SetValue(AutomationProperties.AutomationIdProperty, "View" + command.Title.Replace("_", string.Empty).Split(' ')[0]);
+                    // The id is the menu's name and the item's first word: ViewMarkdown, ReportsHeadings.
+                    item.SetValue(AutomationProperties.AutomationIdProperty,
+                        command.Menu.Replace("_", string.Empty, StringComparison.Ordinal) + command.Title.Replace("_", string.Empty, StringComparison.Ordinal).Split(' ')[0]);
                     top.SubmenuOpened += (_, _) => item.IsChecked = isChecked();
                 }
                 top.Items.Add(item);
@@ -382,10 +396,42 @@ internal sealed class MainWindow : Window
         SetStatus(content);
         AutomationProperties.SetItemStatus(_status, itemStatus);
         _statusHoldsContent = true;
+        _statusHoldsLocationReport = false;
     }
 
     // Set by the Show commands and Announce Formatting, cleared at the start of the next key. See ShowContent.
     private bool _statusHoldsContent;
+
+    // ── What the editor reports about structure ──────────────────────────────
+
+    private EditorMessage? _lastLocationMessage;
+
+    // The content held in the status box is the last location report. See ShowLastLocationReport.
+    private bool _statusHoldsLocationReport;
+
+    /// <summary>
+    /// Writes the editor's last report of where the caret is, whole: its words, then the facts
+    /// it carried for where the caret now is and for where it was, each with the words the
+    /// facts give for themselves when asked. The words are what an app that only wants it to
+    /// work passes on; the facts are for an app that words it itself.
+    ///
+    /// <para>It is held in the status box like any Show command's content, with one
+    /// difference: a newer report takes its place while it is held, so the box always shows
+    /// the last one. A report arrives a moment after the move that caused it, and a caret
+    /// moved without a key (by a test, through UI Automation) does not end the hold.</para>
+    /// </summary>
+    private void ShowLastLocationReport()
+    {
+        static string Facts(EditorLocation? at) => at == null
+            ? "none"
+            : $"heading {at.HeadingLevel}, list {at.ListKind} {at.ListLevel}, quote {at.QuoteDepth}, code {(at.IsCodeBlock ? "yes" : "no")}, " +
+              $"row {at.TableRow}, column {at.TableColumn} ({at.Describe()})";
+
+        ShowContent(_lastLocationMessage is { } message
+            ? $"{message.Text}. Now: {Facts(message.Location)}. Was: {Facts(message.PreviousLocation)}."
+            : "The editor has made no location report.", "Content Location");
+        _statusHoldsLocationReport = true;
+    }
 
     /// <summary>The text with each line end shown as a backslash and an n, so it fits the one-line status box and no line end is lost.</summary>
     private static string OnOneLine(string text) =>
@@ -622,6 +668,29 @@ internal sealed class MainWindow : Window
             // Last, so that nothing before it moves: Ctrl+End, then Up, is the code block's line.
             "<p>Above the code.</p><pre><code>code line</code></pre><p>Below the code.</p>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
+    }
+
+    /// <summary>The HTML <see cref="LoadSampleHtmlWithStructure"/> loads. Every piece of text in it is different, so a test can put the caret in any paragraph by its words.</summary>
+    internal const string StructureSampleHtml =
+        "<h1>First heading</h1><p>Plain one.</p>" +
+        // Two headings of one level, one straight after the other.
+        "<h2>Second heading</h2><h2>Third heading</h2><p>Plain two.</p>" +
+        "<ul><li>Bullet top<ul><li>Bullet nested</li></ul></li></ul><ol><li>Numbered top</li></ol><p>Plain three.</p>" +
+        // A quote, a quote inside it, and a list item inside the outer quote.
+        "<blockquote><p>Quote one.</p><blockquote><p>Quote two.</p></blockquote><ul><li>Quoted bullet</li></ul></blockquote>" +
+        "<p>Plain four.</p><pre><code>sample code</code></pre>" +
+        "<table><tr><td>Cell A</td><td>Cell B</td></tr><tr><td>Cell C</td><td>Cell D</td></tr></table>" +
+        "<h3>Last heading</h3><p>The end.</p>";
+
+    /// <summary>
+    /// Loads one of every kind of paragraph the editor reports: headings at three levels (two
+    /// of them the same level, one after the other), list items at two levels, a numbered item,
+    /// a quote at two depths with a list item in it, a code block and a table. For what the
+    /// editor reports as the caret moves through them, and for moving by heading.
+    /// </summary>
+    private void LoadSampleHtmlWithStructure()
+    {
+        SetStatus(_editor.LoadHtml(StructureSampleHtml) ? "Structure sample loaded." : "Windows would not create the formatted editor.");
     }
 
     /// <summary>

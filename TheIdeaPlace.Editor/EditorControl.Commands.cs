@@ -35,7 +35,9 @@ public enum EditorMessageKind
     /// <summary>
     /// Where the caret now is, when it has moved into a different kind of paragraph: "Heading 2",
     /// "Bullet list item", "Table cell, row 1, column 2". An app that announces these does so
-    /// only if the user has asked to hear formatting while moving through the text.
+    /// only if the user has asked to hear formatting while moving through the text. The message
+    /// carries the same thing as facts (<see cref="EditorMessage.Location"/>,
+    /// <see cref="EditorMessage.PreviousLocation"/>), for an app that words it itself.
     /// </summary>
     Location,
 }
@@ -62,7 +64,24 @@ public enum EditorMessageSource
 /// <param name="Kind">What sort of message it is.</param>
 /// <param name="Source">What led to it.</param>
 /// <param name="Key">The key, when <paramref name="Source"/> is a key: Enter, Tab, Backspace or Delete.</param>
-public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source, Key Key = Key.None);
+public sealed record EditorMessage(string Text, EditorMessageKind Kind, EditorMessageSource Source, Key Key = Key.None)
+{
+    /// <summary>
+    /// For a message about where the caret is (<see cref="EditorMessageKind.Location"/>): the
+    /// kind of paragraph the caret is now in, as facts. <see cref="Text"/> is this location's
+    /// own words (<see cref="EditorLocation.Describe"/>). Null for every other kind of message.
+    /// </summary>
+    public EditorLocation? Location { get; init; }
+
+    /// <summary>
+    /// For a message about where the caret is: the kind of paragraph the caret was in before,
+    /// so an app can say what was left ("out of list", "end of quote") as well as what was
+    /// entered. It is where the caret was last known to be: the paragraph it moved from, or,
+    /// after the document was changed by code, the paragraph that left it in. Null for every
+    /// other kind of message.
+    /// </summary>
+    public EditorLocation? PreviousLocation { get; init; }
+}
 
 /// <summary>A link to put in: the text to show and the address it goes to.</summary>
 public sealed record EditorLink(string Text, string Url);

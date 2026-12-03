@@ -129,6 +129,30 @@ public class NewRichEditorSupportTests
         Assert.Equal("Bullet list item, quote level 2", ComposeWindow.BlockLabel(Block(list: RichListKind.Bullet, quote: 2)));
     }
 
+    // The facts an app is given for a paragraph, and the words the facts give for themselves:
+    // the same words the paragraph has always been called by.
+    [Fact]
+    public void LocationOf_GivesTheFacts_AndTheirWordsAreTheLabel()
+    {
+        var nested = Block(list: RichListKind.Numbered, level: 1, quote: 2);
+        var location = RichEditDocument.LocationOf(nested);
+        Assert.Equal(new EditorLocation(ListKind: EditorListKind.Numbered, ListLevel: 2, QuoteDepth: 2), location);
+        Assert.Equal(ComposeWindow.BlockLabel(nested), location.Describe());
+
+        var cell = Block(table: true) with { TableRow = 2, TableColumn = 3 };
+        Assert.Equal(new EditorLocation(TableRow: 2, TableColumn: 3), RichEditDocument.LocationOf(cell));
+        Assert.True(RichEditDocument.LocationOf(cell).IsInTable);
+        Assert.Equal("Table cell, row 2, column 3", RichEditDocument.LocationOf(cell).Describe());
+
+        Assert.Equal(new EditorLocation(HeadingLevel: 4), RichEditDocument.LocationOf(Block(heading: 4)));
+        Assert.Equal(new EditorLocation(IsCodeBlock: true), RichEditDocument.LocationOf(Block(pre: true)));
+        Assert.Equal(EditorLocation.NormalText, RichEditDocument.LocationOf(Block()));
+        Assert.Equal("Normal text", EditorLocation.NormalText.Describe());
+        // A list item is level 1 in the outer list; text that is no list item has no level.
+        Assert.Equal(1, RichEditDocument.LocationOf(Block(list: RichListKind.Bullet)).ListLevel);
+        Assert.Equal(0, RichEditDocument.LocationOf(Block()).ListLevel);
+    }
+
     // ── Where the quoted original starts in a rich body ──────────────────────
 
     [Fact]

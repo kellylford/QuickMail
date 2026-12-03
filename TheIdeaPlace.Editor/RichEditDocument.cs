@@ -1775,21 +1775,26 @@ internal sealed class RichEditDocument
     /// row 1, column 2", "Code block", "Quote", "Normal text". The words QuickMail has always
     /// announced for them.
     /// </summary>
-    internal static string LabelOf(BlockInfo block)
+    internal static string LabelOf(BlockInfo block) =>
+        EditorLocation.Words(block.Heading, block.Pre, ListKindOf(block), block.List == RichListKind.None ? 0 : block.ListLevel + 1,
+            block.InTable, block.TableRow, block.TableColumn, block.QuoteDepth);
+
+    /// <summary>
+    /// A paragraph's kind as the facts an app is given (<see cref="EditorLocation"/>). The row
+    /// and column of a table cell are there only when the block was read with them
+    /// (<see cref="BlockAtCaretWithTablePosition"/>); without them a cell is not told from
+    /// text outside a table.
+    /// </summary>
+    internal static EditorLocation LocationOf(BlockInfo block) => new(
+        block.Heading, ListKindOf(block), block.List == RichListKind.None ? 0 : block.ListLevel + 1,
+        block.QuoteDepth, block.Pre, block.InTable ? block.TableRow : 0, block.InTable ? block.TableColumn : 0);
+
+    private static EditorListKind ListKindOf(BlockInfo block) => block.List switch
     {
-        string label;
-        if (block.Heading > 0) label = $"Heading {block.Heading}";
-        else if (block.Pre) label = "Code block";
-        else if (block.List != RichListKind.None)
-        {
-            var kind = block.List == RichListKind.Numbered ? "Numbered list item" : "Bullet list item";
-            label = block.ListLevel > 0 ? $"{kind}, level {block.ListLevel + 1}" : kind;
-        }
-        else if (block.InTable)
-            label = block.TableRow > 0 ? $"Table cell, row {block.TableRow}, column {block.TableColumn}" : "Table cell";
-        else label = "Normal text";
-        return BlockLabels.WithQuote(label, block.QuoteDepth);
-    }
+        RichListKind.Bullet => EditorListKind.Bullet,
+        RichListKind.Numbered => EditorListKind.Numbered,
+        _ => EditorListKind.None,
+    };
 
     // ─────────────────────────────── Enter ───────────────────────────────────
 
