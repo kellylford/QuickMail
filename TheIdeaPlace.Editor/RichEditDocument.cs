@@ -83,15 +83,12 @@ internal sealed class RichEditDocument
     private static bool IsCodeMark(float kerning) =>
         !float.IsNaN(kerning) && (int)Math.Round(kerning * 20) == CodeMarkTwips;
 
-    /// <summary>Takes the code mark off the text between two positions, and off the caret when they are the same. Pictures keep their numbers.</summary>
+    /// <summary>
+    /// Takes the code mark off the text between two positions. Pictures keep their numbers.
+    /// Text only: the caret's own format is <see cref="SetCaretFormat"/>'s.
+    /// </summary>
     private void ClearCodeMark(int from, int to)
     {
-        if (from == to)
-        {
-            // The caret: what is typed next is not code. Nothing is at the caret to lose a number.
-            Doc.Selection.CharacterFormat.Kerning = 0;
-            return;
-        }
         foreach (var run in FormatRuns(from, to))
             if (run.Code) Doc.GetRange(run.Start, run.End).CharacterFormat.Kerning = 0;
     }
@@ -137,6 +134,7 @@ internal sealed class RichEditDocument
         // A load clears the undo history, so no object from before it can come back: the
         // numbers start again.
         _lastPictureTag = 0;
+        _wish = null;
         _typingFormat = null;
         Doc.BatchDisplayUpdates();
         try
@@ -148,20 +146,13 @@ internal sealed class RichEditDocument
                 paragraphs = paragraphs.Append(new RichParagraph { QuoteDepth = paragraphs[^1].QuoteDepth }).ToList();
             InsertAt(Doc.GetRange(0, length), paragraphs, wholeDocument: true);
             Doc.Selection.SetRange(0, 0);
-            if (Raw().Length <= 1)
-            {
-                // An empty body has no text to take a format from, so the caret keeps whatever
-                // the last body left it: after bold text, a new empty body started out bold, and
-                // Ctrl+B then turned bold off while saying nothing was wrong.
-                var caret = Doc.Selection.CharacterFormat;
-                caret.Bold = FormatEffect.Off;
-                caret.Italic = FormatEffect.Off;
-                caret.Underline = UnderlineType.None;
-                caret.Strikethrough = FormatEffect.Off;
-                caret.Size = BaseSize;
-                caret.Name = BaseFont;
-                caret.Kerning = 0;
-            }
+            // An empty body has no text to take a format from, and nothing was written over the
+            // mark that ends it, so that mark keeps whatever the last body left it: after bold
+            // text, a new empty body started out bold, and Ctrl+B then turned bold off while
+            // saying nothing was wrong. The mark is made plain, and the caret takes its format
+            // from there like any other.
+            if (Raw().Length <= 1) MakePlain(Doc.GetRange(0, 1).CharacterFormat);
+            SetCaretFormat();
         }
         finally
         {
@@ -191,10 +182,12 @@ internal sealed class RichEditDocument
     /// </param>
     public void MendFonts(bool afterFontChange = false)
     {
-        EnsureTypingFormat();
-
         var raw = Raw();
-        if (raw.Length == 0) return;
+        if (raw.Length == 0)
+        {
+            SetCaretFormat();
+            return;
+        }
         // With nothing to undo yet (the usual case: the body was loaded a moment ago), the
         // history is cleared again afterwards, so this is not a step Undo stops at.
         bool nothingToUndo = !Doc.CanUndo();
@@ -227,6 +220,10 @@ internal sealed class RichEditDocument
             {
                 if (run.Code) Doc.GetRange(run.Start, run.End).CharacterFormat.Name = CodeFontName;
             }
+            // The caret's own format was reset with everything else (and the base font or
+            // size it was worked out from may be the thing that changed). Worked out again,
+            // with whatever was asked for at the caret (Ctrl+B a moment ago) still in it.
+            SetCaretFormat();
         }
         finally
         {
@@ -268,29 +265,30 @@ internal sealed class RichEditDocument
             format.Alignment = ParagraphAlignment.Left;
             format.SetIndents(0, 0, 0);
             Doc.Selection.SetRange(0, 0);
-            foreach (var characters in new[] { range.CharacterFormat, Doc.Selection.CharacterFormat })
-            {
-                characters.Bold = FormatEffect.Off;
-                characters.Italic = FormatEffect.Off;
-                characters.Underline = UnderlineType.None;
-                characters.Strikethrough = FormatEffect.Off;
-                characters.Size = BaseSize;
-                characters.Name = BaseFont;
-                characters.Kerning = 0;
-            }
-            _typingFormat = null;
+            // The mark that ends the body, which is all the text there now is; the caret takes
+            // its format from it. Whatever was switched on for typing went with the text.
+            MakePlain(range.CharacterFormat);
+            _wish = null;
+            SetCaretFormat();
         }
         finally { Doc.EndUndoGroup(); }
         Reshaped?.Invoke();
     }
 
-    /// <summary>The caret moved: a format switched on for typing somewhere else no longer applies.</summary>
-    public void ForgetTypingFormatIfMoved()
+    /// <summary>
+    /// Makes a stretch of text plain body text: not bold, italic, underlined or struck through,
+    /// in the base font and size, with no code mark. Never over a picture, whose number is
+    /// written where the code mark is.
+    /// </summary>
+    private void MakePlain(ITextCharacterFormat characters)
     {
-        if (_typingFormat is not { } wanted) return;
-        var selection = Doc.Selection;
-        if (selection.StartPosition != selection.EndPosition || selection.StartPosition != wanted.Position)
-            _typingFormat = null;
+        characters.Bold = FormatEffect.Off;
+        characters.Italic = FormatEffect.Off;
+        characters.Underline = UnderlineType.None;
+        characters.Strikethrough = FormatEffect.Off;
+        characters.Size = BaseSize;
+        characters.Name = BaseFont;
+        characters.Kerning = 0;
     }
 
     /// <summary>
@@ -417,14 +415,8 @@ internal sealed class RichEditDocument
         if (ownFormats)
         {
             var written0 = Doc.GetRange(start, start + text.Length);
-            var characters = written0.CharacterFormat;
-            characters.Bold = FormatEffect.Off;
-            characters.Italic = FormatEffect.Off;
-            characters.Underline = UnderlineType.None;
-            characters.Strikethrough = FormatEffect.Off;
-            characters.Size = BaseSize;
-            characters.Name = BaseFont;
-            characters.Kerning = 0;
+            // Pictures are still stand-in characters here, so there is no number to lose.
+            MakePlain(written0.CharacterFormat);
             if (wholeDocument)
             {
                 var paragraphFormat = written0.ParagraphFormat;
@@ -564,11 +556,6 @@ internal sealed class RichEditDocument
     }
 
     /// <summary>
-    /// Makes a paragraph a heading, or with 0 normal text. Either way its text takes the size
-    /// and weight of what it now is, which is what the command means; a body being loaded sets
-    /// only the style on a normal paragraph, so bold text in it stays bold.
-    /// </summary>
-    /// <summary>
     /// A paragraph stops being a code block. Every way out comes through here, so that what
     /// the paragraph's text is and how it looks change together: the block mark goes, the text
     /// goes back to the base font, and any inline code mark on it goes too (inline code pasted
@@ -581,6 +568,12 @@ internal sealed class RichEditDocument
         ClearCodeMark(paragraph.StartPosition, paragraph.EndPosition);
     }
 
+    /// <summary>
+    /// Makes a paragraph a heading, or with 0 normal text. Either way its text takes the size
+    /// and weight of what it now is, which is what the command means; a body being loaded sets
+    /// only the style on a normal paragraph, so bold text in it stays bold. The range takes in
+    /// the mark that ends the paragraph.
+    /// </summary>
     private void SetHeading(ITextRange paragraph, int level)
     {
         level = Math.Clamp(level, 0, 6);
@@ -801,15 +794,22 @@ internal sealed class RichEditDocument
 
     /// <summary>
     /// For tests: each paragraph's style and marks, and the font and size of each stretch of
-    /// one character format in it, as "[Heading2 kt=Off kn=Off] 0-9 Segoe UI 20 | ...". It
+    /// one character format in it (with "bold" and "code" where it is bold or carries the
+    /// inline code mark), as "[Heading2 kt=Off kn=Off] 0-9 Segoe UI 14.25 bold | ...". It
     /// shows what the control did to fonts, which the HTML only shows by its consequences.
+    /// Each stretch is given by where it starts and ends counted from the start of its own
+    /// paragraph. With text selected, only the paragraphs the selection touches are given, so
+    /// a test can read one line of a long document.
     /// </summary>
     internal string FontsForTest()
     {
         string raw = Raw();
+        var selection = Doc.Selection;
+        int selectedFrom = selection.StartPosition, selectedTo = selection.EndPosition;
         var parts = new List<string>();
         foreach (var slot in Slots(raw, 0, raw.Length))
         {
+            if (selectedTo > selectedFrom && (slot.Start + slot.Length < selectedFrom || slot.Start >= selectedTo)) continue;
             var format = Doc.GetRange(slot.Start, slot.Start + slot.Length).ParagraphFormat;
             var runs = new List<string>();
             int at = slot.Start, to = slot.Start + slot.Length;
@@ -819,7 +819,7 @@ internal sealed class RichEditDocument
                 range.MoveEnd(TextRangeUnit.CharacterFormat, 1);
                 int end = Math.Min(Math.Max(range.EndPosition, at + 1), to);
                 var characters = Doc.GetRange(at, end).CharacterFormat;
-                runs.Add(string.Create(CultureInfo.InvariantCulture, $"{at}-{end} {characters.Name} {characters.Size}{(IsCodeMark(characters.Kerning) ? " code" : "")}"));
+                runs.Add(string.Create(CultureInfo.InvariantCulture, $"{at - slot.Start}-{end - slot.Start} {characters.Name} {characters.Size}{(characters.Bold == FormatEffect.On ? " bold" : "")}{(IsCodeMark(characters.Kerning) ? " code" : "")}"));
                 at = end;
             }
             parts.Add($"[{format.Style} kt={format.KeepTogether} kn={format.KeepWithNext}] {string.Join(", ", runs)}");
@@ -1142,80 +1142,208 @@ internal sealed class RichEditDocument
 
     // ─────────────────────────── Character formatting ────────────────────────
 
-    // What has been switched on for the next typing (Ctrl+B with nothing selected), and where
-    // the caret was. The control resets the caret's format on its own schedule: when it finishes
-    // loading, and some time after a body has been loaded into it. A command given in that time
-    // was undone with nothing said, and the text typed next went in plain. So the wish is
-    // remembered, and put back just before the next letter is typed if the caret has not moved.
-    private (int Position, FormatEffect Bold, FormatEffect Italic, UnderlineType Underline, FormatEffect Strike)? _typingFormat;
+    // The control keeps a format for the caret that is separate from the text around it, and
+    // the next letter typed takes that. Left to the control, it follows the text only when the
+    // caret is moved: a line made a heading under the caret went on taking letters in body size,
+    // and a code block made normal text went on taking them in the code font. The control also
+    // resets it on its own schedule: when it finishes loading, some time after a body has been
+    // loaded into it, and when it is given a new base font or size.
+    //
+    // So the caret's whole format is worked out in one place (SetCaretFormat), from two things:
+    // the paragraph the caret is in with the text it continues, and what the user has asked for
+    // at this caret position (Ctrl+B and the like with nothing selected). Everything that
+    // changes the document under a caret that stays where it is calls it. What it set is
+    // remembered whole, and put back before the next letter is typed if the control has
+    // dropped any of it (EnsureTypingFormat). Nothing else writes the caret's format.
 
-    private void RememberTypingFormat()
+    /// <summary>Everything about the caret's format that the editor decides.</summary>
+    private readonly record struct CaretFormat(string Name, float Size, bool Bold, bool Italic, bool Underline, bool Strike, bool Code);
+
+    /// <summary>
+    /// What the user asked for with nothing selected, and where the caret was: each of the four
+    /// is null until it is asked for. <c>NotCode</c> is Clear Formatting's: what is typed next
+    /// is not inline code.
+    /// </summary>
+    private readonly record struct CaretWish(int Position, bool? Bold = null, bool? Italic = null, bool? Underline = null,
+        bool? Strike = null, bool NotCode = false);
+
+    private CaretWish? _wish;
+
+    // What SetCaretFormat last put on the caret, and where the caret was.
+    private (int Position, CaretFormat Format)? _typingFormat;
+
+    /// <summary>
+    /// The format the caret has at a position. The rule, in the order it is applied:
+    /// <list type="number">
+    /// <item>Bold, italic, underline, strikethrough and the inline code mark are those of the
+    /// text the caret continues: the character before it, or at the start of a paragraph the
+    /// one after it, which in an empty paragraph is the mark that ends it.</item>
+    /// <item>The kind of paragraph then decides what is its own. A heading is bold and its
+    /// level's size. A code block is in the code font and carries no inline mark (the block is
+    /// what makes its text code). Anything else (normal text, a list item, a quote, a table
+    /// cell) is body size.</item>
+    /// <item>What the user asked for at this position wins over both for the four character
+    /// formats, and Clear Formatting's wish takes the inline code mark off. So Ctrl+B in a
+    /// heading, where everything is bold, turns bold off for what is typed next, as it does
+    /// for selected heading text.</item>
+    /// <item>The font follows from the rest: the code font in a code block or with the inline
+    /// mark, the base font otherwise. No font carries meaning.</item>
+    /// </list>
+    /// </summary>
+    private CaretFormat CaretFormatAt(int caret, CaretWish? wish)
+    {
+        var block = BlockAt(caret);
+        int continued = caret > block.Start ? caret - 1 : caret;
+        var text = Doc.GetRange(continued, continued + 1).CharacterFormat;
+        bool bold = text.Bold == FormatEffect.On;
+        bool italic = text.Italic == FormatEffect.On;
+        bool underline = text.Underline is not (UnderlineType.None or UnderlineType.Undefined);
+        bool strike = text.Strikethrough == FormatEffect.On;
+        bool code = IsCodeMark(text.Kerning);
+
+        if (block.Heading > 0) bold = true;
+        if (block.Pre) code = false;
+
+        if (wish is { } asked)
+        {
+            bold = asked.Bold ?? bold;
+            italic = asked.Italic ?? italic;
+            underline = asked.Underline ?? underline;
+            strike = asked.Strike ?? strike;
+            if (asked.NotCode) code = false;
+        }
+
+        return new CaretFormat(
+            block.Pre || code ? CodeFontName : BaseFont,
+            block.Heading > 0 ? HeadingSize(block.Heading) : BaseSize,
+            bold, italic, underline, strike, code);
+    }
+
+    /// <summary>
+    /// Works out the caret's format (<see cref="CaretFormatAt"/>) and puts it on. The one place
+    /// the caret's format is decided. Call it after anything that changes the document under a
+    /// caret that stays where it is, with the caret already where it will be left. With text
+    /// selected there is no caret, and nothing is remembered.
+    /// </summary>
+    private void SetCaretFormat()
     {
         var selection = Doc.Selection;
         if (selection.StartPosition != selection.EndPosition)
         {
+            _wish = null;
             _typingFormat = null;
             return;
         }
-        var format = selection.CharacterFormat;
-        _typingFormat = (selection.StartPosition, format.Bold, format.Italic, format.Underline, format.Strikethrough);
+        int caret = selection.StartPosition;
+        if (_wish is { } wish && wish.Position != caret) _wish = null;
+        var format = CaretFormatAt(caret, _wish);
+        PutOnCaret(format);
+        _typingFormat = (caret, format);
+    }
+
+    /// <summary>Writes a format to the caret: only what differs, so a caret that is right is not touched.</summary>
+    private void PutOnCaret(CaretFormat wanted)
+    {
+        var caret = Doc.Selection.CharacterFormat;
+        if (!string.Equals(caret.Name, wanted.Name, StringComparison.Ordinal)) caret.Name = wanted.Name;
+        float size = caret.Size;
+        if (float.IsNaN(size) || Math.Abs(size - wanted.Size) > 0.01f) caret.Size = wanted.Size;
+        if ((caret.Bold == FormatEffect.On) != wanted.Bold) caret.Bold = wanted.Bold ? FormatEffect.On : FormatEffect.Off;
+        if ((caret.Italic == FormatEffect.On) != wanted.Italic) caret.Italic = wanted.Italic ? FormatEffect.On : FormatEffect.Off;
+        bool underlined = caret.Underline is not (UnderlineType.None or UnderlineType.Undefined);
+        if (underlined != wanted.Underline) caret.Underline = wanted.Underline ? UnderlineType.Single : UnderlineType.None;
+        if ((caret.Strikethrough == FormatEffect.On) != wanted.Strike) caret.Strikethrough = wanted.Strike ? FormatEffect.On : FormatEffect.Off;
+        // Only the code mark is written or taken off. Any other value there is a picture's
+        // number, which a caret just after a picture carries and which means nothing on text.
+        if (IsCodeMark(caret.Kerning) != wanted.Code) caret.Kerning = wanted.Code ? CodeMarkTwips / 20f : 0;
     }
 
     /// <summary>
-    /// Call before a typed character goes in. If a formatting command was given at this caret
-    /// position and the control has since dropped it, it is put back.
+    /// Call before a typed character goes in. If the caret is where its format was last set
+    /// and the control has since dropped any of it, it is put back: all of it, the font, size
+    /// and code mark with the rest.
     /// </summary>
     public void EnsureTypingFormat()
     {
-        if (_typingFormat is not { } wanted) return;
+        if (_typingFormat is not { } remembered) return;
         var selection = Doc.Selection;
-        if (selection.StartPosition != selection.EndPosition || selection.StartPosition != wanted.Position)
+        if (selection.StartPosition != selection.EndPosition || selection.StartPosition != remembered.Position)
         {
-            _typingFormat = null; // the caret moved: what is there now decides
+            ForgetTypingFormat(); // the caret moved: what is there now decides
             return;
         }
+        PutOnCaret(remembered.Format);
+    }
+
+    /// <summary>The caret moved: a format set or asked for somewhere else no longer applies.</summary>
+    public void ForgetTypingFormatIfMoved()
+    {
+        int? position = _typingFormat?.Position ?? _wish?.Position;
+        if (position == null) return;
+        var selection = Doc.Selection;
+        if (selection.StartPosition != selection.EndPosition || selection.StartPosition != position) ForgetTypingFormat();
+    }
+
+    /// <summary>
+    /// What was set or asked for at the caret no longer applies: the text beside it is about
+    /// to change in a way that does not move the caret (Delete), and what is there then decides.
+    /// </summary>
+    public void ForgetTypingFormat()
+    {
+        _wish = null;
+        _typingFormat = null;
+    }
+
+    /// <summary>
+    /// Undo or Redo has run. The paragraph under the caret may be another kind than the one
+    /// its format was worked out for, and what was asked for belonged to the text as it was.
+    /// </summary>
+    public void AfterUndoOrRedo()
+    {
+        _wish = null;
+        SetCaretFormat();
+    }
+
+    /// <summary>
+    /// Turns one character format on or off: on the selected text, or with nothing selected as
+    /// a wish for what is typed next at this caret position.
+    /// </summary>
+    private bool Toggle(Func<ITextCharacterFormat, bool> isOn, Action<ITextCharacterFormat, bool> set, Func<CaretWish, bool, CaretWish> ask)
+    {
+        var selection = Doc.Selection;
         var format = selection.CharacterFormat;
-        if (format.Bold != wanted.Bold) format.Bold = wanted.Bold;
-        if (format.Italic != wanted.Italic) format.Italic = wanted.Italic;
-        if (format.Underline != wanted.Underline) format.Underline = wanted.Underline;
-        if (format.Strikethrough != wanted.Strike) format.Strikethrough = wanted.Strike;
-    }
-
-    public bool ToggleBold()
-    {
-        var format = Doc.Selection.CharacterFormat;
-        bool on = format.Bold != FormatEffect.On;
-        format.Bold = on ? FormatEffect.On : FormatEffect.Off;
-        RememberTypingFormat();
+        bool on = !isOn(format);
+        if (selection.StartPosition != selection.EndPosition)
+        {
+            set(format, on);
+            ForgetTypingFormat();
+            return on;
+        }
+        int caret = selection.StartPosition;
+        _wish = ask(_wish is { } wish && wish.Position == caret ? wish : new CaretWish(caret), on);
+        SetCaretFormat();
         return on;
     }
 
-    public bool ToggleItalic()
-    {
-        var format = Doc.Selection.CharacterFormat;
-        bool on = format.Italic != FormatEffect.On;
-        format.Italic = on ? FormatEffect.On : FormatEffect.Off;
-        RememberTypingFormat();
-        return on;
-    }
+    public bool ToggleBold() => Toggle(
+        format => format.Bold == FormatEffect.On,
+        (format, on) => format.Bold = on ? FormatEffect.On : FormatEffect.Off,
+        (wish, on) => wish with { Bold = on });
 
-    public bool ToggleUnderline()
-    {
-        var format = Doc.Selection.CharacterFormat;
-        bool on = format.Underline is UnderlineType.None or UnderlineType.Undefined;
-        format.Underline = on ? UnderlineType.Single : UnderlineType.None;
-        RememberTypingFormat();
-        return on;
-    }
+    public bool ToggleItalic() => Toggle(
+        format => format.Italic == FormatEffect.On,
+        (format, on) => format.Italic = on ? FormatEffect.On : FormatEffect.Off,
+        (wish, on) => wish with { Italic = on });
 
-    public bool ToggleStrikethrough()
-    {
-        var format = Doc.Selection.CharacterFormat;
-        bool on = format.Strikethrough != FormatEffect.On;
-        format.Strikethrough = on ? FormatEffect.On : FormatEffect.Off;
-        RememberTypingFormat();
-        return on;
-    }
+    public bool ToggleUnderline() => Toggle(
+        format => format.Underline is not (UnderlineType.None or UnderlineType.Undefined),
+        (format, on) => format.Underline = on ? UnderlineType.Single : UnderlineType.None,
+        (wish, on) => wish with { Underline = on });
+
+    public bool ToggleStrikethrough() => Toggle(
+        format => format.Strikethrough == FormatEffect.On,
+        (format, on) => format.Strikethrough = on ? FormatEffect.On : FormatEffect.Off,
+        (wish, on) => wish with { Strike = on });
 
     // ─────────────────────────── Paragraph formatting ────────────────────────
 
@@ -1334,15 +1462,24 @@ internal sealed class RichEditDocument
         return blocks;
     }
 
-    /// <summary>Runs a change to several paragraphs as one undo step, keeping the selection.</summary>
+    /// <summary>
+    /// Runs a change to several paragraphs as one undo step, keeping the selection. Every
+    /// paragraph command comes through here, so this is where the caret's own format is made
+    /// to follow what its paragraph has become (<see cref="SetCaretFormat"/>), inside the same
+    /// undo step as the change.
+    /// </summary>
     private void Edit(Action change)
     {
         var selection = Doc.Selection;
         int start = selection.StartPosition, end = selection.EndPosition;
         Doc.BeginUndoGroup();
-        try { change(); }
+        try
+        {
+            change();
+            Doc.Selection.SetRange(start, end);
+            SetCaretFormat();
+        }
         finally { Doc.EndUndoGroup(); }
-        Doc.Selection.SetRange(start, end);
         Reshaped?.Invoke();
     }
 
@@ -1355,7 +1492,6 @@ internal sealed class RichEditDocument
         if (blocks.Count == 0) return false;
         bool turnOff = blocks.All(b => b.Heading == level);
         Edit(() => { foreach (var block in blocks) SetHeading(RangeOf(block), turnOff ? 0 : level); });
-        CaretTakesHeading(turnOff ? 0 : level);
         return !turnOff;
     }
 
@@ -1368,24 +1504,6 @@ internal sealed class RichEditDocument
             foreach (var block in blocks)
                 if (level > 0 || block.Heading > 0) SetHeading(RangeOf(block), level);
         });
-        if (blocks.Count > 0) CaretTakesHeading(level);
-    }
-
-    /// <summary>
-    /// With nothing selected, a heading command changes the caret's own format as well as the
-    /// paragraph's text. The control keeps a format for the caret that is separate from the
-    /// text around it, and the next letter typed takes that: a line made a heading had the
-    /// letter typed next at its end come out in body size (seen in a test, twice: setting the
-    /// paragraph mark's format as well did not change it).
-    /// </summary>
-    private void CaretTakesHeading(int level)
-    {
-        var selection = Doc.Selection;
-        if (selection.StartPosition != selection.EndPosition) return;
-        var caret = selection.CharacterFormat;
-        caret.Size = level == 0 ? BaseSize : HeadingSize(level);
-        caret.Bold = level == 0 ? FormatEffect.Off : FormatEffect.On;
-        RememberTypingFormat();
     }
 
     /// <summary>
@@ -1470,13 +1588,23 @@ internal sealed class RichEditDocument
         Doc.BeginUndoGroup();
         try
         {
-            var format = Doc.Selection.CharacterFormat;
-            format.Bold = FormatEffect.Off;
-            format.Italic = FormatEffect.Off;
-            format.Underline = UnderlineType.None;
-            format.Strikethrough = FormatEffect.Off;
-            format.Name = BaseFont;
-            ClearCodeMark(Doc.Selection.StartPosition, Doc.Selection.EndPosition);
+            var selection = Doc.Selection;
+            if (selection.StartPosition == selection.EndPosition)
+            {
+                // Nothing selected: what is typed next is plain. That is a wish for the caret,
+                // like Ctrl+B's; SetNormal puts it on, with what the paragraph has become.
+                _wish = new CaretWish(selection.StartPosition, Bold: false, Italic: false, Underline: false, Strike: false, NotCode: true);
+            }
+            else
+            {
+                var format = selection.CharacterFormat;
+                format.Bold = FormatEffect.Off;
+                format.Italic = FormatEffect.Off;
+                format.Underline = UnderlineType.None;
+                format.Strikethrough = FormatEffect.Off;
+                format.Name = BaseFont;
+                ClearCodeMark(selection.StartPosition, selection.EndPosition);
+            }
             SetNormal();
         }
         finally { Doc.EndUndoGroup(); }
@@ -1505,8 +1633,10 @@ internal sealed class RichEditDocument
             // The address is now in the text in front of the name; the range has grown to hold it.
             int end = Math.Max(range.EndPosition, at + displayText.Length);
             Doc.Selection.SetRange(end, end);
-            // What is typed next is not part of the link.
-            Doc.Selection.CharacterFormat.Underline = UnderlineType.None;
+            // What is typed next is not part of the link: the caret takes the format of the
+            // link's text and nothing of the link.
+            _wish = null;
+            SetCaretFormat();
         }
         finally { Doc.EndUndoGroup(); }
     }
@@ -1549,14 +1679,6 @@ internal sealed class RichEditDocument
         return (Effect(format.Bold), Effect(format.Italic), underline, Effect(format.Strikethrough), IsCodeMark(format.Kerning));
     }
 
-    // ─────────────────────────────── Enter ───────────────────────────────────
-
-    /// <summary>What <see cref="HandleEnter"/> did, for the caller to announce.</summary>
-    /// <summary>
-    /// What a paragraph's kind is called: "Heading 2", "Bullet list item, level 2", "Table cell,
-    /// row 1, column 2", "Code block", "Quote", "Normal text". The words QuickMail has always
-    /// announced for them.
-    /// </summary>
     /// <summary>
     /// Everything about the formatting at the caret or across the selection, one fact for each
     /// entry: the kind of paragraph (with the place in a table), bold, italic, underline and
@@ -1591,6 +1713,11 @@ internal sealed class RichEditDocument
         return parts;
     }
 
+    /// <summary>
+    /// What a paragraph's kind is called: "Heading 2", "Bullet list item, level 2", "Table cell,
+    /// row 1, column 2", "Code block", "Quote", "Normal text". The words QuickMail has always
+    /// announced for them.
+    /// </summary>
     internal static string LabelOf(BlockInfo block)
     {
         string label;
@@ -1607,6 +1734,9 @@ internal sealed class RichEditDocument
         return BlockLabels.WithQuote(label, block.QuoteDepth);
     }
 
+    // ─────────────────────────────── Enter ───────────────────────────────────
+
+    /// <summary>What <see cref="HandleEnter"/> did, for the caller to announce.</summary>
     internal enum EnterResult { NotHandled, LeftQuote, HeadingBreak, CodeLine, LeftCode, CellLine, LeftList }
 
     /// <summary>
@@ -1619,6 +1749,9 @@ internal sealed class RichEditDocument
     /// ends the block.</item>
     /// <item>In a table cell, Enter starts a new line in the cell.</item>
     /// </list>
+    /// Whatever it does is one undo step, and the caret's own format is set for the line it
+    /// ends on (<see cref="SetCaretFormat"/>): what is typed after a heading is body text, and
+    /// what is typed after leaving a code block is not code.
     /// </summary>
     public EnterResult HandleEnter()
     {
@@ -1626,6 +1759,25 @@ internal sealed class RichEditDocument
         if (selection.EndPosition != selection.StartPosition) return EnterResult.NotHandled;
         int caret = selection.StartPosition;
         var block = BlockAt(caret);
+        bool empty = block.End - block.Start <= 1;
+        // Anything else is the control's own Enter, which carries the caret's format on.
+        if (!block.InTable && !block.Pre && block.Heading == 0
+            && !(empty && (block.List != RichListKind.None || block.QuoteDepth > 0)))
+            return EnterResult.NotHandled;
+
+        Doc.BeginUndoGroup();
+        try
+        {
+            var result = BreakAt(caret, block, empty);
+            SetCaretFormat();
+            return result;
+        }
+        finally { Doc.EndUndoGroup(); }
+    }
+
+    /// <summary>The break itself, for <see cref="HandleEnter"/>: the text and the paragraphs' kinds, with the caret left where it ends up.</summary>
+    private EnterResult BreakAt(int caret, BlockInfo block, bool empty)
+    {
         if (block.InTable)
         {
             // A new paragraph here would be a new cell. A line break keeps the text in this one.
@@ -1633,33 +1785,25 @@ internal sealed class RichEditDocument
             Doc.Selection.SetRange(caret + 1, caret + 1);
             return EnterResult.CellLine;
         }
-        bool empty = block.End - block.Start <= 1;
         bool atEnd = caret >= block.End - 1;
 
         if (block.Pre)
         {
             var raw = Raw();
             bool onEmptyLastLine = atEnd && caret > block.Start && raw[caret - 1] == '\v';
-            Doc.BeginUndoGroup();
-            try
+            if (onEmptyLastLine || empty)
             {
-                if (onEmptyLastLine || empty)
-                {
-                    // End the block: the empty line becomes a plain paragraph after it.
-                    if (onEmptyLastLine) Doc.GetRange(caret - 1, caret).SetText(TextSetOptions.None, "\r");
-                    var after = Doc.GetRange(caret, caret);
-                    after.Expand(TextRangeUnit.Paragraph);
-                    LeaveCodeBlock(after);
-                    Doc.Selection.SetRange(caret, caret);
-                    Doc.Selection.CharacterFormat.Name = BaseFont;
-                    Doc.Selection.CharacterFormat.Kerning = 0;
-                    return EnterResult.LeftCode;
-                }
-                Doc.GetRange(caret, caret).SetText(TextSetOptions.None, "\v");
-                Doc.Selection.SetRange(caret + 1, caret + 1);
-                return EnterResult.CodeLine;
+                // End the block: the empty line becomes a plain paragraph after it.
+                if (onEmptyLastLine) Doc.GetRange(caret - 1, caret).SetText(TextSetOptions.None, "\r");
+                var after = Doc.GetRange(caret, caret);
+                after.Expand(TextRangeUnit.Paragraph);
+                LeaveCodeBlock(after);
+                Doc.Selection.SetRange(caret, caret);
+                return EnterResult.LeftCode;
             }
-            finally { Doc.EndUndoGroup(); }
+            Doc.GetRange(caret, caret).SetText(TextSetOptions.None, "\v");
+            Doc.Selection.SetRange(caret + 1, caret + 1);
+            return EnterResult.CodeLine;
         }
 
         if (empty && block.List != RichListKind.None)
@@ -1679,28 +1823,17 @@ internal sealed class RichEditDocument
             return EnterResult.LeftQuote;
         }
 
-        if (block.Heading == 0) return EnterResult.NotHandled;
+        // A heading. At its end the new line is normal text: its mark is made body size and
+        // not bold here, and the caret takes its format from that.
         bool atStart = !atEnd && caret == block.Start;
-        Doc.BeginUndoGroup();
-        try
-        {
-            Doc.GetRange(caret, caret).SetText(TextSetOptions.None, "\r");
-            var before = Doc.GetRange(block.Start, block.Start);
-            before.Expand(TextRangeUnit.Paragraph);
-            var after = Doc.GetRange(caret + 1, caret + 1);
-            after.Expand(TextRangeUnit.Paragraph);
-            SetHeading(after, atEnd ? 0 : block.Heading);
-            SetHeading(before, atStart ? 0 : block.Heading);
-            Doc.Selection.SetRange(caret + 1, caret + 1);
-            if (atEnd)
-            {
-                // The new line is empty; what is typed on it takes the caret's format.
-                var typing = Doc.Selection.CharacterFormat;
-                typing.Size = BaseSize;
-                typing.Bold = FormatEffect.Off;
-            }
-        }
-        finally { Doc.EndUndoGroup(); }
+        Doc.GetRange(caret, caret).SetText(TextSetOptions.None, "\r");
+        var before = Doc.GetRange(block.Start, block.Start);
+        before.Expand(TextRangeUnit.Paragraph);
+        var next = Doc.GetRange(caret + 1, caret + 1);
+        next.Expand(TextRangeUnit.Paragraph);
+        SetHeading(next, atEnd ? 0 : block.Heading);
+        SetHeading(before, atStart ? 0 : block.Heading);
+        Doc.Selection.SetRange(caret + 1, caret + 1);
         return EnterResult.HeadingBreak;
     }
 

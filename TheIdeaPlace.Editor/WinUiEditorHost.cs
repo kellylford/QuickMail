@@ -400,6 +400,10 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             int edge = rich.TableCellEdge();
             if (key == Key.Back && edge is -1 or 2) return RefuseAtCellEdge("Start of cell", key);
             if (key == Key.Delete && edge is 1 or 2) return RefuseAtCellEdge("End of cell", key);
+
+            // Delete changes the text beside a caret that stays where it is, so a format
+            // worked out for the caret there no longer stands: what is there afterwards decides.
+            if (key == Key.Delete) rich.ForgetTypingFormat();
         }
         return false;
     }
@@ -628,11 +632,21 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 Paste();
                 break;
 
+            // After either, the paragraph under the caret may be another kind (a heading
+            // command undone): the caret's own format is worked out again.
             case Key.Z when control && !shift:
-                if (document.CanUndo()) document.Undo();
+                if (document.CanUndo())
+                {
+                    document.Undo();
+                    Rich?.AfterUndoOrRedo();
+                }
                 break;
             case Key.Y when control && !shift:
-                if (document.CanRedo()) document.Redo();
+                if (document.CanRedo())
+                {
+                    document.Redo();
+                    Rich?.AfterUndoOrRedo();
+                }
                 break;
 
             default:

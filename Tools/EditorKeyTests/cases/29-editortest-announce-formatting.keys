@@ -26,10 +26,10 @@ value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrou
 # the text, and typing takes that; the heading command now sets it. These steps hold it: the
 # letter typed at the end is heading size.
 keys: ^+w
-value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18 bold
 type: x
 keys: ^+w
-value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-10 Segoe UI 18
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-10 Segoe UI 18 bold
 keys: {HOME}
 keys: ^t
 value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point

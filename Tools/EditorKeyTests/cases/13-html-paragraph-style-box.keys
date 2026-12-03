@@ -1,0 +1,26 @@
+# The Paragraph style box on the formatting toolbar of an HTML message. It is the last stop in
+# the window's Tab order, so it is reached here from the first one: Alt+M goes to From, and
+# Shift+Tab from there goes round to the toolbar, where the arrow keys move along it. In the
+# box the arrow keys only choose; Enter applies the choice and goes back to the text.
+#
+# Choosing Quote there used to turn off a Bold asked for at the caret a moment before with
+# nothing selected: the box's path set the paragraph to "not a heading" first, and that was
+# written to the caret as "not bold" even when the paragraph had never been a heading.
+
+== Quote chosen in the Paragraph style box keeps a Bold asked for at the caret
+modes: html
+keys: ^b
+announced: Bold on
+keys: %m
+wait: 0.5
+keys: +{TAB}
+wait: 0.5
+focus-is: Bold
+keys: {RIGHT 4}
+focus-is: Paragraph style
+keys: {DOWN 7}
+keys: {ENTER}
+wait: 0.8
+focus-is: Message body
+type: x
+markdown-is: > **x**

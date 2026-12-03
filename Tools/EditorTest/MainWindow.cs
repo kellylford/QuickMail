@@ -558,7 +558,12 @@ internal sealed class MainWindow : Window
     private void ShowPictureTags() =>
         ShowContent(_editor.FormattedDocument?.PictureTags() ?? "not the formatted editor", "Content Tags");
 
-    /// <summary>Loads pictures (plain, linked, in a list item, in a table cell), inline code and a heading through LoadHtml: for what a load, and the control's resetting of fonts after one, does to them.</summary>
+    /// <summary>
+    /// Loads pictures (plain, linked, in a list item, in a table cell), inline code, a heading
+    /// and, at the end, a code block with a normal paragraph above and below it, through
+    /// LoadHtml: for what a load, and the control's resetting of fonts after one, does to them,
+    /// and for the keys that leave a code block or join it to the paragraph beside it.
+    /// </summary>
     private void LoadSampleHtmlWithPicture()
     {
         SetStatus(_editor.LoadHtml(
@@ -569,7 +574,9 @@ internal sealed class MainWindow : Window
             // written into the document by a different path after the picture itself goes in.
             "<p><a href=\"https://example.com/\"><img src=\"cid:plain-picture-3\" alt=\"Linked\" width=\"48\" height=\"32\"></a></p>" +
             "<ul><li>Item <img src=\"cid:plain-picture-4\" alt=\"In a list\" width=\"48\" height=\"32\"></li></ul>" +
-            "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>")
+            "<table><tr><td>Cell <img src=\"cid:plain-picture-5\" alt=\"In a cell\" width=\"48\" height=\"32\"></td></tr></table>" +
+            // Last, so that nothing before it moves: Ctrl+End, then Up, is the code block's line.
+            "<p>Above the code.</p><pre><code>code line</code></pre><p>Below the code.</p>")
             ? "Sample HTML loaded." : "Windows would not create the formatted editor.");
     }
 
