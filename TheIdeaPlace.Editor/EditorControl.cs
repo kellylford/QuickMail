@@ -243,7 +243,7 @@ public sealed partial class EditorControl : Grid
     /// <para>Changing it is not reported as a move: the caret's place, in the kinds now asked
     /// for, is known from then on. It governs the reports of where the caret is only. What a
     /// command or a key did ("Bullet list on", the level of a list item after Tab) is a result
-    /// and is reported whatever is set here.</para>
+    /// and is reported whatever is set here, and <see cref="GetFormatting"/> gives every kind.</para>
     ///
     /// <para>An app leaves a kind out when its users are told about it some other way. The
     /// control underneath gives a list item a bullet style that assistive technology can read;
@@ -267,6 +267,25 @@ public sealed partial class EditorControl : Grid
         get => _headingReports;
         set { _headingReports = value; foreach (var host in Hosts()) host.HeadingReports = value; }
     }
+
+    /// <summary>
+    /// Everything about the formatting at the caret, or across the selection: the kind of
+    /// paragraph, bold, italic, underline, strikethrough, inline code, the font and its size, a
+    /// picture at the caret and a link the caret is in. As facts, and as the editor's own
+    /// words (<see cref="EditorFormatting.Describe"/>).
+    ///
+    /// <para>It is for a command the app gives its users: "what is the formatting here". The
+    /// app chooses the key, and shows or announces the answer its own way; the editor
+    /// announces nothing. It is the app's answer to a question a screen reader's own
+    /// formatting command cannot answer in full here, since the control underneath does not
+    /// report a heading, a quote or a code block. Unlike the reports made as the caret moves,
+    /// it is asked for, so it is not narrowed by <see cref="ReportedStructure"/> and is given
+    /// while <see cref="ReportsLocation"/> is off.</para>
+    ///
+    /// <para>Null when the formatted editor is not the form showing: plain text has no
+    /// formatting, and Markdown's is in its text.</para>
+    /// </summary>
+    public EditorFormatting? GetFormatting() => FormattedDocument?.Formatting();
 
     /// <summary>True when the keyboard is in the editor.</summary>
     public bool HasFocus => !_closed && Active.HasFocus;

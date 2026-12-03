@@ -1,0 +1,126 @@
+# The formatting at the caret, as an app is given it: EditorControl.GetFormatting. It gives
+# facts (the kind of paragraph, bold, italic, underline, strikethrough and inline code as on,
+# off or mixed, the font and its size, a picture, a link) and the editor's own words for them.
+# An app puts it on a command of its own; the editor announces nothing.
+#
+# Format, Announce Formatting (Ctrl+T) writes the words, joined with commas. It takes them from
+# the public member now, and says what it said before: 29-editortest-announce-formatting.keys
+# holds the words and is unchanged. Format, Show Formatting Facts (Ctrl+Shift+V) writes the
+# facts:
+#
+#   heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no,
+#   underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+#
+# The first part is the kind of paragraph, as in a location report. It has every kind whatever
+# the app has asked to be reported as the caret moves: this is asked for.
+targets: editortest
+
+== The facts and the words for plain words
+modes: html
+type: plain words
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+said-is: Content Formatting
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+said-is: Formatting
+typing-works
+
+# A heading is bold as a whole. That is the heading, not Bold: bold is "no".
+== The facts for a heading: its level and size, and bold is not on
+modes: html
+type: a heading
+keys: ^%2
+keys: ^+v
+value-is: #StatusBox heading 2, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 14.25; picture none; link none
+keys: ^t
+value-is: #StatusBox Heading 2, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 14.25 point
+keys: ^%0
+
+== A selection that is partly bold: bold is mixed, in the facts and in the words
+modes: html
+text: one two
+caret: select "two"
+keys: ^b
+value-is: #StatusBox Bold on
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold yes, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+keys: ^a
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold mixed, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+keys: ^t
+value-is: #StatusBox Normal text, Bold mixed, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+
+# The structure sample (Ctrl+Shift+8; see 33-editortest-location-facts.keys). With tables not
+# reported as the caret moves (F7), the facts asked for here still have the cell's row and column.
+== The kind of paragraph in the facts: a table cell, a list item in a quote, a code block
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+caret: after "Cell C"
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 2, column 1; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+keys: {F7}
+value-is: #StatusBox Reported structure: Headings, Lists, Quotes, CodeBlocks.
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 2, column 1; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+keys: ^t
+value-is: #StatusBox Table cell, row 2, column 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+keys: {F7}
+value-is: #StatusBox Reported structure: All.
+caret: after "Quoted bullet"
+keys: ^+v
+value-is: #StatusBox heading 0, list Bullet 1, quote 1, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link none
+keys: ^t
+value-is: #StatusBox Bullet list item, quote, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+caret: after "sample code"
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block yes, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Consolas, size 10.5; picture none; link none
+keys: ^t
+value-is: #StatusBox Code block, Bold off, Italic off, Underline off, Strikethrough off, Font Consolas, 10.5 point
+
+# The sample Ctrl+Shift+G loads has "Some inline code here" as its second line, with "inline
+# code" as code.
+== Inline code: on inside it, mixed for a selection that is partly code, with the font mixed too
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{HOME}
+keys: {DOWN}
+keys: {HOME}
+keys: {RIGHT 6}
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code yes; font Consolas, size 10.5; picture none; link none
+keys: {HOME}
+keys: +{END}
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code mixed; font mixed, size 10.5; picture none; link none
+
+== A picture at the caret is in the facts by its address
+modes: html
+type: "one "
+keys: ^+i
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture cid:sample-picture; link none
+
+== A link the caret is in is in the facts by its address
+modes: html
+text: one two
+caret: select "two"
+keys: ^l
+front-is: Insert Link
+type: example.com
+keys: {ENTER}
+front-is: Editor Test
+value-is: #StatusBox Link inserted
+keys: {LEFT}
+keys: ^+v
+value-is: #StatusBox heading 0, list None 0, quote 0, code block no, row 0, column 0; bold no, italic no, underline no, strikethrough no, code no; font Segoe UI, size 10.5; picture none; link https://example.com/
+
+== In Plain Text and Markdown there are no formatting facts
+modes: plain markdown
+type: words
+keys: ^+v
+value-is: #StatusBox No formatting facts: the formatted editor is not showing.
+said-is: Content Formatting
+typing-works

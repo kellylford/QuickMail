@@ -286,6 +286,9 @@ internal sealed class MainWindow : Window
         // Asked for on 2026-12-02: one command that speaks all the formatting at the caret, for
         // testing with a screen reader. Ctrl+T is the key QuickMail gives the same command.
         Add("F_ormat", "_Announce Formatting", Key.T, C, AnnounceFormatting, separatorBefore: true);
+        // The same answer as the facts the editor gives an app, written to Status and not
+        // announced. Ctrl+Shift+V was free here and in the editor.
+        _commands.Add(new Command("F_ormat", "Show Formatting _Facts", Key.V, C | S, ShowFormattingFacts, BackToEditorAfterMenu: true));
 
         AddEditorCommands("Insert", "_Insert");
         Add("_Insert", "_Sample Document", Key.D, C | S, InsertSample, separatorBefore: true);
@@ -786,8 +789,9 @@ internal sealed class MainWindow : Window
     /// </summary>
     private void AnnounceFormatting()
     {
-        string text = _editor.FormattedDocument is { } document
-            ? string.Join(", ", document.DescribeFormatting())
+        // The editor's public answer, in its own words: what any app that hosts it would get.
+        string text = _editor.GetFormatting() is { } formatting
+            ? string.Join(", ", formatting.Describe())
             : _editor.Format == EditorFormat.Markdown ? "Markdown, no formatting of its own" : "Plain text, no formatting";
         ShowContent(text, "Formatting");
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
@@ -796,6 +800,30 @@ internal sealed class MainWindow : Window
             AutomationNotificationKind.Other,
             AutomationNotificationProcessing.ImportantMostRecent,
             text, "EditorTestFormatting");
+    }
+
+    /// <summary>
+    /// Writes the formatting at the caret as the facts the editor gives an app
+    /// (<see cref="EditorControl.GetFormatting"/>), not as its words: the kind of paragraph
+    /// as in a location report, then each character fact as yes, no or mixed, the font and
+    /// size (or mixed), the picture's address and the link's address (or none).
+    /// </summary>
+    private void ShowFormattingFacts()
+    {
+        if (_editor.GetFormatting() is not { } f)
+        {
+            ShowContent("No formatting facts: the formatted editor is not showing.", "Content Formatting");
+            return;
+        }
+        static string State(bool? on) => on switch { true => "yes", false => "no", _ => "mixed" };
+        var at = f.Location;
+        ShowContent(
+            $"heading {at.HeadingLevel}, list {at.ListKind} {at.ListLevel}, quote {at.QuoteDepth}, code block {(at.IsCodeBlock ? "yes" : "no")}, " +
+            $"row {at.TableRow}, column {at.TableColumn}; bold {State(f.Bold)}, italic {State(f.Italic)}, underline {State(f.Underline)}, " +
+            $"strikethrough {State(f.Strikethrough)}, code {State(f.Code)}; font {f.FontName ?? "mixed"}, " +
+            $"size {f.FontSize?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "mixed"}; " +
+            $"picture {f.Picture?.Src ?? "none"}; link {f.LinkAddress ?? "none"}",
+            "Content Formatting");
     }
 
     /// <summary>

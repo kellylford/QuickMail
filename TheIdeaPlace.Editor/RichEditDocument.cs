@@ -1696,22 +1696,32 @@ internal sealed class RichEditDocument
     /// font and no size, and nothing about code for a selection that is only partly code.
     /// True adds the font, the size, and "Code mixed" for such a selection.
     /// </param>
-    internal List<string> DescribeFormatting(bool full = true)
+    internal List<string> DescribeFormatting(bool full = true) => Formatting(full).Describe(full);
+
+    /// <summary>
+    /// The formatting at the caret or across the selection, as facts
+    /// (<see cref="EditorFormatting"/>). The words are made from these.
+    /// </summary>
+    /// <param name="full">
+    /// False leaves out what only the full list of words uses and costs something to find:
+    /// the font, its size, and inline code looked for across a selection.
+    /// </param>
+    internal EditorFormatting Formatting(bool full = true)
     {
+        static bool? State(string state) => state switch { "on" => true, "off" => false, _ => null };
+
         var block = BlockAtCaretWithTablePosition();
         var (bold, italic, underline, strike, code) = CharacterState();
         // A heading is bold as a whole; that is the heading, not Bold.
         if (block.Heading > 0) bold = "off";
-        var parts = new List<string>
-        {
-            LabelOf(block),
-            $"Bold {bold}",
-            $"Italic {italic}",
-            $"Underline {underline}",
-            $"Strikethrough {strike}",
-        };
-        string? codeFact = code ? "Code on" : full ? CodeAcrossSelection() : null;
-        if (codeFact != null && !block.Pre) parts.Add(codeFact);
+        // In a code block the block is what makes the text code: no inline code is reported.
+        bool codeAtCaret = code && !block.Pre;
+        bool? codeFact = codeAtCaret;
+        if (!code && !block.Pre && full)
+            codeFact = CodeAcrossSelection() switch { "Code on" => true, "Code mixed" => null, _ => false };
+
+        string? fontName = null;
+        double? fontSize = null;
         if (full)
         {
             var format = Doc.Selection.CharacterFormat;
@@ -1719,14 +1729,14 @@ internal sealed class RichEditDocument
             float size = format.Size;
             // For a selection in more than one font the control gives the first one's name,
             // not an empty answer (seen in a test), so the stretches are compared here.
-            parts.Add(string.IsNullOrEmpty(name) || FontsDifferAcrossSelection() ? "Font mixed" : $"Font {name}");
-            parts.Add(float.IsNaN(size) || size <= 0 ? "Size mixed" : string.Create(CultureInfo.InvariantCulture, $"{size:0.##} point"));
+            if (!string.IsNullOrEmpty(name) && !FontsDifferAcrossSelection()) fontName = name;
+            if (!float.IsNaN(size) && size > 0) fontSize = size;
         }
-        if (ImageAtCaret() is { } picture)
-            parts.Add(picture.Info.Alt is { Length: > 0 } alt ? $"Image, {alt}" : picture.Info.AccessibleName);
-        if (LinkAtCaret() is { } address)
-            parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
-        return parts;
+        return new EditorFormatting(LocationOf(block), State(bold), State(italic), State(underline), State(strike),
+            codeFact, fontName, fontSize, ImageAtCaret()?.Info, LinkAtCaret())
+        {
+            CodeAtCaret = codeAtCaret,
+        };
     }
 
     /// <summary>True when the selection's stretches of one format are not all in one font.</summary>
