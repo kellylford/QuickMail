@@ -110,8 +110,9 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             EditorLoaded?.Invoke(this, EventArgs.Empty);
         });
         // A keyboard this editor is owed is paid when it becomes visible, once layout has
-        // arranged it (WPF refuses focus to an element it has not arranged). The other moment
-        // is its window being made: see BuildWindowCore.
+        // arranged it (WPF refuses focus to an element it has not arranged). The other moments
+        // are its window being made (see BuildWindowCore) and, when the app's window was not
+        // the active one at either of those, that window being activated (see PayFocusDebt).
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true && FocusOwed)
@@ -841,8 +842,9 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
 
     /// <summary>
     /// True when this editor was asked for the keyboard and has not been able to take it yet
-    /// (it is not visible, or has no island). It takes it when that changes; an owner that
-    /// replaces a failed editor gives the keyboard to the replacement when this is true.
+    /// (it is not visible, has no island, or its window is not the active one). It takes it
+    /// when that changes; an owner that replaces a failed editor gives the keyboard to the
+    /// replacement when this is true.
     /// </summary>
     public bool FocusOwed { get; private set; }
 
@@ -895,7 +897,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         FilesDropped = null;
         HostingFailed = null;
         HostingReady = null;
-        FocusOwed = false;
+        ForgiveFocusDebt();
         TabPressed = null;
         PasteRequested = null;
         CopyRequested = null;
@@ -1380,17 +1382,19 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     /// The one rule for when focus may be put into this editor on QuickMail's initiative: its
     /// window is the active one and is not disabled behind a dialog, and Windows' focus is on
     /// nothing, already inside one of the window's editors, or on the window itself with WPF
-    /// either having no focused element or counting an editor as it. Anything else means the
-    /// user, or a command, has put the keyboard in another control, and it stays there.
+    /// having no focused element, counting an editor as it, or counting the window itself as
+    /// it (which is where WPF leaves focus when the control that had it is hidden, and is no
+    /// control a person can be in). Anything else means the user, or a command, has put the
+    /// keyboard in another control, and it stays there.
     /// </summary>
     private bool MayTakeFocus()
     {
         if (PresentationSource.FromVisual(this) is not HwndSource root) return false;
-        if (GetActiveWindow() != root.Handle || !IsWindowEnabled(root.Handle)) return false;
+        if (!IsLive(root)) return false;
         var focus = GetFocus();
         if (focus == IntPtr.Zero) return true;
         if (focus == root.Handle)
-            return Keyboard.FocusedElement is null or WinUiEditorHost;
+            return Keyboard.FocusedElement is null or WinUiEditorHost || ReferenceEquals(Keyboard.FocusedElement, root.RootVisual);
         foreach (var host in s_hosts)
         {
             if (host._container != IntPtr.Zero && (focus == host._container || IsChild(host._container, focus))
@@ -1400,36 +1404,101 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         return false;
     }
 
+    /// <summary>True when a window is the active one and is not disabled behind a dialog: the only state in which focus is put anywhere in it.</summary>
+    private static bool IsLive(HwndSource root) => GetActiveWindow() == root.Handle && IsWindowEnabled(root.Handle);
+
     /// <summary>
-    /// Gives this editor keyboard focus, now if it can take it, or as soon as it has been laid
-    /// out. An editor made a moment ago (HTML mode's, on the first switch to it) is not yet in
-    /// the window's layout, and WPF refuses focus to an element it has not arranged; without
-    /// this WPF would go on counting the editor it replaced as the focused one.
+    /// Gives this editor keyboard focus: now if it can take it, and otherwise it is owed the
+    /// keyboard (<see cref="FocusOwed"/>) and takes it when what stops it has changed
+    /// (<see cref="PayFocusDebt"/>). What stops it is not being visible, or Windows not having
+    /// made its window yet: an editor in a window that has not been shown, one made a moment
+    /// ago (HTML mode's, on the first switch to it), one that is hidden.
     /// </summary>
     public void FocusWhenReady()
     {
+        ForgiveFocusDebt();
         FocusOwed = !TryFocus();
+        // Asked before the editor was in a showing window at all: see PayFocusDebt.
+        _owedSinceBeforeShown = FocusOwed
+            && (PresentationSource.FromVisual(this) == null || Window.GetWindow(this) is { IsVisible: false });
     }
 
+    // The keyboard was asked for before this editor's window was shown.
+    private bool _owedSinceBeforeShown;
+
+    // The window whose activation an owed keyboard is waiting for.
+    private Window? _awaitedWindow;
+
     /// <summary>
-    /// Gives this editor the keyboard it was asked to take and could not (it was not visible,
-    /// or Windows had not made its window). Called when one of those two things changes for
-    /// this editor: its window is made, or it becomes visible. Those are the only things that
-    /// stop it taking the keyboard, so there is nothing to count and nothing to try again.
-    /// (It used to try again at every layout pass, which every window's layout raises, up to a
-    /// number of times; when and whether it gave up took three fixes and was still wrong.)
+    /// Gives this editor the keyboard it was asked to take and could not. Called when one of
+    /// the things that stopped it changes: its window is made, it becomes visible, or the
+    /// app's window is activated after a time when it was not the active one. Nothing is
+    /// counted and nothing is tried again on a timer. (It used to try again at every layout
+    /// pass, up to a number of times; when and whether it gave up took three fixes and was
+    /// still wrong.)
     ///
-    /// <para>If the user has put the keyboard in another control of this window since, it
-    /// stays there and the debt is dropped.</para>
+    /// <para>It pays under the same rule as every other time focus is put into the editor
+    /// (<see cref="MayTakeFocus"/>):</para>
+    /// <list type="bullet">
+    /// <item>The app's window is not the active one, or is disabled behind a dialog: nothing
+    /// is taken now. The debt is kept, and paid when that window is next activated.</item>
+    /// <item>The window is active and the rule says yes: the editor takes the keyboard.</item>
+    /// <item>The window is active and the rule says no, because another control of the window
+    /// has the keyboard: the user is elsewhere, and the debt is dropped.</item>
+    /// </list>
+    ///
+    /// <para>One case looks like the last and is not. A request made before the window was
+    /// shown says where the keyboard starts in that window. When the window opens, WPF puts
+    /// focus on the window's first control by itself, which no user did; so such a request is
+    /// paid at the window's first activation whatever WPF has focused by then. An app that
+    /// wants the keyboard to start somewhere else does not ask the editor to take it.</para>
     /// </summary>
     private void PayFocusDebt()
     {
         if (!FocusOwed || !IsVisible || _source == null) return;
-        FocusOwed = false;
-        if (PresentationSource.FromVisual(this) is HwndSource root
-            && GetActiveWindow() == root.Handle && IsWindowEnabled(root.Handle) && !MayTakeFocus())
+        if (PresentationSource.FromVisual(this) is not HwndSource root) return;
+        if (!IsLive(root))
+        {
+            AwaitActivation();
             return;
-        TryFocus();
+        }
+        bool startOfWindow = _owedSinceBeforeShown;
+        ForgiveFocusDebt();
+        if (startOfWindow || MayTakeFocus()) TryFocus();
+    }
+
+    /// <summary>Keeps an owed keyboard until the app's window is next activated.</summary>
+    private void AwaitActivation()
+    {
+        if (_awaitedWindow != null) return;
+        if (Window.GetWindow(this) is not { } window)
+        {
+            // Hosted in something that is not a WPF window: there is no activation to wait
+            // for, and focus is never taken in a window that is not the active one.
+            ForgiveFocusDebt();
+            return;
+        }
+        _awaitedWindow = window;
+        window.Activated += OnAwaitedWindowActivated;
+    }
+
+    private void OnAwaitedWindowActivated(object? sender, EventArgs e)
+    {
+        // Not yet: Windows gives the window its focus after this, and WPF then puts its own
+        // focus back where it was. The debt is paid once that has happened.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, PayFocusDebt);
+    }
+
+    /// <summary>The editor is owed nothing any more: paid, dropped, or the editor is hidden or closed.</summary>
+    private void ForgiveFocusDebt()
+    {
+        FocusOwed = false;
+        _owedSinceBeforeShown = false;
+        if (_awaitedWindow is { } window)
+        {
+            window.Activated -= OnAwaitedWindowActivated;
+            _awaitedWindow = null;
+        }
     }
 
     private bool TryFocus()
@@ -1456,7 +1525,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     public void ReleaseFocus()
     {
         // An editor being hidden is owed nothing.
-        FocusOwed = false;
+        ForgiveFocusDebt();
         if (!HasFocus) return;
         if (PresentationSource.FromVisual(this) is HwndSource source) SetFocus(source.Handle);
     }

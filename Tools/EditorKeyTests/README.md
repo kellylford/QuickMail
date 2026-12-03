@@ -60,6 +60,7 @@ otherwise. `#` starts a comment.
 | `type: hello` | Types text, a key at a time. |
 | `wait: 1.5` | Waits, in seconds. |
 | `window: main` | Switches to QuickMail's main window (`main`) or back to the message (`message`), as Alt+Tab does. |
+| `attend: Second` | Editor Test only: from here on the steps read the app's window whose title has this text in it (waited for up to ten seconds), without bringing it to the front or focusing anything: where the keyboard is in a window that has just opened is what the case checks. `attend: main` goes back to the main window, and a case must end there. |
 | `caret-is: before "three"` | The caret must be there, with nothing selected. |
 | `selection-is: "two "` | The selected text must be exactly this. |
 | `text-is: one three` | The body's text must be exactly this. |

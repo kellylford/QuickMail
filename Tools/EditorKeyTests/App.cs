@@ -141,6 +141,24 @@ internal sealed class App : IDisposable
         BringToFront(window, message ? "the message window" : "QuickMail's main window");
     }
 
+    /// <summary>
+    /// From here on the steps read another window of the app: the one whose title has this text
+    /// in it, waited for up to ten seconds; or, for "main", the app's main window again. The
+    /// window is not brought to the front and nothing is focused: where the keyboard is in a
+    /// window that has just opened is what such a case is checking. Only for an app whose
+    /// editor is in its main window (Editor Test, which can open a second document window).
+    /// </summary>
+    public void Attend(string title)
+    {
+        if (Target.EditorInOwnWindow) throw new InvalidOperationException($"'attend' is not for {Target.AppName}.");
+        _compose = title == "main"
+            ? _main
+            : WaitForWindow(w => w.Current.Name.Contains(title, StringComparison.Ordinal), 10, $"a window with '{title}' in its title");
+    }
+
+    /// <summary>True when the steps are reading the window they started with.</summary>
+    public bool AttendsMain => ReferenceEquals(_compose, _main) || Target.EditorInOwnWindow;
+
     public string ComposeTitle => _compose?.Current.Name ?? string.Empty;
 
     /// <summary>The window in front, by title: a dialog's when one is open.</summary>

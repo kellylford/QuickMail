@@ -33,7 +33,7 @@ internal static class CaseFile
         // Setting up
         "text", "markdown", "caret",
         // Doing
-        "keys", "type", "wait", "window",
+        "keys", "type", "wait", "window", "attend",
         // Checking
         "caret-is", "selection-is", "text-is", "mode-is", "front-is", "focus-is", "typing-works", "markdown-is", "value-is", "style-is", "said-is", "checked-is", "announced", "announced-as", "not-announced",
     };

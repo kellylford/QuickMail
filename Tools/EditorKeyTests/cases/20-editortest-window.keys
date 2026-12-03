@@ -78,6 +78,8 @@ focus-is: Italic
 keys: {RIGHT}
 focus-is: Insert Link
 keys: {RIGHT}
+focus-is: Hide the Document
+keys: {RIGHT}
 focus-is: Keys
 keys: {ESC}
 keys: {ESC}

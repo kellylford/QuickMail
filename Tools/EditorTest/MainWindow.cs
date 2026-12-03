@@ -25,6 +25,19 @@ namespace EditorTest;
 /// </summary>
 internal sealed class MainWindow : Window
 {
+    /// <summary>When a window asks the editor to take the keyboard as it opens.</summary>
+    internal enum KeyboardAtStart
+    {
+        /// <summary>Once the window has drawn itself, when the editor can take it at once. What the app's own window does.</summary>
+        WhenRendered,
+
+        /// <summary>In the constructor, before the window is shown: the editor is owed the keyboard and takes it when the window opens.</summary>
+        BeforeShown,
+
+        /// <summary>As <see cref="BeforeShown"/>, with the Title field given focus first.</summary>
+        TitleThenDocumentBeforeShown,
+    }
+
     private sealed record Command(string Menu, string Title, Key Key, ModifierKeys Modifiers, Action Run,
         Func<bool>? Available = null, bool MenuOnly = false, bool SeparatorBefore = false, bool BackToEditorAfterMenu = false,
         Func<bool>? Checked = null);
@@ -34,14 +47,18 @@ internal sealed class MainWindow : Window
     private readonly TextBox _status = new() { IsReadOnly = true, IsTabStop = true, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(4, 2, 4, 2) };
     private readonly EditorControl _editor = new("Document body") { PictureSource = SamplePicture, PlainFontFamily = "Consolas", FormattedFontFamily = "Segoe UI" };
     private string? _path;
+    private readonly string _untitled;
     private StockWindow? _stock;
     private bool _modified;
     private string _cleanText = string.Empty;
 
     private bool Formatted => _editor.Format == EditorFormat.Formatted;
 
-    public MainWindow()
+    /// <param name="keyboard">When the editor is asked to take the keyboard as the window opens.</param>
+    /// <param name="untitled">What a document with no file is called in the title: a second window has its own, so the two can be told apart.</param>
+    public MainWindow(KeyboardAtStart keyboard = KeyboardAtStart.WhenRendered, string untitled = "Untitled")
     {
+        _untitled = untitled;
         Width = 900;
         Height = 640;
 
@@ -111,9 +128,24 @@ internal sealed class MainWindow : Window
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (HandleKey(key, Keyboard.Modifiers, fromEditor: false)) e.Handled = true;
         };
-        // The window opens with the caret in the document. Asked for at Loaded, WPF then gave focus
-        // to the first control, the Title field; ContentRendered comes after that.
-        ContentRendered += (_, _) => _editor.FocusEditor();
+        // The window opens with the caret in the document. Asked for at Loaded, when the editor
+        // can already take the keyboard, WPF then gave focus to the first control, the Title
+        // field; ContentRendered comes after that. Asked for before the window is shown, the
+        // editor is owed the keyboard and takes it when the window opens, over WPF's first
+        // focus: the Focus menu's second windows open that way, so that path is tested too.
+        switch (keyboard)
+        {
+            case KeyboardAtStart.BeforeShown:
+                _editor.FocusEditor();
+                break;
+            case KeyboardAtStart.TitleThenDocumentBeforeShown:
+                _title.Focus();
+                _editor.FocusEditor();
+                break;
+            default:
+                ContentRendered += (_, _) => _editor.FocusEditor();
+                break;
+        }
         UpdateTitle();
         SetStatus("Ready.");
     }
@@ -228,6 +260,17 @@ internal sealed class MainWindow : Window
         Add("_Insert", "Load Sample HTML _with a Picture", Key.G, C | S, LoadSampleHtmlWithPicture);
         Add("_Insert", "Mark Picture _Decorative", Key.J, C | S, MarkPictureDecorative);
         Add("_Insert", "_Remove Picture", Key.R, C | S, RemovePicture);
+
+        // The editor asked for the keyboard when it cannot take it yet, which no other command
+        // here does: each of these makes the editor owe the keyboard and pay it later. Nothing
+        // gives the editor the keyboard afterwards but the editor itself. Ctrl+Shift+4, 5, 6 and
+        // 7 were free here and in the editor.
+        Add("Foc_us", "_Hide the Document, Ask for the Keyboard, Show It Again", Key.D4, C | S, () => HideAskShow(behindSecondWindow: false));
+        Add("Foc_us", "Open a _Second Window That Asks for the Keyboard Before It Is Shown", Key.D5, C | S,
+            () => OpenSecondWindow(KeyboardAtStart.BeforeShown));
+        Add("Foc_us", "Open a Second Window with the _Title Focused, Then the Document Asked For", Key.D6, C | S,
+            () => OpenSecondWindow(KeyboardAtStart.TitleThenDocumentBeforeShown));
+        Add("Foc_us", "Hide the Document, Ask, and Show It Again _Behind a Second Window", Key.D7, C | S, () => HideAskShow(behindSecondWindow: true));
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
         // Which version of the platform the editor control comes from. No key: from the menu.
@@ -647,6 +690,55 @@ internal sealed class MainWindow : Window
 
     // ── Windows ──────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Hides the document, asks the editor to take the keyboard while it is hidden, and shows
+    /// the document again half a second later. The editor cannot take the keyboard while
+    /// hidden, so it owes it, and pays when it is visible again. Nothing else here gives it
+    /// the keyboard.
+    /// </summary>
+    /// <param name="behindSecondWindow">
+    /// A second document window is opened first and takes the keyboard itself, so this window
+    /// is not the active one when its document shows again. The editor must leave the second
+    /// window its keyboard, and take the keyboard it is owed when this window is activated
+    /// again, which is when the second window is closed. Nothing but the editor gives it then.
+    /// </param>
+    private void HideAskShow(bool behindSecondWindow)
+    {
+        _editor.Visibility = Visibility.Collapsed;
+        _editor.FocusEditor();
+        SetStatus("The document is hidden and has been asked to take the keyboard.");
+        if (behindSecondWindow)
+        {
+            var second = new MainWindow(KeyboardAtStart.WhenRendered, "Second");
+            second.Closed += (_, _) => Activate();
+            second.Show();
+        }
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            _editor.Visibility = Visibility.Visible;
+            SetStatus("The document is showing again.");
+        };
+        timer.Start();
+    }
+
+    /// <summary>
+    /// Opens a second document window, named Second in its title, whose constructor asks the
+    /// editor to take the keyboard before the window is shown. When it closes, this window
+    /// comes back with the keyboard in its document.
+    /// </summary>
+    private void OpenSecondWindow(KeyboardAtStart keyboard)
+    {
+        var second = new MainWindow(keyboard, "Second");
+        second.Closed += (_, _) =>
+        {
+            Activate();
+            _editor.FocusEditor();
+        };
+        second.Show();
+    }
+
     public void OpenStockWindow()
     {
         if (_stock is { IsLoaded: true }) { _stock.Activate(); return; }
@@ -698,7 +790,7 @@ internal sealed class MainWindow : Window
 
     private void UpdateTitle()
     {
-        string name = _path == null ? "Untitled" : Path.GetFileName(_path);
+        string name = _path == null ? _untitled : Path.GetFileName(_path);
         // The format's name between hyphens, as QuickMail's message window has it: the keyboard
         // tests read the format from the title.
         Title = $"{name}{(_modified ? "*" : string.Empty)} - {FormatName(_editor.Format)} - Editor Test";
