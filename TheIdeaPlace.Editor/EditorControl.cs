@@ -44,6 +44,8 @@ public sealed partial class EditorControl : Grid
     private int _tabIndex = int.MaxValue;
     private bool _closed;
     private bool _reportsLocation = true;
+    private EditorStructure _reportedStructure = EditorStructure.All;
+    private EditorHeadingReports _headingReports;
     private bool _formattedUnavailable;
 
     /// <param name="label">
@@ -213,13 +215,57 @@ public sealed partial class EditorControl : Grid
     /// neither reported nor remembered, so once it is on again a report is made against where
     /// the caret was last known to be before it was turned off. A change made by code (a
     /// document loaded, a command) is remembered either way, so it is never reported as a move.
-    /// An app turns it off when its user does not want these, and around its own work in the
-    /// document that moves the caret for the user (a spelling dialog stepping through words).
+    /// An app turns it off around its own work in the document that moves the caret for the
+    /// user (a spelling dialog stepping through words), and on again after.
+    ///
+    /// <para>This is the switch for "not now". Which kinds of paragraph are reported at all is
+    /// <see cref="ReportedStructure"/>, and the two are kept apart so that an app does not
+    /// have to put its user's choice back after every pause.</para>
     /// </summary>
     public bool ReportsLocation
     {
         get => _reportsLocation;
         set { _reportsLocation = value; foreach (var host in Hosts()) host.ReportsLocation = value; }
+    }
+
+    /// <summary>
+    /// Which kinds of structure the editor reports as the caret moves: headings, lists, quotes,
+    /// code blocks, tables. Every kind by default. The app says what it wants here, and what it
+    /// gets (<see cref="EditorMessageKind.Location"/> messages) follows from it.
+    ///
+    /// <para>A kind that is left out is neither reported nor counted as a change. With lists
+    /// left out, moving from a normal paragraph into a list item reports nothing; a list item
+    /// inside a quote is reported as the quote, in the words and in the facts
+    /// (<see cref="EditorMessage.Location"/>, <see cref="EditorMessage.PreviousLocation"/>);
+    /// and moving from that list item to a plain line of the same quote reports nothing.
+    /// <see cref="EditorStructure.None"/> reports nothing at all.</para>
+    ///
+    /// <para>Changing it is not reported as a move: the caret's place, in the kinds now asked
+    /// for, is known from then on. It governs the reports of where the caret is only. What a
+    /// command or a key did ("Bullet list on", the level of a list item after Tab) is a result
+    /// and is reported whatever is set here.</para>
+    ///
+    /// <para>An app leaves a kind out when its users are told about it some other way. The
+    /// control underneath gives a list item a bullet style that assistive technology can read;
+    /// it gives nothing for a heading, a quote or a code block.</para>
+    /// </summary>
+    public EditorStructure ReportedStructure
+    {
+        get => _reportedStructure;
+        set { _reportedStructure = value; foreach (var host in Hosts()) host.ReportedStructure = value; }
+    }
+
+    /// <summary>
+    /// When a heading is reported as the caret moves. By default as every other kind: when the
+    /// caret moves into a different kind of paragraph, so a heading directly under another of
+    /// the same level is not reported. <see cref="EditorHeadingReports.EveryHeadingLine"/>
+    /// reports a heading every time the caret lands on a heading line it was not on before.
+    /// It applies only while headings are among <see cref="ReportedStructure"/>.
+    /// </summary>
+    public EditorHeadingReports HeadingReports
+    {
+        get => _headingReports;
+        set { _headingReports = value; foreach (var host in Hosts()) host.HeadingReports = value; }
     }
 
     /// <summary>True when the keyboard is in the editor.</summary>
@@ -509,6 +555,8 @@ public sealed partial class EditorControl : Grid
         host.Said = message => { if (ReferenceEquals(host, Active)) Said?.Invoke(message); };
         host.Edited = () => { if (ReferenceEquals(host, Active)) Edited?.Invoke(this, EventArgs.Empty); };
         host.ReportsLocation = _reportsLocation;
+        host.ReportedStructure = _reportedStructure;
+        host.HeadingReports = _headingReports;
         // Only the editor that is showing speaks for the control: the hidden one is being loaded
         // or emptied behind it.
         host.TextChanged += (_, e) => { if (ReferenceEquals(host, Active)) TextChanged?.Invoke(this, e); };

@@ -16,6 +16,54 @@ public enum EditorListKind
 }
 
 /// <summary>
+/// The kinds of structure an editor reports as the caret moves
+/// (<see cref="EditorControl.ReportedStructure"/>). An app asks for the kinds its users are not
+/// told about some other way. The control underneath tells assistive technology nothing about
+/// headings, quotes and code blocks; it does give a list item a bullet style, and an app whose
+/// users hear that from their own software leaves lists out, so nothing is said twice.
+/// </summary>
+[Flags]
+public enum EditorStructure
+{
+    /// <summary>Nothing is reported.</summary>
+    None = 0,
+
+    /// <summary>Headings, with their level.</summary>
+    Headings = 1,
+
+    /// <summary>List items, bullet and numbered, with their level.</summary>
+    Lists = 2,
+
+    /// <summary>Quotes, with their depth.</summary>
+    Quotes = 4,
+
+    /// <summary>Code blocks.</summary>
+    CodeBlocks = 8,
+
+    /// <summary>Table cells, with their row and column.</summary>
+    Tables = 16,
+
+    /// <summary>Every kind.</summary>
+    All = Headings | Lists | Quotes | CodeBlocks | Tables,
+}
+
+/// <summary>When a heading is reported as the caret moves (<see cref="EditorControl.HeadingReports"/>).</summary>
+public enum EditorHeadingReports
+{
+    /// <summary>
+    /// As every other kind: when the caret moves into a different kind of paragraph. Moving
+    /// from one heading straight to another of the same level reports nothing.
+    /// </summary>
+    WhenKindChanges,
+
+    /// <summary>
+    /// Every time the caret lands on a heading line it was not on before, also from another
+    /// heading of the same level. Moving within one heading line reports nothing.
+    /// </summary>
+    EveryHeadingLine,
+}
+
+/// <summary>
 /// What kind of paragraph the caret is in, as facts: the structure of the document at one
 /// place. The editor control underneath does not tell assistive technology that a paragraph is
 /// a heading, a quote or a code block, so the editor tells the app, and the app passes it on
@@ -66,6 +114,27 @@ public sealed record EditorLocation(
     /// </summary>
     public string Describe() =>
         Words(HeadingLevel, IsCodeBlock, ListKind, ListLevel, IsInTable, TableRow, TableColumn, QuoteDepth);
+
+    /// <summary>
+    /// This location with only the given kinds of structure kept: a kind that is left out reads
+    /// as if the paragraph were not of that kind. A list item inside a quote, with lists left
+    /// out, is a quote; with quotes left out as well, it is normal text. This is how the editor
+    /// applies <see cref="EditorControl.ReportedStructure"/> to its reports, and an app can use
+    /// it to get the words for fewer kinds than a report carries.
+    /// </summary>
+    public EditorLocation Only(EditorStructure kinds)
+    {
+        if ((kinds & EditorStructure.All) == EditorStructure.All) return this;
+        bool lists = (kinds & EditorStructure.Lists) != 0, tables = (kinds & EditorStructure.Tables) != 0;
+        return new EditorLocation(
+            (kinds & EditorStructure.Headings) != 0 ? HeadingLevel : 0,
+            lists ? ListKind : EditorListKind.None,
+            lists ? ListLevel : 0,
+            (kinds & EditorStructure.Quotes) != 0 ? QuoteDepth : 0,
+            (kinds & EditorStructure.CodeBlocks) != 0 && IsCodeBlock,
+            tables ? TableRow : 0,
+            tables ? TableColumn : 0);
+    }
 
     /// <summary>
     /// The one place the words for a kind of paragraph are made. A table cell whose row and

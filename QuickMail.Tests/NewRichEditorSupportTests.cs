@@ -153,6 +153,24 @@ public class NewRichEditorSupportTests
         Assert.Equal(0, RichEditDocument.LocationOf(Block()).ListLevel);
     }
 
+    // A kind of structure the app did not ask for reads as if the paragraph were not of that kind.
+    [Fact]
+    public void Only_LeavesOutTheKindsNotAskedFor()
+    {
+        var quotedItem = new EditorLocation(ListKind: EditorListKind.Bullet, ListLevel: 2, QuoteDepth: 1);
+        Assert.Same(quotedItem, quotedItem.Only(EditorStructure.All));
+        Assert.Equal("Quote", quotedItem.Only(EditorStructure.All & ~EditorStructure.Lists).Describe());
+        Assert.Equal("Bullet list item, level 2", quotedItem.Only(EditorStructure.Lists).Describe());
+        Assert.Equal(EditorLocation.NormalText, quotedItem.Only(EditorStructure.Headings | EditorStructure.Tables));
+
+        var all = new EditorLocation(3, EditorListKind.Numbered, 1, 2, true, 4, 5);
+        Assert.Equal(EditorLocation.NormalText, all.Only(EditorStructure.None));
+        Assert.Equal(new EditorLocation(HeadingLevel: 3), all.Only(EditorStructure.Headings));
+        Assert.Equal(new EditorLocation(IsCodeBlock: true), all.Only(EditorStructure.CodeBlocks));
+        Assert.Equal(new EditorLocation(TableRow: 4, TableColumn: 5), all.Only(EditorStructure.Tables));
+        Assert.Equal(new EditorLocation(QuoteDepth: 2), all.Only(EditorStructure.Quotes));
+    }
+
     // ── Where the quoted original starts in a rich body ──────────────────────
 
     [Fact]

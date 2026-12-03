@@ -101,6 +101,11 @@ public partial class ComposeWindow
                 // change them; and it has the older editors to fall back to if this one fails.
                 HandlesDefaultKeys = false,
                 OwnerHandlesHostingFailure = true,
+                // Every kind of paragraph is reported as the caret moves into it, and a heading
+                // only when the kind changes: what this window has always announced. These are
+                // the editor's defaults, said here so that a change to them is a change here.
+                ReportedStructure = EditorStructure.All,
+                HeadingReports = EditorHeadingReports.WhenKindChanges,
             };
             host = control.PlainEditor;
             host.SetText(_vm.Body);

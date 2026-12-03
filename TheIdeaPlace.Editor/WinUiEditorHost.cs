@@ -145,10 +145,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
             // document has to remember it.
             // Kept current even while reporting is off: an app turns reporting off around its own
             // loading of the document, and the caret's first report after that arrives later.
-            Rich.Reshaped += () => Guarded("document changed", () =>
-            {
-                _lastLocation = CaretLocation(Rich);
-            });
+            Rich.Reshaped += () => Guarded("document changed", () => RememberCaret(Rich));
             _editor.CopyingToClipboard += (_, e) => Guarded("copy", () => { if (CopyRequested?.Invoke(false) == true) e.Handled = true; });
             _editor.CuttingToClipboard += (_, e) => Guarded("cut", () => { if (CopyRequested?.Invoke(true) == true) e.Handled = true; });
         }
@@ -425,25 +422,63 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     // kind says nothing; so does finding it in a kind that code has just put it in. It is always
     // read the same way (with the table position), so a cell is never taken for two different
     // places because its row and column were worked out one time and not the other.
+    // It holds only the kinds that are reported (ReportedStructure): a kind that is not
+    // reported is not there to be compared, so entering or leaving it is not a change.
     private EditorLocation _lastLocation = EditorLocation.NormalText;
-    private DateTime _cellEdgeSaid;
 
-    private static EditorLocation CaretLocation(RichEditDocument rich) =>
-        RichEditDocument.LocationOf(rich.BlockAtCaretWithTablePosition());
+    // Where the caret's paragraph started when it was last read: which line the caret is on,
+    // for a heading reported on every line (HeadingReports). Text typed in the paragraph does
+    // not move its start.
+    private int _lastParagraphStart;
+    private DateTime _cellEdgeSaid;
+    private EditorStructure _reportedStructure = EditorStructure.All;
+
+    /// <summary>See <see cref="EditorControl.ReportedStructure"/>.</summary>
+    internal EditorStructure ReportedStructure
+    {
+        get => _reportedStructure;
+        set
+        {
+            if (_reportedStructure == value) return;
+            _reportedStructure = value;
+            // Where the caret is, in the kinds now reported, is known from here: a change of
+            // the setting is not itself reported as a move.
+            if (Rich is { } rich) Guarded("reported structure changed", () => RememberCaret(rich));
+        }
+    }
+
+    /// <summary>See <see cref="EditorControl.HeadingReports"/>.</summary>
+    internal EditorHeadingReports HeadingReports { get; set; }
+
+    /// <summary>The caret's paragraph, in the kinds that are reported, and where it starts.</summary>
+    private (EditorLocation Location, int Start) ReadCaret(RichEditDocument rich)
+    {
+        // A cell's row and column are found by walking the table: only when tables are reported.
+        var block = (_reportedStructure & EditorStructure.Tables) != 0 ? rich.BlockAtCaretWithTablePosition() : rich.BlockAtCaret();
+        return (RichEditDocument.LocationOf(block).Only(_reportedStructure), block.Start);
+    }
+
+    /// <summary>Where the caret is, is known from now: finding it there later is not a move.</summary>
+    private void RememberCaret(RichEditDocument rich) => (_lastLocation, _lastParagraphStart) = ReadCaret(rich);
 
     /// <summary>
     /// The caret moved, or the selection changed. A report is made when the kind of paragraph
     /// the caret is in has changed, and the kind is what its words say
     /// (<see cref="EditorLocation.Describe"/>): the words are what has always been compared, so
-    /// what is reported, and when, is what it was before the facts were carried too.
+    /// what is reported, and when, is what it was before the facts were carried too. A heading
+    /// is also reported when the app asked for one on every heading line and the caret is on
+    /// another line than before.
     /// </summary>
     private void ReportCaretMove(RichEditDocument rich)
     {
-        var now = CaretLocation(rich);
+        var (now, start) = ReadCaret(rich);
         var before = _lastLocation;
+        int startBefore = _lastParagraphStart;
         _lastLocation = now;
+        _lastParagraphStart = start;
         string words = now.Describe();
-        if (words == before.Describe()) return;
+        bool anotherHeadingLine = HeadingReports == EditorHeadingReports.EveryHeadingLine && now.HeadingLevel > 0 && start != startBefore;
+        if (words == before.Describe() && !anotherHeadingLine) return;
         Said?.Invoke(new EditorMessage(words, EditorMessageKind.Location, EditorMessageSource.Caret)
         {
             Location = now,
@@ -476,7 +511,7 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         string label = RichEditDocument.LabelOf(block);
         // Known from now, in the form the caret reports use: a new line in a table cell is not
         // then reported as arriving in that cell (decided 2026-11-30).
-        _lastLocation = CaretLocation(rich);
+        RememberCaret(rich);
         Edited?.Invoke();
         switch (result)
         {
@@ -491,16 +526,22 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
                 Said?.Invoke(new EditorMessage(label, EditorMessageKind.Result, EditorMessageSource.Key, Key.Return));
                 break;
             case RichEditDocument.EnterResult.HeadingBreak:
+            {
                 // The paragraph after a heading is a different kind: where the caret now is.
-                if (ReportsLocation)
+                // A heading split in the middle leaves the caret in a heading, and that is
+                // reported too, as it always was. With headings not reported there is nothing
+                // to say unless another reported kind changed, which Enter here does not do.
+                if (!ReportsLocation) break;
+                var was = RichEditDocument.LocationOf(from).Only(_reportedStructure);
+                string words = _lastLocation.Describe();
+                if (_lastLocation.HeadingLevel == 0 && words == was.Describe()) break;
+                Said?.Invoke(new EditorMessage(words, EditorMessageKind.Location, EditorMessageSource.Key, Key.Return)
                 {
-                    Said?.Invoke(new EditorMessage(label, EditorMessageKind.Location, EditorMessageSource.Key, Key.Return)
-                    {
-                        Location = _lastLocation,
-                        PreviousLocation = RichEditDocument.LocationOf(from),
-                    });
-                }
+                    Location = _lastLocation,
+                    PreviousLocation = was,
+                });
                 break;
+            }
             default:
                 // A new line in the same block: nothing has changed that needs saying.
                 break;

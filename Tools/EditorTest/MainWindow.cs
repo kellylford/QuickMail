@@ -282,8 +282,23 @@ internal sealed class MainWindow : Window
         Add("Foc_us", "Hide the Document, Ask, and Show It Again _Behind a Second Window", Key.D7, C | S, () => HideAskShow(behindSecondWindow: true));
 
         // What the editor reports about the structure of the document, and what this app asks
-        // it to report. Ctrl+Shift+P was free here and in the editor.
-        _commands.Add(new Command("_Reports", "Show _Last Location Report", Key.P, C | S, ShowLastLocationReport, BackToEditorAfterMenu: true));
+        // it to report. Each kind is a checked item: checked, the editor reports it as the caret
+        // moves. The function keys were free here, and the editor uses none.
+        void Kind(string title, Key key, EditorStructure kind) =>
+            _commands.Add(new Command("_Reports", title, key, ModifierKeys.None, () => ToggleReported(kind),
+                BackToEditorAfterMenu: true, Checked: () => (_editor.ReportedStructure & kind) != 0));
+        Kind("_Headings", Key.F2, EditorStructure.Headings);
+        Kind("_Lists", Key.F3, EditorStructure.Lists);
+        Kind("_Quotes", Key.F4, EditorStructure.Quotes);
+        Kind("_Code Blocks", Key.F5, EditorStructure.CodeBlocks);
+        Kind("_Tables", Key.F7, EditorStructure.Tables);
+        _commands.Add(new Command("_Reports", "_Every Heading Line", Key.F8, ModifierKeys.None, ToggleEveryHeadingLine,
+            SeparatorBefore: true, BackToEditorAfterMenu: true, Checked: () => _editor.HeadingReports == EditorHeadingReports.EveryHeadingLine));
+        // What an app does around its own work in the document: reports off, and on again after.
+        _commands.Add(new Command("_Reports", "_Pause Reports", Key.F9, ModifierKeys.None, TogglePaused,
+            BackToEditorAfterMenu: true, Checked: () => !_editor.ReportsLocation));
+        // Ctrl+Shift+P was free here and in the editor.
+        _commands.Add(new Command("_Reports", "Show Last Location _Report", Key.P, C | S, ShowLastLocationReport, SeparatorBefore: true, BackToEditorAfterMenu: true));
 
         Add("_Help", "_Keys", Key.F1, ModifierKeys.None, ShowKeys);
         // Which version of the platform the editor control comes from. No key: from the menu.
@@ -403,6 +418,26 @@ internal sealed class MainWindow : Window
     private bool _statusHoldsContent;
 
     // ── What the editor reports about structure ──────────────────────────────
+
+    /// <summary>Asks the editor to report a kind of structure, or to stop, and writes what it is now asked for: "Reported structure: Headings, Quotes."</summary>
+    private void ToggleReported(EditorStructure kind)
+    {
+        _editor.ReportedStructure ^= kind;
+        SetStatus($"Reported structure: {_editor.ReportedStructure}.");
+    }
+
+    private void ToggleEveryHeadingLine()
+    {
+        bool every = _editor.HeadingReports != EditorHeadingReports.EveryHeadingLine;
+        _editor.HeadingReports = every ? EditorHeadingReports.EveryHeadingLine : EditorHeadingReports.WhenKindChanges;
+        SetStatus(every ? "A heading is reported on every heading line." : "A heading is reported when the kind of paragraph changes.");
+    }
+
+    private void TogglePaused()
+    {
+        _editor.ReportsLocation = !_editor.ReportsLocation;
+        SetStatus(_editor.ReportsLocation ? "Location reports are on." : "Location reports are paused.");
+    }
 
     private EditorMessage? _lastLocationMessage;
 

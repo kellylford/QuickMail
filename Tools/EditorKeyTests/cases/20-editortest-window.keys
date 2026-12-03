@@ -80,7 +80,7 @@ focus-is: Insert Link
 keys: {RIGHT}
 focus-is: Hide the Document
 keys: {RIGHT}
-focus-is: Show Last Location Report
+focus-is: Headings
 keys: {RIGHT}
 focus-is: Keys
 keys: {ESC}
