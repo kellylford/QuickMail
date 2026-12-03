@@ -1,0 +1,92 @@
+# The keyboard the editor is owed. An editor asked to take the keyboard when it cannot (it is
+# hidden, or its window has not been shown yet) owes it, and takes it when what stopped it has
+# changed. Every other case takes the keyboard at once, so the cases here are the only ones
+# that run that path. Editor Test's Focus menu has a command for each; after each, nothing
+# gives the editor the keyboard but the editor itself, and a typed letter must arrive.
+#
+# The rule the owed keyboard is paid under is the rule for every other time focus is put into
+# the editor:
+# - The app's window is not the active one, or is disabled behind a dialog: nothing is taken.
+#   The debt is kept and paid when that window is next activated.
+# - The window is active and no other control of it has the keyboard: the editor takes it.
+# - The window is active and another control has the keyboard: the user is elsewhere, and the
+#   debt is dropped.
+# - A request made before the window was shown says where the keyboard starts in that window,
+#   and is paid when the window opens whatever WPF focused by itself as it opened, the Title
+#   field included.
+#
+# The second window is named Second in its title. "attend: Second" reads that window from then
+# on, without bringing it to the front. Alt+F4 closes it.
+#
+# The first case starts the app fresh: the last case of the file before this one changes the
+# app's text size.
+targets: editortest
+
+== The document hidden, asked to take the keyboard, and shown again: it takes the keyboard
+modes: plain html
+fresh
+type: one
+keys: ^+4
+value-is: #StatusBox The document is showing again.
+wait: 1
+focus-is: Document body
+typing-works
+text-is: one
+
+== A second window that asks for the keyboard before it is shown opens with the keyboard in its document
+modes: plain
+keys: ^+5
+attend: Second
+front-is: Second -
+wait: 1
+typing-works
+type: abc
+text-is: abc
+value-is: #TitleBox
+keys: %{F4}
+attend: main
+front-is: Untitled
+wait: 0.8
+typing-works
+
+# The Title field is given focus in the constructor, and then the document is asked for, both
+# before the window is shown. The last request made before a window opens decides.
+== A second window with the Title field focused first, then the document asked for: the keyboard is in the document
+modes: plain
+keys: ^+6
+attend: Second
+front-is: Second -
+wait: 1
+typing-works
+type: abc
+text-is: abc
+value-is: #TitleBox
+keys: %{F4}
+attend: main
+front-is: Untitled
+wait: 0.8
+typing-works
+
+# The debt comes due while the app's window is not the active one: a second window is in
+# front, with the keyboard in its own document. The document that is owed the keyboard must
+# not take it from there (that would also bring its window forward). It takes it when its
+# window is activated again. Before this the owed keyboard was taken with no look at which
+# window was active.
+== The document shown again behind a second window: the second window keeps the keyboard, and the document takes it when its window is activated
+modes: plain
+type: one
+keys: ^+7
+attend: Second
+front-is: Second -
+wait: 1.5
+front-is: Second -
+typing-works
+type: abc
+text-is: abc
+keys: %{F4}
+attend: main
+front-is: Untitled
+value-is: #StatusBox The document is showing again.
+wait: 1
+typing-works
+text-is: one
