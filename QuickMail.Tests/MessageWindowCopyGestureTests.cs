@@ -5,7 +5,9 @@
 
 using System;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -88,6 +90,38 @@ public class MessageWindowCopyGestureTests
         Assert.NotNull(relayed);
         relayed();
         Assert.Equal(1, ran);
+    }
+
+    [StaFact]
+    public void The_key_handler_relays_a_key_raised_by_the_body_and_runs_any_other_at_once()
+    {
+        var win = new MessageWindow(new MessageWindowViewModel(), new StubImapMailService(), new StubLocalStoreService());
+        using var source = new HwndSource(0, 0, 0, 0, 0, "relay test", IntPtr.Zero);
+        try
+        {
+            var ran = 0;
+            RegistryOf(win).Register(new CommandDefinition(id: "test.relay", category: "Mail", title: "Relay",
+                execute: () => ran++, defaultKey: Key.F9, defaultModifiers: ModifierKeys.None));
+            bool Raise(string element)
+            {
+                var target = win.FindName(element) as UIElement;
+                Assert.NotNull(target);
+                var e = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.F9)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                target.RaiseEvent(e);
+                return e.Handled;
+            }
+
+            Assert.True(Raise("MessageBody"));
+            Assert.Equal(0, ran);   // queued, not run inside the callback
+
+            Assert.True(Raise("SubjectField"));
+            Assert.Equal(1, ran);
+        }
+        finally
+        {
+            win.Close();
+        }
     }
 
     [StaFact]

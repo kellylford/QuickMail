@@ -181,7 +181,10 @@ public partial class MarkdownPreviewWindow : Window
 
         if (key == Key.P && mod == (ModifierKeys.Control | ModifierKeys.Shift))
         {
-            OpenCommandPalette();
+            // From the preview, after WebView2's key callback has returned: see BodyKeyRelay.
+            if (ReferenceEquals(e.OriginalSource, PreviewBody))
+                Dispatcher.InvokeAsync(() => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); }, DispatcherPriority.Input);
+            else OpenCommandPalette();
             e.Handled = true;
             return;
         }

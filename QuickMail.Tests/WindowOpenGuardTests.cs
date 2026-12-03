@@ -640,6 +640,7 @@ public class ComposeOpenCallSiteTests
     [InlineData("MainWindow.xaml.cs", "DeferWindowOpen", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
     [InlineData("MainWindow.xaml.cs", "ReportOpenFailureAsync", "await open", "ReportWindowOpenFailure(")]
     [InlineData("MessageWindow.xaml.cs", "RelayGesture", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
+    [InlineData("MessageWindow.xaml.cs", "RelayCommandFromBody", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
     [InlineData("MessageWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
     public void EachDeferredHelper_DefersAndReports(string file, string member, string defers, string reports)
     {
@@ -648,6 +649,29 @@ public class ComposeOpenCallSiteTests
         var reportAt = text.IndexOf(reports, StringComparison.Ordinal);
         Assert.True(deferAt >= 0, $"{member} no longer has {defers}.");
         Assert.True(reportAt > deferAt, $"{member} must report through {reports} inside what it defers.");
+    }
+
+    /// <summary>
+    /// A key from the message body runs its command after WebView2's callback returns, in the main window
+    /// as in a message window (whose own test raises the key).
+    /// </summary>
+    [Fact]
+    public void MainWindowsKeyHandler_RelaysCommandsWhoseKeyCameFromTheBody()
+    {
+        var body = MethodBody("MainWindow.xaml.cs", "OnWindowKeyDown");
+
+        Assert.Matches(@"OriginalSource, MessageBody\)\)\s+DeferWindowOpen\(", body);
+        Assert.Matches(@"OriginalSource, MessageBody\)\)\s+RelayCommandFromBody\(", body);
+    }
+
+    /// <summary>The attachment dialog belongs to the window Forward was pressed in, both ways a window forwards.</summary>
+    [Fact]
+    public void ForwardFromAMessageWindow_AsksFromThatWindow()
+    {
+        var source = Source("MainWindow.xaml.cs");
+
+        Assert.Equal(2, Regex.Count(source, @"attachments => ShowForwardAttachmentDialogAsync\(attachments, win\)"));
+        Assert.Contains("Owner = askedFrom.IsVisible ? askedFrom", source, StringComparison.Ordinal);
     }
 
     /// <summary>Every command relayed out of a message body goes through one of those helpers.</summary>

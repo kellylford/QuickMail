@@ -1075,7 +1075,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         if (command.IsAvailable?.Invoke() ?? true)
         {
             if (relay is null) command.Execute();
-            else relay(command.Execute);
+            else relay(() =>
+            {
+                if (command.IsAvailable?.Invoke() ?? true) command.Execute();
+            });
             return true;
         }
         return TextEditingGestures.SwallowWhenUnavailable(key, mod);
@@ -1085,8 +1088,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void RelayCommandFromBody(Action command) =>
         Dispatcher.InvokeAsync(() =>
         {
-            // A repeated key can queue a second command behind one that closed this window.
-            if (IsLoaded) FailureReport.RunCommand(command, this);
+            if (BodyKeyRelay.CanRun(this)) FailureReport.RunCommand(command, this);
         }, DispatcherPriority.Input);
 
     /// <summary>
@@ -1104,9 +1106,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>
     private void RelayCommandPalette() =>
-        Dispatcher.InvokeAsync(() => WindowOpenGuard.Run("command palette", OpenCommandPalette,
-            (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this)),
-            DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!BodyKeyRelay.CanRun(this)) return;
+            WindowOpenGuard.Run("command palette", OpenCommandPalette,
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+        }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
