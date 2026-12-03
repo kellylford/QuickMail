@@ -48,12 +48,52 @@ keys: ^b
 keys: ^i
 keys: ^+l
 
-== Announce Formatting next to a picture and in a link
+== Announce Formatting next to a picture
 modes: html
 type: "one "
 keys: ^+i
 keys: ^t
 value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point, Image, A red rectangle
+
+# A real link, put in with Insert Link (Ctrl+L) over the selected word, and asked about with
+# the caret inside the link's text.
+== Announce Formatting in a link
+modes: html
+text: one two
+caret: select "two"
+keys: ^l
+front-is: Insert Link
+type: example.com
+keys: {ENTER}
+front-is: Editor Test
+value-is: #StatusBox Link inserted
+keys: {LEFT}
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point, Link, https://example.com/
+said-is: Formatting
+
+# Inline code is in the sample Insert, Load Sample HTML with a Picture (Ctrl+Shift+G) loads: its
+# second line is "Some inline code here", with "inline code" as code. With all of a selection
+# code, "Code on"; with part of it code, "Code mixed" (and the font is mixed too).
+== Announce Formatting on inline code, and on a selection that is partly code
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{HOME}
+keys: {DOWN}
+keys: {HOME}
+keys: {RIGHT 6}
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Code on, Font Consolas, 10.5 point
+keys: {HOME}
+keys: {RIGHT 5}
+keys: +{RIGHT 11}
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Code on, Font Consolas, 10.5 point
+keys: {HOME}
+keys: +{END}
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Code mixed, Font mixed, 10.5 point
 
 == Announce Formatting in Plain Text and in Markdown
 modes: plain markdown

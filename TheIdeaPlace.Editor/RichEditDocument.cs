@@ -1684,9 +1684,15 @@ internal sealed class RichEditDocument
     /// entry: the kind of paragraph (with the place in a table), bold, italic, underline and
     /// strikethrough as on, off or mixed, code, the font's name and its size in points, a
     /// picture at the caret with its description, and a link with its address. For an app to
-    /// show or speak when its user asks what the formatting is.
+    /// show or speak when its user asks what the formatting is. The one list of these facts:
+    /// QuickMail's message window and Editor Test both take theirs from here.
     /// </summary>
-    internal List<string> DescribeFormatting()
+    /// <param name="full">
+    /// False gives the facts QuickMail's message window has always given, word for word: no
+    /// font and no size, and nothing about code for a selection that is only partly code.
+    /// True adds the font, the size, and "Code mixed" for such a selection.
+    /// </param>
+    internal List<string> DescribeFormatting(bool full = true)
     {
         var block = BlockAtCaretWithTablePosition();
         var (bold, italic, underline, strike, code) = CharacterState();
@@ -1700,17 +1706,47 @@ internal sealed class RichEditDocument
             $"Underline {underline}",
             $"Strikethrough {strike}",
         };
-        if (code && !block.Pre) parts.Add("Code on");
-        var format = Doc.Selection.CharacterFormat;
-        string name = format.Name;
-        float size = format.Size;
-        parts.Add(string.IsNullOrEmpty(name) ? "Font mixed" : $"Font {name}");
-        parts.Add(float.IsNaN(size) || size <= 0 ? "Size mixed" : string.Create(CultureInfo.InvariantCulture, $"{size:0.##} point"));
+        string? codeFact = code ? "Code on" : full ? CodeAcrossSelection() : null;
+        if (codeFact != null && !block.Pre) parts.Add(codeFact);
+        if (full)
+        {
+            var format = Doc.Selection.CharacterFormat;
+            string name = format.Name;
+            float size = format.Size;
+            parts.Add(string.IsNullOrEmpty(name) ? "Font mixed" : $"Font {name}");
+            parts.Add(float.IsNaN(size) || size <= 0 ? "Size mixed" : string.Create(CultureInfo.InvariantCulture, $"{size:0.##} point"));
+        }
         if (ImageAtCaret() is { } picture)
             parts.Add(picture.Info.Alt is { Length: > 0 } alt ? $"Image, {alt}" : picture.Info.AccessibleName);
         if (LinkAtCaret() is { } address)
             parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
         return parts;
+    }
+
+    /// <summary>
+    /// For a selection the control gives no one answer about the inline code mark for (its
+    /// stretches differ, or a picture is in it, whose number is written where the mark is):
+    /// "Code on" when all of its text carries the mark, "Code mixed" when some does, null
+    /// when none does or nothing is selected. Pictures, a link's hidden address and the marks
+    /// that end paragraphs are not text, and are not counted.
+    /// </summary>
+    private string? CodeAcrossSelection()
+    {
+        var selection = Doc.Selection;
+        if (selection.StartPosition == selection.EndPosition) return null;
+        string raw = Raw();
+        bool some = false, all = true;
+        foreach (var run in FormatRuns(selection.StartPosition, Math.Min(selection.EndPosition, raw.Length)))
+        {
+            if (run.LinkType == LinkType.FriendlyLinkAddress) continue;
+            bool text = false;
+            for (int i = run.Start; i < run.End && !text; i++)
+                text = raw[i] is not (ObjectChar or '\r' or CellEnd or RowStart or RowEnd);
+            if (!text) continue;
+            if (run.Code) some = true;
+            else all = false;
+        }
+        return !some ? null : all ? "Code on" : "Code mixed";
     }
 
     /// <summary>

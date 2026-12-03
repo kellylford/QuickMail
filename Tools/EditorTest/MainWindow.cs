@@ -19,9 +19,10 @@ namespace EditorTest;
 /// the editor has no public surface yet; each such place is marked "editor surface" and goes away
 /// as that surface is designed (#1124 step 4 onward).</para>
 ///
-/// <para>Nothing is announced by this app. A command's result is written to the status box,
-/// which is an ordinary read-only text box: F6 reaches it, and a screen reader reads it like any
-/// other. Whether and how the editor should announce anything is a design question still open.</para>
+/// <para>This app announces one thing, and only when asked: Format, Announce Formatting.
+/// Everything else, a command's result included, is written to the status box, which is an
+/// ordinary read-only text box: F6 reaches it, and a screen reader reads it like any other.
+/// Whether and how the editor should announce anything is a design question still open.</para>
 /// </summary>
 internal sealed class MainWindow : Window
 {
@@ -73,7 +74,7 @@ internal sealed class MainWindow : Window
             _modified = modified;
             UpdateTitle();
         };
-        // What the editor has to say goes in the status box. This app announces nothing.
+        // What the editor has to say goes in the status box, and is not announced.
         // The words go in the status box. What kind of message it was, and what led to it, go
         // in the box's item status, where the keyboard tests read them ("Result Command").
         _editor.Said += message =>
@@ -308,12 +309,12 @@ internal sealed class MainWindow : Window
                 {
                     // A checkable item, so that its checked state is reported as a state and
                     // not only drawn. WPF turns the check over by itself when the item is
-                    // chosen; what is true is put back each time the menu opens and after the
-                    // command has run (choosing the format already in use must leave it checked).
+                    // chosen, which is wrong when the format chosen is the one already in use;
+                    // what is true is put back each time the menu opens. That is the only
+                    // time it can be seen or read: choosing an item closes the menu.
                     item.IsCheckable = true;
                     item.SetValue(AutomationProperties.AutomationIdProperty, "View" + command.Title.Replace("_", string.Empty).Split(' ')[0]);
                     top.SubmenuOpened += (_, _) => item.IsChecked = isChecked();
-                    item.Click += (_, _) => item.IsChecked = isChecked();
                 }
                 top.Items.Add(item);
             }
@@ -383,7 +384,7 @@ internal sealed class MainWindow : Window
         _statusHoldsContent = true;
     }
 
-    // Set by the two Show commands, cleared at the start of the next key. See ShowContent.
+    // Set by the Show commands and Announce Formatting, cleared at the start of the next key. See ShowContent.
     private bool _statusHoldsContent;
 
     /// <summary>The text with each line end shown as a backslash and an n, so it fits the one-line status box and no line end is lost.</summary>
@@ -640,15 +641,16 @@ internal sealed class MainWindow : Window
     /// Says everything about the formatting at the caret: the kind of paragraph, bold, italic,
     /// underline, strikethrough, code, the font and its size, a picture, a link. It is written
     /// to Status and also announced, which is the one thing this app announces: it is said
-    /// because the user asked for it with this command, not on its own.
+    /// because the user asked for it with this command, not on its own. In Status it is held
+    /// like a Show command's content, so that a report of the caret's place arriving a moment
+    /// later does not write over it.
     /// </summary>
     private void AnnounceFormatting()
     {
         string text = _editor.FormattedDocument is { } document
             ? string.Join(", ", document.DescribeFormatting())
             : _editor.Format == EditorFormat.Markdown ? "Markdown, no formatting of its own" : "Plain text, no formatting";
-        SetStatus(text);
-        AutomationProperties.SetItemStatus(_status, "Formatting");
+        ShowContent(text, "Formatting");
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
             ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status);
         peer?.RaiseNotificationEvent(

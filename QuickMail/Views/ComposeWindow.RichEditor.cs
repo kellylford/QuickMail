@@ -376,28 +376,13 @@ public partial class ComposeWindow
         AfterNewRichBlockEdit(rich);
     }
 
-    /// <summary>The formatting at the cursor, one fact per entry, in the order <see cref="GetFormattingParts"/> gives.</summary>
-    private static List<string> NewRichFormattingParts(RichEditDocument rich)
-    {
-        var block = rich.BlockAtCaretWithTablePosition();
-        var (bold, italic, underline, strike, code) = rich.CharacterState();
-        // A heading is bold as a whole; that is the heading, not Bold.
-        if (block.Heading > 0) bold = "off";
-        List<string> parts =
-        [
-            BlockLabel(block),
-            $"Bold {bold}",
-            $"Italic {italic}",
-            $"Underline {underline}",
-            $"Strikethrough {strike}",
-        ];
-        if (code && !block.Pre) parts.Add("Code on");
-        if (rich.ImageAtCaret() is { } picture)
-            parts.Add(picture.Info.Alt is { Length: > 0 } alt ? $"Image, {alt}" : picture.Info.AccessibleName);
-        if (rich.LinkAtCaret() is { } address)
-            parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
-        return parts;
-    }
+    /// <summary>
+    /// The formatting at the cursor, one fact per entry, in the order <see cref="GetFormattingParts"/>
+    /// gives. The editor's own list of them, without the two it has that this window has never
+    /// given (the font and its size) and without "Code mixed": what is said here is word for
+    /// word what it was when this window kept a list of its own.
+    /// </summary>
+    private static List<string> NewRichFormattingParts(RichEditDocument rich) => rich.DescribeFormatting(full: false);
 
     // ── Templates ────────────────────────────────────────────────────────────
 

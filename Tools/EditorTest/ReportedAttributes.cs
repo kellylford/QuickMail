@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Interop.UIAutomationClient;
 
 namespace EditorTest;
@@ -66,13 +67,34 @@ internal static class ReportedAttributes
             object value = range.GetAttributeValue(id);
             string shown;
             if (value == null) shown = "(null)";
-            else if (ReferenceEquals(value, automation.ReservedNotSupportedValue)) shown = "not supported";
-            else if (ReferenceEquals(value, automation.ReservedMixedAttributeValue)) shown = "mixed";
+            else if (SameComObject(value, automation.ReservedNotSupportedValue)) shown = "not supported";
+            else if (SameComObject(value, automation.ReservedMixedAttributeValue)) shown = "mixed";
             else if (value is string s) shown = $"\"{s}\"";
             else if (value is IFormattable f) shown = f.ToString(null, CultureInfo.InvariantCulture);
-            else shown = value.GetType().Name is "__ComObject" ? "not supported" : value.GetType().Name;
+            // Not the "not supported" answer, which is recognized above: a COM object this
+            // reader has no name for. It is shown as that, so that a record of "not supported"
+            // cannot hide the control starting to report something.
+            else shown = value.GetType().Name is "__ComObject" ? "unrecognized COM object" : value.GetType().Name;
             parts.Add($"{name}={shown}");
         }
         return string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// True when two values are the same COM object. UI Automation's "not supported" and
+    /// "mixed" answers are each one object, known by which object it is; the two wrappers .NET
+    /// holds for it are compared by the object behind them, not by being the same wrapper.
+    /// </summary>
+    private static bool SameComObject(object value, object reserved)
+    {
+        if (ReferenceEquals(value, reserved)) return true;
+        if (!Marshal.IsComObject(value) || !Marshal.IsComObject(reserved)) return false;
+        IntPtr first = Marshal.GetIUnknownForObject(value), second = Marshal.GetIUnknownForObject(reserved);
+        try { return first == second; }
+        finally
+        {
+            Marshal.Release(first);
+            Marshal.Release(second);
+        }
     }
 }

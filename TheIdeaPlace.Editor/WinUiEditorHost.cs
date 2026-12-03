@@ -534,15 +534,6 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
     }
 
     /// <summary>
-    /// Carries out an editing key combination now, through the editor's document, and returns
-    /// true; false for a key that is not one. The control itself acts on a key a moment after
-    /// the key is delivered and reads the modifier keys then, so a combination whose modifier
-    /// is released quickly (15 ms after the letter) was taken for the bare key or ignored:
-    /// Ctrl+A did nothing about one time in three. A person holds Ctrl longer than that; a
-    /// screen reader passing a combination through does not. Done here, at the instant the key
-    /// arrives and with the modifiers of that instant, the result does not depend on timing.
-    /// </summary>
-    /// <summary>
     /// Carries out one of the editor's own editing keys (Ctrl+Z, Ctrl+C) without offering it to
     /// the owner's router first. For a command that stands for the key: the owner may have
     /// mapped that very key to the command, and going through its router would never end.
@@ -553,6 +544,15 @@ internal sealed class WinUiEditorHost : HwndHost, IEditorText
         return TryEditingChord(key, modifiers);
     }
 
+    /// <summary>
+    /// Carries out an editing key combination now, through the editor's document, and returns
+    /// true; false for a key that is not one. The control itself acts on a key a moment after
+    /// the key is delivered and reads the modifier keys then, so a combination whose modifier
+    /// is released quickly (15 ms after the letter) was taken for the bare key or ignored:
+    /// Ctrl+A did nothing about one time in three. A person holds Ctrl longer than that; a
+    /// screen reader passing a combination through does not. Done here, at the instant the key
+    /// arrives and with the modifiers of that instant, the result does not depend on timing.
+    /// </summary>
     private bool TryEditingChord(Key key, ModifierKeys modifiers)
     {
         bool control = (modifiers & ModifierKeys.Control) != 0;
