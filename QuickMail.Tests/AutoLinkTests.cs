@@ -144,6 +144,46 @@ public class AutoLinkTests
         Assert.EndsWith("</a>" + run, html);
     }
 
+    [Theory]
+    [InlineData("['https://a.com/x','https://b.com/y']")]
+    [InlineData("'https://a.com/x'--'https://b.com/y'")]
+    public void AddressesInSingleQuotes_WithNoSpaceBetween_AreSeparateLinks(string body)
+    {
+        var html = MessageBodyHtmlBuilder.LinkifyPlainText(body);
+
+        Assert.Equal(2, Anchor.Matches(html).Count);
+        Assert.Contains("href=\"https://a.com/x\"", html);
+        Assert.Contains("href=\"https://b.com/y\"", html);
+    }
+
+    [Theory]
+    [InlineData("\u201C", "\u201D")]
+    [InlineData("\u2018", "\u2019.")]
+    [InlineData("\u201E", "\u201C,")]
+    [InlineData("\u00AB", "\u00BB")]
+    public void LinkInCurlyOrAngledQuotes_StopsAtTheQuote(string open, string close)
+    {
+        Assert.Equal(Zoom, OnlyLink(MessageBodyHtmlBuilder.LinkifyPlainText($"See {open}{Zoom}{close} now")).Href);
+    }
+
+    [Theory]
+    [InlineData("use https:) ok")]
+    [InlineData("use https:// ok")]
+    [InlineData("write to mailto:.")]
+    public void ASchemeWithNoAddress_IsNotLinked(string body) =>
+        Assert.Equal(System.Net.WebUtility.HtmlEncode(body), MessageBodyHtmlBuilder.LinkifyPlainText(body));
+
+    [Theory]
+    [InlineData("https://example.com/caf\u00E9", " then")]
+    [InlineData("https://example.com/\U0001F600", ", then")]
+    [InlineData("https://example.com/a", "\u00A0then")]
+    public void CharactersThatEscapingRewrites_DoNotDisturbTheLink(string url, string after)
+    {
+        var html = MessageBodyHtmlBuilder.LinkifyPlainText(url + after);
+        Assert.Equal(url, OnlyLink(html).Href);
+        Assert.EndsWith("</a>" + System.Net.WebUtility.HtmlEncode(after), html);
+    }
+
     [Fact]
     public void MailtoLink_IsLinked()
     {

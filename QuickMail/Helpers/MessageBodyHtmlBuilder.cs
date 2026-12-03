@@ -110,14 +110,16 @@ public static class MessageBodyHtmlBuilder
         @"</([A-Za-z][^\s/>]*)(?:[\s/](?:[^>""']|""[^""]*""|'[^']*')*)>";
 
     private static readonly Regex AutoLinkUrl = new(
-        // An apostrophe may be part of an address ("/wiki/Schrodinger's_cat"). One that closes a
-        // quotation is at the end, where TrimTrailingPunctuation takes it off.
-        @"\b((?:https?|mailto):[^\s<>""]+)",
+        // An apostrophe may be part of an address ("/wiki/Schrodinger's_cat"), so it does not end one,
+        // unless an apostrophe opened it: in "['https://a.com/x','https://b.com/y']" the next one closes it.
+        @"(?<=')(?:https?|mailto):[^\s<>""']+|\b(?:https?|mailto):[^\s<>""]+",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         HtmlRegexTimeout);
 
     private static readonly char[] AutoLinkTrailingPunct =
-        ['.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\''];
+        ['.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\'',
+         // Curly and angled quotation marks, which many mail programs type by themselves.
+         '\u2018', '\u2019', '\u201A', '\u201C', '\u201D', '\u201E', '\u00AB', '\u00BB', '\u2039', '\u203A'];
 
     /// <summary>
     /// An <c>&lt;img&gt;</c> carrying a non-empty <c>alt</c>. An empty <c>alt=""</c> is deliberately
@@ -680,7 +682,8 @@ public static class MessageBodyHtmlBuilder
             foreach (Match m in AutoLinkUrl.Matches(text))
             {
                 var url = TrimTrailingPunctuation(m.Value);
-                if (url.Length == 0) continue;
+                // "https:)" trims to the bare scheme, which is not an address.
+                if (url.IndexOf(':') is var colon && (colon < 0 || url.AsSpan(colon + 1).Trim('/').IsEmpty)) continue;
                 sb.Append(WebUtility.HtmlEncode(text[last..m.Index]));
                 var encodedUrl = WebUtility.HtmlEncode(url);
                 sb.Append("<a href=\"").Append(encodedUrl).Append("\" rel=\"nofollow noreferrer\">")
