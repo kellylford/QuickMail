@@ -1,0 +1,202 @@
+# Next Heading (Ctrl+Alt+H) and Previous Heading (Ctrl+Alt+Shift+H): two of the editor's own
+# commands, in its Edit group. The caret goes to the start of the nearest heading's line after,
+# or before, the paragraph it is in. From inside a heading, Previous Heading goes to the heading
+# before it, not to the start of its own line. With no heading that way the caret stays and the
+# editor gives a hint: "No next heading", "No previous heading". Nothing is edited.
+#
+# The move is a move like any other, so in the formatted editor where the caret now is is
+# reported as for an arrow key: "Heading 2", under the app's choice of what is reported. By the
+# rule the editor starts with, going from one heading to another of the same level reports
+# nothing; asked for on every heading line (F8 here), it does.
+#
+# The structure sample (Ctrl+Shift+8; see 33-editortest-location-facts.keys) has four headings
+# in this order: "First heading" (1), "Second heading" (2), "Third heading" (2), "Last heading"
+# (3). After the load the caret is at the start of "First heading".
+#
+# In Markdown a heading is a line that starts with one to six # and a space, after any quote
+# marks. In Plain Text the commands are for the formatted editor, and say so.
+#
+# What is heard (the line the caret lands on, then the level) is for a person to check with a
+# screen reader.
+targets: editortest
+
+== Next Heading goes to each heading in turn, and at the last one says there is no next
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: ^%h
+caret-is: before "Second heading"
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: ^%h
+caret-is: before "Third heading"
+keys: ^%h
+caret-is: before "Last heading"
+value-is: #StatusBox Heading 3
+said-is: Location Caret
+keys: ^%h
+value-is: #StatusBox No next heading
+said-is: Hint Command
+caret-is: before "Last heading"
+focus-is: Document body
+typing-works
+
+== Previous Heading goes back through each heading, and at the first one says there is no previous
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: ^{END}
+value-is: #StatusBox Normal text
+keys: ^%+h
+caret-is: before "Last heading"
+value-is: #StatusBox Heading 3
+said-is: Location Caret
+keys: ^%+h
+caret-is: before "Third heading"
+value-is: #StatusBox Heading 2
+keys: ^%+h
+caret-is: before "Second heading"
+keys: ^%+h
+caret-is: before "First heading"
+value-is: #StatusBox Heading 1
+keys: ^%+h
+value-is: #StatusBox No previous heading
+said-is: Hint Command
+caret-is: before "First heading"
+typing-works
+
+== From inside a heading: the next one, and the one before it, not its own start
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+caret: after "Third"
+keys: ^%h
+caret-is: before "Last heading"
+caret: after "Third"
+keys: ^%+h
+caret-is: before "Second heading"
+typing-works
+
+== From a table cell: the heading after the table, and the one before it
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+caret: after "Cell B"
+value-is: #StatusBox Table cell, row 1, column 2
+keys: ^%h
+caret-is: before "Last heading"
+value-is: #StatusBox Heading 3
+caret: after "Cell B"
+value-is: #StatusBox Table cell, row 1, column 2
+keys: ^%+h
+caret-is: before "Third heading"
+value-is: #StatusBox Heading 2
+
+== A document with no heading: the caret stays, and the hint says which way there was none
+modes: html
+text: one\ntwo
+caret: after "one"
+keys: ^%h
+value-is: #StatusBox No next heading
+said-is: Hint Command
+caret-is: after "one"
+keys: ^%+h
+value-is: #StatusBox No previous heading
+said-is: Hint Command
+caret-is: after "one"
+typing-works
+
+# Chosen from the Edit menu, the command does the same and the keyboard is back in the document.
+== Next Heading and Previous Heading from the Edit menu
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: %e
+keys: n
+caret-is: before "Second heading"
+value-is: #StatusBox Heading 2
+focus-is: Document body
+typing-works
+keys: %e
+keys: h
+caret-is: before "First heading"
+value-is: #StatusBox Heading 1
+focus-is: Document body
+typing-works
+
+# The move is not an edit. Undo after it undoes the last thing typed, and Redo puts it back.
+== A move by heading is not an undo step
+modes: html
+type: Title
+keys: ^%1
+value-is: #StatusBox Heading 1
+keys: {ENTER}
+type: x
+text-is: Title\nx
+keys: ^%+h
+caret-is: before "Title"
+text-is: Title\nx
+keys: ^z
+text-is: Title\n
+keys: ^y
+text-is: Title\nx
+keys: ^{END}
+keys: ^%+h
+caret-is: before "Title"
+typing-works
+
+# "Second heading" and "Third heading" are the same level. With a heading asked for on every
+# heading line, the move from one to the other is reported, with a heading 2 as where the
+# caret was. Ctrl+Shift+P reads the last report.
+== With a heading reported on every heading line, a move to a heading of the same level is reported
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F8}
+value-is: #StatusBox A heading is reported on every heading line.
+keys: ^%h
+value-is: #StatusBox Heading 2
+keys: ^+p
+value-is: #StatusBox Heading 2. Now: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+keys: ^%h
+caret-is: before "Third heading"
+keys: ^+p
+value-is: #StatusBox Heading 2. Now: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2). Was: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2).
+keys: {F8}
+value-is: #StatusBox A heading is reported when the kind of paragraph changes.
+
+== In Markdown, a heading is a line that starts with one to six # and a space
+modes: markdown
+text: # One\nbody\n## Two\nmore\n> ### Three\nend
+keys: ^{HOME}
+keys: ^%h
+caret-is: before "## Two"
+keys: ^%h
+caret-is: before "> ### Three"
+keys: ^%h
+value-is: #StatusBox No next heading
+said-is: Hint Command
+caret-is: before "> ### Three"
+keys: ^%+h
+caret-is: before "## Two"
+keys: ^%+h
+caret-is: start
+keys: ^%+h
+value-is: #StatusBox No previous heading
+said-is: Hint Command
+caret-is: start
+text-is: # One\nbody\n## Two\nmore\n> ### Three\nend
+typing-works
+
+== In Plain Text the commands are for the formatted editor
+modes: plain
+text: # One\nbody\n## Two
+caret: after "bo"
+keys: ^%h
+value-is: #StatusBox Next Heading is for the formatted editor.
+said-is: Hint Command
+caret-is: after "bo"
+keys: ^%+h
+value-is: #StatusBox Previous Heading is for the formatted editor.
+caret-is: after "bo"
+typing-works
