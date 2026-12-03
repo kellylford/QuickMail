@@ -3,6 +3,7 @@
 // list has focus, and the key handler swallowed a key whenever any command owned it, so the copy
 // never reached the header fields or the message body.
 
+using System;
 using System.Reflection;
 using System.Windows.Input;
 using QuickMail.Models;
@@ -70,5 +71,33 @@ public class MessageWindowCopyGestureTests
 
         Assert.False(MessageWindow.DispatchRegistryGesture(command, Key.Insert, ModifierKeys.Control));
         Assert.Equal(0, ran);
+    }
+
+    [StaFact]
+    public void A_key_from_the_message_body_is_handed_to_the_relay_not_run_inside_the_callback()
+    {
+        // Forward's attachment dialog opened inside WebView2's AcceleratorKeyPressed callback and the
+        // keyboard locked up: the command must not run until the caller has returned.
+        var ran = 0;
+        Action? relayed = null;
+        var command = new CommandDefinition(id: "test.forward", category: "Mail", title: "Forward",
+            execute: () => ran++, isAvailable: () => true);
+
+        Assert.True(MessageWindow.DispatchRegistryGesture(command, Key.F, ModifierKeys.Control, a => relayed = a));
+        Assert.Equal(0, ran);
+        Assert.NotNull(relayed);
+        relayed();
+        Assert.Equal(1, ran);
+    }
+
+    [StaFact]
+    public void An_unavailable_command_from_the_message_body_is_not_relayed()
+    {
+        var relayed = 0;
+        var command = new CommandDefinition(id: "test.copy", category: "Mail", title: "Copy",
+            execute: () => { }, isAvailable: () => false);
+
+        Assert.False(MessageWindow.DispatchRegistryGesture(command, Key.C, ModifierKeys.Control, _ => relayed++));
+        Assert.Equal(0, relayed);
     }
 }

@@ -2674,7 +2674,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.P)
         {
-            OpenCommandPalette();
+            if (ReferenceEquals(e.OriginalSource, MessageBody)) RelayCommandFromBody(OpenCommandPalette);
+            else OpenCommandPalette();
             e.Handled = true;
             return;
         }
@@ -2686,7 +2687,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
             if (available)
             {
-                cmd.Execute();
+                // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
+                // runs after that returns: see MessageWindow.DispatchRegistryGesture.
+                if (ReferenceEquals(e.OriginalSource, MessageBody)) RelayCommandFromBody(cmd.Execute);
+                else cmd.Execute();
                 e.Handled = true;
             }
         }
@@ -6778,7 +6782,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private Task<IReadOnlyList<AttachmentModel>?> ShowForwardAttachmentDialogAsync(IReadOnlyList<AttachmentModel> attachments)
     {
         var vm = new ForwardAttachmentDialogViewModel(attachments);
-        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = this };
+        // Forward can come from a message window. Owned by this one, the dialog brought the main window
+        // forward, and left the message window disabled with its dialog elsewhere.
+        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = SafeModal.OwnerFor(this) };
         void OnClose() => dialog.Close();
         vm.CloseRequested += OnClose;
         SafeModal.ShowDialog(dialog);

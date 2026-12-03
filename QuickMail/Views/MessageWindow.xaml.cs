@@ -1042,7 +1042,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         }
         else if (key == Key.P && mod == (ModifierKeys.Control | ModifierKeys.Shift))
         {
-            OpenCommandPalette();
+            if (ReferenceEquals(e.OriginalSource, MessageBody)) RelayCommandPalette();
+            else OpenCommandPalette();
             e.Handled = true;
         }
         // Everything else through the registry, so the keys the user assigned in Settings apply here.
@@ -1053,23 +1054,40 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // copied with Ctrl+C (#978).
         else if (_localRegistry.FindByGesture(key, mod) is { } command)
         {
-            e.Handled = DispatchRegistryGesture(command, key, mod);
+            e.Handled = DispatchRegistryGesture(command, key, mod,
+                ReferenceEquals(e.OriginalSource, MessageBody) ? RelayCommandFromBody : null);
         }
     }
 
     /// <summary>
     /// Runs <paramref name="command"/> if it is available, and says whether the key should be marked
     /// handled: always when it ran, and when it did not unless the key is a text-editing gesture (#978).
+    ///
+    /// <para><paramref name="relay"/> is given when the key came from the message body. WebView2 raises
+    /// that key inside its AcceleratorKeyPressed callback, with the browser process waiting for the answer.
+    /// A command that opens a modal dialog there holds the callback open for as long as the dialog is up,
+    /// and the keyboard locks up (Forward's attachment dialog did). The relay runs the command once the
+    /// callback has returned, so no command has to remember to defer itself.</para>
     /// </summary>
-    internal static bool DispatchRegistryGesture(CommandDefinition command, Key key, ModifierKeys mod)
+    internal static bool DispatchRegistryGesture(CommandDefinition command, Key key, ModifierKeys mod,
+        Action<Action>? relay = null)
     {
         if (command.IsAvailable?.Invoke() ?? true)
         {
-            command.Execute();
+            if (relay is null) command.Execute();
+            else relay(command.Execute);
             return true;
         }
         return TextEditingGestures.SwallowWhenUnavailable(key, mod);
     }
+
+    /// <summary>Runs a command whose key came from the message body on a later dispatcher turn.</summary>
+    private void RelayCommandFromBody(Action command) =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            // A repeated key can queue a second command behind one that closed this window.
+            if (IsLoaded) FailureReport.RunCommand(command, this);
+        }, DispatcherPriority.Input);
 
     /// <summary>
     /// A gesture relayed out of the message body: run what the registry has on it, once input settles.
