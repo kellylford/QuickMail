@@ -9196,9 +9196,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Forward from a message window, on the same terms as <see cref="ReplyFromWindowAsync"/>.</summary>
-    public async Task ForwardFromWindowAsync(MailMessageSummary? summary, MailMessageDetail? detail)
+    public async Task ForwardFromWindowAsync(MailMessageSummary? summary, MailMessageDetail? detail,
+        Func<IReadOnlyList<AttachmentModel>, Task<IReadOnlyList<AttachmentModel>?>>? selectAttachments = null)
     {
-        if (await WindowMessageDetailAsync(summary, detail) is { } target) await ForwardMessageAsync(target);
+        if (await WindowMessageDetailAsync(summary, detail) is { } target) await ForwardMessageAsync(target, selectAttachments);
     }
 
     private async Task<MailMessageDetail?> WindowMessageDetailAsync(MailMessageSummary? summary, MailMessageDetail? detail)
@@ -9248,9 +9249,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Forwards <paramref name="detail"/>, asking which attachments to include. Called directly for a
     /// message that is not in the list, such as an opened .eml file (#939), whose window must not
-    /// change the list's selection to reach it.
+    /// change the list's selection to reach it. <paramref name="selectAttachments"/> asks on behalf of the
+    /// window Forward was pressed in; without it, <see cref="SelectAttachmentsForForwardRequested"/> asks.
     /// </summary>
-    public async Task ForwardMessageAsync(MailMessageDetail detail)
+    public async Task ForwardMessageAsync(MailMessageDetail detail,
+        Func<IReadOnlyList<AttachmentModel>, Task<IReadOnlyList<AttachmentModel>?>>? selectAttachments = null)
     {
         var model = ComposeViewModel.CreateForward(detail, SendingAccountFor(detail));
 
@@ -9258,9 +9261,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // Ask the user which attachments to include (if anyone is listening).
             IReadOnlyList<AttachmentModel> selected;
-            if (SelectAttachmentsForForwardRequested != null)
+            if ((selectAttachments ?? SelectAttachmentsForForwardRequested) is { } ask)
             {
-                var result = await SelectAttachmentsForForwardRequested(detail.Attachments);
+                var result = await ask(detail.Attachments);
                 if (result == null) return; // user cancelled
                 selected = result;
             }

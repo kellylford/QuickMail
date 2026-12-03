@@ -21,6 +21,9 @@ public class ForwardAttachmentSelectionItem : ObservableObject
 
     public string DisplayLabel => $"{Attachment.FileName}   {Attachment.FileSizeDisplay}";
     public string AutomationLabel => $"{Attachment.FileName}, {Attachment.FileSizeDisplay}";
+
+    /// <summary>The list item's accessible name: without it a screen reader reads the type name.</summary>
+    public override string ToString() => AutomationLabel;
 }
 
 public class ForwardAttachmentDialogViewModel : ObservableObject

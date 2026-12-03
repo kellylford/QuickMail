@@ -328,7 +328,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (app != null && app.CheckAccess())
             app.SessionEnding += (_, _) => _explicitExit = true;
         vm.ComposeRequested += OpenComposeWindow;
-        vm.SelectAttachmentsForForwardRequested += ShowForwardAttachmentDialogAsync;
+        vm.SelectAttachmentsForForwardRequested += attachments => ShowForwardAttachmentDialogAsync(attachments, this);
         // With no accounts yet, Manage Accounts would only be an empty list and a disabled form; every
         // way in (toolbar, File menu, palette) goes to Add Account instead, as first run does (#834).
         vm.ManageAccountsRequested += () => { if (_vm.Accounts.Count == 0) OpenFirstAccountSetup(); else OpenAccountManager(); };
@@ -2674,7 +2674,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.P)
         {
-            OpenCommandPalette();
+            if (ReferenceEquals(e.OriginalSource, MessageBody))
+                DeferWindowOpen("command palette", () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
+                    DispatcherPriority.Input, over: this);
+            else OpenCommandPalette();
             e.Handled = true;
             return;
         }
@@ -2686,7 +2689,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             LogService.Debug($"OnWindowKeyDown registry: id='{cmd.Id}' key={key} mod={modifiers} focused={Keyboard.FocusedElement?.GetType().Name} isAvailable={available}");
             if (available)
             {
-                cmd.Execute();
+                // A key from the message body arrives inside WebView2's AcceleratorKeyPressed callback. It
+                // runs after that returns: see MessageWindow.DispatchRegistryGesture.
+                if (ReferenceEquals(e.OriginalSource, MessageBody))
+                    RelayCommandFromBody(() => { if (cmd.IsAvailable?.Invoke() ?? true) cmd.Execute(); });
+                else cmd.Execute();
                 e.Handled = true;
             }
         }
@@ -4435,7 +4442,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     RelayCommandFromBody(
                         () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
                 else if (msg == "ctrl-shift-p")
-                    DeferWindowOpen("command palette", OpenCommandPalette, DispatcherPriority.Input, over: this);
+                    DeferWindowOpen("command palette", () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
+                        DispatcherPriority.Input, over: this);
                 else if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) == true
                          && msg.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1)
                 {
@@ -6739,9 +6747,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// command starts reports through App's handler (see RunCommand). Both show their box via SafeModal.
     /// </summary>
     private void RelayCommandFromBody(Action command) =>
-        Dispatcher.InvokeAsync(
-            () => FailureReport.RunCommand(command, FailureReport.ChooseOwner(this, this)),
-            DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (BodyKeyRelay.CanRun(this))
+                FailureReport.RunCommand(command, FailureReport.ChooseOwner(this, this));
+        }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
 
@@ -6775,10 +6785,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    private Task<IReadOnlyList<AttachmentModel>?> ShowForwardAttachmentDialogAsync(IReadOnlyList<AttachmentModel> attachments)
+    private Task<IReadOnlyList<AttachmentModel>?> ShowForwardAttachmentDialogAsync(
+        IReadOnlyList<AttachmentModel> attachments, Window askedFrom)
     {
         var vm = new ForwardAttachmentDialogViewModel(attachments);
-        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = this };
+        // Owned by the window Forward was pressed in. Owned by this one when it came from a message window,
+        // the dialog brought the main window forward and left the message window disabled behind it. Not
+        // the active window: fetching the message first can take long enough for the user to move on.
+        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = askedFrom is { IsVisible: true, WindowState: not WindowState.Minimized }
+                ? askedFrom : SafeModal.OwnerFor(this) };
         void OnClose() => dialog.Close();
         vm.CloseRequested += OnClose;
         SafeModal.ShowDialog(dialog);
@@ -7145,7 +7160,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             winVm.ReplyAction    = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: false);
             winVm.ReplyAllAction = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: true);
-            winVm.ForwardAction  = () => _vm.ForwardMessageAsync(winVm.MessageDetail ?? opened);
+            winVm.ForwardAction  = () => _vm.ForwardMessageAsync(winVm.MessageDetail ?? opened,
+                attachments => ShowForwardAttachmentDialogAsync(attachments, win));
             winVm.EditAsNewAction = () => _vm.EditAsNewMessageAsync(winVm.MessageDetail ?? opened);
         }
         else
@@ -7154,7 +7170,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                         .LogFaults("MessageWindow reply");
             winVm.ReplyAllAction = () => _vm.ReplyFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail, all: true)
                                         .LogFaults("MessageWindow reply all");
-            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
+            winVm.ForwardAction  = () => _vm.ForwardFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail,
+                attachments => ShowForwardAttachmentDialogAsync(attachments, win));
             winVm.EditAsNewAction = () => _vm.EditAsNewFromWindowAsync(winVm.SelectedMessage, winVm.MessageDetail);
         }
         winVm.DeleteAction = () =>
