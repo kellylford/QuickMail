@@ -658,7 +658,7 @@ public class ComposeOpenCallSiteTests
     [Fact]
     public void MainWindowsKeyHandler_RelaysCommandsWhoseKeyCameFromTheBody()
     {
-        var body = MethodBody("MainWindow.xaml.cs", "OnWindowKeyDown");
+        var body = MethodBodyOf("MainWindow.xaml.cs", "async void", "OnWindowKeyDown");
 
         Assert.Matches(@"OriginalSource, MessageBody\)\)\s+DeferWindowOpen\(", body);
         Assert.Matches(@"OriginalSource, MessageBody\)\)\s+RelayCommandFromBody\(", body);
