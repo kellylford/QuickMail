@@ -577,13 +577,17 @@ internal sealed class RichEditDocument
     private void SetHeading(ITextRange paragraph, int level)
     {
         level = Math.Clamp(level, 0, 6);
+        // Asked before the style is set: once a heading style is on, the control no longer
+        // says the paragraph was "keep together", and a code block made a heading kept the
+        // code font (seen in a test: "Consolas 18 bold").
+        bool wasCodeBlock = paragraph.ParagraphFormat.KeepTogether == FormatEffect.On;
         paragraph.ParagraphFormat.Style = level == 0 ? ParagraphStyle.Normal : ParagraphStyle.Heading1 + (level - 1);
         if (level > 0)
         {
             // "Keep with next" and "keep together" mean a table cell and a code block here; a
             // heading style must not bring either with it.
             paragraph.ParagraphFormat.KeepWithNext = FormatEffect.Off;
-            if (paragraph.ParagraphFormat.KeepTogether == FormatEffect.On) LeaveCodeBlock(paragraph);
+            if (wasCodeBlock) LeaveCodeBlock(paragraph);
             paragraph.ParagraphFormat.KeepTogether = FormatEffect.Off;
         }
         var format = paragraph.CharacterFormat;
@@ -1713,7 +1717,9 @@ internal sealed class RichEditDocument
             var format = Doc.Selection.CharacterFormat;
             string name = format.Name;
             float size = format.Size;
-            parts.Add(string.IsNullOrEmpty(name) ? "Font mixed" : $"Font {name}");
+            // For a selection in more than one font the control gives the first one's name,
+            // not an empty answer (seen in a test), so the stretches are compared here.
+            parts.Add(string.IsNullOrEmpty(name) || FontsDifferAcrossSelection() ? "Font mixed" : $"Font {name}");
             parts.Add(float.IsNaN(size) || size <= 0 ? "Size mixed" : string.Create(CultureInfo.InvariantCulture, $"{size:0.##} point"));
         }
         if (ImageAtCaret() is { } picture)
@@ -1721,6 +1727,21 @@ internal sealed class RichEditDocument
         if (LinkAtCaret() is { } address)
             parts.Add(address.Length == 0 ? "Link" : $"Link, {address}");
         return parts;
+    }
+
+    /// <summary>True when the selection's stretches of one format are not all in one font.</summary>
+    private bool FontsDifferAcrossSelection()
+    {
+        var selection = Doc.Selection;
+        if (selection.StartPosition == selection.EndPosition) return false;
+        string? first = null;
+        foreach (var run in FormatRuns(selection.StartPosition, selection.EndPosition))
+        {
+            string name = Doc.GetRange(run.Start, run.End).CharacterFormat.Name;
+            first ??= name;
+            if (!string.Equals(first, name, StringComparison.Ordinal)) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -1880,8 +1901,10 @@ internal sealed class RichEditDocument
     /// at the start of a paragraph, Delete at the end of one, or either with a selection that
     /// runs from one paragraph into another, when the first or the last of them is a code
     /// block. The deletion is the control's own. What the joined paragraph is, is whatever the
-    /// control makes it (it keeps one paragraph's format for the whole). Then the one rule for
-    /// code is applied to it, as one undo step with the deletion:
+    /// control makes it: it keeps one paragraph's format for the whole, the upper one's for
+    /// Backspace and Delete with nothing selected, and the one the selection ends in for a
+    /// deleted selection (seen in tests). Then the one rule for code is applied to it, as one
+    /// undo step with the deletion:
     /// <list type="bullet">
     /// <item>It is a code block: all of its text is in the code font and none of it carries
     /// the inline code mark. The block is what makes its text code.</item>

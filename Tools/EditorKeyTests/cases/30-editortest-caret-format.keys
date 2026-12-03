@@ -18,7 +18,10 @@
 # View, Show Fonts (Ctrl+Shift+W) gives each stretch of one format as where it starts and ends
 # in its paragraph, its font and size, and "bold" and "code" where it has them. With text
 # selected it gives only the paragraphs the selection touches, which is how one line of the
-# long sample is read here (Shift+Home first). Insert, Load Sample HTML with a Picture
+# long sample is read here (Shift+Home first). A letter typed into text that was loaded comes
+# out as a stretch of its own even when its font, size, weight and mark are the same: the
+# control keeps something for typed text that loaded text does not have. So "0-9 ..., 9-10 ..."
+# with the same words after both is one format. Insert, Load Sample HTML with a Picture
 # (Ctrl+Shift+G) ends with a normal paragraph, a code block of one line, and a normal paragraph:
 # Ctrl+End, then Up, is the code block's line.
 targets: editortest
@@ -35,7 +38,7 @@ value-is: #StatusBox Normal text
 type: x
 keys: +{HOME}
 keys: ^+w
-value-is: #StatusBox [Normal kt=Off kn=Off] 0-10 Segoe UI 10.5
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-9 Segoe UI 10.5, 9-10 Segoe UI 10.5
 keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<p>code linex</p>\\n<p>Below the code.</p>
 
@@ -51,7 +54,7 @@ value-is: #StatusBox Heading 1
 type: x
 keys: +{HOME}
 keys: ^+w
-value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-10 Segoe UI 18 bold
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18 bold, 9-10 Segoe UI 18 bold
 keys: ^+h
 value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<h1>code linex</h1>\\n<p>Below the code.</p>
 

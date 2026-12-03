@@ -74,7 +74,8 @@ said-is: Formatting
 
 # Inline code is in the sample Insert, Load Sample HTML with a Picture (Ctrl+Shift+G) loads: its
 # second line is "Some inline code here", with "inline code" as code. With all of a selection
-# code, "Code on"; with part of it code, "Code mixed" (and the font is mixed too).
+# code, "Code on"; with part of it code, "Code mixed" (and the font is mixed too: the control
+# gives the first font's name for such a selection, so the editor compares the stretches).
 == Announce Formatting on inline code, and on a selection that is partly code
 modes: html
 keys: ^+g
