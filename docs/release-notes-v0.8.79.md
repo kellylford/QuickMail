@@ -1,5 +1,9 @@
 # QuickMail v0.8.79 Release Notes
 
+## Changed
+
+- **Email links in a message open a new message in QuickMail.** Activating an email link, or choosing **Open** on it from the link's context menu, used to hand it to whichever mail program Windows has registered. That program also received anything else the link asked for: copies to other people, message text, and in some mail programs a file from your computer to attach. QuickMail now opens its own new message, with the address filled in and the subject if the link gives one, so unsubscribe links still work. Everything else in the link is ignored, and nothing is sent until you press Send. (#1196)
+
 ## Fixed
 
 - **Forwarding a message with an attachment no longer locks up QuickMail.** With a screen reader running, pressing Forward while reading the message could open the Include Attachments dialog with nothing in it responding to the keyboard, not even Escape. The dialog now opens on the first attachment and its keys work. From a message in its own window, the dialog also belongs to that window rather than the main one. (#1188)

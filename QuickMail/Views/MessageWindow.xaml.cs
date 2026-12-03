@@ -365,7 +365,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             MessageBody.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             _linkMenu = LinkContextMenuSupport.Attach(
                 MessageBody.CoreWebView2, env, ClipboardService.Default,
-                ReportLinkMenuResult, address => _vm.ComposeToAction?.Invoke(address));
+                ReportLinkMenuResult, ComposeFromLink);
             MessageBody.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
             MessageBody.CoreWebView2.Settings.AreDevToolsEnabled             = false;
             MessageBody.CoreWebView2.Settings.IsStatusBarEnabled             = false;
@@ -463,7 +463,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
                         HandleQuickMailUri(uri);
                     else
-                        OpenExternal(uri);
+                        OpenLink(uri);
                 });
             };
 
@@ -477,7 +477,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 args.Handled = true;
                 if (!args.IsUserInitiated) return;   // as NavigationStarting above
                 var target = args.Uri;
-                _linkGate.Request(target, () => OpenExternal(target));
+                _linkGate.Request(target, () => OpenLink(target));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -1313,6 +1313,14 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    private static void OpenExternal(string uri) =>
-        Helpers.ExternalUriPolicy.TryOpenExternal(uri);
+    /// <summary>
+    /// Opens a link the user activated in the message: an email link in QuickMail's own compose
+    /// window, with only its address and subject, and anything else through the allow-list to
+    /// Windows. See <see cref="Helpers.MailtoLink"/>.
+    /// </summary>
+    private void OpenLink(string uri) =>
+        Helpers.MailtoLink.Open(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal);
+
+    private void ComposeFromLink(Helpers.MailtoRequest request) =>
+        _vm.ComposeToAction?.Invoke(request);
 }
