@@ -1100,7 +1100,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void RelayGesture(Key key, ModifierKeys modifiers) =>
         Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
         {
-            if (_localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
+            if (BodyKeyRelay.CanRun(this)
+                && _localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
                 command.Execute();
         }, this), DispatcherPriority.Input);
 

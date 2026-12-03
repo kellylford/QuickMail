@@ -117,11 +117,35 @@ public class MessageWindowCopyGestureTests
 
             Assert.True(Raise("SubjectField"));
             Assert.Equal(1, ran);
+
+            // With a window handle the queued command runs on a later turn; without one it is dropped.
+            new WindowInteropHelper(win).EnsureHandle();
+            Assert.True(Raise("MessageBody"));
+            Assert.Equal(1, ran);
+            win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert.True(ran >= 2, "A command relayed from the body never ran.");
         }
         finally
         {
             win.Close();
         }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnableWindow(IntPtr hWnd, bool enable);
+
+    [StaFact]
+    public void A_relayed_command_runs_only_in_a_window_that_is_open_and_enabled()
+    {
+        var win = new Window();
+        Assert.False(BodyKeyRelay.CanRun(win));   // no handle yet
+        var handle = new WindowInteropHelper(win).EnsureHandle();
+        Assert.True(BodyKeyRelay.CanRun(win));
+        EnableWindow(handle, false);              // what a modal dialog does to its owner
+        Assert.False(BodyKeyRelay.CanRun(win));
+        EnableWindow(handle, true);
+        win.Close();
+        Assert.False(BodyKeyRelay.CanRun(win));
     }
 
     [StaFact]

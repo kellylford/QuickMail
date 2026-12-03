@@ -110,6 +110,35 @@ public class MainViewModelForwardTests
         Assert.Null(opened);
     }
 
+    // ── A message window asks for itself, not through the main window's event ────
+
+    [Fact]
+    public async Task ForwardMessage_AsksThroughTheCallersCallback_AndANullAnswerCancels()
+    {
+        var detail = MakeDetail(attachments: [MakeAtt("file.pdf")]);
+        var vm = MakeVm();
+        PrepareVm(vm, detail);
+        var eventAsked = false;
+        vm.SelectAttachmentsForForwardRequested += _ =>
+        {
+            eventAsked = true;
+            return Task.FromResult<IReadOnlyList<AttachmentModel>?>(Array.Empty<AttachmentModel>());
+        };
+        ComposeModel? opened = null;
+        vm.ComposeRequested += m => opened = m;
+        var asked = 0;
+
+        await vm.ForwardMessageAsync(detail, _ =>
+        {
+            asked++;
+            return Task.FromResult<IReadOnlyList<AttachmentModel>?>(null);
+        });
+
+        Assert.Equal(1, asked);
+        Assert.False(eventAsked);
+        Assert.Null(opened);
+    }
+
     // ── Partial selection — only selected attachments downloaded ─────────────────
 
     [Fact]

@@ -642,6 +642,7 @@ public class ComposeOpenCallSiteTests
     [InlineData("MessageWindow.xaml.cs", "RelayGesture", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
     [InlineData("MessageWindow.xaml.cs", "RelayCommandFromBody", "Dispatcher.InvokeAsync(", "FailureReport.RunCommand(")]
     [InlineData("MessageWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
+    [InlineData("MarkdownPreviewWindow.xaml.cs", "RelayCommandPalette", "Dispatcher.InvokeAsync(", "WindowOpenGuard.Run(")]
     public void EachDeferredHelper_DefersAndReports(string file, string member, string defers, string reports)
     {
         var text = MemberText(file, member);
@@ -671,7 +672,7 @@ public class ComposeOpenCallSiteTests
         var source = Source("MainWindow.xaml.cs");
 
         Assert.Equal(2, Regex.Count(source, @"attachments => ShowForwardAttachmentDialogAsync\(attachments, win\)"));
-        Assert.Contains("Owner = askedFrom.IsVisible ? askedFrom", source, StringComparison.Ordinal);
+        Assert.Contains("Owner = askedFrom is { IsVisible: true, WindowState: not WindowState.Minimized }", source, StringComparison.Ordinal);
     }
 
     /// <summary>Every command relayed out of a message body goes through one of those helpers.</summary>

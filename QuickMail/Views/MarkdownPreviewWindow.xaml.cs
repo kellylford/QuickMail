@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 
@@ -89,7 +90,7 @@ public partial class MarkdownPreviewWindow : Window
                     case "shift-tab": Dispatcher.InvokeAsync(Close,              DispatcherPriority.Input); break;
                     case "f6":
                     case "shift-f6": Dispatcher.InvokeAsync(FocusBody,           DispatcherPriority.Input); break;
-                    case "palette":  Dispatcher.InvokeAsync(OpenCommandPalette,  DispatcherPriority.Input); break;
+                    case "palette":  RelayCommandPalette(); break;
                 }
             };
 
@@ -182,8 +183,7 @@ public partial class MarkdownPreviewWindow : Window
         if (key == Key.P && mod == (ModifierKeys.Control | ModifierKeys.Shift))
         {
             // From the preview, after WebView2's key callback has returned: see BodyKeyRelay.
-            if (ReferenceEquals(e.OriginalSource, PreviewBody))
-                Dispatcher.InvokeAsync(() => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); }, DispatcherPriority.Input);
+            if (ReferenceEquals(e.OriginalSource, PreviewBody)) RelayCommandPalette();
             else OpenCommandPalette();
             e.Handled = true;
             return;
@@ -196,6 +196,15 @@ public partial class MarkdownPreviewWindow : Window
             e.Handled = true;
         }
     }
+
+    /// <summary>Opens the command palette from the preview on a later dispatcher turn, reporting a failure.</summary>
+    private void RelayCommandPalette() =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!BodyKeyRelay.CanRun(this)) return;
+            WindowOpenGuard.Run("command palette", OpenCommandPalette,
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+        }, DispatcherPriority.Input);
 
     private void OpenCommandPalette()
     {

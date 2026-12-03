@@ -1,5 +1,9 @@
 # QuickMail v0.8.79 Release Notes
 
+## Fixed
+
+- **Forwarding a message with an attachment no longer locks up QuickMail.** With a screen reader running, pressing Forward while reading the message could open the Include Attachments dialog with nothing in it responding to the keyboard, not even Escape. The dialog now opens on the first attachment and its keys work. From a message in its own window, the dialog also belongs to that window rather than the main one. (#1188)
+- **Include Attachments reads its attachments by name.** A screen reader could read an internal name for each attachment. The list is now named Attachments, and each item is its file name and size. (#1188)
 
 ## Reporting Issues
 

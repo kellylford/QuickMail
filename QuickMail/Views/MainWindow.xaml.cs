@@ -4442,7 +4442,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     RelayCommandFromBody(
                         () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
                 else if (msg == "ctrl-shift-p")
-                    DeferWindowOpen("command palette", OpenCommandPalette, DispatcherPriority.Input, over: this);
+                    DeferWindowOpen("command palette", () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
+                        DispatcherPriority.Input, over: this);
                 else if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) == true
                          && msg.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1)
                 {
@@ -6791,7 +6792,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Owned by the window Forward was pressed in. Owned by this one when it came from a message window,
         // the dialog brought the main window forward and left the message window disabled behind it. Not
         // the active window: fetching the message first can take long enough for the user to move on.
-        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = askedFrom.IsVisible ? askedFrom : SafeModal.OwnerFor(this) };
+        var dialog = new ForwardAttachmentDialogWindow(vm) { Owner = askedFrom is { IsVisible: true, WindowState: not WindowState.Minimized }
+                ? askedFrom : SafeModal.OwnerFor(this) };
         void OnClose() => dialog.Close();
         vm.CloseRequested += OnClose;
         SafeModal.ShowDialog(dialog);
