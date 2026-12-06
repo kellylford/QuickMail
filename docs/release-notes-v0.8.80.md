@@ -1,5 +1,8 @@
 # QuickMail v0.8.80 Release Notes
 
+## Fixed
+
+- **Delete finds the Trash folder on Outlook.com and Hotmail accounts.** Some accounts were told they had no Trash folder and asked to delete permanently, although their "Deleted" folder was listed in the folder tree. Delete now moves the message there.
 
 ## Reporting Issues
 
