@@ -106,6 +106,21 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(verbs, c => c.StartsWith("UID EXPUNGE", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task TrashMarkedOnlyInTheFolderList_IsUsedByMoveToTrash()
+    {
+        // Outlook.com/Hotmail: LIST marks "Deleted" as \Trash, a name the fallback does not know,
+        // and MailKit's special-folder lookup finds nothing without the SPECIAL-USE capability.
+        using var server = new ScriptedImapServer(appendSucceeds: true, specialUse: false);
+        using var service = new ImapMailService(new StubOAuthService());
+        var account = Account(server.Port);
+        await service.ConnectAsync(account, "pw", TestContext.Current.CancellationToken);
+
+        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
+
+        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 7 Deleted", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// Just enough IMAP for a login, a folder list with a \Drafts folder, SELECT, APPEND, UID STORE
     /// and UID EXPUNGE. Records each command without its tag; anything else gets a plain OK.
@@ -119,11 +134,11 @@ public partial class ImapDraftReplaceOrderTests
         private readonly bool _storeSucceeds;
         private readonly string _capabilities;
 
-        public ScriptedImapServer(bool appendSucceeds, bool storeSucceeds = true, bool uidPlus = true)
+        public ScriptedImapServer(bool appendSucceeds, bool storeSucceeds = true, bool uidPlus = true, bool specialUse = true)
         {
             _appendSucceeds = appendSucceeds;
             _storeSucceeds = storeSucceeds;
-            _capabilities = uidPlus ? "IMAP4rev1 UIDPLUS SPECIAL-USE LITERAL+" : "IMAP4rev1 SPECIAL-USE LITERAL+";
+            _capabilities = "IMAP4rev1 " + (uidPlus ? "UIDPLUS " : "") + (specialUse ? "SPECIAL-USE " : "") + "LITERAL+";
             _listener.Start();
             Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             _ = AcceptLoopAsync();
@@ -190,6 +205,7 @@ public partial class ImapDraftReplaceOrderTests
                         case "LIST":
                             await Send("* LIST (\\HasNoChildren) \"/\" INBOX");
                             await Send("* LIST (\\HasNoChildren \\Drafts) \"/\" Drafts");
+                            await Send("* LIST (\\HasNoChildren \\Trash) \"/\" Deleted");
                             await Send($"{tag} OK done");
                             break;
                         case "SELECT":

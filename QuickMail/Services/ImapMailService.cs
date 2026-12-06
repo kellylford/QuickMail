@@ -2293,6 +2293,32 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             catch { }
         }
 
+        // Some servers mark the folder in their LIST replies without advertising the capability
+        // GetFolder(SpecialFolder) relies on. Outlook.com does this with a Trash named "Deleted",
+        // which the folder tree recognises by its attribute and no name below matches.
+        var wanted = candidates.Aggregate(FolderAttributes.None, (all, sf) => all | sf switch
+        {
+            SpecialFolder.Trash  => FolderAttributes.Trash,
+            SpecialFolder.Junk   => FolderAttributes.Junk,
+            SpecialFolder.Sent   => FolderAttributes.Sent,
+            SpecialFolder.Drafts => FolderAttributes.Drafts,
+            _                    => FolderAttributes.None
+        });
+        if (wanted != FolderAttributes.None)
+        {
+            foreach (var ns in client.PersonalNamespaces)
+            {
+                try
+                {
+                    var listed = await client.GetFoldersAsync(ns, cancellationToken: ct);
+                    var match = listed.FirstOrDefault(f => (f.Attributes & wanted) != 0 &&
+                        (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0);
+                    if (match != null) return match;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && !IsConnectionDrop(ex)) { }
+            }
+        }
+
         // Name-based fallback for servers that don't advertise special-use attributes (e.g. Courier IMAP)
         var names = candidates
             .SelectMany<SpecialFolder, string>(sf => sf switch
