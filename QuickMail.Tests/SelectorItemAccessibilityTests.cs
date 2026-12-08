@@ -221,7 +221,7 @@ public class SelectorItemAccessibilityTests
         var cell = new MonthCell(new System.DateTime(2026, 7, 21), displayedMonth: 7, dayEvents:
             [new CalendarEvent { Summary = "A" }, new CalendarEvent { Summary = "B" }]);
         Assert.Equal(cell.AccessibleName, cell.ToString());
-        Assert.Contains("Tuesday July 21", cell.ToString());
+        Assert.Contains(cell.Date.ToString("dddd ") + QuickMail.Helpers.RegionalDates.MonthDay(cell.Date), cell.ToString());
         Assert.Contains("2 events", cell.ToString());
 
         var group = new GroupModel { Name = "Team" };

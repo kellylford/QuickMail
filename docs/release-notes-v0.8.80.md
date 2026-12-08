@@ -3,7 +3,7 @@
 ## Fixed
 
 - When the Microsoft Edge WebView2 Runtime, which QuickMail uses to show messages, is missing from a PC, QuickMail now says so as it starts and offers to open Microsoft's download page. It used to open and then stop with "An unexpected error occurred", which didn't say what was wrong. (#1213)
-- Dates follow your Windows regional format. The message list always showed dates month first, such as 11/26/2026, even where Windows is set to show 26/11/2026. It now uses the short date and time from your Windows region settings, including any you have changed yourself. The calendar, meeting invitations and the time rules last ran follow them too, and a meeting's time no longer reads as "at P". (#1110)
+- Dates follow your Windows regional format. The message list always showed dates month first, such as 11/26/2026, even where Windows is set to show 26/11/2026. It now uses the short date and time from your Windows region settings, including any you have changed yourself. Today's messages show the time the way your region writes it, such as 2:04 PM or 14:04, instead of 2:04P. The calendar, meeting invitations, the address book, watched conversations, connection diagnostics and the time rules last ran follow your region too, and a meeting's time no longer reads as "at P". (#1110)
 
 ## Reporting Issues
 

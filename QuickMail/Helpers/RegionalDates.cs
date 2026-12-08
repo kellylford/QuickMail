@@ -11,7 +11,8 @@ namespace QuickMail.Helpers;
 /// <para>Every method formats with the culture it is given, and with
 /// <see cref="CultureInfo.CurrentCulture"/> when given none. On Windows, .NET builds the current
 /// culture from the user's "Regional format" with user overrides on, so a short date pattern the
-/// user has customized in Windows' settings is what <c>"d"</c> produces.</para>
+/// user has customized in Windows' settings is what <c>"d"</c> produces. It is read when QuickMail
+/// starts: a change to the region while QuickMail runs shows the next time it starts.</para>
 /// <para>Never write a fixed pattern such as <c>"M/d/yyyy"</c> or <c>"dddd, MMMM d, yyyy"</c> for
 /// text a person reads: the order of day and month is the user's choice, and those patterns put the
 /// month first for everyone. A WPF binding's <c>StringFormat</c> is no better, since it formats in
@@ -34,7 +35,11 @@ public static class RegionalDates
     public static string ShortTime(DateTime value, CultureInfo? culture = null) =>
         value.ToString("t", Use(culture));
 
-    /// <summary>The long date: "Thursday, 26 November 2026" in Australia, "Thursday, November 26, 2026" in the US.</summary>
+    /// <summary>The long time, with seconds: "2:04:09 pm" in Australia, "2:04:09 PM" in the US, "14:04:09" in Germany.</summary>
+    public static string LongTime(DateTime value, CultureInfo? culture = null) =>
+        value.ToString("T", Use(culture));
+
+    /// <summary>The long date:"Thursday, 26 November 2026" in Australia, "Thursday, November 26, 2026" in the US.</summary>
     public static string LongDate(DateTime value, CultureInfo? culture = null) =>
         value.ToString("D", Use(culture));
 

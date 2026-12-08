@@ -199,6 +199,48 @@ public class RegionalDatesTests
     }
 
     [Fact]
+    public void RepeatUntil_UsesTheCulturesLongDate()
+    {
+        // The repeat line sits in an appointment's details beside its long date; both follow the culture.
+        var rule = new RecurrenceRule { Frequency = RecurrenceFrequency.Daily, Until = Afternoon.Date };
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = Australia;
+
+            Assert.Equal("Daily, until " + Afternoon.ToString("D", Australia), rule.Describe());
+            Assert.Contains("26 November 2026", rule.Describe());
+        }
+        finally { CultureInfo.CurrentCulture = saved; }
+    }
+
+    [Theory]
+    [InlineData("en-AU", @"^2:04:09\s?pm$")]
+    [InlineData("en-US", @"^2:04:09\s?PM$")]
+    [InlineData("de-DE", @"^14:04:09$")]
+    public void LongTime_IsTheCulturesLongTime(string culture, string pattern)
+    {
+        var text = RegionalDates.LongTime(Afternoon.AddSeconds(9), CultureInfo.GetCultureInfo(culture));
+
+        Assert.Matches(new Regex(pattern, RegexOptions.IgnoreCase), text);
+    }
+
+    [Fact]
+    public void LastSent_IsTheShortDate_LikeTheMessageList()
+    {
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = Australia;
+            var person = new RememberedPerson("Jane", "jane@example.com", Afternoon.ToUniversalTime().Ticks);
+
+            Assert.Equal(MailMessageSummary.FormatListDate(AfternoonOffset, NextWeek, Australia), person.LastSentText);
+            Assert.StartsWith("26/", person.LastSentText);
+        }
+        finally { CultureInfo.CurrentCulture = saved; }
+    }
+
+    [Fact]
     public void MonthCellDayDetail_UsesTheCulturesLongDate()
     {
         var saved = CultureInfo.CurrentCulture;
