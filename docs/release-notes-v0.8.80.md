@@ -1,5 +1,8 @@
 # QuickMail v0.8.80 Release Notes
 
+## Fixed
+
+- When the Microsoft Edge WebView2 Runtime, which QuickMail uses to show messages, is missing from a PC, QuickMail now says so as it starts and offers to open Microsoft's download page. It used to open and then stop with "An unexpected error occurred", which didn't say what was wrong. (#1213)
 
 ## Reporting Issues
 

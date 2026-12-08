@@ -42,7 +42,7 @@ QuickMail is a keyboard and screen reader friendly email program for Windows. Gm
 ## System Requirements
 
 - Windows 10 (1703 or later) or Windows 11
-- Microsoft Edge WebView2 Runtime (the installer adds this automatically when missing; included with Windows 11 and current Windows 10)
+- Microsoft Edge WebView2 Runtime (the installer adds this automatically when missing; included with Windows 11 and current Windows 10). If it is missing, QuickMail says so when it starts, offers to open Microsoft's download page, and then closes. On that page, choose **Download WebView2**, run the file it downloads, and start QuickMail again. To check whether it is installed, look for **Microsoft Edge WebView2 Runtime** in Settings, Apps, Installed apps.
 - An email account. QuickMail supports Microsoft 365 / Exchange Online and Outlook.com (through Microsoft 365 directly), Gmail, iCloud, and any standard IMAP/SMTP provider. Work or school Microsoft 365 accounts may first need approval from an organization administrator — see [For Microsoft 365 Administrators and Tenant Owners](#for-microsoft-365-administrators-and-tenant-owners).
 
 ---
