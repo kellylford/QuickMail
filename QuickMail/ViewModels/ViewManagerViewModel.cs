@@ -123,6 +123,14 @@ public partial class ViewManagerViewModel : ObservableObject
             ? VirtualFolderDisplayName(SelectedView.VirtualFolderKey)
         : "(no folders)";
 
+    /// <summary>
+    /// The combined folder (All Inboxes, All Mail, …) a view shows instead of a list of folders, or
+    /// null for a view of folders. A view with neither opens All Mail (ApplyViewAsync), so it is
+    /// named that.
+    /// </summary>
+    internal static string? CombinedFolderName(SavedView view) =>
+        view.Folders.Count > 0 ? null : VirtualFolderDisplayName(view.VirtualFolderKey ?? "AllMail");
+
     private static string VirtualFolderDisplayName(string key) => key switch
     {
         "AllMail"    => "All Mail",
@@ -254,6 +262,22 @@ public partial class ViewManagerViewModel : ObservableObject
     public event EventHandler? ViewsChanged;
 
     /// <summary>
+    /// Set by the View to ask a Yes/No question before Delete (#1102): message, title; true for Yes.
+    /// The box has closed by the time it returns, so nothing Delete raises afterwards runs inside
+    /// its message loop. Unset (as in tests that do not care), Delete goes ahead.
+    /// </summary>
+    public Func<string, string, bool>? ConfirmDeleteRequested { get; set; }
+
+    /// <summary>
+    /// The question Delete asks, here and in the folder tree (MainViewModel.DeleteSavedViewAsync),
+    /// so the two say the same thing.
+    /// </summary>
+    public static string DeleteViewQuestion(string viewName) =>
+        $"Delete the view '{viewName}'? Its folders and messages are not deleted.";
+
+    public const string DeleteViewTitle = "Delete View";
+
+    /// <summary>
     /// Set when the user presses "Apply View". The caller reads this after ShowDialog() returns
     /// and applies the view. Never set from inside an active event handler so there is no
     /// re-entrant parent-window mutation while the dialog loop is still running.
@@ -373,7 +397,8 @@ public partial class ViewManagerViewModel : ObservableObject
         {
             FolderConflictDetected?.Invoke(this, new FolderConflictEventArgs(
                 CurrentFolder.DisplayName,
-                SelectedView.Folders.Select(f => f.FolderDisplayName).ToList()));
+                SelectedView.Folders.Select(f => f.FolderDisplayName).ToList(),
+                CombinedFolderName(SelectedView)));
             // The code-behind calls ResolveConflict after the user responds.
             return;
         }
@@ -390,8 +415,23 @@ public partial class ViewManagerViewModel : ObservableObject
     {
         if (SelectedView == null || CurrentFolder == null || !IsRealImapFolder(CurrentFolder) || CurrentAccount == null) return;
 
+        // A view of a combined folder (#1102) has no folder list to add to: adding would quietly turn
+        // it into a view of the one new folder. Its choices are replacing, or a new view.
+        var combined = CombinedFolderName(SelectedView) != null;
+        if (combined && resolution == FolderConflictResolution.Add) return;
+        if (resolution == FolderConflictResolution.SaveAsNew)
+        {
+            CancelEdit();               // the view being edited keeps what it had
+            SaveAsNew();
+            return;
+        }
+
         if (resolution == FolderConflictResolution.Replace)
+        {
             SelectedView.Folders.Clear();
+            // Its folders are now the list; the combined folder it used to show is gone.
+            SelectedView.VirtualFolderKey = null;
+        }
 
         if (resolution != FolderConflictResolution.Cancel)
         {
@@ -423,6 +463,8 @@ public partial class ViewManagerViewModel : ObservableObject
         if (SelectedView == null) return;
         var view = SelectedView;        // capture before Remove() fires CollectionChanged,
                                         // which nulls SelectedView via the ListBox binding
+        if (ConfirmDeleteRequested is { } confirm && !confirm(DeleteViewQuestion(view.Name), DeleteViewTitle))
+            return;
         SavedViews.Remove(view);
         RemoveViewHotkey(view.Id);
         SelectedView      = null;
@@ -718,10 +760,32 @@ public partial class ViewManagerViewModel : ObservableObject
 
 // ── Event args ────────────────────────────────────────────────────────────────────
 
-public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> existingFolders) : EventArgs
+public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> existingFolders, string? combinedFolder = null) : EventArgs
 {
     public string NewFolder { get; } = newFolder;
     public IReadOnlyList<string> ExistingFolders { get; } = existingFolders;
+
+    /// <summary>
+    /// Set when the view shows a combined folder (All Inboxes, …) rather than a list of folders. Then
+    /// nothing can be added to it: the choices are <see cref="FolderConflictResolution.Replace"/> and
+    /// <see cref="FolderConflictResolution.SaveAsNew"/> (#1102).
+    /// </summary>
+    public string? CombinedFolder { get; } = combinedFolder;
+
+    /// <summary>The question to ask, and what Yes and No do, in the words the user reads.</summary>
+    public string Question => CombinedFolder is { } combined
+        ? $"This view shows {combined}, a combined folder, so the current folder ({NewFolder}) can't be added to it.\n\n" +
+          $"Yes = replace {combined} with {NewFolder}\n" +
+          $"No  = save a new view of {NewFolder}\n" +
+          "Cancel = do nothing"
+        : $"The current folder ({NewFolder}) is not in this view's folder list ({string.Join(", ", ExistingFolders)}).\n\n" +
+          $"Yes = replace the existing folder(s) with {NewFolder}\n" +
+          $"No  = add {NewFolder} alongside the existing folder(s)\n" +
+          "Cancel = do nothing";
+
+    /// <summary>What No means for this question.</summary>
+    public FolderConflictResolution NoMeans =>
+        CombinedFolder != null ? FolderConflictResolution.SaveAsNew : FolderConflictResolution.Add;
 }
 
-public enum FolderConflictResolution { Replace, Add, Cancel }
+public enum FolderConflictResolution { Replace, Add, Cancel, SaveAsNew }

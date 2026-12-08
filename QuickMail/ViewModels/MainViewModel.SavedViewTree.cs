@@ -70,9 +70,10 @@ public partial class MainViewModel
     /// </summary>
     public async Task<bool> DeleteSavedViewAsync(SavedView view)
     {
+        // The same question Manage Views asks.
         if (ConfirmationRequested?.Invoke(
-                $"Delete the view '{view.Name}'? Its folders and messages are not deleted.",
-                "Delete View") != true)
+                ViewManagerViewModel.DeleteViewQuestion(view.Name),
+                ViewManagerViewModel.DeleteViewTitle) != true)
             return false;
 
         var showing = ActiveView?.Id == view.Id ||

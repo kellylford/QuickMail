@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.ViewModels;
@@ -96,6 +97,123 @@ public sealed class ViewManagerEditCommandTests
         Assert.Equal(new[] { "INBOX", "Lists" }, view.Folders.Select(f => f.FolderFullName));
         Assert.False(vm.IsEditMode);            // back to the summary, which lists both folders
         Assert.Contains("Lists", vm.SelectedFoldersSummary, StringComparison.Ordinal);
+        Assert.Equal(FolderConflictResolution.Add, asked.NoMeans);
+        Assert.Null(asked.CombinedFolder);
+    }
+
+    // ── Delete asks first (#1102) ───────────────────────────────────────────────
+
+    [Fact]
+    public void Delete_AsksTheFolderTreesQuestion_AndNoKeepsTheView()
+    {
+        var view = InboxView();
+        var vm = Manage(view);
+        vm.SelectedView = view;
+        string? question = null, title = null;
+        vm.ConfirmDeleteRequested = (q, t) => { question = q; title = t; return false; };
+        var changed = 0;
+        vm.ViewsChanged += (_, _) => changed++;
+
+        vm.DeleteCommand.Execute(null);
+
+        Assert.Equal("Delete the view 'Work inbox'? Its folders and messages are not deleted.", question);
+        Assert.Equal("Delete View", title);
+        Assert.Same(view, vm.SelectedView);
+        Assert.Single(vm.SavedViews);
+        Assert.Equal(0, changed);
+    }
+
+    [Fact]
+    public void Delete_Yes_RemovesTheView_AndRaisesViewsChangedOnlyAfterTheAnswer()
+    {
+        var view = InboxView();
+        var vm = Manage(view);
+        vm.SelectedView = view;
+        var changed = 0;
+        var changedWhileAsking = -1;
+        vm.ViewsChanged += (_, _) => changed++;
+        vm.ConfirmDeleteRequested = (_, _) => { changedWhileAsking = changed; return true; };
+
+        vm.DeleteCommand.Execute(null);
+
+        Assert.Equal(0, changedWhileAsking);    // nothing raised while the box was open
+        Assert.Equal(1, changed);
+        Assert.Empty(vm.SavedViews);
+        Assert.Null(vm.SelectedView);
+    }
+
+    [Fact]
+    public void TheTreeAndManageViewsAskTheSameQuestion() =>
+        Assert.Equal("Delete the view 'X'? Its folders and messages are not deleted.",
+                     ViewManagerViewModel.DeleteViewQuestion("X"));
+
+    // ── A view of a combined folder (#1102) ─────────────────────────────────────
+
+    private static (ViewManagerViewModel Vm, SavedView View, FolderConflictEventArgs? Asked) SaveOverCombinedView()
+    {
+        var view = new SavedView { Id = Guid.NewGuid(), Name = "Unread everywhere", VirtualFolderKey = "AllInboxes" };
+        var lists = new MailFolderModel { AccountId = AccountA, FullName = "Lists", DisplayName = "Lists" };
+        var work = new AccountModel { Id = AccountA, AccountName = "Work", Username = "work@example.com" };
+        var vm = Manage(view, lists, work);
+        FolderConflictEventArgs? asked = null;
+        vm.FolderConflictDetected += (_, e) => asked = e;
+        vm.SelectedView = view;
+        vm.StartEditCommand.Execute(null);
+        vm.SaveCommand.Execute(null);
+        return (vm, view, asked);
+    }
+
+    [Fact]
+    public void CombinedFolderView_IsNotOfferedAdd_AndTheQuestionSaysWhy()
+    {
+        var (_, _, asked) = SaveOverCombinedView();
+
+        Assert.NotNull(asked);
+        Assert.Equal("All Inboxes", asked!.CombinedFolder);
+        Assert.Equal(FolderConflictResolution.SaveAsNew, asked.NoMeans);
+        Assert.Contains("All Inboxes, a combined folder", asked.Question, StringComparison.Ordinal);
+        Assert.Contains("replace All Inboxes with Lists", asked.Question, StringComparison.Ordinal);
+        Assert.Contains("save a new view of Lists", asked.Question, StringComparison.Ordinal);
+        Assert.DoesNotContain("()", asked.Question, StringComparison.Ordinal);
+        Assert.DoesNotContain("alongside", asked.Question, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CombinedFolderView_AddIsRefused_EvenIfAskedFor()
+    {
+        var (vm, view, _) = SaveOverCombinedView();
+
+        vm.ResolveConflict(FolderConflictResolution.Add);
+
+        Assert.Empty(view.Folders);             // not quietly turned into a view of Lists
+        Assert.Equal("AllInboxes", view.VirtualFolderKey);
+    }
+
+    [Fact]
+    public void CombinedFolderView_Replace_MakesItAViewOfTheFolder()
+    {
+        var (vm, view, _) = SaveOverCombinedView();
+
+        vm.ResolveConflict(FolderConflictResolution.Replace);
+
+        Assert.Equal(new[] { "Lists" }, view.Folders.Select(f => f.FolderFullName));
+        Assert.Null(view.VirtualFolderKey);
+        Assert.False(vm.IsEditMode);
+    }
+
+    [Fact]
+    public void CombinedFolderView_SaveAsNew_KeepsItAndMakesAViewOfTheFolder()
+    {
+        var (vm, view, _) = SaveOverCombinedView();
+
+        vm.ResolveConflict(FolderConflictResolution.SaveAsNew);
+
+        Assert.Equal("AllInboxes", view.VirtualFolderKey);
+        Assert.Empty(view.Folders);
+        Assert.Equal(2, vm.SavedViews.Count);
+        Assert.NotSame(view, vm.SelectedView);
+        Assert.Equal(new[] { "Lists" }, vm.SelectedView!.Folders.Select(f => f.FolderFullName));
+        Assert.True(vm.IsEditMode);             // naming the new view, as Save As New does
     }
 }
 
@@ -237,11 +355,77 @@ public sealed class ViewManagerTabOrderTests
             Assert.False(vm.IsEditMode);
             Assert.Same(Named<Button>(window, "EditViewButton"), FocusManager.GetFocusedElement(window));
 
-            TabOrderWalker.StartAt(window, Named<Button>(window, "DeleteViewButton"), "DeleteViewButton");
-            vm.DeleteCommand.Execute(null);
+            var delete = Named<Button>(window, "DeleteViewButton");
+            var asked = 0;
+
+            // No: the view stays, and focus goes back to Delete.
+            window.AskYesNo = (_, _) => { asked++; return false; };
+            TabOrderWalker.StartAt(window, delete, "DeleteViewButton");
+            delete.Command.Execute(null);
             window.UpdateLayout();
             TabOrderWalker.Drain();
+            Assert.Equal(1, asked);
+            Assert.Same(view, vm.SelectedView);
+            Assert.Same(delete, FocusManager.GetFocusedElement(window));
+
+            // Yes: the view goes, and focus goes to the list.
+            window.AskYesNo = (_, _) => { asked++; return true; };
+            delete.Command.Execute(null);
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+            Assert.Equal(2, asked);
+            Assert.Empty(vm.SavedViews);
             Assert.Same(Named<ListBox>(window, "ViewsList"), FocusManager.GetFocusedElement(window));
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void EveryButtonsNameIsItsVisibleLabel()
+    {
+        // #1102: the buttons were named "Edit selected view", "Apply selected view" and the like,
+        // which is not what they show. A button's name is its label, so none sets one of its own.
+        var view = ViewManagerEditCommandTests.InboxView();
+        var vm = ViewManagerEditCommandTests.Manage(view);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.Show();
+        try
+        {
+            TabOrderWalker.Drain();
+            var expected = new Dictionary<string, string>
+            {
+                ["ApplyViewButton"] = "Apply View",
+                ["EditViewButton"] = "Edit",
+                ["DeleteViewButton"] = "Delete",
+                ["SaveAsNewButton"] = "Save As New",
+                ["CreateNewViewButton"] = "Create New View from Current State",
+                ["SetHotkeyButton"] = "Set…",
+                ["SaveEditButton"] = "Save",
+                ["CancelEditButton"] = "Cancel",
+                ["SaveViewAndCloseButton"] = "Save View",
+                ["CloseButton"] = "Close",
+            };
+            foreach (var (name, label) in expected)
+            {
+                var button = Named<Button>(window, name);
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button);
+                Assert.Equal(label, peer.GetName());
+            }
+
+            // Every button and check box in the window, named or not: no name of its own that
+            // differs from what it shows.
+            void Visit(DependencyObject node)
+            {
+                if (node is ButtonBase control && control.Content is string content)
+                {
+                    var own = AutomationProperties.GetName(control);
+                    Assert.True(string.IsNullOrEmpty(own) || own == content.Replace("_", ""),
+                        $"'{content}' is named '{own}'.");
+                }
+                foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+                    Visit(child);
+            }
+            Visit(window);
         }
         finally { CloseAndReleaseFocus(window); }
     }

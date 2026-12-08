@@ -42,6 +42,8 @@ public partial class ViewManagerWindow : Window
     {
         _vm         = vm;
         _createMode = createMode;
+        AskYesNo    = (question, title) => SafeModal.MessageBox(this, question, title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
         InitializeComponent();
         DataContext = vm;
 
@@ -51,6 +53,7 @@ public partial class ViewManagerWindow : Window
         vm.SetHotkeyRequested     += OnSetHotkeyRequested;
         vm.EditModeEntered        += OnEditModeEntered;
         vm.PropertyChanged        += OnVmPropertyChanged;
+        vm.ConfirmDeleteRequested  = ConfirmDelete;
         vm.CloseRequested         += (_, _) => Close();
 
         if (createMode)
@@ -170,23 +173,37 @@ public partial class ViewManagerWindow : Window
             _vm.CancelCreate();
     }
 
+    /// <summary>
+    /// Shows the Yes/No box; true for Yes. Replaced by tests, which cannot answer a real modal box,
+    /// so the focus that follows each answer can still be checked.
+    /// </summary>
+    internal Func<string, string, bool> AskYesNo { get; set; }
+
+    /// <summary>
+    /// Asks before Delete, the question the folder tree asks (#1102). Yes: the view goes, and focus
+    /// goes to the views list (<see cref="OnVmPropertyChanged"/>). No: focus goes back to Delete.
+    /// </summary>
+    private bool ConfirmDelete(string question, string title)
+    {
+        var yes = AskYesNo(question, title);
+        if (!yes)
+            Dispatcher.InvokeAsync(() => DeleteViewButton.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        return yes;
+    }
+
     // ── Folder conflict prompt ────────────────────────────────────────────────────
 
     private void OnFolderConflict(object? sender, FolderConflictEventArgs e)
     {
-        var existing = string.Join(", ", e.ExistingFolders);
-        var msg = $"The current folder ({e.NewFolder}) is not in this view's folder list ({existing}).\n\n" +
-                  $"Yes = replace the existing folder(s) with {e.NewFolder}\n" +
-                  $"No  = add {e.NewFolder} alongside the existing folder(s)\n" +
-                  $"Cancel = do nothing";
-
-        var result = MessageBox.Show(msg, "Folder Changed",
+        // A view of a combined folder (All Inboxes, …) is asked a different question, whose No is
+        // "save a new view" rather than "add" (#1102); the args carry both.
+        var result = SafeModal.MessageBox(this, e.Question, "Folder Changed",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 
         var resolution = result switch
         {
             MessageBoxResult.Yes    => FolderConflictResolution.Replace,
-            MessageBoxResult.No     => FolderConflictResolution.Add,
+            MessageBoxResult.No     => e.NoMeans,
             _                       => FolderConflictResolution.Cancel,
         };
 

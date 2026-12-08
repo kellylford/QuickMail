@@ -96,7 +96,6 @@
                             Command="{Binding SaveAsNewCommand}"
                             HorizontalAlignment="Left"
                             Margin="0,10,0,0"
-                            AutomationProperties.Name="Create new view from current state"
                             Visibility="{Binding HasNoSelectedView, Converter={StaticResource BoolToVis}}"/>
 
                     <!-- ── Read-only state: view selected, not editing ────────────── -->
@@ -137,26 +136,22 @@
                                 Content="_Apply View"
                                 Command="{Binding ApplySelectedViewCommand}"
                                 MinWidth="90" Margin="0,0,8,0"
-                                ToolTip="Activate this view and close the dialog"
-                                AutomationProperties.Name="Apply selected view"/>
+                                ToolTip="Activate this view and close the dialog"/>
                         <Button x:Name="EditViewButton"
                                 Content="_Edit"
                                 Command="{Binding StartEditCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Edit this view's name, shortcut, and options"
-                                AutomationProperties.Name="Edit selected view"/>
+                                ToolTip="Edit this view's name, shortcut, and options"/>
                         <Button x:Name="DeleteViewButton"
                                 Content="_Delete"
                                 Command="{Binding DeleteCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Delete this view"
-                                AutomationProperties.Name="Delete selected view"/>
+                                ToolTip="Delete this view"/>
                         <Button x:Name="SaveAsNewButton"
                                 Content="Save As _New"
                                 Command="{Binding SaveAsNewCommand}"
                                 MinWidth="100"
-                                ToolTip="Create a new view from current app state"
-                                AutomationProperties.Name="Save current state as a new view"/>
+                                ToolTip="Create a new view from current app state"/>
                     </StackPanel>
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
@@ -180,13 +175,11 @@
                                 Grid.Column="1"
                                 Content="_Set…"
                                 Command="{Binding RequestSetHotkeyCommand}"
-                                MinWidth="60" Margin="0,0,4,0"
-                                AutomationProperties.Name="Set keyboard shortcut"/>
+                                MinWidth="60" Margin="0,0,4,0"/>
                         <Button Grid.Column="2"
                                 Content="C_lear"
                                 Command="{Binding ClearHotkeyCommand}"
-                                MinWidth="60"
-                                AutomationProperties.Name="Clear keyboard shortcut"/>
+                                MinWidth="60"/>
                     </Grid>
                     <TextBlock Text="Also configurable in File → Settings → Keyboard Shortcuts."
                                FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"
@@ -197,7 +190,6 @@
                                Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
                     <CheckBox Content="Show _all messages (no day limit)"
                               IsChecked="{Binding EditUnlimitedDays}"
-                              AutomationProperties.Name="Show all messages, no day limit"
                               Margin="0,0,0,4"
                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
                     <Grid Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
@@ -243,15 +235,13 @@
                                 Command="{Binding SaveCommand}"
                                 Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
                                 MinWidth="80" Margin="0,0,8,0"
-                                ToolTip="Save current app state to this view"
-                                AutomationProperties.Name="Save current state to selected view"/>
+                                ToolTip="Save current app state to this view"/>
                         <!-- Cancel is only shown in manage mode; create mode uses the dialog's Cancel button -->
                         <Button x:Name="CancelEditButton"
                                 Content="Ca_ncel"
                                 Command="{Binding CancelEditCommand}"
                                 MinWidth="80"
-                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
-                                AutomationProperties.Name="Cancel editing, discard changes"/>
+                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
 
                 </StackPanel>
@@ -267,15 +257,13 @@
                     IsEnabled="{Binding CanSave}"
                     MinWidth="90" Margin="0,0,8,0"
                     Visibility="Collapsed"
-                    Click="SaveViewAndCloseButton_Click"
-                    AutomationProperties.Name="Save view and close"/>
+                    Click="SaveViewAndCloseButton_Click"/>
             <!-- Close in manage mode; Cancel in create mode (content set in code-behind) -->
             <Button x:Name="CloseButton"
                     Content="_Close"
                     IsCancel="True"
                     MinWidth="80"
-                    Click="CloseButton_Click"
-                    AutomationProperties.Name="Close View Manager"/>
+                    Click="CloseButton_Click"/>
         </StackPanel>
     </Grid>
 </Window>
