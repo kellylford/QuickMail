@@ -43,6 +43,11 @@ public partial class ViewManagerViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowReadOnly))]
     [NotifyPropertyChangedFor(nameof(ShowEditPanel))]
     [NotifyCanExecuteChangedFor(nameof(ApplySelectedViewCommand))]
+    // Edit and Save are bound through their commands, and a RelayCommand asks CanExecute only when
+    // told to. Without these two the dialog opened with nothing selected, both commands answered
+    // false, and Edit and Save stayed disabled, out of the Tab order, for good (#1102).
+    [NotifyCanExecuteChangedFor(nameof(StartEditCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private SavedView? _selectedView;
 
     public bool HasSelectedView   => SelectedView != null;
@@ -72,6 +77,7 @@ public partial class ViewManagerViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _editName = string.Empty;
 
     [ObservableProperty]
@@ -84,6 +90,7 @@ public partial class ViewManagerViewModel : ObservableObject
     /// <summary>Bound to the day-limit TextBox. Empty string means no limit.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string _editDaysOfMail = string.Empty;
 
     /// <summary>True when the view should show all mail with no day limit.
@@ -91,6 +98,7 @@ public partial class ViewManagerViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDayLimitFieldEnabled))]
     [NotifyPropertyChangedFor(nameof(CanSave))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private bool _editUnlimitedDays = true;
 
     /// <summary>The day-limit textbox is enabled only when the "show all" checkbox is off.</summary>
@@ -403,6 +411,9 @@ public partial class ViewManagerViewModel : ObservableObject
             Persist();
             ViewsChanged?.Invoke(this, EventArgs.Empty);
             OnPropertyChanged(nameof(SelectedFoldersSummary));
+            // Saved, as Save without a folder question is: back to the summary, which now lists
+            // the folder just added (#1102). Left in edit mode, nothing showed the save had happened.
+            if (IsManageMode) IsEditMode = false;
         }
     }
 

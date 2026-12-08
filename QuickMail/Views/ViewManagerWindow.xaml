@@ -82,7 +82,9 @@
                           IsTabStop="False"/>
 
             <!-- Right: details / edit panel -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <!-- Not a Tab stop of its own: a ScrollViewer is focusable unless told otherwise, and
+                 Tab from the views list landed on it, an unnamed stop before Apply View (#1102). -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel Margin="8,0,0,0">
 
                     <!-- ── Empty state: nothing selected ─────────────────────────── -->
@@ -131,22 +133,26 @@
                     <StackPanel x:Name="ReadOnlyActionsPanel"
                                 Orientation="Horizontal" Margin="0,14,0,0"
                                 Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}">
-                        <Button Content="_Apply View"
+                        <Button x:Name="ApplyViewButton"
+                                Content="_Apply View"
                                 Command="{Binding ApplySelectedViewCommand}"
                                 MinWidth="90" Margin="0,0,8,0"
                                 ToolTip="Activate this view and close the dialog"
                                 AutomationProperties.Name="Apply selected view"/>
-                        <Button Content="_Edit"
+                        <Button x:Name="EditViewButton"
+                                Content="_Edit"
                                 Command="{Binding StartEditCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
                                 ToolTip="Edit this view's name, shortcut, and options"
                                 AutomationProperties.Name="Edit selected view"/>
-                        <Button Content="_Delete"
+                        <Button x:Name="DeleteViewButton"
+                                Content="_Delete"
                                 Command="{Binding DeleteCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
                                 ToolTip="Delete this view"
                                 AutomationProperties.Name="Delete selected view"/>
-                        <Button Content="Save _As New"
+                        <Button x:Name="SaveAsNewButton"
+                                Content="Save _As New"
                                 Command="{Binding SaveAsNewCommand}"
                                 MinWidth="100"
                                 ToolTip="Create a new view from current app state"
@@ -228,14 +234,20 @@
                     <!-- Save / Cancel buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0"
                                 Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
-                        <Button Content="_Save"
+                        <!-- Manage mode only, like Cancel: Save View below saves in create mode, and a
+                             second Save there would keep the new view only until the dialog closed
+                             (closing without Save View takes it out again). It was never seen there
+                             because its command was stuck disabled (#1102). -->
+                        <Button x:Name="SaveEditButton"
+                                Content="_Save"
                                 Command="{Binding SaveCommand}"
-                                IsEnabled="{Binding CanSave}"
+                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
                                 MinWidth="80" Margin="0,0,8,0"
                                 ToolTip="Save current app state to this view"
                                 AutomationProperties.Name="Save current state to selected view"/>
                         <!-- Cancel is only shown in manage mode; create mode uses the dialog's Cancel button -->
-                        <Button Content="C_ancel"
+                        <Button x:Name="CancelEditButton"
+                                Content="C_ancel"
                                 Command="{Binding CancelEditCommand}"
                                 MinWidth="80"
                                 Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"

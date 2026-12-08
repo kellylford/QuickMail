@@ -10718,6 +10718,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task<bool> DeleteFolderAsync(FolderTreeNode node)
     {
         if (node.Folder == null || node.IsHeader) return false;
+        // Never hand the backend a view, an aggregate or a heading: a saved view has no account, and
+        // its empty id came back from the server as "Account 00000000-… is not connected" (#1102).
+        if (DeleteFolderRefusal(node) is { } refusal)
+        {
+            SetStatus(refusal, AnnouncementCategory.Result);
+            return false;
+        }
 
         if (ConfirmationRequested?.Invoke(
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",

@@ -50,6 +50,7 @@ public partial class ViewManagerWindow : Window
         vm.FolderConflictDetected += OnFolderConflict;
         vm.SetHotkeyRequested     += OnSetHotkeyRequested;
         vm.EditModeEntered        += OnEditModeEntered;
+        vm.PropertyChanged        += OnVmPropertyChanged;
         vm.CloseRequested         += (_, _) => Close();
 
         if (createMode)
@@ -117,6 +118,23 @@ public partial class ViewManagerWindow : Window
                 NameBox.Focus();
                 NameBox.SelectAll();
             }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// Save and Cancel leave edit mode, which collapses the panel holding the button the user just
+    /// pressed. Focus would go with it, to nowhere, so it lands on Edit, the button that opened the
+    /// panel and that now sits beside the summary showing what was saved (#1102). Only when focus
+    /// was inside the edit panel: choosing another view in the list also leaves edit mode, and focus
+    /// stays in the list then.
+    /// </summary>
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_createMode || e.PropertyName != nameof(ViewManagerViewModel.IsEditMode) || _vm.IsEditMode) return;
+        if (ViewsList.IsKeyboardFocusWithin) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (EditViewButton.IsVisible) EditViewButton.Focus();
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 

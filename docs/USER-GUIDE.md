@@ -1998,11 +1998,13 @@ A day limit shows only mail from the last so many days. It adds to the view's fi
 
 ### Views Covering Several Folders
 
-To add a folder to a view, first go to that folder in the main window. Then open **View → Views → Manage Views…**, select the view, choose **Edit**, and choose **Save**. QuickMail asks: **Yes** replaces the view's folder, **No** adds the new one alongside it, and **Cancel** leaves the view alone. In the folder tree, a view with several folders has a ***view name* — All** entry, which shows them all together, and an entry for each folder.
+To add a folder to a view, first go to that folder in the main window: select it in the folder tree under its account, not the view. Then open **View → Views → Manage Views…** and select the view in the list. Press **Tab** to reach **Edit** and choose it, then choose **Save**. QuickMail asks: **Yes** replaces the view's folder, **No** adds the new one alongside it, and **Cancel** leaves the view alone. After you answer, the view's details list its folders. If QuickMail doesn't ask, the folder you were in is already in the view. In the folder tree, a view with several folders has a ***view name* — All** entry, which shows them all together, and an entry for each folder.
 
 ### Managing Views
 
 **View → Views → Manage Views…** opens the View Manager: your views on the left, and on the right what the selected one holds. **Apply View** goes to it, and **Delete** removes it. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
+
+You can also delete a view from the folder tree: select it under **Views** and press **Delete**, or choose **Delete Folder** from its context menu. QuickMail asks first, and deletes only the view; its folders and their messages stay where they are. A folder listed under a view is the folder itself, so **Delete** there deletes the folder, the same as under its account.
 
 ### Leaving a view
 
