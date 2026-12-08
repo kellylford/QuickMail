@@ -1152,7 +1152,7 @@ The **Help** menu also has a **Keyboard Tutorial** entry, a short interactive wa
 
 ### Reporting a Bug
 
-Choose **Report a Bug** from the **Help** menu (also available from the command palette) to open a report window without needing a GitHub account. Fill in a summary and, optionally, what happened, what you expected, and steps to reproduce; a **Preview** box always shows exactly what will be sent. The report becomes a public issue on GitHub that anyone can read, so don't include email addresses, names or message content. Press **Send** to file it directly, or **Copy report and open GitHub** to submit it under your own GitHub account.
+Choose **Report a Bug** from the **Help** menu (also available from the command palette) to open a report window without needing a GitHub account. Fill in a summary and, optionally, what happened, what you expected, and steps to reproduce; a **Preview** box always shows exactly what will be sent. Reports are filed as public issues on GitHub that anyone can read, whether you send one here or submit it on GitHub yourself, so don't include email addresses, names or message content. Press **Send** to file it directly, or **Copy report and open GitHub** to submit it under your own GitHub account.
 
 This is one of three ways to report a problem. See **[Reporting Issues](#reporting-issues)** for all three — including email — and guidance on which to choose.
 
@@ -2811,7 +2811,7 @@ QuickMail improves because people report problems and suggest changes. There are
 
 Choose **Report a Bug** from the **Help** menu (it's also in the command palette). A report window opens with a **Summary** and — all optional — **What happened**, **What you expected**, and **Steps to reproduce**. A **Preview** area always shows exactly what will be sent, built fresh from those fields as you type.
 
-**Every report becomes a public issue on GitHub that anyone can read**, whether you send it or copy it. Don't include email addresses, names or message content. The window says this above the preview, and the preview's label, "Preview — exactly what will be sent, publicly", says it as you Tab from the fields to Send.
+**Reports are filed as public issues on GitHub that anyone can read**, whether you send one here or submit it on GitHub yourself. Don't include email addresses, names or message content. The window says this at the top, and again on the Summary box and the Preview. Press Alt+P to move to the Preview.
 
 Press **Send**. QuickMail files the report for you and shows a link to the issue it created.
 

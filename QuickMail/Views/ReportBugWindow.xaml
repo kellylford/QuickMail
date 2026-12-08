@@ -34,10 +34,20 @@
 
         <!-- ── Form fields (F6 stop 1) ── -->
         <StackPanel x:Name="FormPanel" Grid.Row="0">
+            <!-- #1108: every report is filed as a public GitHub issue. The notice is the first text in
+                 the window, and the help text of Summary (focused when the window opens) and of the
+                 preview (passed on the way to Send). -->
+            <TextBlock x:Name="PublicNoticeText"
+                       Text="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                       TextWrapping="Wrap"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,8"/>
+
             <TextBlock Text="Summary:" Margin="0,0,0,2"/>
             <TextBox x:Name="SummaryBox"
                      Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="Summary"
+                     AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
                      MaxLength="200"
                      Margin="0,0,0,8"/>
 
@@ -68,20 +78,13 @@
                      VerticalScrollBarVisibility="Auto"/>
         </StackPanel>
 
-        <!-- #1108: every report becomes a public GitHub issue. The notice is visible text here and
-             the preview's help text, and the preview's label (its accessible name) says
-             "publicly", so tabbing from the fields to Send passes through it. -->
-        <StackPanel Grid.Row="1" Margin="0,8,0,2">
-            <TextBlock x:Name="PublicNoticeText"
-                       Text="{x:Static vm:ReportBugViewModel.PublicNotice}"
-                       TextWrapping="Wrap"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,4"/>
-            <Label x:Name="PreviewLabel"
-                   Content="Preview — exactly what will be sent, publicly:"
-                   Target="{Binding ElementName=PreviewBox}"
-                   Padding="0"/>
-        </StackPanel>
+        <!-- Alt+P moves to the preview: P is free here (Send is S, Copy is C). -->
+        <Label x:Name="PreviewLabel"
+               Grid.Row="1"
+               Content="_Preview — exactly what will be sent:"
+               Target="{Binding ElementName=PreviewBox}"
+               Padding="0"
+               Margin="0,8,0,2"/>
 
         <!-- ── Preview (F6 stop 2) ──
              Deliberately NOT IsReadOnly: a read-only TextBox doesn't support the same
