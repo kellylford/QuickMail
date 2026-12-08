@@ -45,13 +45,13 @@ public static class MenuPointerGuard
     private static bool _installed;
 
     /// <summary>Where the pointer was when the open menu was opened from the keyboard; null when no guard is in effect.</summary>
-    private static Point? _anchor;
+    [ThreadStatic] private static Point? _anchor;
 
     /// <summary>The top of the open menu the anchor belongs to: a <see cref="Menu"/> or a <see cref="ContextMenu"/>.</summary>
-    private static WeakReference<ItemsControl>? _anchorRoot;
+    [ThreadStatic] private static WeakReference<ItemsControl>? _anchorRoot;
 
     /// <summary>The item whose <c>MouseEnter</c> was last held back, so it can have it once the pointer moves.</summary>
-    private static WeakReference<MenuItem>? _heldBack;
+    [ThreadStatic] private static WeakReference<MenuItem>? _heldBack;
 
     /// <summary>
     /// Whether the menu now opening was opened from the keyboard. Tests pin it, since only real
@@ -90,7 +90,7 @@ public static class MenuPointerGuard
     }
 
     /// <summary>Set by <see cref="TreatNextOpenAsKeyboard"/>; used up by the next menu that opens.</summary>
-    private static bool _nextOpenFromKeyboard;
+    [ThreadStatic] private static bool _nextOpenFromKeyboard;
 
     /// <summary>
     /// The next menu to open counts as opened from the keyboard, whatever the input manager says.
@@ -148,13 +148,29 @@ public static class MenuPointerGuard
     private static void OnMenuClosed(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(sender, e.OriginalSource) || sender is not FrameworkElement closed) return;
-        if (_anchorRoot is not null && _anchorRoot.TryGetTarget(out var root)
-            && ReferenceEquals(root, RootOf(closed)) && !IsOpen(root))
+        if (TryGetAnchorRoot(out var root) && ReferenceEquals(root, RootOf(closed)) && !IsOpen(root))
             Release();
     }
 
     private static bool IsAnchoredTo(FrameworkElement element) =>
-        _anchorRoot is not null && _anchorRoot.TryGetTarget(out var root) && ReferenceEquals(root, RootOf(element));
+        TryGetAnchorRoot(out var root) && ReferenceEquals(root, RootOf(element));
+
+    /// <summary>
+    /// The anchored menu, if it is still alive and belongs to this thread. A menu on another UI
+    /// thread (each window thread has its own dispatcher) cannot be asked whether it is open from
+    /// here, and its anchor is not this thread's business: it is dropped.
+    /// </summary>
+    private static bool TryGetAnchorRoot(out ItemsControl root)
+    {
+        if (_anchorRoot is not null && _anchorRoot.TryGetTarget(out var r) && r.CheckAccess())
+        {
+            root = r;
+            return true;
+        }
+        if (_anchorRoot is not null) Release();
+        root = null!;
+        return false;
+    }
 
     private static void Release()
     {
@@ -201,8 +217,7 @@ public static class MenuPointerGuard
     private static bool PointerHasNotMoved()
     {
         if (_anchor is not { } anchor) return false;
-        if (_anchorRoot is null || !_anchorRoot.TryGetTarget(out var root) || !IsOpen(root)
-            || PointerPosition() != anchor)
+        if (!TryGetAnchorRoot(out var root) || !IsOpen(root) || PointerPosition() != anchor)
         {
             _anchor = null;
             _anchorRoot = null;   // _heldBack stays: OnMouseMove still owes that item its MouseEnter
