@@ -16,5 +16,9 @@ internal static class AppWideInputBehaviour
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255:The 'ModuleInitializer' attribute should not be used in libraries",
         Justification = "This is the test assembly, not a library anyone references: the initializer exists to give every test the app's startup state regardless of the order tests run in.")]
-    internal static void Install() => ContextMenuInitialFocus.Install();
+    internal static void Install()
+    {
+        ContextMenuInitialFocus.Install();
+        MenuPointerGuard.Install();
+    }
 }

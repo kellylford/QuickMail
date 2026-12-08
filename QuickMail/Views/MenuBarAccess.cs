@@ -88,6 +88,10 @@ internal static class MenuBarAccess
         if (item is null) return false;
         EnterMenuMode(menu);
         item.Focus();
+        // The key went to the message body, not to WPF, so WPF may still think the mouse was the last
+        // thing used. Say it was the keyboard: the pointer resting where the menu opens must not pick
+        // an item (#1121).
+        Helpers.MenuPointerGuard.AnchorAtPointer(item);
         OpenWithKeyboard(item);
         return true;
     }
