@@ -49,17 +49,20 @@ public sealed record WebView2RuntimeStatus(WebView2RuntimeState State, string? V
 public static class WebView2Runtime
 {
     /// <summary>
-    /// Microsoft's page for people installing the runtime themselves. It offers the Evergreen
-    /// Bootstrapper, which picks the right build for the PC.
+    /// Microsoft's page for people installing the runtime themselves. Its one download button is
+    /// "Download WebView2", which picks the right build for the PC.
     /// </summary>
     public const string DownloadUrl = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/";
 
-    /// <summary>What the user is told when the runtime is missing. The box has Yes and No buttons.</summary>
+    /// <summary>
+    /// What the user is told when the runtime is missing. The box has Yes and No buttons. The address
+    /// is in the text so it can still be typed if the browser does not open.
+    /// </summary>
     public const string MissingMessage =
         "QuickMail needs the Microsoft Edge WebView2 Runtime to show messages, and it is not installed on this PC.\n\n" +
-        "It is free from Microsoft. On Microsoft's download page, download the Evergreen Bootstrapper and run it, " +
-        "then start QuickMail again.\n\n" +
-        "Open Microsoft's download page now? QuickMail will close either way.";
+        "It is free from Microsoft. On Microsoft's page, choose Download WebView2, run the file it downloads, " +
+        "then start QuickMail again. The page is:\n" + DownloadUrl + "\n\n" +
+        "Open the page now? QuickMail will close either way.";
 
     /// <summary>Checks the installed runtime. Never throws.</summary>
     public static WebView2RuntimeStatus Check() =>

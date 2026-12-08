@@ -648,6 +648,9 @@ public partial class App : Application
             Views.AccessibilityHelper.Configure(startupCfg);
             LogService.Format  = startupCfg.LogFormat;
             LogService.Enabled = startupCfg.EnableLogging;
+            // Which runtime will show messages (#1213), written only now that the logging setting
+            // is known: with logging off, a launch must not create or grow the log.
+            LogService.Log(_webView2Status!.LogLine);
 
             // Theme tokens must be published before the first window parses so every
             // Theme.* DynamicResource resolves on first render.
@@ -1069,10 +1072,14 @@ public partial class App : Application
     /// </summary>
     private bool WebView2RuntimeIsAvailable()
     {
-        var status = WebView2Runtime.Check();
-        LogService.Log(status.LogLine);
+        var status = _webView2Status = WebView2Runtime.Check();
         if (status.State != WebView2RuntimeState.Missing)
-            return true;
+            return true;   // logged once the logging setting has been read
+
+        // QuickMail is about to close without its window; this is when the log is wanted, so it is
+        // written whatever the logging setting says, as for any failed start (#1117).
+        LogService.Enabled = true;
+        LogService.Log(status.LogLine);
 
         // ui-probe runs have no one to answer a box; the log line above is the report.
         if (UiProbe == null)
@@ -1093,9 +1100,18 @@ public partial class App : Application
             }
         }
 
-        Shutdown(2);
+        // 5: no other exit uses it. 2 is a ui-probe surface that failed and 4 a locked session
+        // (UiProbeDriver); 64 bad ui-probe arguments; 3 an unhandled error in a ui-probe run; 1 an
+        // unhandled error before the main window was shown.
+        Shutdown(WebView2MissingExitCode);
         return false;
     }
+
+    /// <summary>The exit code when QuickMail closes because the WebView2 Runtime is missing (#1213).</summary>
+    internal const int WebView2MissingExitCode = 5;
+
+    /// <summary>What the startup check for the WebView2 Runtime found; logged once logging is configured.</summary>
+    private WebView2RuntimeStatus? _webView2Status;
 
     private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {

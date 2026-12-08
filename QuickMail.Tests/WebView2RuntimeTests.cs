@@ -91,7 +91,10 @@ public class WebView2RuntimeTests
     public void The_message_names_what_to_install_and_the_link_is_microsofts_page()
     {
         Assert.Contains("Microsoft Edge WebView2 Runtime", WebView2Runtime.MissingMessage);
-        Assert.Contains("Evergreen Bootstrapper", WebView2Runtime.MissingMessage);
+        // The name of the one download button on that page, so the user knows what to look for.
+        Assert.Contains("Download WebView2", WebView2Runtime.MissingMessage);
+        // The address itself, for when the browser does not open.
+        Assert.Contains(WebView2Runtime.DownloadUrl, WebView2Runtime.MissingMessage);
         Assert.StartsWith("https://developer.microsoft.com/", WebView2Runtime.DownloadUrl);
         Assert.True(ExternalUriPolicy.IsAllowed(WebView2Runtime.DownloadUrl));
     }
