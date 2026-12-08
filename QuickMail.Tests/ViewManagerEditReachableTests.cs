@@ -159,6 +159,8 @@ public sealed class ViewManagerTabOrderTests
                 stops.Take(6).ToList());
             Assert.DoesNotContain("ScrollViewer", order, StringComparison.Ordinal);
 
+            // From the list again: the forward walk ends where it wrapped, on Apply View.
+            TabOrderWalker.StartAt(window, SelectedItem(list), "the selected view");
             var back = TabOrderWalker.WalkBackward(window);
             Assert.Equal(new[] { "CloseButton", "SaveAsNewButton", "DeleteViewButton", "EditViewButton", "ApplyViewButton", "ViewsList" },
                 back.Take(6).ToList());
