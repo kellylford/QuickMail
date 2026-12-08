@@ -1,6 +1,8 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Helpers;
 
 namespace QuickMail.Models;
 
@@ -258,16 +260,24 @@ public partial class MailMessageSummary : ObservableObject
         }
     }
 
-    /// <summary>Display-friendly date: "h:mmA/P" for today, "M/d/yyyy" otherwise.</summary>
-    public string DateDisplay
+    /// <summary>
+    /// The date the message list shows and speaks, in the user's regional format: the short time
+    /// for a message from today, the short date otherwise (#1110).
+    /// </summary>
+    public string DateDisplay => FormatListDate(Date, DateTimeOffset.Now, CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// <see cref="DateDisplay"/> for a given moment and culture: <paramref name="date"/> in local
+    /// time, as <paramref name="culture"/>'s short time when it falls on <paramref name="now"/>'s
+    /// day and as its short date otherwise. It used to be a fixed "M/d/yyyy", and "h:mm" with A or
+    /// P, which read 11/26/2026 to someone whose dates are 26/11/2026 (#1110).
+    /// </summary>
+    public static string FormatListDate(DateTimeOffset date, DateTimeOffset now, CultureInfo culture)
     {
-        get
-        {
-            var local = Date.ToLocalTime();
-            if (local.Date == DateTimeOffset.Now.Date)
-                return local.ToString("h:mm") + (local.Hour < 12 ? "A" : "P");
-            return local.ToString("M/d/yyyy");
-        }
+        var local = date.ToLocalTime();
+        return local.Date == now.ToLocalTime().Date
+            ? RegionalDates.ShortTime(local.DateTime, culture)
+            : RegionalDates.ShortDate(local.DateTime, culture);
     }
 
     /// <summary>
@@ -283,5 +293,5 @@ public partial class MailMessageSummary : ObservableObject
     /// binding's StringFormat uses the element's Language (en-US unless the app overrides it).
     /// </remarks>
     public string DateFullDisplay =>
-        Date == default ? string.Empty : Date.ToLocalTime().ToString("f", System.Globalization.CultureInfo.CurrentCulture);
+        Date == default ? string.Empty : Date.ToLocalTime().ToString("f", CultureInfo.CurrentCulture);
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Helpers;
 
 namespace QuickMail.Models;
 
@@ -241,7 +242,7 @@ public partial class CalendarEvent : ObservableObject
                     : start.Date == now.Date.AddDays(1) ? "tomorrow"
                     : start.Date == now.Date.AddDays(-1) ? "yesterday"
                     : null;
-                var datePart = dayWord ?? start.ToString("ddd, MMM d");
+                var datePart = dayWord ?? RegionalDates.ShortWeekdayMonthDay(start);
                 if (IsAllDay)
                 {
                     sb.Append(", ").Append(datePart).Append(" all day");
@@ -332,7 +333,7 @@ public partial class CalendarEvent : ObservableObject
             var dayWord = start.Date == now.Date ? "Today"
                 : start.Date == now.Date.AddDays(1) ? "Tomorrow"
                 : start.Date == now.Date.AddDays(-1) ? "Yesterday"
-                : start.ToString("ddd, MMM d");
+                : RegionalDates.ShortWeekdayMonthDay(start);
             if (IsAllDay)
                 return dayWord + " (all day)";
             var sb = new StringBuilder();
@@ -359,21 +360,20 @@ public partial class CalendarEvent : ObservableObject
 
             if (StartTime.HasValue && IsAllDay)
             {
-                sb.Append("When: ").Append(StartTime.Value.ToString("dddd, MMMM d, yyyy"))
+                sb.Append("When: ").Append(RegionalDates.LongDate(StartTime.Value))
                   .Append(" (all day)");
                 if (EndTime.HasValue && EndTime.Value.Date > StartTime.Value.Date)
-                    sb.Append(" to ").Append(EndTime.Value.ToString("dddd, MMMM d, yyyy"));
+                    sb.Append(" to ").Append(RegionalDates.LongDate(EndTime.Value));
                 sb.Append('\n');
             }
             else if (StartTime.HasValue)
             {
-                sb.Append("When: ").Append(StartTime.Value.ToString("dddd, MMMM d, yyyy"))
-                  .Append(" at ").Append(StartTime.Value.ToString("t"));
+                sb.Append("When: ").Append(RegionalDates.LongDateAndTime(StartTime.Value));
                 if (EndTime.HasValue)
                     sb.Append(" to ").Append(
                         EndTime.Value.Date == StartTime.Value.Date
-                            ? EndTime.Value.ToString("t")
-                            : EndTime.Value.ToString("dddd, MMMM d, yyyy 'at' t"));
+                            ? RegionalDates.ShortTime(EndTime.Value)
+                            : RegionalDates.LongDateAndTime(EndTime.Value));
                 sb.Append('\n');
             }
             else
