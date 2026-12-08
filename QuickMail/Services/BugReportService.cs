@@ -154,20 +154,10 @@ public partial class BugReportService : IBugReportService, IDisposable
     /// </summary>
     internal static readonly Lazy<string> WebView2RuntimeVersion = new(() =>
     {
-        try
-        {
-            return Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString()
-                   ?? "not installed";
-        }
-        catch (Microsoft.Web.WebView2.Core.WebView2RuntimeNotFoundException)
-        {
-            return "not installed";
-        }
-        catch (Exception ex)
-        {
-            LogService.Debug($"BugReportService: WebView2 version: {ex.Message}");
-            return "unknown";
-        }
+        var status = QuickMail.Helpers.WebView2Runtime.Check();
+        if (status.State == QuickMail.Helpers.WebView2RuntimeState.Unknown)
+            LogService.Debug($"BugReportService: WebView2 version: {status.Error}");
+        return status.ReportText;
     });
 
     public string BuildReportText(BugReportModel report)

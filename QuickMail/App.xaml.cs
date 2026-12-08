@@ -390,6 +390,12 @@ public partial class App : Application
         // lives in its own Guid subfolder; delete subfolders older than 24h.
         _ = Task.Run(CleanupStaleTempAttachments);
 
+        // Every message body is shown by the Microsoft Edge WebView2 Runtime (#1213). Without it
+        // QuickMail used to open, fail to create its browser, and then stop on a general "An unexpected
+        // error occurred" that said nothing about why. Say what is missing and where to get it instead.
+        if (!WebView2RuntimeIsAvailable())
+            return;
+
         try
         {
             var accountService    = new AccountService(profile);
@@ -1053,6 +1059,42 @@ public partial class App : Application
         catch { /* MessageBox itself can fail in extreme cases — swallow. */ }
 
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Logs which WebView2 Runtime is installed and, when there is none, tells the user what to
+    /// install, offers Microsoft's download page, and shuts down (#1213). Returns false when
+    /// QuickMail is shutting down. A check that fails for any other reason lets startup carry on:
+    /// it does not show the runtime is missing, and blocking on it would lock people out wrongly.
+    /// </summary>
+    private bool WebView2RuntimeIsAvailable()
+    {
+        var status = WebView2Runtime.Check();
+        LogService.Log(status.LogLine);
+        if (status.State != WebView2RuntimeState.Missing)
+            return true;
+
+        // ui-probe runs have no one to answer a box; the log line above is the report.
+        if (UiProbe == null)
+        {
+            try
+            {
+                var answer = SafeModal.MessageBox(
+                    WebView2Runtime.MissingMessage,
+                    "QuickMail",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Error);
+                if (answer == MessageBoxResult.Yes)
+                    ExternalUriPolicy.TryOpenExternal(WebView2Runtime.DownloadUrl);
+            }
+            catch (Exception ex)
+            {
+                LogService.Log("WebView2 Runtime missing: the message could not be shown", ex);
+            }
+        }
+
+        Shutdown(2);
+        return false;
     }
 
     private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
