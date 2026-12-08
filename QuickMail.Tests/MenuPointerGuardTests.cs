@@ -201,6 +201,9 @@ public class MenuPointerGuardTests
     /// <summary>A window whose menu bar reads File and Help, Help holding six items ending in About.</summary>
     private sealed class BarFixture : IDisposable
     {
+        private static readonly string[] HelpHeaders =
+            ["_Updates", "User _Guide", "_Keyboard Tutorial", "_Sound Tutorial", "_Report a Bug", "_About"];
+
         private readonly Func<bool> _savedKeyboard;
         private readonly Func<Point> _savedPointer;
         private readonly Window _window;
@@ -231,8 +234,7 @@ public class MenuPointerGuardTests
             File = new MenuItem { Header = "_File" };
             File.Items.Add(new MenuItem { Header = "_New" });
             Help = new MenuItem { Header = "_Help" };
-            HelpItems = new[] { "_Updates", "User _Guide", "_Keyboard Tutorial", "_Sound Tutorial", "_Report a Bug", "_About" }
-                .Select(h => new MenuItem { Header = h }).ToArray();
+            HelpItems = HelpHeaders.Select(h => new MenuItem { Header = h }).ToArray();
             foreach (var item in HelpItems) Help.Items.Add(item);
             Menu = new Menu { IsMainMenu = true };
             Menu.Items.Add(File);
