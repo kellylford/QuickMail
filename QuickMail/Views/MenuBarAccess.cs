@@ -91,7 +91,7 @@ internal static class MenuBarAccess
         // The key went to the message body, not to WPF, so WPF may still think the mouse was the last
         // thing used. Say it was the keyboard: the pointer resting where the menu opens must not pick
         // an item (#1121).
-        Helpers.MenuPointerGuard.AnchorAtPointer(item);
+        Helpers.MenuPointerGuard.TreatNextOpenAsKeyboard();
         OpenWithKeyboard(item);
         return true;
     }

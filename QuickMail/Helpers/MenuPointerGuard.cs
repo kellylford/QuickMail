@@ -89,32 +89,55 @@ public static class MenuPointerGuard
             new MouseEventHandler(OnMouseMove));
     }
 
+    /// <summary>Set by <see cref="TreatNextOpenAsKeyboard"/>; used up by the next menu that opens.</summary>
+    private static bool _nextOpenFromKeyboard;
+
     /// <summary>
-    /// Notes where the pointer is now, for the menu that <paramref name="item"/> belongs to, as a
-    /// keyboard open does. For callers that open a menu from a key WPF itself never saw (Alt pressed
-    /// inside a message body), where the input manager's most recent device may still be the mouse.
+    /// The next menu to open counts as opened from the keyboard, whatever the input manager says.
+    /// For callers that open a menu from a key WPF itself never saw (Alt or Shift+F10 pressed inside
+    /// a message body), where the most recent input device may still be the mouse. Call it just
+    /// before opening; if nothing opens, it lapses once the dispatcher is idle.
     /// </summary>
-    internal static void AnchorAtPointer(FrameworkElement item)
+    internal static void TreatNextOpenAsKeyboard()
     {
-        var root = RootOf(item);
+        _nextOpenFromKeyboard = true;
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            new Action(() => _nextOpenFromKeyboard = false));
+    }
+
+    private static bool TakeOpenedFromKeyboard()
+    {
+        var fromKeyboard = _nextOpenFromKeyboard || OpenedFromKeyboard();
+        _nextOpenFromKeyboard = false;
+        return fromKeyboard;
+    }
+
+    /// <summary>Notes where the pointer is now, for the menu that <paramref name="opened"/> belongs to.</summary>
+    private static void Anchor(FrameworkElement opened)
+    {
+        var root = RootOf(opened);
         if (root is null) return;
-        _anchor = PointerPosition();
+        var here = PointerPosition();
+        // Re-anchoring the same open menu with the pointer unmoved (Right into a submenu, Left/Right
+        // to the next menu) keeps the item still owed its MouseEnter.
+        if (!(IsAnchoredTo(opened) && _anchor == here)) _heldBack = null;
+        _anchor = here;
         _anchorRoot = new WeakReference<ItemsControl>(root);
-        _heldBack = null;
     }
 
     private static void OnSubmenuOpened(object sender, RoutedEventArgs e)
     {
         // The event bubbles through every enclosing MenuItem; act once, for the one that opened.
         if (!ReferenceEquals(sender, e.OriginalSource) || sender is not MenuItem opened) return;
-        if (OpenedFromKeyboard()) AnchorAtPointer(opened);
+        if (TakeOpenedFromKeyboard()) Anchor(opened);
         else if (IsAnchoredTo(opened)) Release();   // opened with the mouse: the mouse is in charge
     }
 
     private static void OnContextMenuOpened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(sender, e.OriginalSource) || sender is not ContextMenu menu) return;
-        if (OpenedFromKeyboard()) AnchorAtPointer(menu);
+        if (TakeOpenedFromKeyboard()) Anchor(menu);
         else if (IsAnchoredTo(menu)) Release();
     }
 
@@ -143,7 +166,12 @@ public static class MenuPointerGuard
     private static void OnMouseEnter(object sender, MouseEventArgs e)
     {
         if (e.Handled || sender is not MenuItem item) return;
-        if (!PointerHasNotMoved()) return;
+        if (!PointerHasNotMoved())
+        {
+            // A real enter, here or anywhere: nothing is owed any more.
+            _heldBack = null;
+            return;
+        }
         _heldBack = new WeakReference<MenuItem>(item);
         e.Handled = true;
     }
@@ -157,13 +185,13 @@ public static class MenuPointerGuard
             e.Handled = true;
             return;
         }
-        // The pointer has moved, inside the item whose MouseEnter was held back: WPF will not raise
-        // another enter for an item the pointer is already over, so give it the one it missed.
+        // The pointer has moved. If it moved inside the item whose MouseEnter was held back, WPF will
+        // not raise another enter for an item the pointer is already over, so give it the one it
+        // missed. Moving anywhere else, the pointer gets real enters from here on.
+        if (_heldBack is null) return;
+        _heldBack = null;
         if (held)
-        {
-            _heldBack = null;
             item.RaiseEvent(new MouseEventArgs(e.MouseDevice, e.Timestamp) { RoutedEvent = Mouse.MouseEnterEvent });
-        }
     }
 
     /// <summary>
