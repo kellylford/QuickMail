@@ -3663,7 +3663,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void ConfirmDeleteRecurring(CalendarEvent evt, Action deleteOccurrence, Action deleteSeries)
     {
-        var when = evt.StartTime?.ToString("ddd, MMM d 'at' t") ?? "";
+        var when = evt.StartTime is { } start
+            ? RegionalDates.ShortWeekdayMonthDay(start) + " at " + RegionalDates.ShortTime(start)
+            : "";
         var result = SafeModal.MessageBox(this,
             $"“{evt.Summary}” repeats.\n\n" +
             $"Yes: delete only this occurrence ({when}).\n" +

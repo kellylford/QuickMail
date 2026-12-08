@@ -4694,7 +4694,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var timeStr = _lastRulesRunTime == default
             ? "not yet run"
-            : _lastRulesRunTime.ToString("h:mm tt");
+            : RegionalDates.ShortTime(_lastRulesRunTime);
 
         RulesStatusText = _lastRulesMatchCount > 0
             ? $"Client-side rules: {active} active, {disabled} disabled — Last run: {_lastRulesMatchCount} matched ({timeStr})"

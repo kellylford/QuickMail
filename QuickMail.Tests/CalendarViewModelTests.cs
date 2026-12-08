@@ -313,7 +313,7 @@ public class CalendarViewModelTests
 
         Assert.True(vm.IsMonthView);                   // view mode preserved
         Assert.Equal(target.Date, vm.ReferenceDate.Date);
-        Assert.Contains(target.ToString("MMMM yyyy"), vm.PeriodLabel);
+        Assert.Contains(QuickMail.Helpers.RegionalDates.YearMonth(target), vm.PeriodLabel);
     }
 
     // ---- Opening selection (issue #567): the agenda opens on today, not on the oldest event ----
@@ -520,7 +520,7 @@ public class CalendarViewModelTests
         Assert.Equal(2, vm.SelectedMonthCell.EventCount);
         Assert.Contains("2 events", vm.SelectedMonthCell.AccessibleName);
         Assert.Contains("today", vm.SelectedMonthCell.AccessibleName);
-        Assert.Contains(today.ToString("MMMM yyyy"), vm.PeriodLabel);
+        Assert.Contains(QuickMail.Helpers.RegionalDates.YearMonth(today), vm.PeriodLabel);
         // Details pane shows the selected day's events.
         Assert.Contains("Event m1", vm.SelectedEventDetail);
     }
