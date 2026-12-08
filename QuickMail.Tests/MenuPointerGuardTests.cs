@@ -191,7 +191,10 @@ public class MenuPointerGuardTests
 
             // Setup: the pointer really is over an item other than the first, or this proves nothing.
             Assert.Contains(fx.HelpItems.Skip(1), m => m.IsMouseOver);
-            Assert.True(gained.Count == 1 && ReferenceEquals(gained[0], fx.HelpItems[0]),
+            // WPF may focus the Help header on the way in; what must not happen is any item but the
+            // first taking focus, before or after it.
+            var items = gained.OfType<MenuItem>().Where(m => fx.HelpItems.Contains(m)).ToList();
+            Assert.True(items.Count == 1 && ReferenceEquals(items[0], fx.HelpItems[0]),
                 "Focus moved through: " + string.Join(" -> ", gained.Select(g => (g as MenuItem)?.Header ?? g?.GetType().Name)));
             Assert.Same(fx.HelpItems[0], Keyboard.FocusedElement);
         }

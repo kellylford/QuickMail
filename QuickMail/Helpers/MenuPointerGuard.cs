@@ -76,6 +76,10 @@ public static class MenuPointerGuard
             new RoutedEventHandler(OnSubmenuOpened));
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent,
             new RoutedEventHandler(OnContextMenuOpened));
+        EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.SubmenuClosedEvent,
+            new RoutedEventHandler(OnMenuClosed));
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent,
+            new RoutedEventHandler(OnMenuClosed));
 
         // Class handlers on MenuItem run before UIElement's own, which is what calls
         // MenuItem.OnMouseEnter and OnMouseMove; marked handled here, those never run.
@@ -104,12 +108,36 @@ public static class MenuPointerGuard
         // The event bubbles through every enclosing MenuItem; act once, for the one that opened.
         if (!ReferenceEquals(sender, e.OriginalSource) || sender is not MenuItem opened) return;
         if (OpenedFromKeyboard()) AnchorAtPointer(opened);
+        else if (IsAnchoredTo(opened)) Release();   // opened with the mouse: the mouse is in charge
     }
 
     private static void OnContextMenuOpened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(sender, e.OriginalSource) || sender is not ContextMenu menu) return;
         if (OpenedFromKeyboard()) AnchorAtPointer(menu);
+        else if (IsAnchoredTo(menu)) Release();
+    }
+
+    /// <summary>
+    /// The anchored menu closing ends the guard, so a later open of the same menu with the mouse,
+    /// the pointer still where it was, does not find it in effect.
+    /// </summary>
+    private static void OnMenuClosed(object sender, RoutedEventArgs e)
+    {
+        if (!ReferenceEquals(sender, e.OriginalSource) || sender is not FrameworkElement closed) return;
+        if (_anchorRoot is not null && _anchorRoot.TryGetTarget(out var root)
+            && ReferenceEquals(root, RootOf(closed)) && !IsOpen(root))
+            Release();
+    }
+
+    private static bool IsAnchoredTo(FrameworkElement element) =>
+        _anchorRoot is not null && _anchorRoot.TryGetTarget(out var root) && ReferenceEquals(root, RootOf(element));
+
+    private static void Release()
+    {
+        _anchor = null;
+        _anchorRoot = null;
+        _heldBack = null;
     }
 
     private static void OnMouseEnter(object sender, MouseEventArgs e)
@@ -149,7 +177,7 @@ public static class MenuPointerGuard
             || PointerPosition() != anchor)
         {
             _anchor = null;
-            _anchorRoot = null;
+            _anchorRoot = null;   // _heldBack stays: OnMouseMove still owes that item its MouseEnter
             return false;
         }
         return true;
