@@ -130,6 +130,14 @@ public partial class ViewManagerWindow : Window
     /// </summary>
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // Delete takes the view, and the panel holding the Delete button goes with it: back to the
+        // list, where the user chooses the next view, instead of to nowhere.
+        if (!_createMode && e.PropertyName == nameof(ViewManagerViewModel.SelectedView) &&
+            _vm.SelectedView == null && !ViewsList.IsKeyboardFocusWithin)
+        {
+            Dispatcher.InvokeAsync(() => ViewsList.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            return;
+        }
         if (_createMode || e.PropertyName != nameof(ViewManagerViewModel.IsEditMode) || _vm.IsEditMode) return;
         if (ViewsList.IsKeyboardFocusWithin) return;
         Dispatcher.InvokeAsync(() =>

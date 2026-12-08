@@ -10755,7 +10755,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The splice above takes out only the node deleted from, so when the folder was a
             // favorite (#1056) its other copy — in Favorites, or under its account — goes in a rebuild,
             // which the cache, already without the folder, makes correct.
-            if (ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName))
+            // The same goes for a folder deleted from its copy under a saved view (#1102): the copy
+            // under its account is still in the tree until a rebuild.
+            var forgotFavorite = ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName);
+            var deleted = node.Folder;
+            if (forgotFavorite ||
+                (FolderTree != null && FlattenAllNodes(FolderTree).Any(n =>
+                    n.Folder is { } f && f.AccountId == deleted.AccountId &&
+                    string.Equals(f.FullName, deleted.FullName, StringComparison.Ordinal))))
                 BuildFolderTree();
             // The folder's mail went to Trash, whose badge — part of its spoken name — would
             // otherwise keep the old count until the next full folder fetch (#794).

@@ -1424,15 +1424,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             isAvailable: () => _vm.Accounts.Count > 0));
 
         // Delete on a real folder in the folder tree deletes that folder, and on a saved view in the
-        // Views section deletes the view (#1102). Shares the Delete gesture with mail.delete; the
-        // registry prefers whichever command is available for the focus.
+        // Views section deletes the view (#1102). On anything else in the tree (a heading, an
+        // account, All Inboxes) it says why it can't, as the context menu's Delete Folder does,
+        // rather than doing nothing. Shares the Delete gesture with mail.delete, which bows out in
+        // the folder tree; the registry prefers whichever command is available for the focus.
         _registry.Register(new CommandDefinition(
             id: "folder.delete", category: "Mail", title: "Delete Folder",
             execute: () => _ = DeleteSelectedFolderAsync(),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
-            isAvailable: () => FolderList.IsKeyboardFocusWithin
-                && FolderList.SelectedItem is FolderTreeNode n
-                && (IsDeletableFolderNode(n) || _vm.SavedViewForNode(n) != null)));
+            isAvailable: () => FolderList.IsKeyboardFocusWithin && FolderList.SelectedItem is FolderTreeNode));
 
         // Folder tree expansion (#590). No default keys — Right and Left arrow already expand and
         // collapse one level, and these do the whole branch; users can bind their own in keyboard
@@ -7658,7 +7658,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.SavedViewForNode(node) is { } view)
         {
-            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view));
+            await DeleteTreeNodeWithFocusAsync(node!, () => _vm.DeleteSavedViewAsync(view), landLast: true);
             return;
         }
         if (_vm.DeleteFolderRefusal(node) is { } refusal)
@@ -8029,8 +8029,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (sender is not ContextMenu menu) return;
         var node = (menu.PlacementTarget as TreeViewItem)?.DataContext as FolderTreeNode;
+        var isView = _vm.SavedViewForNode(node) != null;
         foreach (var item in menu.Items.OfType<MenuItem>())
+        {
             if (item.Tag as string == "favoriteFolder") item.IsChecked = _vm.IsFavoriteFolder(node);
+            // On a saved view, Delete deletes the view (#1102), so the item says so.
+            if (item.Tag as string == "deleteFolder")
+            {
+                item.Header = isView ? "_Delete View" : "_Delete Folder";
+                System.Windows.Automation.AutomationProperties.SetName(item, isView ? "Delete View" : "Delete Folder");
+            }
+        }
     }
 
     private void FolderMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -8121,7 +8130,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // The focus half of the above, shared with deleting a saved view (#1102), whose rebuild of the
     // tree can take the neighbour with it the same way: the view's "— All" entry goes with the view.
-    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete)
+    //
+    // <paramref name="landLast"/>: deleting a view rebuilds the tree and, when the view was showing,
+    // changes the open folder; each of those queues a tree-selection sync at Input priority, and a
+    // selection in a focused tree takes focus. Landing is then queued behind them, so it is the last
+    // word rather than racing them. (Who owns focus after a node leaves the tree is spread over
+    // several handlers; this keeps the view delete from adding a race, it does not unify them.)
+    private async Task DeleteTreeNodeWithFocusAsync(FolderTreeNode node, Func<Task<bool>> delete, bool landLast = false)
     {
         var visibleBefore = FlattenVisibleFolderNodes(_vm.FolderTree).ToList();
         var index = visibleBefore.FindIndex(n => ReferenceEquals(n, node));
@@ -8133,21 +8148,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Only move focus if the delete actually happened — a cancelled confirmation must leave the
         // user where they were.
         if (!await delete()) return;
-        if (above != null && !IsInFolderTree(above))
-            above = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree)
-                    ?? _vm.FolderTree?.FirstOrDefault();
-        if (above != null)
-            FocusTreeItem(FolderList, above);
+
+        void Land()
+        {
+            var target = above;
+            if (target != null && !IsInFolderTree(target))
+                target = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree)
+                         ?? _vm.FolderTree?.FirstOrDefault();
+            if (target != null)
+                FocusTreeItem(FolderList, target);
+        }
+
+        if (landLast) _ = Dispatcher.InvokeAsync(Land, DispatcherPriority.Input);
+        else Land();
     }
 
     // Invoked by the folder.delete command (Delete key on the folder tree).
     private Task DeleteSelectedFolderAsync() => DeleteTreeItemAsync(FolderList.SelectedItem as FolderTreeNode);
-
-    // A real, deletable account folder (not a header, a virtual/aggregate folder, or a sentinel node).
-    private static bool IsDeletableFolderNode(FolderTreeNode node) =>
-        node.Folder is { } f && !node.IsHeader &&
-        f.AccountId != Guid.Empty &&
-        f.FullName.Length > 0 && f.FullName[0] != '\0';
 
     // The folder node visually above the given one, honoring expansion: its previous sibling, or its
     // parent when it is the first child. Null when it is the first node in the tree.

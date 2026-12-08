@@ -95,11 +95,13 @@ public partial class MainViewModel
         // key from hotkeys.json as an orphan) and rebuilds the folder tree without it.
         UpdateSavedViews();
 
+        // An outcome, so said as a Result, and before leaving the view, whose loading can take a
+        // round trip to the server.
+        SetStatus($"View '{view.Name}' deleted.", AnnouncementCategory.Result);
+
         // Leave the view the way Clear View does: a multi-folder view goes back to All Mail, and a
         // one-folder view leaves its folder with the folder's own settings.
         if (showing) await ClearViewAsync();
-
-        StatusText = $"View '{view.Name}' deleted.";
         return true;
     }
 }

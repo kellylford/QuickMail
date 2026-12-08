@@ -367,8 +367,10 @@
                       AutomationProperties.Name="Show All Hidden Folders"
                       Click="FolderContextMenu_ShowHiddenFolders_Click"/>
             <Separator/>
+            <!-- Reads "Delete View" on a saved view (#1102); FolderContextMenu_Opened sets it by Tag. -->
             <MenuItem Header="_Delete Folder"
                       AutomationProperties.Name="Delete Folder"
+                      Tag="deleteFolder"
                       sc:CommandShortcut.Id="folder.delete"
                       Click="FolderContextMenu_DeleteFolder_Click"/>
             <Separator/>

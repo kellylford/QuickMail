@@ -208,7 +208,82 @@ public sealed class ViewManagerTabOrderTests
             Assert.True(vm.ShowEditPanel);
             Assert.False(Named<Button>(window, "SaveEditButton").IsVisible);
             Assert.True(Named<Button>(window, "SaveViewAndCloseButton").IsVisible);
+            AssertNoSharedAccessKeys(window, "Save View");
         }
         finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void Save_PutsFocusOnEdit_AndDelete_PutsItOnTheList()
+    {
+        var view = ViewManagerEditCommandTests.InboxView();
+        var vm = ViewManagerEditCommandTests.Manage(view);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.Show();
+        try
+        {
+            TabOrderWalker.Drain();
+            vm.SelectedView = view;
+            vm.StartEditCommand.Execute(null);
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+            TabOrderWalker.StartAt(window, Named<Button>(window, "SaveEditButton"), "SaveEditButton");
+
+            vm.SaveCommand.Execute(null);   // no folder question: the dialog's folder is not set
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+            Assert.False(vm.IsEditMode);
+            Assert.Same(Named<Button>(window, "EditViewButton"), FocusManager.GetFocusedElement(window));
+
+            TabOrderWalker.StartAt(window, Named<Button>(window, "DeleteViewButton"), "DeleteViewButton");
+            vm.DeleteCommand.Execute(null);
+            window.UpdateLayout();
+            TabOrderWalker.Drain();
+            Assert.Same(Named<ListBox>(window, "ViewsList"), FocusManager.GetFocusedElement(window));
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void ManageMode_NoTwoVisibleControlsShareAnAccessKey()
+    {
+        var view = ViewManagerEditCommandTests.InboxView();
+        var vm = ViewManagerEditCommandTests.Manage(view);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.Show();
+        try
+        {
+            TabOrderWalker.Drain();
+            vm.SelectedView = view;
+            AssertNoSharedAccessKeys(window, "Manage Views, view selected");
+            vm.StartEditCommand.Execute(null);
+            AssertNoSharedAccessKeys(window, "Manage Views, editing");
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    // WPF's own rule, as in AccountDialogButtonsAndAccessKeyTests: AccessKeyManager skips a target
+    // that is hidden or disabled, so only visible, enabled access keys can clash. Alt+S was Set and
+    // Save once Save stopped being stuck disabled (#1102), and pressed neither.
+    private static void AssertNoSharedAccessKeys(Window window, string state)
+    {
+        window.UpdateLayout();
+        TabOrderWalker.Drain();
+        var keys = new Dictionary<char, List<string>>();
+        void Visit(DependencyObject node)
+        {
+            if (node is AccessText { IsVisible: true, IsEnabled: true } text && text.AccessKey != '\0')
+            {
+                var key = char.ToUpperInvariant(text.AccessKey);
+                if (!keys.TryGetValue(key, out var owners)) keys[key] = owners = [];
+                owners.Add(text.Text);
+            }
+            for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+                Visit(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+        }
+        Visit(window);
+        Assert.True(keys.Count >= 3, $"{state}: found only {keys.Count} access keys; the scan is not seeing the dialog.");
+        var clashes = keys.Where(k => k.Value.Count > 1).Select(k => $"Alt+{k.Key}: {string.Join(" | ", k.Value)}").ToList();
+        Assert.True(clashes.Count == 0, $"{state}: shared access keys: {string.Join("; ", clashes)}");
     }
 }

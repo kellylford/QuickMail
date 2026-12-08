@@ -196,6 +196,22 @@ public sealed class SavedViewTreeActionsTests
     }
 
     [Fact]
+    public async Task DeleteSavedView_WhileShowingAOneFolderView_LeavesTheViewButNotTheFolder()
+    {
+        var view = OneFolderView();
+        var (vm, _, _) = Build(view);
+        await ((IAsyncRelayCommand)vm.SelectViewCommand).ExecuteAsync(view.Id.ToString());
+        Assert.Equal(view.Id, vm.ActiveView?.Id);
+        Assert.Equal("INBOX", vm.SelectedFolder?.FullName);   // a one-folder view opens its folder
+        vm.ConfirmationRequested = (_, _) => true;
+
+        Assert.True(await vm.DeleteSavedViewAsync(view));
+
+        Assert.Null(vm.ActiveView);
+        Assert.Equal("INBOX", vm.SelectedFolder?.FullName);
+    }
+
+    [Fact]
     public async Task DeleteFolder_OnARealFolder_StillDeletesIt()
     {
         var (vm, _, mail) = Build(TwoFolderView());
