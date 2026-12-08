@@ -52,6 +52,15 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    /// <summary>
+    /// Shown above the preview and given as the preview's help text (#1108). Both buttons file a
+    /// public GitHub issue: Send through the relay, Copy report and open GitHub by the user's own
+    /// hand, so the one notice covers both.
+    /// </summary>
+    public const string PublicNotice =
+        "Your report becomes a public issue on GitHub that anyone can read, whether you send it or copy it. " +
+        "Don't include email addresses, names or message content.";
+
     public bool CanSend => !IsSending;
 
     /// <summary>"Cancel" before a send succeeds, "Close" afterward — one button, state-reflecting label.</summary>

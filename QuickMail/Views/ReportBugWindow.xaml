@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:QuickMail.ViewModels"
         mc:Ignorable="d"
         Title="Report a Bug - QuickMail"
         AutomationProperties.Name="Report a Bug - QuickMail"
@@ -67,9 +68,20 @@
                      VerticalScrollBarVisibility="Auto"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="1"
-                   Text="Preview — exactly what will be sent:"
-                   Margin="0,8,0,2"/>
+        <!-- #1108: every report becomes a public GitHub issue. The notice is visible text here and
+             the preview's help text, and the preview's label (its accessible name) says
+             "publicly", so tabbing from the fields to Send passes through it. -->
+        <StackPanel Grid.Row="1" Margin="0,8,0,2">
+            <TextBlock x:Name="PublicNoticeText"
+                       Text="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                       TextWrapping="Wrap"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,4"/>
+            <Label x:Name="PreviewLabel"
+                   Content="Preview — exactly what will be sent, publicly:"
+                   Target="{Binding ElementName=PreviewBox}"
+                   Padding="0"/>
+        </StackPanel>
 
         <!-- ── Preview (F6 stop 2) ──
              Deliberately NOT IsReadOnly: a read-only TextBox doesn't support the same
@@ -81,7 +93,8 @@
         <TextBox x:Name="PreviewBox"
                  Grid.Row="2"
                  Text="{Binding PreviewText, Mode=OneWay}"
-                 AutomationProperties.Name="Preview"
+                 AutomationProperties.LabeledBy="{Binding ElementName=PreviewLabel}"
+                 AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"
