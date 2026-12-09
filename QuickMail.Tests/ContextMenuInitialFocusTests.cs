@@ -169,7 +169,18 @@ public class ContextMenuInitialFocusTests
         // Shift+F10 opens the menu at the row. The pointer rests where Forward will appear: an item
         // under a resting pointer used to take focus (#864, #1121), and this is the case that proves
         // it no longer does.
-        fx.RestPointerOverTheDropDown();
+        // A keyboard-opened context menu is placed by WPF itself, not by Placement, so open it once
+        // to learn where Forward appears, then rest the pointer there.
+        Keyboard.Focus(fx.Row);
+        MenuFixture.DoEvents();
+        OsInput.PressKey(OsInput.VK_F10, shift: true);
+        Assert.True(MenuFixture.PumpUntil(() => fx.Menu.IsOpen && fx.Forward.IsVisible),
+            "Setup: Shift+F10 did not open the menu.");
+        var forward = fx.Forward.PointToScreen(new Point(fx.Forward.ActualWidth / 2, fx.Forward.ActualHeight / 2));
+        fx.Menu.IsOpen = false;
+        Assert.True(MenuFixture.PumpUntil(() => !fx.Menu.IsOpen));
+        OsInput.MoveTo(forward);
+        MenuFixture.DoEvents();
         Keyboard.Focus(fx.Row);
         MenuFixture.DoEvents();
         Assert.Same(fx.Row, Keyboard.FocusedElement);   // setup: the window really has focus
