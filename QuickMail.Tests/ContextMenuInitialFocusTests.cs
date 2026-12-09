@@ -117,14 +117,14 @@ public class ContextMenuInitialFocusTests
     public void FromTheKeyboard_FocusMovesOnce_StraightToTheFirstItem()
     {
         using var fx = new MenuFixture(fromKeyboard: true);
-        // Open() leaves the default MousePoint placement, so the menu opens at the pointer with
-        // its corner, not an item, under it. Parking keeps that true wherever a test left it.
-        OsInput.ParkPointer();
+        // The hard case: the pointer resting where Forward will appear (#864, #1121).
+        fx.RestPointerOverTheDropDown();
         Keyboard.Focus(fx.Row);
         MenuFixture.DoEvents();
         Assert.Same(fx.Row, Keyboard.FocusedElement);   // setup: the window really has focus
 
-        var gained = RecordFocus(fx.Open);
+        var gained = RecordFocus(() => { fx.Open(); ReHitTestThePointer(); });
+        fx.AssertThePointerIsOverALaterItem();
 
         // The focus history first: when this fails, the order focus moved in is the diagnosis.
         Assert.True(gained.Count == 1 && ReferenceEquals(gained[0], fx.Reply),
@@ -141,14 +141,14 @@ public class ContextMenuInitialFocusTests
     public void ClosingTheMenu_ReturnsFocusToWhereItWasOpened()
     {
         using var fx = new MenuFixture(fromKeyboard: true);
-        // Open() leaves the default MousePoint placement, so the menu opens at the pointer with
-        // its corner, not an item, under it. Parking keeps that true wherever a test left it.
-        OsInput.ParkPointer();
+        // The pointer resting over the drop-down, as in the test above (#864, #1121).
+        fx.RestPointerOverTheDropDown();
         Keyboard.Focus(fx.Row);
         MenuFixture.DoEvents();
         Assert.Same(fx.Row, Keyboard.FocusedElement);
 
         fx.Open();
+        ReHitTestThePointer();
         Assert.Same(fx.Reply, Keyboard.FocusedElement);
 
         fx.Menu.IsOpen = false;
@@ -166,9 +166,10 @@ public class ContextMenuInitialFocusTests
     public void RealShiftF10_OnARow_FocusMovesOnce_StraightToReply()
     {
         using var fx = new MenuFixture(fromKeyboard: null);
-        // Shift+F10 opens the menu at the row, at the screen centre where a pointer rests on a
-        // fresh runner, and an item under the pointer takes focus (#864).
-        OsInput.ParkPointer();
+        // Shift+F10 opens the menu at the row. The pointer rests where Forward will appear: an item
+        // under a resting pointer used to take focus (#864, #1121), and this is the case that proves
+        // it no longer does.
+        fx.RestPointerOverTheDropDown();
         Keyboard.Focus(fx.Row);
         MenuFixture.DoEvents();
         Assert.Same(fx.Row, Keyboard.FocusedElement);   // setup: the window really has focus
@@ -178,8 +179,9 @@ public class ContextMenuInitialFocusTests
             OsInput.PressKey(OsInput.VK_F10, shift: true);
             Assert.True(MenuFixture.PumpUntil(() => fx.Menu.IsOpen && Keyboard.FocusedElement is MenuItem),
                 $"Shift+F10 did not open the menu with an item focused; focus is on {Keyboard.FocusedElement?.GetType().Name ?? "nothing"}.");
-            MenuFixture.DoEvents();
+            ReHitTestThePointer();
         });
+        fx.AssertThePointerIsOverALaterItem();
 
         // The focus history first: when this fails, the order focus moved in is the diagnosis.
         Assert.True(gained.Count == 1 && ReferenceEquals(gained[0], fx.Reply),
@@ -217,6 +219,21 @@ public class ContextMenuInitialFocusTests
             _            => g.GetType().Name,
         }));
 
+    /// <summary>
+    /// What WPF's input manager does after any layout change: hit-tests the resting pointer again.
+    /// Asked for directly, so a test does not depend on when a popup's layout happens to settle.
+    /// </summary>
+    internal static void ReHitTestThePointer()
+    {
+        MenuFixture.DoEvents();
+        Mouse.Synchronize();
+        MenuFixture.DoEvents();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed < TimeSpan.FromMilliseconds(300)) { System.Threading.Thread.Sleep(10); MenuFixture.DoEvents(); }
+        Mouse.Synchronize();
+        MenuFixture.DoEvents();
+    }
+
     /// <summary>Every element that gains keyboard focus while <paramref name="act"/> runs, in order.</summary>
     internal static List<object?> RecordFocus(Action act)
     {
@@ -240,6 +257,7 @@ public class ContextMenuInitialFocusTests
     private sealed class MenuFixture : IDisposable
     {
         private readonly Func<bool> _savedPredicate;
+        private readonly Func<bool> _savedGuardPredicate;
         private readonly Window _window;
 
         public ContextMenu Menu { get; }
@@ -253,8 +271,12 @@ public class ContextMenuInitialFocusTests
         {
             WpfTestHost.EnsureApplication();
             _savedPredicate = ContextMenuInitialFocus.OpenedFromKeyboard;
+            _savedGuardPredicate = MenuPointerGuard.OpenedFromKeyboard;
             if (fromKeyboard is { } pinned)
+            {
                 ContextMenuInitialFocus.OpenedFromKeyboard = () => pinned;
+                MenuPointerGuard.OpenedFromKeyboard = () => pinned;
+            }
 
             Reply   = new MenuItem { Header = "_Reply", IsEnabled = firstItemEnabled };
             Forward = new MenuItem { Header = "_Forward" };
@@ -297,8 +319,33 @@ public class ContextMenuInitialFocusTests
                 DoEvents();
                 _window.Close();
             }
-            finally { ContextMenuInitialFocus.OpenedFromKeyboard = _savedPredicate; }
+            finally
+            {
+                ContextMenuInitialFocus.OpenedFromKeyboard = _savedPredicate;
+                MenuPointerGuard.OpenedFromKeyboard = _savedGuardPredicate;
+            }
         }
+
+        /// <summary>
+        /// Opens the menu below the row rather than at the pointer, and rests the real pointer where
+        /// Forward will appear: an item other than the one the menu opens on (#864, #1121).
+        /// </summary>
+        public void RestPointerOverTheDropDown()
+        {
+            Menu.PlacementTarget = Row;
+            Menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            // Reply, then the separator, then Forward: about 40 px down is Forward.
+            var below = Row.PointToScreen(new Point(30, Row.ActualHeight + 42));
+            OsInput.MoveTo(below);
+            DoEvents();
+        }
+
+        /// <summary>
+        /// Setup check for the tests that rest the pointer over the menu: it really is over an item
+        /// other than Reply, or the test proves nothing.
+        /// </summary>
+        public void AssertThePointerIsOverALaterItem() =>
+            Assert.Contains(Menu.Items.OfType<MenuItem>().Where(m => !ReferenceEquals(m, Reply)), m => m.IsMouseOver);
 
         public static bool PumpUntil(Func<bool> condition)
         {
