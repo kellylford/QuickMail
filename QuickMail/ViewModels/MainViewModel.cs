@@ -801,7 +801,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Extracts the address and direction from a contact-mail sentinel. Returns false for any
     /// other folder name, so callers can use it as the branch test for this view.
     /// </summary>
-    private static bool TryGetContactMailFromSentinel(
+    internal static bool TryGetContactMailFromSentinel(
         string? fullName, out string address, out ContactMailDirection direction)
     {
         address   = string.Empty;
@@ -836,7 +836,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : msg.To,
             address);
 
-    private static bool TryGetViewIdFromSentinel(string? fullName, out Guid viewId)
+    internal static bool TryGetViewIdFromSentinel(string? fullName, out Guid viewId)
     {
         if (fullName != null &&
             fullName.StartsWith(ViewPrefix, StringComparison.Ordinal) &&
@@ -846,7 +846,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return false;
     }
 
-    private static bool TryGetViewAllIdFromSentinel(string? fullName, out Guid viewId)
+    internal static bool TryGetViewAllIdFromSentinel(string? fullName, out Guid viewId)
     {
         if (fullName != null &&
             fullName.StartsWith(ViewAllPrefix, StringComparison.Ordinal) &&
@@ -10718,6 +10718,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task<bool> DeleteFolderAsync(FolderTreeNode node)
     {
         if (node.Folder == null || node.IsHeader) return false;
+        // Never hand the backend a view, an aggregate or a heading: a saved view has no account, and
+        // its empty id came back from the server as "Account 00000000-… is not connected" (#1102).
+        if (DeleteFolderRefusal(node) is { } refusal)
+        {
+            SetStatus(refusal, AnnouncementCategory.Result);
+            return false;
+        }
 
         if (ConfirmationRequested?.Invoke(
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",
@@ -10748,7 +10755,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The splice above takes out only the node deleted from, so when the folder was a
             // favorite (#1056) its other copy — in Favorites, or under its account — goes in a rebuild,
             // which the cache, already without the folder, makes correct.
-            if (ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName))
+            // The same goes for a folder deleted from its copy under a saved view (#1102): the copy
+            // under its account is still in the tree until a rebuild.
+            var forgotFavorite = ForgetFavoriteFolders(node.Folder.AccountId, node.Folder.FullName);
+            var deleted = node.Folder;
+            if (forgotFavorite ||
+                (FolderTree != null && FlattenAllNodes(FolderTree).Any(n =>
+                    n.Folder is { } f && f.AccountId == deleted.AccountId &&
+                    string.Equals(f.FullName, deleted.FullName, StringComparison.Ordinal))))
                 BuildFolderTree();
             // The folder's mail went to Trash, whose badge — part of its spoken name — would
             // otherwise keep the old count until the next full folder fetch (#794).

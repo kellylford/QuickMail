@@ -58,7 +58,7 @@ public class ModalSiteTests
         ["Views/ThemeManagerWindow.xaml.cs"]            = (5, "No WebView2; its boxes open over itself."),
         ["Views/UiProbeDriver.cs"]                      = (1, "ui-probe only (#180): opens a dialog to capture it, never in normal use."),
         ["Views/UnifiedRulesWindow.xaml.cs"]            = (2, "No WebView2; its boxes open over itself."),
-        ["Views/ViewManagerWindow.xaml.cs"]             = (2, "No WebView2; its boxes open over itself."),
+        ["Views/ViewManagerWindow.xaml.cs"]             = (1, "No WebView2; its key capture dialog opens over itself."),
         ["Views/WatchedConversationsWindow.xaml.cs"]    = (1, "No WebView2; its box opens over itself."),
     };
 
