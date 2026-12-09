@@ -502,6 +502,20 @@ public sealed class ViewManagerTabOrderTests
         return (UIElement)list.ItemContainerGenerator.ContainerFromItem(item);
     }
 
+    /// <summary>
+    /// What Alt+key does: WPF's access-key dispatch, for the window's own scope. That scope is the
+    /// window's PresentationSource (its HwndSource), not the Window object: AccessKeyManager compares
+    /// each registered target's scope with the one passed in, and a target's scope is its source.
+    /// Passing the Window matched nothing and pressed no button, which is why these tests first
+    /// failed on CI. Returns whether a target took the key, and asserts it did.
+    /// </summary>
+    private static void PressAccessKey(Window window, string key)
+    {
+        var source = PresentationSource.FromVisual(window);
+        Assert.NotNull(source);
+        Assert.True(AccessKeyManager.ProcessKey(source, key, false), $"No control took the access key {key}.");
+    }
+
     /// <summary>A stand-in for the real box: it takes focus while it is up and gives it back on close.</summary>
     private static Func<string, string, bool> Box(Window window, bool answer) => (_, _) =>
     {
@@ -579,7 +593,7 @@ public sealed class ViewManagerTabOrderTests
             Settle(window);
             FocusOn(window, ListItem(list, views[0]));
 
-            AccessKeyManager.ProcessKey(window, "E", false);   // what Alt+E does
+            PressAccessKey(window, "E");                       // what Alt+E does
             Settle(window);
 
             Assert.True(vm.IsEditMode);
@@ -600,7 +614,7 @@ public sealed class ViewManagerTabOrderTests
             Settle(window);
             FocusOn(window, ListItem(list, views[0]));
 
-            AccessKeyManager.ProcessKey(window, "N", false);   // Save As New
+            PressAccessKey(window, "N");                       // Save As New
             Settle(window);
 
             Assert.Equal(2, vm.SavedViews.Count);
@@ -673,7 +687,9 @@ public sealed class ViewManagerTabOrderTests
             var list = Named<ListBox>(window, "ViewsList");
             vm.SelectedView = views[0];
             Settle(window);
-            window.AskYesNo = Box(window, answer: false);
+            var asked = 0;
+            var box = Box(window, answer: false);
+            window.AskYesNo = (q, t) => { asked++; return box(q, t); };
 
             FocusOn(window, delete);
             delete.Command.Execute(null);
@@ -684,8 +700,9 @@ public sealed class ViewManagerTabOrderTests
             // Alt+D from the list, then No: focus stays in the list.
             var item = ListItem(list, views[0]);
             FocusOn(window, item);
-            AccessKeyManager.ProcessKey(window, "D", false);
+            PressAccessKey(window, "D");
             Settle(window);
+            Assert.Equal(2, asked);                  // the key really reached Delete, which asked
             Assert.Equal(2, vm.SavedViews.Count);
             Assert.Same(item, Keyboard.FocusedElement);
         }
