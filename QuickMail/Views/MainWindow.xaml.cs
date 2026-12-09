@@ -2399,6 +2399,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (menu == null || target == null) return;
         menu.PlacementTarget = target;
+        // Shift+F10 reached Windows, not WPF, so WPF may think the mouse was last used: say it was
+        // the keyboard, so a pointer resting where the menu opens cannot pick an item (#1121).
+        MenuPointerGuard.TreatNextOpenAsKeyboard();
         menu.IsOpen = true;
     }
 

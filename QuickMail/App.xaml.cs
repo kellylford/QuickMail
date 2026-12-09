@@ -366,6 +366,10 @@ public partial class App : Application
         // on the menu and then the item (#693). A class handler, so no menu can be left out.
         ContextMenuInitialFocus.Install();
 
+        // A menu opened from the keyboard stays on the item the keyboard chose: a pointer that has
+        // not moved does not pick the item that opened under it (#1121).
+        MenuPointerGuard.Install();
+
         // Debug screenshot capture (#175): the real engine exists only under /debug;
         // otherwise a null object keeps the feature structurally unreachable. One
         // class handler covers all Window subclasses — no per-window edits.
