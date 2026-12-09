@@ -156,10 +156,15 @@
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
 
-                    <!-- Keyboard Shortcut (first focus target) -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="Keyboard Shortcut"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <Grid Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
+                    <!-- Keyboard Shortcut (first focus target). A group named by its header, so Set…
+                         and Clear are read inside "Keyboard Shortcut" while keeping their own labels
+                         as their names (#1102). Styled by ThemedControls' implicit GroupBox style. -->
+                    <GroupBox x:Name="ShortcutGroup"
+                              Header="Keyboard Shortcut"
+                              Margin="0,10,0,0" Padding="6"
+                              Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -176,19 +181,22 @@
                                 Content="_Set…"
                                 Command="{Binding RequestSetHotkeyCommand}"
                                 MinWidth="60" Margin="0,0,4,0"/>
-                        <Button Grid.Column="2"
+                        <Button x:Name="ClearHotkeyButton"
+                                Grid.Column="2"
                                 Content="C_lear"
                                 Command="{Binding ClearHotkeyCommand}"
                                 MinWidth="60"/>
                     </Grid>
                     <TextBlock Text="Also configurable in File → Settings → Keyboard Shortcuts."
-                               FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+                               FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    </GroupBox>
 
                     <!-- Day Limit -->
                     <TextBlock Style="{StaticResource SectionLabel}" Text="Day Limit"
                                Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <CheckBox Content="Show _all messages (no day limit)"
+                    <CheckBox x:Name="UnlimitedDaysCheckBox"
+                              Content="Show _all messages (no day limit)"
                               IsChecked="{Binding EditUnlimitedDays}"
                               Margin="0,0,0,4"
                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>

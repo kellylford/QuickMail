@@ -76,11 +76,6 @@ public partial class MainViewModel
                 ViewManagerViewModel.DeleteViewTitle) != true)
             return false;
 
-        var showing = ActiveView?.Id == view.Id ||
-            (SelectedFolder is { } sel &&
-             ((TryGetViewIdFromSentinel(sel.FullName, out var a) && a == view.Id) ||
-              (TryGetViewAllIdFromSentinel(sel.FullName, out var b) && b == view.Id)));
-
         try
         {
             _viewService.Save(SavedViews.Where(v => v.Id != view.Id).ToList());
@@ -92,17 +87,39 @@ public partial class MainViewModel
             return false;
         }
 
-        // Reloads from disk, re-registers the view commands (which drops this one's, and prunes its
-        // key from hotkeys.json as an orphan) and rebuilds the folder tree without it.
-        UpdateSavedViews();
-
         // An outcome, so said as a Result, and before leaving the view, whose loading can take a
         // round trip to the server.
         SetStatus($"View '{view.Name}' deleted.", AnnouncementCategory.Result);
 
-        // Leave the view the way Clear View does: a multi-folder view goes back to All Mail, and a
-        // one-folder view leaves its folder with the folder's own settings.
-        if (showing) await ClearViewAsync();
+        await ReloadSavedViewsAsync();
         return true;
+    }
+
+    /// <summary>
+    /// Takes up the saved views as they now are on disk, after a delete from the folder tree or
+    /// after Manage Views has closed (#1102). Reloads them, re-registers the view commands (which
+    /// drops a deleted view's, and prunes its key from hotkeys.json as an orphan) and rebuilds the
+    /// folder tree. When the view being shown is no longer among them, leaves it the way Clear View
+    /// does: a multi-folder view goes back to All Mail, and a one-folder view leaves its folder with
+    /// the folder's own settings. Without that, deleting the applied view in Manage Views left it
+    /// applied: the window title still named it, and Refresh could apply it again.
+    /// <para>Call only once no modal dialog is open: it rebuilds the main window.</para>
+    /// </summary>
+    public async Task ReloadSavedViewsAsync()
+    {
+        var showing = ShowingViewId();
+        UpdateSavedViews();
+        if (showing is { } id && SavedViews.All(v => v.Id != id))
+            await ClearViewAsync();
+    }
+
+    /// <summary>The saved view on screen: the applied one, or the one a view sentinel names.</summary>
+    private Guid? ShowingViewId()
+    {
+        if (ActiveView is { } active) return active.Id;
+        if (SelectedFolder is { } sel &&
+            (TryGetViewIdFromSentinel(sel.FullName, out var id) || TryGetViewAllIdFromSentinel(sel.FullName, out id)))
+            return id;
+        return null;
     }
 }

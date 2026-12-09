@@ -801,7 +801,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Extracts the address and direction from a contact-mail sentinel. Returns false for any
     /// other folder name, so callers can use it as the branch test for this view.
     /// </summary>
-    private static bool TryGetContactMailFromSentinel(
+    internal static bool TryGetContactMailFromSentinel(
         string? fullName, out string address, out ContactMailDirection direction)
     {
         address   = string.Empty;
@@ -836,7 +836,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : msg.To,
             address);
 
-    private static bool TryGetViewIdFromSentinel(string? fullName, out Guid viewId)
+    internal static bool TryGetViewIdFromSentinel(string? fullName, out Guid viewId)
     {
         if (fullName != null &&
             fullName.StartsWith(ViewPrefix, StringComparison.Ordinal) &&
@@ -846,7 +846,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return false;
     }
 
-    private static bool TryGetViewAllIdFromSentinel(string? fullName, out Guid viewId)
+    internal static bool TryGetViewAllIdFromSentinel(string? fullName, out Guid viewId)
     {
         if (fullName != null &&
             fullName.StartsWith(ViewAllPrefix, StringComparison.Ordinal) &&

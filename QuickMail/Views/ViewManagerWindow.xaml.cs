@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -54,6 +55,7 @@ public partial class ViewManagerWindow : Window
         vm.EditModeEntered        += OnEditModeEntered;
         vm.PropertyChanged        += OnVmPropertyChanged;
         vm.ConfirmDeleteRequested  = ConfirmDelete;
+        vm.ViewDeleted            += OnViewDeleted;
         vm.CloseRequested         += (_, _) => Close();
 
         if (createMode)
@@ -80,6 +82,9 @@ public partial class ViewManagerWindow : Window
         // Collapse the saved-views list and splitter so the editing panel fills the dialog.
         ListColumn.Width     = new System.Windows.GridLength(0);
         SplitterColumn.Width = new System.Windows.GridLength(0);
+        // A zero-width column hides the list but leaves it in the Tab order: Tab reached an
+        // invisible "Saved views" list holding the view being made (#1102, found in the VM).
+        ViewsList.Visibility = Visibility.Collapsed;
 
         // Swap the bottom button: show "Save View", change "Close" to "Cancel".
         SaveViewAndCloseButton.Visibility = Visibility.Visible;
@@ -94,59 +99,87 @@ public partial class ViewManagerWindow : Window
     // ── Edit-mode focus ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// When the VM enters edit mode, land focus on the most useful field for the context:
-    /// <list type="bullet">
-    ///   <item><description>
-    ///     <b>Create mode</b> (Save View…): focus the Set Hotkey button — the first tab stop —
-    ///     so the user walks through shortcut → day limit → name → Save View in order.
-    ///   </description></item>
-    ///   <item><description>
-    ///     <b>Manage mode</b> (Edit existing view): focus the Name field with the text selected
-    ///     so a quick rename is one keystroke away.
-    ///   </description></item>
-    /// </list>
-    /// Uses DispatcherPriority.Input so the layout pass that makes the panel visible
-    /// (Render priority) runs first.
+    /// Save View (create mode) opens straight into the edit panel: focus starts on Set…, the first
+    /// Tab stop, so the user walks shortcut, day limit, name, Save View in order. This is where the
+    /// dialog starts, not focus being put back; in Manage Views, entering edit mode collapses the
+    /// button that did it, and <see cref="PlaceFocus"/> takes it from there.
     /// </summary>
     private void OnEditModeEntered(object? sender, EventArgs e)
     {
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (_createMode)
-            {
-                SetHotkeyButton.Focus();
-            }
-            else
-            {
-                NameBox.Focus();
-                NameBox.SelectAll();
-            }
-        }, System.Windows.Threading.DispatcherPriority.Input);
+        if (!_createMode) return;
+        Dispatcher.InvokeAsync(() => SetHotkeyButton.Focus(), DispatcherPriority.Input);
     }
 
-    /// <summary>
-    /// Save and Cancel leave edit mode, which collapses the panel holding the button the user just
-    /// pressed. Focus would go with it, to nowhere, so it lands on Edit, the button that opened the
-    /// panel and that now sits beside the summary showing what was saved (#1102). Only when focus
-    /// was inside the edit panel: choosing another view in the list also leaves edit mode, and focus
-    /// stays in the list then.
-    /// </summary>
+    // ── Focus when the control holding it goes away (#1102) ────────────────────────
+
+    /// <summary>Why focus may need placing.</summary>
+    internal enum FocusReason
+    {
+        /// <summary>Edit mode or the selected view changed; acts only if the focused control went with it.</summary>
+        StateChanged,
+        /// <summary>Delete removed a view.</summary>
+        ViewDeleted,
+        /// <summary>The user said No to Delete's question.</summary>
+        DeleteDeclined,
+    }
+
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Delete takes the view, and the panel holding the Delete button goes with it: back to the
-        // list, where the user chooses the next view, instead of to nowhere.
-        if (!_createMode && e.PropertyName == nameof(ViewManagerViewModel.SelectedView) &&
-            _vm.SelectedView == null && !ViewsList.IsKeyboardFocusWithin)
+        if (e.PropertyName is nameof(ViewManagerViewModel.IsEditMode) or nameof(ViewManagerViewModel.SelectedView))
+            QueueFocus(FocusReason.StateChanged);
+    }
+
+    private void OnViewDeleted(object? sender, EventArgs e) => QueueFocus(FocusReason.ViewDeleted);
+
+    // Input priority: after the bindings have collapsed or shown the panels (DataBind) and after
+    // layout (Render), so what is visible is settled.
+    private void QueueFocus(FocusReason why) =>
+        Dispatcher.InvokeAsync(() => PlaceFocus(why), DispatcherPriority.Input);
+
+    /// <summary>
+    /// The one place this window decides where focus goes when a state change takes the focused
+    /// control away. Every path that used to put focus back by itself (Save, Cancel, Edit, Save As
+    /// New, Delete, No to Delete) comes through here. On a state change it does nothing while the
+    /// focused control is still on screen: arrowing to another view in the list leaves focus there.
+    /// </summary>
+    private void PlaceFocus(FocusReason why)
+    {
+        if (_createMode) return;
+        if (why == FocusReason.StateChanged && FocusedControl() is UIElement { IsVisible: true, IsEnabled: true }) return;
+        if (FocusTarget(why) is not UIElement target) return;
+        target.Focus();
+        if (ReferenceEquals(target, NameBox)) NameBox.SelectAll();
+    }
+
+    // Keyboard focus when it is in this window, else the window's logical focus: a collapsed
+    // control can keep logical focus after keyboard focus has left it.
+    private IInputElement? FocusedControl() =>
+        Keyboard.FocusedElement is DependencyObject d && d != this && GetWindow(d) == this
+            ? Keyboard.FocusedElement
+            : FocusManager.GetFocusedElement(this) is { } logical && !ReferenceEquals(logical, this) ? logical : null;
+
+    /// <summary>
+    /// Where focus goes, by state:
+    /// <list type="bullet">
+    ///   <item>No to Delete: Delete.</item>
+    ///   <item>No view left: Create New View from Current State.</item>
+    ///   <item>After Delete: the view that took the deleted one's place, in the list.</item>
+    ///   <item>No view selected (views remain): the list.</item>
+    ///   <item>A view selected, editing: the name box.</item>
+    ///   <item>A view selected, read-only: Edit.</item>
+    /// </list>
+    /// </summary>
+    internal IInputElement? FocusTarget(FocusReason why)
+    {
+        if (why == FocusReason.DeleteDeclined) return DeleteViewButton;
+        if (_vm.SelectedView is not { } selected)
+            return _vm.SavedViews.Count == 0 ? CreateNewViewButton : ViewsList;
+        if (why == FocusReason.ViewDeleted)
         {
-            Dispatcher.InvokeAsync(() => ViewsList.Focus(), System.Windows.Threading.DispatcherPriority.Input);
-            return;
+            ViewsList.UpdateLayout();
+            return ViewsList.ItemContainerGenerator.ContainerFromItem(selected) as IInputElement ?? ViewsList;
         }
-        if (_createMode || e.PropertyName != nameof(ViewManagerViewModel.IsEditMode) || _vm.IsEditMode) return;
-        if (ViewsList.IsKeyboardFocusWithin) return;
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (EditViewButton.IsVisible) EditViewButton.Focus();
-        }, System.Windows.Threading.DispatcherPriority.Input);
+        return _vm.IsEditMode ? NameBox : EditViewButton;
     }
 
     // ── Save View button (create mode only) ───────────────────────────────────────
@@ -180,14 +213,13 @@ public partial class ViewManagerWindow : Window
     internal Func<string, string, bool> AskYesNo { get; set; }
 
     /// <summary>
-    /// Asks before Delete, the question the folder tree asks (#1102). Yes: the view goes, and focus
-    /// goes to the views list (<see cref="OnVmPropertyChanged"/>). No: focus goes back to Delete.
+    /// Asks before Delete, the question the folder tree asks (#1102). Yes: the view goes, and
+    /// <see cref="PlaceFocus"/> lands on the view that takes its place. No: back to Delete.
     /// </summary>
     private bool ConfirmDelete(string question, string title)
     {
         var yes = AskYesNo(question, title);
-        if (!yes)
-            Dispatcher.InvokeAsync(() => DeleteViewButton.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        if (!yes) QueueFocus(FocusReason.DeleteDeclined);
         return yes;
     }
 
@@ -197,13 +229,15 @@ public partial class ViewManagerWindow : Window
     {
         // A view of a combined folder (All Inboxes, …) is asked a different question, whose No is
         // "save a new view" rather than "add" (#1102); the args carry both.
+        // A saved search offers no Replace at all: OK saves a new view, Cancel does nothing.
         var result = SafeModal.MessageBox(this, e.Question, "Folder Changed",
-            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            e.OffersReplace ? MessageBoxButton.YesNoCancel : MessageBoxButton.OKCancel, MessageBoxImage.Question);
 
         var resolution = result switch
         {
             MessageBoxResult.Yes    => FolderConflictResolution.Replace,
             MessageBoxResult.No     => e.NoMeans,
+            MessageBoxResult.OK     => FolderConflictResolution.SaveAsNew,
             _                       => FolderConflictResolution.Cancel,
         };
 

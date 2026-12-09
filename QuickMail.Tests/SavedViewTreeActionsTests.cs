@@ -212,6 +212,37 @@ public sealed class SavedViewTreeActionsTests
     }
 
     [Fact]
+    public async Task ManageViewsDeletingTheAppliedView_LeavesIt_WhenTheViewsAreReloaded()
+    {
+        // Manage Views deletes from views.json while it is open; the main window takes the change up
+        // through ReloadSavedViewsAsync once it has closed, the same method the tree's delete uses.
+        var applied = OneFolderView();
+        var other = TwoFolderView();
+        var (vm, views, _) = Build(applied, other);
+        await ((IAsyncRelayCommand)vm.SelectViewCommand).ExecuteAsync(applied.Id.ToString());
+        Assert.Equal(applied.Id, vm.ActiveView?.Id);
+
+        views.Save([other]);                       // what the View Manager's Delete wrote
+        await vm.ReloadSavedViewsAsync();
+
+        Assert.Null(vm.ActiveView);                // no longer applied: title and Refresh forget it
+        Assert.Equal(new[] { other.Id }, vm.SavedViews.Select(v => v.Id));
+    }
+
+    [Fact]
+    public async Task ReloadingTheViews_KeepsAnAppliedViewThatStillExists()
+    {
+        var applied = OneFolderView();
+        var (vm, views, _) = Build(applied, TwoFolderView());
+        await ((IAsyncRelayCommand)vm.SelectViewCommand).ExecuteAsync(applied.Id.ToString());
+
+        views.Save(views.Load());                  // Manage Views saved, nothing deleted
+        await vm.ReloadSavedViewsAsync();
+
+        Assert.Equal(applied.Id, vm.ActiveView?.Id);
+    }
+
+    [Fact]
     public async Task DeleteFolder_OnARealFolder_StillDeletesIt()
     {
         var (vm, _, mail) = Build(TwoFolderView());

@@ -9211,6 +9211,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // ── View Manager ──────────────────────────────────────────────────────────────
 
     private void OpenViewManager(bool createMode = false)
+        => OpenViewManagerAsync(createMode).LogFaults("View Manager");
+
+    private async Task OpenViewManagerAsync(bool createMode)
     {
         var vmVm = new ViewManagerViewModel(
             viewService:    _viewService,
@@ -9224,7 +9227,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             currentSort:      _vm.ActiveSort,
             currentDayLimit:  _vm.ActiveDayLimit,
             isCreateMode:     createMode,
-            activeFlagFilterId: _vm.ActiveFlagFilterId);
+            activeFlagFilterId: _vm.ActiveFlagFilterId,
+            accounts:         _vm.Accounts);
 
         var dialog = new ViewManagerWindow(vmVm, createMode) { Owner = this };
         SafeModal.ShowDialog(dialog);
@@ -9238,7 +9242,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // UpdateSavedViews() would mutate the main window's menu and folder tree
         // while the dialog's message loop is still running — a re-entrant COM
         // apartment violation that crashes the app (STATUS_CALLBACK_RETURNED_THREAD_APT_CHANGED).
-        _vm.UpdateSavedViews();
+        // The same method the folder tree's delete uses, so a view deleted here while it is applied
+        // is left the way Clear View leaves it (#1102).
+        await _vm.ReloadSavedViewsAsync();
 
         // Apply View was pressed: activate the view now that the dialog loop is dead.
         if (vmVm.ViewRequestedToApply is { } viewToApply)

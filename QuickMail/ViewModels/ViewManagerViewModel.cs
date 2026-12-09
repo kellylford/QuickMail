@@ -120,30 +120,60 @@ public partial class ViewManagerViewModel : ObservableObject
         : SelectedView.Folders.Count > 0
             ? string.Join(" + ", SelectedView.Folders.Select(f => $"{f.AccountDisplayName} {f.FolderDisplayName}"))
         : !string.IsNullOrEmpty(SelectedView.VirtualFolderKey)
-            ? VirtualFolderDisplayName(SelectedView.VirtualFolderKey)
+            ? Capitalized(VirtualFolderDisplayName(SelectedView.VirtualFolderKey))
         : "(no folders)";
 
     /// <summary>
-    /// The combined folder (All Inboxes, All Mail, …) a view shows instead of a list of folders, or
-    /// null for a view of folders. A view with neither opens All Mail (ApplyViewAsync), so it is
-    /// named that.
+    /// What a view shows instead of a list of folders (All Inboxes, a saved search, …), worded to
+    /// sit inside a sentence, or null for a view of folders. A view with neither opens All Mail
+    /// (ApplyViewAsync), so it is named that.
     /// </summary>
-    internal static string? CombinedFolderName(SavedView view) =>
+    internal string? CombinedFolderName(SavedView view) =>
         view.Folders.Count > 0 ? null : VirtualFolderDisplayName(view.VirtualFolderKey ?? "AllMail");
 
-    private static string VirtualFolderDisplayName(string key) => key switch
+    /// <summary>True for a view of Advanced Search's results, which a folder must not replace (#1102).</summary>
+    internal static bool IsSavedSearch(SavedView view) =>
+        view.Folders.Count == 0 && view.VirtualFolderKey is { } key &&
+        MainViewModel.TryGetSearchResultsFromSentinel("\u0000" + key, out _, out _);
+
+    /// <summary>
+    /// The words for a virtual folder key (stored without its leading NUL), worded to sit inside a
+    /// sentence: "All Inboxes", "search results for 'invoice'", "All Mail for Work". The
+    /// parameterized keys used to read "Virtual folder" or "Account Mail" (#1102).
+    /// </summary>
+    internal string VirtualFolderDisplayName(string key)
     {
-        "AllMail"    => "All Mail",
-        "AllInboxes" => "All Inboxes",
-        "AllDrafts"  => "All Drafts",
-        "AllSent"    => "All Sent",
-        "AllArchive" => "All Archive",
-        "AllTrash"   => "All Trash",
-        "AllFlagged" => "All Flagged",
-        "AllWatched" => "Watched Conversations",
-        var k when k.StartsWith("AccountMail:", StringComparison.Ordinal) => "Account Mail",
-        _            => "Virtual folder",
-    };
+        var sentinel = "\u0000" + key;
+        if (MainViewModel.TryGetSearchResultsFromSentinel(sentinel, out var query, out _))
+            return $"search results for '{query}'";
+        if (MainViewModel.TryGetContactMailFromSentinel(sentinel, out var address, out var direction))
+            return direction == MainViewModel.ContactMailDirection.To ? $"mail to {address}" : $"mail from {address}";
+        if (key.StartsWith("AccountMail:", StringComparison.Ordinal))
+            return Guid.TryParse(key.AsSpan("AccountMail:".Length), out var accountId) &&
+                   _accounts.FirstOrDefault(a => a.Id == accountId) is { } account
+                ? $"All Mail for {account.AccountLabel}"
+                : "All Mail for one account";
+        if (MainViewModel.TryGetViewIdFromSentinel(sentinel, out var viewId) ||
+            MainViewModel.TryGetViewAllIdFromSentinel(sentinel, out viewId))
+            return SavedViews.FirstOrDefault(v => v.Id == viewId) is { } other
+                ? $"the view '{other.Name}'"
+                : "another saved view";
+        return key switch
+        {
+            "AllMail"    => "All Mail",
+            "AllInboxes" => "All Inboxes",
+            "AllDrafts"  => "All Drafts",
+            "AllSent"    => "All Sent",
+            "AllArchive" => "All Archive",
+            "AllTrash"   => "All Trash",
+            "AllFlagged" => "All Flagged",
+            "AllWatched" => "Watched Conversations",
+            _            => "a combined folder",
+        };
+    }
+
+    private static string Capitalized(string text) =>
+        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     public string SelectedModeSummary
     {
@@ -296,6 +326,9 @@ public partial class ViewManagerViewModel : ObservableObject
     /// <summary>Named-flag sub-filter id from the main VM, captured into saved views.</summary>
     private readonly string? _activeFlagFilterId;
 
+    /// <summary>The accounts, to name the account a view of one account's All Mail belongs to.</summary>
+    private readonly List<AccountModel> _accounts;
+
     public ViewManagerViewModel(
         IViewService     viewService,
         IConfigService   configService,
@@ -308,8 +341,10 @@ public partial class ViewManagerViewModel : ObservableObject
         MessageSort      currentSort,
         int?             currentDayLimit = null,
         bool             isCreateMode    = false,
-        string?          activeFlagFilterId = null)
+        string?          activeFlagFilterId = null,
+        IEnumerable<AccountModel>? accounts = null)
     {
+        _accounts      = accounts?.ToList() ?? [];
         _viewService   = viewService;
         _configService = configService;
         _registry      = registry;
@@ -398,7 +433,8 @@ public partial class ViewManagerViewModel : ObservableObject
             FolderConflictDetected?.Invoke(this, new FolderConflictEventArgs(
                 CurrentFolder.DisplayName,
                 SelectedView.Folders.Select(f => f.FolderDisplayName).ToList(),
-                CombinedFolderName(SelectedView)));
+                CombinedFolderName(SelectedView),
+                offersReplace: !IsSavedSearch(SelectedView)));
             // The code-behind calls ResolveConflict after the user responds.
             return;
         }
@@ -419,10 +455,11 @@ public partial class ViewManagerViewModel : ObservableObject
         // it into a view of the one new folder. Its choices are replacing, or a new view.
         var combined = CombinedFolderName(SelectedView) != null;
         if (combined && resolution == FolderConflictResolution.Add) return;
+        // A saved search is never replaced by a folder: the search would be lost for good.
+        if (IsSavedSearch(SelectedView) && resolution == FolderConflictResolution.Replace) return;
         if (resolution == FolderConflictResolution.SaveAsNew)
         {
-            CancelEdit();               // the view being edited keeps what it had
-            SaveAsNew();
+            SaveEditsAsNewView();
             return;
         }
 
@@ -457,6 +494,31 @@ public partial class ViewManagerViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The folder question's "save a new view" (#1102). The view being edited keeps what it had,
+    /// and the new view takes what the user typed in the edit panel: the day limit, and the name if
+    /// they changed it (an unchanged name would only copy the old view's, so the new one gets its
+    /// own suggestion). The key is not carried: it belongs to the old view, and two views cannot
+    /// share one.
+    /// </summary>
+    private void SaveEditsAsNewView()
+    {
+        var original      = SelectedView!;
+        var typedName     = EditName.Trim();
+        var nameChanged   = typedName.Length > 0 && !string.Equals(typedName, original.Name, StringComparison.Ordinal);
+        var unlimitedDays = EditUnlimitedDays;
+        var days          = EditDaysOfMail;
+
+        CancelEdit();                   // the view being edited keeps what it had
+        SaveAsNew();                    // selects the new view, in edit mode
+
+        if (nameChanged) EditName = typedName;
+        EditUnlimitedDays = unlimitedDays;
+        EditDaysOfMail    = unlimitedDays ? string.Empty : days;
+        CommitEdits();
+        Persist();
+    }
+
     [RelayCommand]
     private void Delete()
     {
@@ -465,16 +527,19 @@ public partial class ViewManagerViewModel : ObservableObject
                                         // which nulls SelectedView via the ListBox binding
         if (ConfirmDeleteRequested is { } confirm && !confirm(DeleteViewQuestion(view.Name), DeleteViewTitle))
             return;
+        var index = SavedViews.IndexOf(view);
         SavedViews.Remove(view);
         RemoveViewHotkey(view.Id);
-        SelectedView      = null;
-        EditName          = string.Empty;
-        EditHotkey        = string.Empty;
-        EditUnlimitedDays = true;
-        EditDaysOfMail    = string.Empty;
+        // The next view takes its place, or the one before it at the end of the list (#1102), as
+        // in a Windows list; OnSelectedViewChanged loads its fields, or clears them when none is left.
+        SelectedView = SavedViews.Count == 0 ? null : SavedViews[Math.Min(index, SavedViews.Count - 1)];
         Persist();
         ViewsChanged?.Invoke(this, EventArgs.Empty);
+        ViewDeleted?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Raised after Delete has removed a view, for the View to place focus.</summary>
+    public event EventHandler? ViewDeleted;
 
     /// <summary>
     /// Removes the auto-created phantom view when the Save View dialog is dismissed
@@ -760,8 +825,15 @@ public partial class ViewManagerViewModel : ObservableObject
 
 // ── Event args ────────────────────────────────────────────────────────────────────
 
-public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> existingFolders, string? combinedFolder = null) : EventArgs
+public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> existingFolders, string? combinedFolder = null,
+                                     bool offersReplace = true) : EventArgs
 {
+    /// <summary>
+    /// False for a saved search (#1102): a folder must not replace it, so the question is OK (save a
+    /// new view of the folder) or Cancel, and Yes/No/Cancel is not offered.
+    /// </summary>
+    public bool OffersReplace { get; } = offersReplace;
+
     public string NewFolder { get; } = newFolder;
     public IReadOnlyList<string> ExistingFolders { get; } = existingFolders;
 
@@ -773,8 +845,14 @@ public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> exi
     public string? CombinedFolder { get; } = combinedFolder;
 
     /// <summary>The question to ask, and what Yes and No do, in the words the user reads.</summary>
-    public string Question => CombinedFolder is { } combined
-        ? $"This view shows {combined}, a combined folder, so the current folder ({NewFolder}) can't be added to it.\n\n" +
+    public string Question =>
+        !OffersReplace
+        ? $"This view shows {CombinedFolder}, so the current folder ({NewFolder}) can't be added to it, " +
+          "and a folder can't take the search's place.\n\n" +
+          $"OK = save a new view of {NewFolder}\n" +
+          "Cancel = do nothing"
+        : CombinedFolder is { } combined
+        ? $"This view shows {combined}, which is a combined folder, so the current folder ({NewFolder}) can't be added to it.\n\n" +
           $"Yes = replace {combined} with {NewFolder}\n" +
           $"No  = save a new view of {NewFolder}\n" +
           "Cancel = do nothing"
