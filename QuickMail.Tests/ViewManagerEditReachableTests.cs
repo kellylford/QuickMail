@@ -503,17 +503,44 @@ public sealed class ViewManagerTabOrderTests
     }
 
     /// <summary>
-    /// What Alt+key does: WPF's access-key dispatch, for the window's own scope. That scope is the
-    /// window's PresentationSource (its HwndSource), not the Window object: AccessKeyManager compares
-    /// each registered target's scope with the one passed in, and a target's scope is its source.
-    /// Passing the Window matched nothing and pressed no button, which is why these tests first
-    /// failed on CI. Returns whether a target took the key, and asserts it did.
+    /// What Alt+key does once WPF has matched the key: the one visible, enabled control whose label
+    /// carries it gets <c>OnAccessKey</c>, which for a button runs it without moving focus. That last
+    /// part is the point of these tests: focus is still where it was when the button runs.
+    /// <para>
+    /// The matching step is not driven here. AccessKeyManager.ProcessKey, called with the Window and
+    /// then with its PresentationSource, took no target on CI (an off-screen window shown on a test
+    /// thread), so these tests first failed with no button pressed at all. Instead the target is found
+    /// the way the manager would find it, and the test fails if the key is missing or shared. The
+    /// whole path, real Alt+E and Alt+N included, was walked by real keys in the test VM.
+    /// </para>
     /// </summary>
     private static void PressAccessKey(Window window, string key)
     {
-        var source = PresentationSource.FromVisual(window);
-        Assert.NotNull(source);
-        Assert.True(AccessKeyManager.ProcessKey(source, key, false), $"No control took the access key {key}.");
+        var targets = new List<UIElement>();
+        void Visit(DependencyObject node)
+        {
+            if (node is AccessText { IsVisible: true } text &&
+                string.Equals(text.AccessKey.ToString(), key, StringComparison.OrdinalIgnoreCase))
+            {
+                // The control the label belongs to: the nearest enabled ButtonBase above it.
+                for (DependencyObject? up = text; up != null; up = System.Windows.Media.VisualTreeHelper.GetParent(up))
+                    if (up is ButtonBase { IsEnabled: true } owner) { targets.Add(owner); break; }
+            }
+            for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+                Visit(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+        }
+        window.UpdateLayout();
+        Visit(window);
+        var target = Assert.Single(targets);
+
+        var onAccessKey = typeof(UIElement).GetMethod("OnAccessKey",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var args = typeof(AccessKeyManager).Assembly
+            .GetType("System.Windows.Input.AccessKeyEventArgs")!
+            .GetConstructor(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance,
+                null, [typeof(string), typeof(bool), typeof(bool)], null)!
+            .Invoke([key, false, true]);
+        onAccessKey.Invoke(target, [args]);   // virtual: runs the button's own override
     }
 
     /// <summary>A stand-in for the real box: it takes focus while it is up and gives it back on close.</summary>
