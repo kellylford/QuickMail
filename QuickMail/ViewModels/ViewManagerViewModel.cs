@@ -168,7 +168,7 @@ public partial class ViewManagerViewModel : ObservableObject
             "AllTrash"   => "All Trash",
             "AllFlagged" => "All Flagged",
             "AllWatched" => "Watched Conversations",
-            _            => "a combined folder",
+            _            => "mail from several folders",
         };
     }
 
@@ -852,7 +852,7 @@ public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> exi
           $"OK = save a new view of {NewFolder}\n" +
           "Cancel = do nothing"
         : CombinedFolder is { } combined
-        ? $"This view shows {combined}, which is a combined folder, so the current folder ({NewFolder}) can't be added to it.\n\n" +
+        ? $"This view shows {combined}, so the current folder ({NewFolder}) can't be added to it.\n\n" +
           $"Yes = replace {combined} with {NewFolder}\n" +
           $"No  = save a new view of {NewFolder}\n" +
           "Cancel = do nothing"

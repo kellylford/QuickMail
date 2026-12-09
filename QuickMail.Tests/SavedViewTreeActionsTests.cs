@@ -42,10 +42,29 @@ public sealed class SavedViewTreeActionsTests
         }
     }
 
-    private static MainViewModel MakeVm(IViewService views, IMailService mail) =>
+    private static MainViewModel MakeVm(IViewService views, IMailService mail, ICommandRegistry? registry = null) =>
         new(mail, new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
-            new StubOAuthService(), new StubSyncService(), new StubConfigService(), new StubCommandRegistry(),
+            new StubOAuthService(), new StubSyncService(), new StubConfigService(), registry ?? new StubCommandRegistry(),
             views, new StubRuleService(), new StubSmtpService());
+
+    [Fact]
+    public async Task DeleteSavedView_ItsKeyNoLongerReachesIt_WithTheRealRegistry()
+    {
+        var view = OneFolderView();
+        view.Hotkey = "Ctrl+Alt+W";
+        var registry = new CommandRegistry();
+        var vm = MakeVm(new RoundTripViewService([view]), new RecordingMail(), registry);
+        var commandId = $"view.saved.{view.Id}";
+        Assert.Equal(commandId, registry.FindByGesture(System.Windows.Input.Key.W,
+            System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt)?.Id);
+        vm.ConfirmationRequested = (_, _) => true;
+
+        Assert.True(await vm.DeleteSavedViewAsync(view));
+
+        Assert.Null(registry.FindByGesture(System.Windows.Input.Key.W,
+            System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt));
+        Assert.Null(registry.FindById(commandId));
+    }
 
     private static SavedView OneFolderView(string name = "Work inbox") => new()
     {

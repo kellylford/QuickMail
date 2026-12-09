@@ -99,15 +99,17 @@ public partial class ViewManagerWindow : Window
     // ── Edit-mode focus ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Save View (create mode) opens straight into the edit panel: focus starts on Set…, the first
-    /// Tab stop, so the user walks shortcut, day limit, name, Save View in order. This is where the
-    /// dialog starts, not focus being put back; in Manage Views, entering edit mode collapses the
-    /// button that did it, and <see cref="PlaceFocus"/> takes it from there.
+    /// Entering edit mode is an action, so it always moves focus, wherever the user started it from:
+    /// Edit, Save As New, Alt+E or Alt+N from the list (an access key runs a button without focusing
+    /// it), or saving a new view from the folder question. In Manage Views it goes to the name box
+    /// (<see cref="FocusReason.EditEntered"/>); left in the list, typing went to the list's
+    /// type-ahead, changed the selected view and dropped the edit (#1102). Save View (create mode)
+    /// opens on Set…, its first Tab stop, so the user walks shortcut, day limit, name, Save View.
     /// </summary>
     private void OnEditModeEntered(object? sender, EventArgs e)
     {
-        if (!_createMode) return;
-        Dispatcher.InvokeAsync(() => SetHotkeyButton.Focus(), DispatcherPriority.Input);
+        if (_createMode) Dispatcher.InvokeAsync(() => SetHotkeyButton.Focus(), DispatcherPriority.Input);
+        else QueueFocus(FocusReason.EditEntered);
     }
 
     // ── Focus when the control holding it goes away (#1102) ────────────────────────
@@ -115,12 +117,12 @@ public partial class ViewManagerWindow : Window
     /// <summary>Why focus may need placing.</summary>
     internal enum FocusReason
     {
-        /// <summary>Edit mode or the selected view changed; acts only if the focused control went with it.</summary>
+        /// <summary>Edit mode or the selected view changed (Save, Cancel, the list); acts only if the focused control went with it.</summary>
         StateChanged,
+        /// <summary>Edit mode was entered; always moves focus to the name box.</summary>
+        EditEntered,
         /// <summary>Delete removed a view.</summary>
         ViewDeleted,
-        /// <summary>The user said No to Delete's question.</summary>
-        DeleteDeclined,
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -137,10 +139,11 @@ public partial class ViewManagerWindow : Window
         Dispatcher.InvokeAsync(() => PlaceFocus(why), DispatcherPriority.Input);
 
     /// <summary>
-    /// The one place this window decides where focus goes when a state change takes the focused
-    /// control away. Every path that used to put focus back by itself (Save, Cancel, Edit, Save As
-    /// New, Delete, No to Delete) comes through here. On a state change it does nothing while the
-    /// focused control is still on screen: arrowing to another view in the list leaves focus there.
+    /// The one place this window decides where focus goes after a state change. Every path that used
+    /// to put focus back by itself (Save, Cancel, Edit, Save As New, Delete) comes through here. On
+    /// a plain state change it does nothing while the focused control is still on screen: arrowing
+    /// to another view in the list leaves focus there. No to Delete needs nothing: the box gives
+    /// focus back to where it was when it closes, as any Windows message box does.
     /// </summary>
     private void PlaceFocus(FocusReason why)
     {
@@ -161,7 +164,6 @@ public partial class ViewManagerWindow : Window
     /// <summary>
     /// Where focus goes, by state:
     /// <list type="bullet">
-    ///   <item>No to Delete: Delete.</item>
     ///   <item>No view left: Create New View from Current State.</item>
     ///   <item>After Delete: the view that took the deleted one's place, in the list.</item>
     ///   <item>No view selected (views remain): the list.</item>
@@ -171,7 +173,6 @@ public partial class ViewManagerWindow : Window
     /// </summary>
     internal IInputElement? FocusTarget(FocusReason why)
     {
-        if (why == FocusReason.DeleteDeclined) return DeleteViewButton;
         if (_vm.SelectedView is not { } selected)
             return _vm.SavedViews.Count == 0 ? CreateNewViewButton : ViewsList;
         if (why == FocusReason.ViewDeleted)
@@ -214,14 +215,10 @@ public partial class ViewManagerWindow : Window
 
     /// <summary>
     /// Asks before Delete, the question the folder tree asks (#1102). Yes: the view goes, and
-    /// <see cref="PlaceFocus"/> lands on the view that takes its place. No: back to Delete.
+    /// <see cref="PlaceFocus"/> lands on the view that takes its place. No: nothing changes, and the
+    /// box has already given focus back to where it was (Delete, or the list after Alt+D).
     /// </summary>
-    private bool ConfirmDelete(string question, string title)
-    {
-        var yes = AskYesNo(question, title);
-        if (!yes) QueueFocus(FocusReason.DeleteDeclined);
-        return yes;
-    }
+    private bool ConfirmDelete(string question, string title) => AskYesNo(question, title);
 
     // ── Folder conflict prompt ────────────────────────────────────────────────────
 

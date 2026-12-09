@@ -8151,6 +8151,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         void Land()
         {
+            // Deleting the view on screen leaves it, which can mean a fetch from the server before
+            // the delete returns. If the user has gone on meanwhile (F6 to the message list, say),
+            // focus stays where they put it (#1102; #1219 is about one owner for tree focus).
+            if (landLast && !FolderList.IsKeyboardFocusWithin &&
+                Keyboard.FocusedElement is not null && !ReferenceEquals(Keyboard.FocusedElement, this))
+                return;
             var target = above;
             if (target != null && !IsInFolderTree(target))
                 target = visibleBefore.Take(Math.Max(0, index)).LastOrDefault(IsInFolderTree)
@@ -9210,10 +9216,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // ── View Manager ──────────────────────────────────────────────────────────────
 
+    // Synchronous, so a fault building the dialog, showing it or reloading the views reaches the
+    // app's normal error handling rather than only the log. Only leaving a deleted view, which may
+    // fetch, runs on, and says so if it fails.
     private void OpenViewManager(bool createMode = false)
-        => OpenViewManagerAsync(createMode).LogFaults("View Manager");
-
-    private async Task OpenViewManagerAsync(bool createMode)
     {
         var vmVm = new ViewManagerViewModel(
             viewService:    _viewService,
@@ -9242,13 +9248,30 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // UpdateSavedViews() would mutate the main window's menu and folder tree
         // while the dialog's message loop is still running — a re-entrant COM
         // apartment violation that crashes the app (STATUS_CALLBACK_RETURNED_THREAD_APT_CHANGED).
-        // The same method the folder tree's delete uses, so a view deleted here while it is applied
+        // The same reload the folder tree's delete uses, so a view deleted here while it is applied
         // is left the way Clear View leaves it (#1102).
-        await _vm.ReloadSavedViewsAsync();
+        var shownViewGone = _vm.ReloadSavedViews();
 
-        // Apply View was pressed: activate the view now that the dialog loop is dead.
+        // Apply View was pressed: activate the view now that the dialog loop is dead, before control
+        // returns to the user, so no other modal can be open yet. It replaces whatever was on screen,
+        // so a deleted view needs no leaving first.
         if (vmVm.ViewRequestedToApply is { } viewToApply)
             _vm.SelectViewCommand.Execute(viewToApply.Id.ToString());
+        else if (shownViewGone)
+            _ = LeaveDeletedViewAsync();
+    }
+
+    private async Task LeaveDeletedViewAsync()
+    {
+        try
+        {
+            await _vm.LeaveDeletedViewAsync();
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("View Manager: leave the deleted view", ex);
+            ReportResult($"The deleted view is still showing, because QuickMail could not leave it: {ex.Message} Choose View, Views, Clear View.");
+        }
     }
 
     private Window? _rulesWindow;

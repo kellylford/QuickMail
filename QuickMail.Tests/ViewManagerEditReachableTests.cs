@@ -171,7 +171,8 @@ public sealed class ViewManagerEditCommandTests
         Assert.NotNull(asked);
         Assert.Equal("All Inboxes", asked!.CombinedFolder);
         Assert.Equal(FolderConflictResolution.SaveAsNew, asked.NoMeans);
-        Assert.Contains("All Inboxes, which is a combined folder", asked.Question, StringComparison.Ordinal);
+        Assert.Contains("This view shows All Inboxes, so the current folder (Lists) can't be added to it.", asked.Question, StringComparison.Ordinal);
+        Assert.DoesNotContain("combined folder", asked.Question, StringComparison.Ordinal);
         Assert.Contains("replace All Inboxes with Lists", asked.Question, StringComparison.Ordinal);
         Assert.Contains("save a new view of Lists", asked.Question, StringComparison.Ordinal);
         Assert.DoesNotContain("()", asked.Question, StringComparison.Ordinal);
@@ -459,18 +460,16 @@ public sealed class ViewManagerTabOrderTests
         finally { CloseAndReleaseFocus(window); }
     }
 
-    // ── Focus when the focused control goes away: one table (#1102) ──────────────
+    // ── Focus after a state change: one table (#1102) ───────────────────────────
+    //
+    // These check real keyboard focus (Keyboard.FocusedElement), which WPF grants only in the
+    // active window. Each makes its window active and skips, saying why, if the machine refuses.
 
     private static void Settle(Window window)
     {
         window.UpdateLayout();
         TabOrderWalker.Drain();
     }
-
-    private static IInputElement? Focused(Window window) =>
-        Keyboard.FocusedElement is DependencyObject d && Window.GetWindow(d) == window
-            ? Keyboard.FocusedElement
-            : FocusManager.GetFocusedElement(window);
 
     private static (ViewManagerViewModel Vm, ViewManagerWindow Window, List<SavedView> Views) ShowWith(int viewCount)
     {
@@ -479,10 +478,38 @@ public sealed class ViewManagerTabOrderTests
         var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
             views, null, null, ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending);
         var window = OffScreen(new ViewManagerWindow(vm));
+        window.ShowActivated = true;
         window.Show();
+        window.Activate();
         Settle(window);
         return (vm, window, vm.SavedViews.ToList());
     }
+
+    private static void SkipUnlessActive(Window window) =>
+        Assert.SkipUnless(window.IsActive,
+            "Windows would not make the test window active, so keyboard focus cannot be checked here.");
+
+    private static void FocusOn(Window window, UIElement element)
+    {
+        element.Focus();
+        Settle(window);
+        Assert.Same(element, Keyboard.FocusedElement);
+    }
+
+    private static UIElement ListItem(ListBox list, object item)
+    {
+        list.UpdateLayout();
+        return (UIElement)list.ItemContainerGenerator.ContainerFromItem(item);
+    }
+
+    /// <summary>A stand-in for the real box: it takes focus while it is up and gives it back on close.</summary>
+    private static Func<string, string, bool> Box(Window window, bool answer) => (_, _) =>
+    {
+        var before = Keyboard.FocusedElement;
+        ((UIElement)window.FindName("CloseButton")).Focus();
+        if (before is UIElement b) b.Focus();
+        return answer;
+    };
 
     [StaFact]
     public void FocusTable_ByState()
@@ -497,8 +524,7 @@ public sealed class ViewManagerTabOrderTests
             Assert.Same(Named<Button>(window, "EditViewButton"), window.FocusTarget(reason));  // read-only
             vm.StartEditCommand.Execute(null);
             Assert.Same(Named<TextBox>(window, "NameBox"), window.FocusTarget(reason));        // editing
-            Assert.Same(Named<Button>(window, "DeleteViewButton"),
-                window.FocusTarget(ViewManagerWindow.FocusReason.DeleteDeclined));
+            Assert.Same(Named<TextBox>(window, "NameBox"), window.FocusTarget(ViewManagerWindow.FocusReason.EditEntered));
 
             vm.SelectedView = null;
             vm.SavedViews.Clear();
@@ -513,27 +539,105 @@ public sealed class ViewManagerTabOrderTests
         var (vm, window, views) = ShowWith(1);
         try
         {
+            SkipUnlessActive(window);
             vm.SelectedView = views[0];
             Settle(window);
             var edit = Named<Button>(window, "EditViewButton");
 
-            TabOrderWalker.StartAt(window, edit, "EditViewButton");
+            FocusOn(window, edit);
             edit.Command.Execute(null);                       // Edit collapses with focus on it
             Settle(window);
-            Assert.Same(Named<TextBox>(window, "NameBox"), Focused(window));
+            Assert.Same(Named<TextBox>(window, "NameBox"), Keyboard.FocusedElement);
 
-            TabOrderWalker.StartAt(window, Named<Button>(window, "SaveEditButton"), "SaveEditButton");
+            FocusOn(window, Named<Button>(window, "SaveEditButton"));
             vm.SaveCommand.Execute(null);                     // no folder question: no folder is set
             Settle(window);
             Assert.False(vm.IsEditMode);
-            Assert.Same(edit, Focused(window));
+            Assert.Same(edit, Keyboard.FocusedElement);
 
             vm.StartEditCommand.Execute(null);
             Settle(window);
-            TabOrderWalker.StartAt(window, Named<Button>(window, "CancelEditButton"), "CancelEditButton");
+            FocusOn(window, Named<Button>(window, "CancelEditButton"));
             vm.CancelEditCommand.Execute(null);
             Settle(window);
-            Assert.Same(edit, Focused(window));
+            Assert.Same(edit, Keyboard.FocusedElement);
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void AltE_FromTheList_PutsFocusInTheNameBox()
+    {
+        // An access key runs Edit without focusing it, so focus was left in the list, where typing
+        // went to the type-ahead, changed the view and dropped the edit.
+        var (vm, window, views) = ShowWith(2);
+        try
+        {
+            SkipUnlessActive(window);
+            var list = Named<ListBox>(window, "ViewsList");
+            vm.SelectedView = views[0];
+            Settle(window);
+            FocusOn(window, ListItem(list, views[0]));
+
+            AccessKeyManager.ProcessKey(window, "E", false);   // what Alt+E does
+            Settle(window);
+
+            Assert.True(vm.IsEditMode);
+            Assert.Same(Named<TextBox>(window, "NameBox"), Keyboard.FocusedElement);
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void AltN_FromTheList_PutsFocusInTheNewViewsNameBox()
+    {
+        var (vm, window, views) = ShowWith(1);
+        try
+        {
+            SkipUnlessActive(window);
+            var list = Named<ListBox>(window, "ViewsList");
+            vm.SelectedView = views[0];
+            Settle(window);
+            FocusOn(window, ListItem(list, views[0]));
+
+            AccessKeyManager.ProcessKey(window, "N", false);   // Save As New
+            Settle(window);
+
+            Assert.Equal(2, vm.SavedViews.Count);
+            Assert.True(vm.IsEditMode);
+            Assert.Same(Named<TextBox>(window, "NameBox"), Keyboard.FocusedElement);
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void SaveANewViewFromTheQuestion_PutsFocusInTheNameBox()
+    {
+        var view = new SavedView { Id = Guid.NewGuid(), Name = "Everything", VirtualFolderKey = "AllInboxes" };
+        var accountId = Guid.NewGuid();
+        var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
+            [view], new MailFolderModel { AccountId = accountId, FullName = "Lists", DisplayName = "Lists" },
+            new AccountModel { Id = accountId, AccountName = "Work", Username = "work@example.com" },
+            ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.ShowActivated = true;
+        window.Show();
+        window.Activate();
+        try
+        {
+            Settle(window);
+            SkipUnlessActive(window);
+            vm.SelectedView = view;
+            vm.StartEditCommand.Execute(null);
+            Settle(window);
+            FocusOn(window, Named<Button>(window, "SaveEditButton"));
+
+            vm.ResolveConflict(FolderConflictResolution.SaveAsNew);   // what No does to the question
+            Settle(window);
+
+            Assert.NotSame(view, vm.SelectedView);
+            Assert.True(vm.IsEditMode);
+            Assert.Same(Named<TextBox>(window, "NameBox"), Keyboard.FocusedElement);
         }
         finally { CloseAndReleaseFocus(window); }
     }
@@ -544,43 +648,46 @@ public sealed class ViewManagerTabOrderTests
         var (vm, window, views) = ShowWith(2);
         try
         {
+            SkipUnlessActive(window);
             var list = Named<ListBox>(window, "ViewsList");
             vm.SelectedView = views[0];
             Settle(window);
-            var first = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(views[0]);
-            TabOrderWalker.StartAt(window, first, "the first view");
+            var first = ListItem(list, views[0]);
+            FocusOn(window, first);
 
             vm.SelectedView = views[1];
             Settle(window);
-            Assert.Same(first, Focused(window));              // still on screen, so not moved
+            Assert.Same(first, Keyboard.FocusedElement);      // still on screen, so not moved
         }
         finally { CloseAndReleaseFocus(window); }
     }
 
     [StaFact]
-    public void DeleteNo_PutsFocusBackOnDelete()
+    public void DeleteNo_LeavesFocusWhereItWas_OnDeleteOrInTheList()
     {
         var (vm, window, views) = ShowWith(2);
         try
         {
-            window.ShowActivated = true;
-            window.Activate();
-            vm.SelectedView = views[0];
-            Settle(window);
+            SkipUnlessActive(window);
             var delete = Named<Button>(window, "DeleteViewButton");
             var list = Named<ListBox>(window, "ViewsList");
-            delete.Focus();
+            vm.SelectedView = views[0];
             Settle(window);
+            window.AskYesNo = Box(window, answer: false);
 
-            // The box takes focus while it is up; the stand-in moves it away the same way.
-            window.AskYesNo = (_, _) => { list.Focus(); return false; };
+            FocusOn(window, delete);
             delete.Command.Execute(null);
             Settle(window);
-
             Assert.Equal(2, vm.SavedViews.Count);
-            Assert.Same(views[0], vm.SelectedView);
-            Assert.True(window.IsActive, "The test window could not be made active, so keyboard focus could not be checked.");
             Assert.Same(delete, Keyboard.FocusedElement);
+
+            // Alt+D from the list, then No: focus stays in the list.
+            var item = ListItem(list, views[0]);
+            FocusOn(window, item);
+            AccessKeyManager.ProcessKey(window, "D", false);
+            Settle(window);
+            Assert.Equal(2, vm.SavedViews.Count);
+            Assert.Same(item, Keyboard.FocusedElement);
         }
         finally { CloseAndReleaseFocus(window); }
     }
@@ -591,32 +698,33 @@ public sealed class ViewManagerTabOrderTests
         var (vm, window, views) = ShowWith(3);
         try
         {
+            SkipUnlessActive(window);
             var list = Named<ListBox>(window, "ViewsList");
             var delete = Named<Button>(window, "DeleteViewButton");
-            window.AskYesNo = (_, _) => true;
+            window.AskYesNo = Box(window, answer: true);
 
             // The middle view: the next one takes its place, and focus is on it in the list.
             vm.SelectedView = views[1];
             Settle(window);
-            TabOrderWalker.StartAt(window, delete, "DeleteViewButton");
+            FocusOn(window, delete);
             delete.Command.Execute(null);
             Settle(window);
             Assert.Same(views[2], vm.SelectedView);
-            Assert.Same(list.ItemContainerGenerator.ContainerFromItem(views[2]), Focused(window));
+            Assert.Same(ListItem(list, views[2]), Keyboard.FocusedElement);
 
             // The last view: the one before it.
-            TabOrderWalker.StartAt(window, delete, "DeleteViewButton");
+            FocusOn(window, delete);
             delete.Command.Execute(null);
             Settle(window);
             Assert.Same(views[0], vm.SelectedView);
-            Assert.Same(list.ItemContainerGenerator.ContainerFromItem(views[0]), Focused(window));
+            Assert.Same(ListItem(list, views[0]), Keyboard.FocusedElement);
 
             // None left: Create New View from Current State.
-            TabOrderWalker.StartAt(window, delete, "DeleteViewButton");
+            FocusOn(window, delete);
             delete.Command.Execute(null);
             Settle(window);
             Assert.Null(vm.SelectedView);
-            Assert.Same(Named<Button>(window, "CreateNewViewButton"), Focused(window));
+            Assert.Same(Named<Button>(window, "CreateNewViewButton"), Keyboard.FocusedElement);
         }
         finally { CloseAndReleaseFocus(window); }
     }

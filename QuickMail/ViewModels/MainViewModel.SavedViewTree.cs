@@ -104,14 +104,26 @@ public partial class MainViewModel
     /// the folder's own settings. Without that, deleting the applied view in Manage Views left it
     /// applied: the window title still named it, and Refresh could apply it again.
     /// <para>Call only once no modal dialog is open: it rebuilds the main window.</para>
+    /// <para>Not an async method on purpose: the reload is synchronous, so a fault in it is thrown
+    /// to the caller as it happens, and only leaving the view (which may fetch) is in the task.</para>
     /// </summary>
-    public async Task ReloadSavedViewsAsync()
+    public Task ReloadSavedViewsAsync() =>
+        ReloadSavedViews() ? ClearViewAsync() : Task.CompletedTask;
+
+    /// <summary>
+    /// The synchronous half of <see cref="ReloadSavedViewsAsync"/>: reloads, re-registers and
+    /// rebuilds, and returns true when the view on screen is gone, so the caller can leave it with
+    /// <see cref="LeaveDeletedViewAsync"/>, or apply another view instead (Manage Views' Apply View).
+    /// </summary>
+    public bool ReloadSavedViews()
     {
         var showing = ShowingViewId();
         UpdateSavedViews();
-        if (showing is { } id && SavedViews.All(v => v.Id != id))
-            await ClearViewAsync();
+        return showing is { } id && SavedViews.All(v => v.Id != id);
     }
+
+    /// <summary>Leaves a view that no longer exists, the way Clear View does.</summary>
+    public Task LeaveDeletedViewAsync() => ClearViewAsync();
 
     /// <summary>The saved view on screen: the applied one, or the one a view sentinel names.</summary>
     private Guid? ShowingViewId()
