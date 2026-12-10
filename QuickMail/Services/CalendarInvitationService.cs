@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Helpers;
 using QuickMail.Models;
 
 namespace QuickMail.Services;
@@ -126,8 +127,8 @@ public sealed class CalendarInvitationService : ICalendarInvitationService
         var title = string.IsNullOrWhiteSpace(evt.Summary) ? "Appointment" : evt.Summary.Trim();
         if (!evt.StartTime.HasValue) return title;
         return evt.IsAllDay
-            ? $"{title}, {evt.StartTime.Value:dddd, MMMM d, yyyy}"
-            : $"{title}, {evt.StartTime.Value:dddd, MMMM d, yyyy 'at' t}";
+            ? $"{title}, {RegionalDates.LongDate(evt.StartTime.Value)}"
+            : $"{title}, {RegionalDates.LongDateAndTime(evt.StartTime.Value)}";
     }
 
     /// <summary>
@@ -145,17 +146,17 @@ public sealed class CalendarInvitationService : ICalendarInvitationService
             sb.Append("When: ");
             if (evt.IsAllDay)
             {
-                sb.Append(start.ToString("dddd, MMMM d, yyyy")).Append(" (all day)");
+                sb.Append(RegionalDates.LongDate(start)).Append(" (all day)");
                 if (evt.EndTime is { } lastDay && lastDay.Date > start.Date)
-                    sb.Append(" to ").Append(lastDay.ToString("dddd, MMMM d, yyyy"));
+                    sb.Append(" to ").Append(RegionalDates.LongDate(lastDay));
             }
             else
             {
-                sb.Append(start.ToString("dddd, MMMM d, yyyy 'at' t"));
+                sb.Append(RegionalDates.LongDateAndTime(start));
                 if (evt.EndTime is { } end)
                     sb.Append(" to ").Append(end.Date == start.Date
-                        ? end.ToString("t")
-                        : end.ToString("dddd, MMMM d, yyyy 'at' t"));
+                        ? RegionalDates.ShortTime(end)
+                        : RegionalDates.LongDateAndTime(end));
                 sb.Append(" (").Append(TimeZoneInfo.Local.StandardName).Append(')');
             }
             sb.Append('\n');

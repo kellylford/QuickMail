@@ -82,7 +82,9 @@
                           IsTabStop="False"/>
 
             <!-- Right: details / edit panel -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <!-- Not a Tab stop of its own: a ScrollViewer is focusable unless told otherwise, and
+                 Tab from the views list landed on it, an unnamed stop before Apply View (#1102). -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel Margin="8,0,0,0">
 
                     <!-- ── Empty state: nothing selected ─────────────────────────── -->
@@ -94,7 +96,6 @@
                             Command="{Binding SaveAsNewCommand}"
                             HorizontalAlignment="Left"
                             Margin="0,10,0,0"
-                            AutomationProperties.Name="Create new view from current state"
                             Visibility="{Binding HasNoSelectedView, Converter={StaticResource BoolToVis}}"/>
 
                     <!-- ── Read-only state: view selected, not editing ────────────── -->
@@ -131,34 +132,39 @@
                     <StackPanel x:Name="ReadOnlyActionsPanel"
                                 Orientation="Horizontal" Margin="0,14,0,0"
                                 Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}">
-                        <Button Content="_Apply View"
+                        <Button x:Name="ApplyViewButton"
+                                Content="_Apply View"
                                 Command="{Binding ApplySelectedViewCommand}"
                                 MinWidth="90" Margin="0,0,8,0"
-                                ToolTip="Activate this view and close the dialog"
-                                AutomationProperties.Name="Apply selected view"/>
-                        <Button Content="_Edit"
+                                ToolTip="Activate this view and close the dialog"/>
+                        <Button x:Name="EditViewButton"
+                                Content="_Edit"
                                 Command="{Binding StartEditCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Edit this view's name, shortcut, and options"
-                                AutomationProperties.Name="Edit selected view"/>
-                        <Button Content="_Delete"
+                                ToolTip="Edit this view's name, shortcut, and options"/>
+                        <Button x:Name="DeleteViewButton"
+                                Content="_Delete"
                                 Command="{Binding DeleteCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Delete this view"
-                                AutomationProperties.Name="Delete selected view"/>
-                        <Button Content="Save _As New"
+                                ToolTip="Delete this view"/>
+                        <Button x:Name="SaveAsNewButton"
+                                Content="Save As _New"
                                 Command="{Binding SaveAsNewCommand}"
                                 MinWidth="100"
-                                ToolTip="Create a new view from current app state"
-                                AutomationProperties.Name="Save current state as a new view"/>
+                                ToolTip="Create a new view from current app state"/>
                     </StackPanel>
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
 
-                    <!-- Keyboard Shortcut (first focus target) -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="Keyboard Shortcut"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <Grid Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
+                    <!-- Keyboard Shortcut (first focus target). A group named by its header, so Set…
+                         and Clear are read inside "Keyboard Shortcut" while keeping their own labels
+                         as their names (#1102). Styled by ThemedControls' implicit GroupBox style. -->
+                    <GroupBox x:Name="ShortcutGroup"
+                              Header="Keyboard Shortcut"
+                              Margin="0,10,0,0" Padding="6"
+                              Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -174,24 +180,24 @@
                                 Grid.Column="1"
                                 Content="_Set…"
                                 Command="{Binding RequestSetHotkeyCommand}"
-                                MinWidth="60" Margin="0,0,4,0"
-                                AutomationProperties.Name="Set keyboard shortcut"/>
-                        <Button Grid.Column="2"
+                                MinWidth="60" Margin="0,0,4,0"/>
+                        <Button x:Name="ClearHotkeyButton"
+                                Grid.Column="2"
                                 Content="C_lear"
                                 Command="{Binding ClearHotkeyCommand}"
-                                MinWidth="60"
-                                AutomationProperties.Name="Clear keyboard shortcut"/>
+                                MinWidth="60"/>
                     </Grid>
                     <TextBlock Text="Also configurable in File → Settings → Keyboard Shortcuts."
-                               FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"
-                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
+                               FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    </GroupBox>
 
                     <!-- Day Limit -->
                     <TextBlock Style="{StaticResource SectionLabel}" Text="Day Limit"
                                Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
-                    <CheckBox Content="Show _all messages (no day limit)"
+                    <CheckBox x:Name="UnlimitedDaysCheckBox"
+                              Content="Show _all messages (no day limit)"
                               IsChecked="{Binding EditUnlimitedDays}"
-                              AutomationProperties.Name="Show all messages, no day limit"
                               Margin="0,0,0,4"
                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
                     <Grid Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
@@ -228,18 +234,22 @@
                     <!-- Save / Cancel buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0"
                                 Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
-                        <Button Content="_Save"
+                        <!-- Manage mode only, like Cancel: Save View below saves in create mode, and a
+                             second Save there would keep the new view only until the dialog closed
+                             (closing without Save View takes it out again). It was never seen there
+                             because its command was stuck disabled (#1102). -->
+                        <Button x:Name="SaveEditButton"
+                                Content="Sa_ve"
                                 Command="{Binding SaveCommand}"
-                                IsEnabled="{Binding CanSave}"
+                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
                                 MinWidth="80" Margin="0,0,8,0"
-                                ToolTip="Save current app state to this view"
-                                AutomationProperties.Name="Save current state to selected view"/>
+                                ToolTip="Save current app state to this view"/>
                         <!-- Cancel is only shown in manage mode; create mode uses the dialog's Cancel button -->
-                        <Button Content="C_ancel"
+                        <Button x:Name="CancelEditButton"
+                                Content="Ca_ncel"
                                 Command="{Binding CancelEditCommand}"
                                 MinWidth="80"
-                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
-                                AutomationProperties.Name="Cancel editing, discard changes"/>
+                                Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
 
                 </StackPanel>
@@ -255,15 +265,13 @@
                     IsEnabled="{Binding CanSave}"
                     MinWidth="90" Margin="0,0,8,0"
                     Visibility="Collapsed"
-                    Click="SaveViewAndCloseButton_Click"
-                    AutomationProperties.Name="Save view and close"/>
+                    Click="SaveViewAndCloseButton_Click"/>
             <!-- Close in manage mode; Cancel in create mode (content set in code-behind) -->
             <Button x:Name="CloseButton"
                     Content="_Close"
                     IsCancel="True"
                     MinWidth="80"
-                    Click="CloseButton_Click"
-                    AutomationProperties.Name="Close View Manager"/>
+                    Click="CloseButton_Click"/>
         </StackPanel>
     </Grid>
 </Window>

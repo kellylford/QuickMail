@@ -65,7 +65,7 @@ public sealed class SettingsImportPlan
             var from = string.IsNullOrWhiteSpace(Manifest.DeviceName) ? "another computer" : Manifest.DeviceName;
             var when = Manifest.ExportedUtc == default
                 ? string.Empty
-                : ", saved " + Manifest.ExportedUtc.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+                : ", saved " + RegionalDates.LongDate(Manifest.ExportedUtc.ToLocalTime());
             var added = Accounts.Count(a => a.Outcome == ImportAccountOutcome.Added);
             var matched = Accounts.Count(a => a.Outcome == ImportAccountOutcome.Matched);
             var accounts = Manifest.Categories.Contains(SettingsCategory.Accounts)

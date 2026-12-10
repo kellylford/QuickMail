@@ -1,5 +1,13 @@
 # QuickMail v0.8.80 Release Notes
 
+## Fixed
+
+- If the Microsoft Edge WebView2 Runtime is missing, QuickMail now says so when it starts and offers to open Microsoft's download page, instead of failing with "An unexpected error occurred". (#1213)
+- Dates and times follow your Windows region settings. Messages used to show dates month first everywhere, and today's messages now show times such as 2:04 PM or 14:04 instead of 2:04P. (#1110)
+- Report a Bug now says that reports become public issues on GitHub, and asks you not to include email addresses, names or message content. (#1108)
+- Deleting a saved view from the folder tree now deletes the view. It used to say an account wasn't connected. (#1102)
+- In Manage Views, Edit and Save work again, so you can change a view or add a folder to it. Delete now asks first. In the edit panel, Save is now Alt+V and Cancel is Alt+N. (#1102)
+- A menu opened from the keyboard now stays on its first item. A mouse pointer resting where the menu opened could move it to another item. (#1121)
 
 ## Reporting Issues
 

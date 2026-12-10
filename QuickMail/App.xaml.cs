@@ -366,6 +366,10 @@ public partial class App : Application
         // on the menu and then the item (#693). A class handler, so no menu can be left out.
         ContextMenuInitialFocus.Install();
 
+        // A menu opened from the keyboard stays on the item the keyboard chose: a pointer that has
+        // not moved does not pick the item that opened under it (#1121).
+        MenuPointerGuard.Install();
+
         // Debug screenshot capture (#175): the real engine exists only under /debug;
         // otherwise a null object keeps the feature structurally unreachable. One
         // class handler covers all Window subclasses — no per-window edits.
@@ -389,6 +393,12 @@ public partial class App : Application
         // attachment ever opened — gigabytes over a year of use. Each attachment now
         // lives in its own Guid subfolder; delete subfolders older than 24h.
         _ = Task.Run(CleanupStaleTempAttachments);
+
+        // Every message body is shown by the Microsoft Edge WebView2 Runtime (#1213). Without it
+        // QuickMail used to open, fail to create its browser, and then stop on a general "An unexpected
+        // error occurred" that said nothing about why. Say what is missing and where to get it instead.
+        if (!WebView2RuntimeIsAvailable())
+            return;
 
         try
         {
@@ -642,6 +652,9 @@ public partial class App : Application
             Views.AccessibilityHelper.Configure(startupCfg);
             LogService.Format  = startupCfg.LogFormat;
             LogService.Enabled = startupCfg.EnableLogging;
+            // Which runtime will show messages (#1213), written only now that the logging setting
+            // is known: with logging off, a launch must not create or grow the log.
+            LogService.Log(_webView2Status!.LogLine);
 
             // Theme tokens must be published before the first window parses so every
             // Theme.* DynamicResource resolves on first render.
@@ -1054,6 +1067,55 @@ public partial class App : Application
 
         e.Handled = true;
     }
+
+    /// <summary>
+    /// Logs which WebView2 Runtime is installed and, when there is none, tells the user what to
+    /// install, offers Microsoft's download page, and shuts down (#1213). Returns false when
+    /// QuickMail is shutting down. A check that fails for any other reason lets startup carry on:
+    /// it does not show the runtime is missing, and blocking on it would lock people out wrongly.
+    /// </summary>
+    private bool WebView2RuntimeIsAvailable()
+    {
+        var status = _webView2Status = WebView2Runtime.Check();
+        if (status.State != WebView2RuntimeState.Missing)
+            return true;   // logged once the logging setting has been read
+
+        // QuickMail is about to close without its window; this is when the log is wanted, so it is
+        // written whatever the logging setting says, as for any failed start (#1117).
+        LogService.Enabled = true;
+        LogService.Log(status.LogLine);
+
+        // ui-probe runs have no one to answer a box; the log line above is the report.
+        if (UiProbe == null)
+        {
+            try
+            {
+                var answer = SafeModal.MessageBox(
+                    WebView2Runtime.MissingMessage,
+                    "QuickMail",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Error);
+                if (answer == MessageBoxResult.Yes)
+                    ExternalUriPolicy.TryOpenExternal(WebView2Runtime.DownloadUrl);
+            }
+            catch (Exception ex)
+            {
+                LogService.Log("WebView2 Runtime missing: the message could not be shown", ex);
+            }
+        }
+
+        // 5: no other exit uses it. 2 is a ui-probe surface that failed and 4 a locked session
+        // (UiProbeDriver); 64 bad ui-probe arguments; 3 an unhandled error in a ui-probe run; 1 an
+        // unhandled error before the main window was shown.
+        Shutdown(WebView2MissingExitCode);
+        return false;
+    }
+
+    /// <summary>The exit code when QuickMail closes because the WebView2 Runtime is missing (#1213).</summary>
+    internal const int WebView2MissingExitCode = 5;
+
+    /// <summary>What the startup check for the WebView2 Runtime found; logged once logging is configured.</summary>
+    private WebView2RuntimeStatus? _webView2Status;
 
     private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {

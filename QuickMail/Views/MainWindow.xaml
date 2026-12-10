@@ -367,8 +367,10 @@
                       AutomationProperties.Name="Show All Hidden Folders"
                       Click="FolderContextMenu_ShowHiddenFolders_Click"/>
             <Separator/>
+            <!-- Reads "Delete View" on a saved view (#1102); FolderContextMenu_Opened sets it by Tag. -->
             <MenuItem Header="_Delete Folder"
                       AutomationProperties.Name="Delete Folder"
+                      Tag="deleteFolder"
                       sc:CommandShortcut.Id="folder.delete"
                       Click="FolderContextMenu_DeleteFolder_Click"/>
             <Separator/>
@@ -857,12 +859,12 @@
                 <MenuItem Header="_Views" x:Name="ViewsMenuItem">
                     <!-- Dynamic view items inserted by code-behind -->
                     <Separator x:Name="ViewsMenuSeparator" Visibility="Collapsed"/>
+                    <!-- Read by their labels (#1102): they were named "Save current state as a view"
+                         and "Open View Manager". -->
                     <MenuItem Header="_Save View…"
-                              Command="{Binding SaveViewCommand}"
-                              AutomationProperties.Name="Save current state as a view"/>
+                              Command="{Binding SaveViewCommand}"/>
                     <MenuItem Header="_Manage Views…"
-                              Command="{Binding ManageViewsCommand}"
-                              AutomationProperties.Name="Open View Manager"/>
+                              Command="{Binding ManageViewsCommand}"/>
                     <MenuItem sc:CommandShortcut.Id="view.clearView" Header="_Clear View"
                               Command="{Binding ClearViewCommand}"
                               AutomationProperties.Name="Clear View"/>

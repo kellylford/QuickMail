@@ -42,7 +42,7 @@ QuickMail is a keyboard and screen reader friendly email program for Windows. Gm
 ## System Requirements
 
 - Windows 10 (1703 or later) or Windows 11
-- Microsoft Edge WebView2 Runtime (the installer adds this automatically when missing; included with Windows 11 and current Windows 10)
+- Microsoft Edge WebView2 Runtime (the installer adds this automatically when missing; included with Windows 11 and current Windows 10). If it is missing, QuickMail says so when it starts, offers to open Microsoft's download page, and then closes. On that page, choose **Download WebView2**, run the file it downloads, and start QuickMail again. To check whether it is installed, look for **Microsoft Edge WebView2 Runtime** in Settings, Apps, Installed apps.
 - An email account. QuickMail supports Microsoft 365 / Exchange Online and Outlook.com (through Microsoft 365 directly), Gmail, iCloud, and any standard IMAP/SMTP provider. Work or school Microsoft 365 accounts may first need approval from an organization administrator — see [For Microsoft 365 Administrators and Tenant Owners](#for-microsoft-365-administrators-and-tenant-owners).
 
 ---
@@ -1152,7 +1152,7 @@ The **Help** menu also has a **Keyboard Tutorial** entry, a short interactive wa
 
 ### Reporting a Bug
 
-Choose **Report a Bug** from the **Help** menu (also available from the command palette) to open a report window without needing a GitHub account. Fill in a summary and, optionally, what happened, what you expected, and steps to reproduce; a **Preview** box always shows exactly what will be sent. Press **Send** to file it directly, or **Copy report and open GitHub** to submit it under your own GitHub account.
+Choose **Report a Bug** from the **Help** menu (also available from the command palette) to open a report window without needing a GitHub account. Fill in a summary and, optionally, what happened, what you expected, and steps to reproduce; a **Preview** box always shows exactly what will be sent. Reports are filed as public issues on GitHub that anyone can read, whether you send one here or submit it on GitHub yourself, so don't include email addresses, names or message content. Press **Send** to file it directly, or **Copy report and open GitHub** to submit it under your own GitHub account.
 
 This is one of three ways to report a problem. See **[Reporting Issues](#reporting-issues)** for all three — including email — and guidance on which to choose.
 
@@ -1998,11 +1998,17 @@ A day limit shows only mail from the last so many days. It adds to the view's fi
 
 ### Views Covering Several Folders
 
-To add a folder to a view, first go to that folder in the main window. Then open **View → Views → Manage Views…**, select the view, choose **Edit**, and choose **Save**. QuickMail asks: **Yes** replaces the view's folder, **No** adds the new one alongside it, and **Cancel** leaves the view alone. In the folder tree, a view with several folders has a ***view name* — All** entry, which shows them all together, and an entry for each folder.
+To add a folder to a view, first go to that folder in the main window: select it in the folder tree under its account, not the view. Then open **View → Views → Manage Views…** and select the view in the list. Press **Tab** to reach **Edit** and choose it, then choose **Save**. QuickMail asks: **Yes** replaces the view's folder, **No** adds the new one alongside it, and **Cancel** leaves the view alone. After you answer, the view's details list its folders. If QuickMail doesn't ask, the folder you were in is already in the view.
+
+A view made from a combined folder, such as **All Inboxes** or **All Mail**, can't have a folder added to it. For one of those, QuickMail says so and asks instead: **Yes** replaces the combined folder with the folder you were in, **No** saves a new view of that folder and leaves this one as it is, and **Cancel** does nothing. A view of search results can't be replaced by a folder either, so for one of those QuickMail offers only **OK**, which saves a new view of the folder, and **Cancel**. A new view saved this way keeps the name and day limit you typed, but not the keyboard shortcut, which stays with the original view.
+
+In the folder tree, a view with several folders has a ***view name* — All** entry, which shows them all together, and an entry for each folder.
 
 ### Managing Views
 
-**View → Views → Manage Views…** opens the View Manager: your views on the left, and on the right what the selected one holds. **Apply View** goes to it, and **Delete** removes it. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
+**View → Views → Manage Views…** opens the View Manager: your views on the left, and on the right what the selected one holds. **Apply View** goes to it, and **Delete** removes it after asking; only the view goes, not its folders or their messages, and the next view in the list is selected. If you were in that view, QuickMail leaves it, as **Clear View** does. **Edit** lets you change its key, day limit and name; **Save** then keeps those changes and, if you are in a different folder, asks whether to replace or add it. **Save As New** makes a new view from where you are. A view's mode, filter and sort are set when it is created, so to change them, make a new view with **Save As New** and delete the old one. A view's key also shows in **File → Settings → Keyboard Shortcuts**, and changing it in either place changes both.
+
+You can also delete a view from the folder tree: select it under **Views** and press **Delete**, or choose **Delete View** from its context menu. QuickMail asks first, and deletes only the view; its folders and their messages stay where they are. A folder listed under a view is the folder itself, so **Delete** there deletes the folder, the same as under its account.
 
 ### Leaving a view
 
@@ -2810,6 +2816,8 @@ QuickMail improves because people report problems and suggest changes. There are
 ### 1. Report a Bug — Send it directly (no account needed, anonymous)
 
 Choose **Report a Bug** from the **Help** menu (it's also in the command palette). A report window opens with a **Summary** and — all optional — **What happened**, **What you expected**, and **Steps to reproduce**. A **Preview** area always shows exactly what will be sent, built fresh from those fields as you type.
+
+**Reports are filed as public issues on GitHub that anyone can read**, whether you send one here or submit it on GitHub yourself. Don't include email addresses, names or message content. The window says this at the top, and again on the Summary box and the Preview. Press Alt+P to move to the Preview.
 
 Press **Send**. QuickMail files the report for you and shows a link to the issue it created.
 

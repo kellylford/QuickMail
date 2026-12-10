@@ -124,7 +124,7 @@ public sealed class RecurrenceRule
             head += " on " + string.Join(", ", ByDay.OrderBy(d => (int)d)
                 .Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)));
         if (Count is int c) head += $", {c} times";
-        else if (Until is DateTime u) head += $", until {u:MMM d, yyyy}";
+        else if (Until is DateTime u) head += ", until " + Helpers.RegionalDates.LongDate(u);
         return head;
     }
 }

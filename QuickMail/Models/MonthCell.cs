@@ -31,7 +31,7 @@ public sealed class MonthCell
         get
         {
             var sb = new StringBuilder();
-            sb.Append(Date.ToString("dddd MMMM d"));
+            sb.Append(Date.ToString("dddd ")).Append(Helpers.RegionalDates.MonthDay(Date));
             if (Date == DateTime.Today) sb.Append(", today");
             sb.Append(", ").Append(EventCount == 0 ? "no events"
                 : $"{EventCount} event{(EventCount == 1 ? "" : "s")}");
@@ -45,8 +45,8 @@ public sealed class MonthCell
         get
         {
             if (EventCount == 0)
-                return Date.ToString("dddd, MMMM d, yyyy") + "\nNo events.";
-            var sb = new StringBuilder(Date.ToString("dddd, MMMM d, yyyy"));
+                return Helpers.RegionalDates.LongDate(Date) + "\nNo events.";
+            var sb = new StringBuilder(Helpers.RegionalDates.LongDate(Date));
             foreach (var e in DayEvents.OrderBy(e => e.StartTimeTicks ?? long.MaxValue))
                 sb.Append('\n').Append(e.DisplayLine);
             return sb.ToString();

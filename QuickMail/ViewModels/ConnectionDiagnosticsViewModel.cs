@@ -169,12 +169,13 @@ public sealed partial class ConnectionDiagnosticsViewModel : ObservableObject
 
         // State the disagreement in plain words. This is the finding, not a footnote — if the
         // account list says disconnected and the server answers fine, that is the whole bug.
+        var time = at is { } when ? Helpers.RegionalDates.LongTime(when) : string.Empty;
         row.VerdictText = (account.IsConnected, verdict.Reachable) switch
         {
-            (false, true)  => $"Server answered normally at {at:h:mm:ss tt}. The disconnected status is wrong.",
-            (false, false) => $"Confirmed unreachable at {at:h:mm:ss tt}: {verdict.Detail}",
-            (true,  true)  => $"Confirmed reachable at {at:h:mm:ss tt}.",
-            (true,  false) => $"Shown as connected but the server did not answer at {at:h:mm:ss tt}: {verdict.Detail}",
+            (false, true)  => $"Server answered normally at {time}. The disconnected status is wrong.",
+            (false, false) => $"Confirmed unreachable at {time}: {verdict.Detail}",
+            (true,  true)  => $"Confirmed reachable at {time}.",
+            (true,  false) => $"Shown as connected but the server did not answer at {time}: {verdict.Detail}",
         };
     }
 

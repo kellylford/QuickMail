@@ -292,7 +292,7 @@ public class PeopleSentToTests : IDisposable
     public void ARow_ReadsNameAddressAndWhen_WithOrWithoutFieldLabels()
     {
         var when = new DateTime(2026, 11, 19, 12, 0, 0, DateTimeKind.Utc);
-        var local = when.ToLocalTime().ToString("d MMMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+        var local = when.ToLocalTime().ToString("d", System.Globalization.CultureInfo.CurrentCulture);
         var jane = new RememberedPerson("Jane Smith", "jane@uni.edu", when.Ticks);
         Assert.Equal($"Jane Smith, jane@uni.edu, last sent {local}", jane.AccessibleName);
         Assert.Equal(jane.AccessibleName, jane.ToString());

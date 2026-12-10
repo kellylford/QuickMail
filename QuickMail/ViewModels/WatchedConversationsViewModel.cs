@@ -47,7 +47,7 @@ public sealed partial class WatchRow : ObservableObject
         _    => $"{MessageCount} messages",
     };
 
-    public string WatchedSince => CreatedUtc.ToLocalTime().ToString("d MMMM yyyy");
+    public string WatchedSince => Helpers.RegionalDates.ShortDate(CreatedUtc.ToLocalTime().DateTime);
 
     /// <summary>
     /// The row's spoken and displayed text. Screen readers read a Selector item's accessible name

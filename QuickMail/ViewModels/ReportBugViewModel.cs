@@ -52,6 +52,16 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    /// <summary>
+    /// Shown at the top of the window and given as the help text of Summary and the preview
+    /// (#1108). Send files a public issue through the relay; Copy report and open GitHub only
+    /// copies and opens the new-issue page, and the issue is public once the user submits it
+    /// there, so the one notice covers both.
+    /// </summary>
+    public const string PublicNotice =
+        "Reports are filed as public issues on GitHub that anyone can read, whether you send one here " +
+        "or submit it on GitHub yourself. Don't include email addresses, names or message content.";
+
     public bool CanSend => !IsSending;
 
     /// <summary>"Cancel" before a send succeeds, "Close" afterward — one button, state-reflecting label.</summary>

@@ -1,5 +1,5 @@
 // Tests for features added in the 0.6.x and 0.7.x sessions:
-//   • DateDisplay format (12-hour clock, M/d/yyyy for older dates)
+//   • DateDisplay format (the regional short time for today, the short date otherwise)
 //   • Preview suppression when PreviewLines = 0
 //   • OnlineMode flag on MainViewModel
 //   • IDLE new-mail detection triggering a targeted inbox sync
@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
@@ -18,55 +19,41 @@ namespace QuickMail.Tests;
 
 // ── DateDisplay ──────────────────────────────────────────────────────────────
 
+// The exact strings in each culture are in RegionalDatesTests; these check DateDisplay picks the
+// time for today and the date otherwise, in whatever culture the test runs under (#1110).
 public class MailMessageSummaryDateDisplayTests
 {
     private static MailMessageSummary MsgAt(int hour, int minute)
     {
-        var now = DateTimeOffset.Now;
+        var now = DateTime.Now;
         return new MailMessageSummary
         {
-            Date = new DateTimeOffset(now.Year, now.Month, now.Day, hour, minute, 0, now.Offset)
+            Date = new DateTimeOffset(new DateTime(now.Year, now.Month, now.Day, hour, minute, 0, DateTimeKind.Local))
         };
     }
 
-    [Fact]
-    public void Today_Morning_ShowsHourMinuteA()
+    [Theory]
+    [InlineData(9, 30)]
+    [InlineData(15, 45)]
+    [InlineData(12, 0)]
+    [InlineData(0, 0)]
+    public void Today_ShowsTheShortTime(int hour, int minute)
     {
-        var msg = MsgAt(9, 30);
-        Assert.Equal("9:30A", msg.DateDisplay);
+        var msg = MsgAt(hour, minute);
+        Assert.SkipWhen(msg.Date.Date != DateTime.Now.Date, "The local day turned over while the test ran.");
+
+        Assert.Equal(msg.Date.LocalDateTime.ToString("t", CultureInfo.CurrentCulture), msg.DateDisplay);
     }
 
     [Fact]
-    public void Today_Afternoon_ShowsHourMinuteP()
+    public void OtherDate_ShowsTheShortDate()
     {
-        var msg = MsgAt(15, 45);
-        Assert.Equal("3:45P", msg.DateDisplay);
-    }
+        var now = DateTime.Now;
+        // One year ago — definitely not today.
+        var date = new DateTime(now.Year - 1, 5, 1, 10, 0, 0, DateTimeKind.Local);
+        var msg = new MailMessageSummary { Date = new DateTimeOffset(date) };
 
-    [Fact]
-    public void Today_Noon_ShowsP()
-    {
-        var msg = MsgAt(12, 0);
-        Assert.Equal("12:00P", msg.DateDisplay);
-    }
-
-    [Fact]
-    public void Today_Midnight_ShowsA()
-    {
-        var msg = MsgAt(0, 0);
-        Assert.Equal("12:00A", msg.DateDisplay);
-    }
-
-    [Fact]
-    public void OtherDate_ShowsMdyyyy()
-    {
-        var now = DateTimeOffset.Now;
-        var msg = new MailMessageSummary
-        {
-            // One year ago — definitely not today.
-            Date = new DateTimeOffset(now.Year - 1, 5, 1, 10, 0, 0, now.Offset)
-        };
-        Assert.Equal($"5/1/{now.Year - 1}", msg.DateDisplay);
+        Assert.Equal(date.ToString("d", CultureInfo.CurrentCulture), msg.DateDisplay);
     }
 }
 

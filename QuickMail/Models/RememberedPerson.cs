@@ -26,7 +26,7 @@ public sealed class RememberedPerson
     /// <summary>When they were last sent to, as a local date the way the rest of the app writes one.</summary>
     public string LastSentText => LastSentUtcTicks <= 0
         ? string.Empty
-        : new DateTime(LastSentUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+        : Helpers.RegionalDates.ShortDate(new DateTime(LastSentUtcTicks, DateTimeKind.Utc).ToLocalTime());
 
     /// <summary>The name as shown, or the address for someone remembered without one.</summary>
     public string ShownName => string.IsNullOrWhiteSpace(DisplayName) ? EmailAddress : DisplayName;

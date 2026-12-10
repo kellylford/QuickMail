@@ -169,7 +169,11 @@ public class AddressBookFilterMenuTests
 
             vm.SelectAccountFilter(vm.AccountFilterOptions.Single(o => o.Name == "Work"));
             DoEvents();
-            OsInput.ParkPointer();   // off the menu, which opens below the button (#864)
+            // The hard case: the pointer resting just below the button, where the menu's first item,
+            // not the active filter, will appear. An item under a resting pointer used to take focus
+            // (#864, #1121).
+            OsInput.MoveTo(button.PointToScreen(new Point(20, button.ActualHeight + 12)));
+            DoEvents();
             Keyboard.Focus(button);
             DoEvents();
             Assert.Same(button, Keyboard.FocusedElement);   // setup: the window really has focus
@@ -179,11 +183,14 @@ public class AddressBookFilterMenuTests
                 OsInput.PressKey(OsInput.VK_RETURN);
                 Assert.True(PumpUntil(() => menu!.IsOpen && Keyboard.FocusedElement is MenuItem),
                     "Enter on the Filter button did not open the menu with an item focused.");
-                DoEvents();
+                ContextMenuInitialFocusTests.ReHitTestThePointer();
             });
 
             var active = ItemFor(menu!, vm.SelectedAccountFilter);
             Assert.NotNull(active);
+            // Setup: the pointer really is over an item other than the active one.
+            Assert.Contains(menu!.Items.Cast<object>().Select(i => menu.ItemContainerGenerator.ContainerFromItem(i))
+                .OfType<MenuItem>().Where(m => !ReferenceEquals(m, active)), m => m.IsMouseOver);
             Assert.Same(active, Keyboard.FocusedElement);
             Assert.Equal(new object?[] { active }, gained);
 

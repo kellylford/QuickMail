@@ -120,10 +120,10 @@ public partial class CalendarViewModel : ObservableObject
     /// <summary>Human-readable label for the current view + period, shown above the list.</summary>
     public string PeriodLabel => ViewMode switch
     {
-        CalendarViewMode.Day   => "Day: " + ReferenceDate.ToString("dddd, MMMM d, yyyy"),
-        CalendarViewMode.Week  => "Week of " + WeekStart(ReferenceDate).ToString("MMMM d")
-                                  + " to " + WeekStart(ReferenceDate).AddDays(6).ToString("MMMM d"),
-        CalendarViewMode.Month => ReferenceDate.ToString("MMMM yyyy"),
+        CalendarViewMode.Day   => "Day: " + RegionalDates.LongDate(ReferenceDate),
+        CalendarViewMode.Week  => "Week of " + RegionalDates.MonthDay(WeekStart(ReferenceDate))
+                                  + " to " + RegionalDates.MonthDay(WeekStart(ReferenceDate).AddDays(6)),
+        CalendarViewMode.Month => RegionalDates.YearMonth(ReferenceDate),
         _                      => IsTodayFilter ? "Agenda: today" : "Agenda: all appointments",
     };
 
@@ -570,7 +570,9 @@ public partial class CalendarViewModel : ObservableObject
             await _calendarService.RefreshAsync(); // reload the in-memory list from the store
             ApplyFilters();
             SelectedEvent = Events.FirstOrDefault(e => e.Uid == created.Uid && e.AccountId == created.AccountId);
-            var when = created.StartTime?.ToString("ddd, MMM d 'at' t") ?? "no date";
+            var when = created.StartTime is { } createdStart
+                ? RegionalDates.ShortWeekdayMonthDay(createdStart) + " at " + RegionalDates.ShortTime(createdStart)
+                : "no date";
             Announce($"Appointment created on {account.AccountLabel}. {created.Summary}, {when}."
                      + DescribeInvitations(invitations),
                      AnnouncementCategory.Result);

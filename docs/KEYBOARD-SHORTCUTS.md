@@ -136,7 +136,7 @@ A menu item or button names its command with `sc:CommandShortcut.Id` (`Helpers/C
 | *(unassigned)* | `view.density.compact` | Density: Compact |
 | *(unassigned)* | `view.rowFields` | Message List Fields… |
 | *(unassigned)* | `folder.new` | New Folder… — under the folder-tree selection, or the selected account's root (#250) |
-| Delete | `folder.delete` | Delete Folder — folder-tree focus on a real folder; shares Delete with `mail.delete` |
+| Delete | `folder.delete` | Delete Folder — folder-tree focus; deletes a real folder, or a saved view under Views (#1102), and on anything else says why it can't; shares Delete with `mail.delete` |
 | F2 | `folder.rename` | Rename Folder… — folder-tree focus (the palette and menu bar keep it); the Folder menu's item renames the open folder from anywhere. Refuses, and says why, on standard folders, views, accounts and headings (#1083) |
 | *(unassigned)* | `folder.setStartupFolder` | Set as Startup Folder — the folder selected in the folder tree (#516) |
 | *(unassigned)* | `folder.clearStartupFolder` | Clear Startup Folder |

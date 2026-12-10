@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:QuickMail.ViewModels"
         mc:Ignorable="d"
         Title="Report a Bug - QuickMail"
         AutomationProperties.Name="Report a Bug - QuickMail"
@@ -33,10 +34,20 @@
 
         <!-- ── Form fields (F6 stop 1) ── -->
         <StackPanel x:Name="FormPanel" Grid.Row="0">
+            <!-- #1108: every report is filed as a public GitHub issue. The notice is the first text in
+                 the window, and the help text of Summary (focused when the window opens) and of the
+                 preview (passed on the way to Send). -->
+            <TextBlock x:Name="PublicNoticeText"
+                       Text="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                       TextWrapping="Wrap"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,8"/>
+
             <TextBlock Text="Summary:" Margin="0,0,0,2"/>
             <TextBox x:Name="SummaryBox"
                      Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="Summary"
+                     AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
                      MaxLength="200"
                      Margin="0,0,0,8"/>
 
@@ -67,9 +78,13 @@
                      VerticalScrollBarVisibility="Auto"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="1"
-                   Text="Preview — exactly what will be sent:"
-                   Margin="0,8,0,2"/>
+        <!-- Alt+P moves to the preview: P is free here (Send is S, Copy is C). -->
+        <Label x:Name="PreviewLabel"
+               Grid.Row="1"
+               Content="_Preview — exactly what will be sent:"
+               Target="{Binding ElementName=PreviewBox}"
+               Padding="0"
+               Margin="0,8,0,2"/>
 
         <!-- ── Preview (F6 stop 2) ──
              Deliberately NOT IsReadOnly: a read-only TextBox doesn't support the same
@@ -81,7 +96,8 @@
         <TextBox x:Name="PreviewBox"
                  Grid.Row="2"
                  Text="{Binding PreviewText, Mode=OneWay}"
-                 AutomationProperties.Name="Preview"
+                 AutomationProperties.LabeledBy="{Binding ElementName=PreviewLabel}"
+                 AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"

@@ -395,7 +395,7 @@ public sealed class ConnectionTruthProbe : IDisposable
             var shown   = a.IsConnected ? "connected" : "DISCONNECTED";
             return verdict == null
                 ? $"{a.Label} — shown as {shown}; never probed"
-                : $"{a.Label} — shown as {shown}; last probe {at:HH:mm:ss} said {verdict}";
+                : $"{a.Label} — shown as {shown}; last probe {(at is { } when ? Helpers.RegionalDates.LongTime(when) : string.Empty)} said {verdict}";
         }).ToList();
 
     public void Dispose()
