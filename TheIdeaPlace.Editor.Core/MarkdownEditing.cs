@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// A single text replacement to apply to the Markdown editor, expressed so the
