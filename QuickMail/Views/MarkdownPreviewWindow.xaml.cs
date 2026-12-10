@@ -18,7 +18,7 @@ namespace QuickMail.Views;
 /// The WebView2 is focusable so screen readers can browse the rendered content.
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_cts is cancelled in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
-public partial class MarkdownPreviewWindow : Window
+public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 {
     private readonly string _html;
     private readonly CommandRegistry _registry = new();
@@ -149,19 +149,31 @@ public partial class MarkdownPreviewWindow : Window
     {
         Dispatcher.InvokeAsync(() =>
         {
-            if (!IsLoaded) return;   // closed in the meantime
-            var opened = link.Kind switch
-            {
-                PreviewLinkKind.Email    => _composeTo?.Invoke(link.Address!) ?? false,
-                PreviewLinkKind.External => ExternalUriPolicy.TryOpenExternal(uri),
-                _                        => false,
-            };
-            if (opened) return;
+            // Not once the window has closed, and not under a box an earlier link opened: a modal's
+            // message loop runs queued work, so a second link would stack a second box or compose.
+            if (!BodyKeyRelay.CanRun(this)) return;
+            if (PreviewLinkRouter.Open(link, uri, _composeTo, ExternalUriPolicy.TryOpenExternal)) return;
 
             LogService.Log($"MarkdownPreviewWindow: link not opened ({link.Kind})");
+            // SafeModal parks focus out of the preview's WebView2 for the box (see
+            // MoveFocusOutOfMessageBody) and puts it back the way Tab enters the body afterwards.
             SafeModal.MessageBox(this, "Could not open the link.", "QuickMail",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// For <see cref="SafeModal"/>: a modal loop over a focused WebView2 is the freeze of #676, so focus
+    /// moves to the window itself (the preview has no other control) and comes back the way Tab enters
+    /// the body, which is the return a screen reader follows (#1123).
+    /// </summary>
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody()
+    {
+        var focused = Keyboard.FocusedElement;
+        var inBody = PreviewBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
+        if (!inBody) return null;
+        Keyboard.Focus(this);
+        return FocusBody;
     }
 
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)

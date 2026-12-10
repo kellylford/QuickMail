@@ -51,4 +51,17 @@ public static class PreviewLinkRouter
 
         return new(PreviewLinkKind.External);
     }
+
+    /// <summary>
+    /// Carries out a routed link: an email link only ever goes to <paramref name="composeTo"/>, a web
+    /// link only ever to <paramref name="openExternal"/>, and nothing else goes anywhere. Returns
+    /// whether something opened, so the caller can say when nothing did.
+    /// </summary>
+    public static bool Open(PreviewLink link, string? uri,
+        Func<string, bool>? composeTo, Func<string?, bool> openExternal) => link.Kind switch
+    {
+        PreviewLinkKind.Email    => link.Address is { } address && (composeTo?.Invoke(address) ?? false),
+        PreviewLinkKind.External => openExternal(uri),
+        _                        => false,
+    };
 }

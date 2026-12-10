@@ -61,6 +61,36 @@ public class PreviewLinkTests
     public void AnEmailLinkNeverReachesTheShell(string uri) =>
         Assert.NotEqual(PreviewLinkKind.External, PreviewLinkRouter.Route(uri).Kind);
 
+    // ── Carrying a routed link out ───────────────────────────────────────────
+
+    [Theory]
+    [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", true, false)]
+    [InlineData(" mailto:x@example.com?bcc=someone@example.com", false, false)]
+    [InlineData("https://example.com", false, true)]
+    [InlineData("file:///C:/Windows/System32/calc.exe", false, false)]
+    [InlineData("mailto:?body=text", false, false)]
+    public void EachKindGoesOnlyWhereItBelongs(string uri, bool composes, bool opensExternally)
+    {
+        var composed = new List<string>();
+        var external = new List<string?>();
+
+        var opened = PreviewLinkRouter.Open(PreviewLinkRouter.Route(uri), uri,
+            a => { composed.Add(a); return true; },
+            u => { external.Add(u); return true; });
+
+        Assert.Equal(composes || opensExternally, opened);
+        Assert.Equal(composes ? ["x@example.com"] : [], composed);
+        Assert.Equal(opensExternally ? [uri] : [], external);
+    }
+
+    [Fact]
+    public void AnEmailLinkWithNothingToComposeIsReportedAsNotOpened()
+    {
+        var link = PreviewLinkRouter.Route("mailto:x@example.com");
+        Assert.False(PreviewLinkRouter.Open(link, "mailto:x@example.com", composeTo: null, _ => true));
+        Assert.False(PreviewLinkRouter.Open(link, "mailto:x@example.com", _ => false, _ => true));
+    }
+
     // ── The compose window's side ────────────────────────────────────────────
 
     private sealed class TwoAccounts : IAccountService
