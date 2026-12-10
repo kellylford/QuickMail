@@ -57,11 +57,12 @@ public static class MailtoLink
     public const int MaxAddressLength = 2000;
 
     /// <summary>
-    /// Longest part of a raw <c>subject=</c> field that is decoded: enough for
-    /// <see cref="MaxSubjectLength"/> characters at their longest encoding (four UTF-8 bytes, each
-    /// written %XX). The subject is cut to that length anyway, so decoding more is work thrown away.
+    /// Longest part of a raw <c>subject=</c> field that is decoded. A firm bound on work done for a
+    /// field that is cut to <see cref="MaxSubjectLength"/> characters anyway, and far beyond what a
+    /// real link holds: a cap of just enough for 255 characters (about 3 KB) let a run of spaces or
+    /// invisible characters, which the subject drops, push the real text past it (#1196 review).
     /// </summary>
-    public const int MaxRawSubjectLength = MaxSubjectLength * 12;
+    public const int MaxRawSubjectLength = 64 * 1024;
 
     /// <summary>What a link that cannot be opened reports, from Enter and from the link menu alike.</summary>
     public const string CouldNotOpenText = "Could not open the link.";
@@ -296,8 +297,9 @@ public static class MailtoLink
     }
 
     /// <summary>
-    /// The first <see cref="MaxRawSubjectLength"/> characters of a raw field, moved back to before an
-    /// escape the cut would split, so no stray "%4" is decoded as text.
+    /// The first <see cref="MaxRawSubjectLength"/> characters of a raw field, moved back to a whole
+    /// character: never inside a %XX escape, and never between the escapes of one multi-byte UTF-8
+    /// character, whose leftover bytes would otherwise be decoded as text ("a%E2%80").
     /// </summary>
     private static string CappedRaw(string value)
     {
@@ -305,7 +307,30 @@ public static class MailtoLink
         var cut = MaxRawSubjectLength;
         var percent = value.LastIndexOf('%', cut - 1, Math.Min(2, cut));
         if (percent >= 0) cut = percent;
+
+        // Back over continuation bytes (10xxxxxx) to the byte that starts their character; if that
+        // character is not complete before the cut, cut before it.
+        var start = cut;
+        var continuations = 0;
+        while (EscapedByteAt(value, start - 3) is { } b && (b & 0xC0) == 0x80)
+        {
+            continuations++;
+            start -= 3;
+        }
+        if (EscapedByteAt(value, start - 3) is { } lead && lead >= 0xC0)
+        {
+            var length = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : 2;
+            if (continuations + 1 < length) cut = start - 3;
+        }
         return value[..cut];
+    }
+
+    /// <summary>The byte a "%XX" escape at <paramref name="index"/> stands for, or null if there is none.</summary>
+    private static int? EscapedByteAt(string value, int index)
+    {
+        if (index < 0 || index + 2 >= value.Length || value[index] != '%') return null;
+        return int.TryParse(value.AsSpan(index + 1, 2), System.Globalization.NumberStyles.AllowHexSpecifier,
+                            System.Globalization.CultureInfo.InvariantCulture, out var b) ? b : null;
     }
 
     /// <summary>

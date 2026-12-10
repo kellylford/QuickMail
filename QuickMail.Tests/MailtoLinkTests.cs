@@ -261,6 +261,41 @@ public class MailtoLinkTests
         Assert.DoesNotContain('%', MailtoLink.Parse(href)?.Subject ?? string.Empty);
     }
 
+    /// <summary>
+    /// A character of three or four UTF-8 bytes is written as three or four escapes, and the cut
+    /// could fall between them: the bytes left over were shown as text ("a%E2%80"). The cut backs
+    /// off to a whole character, wherever in one it falls; a run of characters the subject drops
+    /// (zero-width spaces, tag characters) is what lets the leftover reach the subject at all.
+    /// </summary>
+    [Theory]
+    [InlineData("%E2%80%8B", 1)] [InlineData("%E2%80%8B", 2)] [InlineData("%E2%80%8B", 3)]
+    [InlineData("%E2%80%8B", 4)] [InlineData("%E2%80%8B", 5)] [InlineData("%E2%80%8B", 6)]
+    [InlineData("%E2%80%8B", 7)] [InlineData("%E2%80%8B", 8)] [InlineData("%E2%80%8B", 9)]
+    [InlineData("%F3%A0%80%81", 1)] [InlineData("%F3%A0%80%81", 4)] [InlineData("%F3%A0%80%81", 7)]
+    [InlineData("%F3%A0%80%81", 10)] [InlineData("%F3%A0%80%81", 11)] [InlineData("%F3%A0%80%81", 12)]
+    public void RawCapNeverSplitsACharacter(string droppedCharacter, int lead)
+    {
+        var padding = string.Concat(Enumerable.Repeat(droppedCharacter, MailtoLink.MaxRawSubjectLength / droppedCharacter.Length + 2));
+        var href = "mailto:a@example.com?subject=" + new string('a', lead) + padding;
+        Assert.Equal(new string('a', lead), MailtoLink.Parse(href)?.Subject);
+    }
+
+    /// <summary>
+    /// Spaces before the subject collapse to nothing, so with a raw cap of a few thousand characters
+    /// a run of them pushed the real subject past it and the subject came back empty. The cap is
+    /// far beyond anything a real link holds.
+    /// </summary>
+    [Fact]
+    public void SpacesBeforeTheSubject_DoNotPushItPastTheCap()
+    {
+        var href = "mailto:list@example.com?subject=" + string.Concat(Enumerable.Repeat("%20", 1100)) + "unsubscribe";
+        Assert.Equal("unsubscribe", MailtoLink.Parse(href)?.Subject);
+    }
+
+    [Fact]
+    public void RawSubjectCap_IsAFirmBound()
+        => Assert.Equal(64 * 1024, MailtoLink.MaxRawSubjectLength);
+
     // ── Reporting an outcome ────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -417,7 +452,7 @@ public class MailtoLinkTests
     public void MessageWindow_NotWiredToAComposeWindow_SaysNothingOpened()
     {
         var winVm = new MessageWindowViewModel { SelectedMessage = MessageIn(First.Id) };
-        Assert.False(winVm.ComposeFromLink(new MailtoRequest("a@example.com", null)));
+        Assert.False(winVm.ComposeFromLink(new MailtoRequest("a@example.com", null), null));
     }
 
     [Fact]
@@ -708,7 +743,7 @@ public class MailtoLinkTests
             SelectedMessage = MessageIn(Second.Id),
         };
 
-        winVm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"));
+        winVm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"), null);
 
         var m = Assert.Single(opened);
         Assert.Equal("unsubscribe", m.Subject);
@@ -731,7 +766,7 @@ public class MailtoLinkTests
             MessageDetail = shown,
         };
 
-        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null));
+        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null), null);
 
         Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
     }
@@ -894,48 +929,88 @@ public class MailtoLinkTests
     }
 
     /// <summary>
-    /// Both reading-pane render paths go through the tracker: each says it is navigating, then hands
-    /// its navigation over to report the load whenever it really happens (it used to report when the
-    /// wait gave up, and the re-render before its page had loaded at all). Blanking the pane clears
-    /// it. The orderings are the tests above; this pins that MainWindow uses them.
+    /// Every navigation of a message body tells the tracker which message it shows, because the
+    /// navigation itself does: MessageBodyNavigation.Navigate takes the tracker, the render and the
+    /// message, and reports the load when it really happens. Telling the tracker by hand at each
+    /// call site is how the message window's two re-renders (Load Pictures, plain text) were left
+    /// out: overtaking a Previous/Next render, they showed the new message untracked. So the windows
+    /// may not navigate a body any other way; only the reading pane's blank page does, and it clears
+    /// the tracker. The orderings themselves are the tracker tests above.
     /// </summary>
-    [Fact]
-    public void ReadingPane_TellsTheTrackerAboutEveryRender()
+    [Theory]
+    [InlineData("QuickMail/Views/MainWindow.xaml.cs", 2)]
+    [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 3)]
+    public void EveryBodyNavigation_TellsTheTrackerWhatItShows(string file, int navigations)
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
-        Assert.DoesNotContain("_shownDetail", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("_shownMessage =", source, StringComparison.Ordinal);
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        Assert.DoesNotContain("_shown.Navigating(", source, StringComparison.Ordinal);
         Assert.DoesNotContain("_shown.Loaded(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReportLoadAsync(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("using var navigation", source, StringComparison.Ordinal);
 
-        foreach (var signature in new[] { "private async Task ShowMessageBodyAsync(", "private async Task RerenderReadingPaneAsync(" })
-            AssertTracksItsRender(MethodBody(source, signature), signature, "renderVersion");
+        var calls = Regex.Matches(source, @"MessageBodyNavigation\.Navigate\(").Select(m => LineOf(source, m.Index)).ToList();
+        Assert.Equal(navigations, calls.Count);
+        Assert.All(calls, line => Assert.Contains("_shown,", line, StringComparison.Ordinal));
 
-        var blank = source.IndexOf("NavigateToString(\"<html><body></body></html>\")", StringComparison.Ordinal);
-        Assert.True(blank >= 0);
-        Assert.Contains("_shown.Clear()", source.Substring(Math.Max(0, blank - 300), 600), StringComparison.Ordinal);
+        var bare = Regex.Matches(source, @"NavigateToString\(").Select(m => LineOf(source, m.Index).Trim())
+            .Where(line => !line.StartsWith("//", StringComparison.Ordinal)).ToList();
+        if (file.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+        {
+            var blank = Assert.Single(bare);
+            Assert.Contains("\"<html><body></body></html>\"", blank, StringComparison.Ordinal);
+            var at = source.IndexOf(blank, StringComparison.Ordinal);
+            Assert.Contains("_shown.Clear()", source.Substring(Math.Max(0, at - 300), 600), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(bare);
+        }
     }
 
-    /// <summary>
-    /// The message window set the message it was moving to before that message's body was rendered,
-    /// so a link in the body still on show went from the next message's account. It follows the
-    /// body on show the same way the reading pane does, and its links use that message.
-    /// </summary>
     [Fact]
-    public void MessageWindow_TellsTheTrackerAboutTheRenderThatChangesMessage()
+    public void MessageWindow_LinksUseTheMessageOnShow()
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MessageWindow.xaml.cs"));
-        AssertTracksItsRender(MethodBody(source, "private async Task ShowMessageBodyAsync("), "MessageWindow.ShowMessageBodyAsync", "version");
         Assert.Contains("_vm.ComposeFromLink(request, _shown.Current)", source, StringComparison.Ordinal);
     }
 
-    private static void AssertTracksItsRender(string body, string where, string versionName)
+    /// <summary>A navigation that failed or was cancelled never showed its body, so it never counts.</summary>
+    [Fact]
+    public async Task Tracker_AFailedLoad_DoesNotCount()
     {
-        var navigating = body.IndexOf($"_shown.Navigating({versionName}, detail)", StringComparison.Ordinal);
-        var navigate = body.IndexOf("MessageBodyNavigation.Navigate(", StringComparison.Ordinal);
-        var reported = body.IndexOf($"navigation.ReportLoadAsync(_shown, {versionName})", StringComparison.Ordinal);
-        Assert.True(navigating >= 0 && navigate > navigating, where + " must tell the tracker before it navigates");
-        Assert.True(reported > navigate, where + " must hand its navigation to the tracker");
-        Assert.DoesNotContain("using var navigation", body, StringComparison.Ordinal);
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        var load = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        t.Navigating(2, Msg("B", Second.Id));
+        var tracking = t.LoadedWhenAsync(2, load.Task, TimeSpan.FromSeconds(30));
+
+        load.SetResult(false);
+        await tracking;
+
+        Assert.Equal("A", t.Current?.MessageId);
+    }
+
+    [Fact]
+    public async Task Tracker_AFastLoad_EndsTheWatchStraightAway()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await t.LoadedWhenAsync(1, Task.FromResult(true), TimeSpan.FromMinutes(10));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5));
+        Assert.Equal("A", t.Current?.MessageId);
+    }
+
+    /// <summary>
+    /// The watch for a late load is bounded by the load itself, not by a timer left running for the
+    /// whole limit: arrowing through a hundred messages left a hundred 30-second timers behind.
+    /// </summary>
+    [Fact]
+    public void Tracker_DoesNotStartATimerItCannotStop()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Helpers/ShownMessage.cs"));
+        Assert.DoesNotContain("Task.Delay(", source, StringComparison.Ordinal);
+        Assert.Contains(".WaitAsync(limit)", source, StringComparison.Ordinal);
     }
 
     /// <summary>The message the window says is on show wins over the one it is moving to.</summary>

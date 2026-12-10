@@ -36,8 +36,19 @@ internal sealed class MessageBodyNavigation : IDisposable
     /// Stops whatever the WebView2 is loading and shows <paramref name="html"/>, watching for this
     /// navigation's own completion. Dispose it when done watching.
     /// </summary>
-    public static MessageBodyNavigation Navigate(CoreWebView2 core, string html, string where)
+    /// <param name="tracker">
+    /// Told that this render is about to show <paramref name="message"/>, and told again when its page
+    /// has really loaded, so a link in the body is answered from the account of the message on show
+    /// (#1196). Every navigation of a message body says what it shows: left to each call site, a
+    /// window's re-renders were missed. The tracker owns the returned navigation and disposes it once
+    /// the load has been reported, or the watch for it has ended; the caller must not dispose it.
+    /// </param>
+    public static MessageBodyNavigation Navigate(CoreWebView2 core, string html, string where,
+                                                 ShownMessageTracker tracker, int render, QuickMail.Models.MailMessageSummary message)
     {
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(message);
+        tracker.Navigating(render, message);
         var navigation = new MessageBodyNavigation(core);
         // Subscribed before NavigateToString, so the id of the navigation it starts is seen.
         core.NavigationStarting += navigation.OnStarting;
@@ -48,6 +59,7 @@ internal sealed class MessageBodyNavigation : IDisposable
         catch (Exception ex) { LogService.Log($"{where}/Stop", ex); }
         navigation.Clock.Restart();
         core.NavigateToString(html);
+        _ = navigation.ReportLoadAsync(tracker, render);
         return navigation;
     }
 
@@ -68,10 +80,9 @@ internal sealed class MessageBodyNavigation : IDisposable
 
     /// <summary>
     /// Tells <paramref name="tracker"/> when this navigation's page has really loaded, however long
-    /// after the render's own wait that is (#1196 review), then disposes this navigation. The caller
-    /// hands the navigation over: it must not dispose it, or a late load would never be seen.
+    /// after the render's own wait that is (#1196 review), then disposes this navigation.
     /// </summary>
-    public async Task ReportLoadAsync(ShownMessageTracker tracker, int render)
+    private async Task ReportLoadAsync(ShownMessageTracker tracker, int render)
     {
         try { await tracker.LoadedWhenAsync(render, _completed.Task, ShownLoadLimit); }
         finally { Dispose(); }

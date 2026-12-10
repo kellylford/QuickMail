@@ -26,6 +26,13 @@ namespace QuickMail.Tests;
 [Collection("WpfTests")]
 public class EmbeddedPictureWebViewTests
 {
+    /// <summary>
+    /// These tests watch each navigation themselves. The tracker every navigation must be given (it
+    /// records which message a body shows, #1196) is a throwaway here.
+    /// </summary>
+    private static MessageBodyNavigation TestNavigate(CoreWebView2 core, string html) =>
+        MessageBodyNavigation.Navigate(core, html, "test", new ShownMessageTracker(), 1, new QuickMail.Models.MailMessageSummary());
+
     private static byte[] Png(int width, int height)
     {
         var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null,
@@ -65,7 +72,7 @@ public class EmbeddedPictureWebViewTests
             var document = MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources);
             Assert.Equal(1, document.BlockedWebPictures);
             Step("navigating");
-            using (var navigation = MessageBodyNavigation.Navigate(core, document.Html, "test"))
+            using (var navigation = TestNavigate(core, document.Html))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
             Step("waiting for the picture");
@@ -121,7 +128,7 @@ public class EmbeddedPictureWebViewTests
                 host.ServeWebPictures(sources, document.WebPictures);
 
                 Step("navigating");
-                using (var navigation = MessageBodyNavigation.Navigate(core, document.Html, "test"))
+                using (var navigation = TestNavigate(core, document.Html))
                     Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
                 Step("waiting for the picture");
@@ -169,7 +176,7 @@ public class EmbeddedPictureWebViewTests
 
             var html = Document(host, "first@x", "First message.", "1", load);
             Step("navigating to the first message");
-            using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
+            using (var navigation = TestNavigate(core, html))
             {
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
                 firstMs = navigation.Clock.ElapsedMilliseconds;
@@ -187,7 +194,7 @@ public class EmbeddedPictureWebViewTests
 
             var html2 = Document(host, "second@x", "Second message.", "2", load);
             Step("navigating to the second message");
-            using (var navigation = MessageBodyNavigation.Navigate(core, html2, "test"))
+            using (var navigation = TestNavigate(core, html2))
             {
                 Assert.True(await navigation.WaitAsync(Slow), "The second NavigationCompleted never arrived.");
                 secondMs = navigation.Clock.ElapsedMilliseconds;
@@ -225,7 +232,7 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Stuck picture.", "1", () => never.Task, TimeSpan.FromSeconds(1));
             Step("navigating");
-            using var navigation = MessageBodyNavigation.Navigate(core, html, "test");
+            using var navigation = TestNavigate(core, html);
             Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
             // Ten times the 1 s bound: well clear of a slow runner, and nowhere near "never".
@@ -272,7 +279,7 @@ public class EmbeddedPictureWebViewTests
                 MessageBodyHtmlBuilder.BuildMessageDocument(detail, null, false, null, sources).Html, "1");
 
             Step("navigating");
-            using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
+            using (var navigation = TestNavigate(core, html))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
             visibility = await core.ExecuteScriptAsync("document.visibilityState");
 
@@ -308,7 +315,7 @@ public class EmbeddedPictureWebViewTests
             var never = new TaskCompletionSource<IReadOnlyDictionary<string, AttachmentModel>>();
             var html = Document(host, "stuck@x", "Closing.", "1", () => { asked.TrySetResult(); return never.Task; });
             Step("navigating");
-            using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
+            using (var navigation = TestNavigate(core, html))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
             Step("waiting for the picture to be requested");
             wasAsked = await Task.WhenAny(asked.Task, Task.Delay(Slow)) == asked.Task;
@@ -352,7 +359,7 @@ public class EmbeddedPictureWebViewTests
                 return found;
             });
             Step("navigating");
-            using (var navigation = MessageBodyNavigation.Navigate(core, html, "test"))
+            using (var navigation = TestNavigate(core, html))
                 Assert.True(await navigation.WaitAsync(Slow), "NavigationCompleted never arrived.");
 
             Step("waiting for the picture");
@@ -467,7 +474,7 @@ public class EmbeddedPictureWebViewTests
                 // A first, empty page, so starting the renderer is part of the start too and every
                 // test's own first navigation runs on a WebView2 that is already warm.
                 Step("loading a first, empty page");
-                using var warmUp = MessageBodyNavigation.Navigate(controller.CoreWebView2, "<!DOCTYPE html><html><body></body></html>", "test");
+                using var warmUp = TestNavigate(controller.CoreWebView2, "<!DOCTYPE html><html><body></body></html>");
                 Assert.True(await warmUp.WaitAsync(Startup), "The first, empty page never completed.");
             }, Startup, $"The WebView2 did not start within {Startup.TotalSeconds:0} s");
 

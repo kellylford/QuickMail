@@ -4592,9 +4592,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // This renders _vm.MessageDetail, which may not be the message the pane last showed, so the
         // tracker hears about it, and counts it once its page has loaded (the navigation stops the
         // old page first, as the Stop here used to).
-        _shown.Navigating(renderVersion, detail);
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane");
-        _ = navigation.ReportLoadAsync(_shown, renderVersion);
+        MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane", _shown, renderVersion, detail);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4680,13 +4678,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
-        _shown.Navigating(renderVersion, detail);
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody");
         // The tracker counts this body when its page really loads, even after the wait below has
         // given up or a newer render has started (that one has not navigated yet, so this body is on
         // show until it does); it ignores the load if a newer render has navigated since. It owns
-        // the navigation from here and disposes it.
-        _ = navigation.ReportLoadAsync(_shown, renderVersion);
+        // the navigation and disposes it.
+        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody", _shown, renderVersion, detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");

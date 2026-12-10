@@ -52,17 +52,21 @@ public sealed class ShownMessageTracker
     }
 
     /// <summary>
-    /// Counts render <paramref name="render"/>'s page as loaded when <paramref name="load"/> finishes,
-    /// however long after the render's own wait gave up that is, within <paramref name="limit"/>. A
-    /// page still loading is not on show yet: counting it when the wait gave up named the new message
-    /// while the old body was still the one a link was activated in. A page that never loads never
-    /// counts.
+    /// Counts render <paramref name="render"/>'s page as loaded when <paramref name="load"/> reports a
+    /// successful load, however long after the render's own wait gave up that is, within
+    /// <paramref name="limit"/>. A page still loading is not on show yet: counting it when the wait
+    /// gave up named the new message while the old body was still the one a link was activated in.
+    /// A page that never loads, or whose navigation failed or was cancelled, never counts.
+    /// <para>The watch ends with the load: <c>WaitAsync</c> stops its own timer, where a separate
+    /// delay would have kept running for the whole limit after every page (#1196 review).</para>
     /// </summary>
-    public async Task LoadedWhenAsync(int render, Task load, TimeSpan limit)
+    public async Task LoadedWhenAsync(int render, Task<bool> load, TimeSpan limit)
     {
         ArgumentNullException.ThrowIfNull(load);
-        if (await Task.WhenAny(load, Task.Delay(limit)).ConfigureAwait(true) == load)
-            Loaded(render);
+        bool succeeded;
+        try { succeeded = await load.WaitAsync(limit).ConfigureAwait(true); }
+        catch (TimeoutException) { return; }
+        if (succeeded) Loaded(render);
     }
 
     /// <summary>The pane was blanked: no message is on show, and no earlier render's load brings one back.</summary>

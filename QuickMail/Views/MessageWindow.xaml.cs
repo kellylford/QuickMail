@@ -615,8 +615,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             var version = Interlocked.Increment(ref _renderVersion);
             var html = await BuildMessageDocumentAsync(detail, ReadAsPlainText(), version);
             if (version != _renderVersion) return;
-            try { MessageBody.CoreWebView2.Stop(); } catch { /* best effort */ }
-            MessageBody.CoreWebView2.NavigateToString(html);
+            // Through the tracker like every body: overtaking a Previous/Next render that had not
+            // navigated yet, this shows the new message, not the one on show (#1196 review).
+            MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.RerenderInPlace", _shown, version, detail);
         });
     }
 
@@ -736,8 +737,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var version = Interlocked.Increment(ref _renderVersion);
                 var html = await BuildMessageDocumentAsync(detail, cfg.ReadAsPlainText, version);
                 if (version != _renderVersion) return;
-                try { MessageBody.CoreWebView2.Stop(); } catch { /* best effort */ }
-                MessageBody.CoreWebView2.NavigateToString(html);
+                MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.PlainTextToggle", _shown, version, detail);
             }
         });
 
@@ -782,9 +782,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
         // As the reading pane: the message counts as on show only when its page really loads, so a
         // link in the previous body goes from that one's account until then (#1196 review).
-        _shown.Navigating(version, detail);
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody");
-        _ = navigation.ReportLoadAsync(_shown, version);
+        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody", _shown, version, detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
@@ -1332,8 +1330,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void OpenLink(string uri) => Helpers.MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
 
     /// <summary>
-    /// The message whose body this window has on show. Its re-renders (Load Pictures, plain text)
-    /// keep the same message, so only the render that changes message tells it.
+    /// The message whose body this window has on show. Every navigation of the body tells it, through
+    /// <see cref="MessageBodyNavigation.Navigate"/>: a re-render (Load Pictures, plain text) usually
+    /// shows the same message, but one that overtakes a Previous/Next render shows the new one.
     /// </summary>
     private readonly Helpers.ShownMessageTracker _shown = new();
 
