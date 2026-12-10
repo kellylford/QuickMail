@@ -46,12 +46,16 @@ public class MailtoLinkTests
         // RFC 6068: a mailto is not a form submission, so "+" is not a space.
         => Assert.Equal("C++ question", MailtoLink.Parse("mailto:a@example.com?subject=C++%20question")?.Subject);
 
+    /// <summary>
+    /// Everything but the recipients and the subject. A to= field is a recipient, shown in To like
+    /// the address part, so it is kept (see ToField_AddsRecipients); cc and bcc are not.
+    /// </summary>
     [Fact]
     public void EveryOtherField_IsDropped()
     {
         var request = MailtoLink.Parse(
             "mailto:a@example.com?cc=c@example.com&subject=Hi&bcc=spy@evil.example" +
-            "&body=Send%20the%20file&attach=C:%5CUsers%5Cme%5Csecret.txt&to=more@evil.example");
+            "&body=Send%20the%20file&attach=C:%5CUsers%5Cme%5Csecret.txt&in-reply-to=%3Cx@evil.example%3E");
 
         Assert.Equal(new MailtoRequest("a@example.com", "Hi"), request);
     }
@@ -148,9 +152,74 @@ public class MailtoLinkTests
     [InlineData("mailto:a%20b@example.com")]             // a space inside an address
     [InlineData("mailto:not-an-address")]
     [InlineData("mailto:a@example.com,not-an-address")]
-    [InlineData("mailto:%22Jane%22%20%3Cjane@example.com%3E")]
+    [InlineData("mailto:Jane%0A%20%3Cjane@example.com%3E")]      // a line break in the name
+    [InlineData("mailto:Jane%20%3Cjane%20doe@example.com%3E")]   // a space in the address itself
+    [InlineData("mailto:Jane%20%3Cnot-an-address%3E")]
+    [InlineData("mailto:Jane%20%3C%3E")]
     public void AddressThatIsNotJustAddresses_IsRefused(string href)
         => Assert.Null(MailtoLink.Parse(href));
+
+    /// <summary>
+    /// A display name is dropped and its address kept. The name is never used, so nothing the sender
+    /// wrote in it reaches the new message; refusing it made a working link say it could not open.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:Jane%20Doe%20%3Cjane@example.com%3E", "jane@example.com")]
+    [InlineData("mailto:%22Jane%22%20%3Cjane@example.com%3E", "jane@example.com")]
+    [InlineData("mailto:Jane%20%3Cjane@example.com%3E,b@example.com", "jane@example.com, b@example.com")]
+    public void DisplayName_IsDropped_AndItsAddressKept(string href, string expected)
+        => Assert.Equal(expected, MailtoLink.Parse(href)?.Address);
+
+    /// <summary>RFC 6068 lets a link name its recipient in a to= field, before or instead of the path.</summary>
+    [Theory]
+    [InlineData("mailto:?to=unsub@list.example&subject=remove", "unsub@list.example", "remove")]
+    [InlineData("mailto:a@example.com?to=b@example.com", "a@example.com, b@example.com", null)]
+    [InlineData("mailto:?to=a@example.com&to=b@example.com", "a@example.com, b@example.com", null)]
+    [InlineData("mailto:?TO=a%40example.com%2Cb@example.com", "a@example.com, b@example.com", null)]
+    public void ToField_AddsRecipients(string href, string expectedAddress, string? expectedSubject)
+        => Assert.Equal(new MailtoRequest(expectedAddress, expectedSubject), MailtoLink.Parse(href));
+
+    /// <summary>A to= field goes through the same check as the address: it cannot carry anything else.</summary>
+    [Theory]
+    [InlineData("mailto:?to=not-an-address")]
+    [InlineData("mailto:?to=a@example.com%0ABcc:%20spy@evil.example")]
+    [InlineData("mailto:a@example.com?to=not-an-address")]
+    [InlineData("mailto:?to=")]
+    [InlineData("mailto:?bcc=spy@evil.example")]
+    public void ToField_IsCheckedLikeTheAddress(string href)
+        => Assert.Null(MailtoLink.Parse(href));
+
+    [Fact]
+    public void ToField_CountsTowardTheLengthCap()
+    {
+        var half = string.Join(",", Enumerable.Range(0, 60).Select(i => $"user{i:D4}@example.com"));
+        Assert.True(half.Length < MailtoLink.MaxAddressLength && half.Length * 2 > MailtoLink.MaxAddressLength);
+        Assert.Null(MailtoLink.Parse("mailto:" + half + "?to=" + half));
+    }
+
+    /// <summary>A #fragment is not part of the link's address or subject, as a browser reads it.</summary>
+    [Theory]
+    [InlineData("mailto:help@example.com#contact", "help@example.com", null)]
+    [InlineData("mailto:a@example.com?subject=Hi#frag", "a@example.com", "Hi")]
+    [InlineData("mailto:a@example.com?subject=Issue%20%2342", "a@example.com", "Issue #42")]
+    public void Fragment_IsDropped(string href, string expectedAddress, string? expectedSubject)
+        => Assert.Equal(new MailtoRequest(expectedAddress, expectedSubject), MailtoLink.Parse(href));
+
+    /// <summary>
+    /// Cutting at the limit kept a space that fell on the last position and dropped what followed,
+    /// so the subject ended in a space. It never ends in one.
+    /// </summary>
+    [Theory]
+    [InlineData(MailtoLink.MaxSubjectLength - 1)]
+    [InlineData(MailtoLink.MaxSubjectLength - 2)]
+    [InlineData(MailtoLink.MaxSubjectLength)]
+    public void LongSubject_NeverEndsInASpace(int wordLength)
+    {
+        var subject = MailtoLink.Parse("mailto:a@example.com?subject=" + new string('x', wordLength) + "%20yyyy%20zzzz")?.Subject;
+        Assert.NotNull(subject);
+        Assert.True(subject!.Length <= MailtoLink.MaxSubjectLength);
+        Assert.False(char.IsWhiteSpace(subject[^1]), "subject ends in a space");
+    }
 
     [Fact]
     public void AddressList_LongerThanTheCap_IsRefused()
@@ -171,9 +240,38 @@ public class MailtoLinkTests
         public List<string> Opened { get; } = [];
         public List<string> Reported { get; } = [];
         public bool WindowsOpensIt { get; init; } = true;
-        public bool Open(string uri) => MailtoLink.Open(uri, Composed.Add, u => { Opened.Add(u); return WindowsOpensIt; });
+        public bool ComposeOpensIt { get; init; } = true;
+        private bool Compose(MailtoRequest r) { Composed.Add(r); return ComposeOpensIt; }
+        public bool Open(string uri) => MailtoLink.Open(uri, Compose, u => { Opened.Add(u); return WindowsOpensIt; });
         public void Activate(string uri) =>
-            MailtoLink.Activate(uri, Composed.Add, u => { Opened.Add(u); return WindowsOpensIt; }, Reported.Add);
+            MailtoLink.Activate(uri, Compose, u => { Opened.Add(u); return WindowsOpensIt; }, Reported.Add);
+    }
+
+    /// <summary>
+    /// A usable email link that no compose window takes (a message window whose link was never wired
+    /// to the main window) opens nothing, so it must say so rather than report success.
+    /// </summary>
+    [Fact]
+    public void Activate_EmailLinkNothingComposes_SaysItCouldNotOpen()
+    {
+        var r = new Recorder { ComposeOpensIt = false };
+        r.Activate("mailto:a@example.com?subject=Hi");
+        Assert.Equal([MailtoLink.CouldNotOpenText], r.Reported);
+    }
+
+    [Fact]
+    public void MessageWindow_NotWiredToAComposeWindow_SaysNothingOpened()
+    {
+        var winVm = new MessageWindowViewModel { SelectedMessage = MessageIn(First.Id) };
+        Assert.False(winVm.ComposeFromLink(new MailtoRequest("a@example.com", null)));
+    }
+
+    [Fact]
+    public void ComposeFromLink_ReportsWhetherItAskedForACompose()
+    {
+        var (vm, _) = TwoAccounts();
+        Assert.True(vm.ComposeFromLink(new MailtoRequest("a@example.com", null), MessageIn(First.Id)));
+        Assert.False(vm.ComposeFromLink(new MailtoRequest(" ", null), MessageIn(First.Id)));
     }
 
     // ── Activating a link is never silent ───────────────────────────────────────────────────────
@@ -310,7 +408,7 @@ public class MailtoLinkTests
         var entry = LinkContextMenuSupport.ItemsFor(new LinkContextMenuSupport.Link(href, "Write to us"))
                                           .Single(i => i.Label == label);
         entry.Run(new LinkContextMenuSupport.MenuContext(
-            new NullClipboard(), reported.Add, composed.Add, u => { opened.Add(u); return true; }));
+            new NullClipboard(), reported.Add, r => { composed.Add(r); return true; }, u => { opened.Add(u); return true; }));
         return (composed, opened, reported);
     }
 
@@ -482,6 +580,99 @@ public class MailtoLinkTests
         winVm.ComposeFromLink(new MailtoRequest("list@example.com", null));
 
         Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+    }
+
+    // ── The reading pane's shown message ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The reading pane keeps only what choosing a sending account needs, not the message itself:
+    /// a whole detail (HTML body and all) was held after the message had been closed.
+    /// </summary>
+    [Fact]
+    public void ShownMessage_KeepsOnlyWhatChoosingAnAccountNeeds()
+    {
+        var detail = new MailMessageDetail
+        {
+            MessageId = "9", AccountId = Second.Id, FolderName = "INBOX", Subject = "Big",
+            From = "news@list.example", To = "me@example.com",
+            HtmlBody = new string('x', 100_000), PlainTextBody = "body",
+        };
+
+        var shown = ShownMessage.Of(detail);
+
+        Assert.IsNotType<MailMessageDetail>(shown);
+        Assert.Equal((detail.MessageId, detail.AccountId, detail.FolderName),
+                     (shown.MessageId, shown.AccountId, shown.FolderName));
+    }
+
+    [Fact]
+    public void ShownMessage_OfAnOpenedEmailFile_StillSendsFromTheDefaultAccount()
+    {
+        var (vm, opened) = TwoAccounts(secondIsDefault: true);
+        var shown = ShownMessage.Of(new MailMessageDetail { MessageId = "1", AccountId = OpenedMessageService.AccountId });
+        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), shown);
+        Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+    }
+
+    private static string MethodBody(string source, string signature)
+    {
+        var start = source.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, "method not found: " + signature);
+        var end = source.IndexOf("\n    private ", start + signature.Length, StringComparison.Ordinal);
+        return source[start..(end < 0 ? source.Length : end)];
+    }
+
+    /// <summary>
+    /// The account a link in the reading pane is answered from follows the body actually on show.
+    /// Set as rendering began, it named the next message while the previous one was still on
+    /// screen; the re-render for a theme change or Load Pictures never set it; and closing the
+    /// message left it naming a message no longer shown. Each of those is pinned here, since the
+    /// order of a render against a live WebView2 is not something a unit test can drive.
+    /// </summary>
+    [Fact]
+    public void ReadingPane_RecordsTheShownMessage_OnlyOnceItsBodyIsShown()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
+        Assert.DoesNotContain("_shownDetail", source, StringComparison.Ordinal);
+
+        var show = MethodBody(source, "private async Task ShowMessageBodyAsync(");
+        var waited = show.IndexOf("navigation.WaitAsync(", StringComparison.Ordinal);
+        var recorded = show.IndexOf("_shownMessage = ShownMessage.Of(", StringComparison.Ordinal);
+        Assert.True(waited >= 0 && recorded > waited, "ShowMessageBodyAsync must record the message after its body has loaded");
+        Assert.True(show.IndexOf("renderVersion != _messageBodyRenderVersion", waited, StringComparison.Ordinal) is var check
+                    && check > waited && check < recorded,
+                    "the record must come after the check that a newer render has not taken over");
+
+        var rerender = MethodBody(source, "private async Task RerenderReadingPaneAsync(");
+        var navigated = rerender.IndexOf("NavigateToString(html)", StringComparison.Ordinal);
+        var rerecorded = rerender.IndexOf("_shownMessage = ShownMessage.Of(", StringComparison.Ordinal);
+        Assert.True(navigated >= 0 && rerecorded > navigated, "RerenderReadingPaneAsync must record the message it rendered");
+
+        var blank = source.IndexOf("NavigateToString(\"<html><body></body></html>\")", StringComparison.Ordinal);
+        Assert.True(blank >= 0);
+        var blankBlock = source.Substring(Math.Max(0, blank - 300), 600);
+        Assert.Contains("_shownMessage = null", blankBlock, StringComparison.Ordinal);
+    }
+
+    // ── The two message windows share one way of opening a link ─────────────────────────────────
+
+    [Fact]
+    public void Activate_WithoutAnOpener_HandsOtherLinksToTheAllowList()
+    {
+        // A scheme the allow-list refuses, so nothing is started: the report shows which path ran.
+        var reported = new List<string>();
+        MailtoLink.Activate("file:///C:/Windows/win.ini", _ => true, reported.Add);
+        Assert.Equal([MailtoLink.CouldNotOpenText], reported);
+    }
+
+    [Theory]
+    [InlineData("QuickMail/Views/MainWindow.xaml.cs")]
+    [InlineData("QuickMail/Views/MessageWindow.xaml.cs")]
+    public void MessageWindows_OpenLinksThroughTheSharedActivate(string file)
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        Assert.DoesNotContain("TryOpenExternal", source, StringComparison.Ordinal);
+        Assert.Contains("MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult)", source, StringComparison.Ordinal);
     }
 
     /// <summary>The one line in MainWindow that the tests above stand in for.</summary>

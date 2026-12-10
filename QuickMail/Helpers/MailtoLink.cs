@@ -73,14 +73,37 @@ public static class MailtoLink
         var link = Trimmed(href!);
         if (!link.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)) return null;
         var rest = link[Scheme.Length..];
+        // A #fragment is not part of the address or of any field, as a browser reads the link. A "#"
+        // meant as text is written %23 and stays.
+        var hash = rest.IndexOf('#');
+        if (hash >= 0) rest = rest[..hash];
         var separator = rest.IndexOf('?');
         var rawAddress = separator >= 0 ? rest[..separator] : rest;
         var query = separator >= 0 ? rest[(separator + 1)..] : string.Empty;
 
-        if (rawAddress.Length > MaxAddressLength) return null;
-        if (AddressesOf(Uri.UnescapeDataString(rawAddress)) is not { } address) return null;
+        // RFC 6068 lets a to= field name recipients too, as well as or instead of the address part.
+        // They are recipients the user sees in To, so they get the address part's check and its cap.
+        var raw = new System.Collections.Generic.List<string> { rawAddress };
+        raw.AddRange(FieldValues(query, "to"));
+        var rawLength = 0;
+        foreach (var r in raw) rawLength += r.Length;
+        if (rawLength > MaxAddressLength) return null;
+
+        var decoded = string.Join(",", raw.ConvertAll(Uri.UnescapeDataString));
+        if (AddressesOf(decoded) is not { } address) return null;
 
         return new MailtoRequest(address, SubjectOf(query));
+    }
+
+    /// <summary>The raw (still encoded) values of every field named <paramref name="name"/>, any case.</summary>
+    private static System.Collections.Generic.IEnumerable<string> FieldValues(string query, string name)
+    {
+        foreach (var field in query.Split('&'))
+        {
+            var eq = field.IndexOf('=');
+            if (eq >= 0 && field[..eq].Equals(name, StringComparison.OrdinalIgnoreCase))
+                yield return field[(eq + 1)..];
+        }
     }
 
     /// <summary>
@@ -88,7 +111,8 @@ public static class MailtoLink
     /// Separated by commas, as RFC 6068 writes them, or semicolons, as some senders do; empty entries
     /// are skipped. Nothing is cleaned the way the subject is: an address with a control character, a
     /// line or paragraph separator, or a space inside it is refused, because a changed address could
-    /// be someone else's. A display name ("Jane" &lt;jane@…&gt;) is refused too: a link names addresses.
+    /// be someone else's. A display name (Jane &lt;jane@…&gt;) is dropped and only its address kept:
+    /// the name is never used, so nothing the sender wrote in it reaches the new message.
     /// </summary>
     private static string? AddressesOf(string decoded)
     {
@@ -97,22 +121,37 @@ public static class MailtoLink
         {
             var candidate = part.Trim();
             if (candidate.Length == 0) continue;
-            if (!IsPlainAddress(candidate)) return null;
-            addresses.Add(candidate);
+            if (AddressIn(candidate) is not { } address) return null;
+            addresses.Add(address);
         }
         return addresses.Count == 0 ? null : string.Join(", ", addresses);
     }
 
+    /// <summary>
+    /// The plain address <paramref name="candidate"/> is, or names in angle brackets after a display
+    /// name; null for anything else. A name may hold spaces but no control character or separator.
+    /// </summary>
+    private static string? AddressIn(string candidate)
+    {
+        var open = candidate.LastIndexOf('<');
+        if (open < 0 || !candidate.EndsWith('>'))
+            return IsPlainAddress(candidate) ? candidate : null;
+
+        foreach (var c in candidate[..open])
+            if (IsControlOrSeparator(c)) return null;
+        var inner = candidate[(open + 1)..^1];
+        return IsPlainAddress(inner) ? inner : null;
+    }
+
+    private static bool IsControlOrSeparator(char c) =>
+        char.IsControl(c)
+        || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator
+                                      or System.Globalization.UnicodeCategory.ParagraphSeparator;
+
     private static bool IsPlainAddress(string candidate)
     {
         foreach (var c in candidate)
-        {
-            if (char.IsWhiteSpace(c) || char.IsControl(c)) return false;
-            var category = char.GetUnicodeCategory(c);
-            if (category is System.Globalization.UnicodeCategory.LineSeparator
-                         or System.Globalization.UnicodeCategory.ParagraphSeparator)
-                return false;
-        }
+            if (char.IsWhiteSpace(c) || IsControlOrSeparator(c)) return false;
         var at = candidate.LastIndexOf('@');
         if (at <= 0 || at == candidate.Length - 1) return false;
         // As MimeKit reads it, and nothing more than the address: no name, no route, no group.
@@ -127,7 +166,7 @@ public static class MailtoLink
     /// cannot be opened is never silent, and empty when it opened, which retires an earlier notice.
     /// Pressing Enter on a link and choosing Open from the link menu both come through here.
     /// </summary>
-    public static void Activate(string uri, Action<MailtoRequest> compose, Func<string, bool> openExternal,
+    public static void Activate(string uri, Func<MailtoRequest, bool> compose, Func<string, bool> openExternal,
                                 Action<string> report)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -135,11 +174,21 @@ public static class MailtoLink
     }
 
     /// <summary>
+    /// As <see cref="Activate(string, Func{MailtoRequest, bool}, Func{string, bool}, Action{string})"/>,
+    /// with any other link going through <see cref="ExternalUriPolicy"/>: how the reading pane and a
+    /// message window open a link, one line each, so the two cannot drift apart.
+    /// </summary>
+    public static void Activate(string uri, Func<MailtoRequest, bool> compose, Action<string> report) =>
+        Activate(uri, compose, ExternalUriPolicy.TryOpenExternal, report);
+
+    /// <summary>
     /// Opens a link the user activated in a message: an email link in QuickMail's compose window,
     /// anything else through <paramref name="openExternal"/>. An email link QuickMail cannot use
-    /// goes nowhere — never on to Windows, which would take it whole. Returns whether anything opened.
+    /// goes nowhere — never on to Windows, which would take it whole. Returns whether anything opened:
+    /// for an email link, what <paramref name="compose"/> says, since a request no compose window
+    /// takes opens nothing either.
     /// </summary>
-    public static bool Open(string uri, Action<MailtoRequest> compose, Func<string, bool> openExternal)
+    public static bool Open(string uri, Func<MailtoRequest, bool> compose, Func<string, bool> openExternal)
     {
         ArgumentNullException.ThrowIfNull(compose);
         ArgumentNullException.ThrowIfNull(openExternal);
@@ -151,21 +200,15 @@ public static class MailtoLink
             LogService.Log("MailtoLink: ignored an email link with no usable address.");
             return false;
         }
-        compose(request);
-        return true;
+        return compose(request);
     }
 
     /// <summary>The first <c>subject=</c> field, decoded and cleaned, or null when there is none.</summary>
     private static string? SubjectOf(string query)
     {
-        foreach (var field in query.Split('&'))
-        {
-            var eq = field.IndexOf('=');
-            var name = eq >= 0 ? field[..eq] : field;
-            if (!name.Equals("subject", StringComparison.OrdinalIgnoreCase)) continue;
+        foreach (var value in FieldValues(query, "subject"))
             // "+" stays a plus: RFC 6068 percent-encodes a space, and a mailto is not a form.
-            return Clean(Uri.UnescapeDataString(eq >= 0 ? field[(eq + 1)..] : string.Empty));
-        }
+            return Clean(Uri.UnescapeDataString(value));
         return null;
     }
 
@@ -193,8 +236,10 @@ public static class MailtoLink
             if (sb.Length >= MaxSubjectLength) break;
         }
 
+        // Cut at the limit, then never end in a space or half a character: a space appended just
+        // before the limit was kept while the character after it was cut off.
         if (sb.Length > MaxSubjectLength) sb.Length = MaxSubjectLength;
-        if (sb.Length > 0 && char.IsHighSurrogate(sb[^1])) sb.Length--;
+        while (sb.Length > 0 && (sb[^1] == ' ' || char.IsHighSurrogate(sb[^1]))) sb.Length--;
         return sb.Length == 0 ? null : sb.ToString();
     }
 }

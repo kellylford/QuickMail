@@ -48,7 +48,7 @@ public static class LinkContextMenuSupport
     /// </param>
     public static LinkMenuState Attach(CoreWebView2 core, CoreWebView2Environment environment,
                                        IClipboardService clipboard, Action<string> reportFailure,
-                                       Action<MailtoRequest> composeTo)
+                                       Func<MailtoRequest, bool> composeTo)
     {
         ArgumentNullException.ThrowIfNull(core);
         ArgumentNullException.ThrowIfNull(environment);
@@ -112,7 +112,7 @@ public static class LinkContextMenuSupport
     public sealed record MenuContext(
         IClipboardService Clipboard,
         Action<string> Report,
-        Action<MailtoRequest> ComposeTo,
+        Func<MailtoRequest, bool> ComposeTo,
         Func<string, bool>? OpenExternal = null);
 
     /// <summary>One entry in the menu: what it is called and what choosing it does.</summary>
@@ -148,7 +148,8 @@ public static class LinkContextMenuSupport
 
         if (MailtoRecipient(link.Href) is { } recipient)
             // Only the address, as the item's name says; Open takes the subject too.
-            items.Add(new("New Message to This Address", ctx => ctx.ComposeTo(new MailtoRequest(recipient, null))));
+            items.Add(new("New Message to This Address", ctx =>
+                ctx.Report(ctx.ComposeTo(new MailtoRequest(recipient, null)) ? string.Empty : MailtoLink.CouldNotOpenText)));
 
         return items;
     }

@@ -70,15 +70,16 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// message it is in. Wired to <see cref="MainViewModel.ComposeFromLink"/> so the compose window is
     /// created the same way it is everywhere else, and sent from the message's own account.
     /// </summary>
-    public Action<MailtoRequest, MailMessageSummary?>? ComposeToAction { get; set; }
+    public Func<MailtoRequest, MailMessageSummary?, bool>? ComposeToAction { get; set; }
 
     /// <summary>
     /// A mailto: link in this window's message, activated or chosen from the link menu. Passes the
     /// message the window is showing, so the new message goes from that message's account and not
     /// from whichever account the main window has moved on to (#1196 review).
     /// </summary>
-    public void ComposeFromLink(MailtoRequest request) =>
-        ComposeToAction?.Invoke(request, MessageDetail ?? SelectedMessage);
+    /// <returns>False when nothing took the request, so the link reports that it could not open.</returns>
+    public bool ComposeFromLink(MailtoRequest request) =>
+        ComposeToAction?.Invoke(request, MessageDetail ?? SelectedMessage) ?? false;
     public Func<AttachmentModel?, Task>? OpenAttachmentAction   { get; set; }
     public Func<AttachmentModel?, Task>? SaveAttachmentAction   { get; set; }
     public Func<Task>? SaveAllAttachmentsAction { get; set; }

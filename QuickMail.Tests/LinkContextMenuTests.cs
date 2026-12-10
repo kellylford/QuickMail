@@ -339,7 +339,7 @@ public class LinkContextMenuTests
     {
         var entry = LinkContextMenuSupport.ItemsFor(new LinkContextMenuSupport.Link(href, text))
                                           .Single(i => i.Label == label);
-        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => true));
     }
 
     /// <summary>
@@ -541,7 +541,7 @@ public class LinkContextMenuTests
             new LinkContextMenuSupport.Link("https://example.com/x", "Click here"))
             .Single(i => i.Label == "Open");
 
-        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => true));
 
         // Either outcome is a report; what must never happen is silence on one and text on the other.
         Assert.Single(reported);

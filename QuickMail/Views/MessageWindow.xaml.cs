@@ -1318,8 +1318,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// window, with only its address and subject, and anything else through the allow-list to
     /// Windows. See <see cref="Helpers.MailtoLink"/>.
     /// </summary>
-    private void OpenLink(string uri) =>
-        Helpers.MailtoLink.Activate(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal, ReportLinkMenuResult);
+    private void OpenLink(string uri) => Helpers.MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
 
-    private void ComposeFromLink(Helpers.MailtoRequest request) => _vm.ComposeFromLink(request);
+    private bool ComposeFromLink(Helpers.MailtoRequest request) => _vm.ComposeFromLink(request);
 }

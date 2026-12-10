@@ -490,7 +490,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await OnActiveTabChangedAsync();
 
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
+            {
+                // No message is on show, so no link in one can be answered from its account.
+                _shownMessage = null;
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
+            }
 
             // Lazy-initialize the reading pane WebView2 the first time the user switches
             // away from Window mode (the HWND was intentionally skipped at startup).
@@ -4588,6 +4592,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         try { MessageBody.CoreWebView2.Stop(); }
         catch (Exception ex) { LogService.Log("RerenderReadingPane/Stop", ex); }
         MessageBody.CoreWebView2.NavigateToString(html);
+        // This renders _vm.MessageDetail, which may not be the message the pane last showed.
+        _shownMessage = ShownMessage.Of(detail);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4658,7 +4664,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!_webViewReady) return;
 
         var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
-        _shownDetail = detail;
         var opened = System.Diagnostics.Stopwatch.StartNew();
         var themeCss = BuildReadingPaneThemeCss();
         var plainText = _vm.ReadAsPlainText;
@@ -4681,6 +4686,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         if (renderVersion != _messageBodyRenderVersion)
             return;
+
+        // Only now is this message's body the one on show: until it loaded, a link activated in the
+        // pane was still in the previous message, and must be answered from that one's account.
+        _shownMessage = ShownMessage.Of(detail);
 
         // Debug screenshot capture (#175): the rendered reading pane is the surface
         // PrintWindow exists for. Deferred to ApplicationIdle because WebView2
@@ -4881,18 +4890,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// window, with only its address and subject, and anything else through the allow-list to
     /// Windows. See <see cref="Helpers.MailtoLink"/>.
     /// </summary>
-    private void OpenLink(string uri) =>
-        Helpers.MailtoLink.Activate(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal, ReportLinkMenuResult);
+    private void OpenLink(string uri) => MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
 
     /// <summary>
-    /// The message whose body the reading pane is showing: set as each body is rendered, so a link
-    /// in it is answered from that message's account (#1196 review). Not <c>_vm.MessageDetail</c>,
-    /// which a message window writes its own message into before Reply and Forward.
+    /// The message whose body the reading pane is showing, so a link in it is answered from that
+    /// message's account (#1196 review). Set once a body has loaded, by both render paths, and
+    /// cleared when the pane is blanked. Not <c>_vm.MessageDetail</c>, which a message window writes
+    /// its own message into before Reply and Forward. Only what choosing the account needs is kept.
     /// </summary>
-    private MailMessageDetail? _shownDetail;
+    private MailMessageSummary? _shownMessage;
 
-    private void ComposeFromLink(Helpers.MailtoRequest request) =>
-        _vm.ComposeFromLink(request, _shownDetail);
+    private bool ComposeFromLink(MailtoRequest request) => _vm.ComposeFromLink(request, _shownMessage);
 
     // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
     // push focus into the HTML document body so the user can read/navigate content.

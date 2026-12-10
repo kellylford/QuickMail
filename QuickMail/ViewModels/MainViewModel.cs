@@ -9368,18 +9368,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// (#1196 review). Only with no message at all does the selected account send.
     /// </para>
     /// </summary>
-    public void ComposeFromLink(Helpers.MailtoRequest request, MailMessageSummary? source)
+    /// <returns>Whether a compose window was asked for, so a link that opens nothing says so.</returns>
+    public bool ComposeFromLink(Helpers.MailtoRequest request, MailMessageSummary? source)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.Address)) return;
+        if (string.IsNullOrWhiteSpace(request.Address) || ComposeRequested is not { } compose) return false;
 
-        ComposeRequested?.Invoke(new ComposeModel
+        compose(new ComposeModel
         {
             Kind      = ComposeKind.NewMessage,
             AccountId = source is not null ? SendingAccountFor(source) : SelectedAccount?.Id ?? Guid.Empty,
             To        = request.Address,
             Subject   = request.Subject ?? string.Empty,
         });
+        return true;
     }
 
     /// <summary>Cached detail for the Properties dialog, repaired first so the From row shows a real
