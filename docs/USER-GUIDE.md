@@ -1166,7 +1166,7 @@ Press Enter on a message in the list to open it in the reading pane (or in a new
 
 ### Reading Pane
 
-The reading pane renders HTML messages with WebView2. Web links open in your default browser.
+The reading pane renders HTML messages with WebView2. Web links open in your default browser. A link QuickMail won't open, such as one to a file on your computer, or one Windows can't open, writes "Could not open the link." at the end of the message instead of doing nothing.
 
 **Email links open a new message in QuickMail**, not in whichever mail program Windows has registered. The address is filled in, and so is the subject if the link gives one, which is how some unsubscribe links work. Anything else the link asks for is ignored: copies to other people, message text, and attached files. A link can't add a hidden copy to someone or attach a file from your computer. The subject is a single line of up to 255 characters, and you can change it before you send. The new message is sent from the account the message came to, as a reply would be, so an unsubscribe request comes from the address the list knows. A link with several addresses fills them all in. If a link can't be used, for example because it holds something other than email addresses, QuickMail writes "Could not open the link." at the end of the message instead of doing nothing, the same way the link menu reports a failure (described below).
 

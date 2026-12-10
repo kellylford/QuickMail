@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
@@ -212,15 +213,105 @@ public class MailtoLinkTests
 
     /// <summary>
     /// The same recipient twice, from the address part and a to= field (some list software writes
-    /// both), or in two cases: kept once, as first written.
+    /// both), or with the domain in another case: kept once, as first written.
     /// </summary>
     [Theory]
     [InlineData("mailto:list@example.com?to=list@example.com", "list@example.com")]
-    [InlineData("mailto:LIST@example.com,list@EXAMPLE.com", "LIST@example.com")]
+    [InlineData("mailto:list@example.com,list@EXAMPLE.com", "list@example.com")]
     [InlineData("mailto:a@example.com,b@example.com,a@example.com", "a@example.com, b@example.com")]
     [InlineData("mailto:Jane%20%3Cjane@example.com%3E?to=jane@example.com", "jane@example.com")]
     public void DuplicateRecipients_AreKeptOnce(string href, string expected)
         => Assert.Equal(expected, MailtoLink.Parse(href)?.Address);
+
+    /// <summary>
+    /// The part before the @ may be case-sensitive (RFC 5321 leaves it to the receiving server), so
+    /// two addresses differing only there are two recipients; dropping one changed who got the mail.
+    /// </summary>
+    [Fact]
+    public void AddressesDifferingOnlyInTheLocalPartsCase_AreBothKept()
+        => Assert.Equal("Bob@example.com, bob@example.com", MailtoLink.Parse("mailto:Bob@example.com,bob@example.com")?.Address);
+
+    /// <summary>
+    /// The subject is cut to 255 characters, so decoding megabytes of it first was work thrown away,
+    /// done on every activation and every time the link menu was built. Only as much of the raw
+    /// field as could make 255 characters is decoded.
+    /// </summary>
+    [Fact]
+    public void HugeSubject_IsCutBeforeItIsDecoded()
+    {
+        var subject = MailtoLink.Parse("mailto:a@example.com?subject=" + new string('x', 2_000_000))?.Subject;
+        Assert.Equal(new string('x', MailtoLink.MaxSubjectLength), subject);
+        Assert.True(MailtoLink.MaxRawSubjectLength >= MailtoLink.MaxSubjectLength * 12,
+            "the raw cap must hold 255 characters at their longest encoding (4 bytes, %XX each)");
+    }
+
+    [Fact]
+    public void SubjectTextBeyondTheRawCap_IsNotRead()
+    {
+        // Spaces collapse to nothing at the start, so all that is left within the cap is nothing.
+        var href = "mailto:a@example.com?subject=" + string.Concat(Enumerable.Repeat("%20", MailtoLink.MaxRawSubjectLength)) + "Hi";
+        Assert.Null(MailtoLink.Parse(href)?.Subject);
+    }
+
+    [Fact]
+    public void RawCapNeverLeavesHalfAnEscape()
+    {
+        // The cut falls inside "%41": what is decoded must not end in a stray "%4".
+        var href = "mailto:a@example.com?subject=" + new string('a', MailtoLink.MaxRawSubjectLength - 1) + "%41";
+        Assert.DoesNotContain('%', MailtoLink.Parse(href)?.Subject ?? string.Empty);
+    }
+
+    // ── Reporting an outcome ────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Report_SaysTheSameThingForEveryPathThatOpensALink()
+    {
+        var reported = new List<string>();
+        MailtoLink.Report(true, reported.Add);
+        MailtoLink.Report(false, reported.Add);
+        Assert.Equal([string.Empty, MailtoLink.CouldNotOpenText], reported);
+    }
+
+    [Fact]
+    public void LinkMenu_ReportsThroughTheSharedRule()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/LinkContextMenuSupport.cs"));
+        Assert.DoesNotContain("CouldNotOpenText", source, StringComparison.Ordinal);
+        Assert.Contains("MailtoLink.Report(", source, StringComparison.Ordinal);
+    }
+
+    // ── The link menu is offered on every email link Enter opens ────────────────────────────────
+
+    /// <summary>
+    /// The menu was offered only for a link <see cref="Uri"/> could parse, so links MailtoLink opens
+    /// on Enter (several addresses, an encoded @) had no menu at all: no Open, Copy Address or New
+    /// Message to This Address.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:a%40b.com", "a@b.com")]
+    [InlineData("mailto:%22Doe%2C%20Jane%22%20%3Cjane@example.com%3E", "jane@example.com")]
+    public void LinkMenu_IsOfferedOnEmailLinksUriCannotParse(string href, string recipient)
+    {
+        Assert.False(ExternalUriPolicy.IsAllowed(href), "the allow-list now accepts this; the test no longer proves anything");
+
+        var link = LinkContextMenuSupport.LinkFor(true, href, true, "Write to us");
+        Assert.NotNull(link);
+        var labels = LinkContextMenuSupport.ItemsFor(link!).Select(i => i.Label).ToList();
+        Assert.Contains("Open", labels);
+        Assert.Contains("Copy Address", labels);
+        Assert.Contains("New Message to This Address", labels);
+
+        var (composed, _, _) = RunMenu("New Message to This Address", href);
+        Assert.Equal([new MailtoRequest(recipient, null)], composed);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("file:///C:/Windows/win.ini")]
+    [InlineData("search-ms:query=x")]
+    public void LinkMenu_IsStillNotOfferedOnLinksNeitherPathOpens(string href)
+        => Assert.Null(LinkContextMenuSupport.LinkFor(true, href, true, "x"));
 
     /// <summary>
     /// A display name is dropped and its address kept. The name is never used, so nothing the sender
@@ -750,10 +841,63 @@ public class MailtoLinkTests
         Assert.IsNotType<MailMessageDetail>(t.Current);
     }
 
+    // ── A page counts only when it has really loaded ────────────────────────────────────────────
+
     /// <summary>
-    /// Both reading-pane render paths go through the tracker (the re-render for a theme change or
-    /// Load Pictures recorded its message before the page had loaded), and blanking the pane clears
-    /// it. The orderings themselves are the tests above; this pins that MainWindow uses them.
+    /// The wait for a page gives up after a grace period, and the page may still be loading: until it
+    /// loads, the previous body is the one on show. A load counts when it happens, even after the
+    /// grace, and a page that never loads never counts.
+    /// </summary>
+    [Fact]
+    public async Task Tracker_ALoadAfterTheGracePeriod_CountsWhenItHappens()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        var load = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        t.Navigating(2, Msg("B", Second.Id));
+        var tracking = t.LoadedWhenAsync(2, load.Task, TimeSpan.FromSeconds(30));
+        Assert.Equal("A", t.Current?.MessageId);   // B is still loading
+
+        load.SetResult(true);
+        await tracking;
+        Assert.Equal("B", t.Current?.MessageId);
+    }
+
+    [Fact]
+    public async Task Tracker_APageThatNeverLoads_NeverCounts()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        t.Navigating(2, Msg("B", Second.Id));
+
+        await t.LoadedWhenAsync(2, new TaskCompletionSource<bool>().Task, TimeSpan.FromMilliseconds(20));
+
+        Assert.Equal("A", t.Current?.MessageId);
+    }
+
+    [Fact]
+    public async Task Tracker_ALateLoadOfAReplacedPage_DoesNotCount()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        var lateB = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        t.Navigating(2, Msg("B", Second.Id));
+        var trackingB = t.LoadedWhenAsync(2, lateB.Task, TimeSpan.FromSeconds(30));
+
+        t.Navigating(3, Msg("C", First.Id));
+        t.Loaded(3);
+        lateB.SetResult(true);
+        await trackingB;
+
+        Assert.Equal("C", t.Current?.MessageId);
+    }
+
+    /// <summary>
+    /// Both reading-pane render paths go through the tracker: each says it is navigating, then hands
+    /// its navigation over to report the load whenever it really happens (it used to report when the
+    /// wait gave up, and the re-render before its page had loaded at all). Blanking the pane clears
+    /// it. The orderings are the tests above; this pins that MainWindow uses them.
     /// </summary>
     [Fact]
     public void ReadingPane_TellsTheTrackerAboutEveryRender()
@@ -761,23 +905,53 @@ public class MailtoLinkTests
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
         Assert.DoesNotContain("_shownDetail", source, StringComparison.Ordinal);
         Assert.DoesNotContain("_shownMessage =", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("_shown.Loaded(", source, StringComparison.Ordinal);
 
         foreach (var signature in new[] { "private async Task ShowMessageBodyAsync(", "private async Task RerenderReadingPaneAsync(" })
-        {
-            var body = MethodBody(source, signature);
-            var navigating = body.IndexOf("_shown.Navigating(renderVersion, detail)", StringComparison.Ordinal);
-            var navigate = body.IndexOf("MessageBodyNavigation.Navigate(", StringComparison.Ordinal);
-            var waited = body.IndexOf("navigation.WaitAsync(", StringComparison.Ordinal);
-            var loaded = body.IndexOf("_shown.Loaded(renderVersion)", StringComparison.Ordinal);
-            Assert.True(navigating >= 0 && navigate > navigating, signature + " must tell the tracker before it navigates");
-            Assert.True(waited > navigate && loaded > waited, signature + " must report the load after waiting for it");
-            var superseded = body.IndexOf("renderVersion != _messageBodyRenderVersion", waited, StringComparison.Ordinal);
-            Assert.True(superseded < 0 || superseded > loaded, signature + " must report the load before giving up to a newer render");
-        }
+            AssertTracksItsRender(MethodBody(source, signature), signature, "renderVersion");
 
         var blank = source.IndexOf("NavigateToString(\"<html><body></body></html>\")", StringComparison.Ordinal);
         Assert.True(blank >= 0);
         Assert.Contains("_shown.Clear()", source.Substring(Math.Max(0, blank - 300), 600), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The message window set the message it was moving to before that message's body was rendered,
+    /// so a link in the body still on show went from the next message's account. It follows the
+    /// body on show the same way the reading pane does, and its links use that message.
+    /// </summary>
+    [Fact]
+    public void MessageWindow_TellsTheTrackerAboutTheRenderThatChangesMessage()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MessageWindow.xaml.cs"));
+        AssertTracksItsRender(MethodBody(source, "private async Task ShowMessageBodyAsync("), "MessageWindow.ShowMessageBodyAsync", "version");
+        Assert.Contains("_vm.ComposeFromLink(request, _shown.Current)", source, StringComparison.Ordinal);
+    }
+
+    private static void AssertTracksItsRender(string body, string where, string versionName)
+    {
+        var navigating = body.IndexOf($"_shown.Navigating({versionName}, detail)", StringComparison.Ordinal);
+        var navigate = body.IndexOf("MessageBodyNavigation.Navigate(", StringComparison.Ordinal);
+        var reported = body.IndexOf($"navigation.ReportLoadAsync(_shown, {versionName})", StringComparison.Ordinal);
+        Assert.True(navigating >= 0 && navigate > navigating, where + " must tell the tracker before it navigates");
+        Assert.True(reported > navigate, where + " must hand its navigation to the tracker");
+        Assert.DoesNotContain("using var navigation", body, StringComparison.Ordinal);
+    }
+
+    /// <summary>The message the window says is on show wins over the one it is moving to.</summary>
+    [Fact]
+    public void MessageWindow_UsesTheShownMessage_OverTheOneItIsMovingTo()
+    {
+        var (vm, opened) = TwoAccounts();
+        var winVm = new MessageWindowViewModel
+        {
+            ComposeToAction = vm.ComposeFromLink,
+            MessageDetail = new MailMessageDetail { MessageId = "B", AccountId = Second.Id, FolderName = "INBOX" },
+        };
+
+        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null), Msg("A", First.Id));
+
+        Assert.Equal(First.Id, Assert.Single(opened).AccountId);
     }
 
     // ── A notice is cleared only when one is standing ───────────────────────────────────────────

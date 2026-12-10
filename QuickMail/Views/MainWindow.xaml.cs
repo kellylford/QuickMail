@@ -4593,9 +4593,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // tracker hears about it, and counts it once its page has loaded (the navigation stops the
         // old page first, as the Stop here used to).
         _shown.Navigating(renderVersion, detail);
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane");
-        await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
-        _shown.Loaded(renderVersion);
+        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane");
+        _ = navigation.ReportLoadAsync(_shown, renderVersion);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4682,15 +4681,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
         _shown.Navigating(renderVersion, detail);
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody");
+        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody");
+        // The tracker counts this body when its page really loads, even after the wait below has
+        // given up or a newer render has started (that one has not navigated yet, so this body is on
+        // show until it does); it ignores the load if a newer render has navigated since. It owns
+        // the navigation from here and disposes it.
+        _ = navigation.ReportLoadAsync(_shown, renderVersion);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
-
-        // Before the check below: a newer render that has not navigated yet leaves this body on show,
-        // so a link in it is answered from this message's account. The tracker ignores the load if
-        // a newer render has navigated since.
-        _shown.Loaded(renderVersion);
 
         if (renderVersion != _messageBodyRenderVersion)
             return;

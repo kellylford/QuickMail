@@ -149,7 +149,7 @@ public static class LinkContextMenuSupport
         if (MailtoRecipient(link.Href) is { } recipient)
             // Only the address, as the item's name says; Open takes the subject too.
             items.Add(new("New Message to This Address", ctx =>
-                ctx.Report(ctx.ComposeTo(new MailtoRequest(recipient, null)) ? string.Empty : MailtoLink.CouldNotOpenText)));
+                MailtoLink.Report(ctx.ComposeTo(new MailtoRequest(recipient, null)), ctx.Report)));
 
         return items;
     }
@@ -173,7 +173,10 @@ public static class LinkContextMenuSupport
     public static Link? LinkFor(bool hasLinkUri, string? linkUri, bool hasLinkText, string? linkText)
     {
         if (!hasLinkUri) return null;
-        if (!ExternalUriPolicy.IsAllowed(linkUri)) return null;
+        // Offered on any link that one of the two paths opens: the allow-list's, or MailtoLink's for
+        // an email link the allow-list cannot parse (several addresses, an encoded @), which Enter
+        // opens; with no menu, it had no Open, Copy Address or New Message to This Address (#1196).
+        if (!ExternalUriPolicy.IsAllowed(linkUri) && !MailtoLink.IsMailto(linkUri)) return null;
 
         return new Link(linkUri!, Collapse(hasLinkText ? linkText : null));
     }

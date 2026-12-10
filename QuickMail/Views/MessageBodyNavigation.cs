@@ -63,6 +63,20 @@ internal sealed class MessageBodyNavigation : IDisposable
         return await Task.WhenAny(_completed.Task, Task.Delay(remaining)) == _completed.Task;
     }
 
+    /// <summary>Longest a navigation is watched for a load that comes after its render stopped waiting.</summary>
+    internal static readonly TimeSpan ShownLoadLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Tells <paramref name="tracker"/> when this navigation's page has really loaded, however long
+    /// after the render's own wait that is (#1196 review), then disposes this navigation. The caller
+    /// hands the navigation over: it must not dispose it, or a late load would never be seen.
+    /// </summary>
+    public async Task ReportLoadAsync(ShownMessageTracker tracker, int render)
+    {
+        try { await tracker.LoadedWhenAsync(render, _completed.Task, ShownLoadLimit); }
+        finally { Dispose(); }
+    }
+
     private void OnStarting(object? sender, CoreWebView2NavigationStartingEventArgs e) =>
         _matcher.Started(e.NavigationId, e.Uri);
 

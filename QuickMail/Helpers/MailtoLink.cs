@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using QuickMail.Services;
 
@@ -55,22 +56,41 @@ public static class MailtoLink
     /// </summary>
     public const int MaxAddressLength = 2000;
 
+    /// <summary>
+    /// Longest part of a raw <c>subject=</c> field that is decoded: enough for
+    /// <see cref="MaxSubjectLength"/> characters at their longest encoding (four UTF-8 bytes, each
+    /// written %XX). The subject is cut to that length anyway, so decoding more is work thrown away.
+    /// </summary>
+    public const int MaxRawSubjectLength = MaxSubjectLength * 12;
+
     /// <summary>What a link that cannot be opened reports, from Enter and from the link menu alike.</summary>
     public const string CouldNotOpenText = "Could not open the link.";
+
+    /// <summary>
+    /// Reports whether a link opened, the one rule every way of opening a link follows:
+    /// <see cref="CouldNotOpenText"/> when it did not, so it is never silent, and empty when it did,
+    /// which retires an earlier notice.
+    /// </summary>
+    public static void Report(bool opened, Action<string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        report(opened ? string.Empty : CouldNotOpenText);
+    }
 
     /// <summary>
     /// The address and subject of an email link, or null when it is not one QuickMail can write to:
     /// another scheme, no address, or anything in the address part that is not a plain address.
     /// </summary>
-    public static MailtoRequest? Parse(string? href)
-    {
-        if (!IsMailto(href)) return null;
+    public static MailtoRequest? Parse(string? href) => IsMailto(href) ? ReadMailto(href!) : null;
 
+    /// <summary><see cref="Parse"/> for a link already known to be an email link.</summary>
+    private static MailtoRequest? ReadMailto(string href)
+    {
         // Read from the raw string, not through Uri. For a mailto, .NET puts the address in UserInfo
         // and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong; and Uri
         // refuses a link with several addresses (RFC 6068 separates them with commas) outright.
         // Read without what Uri ignores around it, so " mailto:…" reads as the link Uri sees.
-        var link = Trimmed(href!);
+        var link = Trimmed(href);
         if (!link.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)) return null;
         var rest = link[Scheme.Length..];
         // A #fragment is not part of the address or of any field, as a browser reads the link. A "#"
@@ -83,7 +103,7 @@ public static class MailtoLink
 
         // RFC 6068 lets a to= field name recipients too, as well as or instead of the address part.
         // They are recipients the user sees in To, so they get the address part's check and its cap.
-        var raw = new System.Collections.Generic.List<string> { rawAddress };
+        var raw = new List<string> { rawAddress };
         raw.AddRange(FieldValues(query, "to"));
         var rawLength = 0;
         foreach (var r in raw) rawLength += r.Length;
@@ -96,7 +116,7 @@ public static class MailtoLink
     }
 
     /// <summary>The raw (still encoded) values of every field named <paramref name="name"/>, any case.</summary>
-    private static System.Collections.Generic.IEnumerable<string> FieldValues(string query, string name)
+    private static IEnumerable<string> FieldValues(string query, string name)
     {
         foreach (var field in query.Split('&'))
         {
@@ -113,22 +133,30 @@ public static class MailtoLink
     /// line or paragraph separator, or a space inside it is refused, because a changed address could
     /// be someone else's. A display name (Jane &lt;jane@…&gt;) is dropped and only its address kept:
     /// the name is never used, so nothing the sender wrote in it reaches the new message. A comma or
-    /// semicolon inside a quoted name is part of the name. The same address twice, in any case, is
-    /// kept once, as first written.
+    /// semicolon inside a quoted name is part of the name. The same address twice is kept once, as
+    /// first written; the domain is compared without regard to case, the part before the @ exactly,
+    /// since RFC 5321 lets the receiving server treat its case as significant.
     /// </summary>
     private static string? AddressesOf(string decoded)
     {
         if (SplitOutsideQuotes(decoded) is not { } parts) return null;
-        var addresses = new System.Collections.Generic.List<string>();
-        var seen = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var addresses = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var part in parts)
         {
             var candidate = part.Trim();
             if (candidate.Length == 0) continue;
             if (AddressIn(candidate) is not { } address) return null;
-            if (seen.Add(address)) addresses.Add(address);
+            if (seen.Add(DuplicateKey(address))) addresses.Add(address);
         }
         return addresses.Count == 0 ? null : string.Join(", ", addresses);
+    }
+
+    /// <summary>An address with its domain in lower case: the form two copies of it are compared in.</summary>
+    private static string DuplicateKey(string address)
+    {
+        var at = address.LastIndexOf('@');
+        return address[..at] + address[at..].ToLowerInvariant();
     }
 
     /// <summary>
@@ -136,9 +164,9 @@ public static class MailtoLink
     /// backslash inside quotes escapes the next character, as in RFC 5322), or null when a quote is
     /// never closed: what follows it cannot be told apart from the name.
     /// </summary>
-    private static System.Collections.Generic.List<string>? SplitOutsideQuotes(string text)
+    private static List<string>? SplitOutsideQuotes(string text)
     {
-        var parts = new System.Collections.Generic.List<string>();
+        var parts = new List<string>();
         var current = new StringBuilder();
         var quoted = false;
         for (var i = 0; i < text.Length; i++)
@@ -225,8 +253,7 @@ public static class MailtoLink
     public static void Activate(string uri, Func<MailtoRequest, bool> compose, Func<string, bool> openExternal,
                                 Action<string> report)
     {
-        ArgumentNullException.ThrowIfNull(report);
-        report(Open(uri, compose, openExternal) ? string.Empty : CouldNotOpenText);
+        Report(Open(uri, compose, openExternal), report);
     }
 
     /// <summary>
@@ -251,7 +278,7 @@ public static class MailtoLink
 
         if (!IsMailto(uri)) return openExternal(uri);
 
-        if (Parse(uri) is not { } request)
+        if (ReadMailto(uri) is not { } request)
         {
             LogService.Log("MailtoLink: ignored an email link with no usable address.");
             return false;
@@ -264,8 +291,21 @@ public static class MailtoLink
     {
         foreach (var value in FieldValues(query, "subject"))
             // "+" stays a plus: RFC 6068 percent-encodes a space, and a mailto is not a form.
-            return Clean(Uri.UnescapeDataString(value));
+            return Clean(Uri.UnescapeDataString(CappedRaw(value)));
         return null;
+    }
+
+    /// <summary>
+    /// The first <see cref="MaxRawSubjectLength"/> characters of a raw field, moved back to before an
+    /// escape the cut would split, so no stray "%4" is decoded as text.
+    /// </summary>
+    private static string CappedRaw(string value)
+    {
+        if (value.Length <= MaxRawSubjectLength) return value;
+        var cut = MaxRawSubjectLength;
+        var percent = value.LastIndexOf('%', cut - 1, Math.Min(2, cut));
+        if (percent >= 0) cut = percent;
+        return value[..cut];
     }
 
     /// <summary>

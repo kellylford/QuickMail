@@ -780,7 +780,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // As the reading pane: this render's own completion, or the grace period, then focus
         // retries until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody");
+        // As the reading pane: the message counts as on show only when its page really loads, so a
+        // link in the previous body goes from that one's account until then (#1196 review).
+        _shown.Navigating(version, detail);
+        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody");
+        _ = navigation.ReportLoadAsync(_shown, version);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
@@ -1327,5 +1331,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void OpenLink(string uri) => Helpers.MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
 
-    private bool ComposeFromLink(Helpers.MailtoRequest request) => _vm.ComposeFromLink(request);
+    /// <summary>
+    /// The message whose body this window has on show. Its re-renders (Load Pictures, plain text)
+    /// keep the same message, so only the render that changes message tells it.
+    /// </summary>
+    private readonly Helpers.ShownMessageTracker _shown = new();
+
+    private bool ComposeFromLink(Helpers.MailtoRequest request) => _vm.ComposeFromLink(request, _shown.Current);
 }
