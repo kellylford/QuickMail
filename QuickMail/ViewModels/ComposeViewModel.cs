@@ -339,6 +339,31 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// </summary>
     public IAccountService AccountService => _accountService;
 
+    /// <summary>
+    /// Opens another compose window. Set by whoever opened this one; null where nothing can, and then
+    /// <see cref="ComposeToLinkAddress"/> reports that nothing opened.
+    /// </summary>
+    public Action<ComposeModel>? OpenComposeAction { get; set; }
+
+    /// <summary>
+    /// Opens a new message to an email link's address, from the account this message is being sent
+    /// from: the Markdown preview's email links (issue #1225). Only the address is carried; a link's
+    /// subject, body, cc and bcc are content the user may not have written (a quoted reply).
+    /// Returns false when nothing opened.
+    /// </summary>
+    public bool ComposeToLinkAddress(string address)
+    {
+        if (string.IsNullOrWhiteSpace(address) || OpenComposeAction is not { } open) return false;
+
+        open(new ComposeModel
+        {
+            Kind      = ComposeKind.NewMessage,
+            AccountId = SenderAccount?.Id ?? Guid.Empty,
+            To        = address,
+        });
+        return true;
+    }
+
     private readonly ISoundService? _sounds;
 
     /// <summary>The window's address suggestions play their sounds through it; null for none.</summary>

@@ -23,6 +23,7 @@ public partial class MarkdownPreviewWindow : Window
     private readonly string _html;
     private readonly CommandRegistry _registry = new();
     private readonly CancellationTokenSource _cts = new();
+    private readonly Func<string, bool>? _composeTo;
 
     /// <param name="themeCss">
     /// Optional theme CSS from <see cref="IThemeService.BuildMessageCss"/>. When
@@ -30,8 +31,14 @@ public partial class MarkdownPreviewWindow : Window
     /// variable set app-wide); when null, the legacy light/dark defaults apply
     /// via prefers-color-scheme.
     /// </param>
-    public MarkdownPreviewWindow(string? subject, string htmlFragment, string? themeCss = null)
+    /// <param name="composeTo">
+    /// Opens a new message to an email link's address and returns whether one opened; null where
+    /// nothing can, and an email link then reports that it could not be opened.
+    /// </param>
+    public MarkdownPreviewWindow(string? subject, string htmlFragment, string? themeCss = null,
+        Func<string, bool>? composeTo = null)
     {
+        _composeTo = composeTo;
         Title = string.IsNullOrWhiteSpace(subject)
             ? "Compose — Preview — QuickMail"
             : $"{subject.Trim()} — Preview — QuickMail";
@@ -94,22 +101,18 @@ public partial class MarkdownPreviewWindow : Window
                 }
             };
 
-            // Cancel external navigation — http/https/mailto open in the default browser.
+            // Cancel link navigation: http/https open in the default browser, email links open
+            // QuickMail's own new message (#1225), everything else is refused. See PreviewLinkRouter.
             // about: and data: are the WebView's own document navigations: NavigateToString
             // loads its content via a data:text/html URI in current WebView2 runtimes, so
             // blocking data: here cancels the preview's own content and leaves it blank
             // (issue 301). The content is CSP-locked in BuildHtml, so allowing it is safe.
             PreviewBody.CoreWebView2.NavigationStarting += (_, args) =>
             {
-                var uri = args.Uri;
-                if (string.IsNullOrEmpty(uri) ||
-                    uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
-                    uri.StartsWith("data:",  StringComparison.OrdinalIgnoreCase))
-                    return;
+                var link = PreviewLinkRouter.Route(args.Uri);
+                if (link.Kind == PreviewLinkKind.Own) return;
                 args.Cancel = true;
-                // Only allow-listed schemes (http/https/mailto) may leave the app
-                // via ShellExecute; data: and everything else is dropped. See ExternalUriPolicy.
-                Helpers.ExternalUriPolicy.TryOpenExternal(uri);
+                OpenLink(link, args.Uri);
             };
 
             // target="_blank" and Ctrl/Shift/middle-click raise NewWindowRequested instead of
@@ -118,7 +121,10 @@ public partial class MarkdownPreviewWindow : Window
             PreviewBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
                 args.Handled = true;
-                Helpers.ExternalUriPolicy.TryOpenExternal(args.Uri);
+                var link = PreviewLinkRouter.Route(args.Uri);
+                // A new window for the preview's own about:/data: content is not a link the user chose.
+                if (link.Kind == PreviewLinkKind.Own) return;
+                OpenLink(link, args.Uri);
             };
 
             PreviewBody.CoreWebView2.NavigateToString(_html);
@@ -131,6 +137,31 @@ public partial class MarkdownPreviewWindow : Window
         {
             LogService.Log("MarkdownPreviewWindow WebView2 init failed", ex);
         }
+    }
+
+    /// <summary>
+    /// Opens an activated link, or says it could not be opened, so activating a link is never silent.
+    /// Deferred to its own dispatcher turn: this runs inside a WebView2 callback, and opening a window
+    /// or a message box while that inbound COM call is still on the stack re-enters the STA (the hang
+    /// described at MainWindow.OpenComposeWindow).
+    /// </summary>
+    private void OpenLink(PreviewLink link, string? uri)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsLoaded) return;   // closed in the meantime
+            var opened = link.Kind switch
+            {
+                PreviewLinkKind.Email    => _composeTo?.Invoke(link.Address!) ?? false,
+                PreviewLinkKind.External => ExternalUriPolicy.TryOpenExternal(uri),
+                _                        => false,
+            };
+            if (opened) return;
+
+            LogService.Log($"MarkdownPreviewWindow: link not opened ({link.Kind})");
+            SafeModal.MessageBox(this, "Could not open the link.", "QuickMail",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }, DispatcherPriority.Input);
     }
 
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)

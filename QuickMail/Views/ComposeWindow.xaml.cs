@@ -1512,7 +1512,8 @@ public partial class ComposeWindow : Window
         var fragment = await WithPreviewPicturesAsync(_vm.GetBodyHtml());
         if (_previewWindow != null || !IsLoaded) return; // opened twice, or closed, while pictures were prepared
         _previewWindow = new MarkdownPreviewWindow(_vm.Subject, fragment,
-            _themeService?.BuildMessageCss(forceOnContent: false)) { Owner = this };
+            _themeService?.BuildMessageCss(forceOnContent: false),
+            composeTo: address => _vm.ComposeToLinkAddress(address)) { Owner = this };
         _previewWindow.Closed += (_, _) => { _previewWindow = null; FocusActiveEditor(); };
         _previewWindow.Show();
     }
