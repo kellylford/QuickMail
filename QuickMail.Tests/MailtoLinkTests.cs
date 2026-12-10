@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Services;
 using QuickMail.ViewModels;
 using QuickMail.Views;
 using Xunit;
@@ -109,14 +110,112 @@ public class MailtoLinkTests
     public void NotAUsableEmailLink_IsNull(string? href)
         => Assert.Null(MailtoLink.Parse(href));
 
+    /// <summary>
+    /// Several addresses, as RFC 6068 writes them (commas) and as some senders do (semicolons). Each
+    /// is kept, and they reach the To field joined the way QuickMail writes a list.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:a@example.com,b@example.com?subject=Hi", "a@example.com, b@example.com")]
+    [InlineData("mailto:a@example.com,%20b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:a@example.com;b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:a@example.com,,b@example.com,", "a@example.com, b@example.com")]
+    [InlineData("mailto:a%40example.com", "a@example.com")]
+    public void SeveralAddresses_AreAllKept(string href, string expected)
+        => Assert.Equal(expected, MailtoLink.Parse(href)?.Address);
+
+    /// <summary>
+    /// <see cref="Uri"/> refuses a mailto link with more than one address, so a link checked only
+    /// through it was refused outright. Guard the guard: if Uri starts accepting these, this test no
+    /// longer shows that MailtoLink reads them itself.
+    /// </summary>
+    [Fact]
+    public void SeveralAddresses_AreReadEvenThoughUriRefusesThem()
+    {
+        const string href = "mailto:a@example.com,b@example.com";
+        Assert.False(Uri.TryCreate(href, UriKind.Absolute, out _), "Uri now accepts this; the test no longer proves anything");
+        Assert.Equal("a@example.com, b@example.com", MailtoLink.Parse(href)?.Address);
+    }
+
+    /// <summary>
+    /// The address gets the same check as the subject, but refused rather than cleaned: changing an
+    /// address could make it someone else's. Only plain addresses are taken, no display names.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:a%09b@example.com")]             // tab
+    [InlineData("mailto:a%E2%80%A8b@example.com")]       // line separator
+    [InlineData("mailto:a%E2%80%A9b@example.com")]       // paragraph separator
+    [InlineData("mailto:a%00b@example.com")]             // NUL
+    [InlineData("mailto:a%20b@example.com")]             // a space inside an address
+    [InlineData("mailto:not-an-address")]
+    [InlineData("mailto:a@example.com,not-an-address")]
+    [InlineData("mailto:%22Jane%22%20%3Cjane@example.com%3E")]
+    public void AddressThatIsNotJustAddresses_IsRefused(string href)
+        => Assert.Null(MailtoLink.Parse(href));
+
+    [Fact]
+    public void AddressList_LongerThanTheCap_IsRefused()
+    {
+        string Link(int count) => "mailto:" + string.Join(",",
+            Enumerable.Range(0, count).Select(i => $"user{i:D4}@example.com"));
+        var fits = Enumerable.Range(1, 1000).Last(n => Link(n).Length - "mailto:".Length <= MailtoLink.MaxAddressLength);
+
+        Assert.NotNull(MailtoLink.Parse(Link(fits)));
+        Assert.Null(MailtoLink.Parse(Link(fits + 1)));
+    }
+
     // ── Activating a link ───────────────────────────────────────────────────────────────────────
 
     private sealed class Recorder
     {
         public List<MailtoRequest> Composed { get; } = [];
         public List<string> Opened { get; } = [];
-        public bool Open(string uri) => MailtoLink.Open(uri, Composed.Add, u => { Opened.Add(u); return true; });
+        public List<string> Reported { get; } = [];
+        public bool WindowsOpensIt { get; init; } = true;
+        public bool Open(string uri) => MailtoLink.Open(uri, Composed.Add, u => { Opened.Add(u); return WindowsOpensIt; });
+        public void Activate(string uri) =>
+            MailtoLink.Activate(uri, Composed.Add, u => { Opened.Add(u); return WindowsOpensIt; }, Reported.Add);
     }
+
+    // ── Activating a link is never silent ───────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Pressing Enter on a link that cannot be opened said nothing at all, while Open in the link
+    /// menu said "Could not open the link." Both now say it, in the same words.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:")]
+    [InlineData("mailto:a%0Ab@example.com")]
+    [InlineData("mailto:not-an-address")]
+    public void Activate_UnusableEmailLink_SaysItCouldNotOpen(string href)
+    {
+        var r = new Recorder();
+        r.Activate(href);
+
+        Assert.Equal([MailtoLink.CouldNotOpenText], r.Reported);
+        Assert.Empty(r.Composed);
+        Assert.Empty(r.Opened);
+    }
+
+    [Fact]
+    public void Activate_WebLinkWindowsCannotOpen_SaysItCouldNotOpen()
+    {
+        var r = new Recorder { WindowsOpensIt = false };
+        r.Activate("https://example.com/");
+        Assert.Equal([MailtoLink.CouldNotOpenText], r.Reported);
+    }
+
+    [Fact]
+    public void Activate_ALinkThatOpens_ReportsEmpty_SoAnEarlierNoticeIsCleared()
+    {
+        var r = new Recorder();
+        r.Activate("mailto:a@example.com?subject=Hi");
+        r.Activate("https://example.com/");
+        Assert.Equal([string.Empty, string.Empty], r.Reported);
+    }
+
+    [Fact]
+    public void CouldNotOpenText_IsTheLinkMenusWording()
+        => Assert.Equal("Could not open the link.", MailtoLink.CouldNotOpenText);
 
     [Fact]
     public void EmailLink_OpensQuickMailCompose_AndNothingGoesToWindows()
@@ -240,6 +339,15 @@ public class MailtoLinkTests
     }
 
     [Fact]
+    public void MenuOpen_OnAnUnusableEmailLink_SaysItCouldNotOpen()
+    {
+        var (composed, opened, reported) = RunMenu("Open", "mailto:a@example.com,not-an-address");
+        Assert.Equal([MailtoLink.CouldNotOpenText], reported);
+        Assert.Empty(composed);
+        Assert.Empty(opened);
+    }
+
+    [Fact]
     public void MenuNewMessageToThisAddress_StillTakesOnlyTheAddress()
     {
         var (composed, opened, _) = RunMenu("New Message to This Address", "mailto:a@example.com?subject=Hi");
@@ -255,58 +363,165 @@ public class MailtoLinkTests
         new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
         new StubRuleService(), new StubSmtpService());
 
-    [Fact]
-    public void ComposeToAddress_FillsInTheSubject()
+    private static readonly AccountModel First  = new() { Id = Guid.NewGuid(), Username = "me@first.example" };
+    private static readonly AccountModel Second = new() { Id = Guid.NewGuid(), Username = "me@second.example" };
+
+    /// <summary>A view model with two accounts, the first one selected in the main window.</summary>
+    private static (MainViewModel Vm, List<ComposeModel> Opened) TwoAccounts(bool secondIsDefault = false)
     {
         var vm = MakeVm();
-        ComposeModel? opened = null;
-        vm.ComposeRequested += m => opened = m;
+        var first  = new AccountModel { Id = First.Id,  Username = First.Username };
+        var second = new AccountModel { Id = Second.Id, Username = Second.Username, IsDefault = secondIsDefault };
+        vm.Accounts.Add(first);
+        vm.Accounts.Add(second);
+        vm.SelectedAccount = first;
+        var opened = new List<ComposeModel>();
+        vm.ComposeRequested += opened.Add;
+        return (vm, opened);
+    }
 
-        vm.ComposeToAddress("a@example.com", "unsubscribe");
+    private static MailMessageSummary MessageIn(Guid accountId) => new()
+    {
+        MessageId = "7", AccountId = accountId, FolderName = "INBOX",
+        Subject = "Weekly news", From = "news@list.example", To = "me@example.com",
+    };
 
-        Assert.NotNull(opened);
-        Assert.Equal(ComposeKind.NewMessage, opened!.Kind);
-        Assert.Equal("a@example.com", opened.To);
-        Assert.Equal("unsubscribe", opened.Subject);
-        Assert.True(string.IsNullOrEmpty(opened.Body));
+    [Fact]
+    public void ComposeFromLink_FillsInTheAddressAndSubject_AndNothingElse()
+    {
+        var (vm, opened) = TwoAccounts();
+
+        vm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"), MessageIn(First.Id));
+
+        var m = Assert.Single(opened);
+        Assert.Equal(ComposeKind.NewMessage, m.Kind);
+        Assert.Equal("list@example.com", m.To);
+        Assert.Equal("unsubscribe", m.Subject);
+        Assert.True(string.IsNullOrEmpty(m.Body));
+        Assert.True(string.IsNullOrEmpty(m.Cc));
+        Assert.True(string.IsNullOrEmpty(m.Bcc));
     }
 
     [Fact]
-    public void ComposeToAddress_WithNoSubject_LeavesItEmpty()
+    public void ComposeFromLink_WithNoSubject_LeavesItEmpty()
     {
-        var vm = MakeVm();
-        ComposeModel? opened = null;
-        vm.ComposeRequested += m => opened = m;
-
-        vm.ComposeToAddress("a@example.com");
-
-        Assert.Equal(string.Empty, opened?.Subject);
+        var (vm, opened) = TwoAccounts();
+        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), MessageIn(First.Id));
+        Assert.Equal(string.Empty, Assert.Single(opened).Subject);
     }
 
-    // ── Both message views route links through MailtoLink.Open ──────────────────────────────────
+    /// <summary>
+    /// An unsubscribe link must be answered from the account the message came to: the list knows
+    /// that address and no other. The main window's selected account is another account's here,
+    /// as it is when a message window is open on one account and the list has moved to another.
+    /// </summary>
+    [Fact]
+    public void ComposeFromLink_SendsFromTheMessagesOwnAccount_NotTheSelectedOne()
+    {
+        var (vm, opened) = TwoAccounts();
+        vm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"), MessageIn(Second.Id));
+        Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+    }
+
+    /// <summary>An opened .eml file is in no account: as for a reply, the default account sends.</summary>
+    [Fact]
+    public void ComposeFromLink_FromAnOpenedEmailFile_SendsFromTheDefaultAccount()
+    {
+        var (vm, opened) = TwoAccounts(secondIsDefault: true);
+        vm.ComposeFromLink(new MailtoRequest("list@example.com", null), MessageIn(OpenedMessageService.AccountId));
+        Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+    }
+
+    [Fact]
+    public void ComposeFromLink_WithNoMessage_SendsFromTheSelectedAccount()
+    {
+        var (vm, opened) = TwoAccounts();
+        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), null);
+        Assert.Equal(First.Id, Assert.Single(opened).AccountId);
+    }
+
+    // ── A message window's links ────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The message window hands a link to the main window with the message it is showing, wired as
+    /// MainWindow wires it. The subject goes through, and the window's message picks the account.
+    /// </summary>
+    [Fact]
+    public void MessageWindow_PassesTheSubject_AndItsOwnMessagesAccount()
+    {
+        var (vm, opened) = TwoAccounts();
+        var winVm = new MessageWindowViewModel
+        {
+            ComposeToAction = vm.ComposeFromLink,
+            SelectedMessage = MessageIn(Second.Id),
+        };
+
+        winVm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"));
+
+        var m = Assert.Single(opened);
+        Assert.Equal("unsubscribe", m.Subject);
+        Assert.Equal(Second.Id, m.AccountId);
+    }
+
+    [Fact]
+    public void MessageWindow_PrefersTheMessageItIsShowing()
+    {
+        var (vm, opened) = TwoAccounts();
+        var shown = new MailMessageDetail
+        {
+            MessageId = "8", AccountId = Second.Id, FolderName = "INBOX", Subject = "Shown",
+            From = "news@list.example", To = "me@example.com",
+        };
+        var winVm = new MessageWindowViewModel
+        {
+            ComposeToAction = vm.ComposeFromLink,
+            SelectedMessage = MessageIn(First.Id),
+            MessageDetail = shown,
+        };
+
+        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null));
+
+        Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+    }
+
+    /// <summary>The one line in MainWindow that the tests above stand in for.</summary>
+    [Fact]
+    public void MainWindow_WiresAMessageWindowsLinksToComposeFromLink()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
+        Assert.Contains("winVm.ComposeToAction = _vm.ComposeFromLink;", source, StringComparison.Ordinal);
+    }
+
+    // ── Both message views route links through MailtoLink.Activate ──────────────────────────────
 
     /// <summary>
     /// The reading pane and the message window open links from three events each (a navigation, a
     /// new-window request, and the link menu's Open). A direct call to TryOpenExternal there would
-    /// hand an email link, every field and all, to whatever mail program Windows has registered.
+    /// hand an email link, every field and all, to whatever mail program Windows has registered,
+    /// and a call to MailtoLink.Open alone would say nothing when the link cannot be opened.
     /// </summary>
     [Theory]
-    [InlineData("QuickMail/Views/MainWindow.xaml.cs")]
-    [InlineData("QuickMail/Views/MessageWindow.xaml.cs")]
-    [InlineData("QuickMail/Views/LinkContextMenuSupport.cs")]
-    public void MessageViews_NeverHandALinkStraightToWindows(string file)
+    [InlineData("QuickMail/Views/MainWindow.xaml.cs", "ReportLinkMenuResult")]
+    [InlineData("QuickMail/Views/MessageWindow.xaml.cs", "ReportLinkMenuResult")]
+    [InlineData("QuickMail/Views/LinkContextMenuSupport.cs", "ctx.Report")]
+    public void MessageViews_NeverHandALinkStraightToWindows_AndAlwaysReport(string file, string report)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
 
-        var direct = Regex.Matches(source, @"TryOpenExternal\b")
-            .Where(m => !LineOf(source, m.Index).Contains("MailtoLink.Open(", StringComparison.Ordinal)
-                     && !LineOf(source, m.Index).TrimStart().StartsWith("//", StringComparison.Ordinal)
-                     && !LineOf(source, m.Index).TrimStart().StartsWith("///", StringComparison.Ordinal))
-            .Select(m => LineOf(source, m.Index).Trim())
+        bool IsComment(string line) => line.TrimStart().StartsWith("//", StringComparison.Ordinal);
+        var direct = Regex.Matches(source, @"TryOpenExternal\b|MailtoLink\.Open\(")
+            .Select(m => LineOf(source, m.Index))
+            .Where(line => !line.Contains("MailtoLink.Activate(", StringComparison.Ordinal) && !IsComment(line))
+            .Select(line => line.Trim())
             .ToList();
-
         Assert.Empty(direct);
-        Assert.Contains("MailtoLink.Open(", source, StringComparison.Ordinal);
+
+        var activations = Regex.Matches(source, @"MailtoLink\.Activate\(")
+            .Select(m => LineOf(source, m.Index))
+            .Where(line => !IsComment(line))
+            .ToList();
+        Assert.NotEmpty(activations);
+        Assert.All(activations, line => Assert.Contains(report, line, StringComparison.Ordinal));
     }
 
     private static string RepoRoot()

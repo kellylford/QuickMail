@@ -4658,6 +4658,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!_webViewReady) return;
 
         var renderVersion = Interlocked.Increment(ref _messageBodyRenderVersion);
+        _shownDetail = detail;
         var opened = System.Diagnostics.Stopwatch.StartNew();
         var themeCss = BuildReadingPaneThemeCss();
         var plainText = _vm.ReadAsPlainText;
@@ -4881,10 +4882,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Windows. See <see cref="Helpers.MailtoLink"/>.
     /// </summary>
     private void OpenLink(string uri) =>
-        Helpers.MailtoLink.Open(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal);
+        Helpers.MailtoLink.Activate(uri, ComposeFromLink, Helpers.ExternalUriPolicy.TryOpenExternal, ReportLinkMenuResult);
+
+    /// <summary>
+    /// The message whose body the reading pane is showing: set as each body is rendered, so a link
+    /// in it is answered from that message's account (#1196 review). Not <c>_vm.MessageDetail</c>,
+    /// which a message window writes its own message into before Reply and Forward.
+    /// </summary>
+    private MailMessageDetail? _shownDetail;
 
     private void ComposeFromLink(Helpers.MailtoRequest request) =>
-        _vm.ComposeToAddress(request.Address, request.Subject);
+        _vm.ComposeFromLink(request, _shownDetail);
 
     // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
     // push focus into the HTML document body so the user can read/navigate content.
@@ -7219,7 +7227,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _ = _vm.ArchiveMessagesAsync([toArchive!]);   // why is set whenever toArchive is null
             win.Close();
         };
-        winVm.ComposeToAction = request => _vm.ComposeToAddress(request.Address, request.Subject);
+        winVm.ComposeToAction = _vm.ComposeFromLink;
 
         // Rules from the message being read: its own message and account, not the main list's
         // selection, and focus comes back to this window when the Rules Manager closes. A refusal

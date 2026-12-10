@@ -50,27 +50,88 @@ public static class MailtoLink
     }
 
     /// <summary>
+    /// Longest address part a link may have, as written in the link (before decoding): room for a
+    /// long list of recipients, and a bound on what message content can put in the To field.
+    /// </summary>
+    public const int MaxAddressLength = 2000;
+
+    /// <summary>What a link that cannot be opened reports, from Enter and from the link menu alike.</summary>
+    public const string CouldNotOpenText = "Could not open the link.";
+
+    /// <summary>
     /// The address and subject of an email link, or null when it is not one QuickMail can write to:
-    /// another scheme, no address, an address that does not parse, or one with a line break in it.
+    /// another scheme, no address, or anything in the address part that is not a plain address.
     /// </summary>
     public static MailtoRequest? Parse(string? href)
     {
-        if (!IsMailto(href) || !ExternalUriPolicy.IsAllowed(href)) return null;
+        if (!IsMailto(href)) return null;
 
-        // Taken from the raw string rather than through Uri: for a mailto, .NET puts the address in
-        // UserInfo and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong.
+        // Read from the raw string, not through Uri. For a mailto, .NET puts the address in UserInfo
+        // and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong; and Uri
+        // refuses a link with several addresses (RFC 6068 separates them with commas) outright.
         // Read without what Uri ignores around it, so " mailto:…" reads as the link Uri sees.
         var link = Trimmed(href!);
         if (!link.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)) return null;
         var rest = link[Scheme.Length..];
         var separator = rest.IndexOf('?');
-        var address = Uri.UnescapeDataString(separator >= 0 ? rest[..separator] : rest).Trim();
+        var rawAddress = separator >= 0 ? rest[..separator] : rest;
         var query = separator >= 0 ? rest[(separator + 1)..] : string.Empty;
 
-        // A percent-encoded line break is a header-injection attempt; it must not reach compose.
-        if (address.Length == 0 || address.Contains('\r') || address.Contains('\n')) return null;
+        if (rawAddress.Length > MaxAddressLength) return null;
+        if (AddressesOf(Uri.UnescapeDataString(rawAddress)) is not { } address) return null;
 
         return new MailtoRequest(address, SubjectOf(query));
+    }
+
+    /// <summary>
+    /// The addresses, joined as QuickMail writes a list, or null unless every one is a plain address.
+    /// Separated by commas, as RFC 6068 writes them, or semicolons, as some senders do; empty entries
+    /// are skipped. Nothing is cleaned the way the subject is: an address with a control character, a
+    /// line or paragraph separator, or a space inside it is refused, because a changed address could
+    /// be someone else's. A display name ("Jane" &lt;jane@…&gt;) is refused too: a link names addresses.
+    /// </summary>
+    private static string? AddressesOf(string decoded)
+    {
+        var addresses = new System.Collections.Generic.List<string>();
+        foreach (var part in decoded.Split(',', ';'))
+        {
+            var candidate = part.Trim();
+            if (candidate.Length == 0) continue;
+            if (!IsPlainAddress(candidate)) return null;
+            addresses.Add(candidate);
+        }
+        return addresses.Count == 0 ? null : string.Join(", ", addresses);
+    }
+
+    private static bool IsPlainAddress(string candidate)
+    {
+        foreach (var c in candidate)
+        {
+            if (char.IsWhiteSpace(c) || char.IsControl(c)) return false;
+            var category = char.GetUnicodeCategory(c);
+            if (category is System.Globalization.UnicodeCategory.LineSeparator
+                         or System.Globalization.UnicodeCategory.ParagraphSeparator)
+                return false;
+        }
+        var at = candidate.LastIndexOf('@');
+        if (at <= 0 || at == candidate.Length - 1) return false;
+        // As MimeKit reads it, and nothing more than the address: no name, no route, no group.
+        return MimeKit.MailboxAddress.TryParse(candidate, out var mailbox)
+               && string.IsNullOrEmpty(mailbox.Name)
+               && string.Equals(mailbox.Address, candidate, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Opens a link the user activated, as <see cref="Open"/> does, and reports the outcome through
+    /// <paramref name="report"/>: <see cref="CouldNotOpenText"/> when nothing opened, so a link that
+    /// cannot be opened is never silent, and empty when it opened, which retires an earlier notice.
+    /// Pressing Enter on a link and choosing Open from the link menu both come through here.
+    /// </summary>
+    public static void Activate(string uri, Action<MailtoRequest> compose, Func<string, bool> openExternal,
+                                Action<string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        report(Open(uri, compose, openExternal) ? string.Empty : CouldNotOpenText);
     }
 
     /// <summary>

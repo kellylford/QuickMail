@@ -136,13 +136,10 @@ public static class LinkContextMenuSupport
         var items = new List<MenuEntry>
         {
             new("Open", ctx =>
-                // Reports the one failure the user would otherwise see as nothing happening at
-                // all — no browser registered, no mail handler, a shell error — and reports empty
-                // on success so a retry retires the earlier notice, exactly as Copy does.
-                // An email link opens QuickMail's compose window, as activating it does.
-                ctx.Report(MailtoLink.Open(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal)
-                    ? string.Empty
-                    : "Could not open the link.")),
+                // Exactly what pressing Enter on the link does, report included: an email link opens
+                // QuickMail's compose window, anything else goes to Windows, a failure says "Could not
+                // open the link." and a success reports empty so a retry retires the earlier notice.
+                MailtoLink.Activate(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal, ctx.Report)),
             new("Copy Address", ctx => Copy(ctx, link.Href, "Link address")),
         };
 
