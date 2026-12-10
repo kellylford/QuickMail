@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Editor Test (#1124): a minimal app that hosts TheIdeaPlace.Editor on its own, so the editor
+    can be tried and tested without QuickMail around it. It also has a window with an untouched
+    copy of the Windows editor control (WinUI's RichEditBox), which is the native control the
+    editor's accessibility is compared with.
+
+    It must not refer to QuickMail, and must not copy QuickMail's infrastructure: whatever it is
+    tempted to copy belongs in the editor or in the app kit.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>EditorTest</AssemblyName>
+    <RootNamespace>EditorTest</RootNamespace>
+    <StartupObject>EditorTest.Program</StartupObject>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- WinUI finds its control styles through a resource index beside the exe. The default name
+         follows the exe's; this one lets a renamed exe still find it, as QuickMail's does. -->
+    <ProjectPriFileName>resources.pri</ProjectPriFileName>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+    <ProjectReference Include="..\..\TheIdeaPlace.Editor\TheIdeaPlace.Editor.csproj" />
+    <!-- The exe carries the Windows App SDK; the editor library only compiles against it. Same
+         version as the library and QuickMail. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.1-experimental" />
+  </ItemGroup>
+
+</Project>

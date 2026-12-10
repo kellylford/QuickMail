@@ -71,7 +71,7 @@ internal static class AccessibilityHelper
         var fromElement = UIElementAutomationPeer.FromElement(element);
         var peer        = fromElement ?? UIElementAutomationPeer.CreatePeerForElement(element);
 
-        LogService.Debug($"[UIA] Announce: element={element?.GetType().Name} fromElement={fromElement != null} peer={peer?.GetType().Name ?? "null"} text='{text}'");
+        LogService.Debug($"[UIA] Announce: element={element?.GetType().Name} fromElement={fromElement != null} peer={peer?.GetType().Name ?? "null"} category={category} interrupt={interrupt} text='{text}'");
 
         if (peer == null)
         {

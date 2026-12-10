@@ -1,0 +1,87 @@
+# Insert Link in the editor itself, with the editor's own dialog (Editor Test supplies none).
+# The dialog is a window of its own, so its fields are checked by where focus is (#LinkUrlBox,
+# #LinkTextBox) and by what ends up in the document.
+targets: editortest
+
+== Insert Link opens with focus in the address, and Tab goes around the dialog
+modes: html
+text: one two
+caret: select "two"
+keys: ^l
+front-is: Insert Link
+focus-is: #LinkUrlBox
+type: example.com
+keys: {TAB}
+focus-is: #LinkTextBox
+keys: {TAB}
+focus-is: #LinkOkButton
+keys: {TAB}
+focus-is: #LinkCancelButton
+keys: {TAB}
+focus-is: #LinkUrlBox
+keys: +{TAB}
+focus-is: #LinkCancelButton
+keys: {ESC}
+front-is: Editor Test
+text-is: one two
+typing-works
+
+== Insert Link puts the link in place of the selection and reports it
+modes: html
+text: one two
+caret: select "two"
+keys: ^l
+front-is: Insert Link
+type: example.com
+keys: {ENTER}
+front-is: Editor Test
+value-is: #StatusBox Link inserted
+said-is: Result Command
+text-is: one two
+focus-is: Document body
+typing-works
+
+== Insert Link in Markdown writes the link as Markdown
+modes: markdown
+text: one two
+caret: select "two"
+keys: ^l
+front-is: Insert Link
+type: example.com
+keys: {ENTER}
+front-is: Editor Test
+value-is: #StatusBox Link inserted
+text-is: one [two](https://example.com/)
+typing-works
+
+== Insert Link from the Insert menu, and Escape changes nothing
+modes: html markdown
+text: one
+keys: %i
+keys: l
+front-is: Insert Link
+keys: {ESC}
+front-is: Editor Test
+text-is: one
+typing-works
+
+== OK is not available until the address is one a link can have
+modes: html
+text: one
+keys: ^l
+front-is: Insert Link
+type: nonsense
+keys: {ENTER}
+front-is: Insert Link
+keys: {ESC}
+front-is: Editor Test
+text-is: one
+
+== Insert Link in Plain Text does nothing and says why
+modes: plain
+text: one
+keys: ^l
+value-is: #StatusBox Insert Link is for the formatted editor.
+said-is: Hint Command
+text-is: one
+typing-works

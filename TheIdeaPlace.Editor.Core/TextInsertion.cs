@@ -1,4 +1,4 @@
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// Where inserted blocks of text (a template) go in the plain-text editor.
