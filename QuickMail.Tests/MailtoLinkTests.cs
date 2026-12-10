@@ -160,6 +160,69 @@ public class MailtoLinkTests
         => Assert.Null(MailtoLink.Parse(href));
 
     /// <summary>
+    /// Invisible formatting characters (Unicode category Cf) make an address show as something other
+    /// than where the mail goes: a right-to-left override reverses what follows, a zero-width space
+    /// hides inside it. An address holding any of them is refused, like one holding a control
+    /// character.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:%E2%80%AEmoc.knab@evil.example")]   // U+202E right-to-left override
+    [InlineData("mailto:a%E2%80%8Bb@example.com")]          // U+200B zero-width space
+    [InlineData("mailto:a@exam%E2%81%A6ple.com")]           // U+2066 left-to-right isolate
+    [InlineData("mailto:%EF%BB%BFa@example.com")]           // U+FEFF zero-width no-break space
+    [InlineData("mailto:a%E2%80%8Db@example.com")]          // U+200D zero-width joiner
+    [InlineData("mailto:Jane%20%3Ca%E2%80%AEb@example.com%3E")]
+    [InlineData("mailto:?to=a%C2%ADb@example.com")]         // U+00AD soft hyphen, in a to= field
+    [InlineData("mailto:a%F3%A0%80%81b@example.com")]       // U+E0001 language tag, outside the BMP
+    public void AddressWithInvisibleFormatting_IsRefused(string href)
+        => Assert.Null(MailtoLink.Parse(href));
+
+    /// <summary>
+    /// In the subject the same characters are removed: a right-to-left override would make the
+    /// subject read differently from what is sent. The two joiners stay, because Persian and other
+    /// scripts need the non-joiner to spell words and emoji sequences are built with the joiner.
+    /// </summary>
+    [Theory]
+    [InlineData("subject=%E2%80%AEtnemyap%20lecnac", "tnemyap lecnac")]
+    [InlineData("subject=pay%E2%80%8Bment", "payment")]
+    [InlineData("subject=%E2%81%A6Hi%E2%81%A9", "Hi")]
+    [InlineData("subject=soft%C2%ADhyphen", "softhyphen")]
+    [InlineData("subject=Hi%F3%A0%81%A9%F3%A0%81%A7%F3%A0%81%AE%F3%A0%81%AF%F3%A0%81%B2%F3%A0%81%A5", "Hi")] // tag characters hiding "ignore"
+    [InlineData("subject=%D9%85%DB%8C%E2%80%8C%D8%AE%D9%88%D8%A7%D9%87%D9%85", "می‌خواهم")]
+    [InlineData("subject=%F0%9F%91%A8%E2%80%8D%F0%9F%91%A9", "\U0001F468‍\U0001F469")]
+    public void SubjectInvisibleFormatting_IsRemoved_ButJoinersStay(string query, string expected)
+        => Assert.Equal(expected, MailtoLink.Parse("mailto:a@example.com?" + query)?.Subject);
+
+    /// <summary>
+    /// A comma or semicolon inside a quoted display name is part of the name, not a separator:
+    /// splitting there broke "Doe, Jane" &lt;jane@…&gt; in two and refused a valid link.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:%22Doe%2C%20Jane%22%20%3Cjane@example.com%3E", "jane@example.com")]
+    [InlineData("mailto:%22Doe%2C%20Jane%22%20%3Cjane@example.com%3E,b@example.com", "jane@example.com, b@example.com")]
+    [InlineData("mailto:%22Team%3B%20Sales%22%20%3Csales@example.com%3E", "sales@example.com")]
+    public void SeparatorInsideAQuotedName_IsPartOfTheName(string href, string expected)
+        => Assert.Equal(expected, MailtoLink.Parse(href)?.Address);
+
+    [Theory]
+    [InlineData("mailto:%22Doe%2C%20jane@example.com")]     // a quote never closed
+    [InlineData("mailto:%22Doe%22%2C%20%22%3Cjane@example.com%3E")]
+    public void UnbalancedQuotes_AreRefused(string href)
+        => Assert.Null(MailtoLink.Parse(href));
+
+    /// <summary>
+    /// The same recipient twice, from the address part and a to= field (some list software writes
+    /// both), or in two cases: kept once, as first written.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:list@example.com?to=list@example.com", "list@example.com")]
+    [InlineData("mailto:LIST@example.com,list@EXAMPLE.com", "LIST@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com,a@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:Jane%20%3Cjane@example.com%3E?to=jane@example.com", "jane@example.com")]
+    public void DuplicateRecipients_AreKeptOnce(string href, string expected)
+        => Assert.Equal(expected, MailtoLink.Parse(href)?.Address);
+
+    /// <summary>
     /// A display name is dropped and its address kept. The name is never used, so nothing the sender
     /// wrote in it reaches the new message; refusing it made a working link say it could not open.
     /// </summary>
@@ -622,36 +685,129 @@ public class MailtoLinkTests
         return source[start..(end < 0 ? source.Length : end)];
     }
 
+    // ── Which message's body is on show: the orderings ──────────────────────────────────────────
+
+    private static MailMessageSummary Msg(string id, Guid account) => new() { MessageId = id, AccountId = account, FolderName = "INBOX" };
+
+    [Fact]
+    public void Tracker_ANewMessageCountsOnlyOnceItsBodyHasLoaded()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+
+        t.Navigating(2, Msg("B", Second.Id));
+        Assert.Equal("A", t.Current?.MessageId);   // B is still loading: A is on show
+
+        t.Loaded(2);
+        Assert.Equal("B", t.Current?.MessageId);
+    }
+
     /// <summary>
-    /// The account a link in the reading pane is answered from follows the body actually on show.
-    /// Set as rendering began, it named the next message while the previous one was still on
-    /// screen; the re-render for a theme change or Load Pictures never set it; and closing the
-    /// message left it naming a message no longer shown. Each of those is pinned here, since the
-    /// order of a render against a live WebView2 is not something a unit test can drive.
+    /// B's body loads while C's is still being built. B is on show until C navigates, so B's load
+    /// counts even though a newer render has started. Waiting for the newest render missed it and
+    /// left A named while B was on screen.
     /// </summary>
     [Fact]
-    public void ReadingPane_RecordsTheShownMessage_OnlyOnceItsBodyIsShown()
+    public void Tracker_ABodyThatLoadsWhileTheNextIsStillBuilding_Counts()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        t.Navigating(2, Msg("B", Second.Id));
+        // Render 3 (C) has started but not navigated yet.
+        t.Loaded(2);
+        Assert.Equal("B", t.Current?.MessageId);
+    }
+
+    [Fact]
+    public void Tracker_ABodyReplacedBeforeItLoaded_NeverCounts()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
+        t.Navigating(2, Msg("B", Second.Id));
+        t.Navigating(3, Msg("C", First.Id));   // C navigated over B before B loaded
+        t.Loaded(2);                            // B's late report
+        Assert.Equal("A", t.Current?.MessageId);
+        t.Loaded(3);
+        Assert.Equal("C", t.Current?.MessageId);
+    }
+
+    [Fact]
+    public void Tracker_Cleared_NamesNothing_AndALateLoadDoesNotBringItBack()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, Msg("A", First.Id));
+        t.Clear();
+        t.Loaded(1);
+        Assert.Null(t.Current);
+    }
+
+    [Fact]
+    public void Tracker_KeepsOnlyTheLightCopy()
+    {
+        var t = new ShownMessageTracker();
+        t.Navigating(1, new MailMessageDetail { MessageId = "A", AccountId = First.Id, HtmlBody = new string('x', 10_000) });
+        t.Loaded(1);
+        Assert.IsNotType<MailMessageDetail>(t.Current);
+    }
+
+    /// <summary>
+    /// Both reading-pane render paths go through the tracker (the re-render for a theme change or
+    /// Load Pictures recorded its message before the page had loaded), and blanking the pane clears
+    /// it. The orderings themselves are the tests above; this pins that MainWindow uses them.
+    /// </summary>
+    [Fact]
+    public void ReadingPane_TellsTheTrackerAboutEveryRender()
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
         Assert.DoesNotContain("_shownDetail", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("_shownMessage =", source, StringComparison.Ordinal);
 
-        var show = MethodBody(source, "private async Task ShowMessageBodyAsync(");
-        var waited = show.IndexOf("navigation.WaitAsync(", StringComparison.Ordinal);
-        var recorded = show.IndexOf("_shownMessage = ShownMessage.Of(", StringComparison.Ordinal);
-        Assert.True(waited >= 0 && recorded > waited, "ShowMessageBodyAsync must record the message after its body has loaded");
-        Assert.True(show.IndexOf("renderVersion != _messageBodyRenderVersion", waited, StringComparison.Ordinal) is var check
-                    && check > waited && check < recorded,
-                    "the record must come after the check that a newer render has not taken over");
-
-        var rerender = MethodBody(source, "private async Task RerenderReadingPaneAsync(");
-        var navigated = rerender.IndexOf("NavigateToString(html)", StringComparison.Ordinal);
-        var rerecorded = rerender.IndexOf("_shownMessage = ShownMessage.Of(", StringComparison.Ordinal);
-        Assert.True(navigated >= 0 && rerecorded > navigated, "RerenderReadingPaneAsync must record the message it rendered");
+        foreach (var signature in new[] { "private async Task ShowMessageBodyAsync(", "private async Task RerenderReadingPaneAsync(" })
+        {
+            var body = MethodBody(source, signature);
+            var navigating = body.IndexOf("_shown.Navigating(renderVersion, detail)", StringComparison.Ordinal);
+            var navigate = body.IndexOf("MessageBodyNavigation.Navigate(", StringComparison.Ordinal);
+            var waited = body.IndexOf("navigation.WaitAsync(", StringComparison.Ordinal);
+            var loaded = body.IndexOf("_shown.Loaded(renderVersion)", StringComparison.Ordinal);
+            Assert.True(navigating >= 0 && navigate > navigating, signature + " must tell the tracker before it navigates");
+            Assert.True(waited > navigate && loaded > waited, signature + " must report the load after waiting for it");
+            var superseded = body.IndexOf("renderVersion != _messageBodyRenderVersion", waited, StringComparison.Ordinal);
+            Assert.True(superseded < 0 || superseded > loaded, signature + " must report the load before giving up to a newer render");
+        }
 
         var blank = source.IndexOf("NavigateToString(\"<html><body></body></html>\")", StringComparison.Ordinal);
         Assert.True(blank >= 0);
-        var blankBlock = source.Substring(Math.Max(0, blank - 300), 600);
-        Assert.Contains("_shownMessage = null", blankBlock, StringComparison.Ordinal);
+        Assert.Contains("_shown.Clear()", source.Substring(Math.Max(0, blank - 300), 600), StringComparison.Ordinal);
+    }
+
+    // ── A notice is cleared only when one is standing ───────────────────────────────────────────
+
+    [Fact]
+    public void LinkNotice_ASuccessWithNothingStanding_SendsNothing()
+    {
+        var n = new LinkNotice();
+        Assert.False(n.ShouldSend(string.Empty));
+        Assert.False(n.ShouldSend(string.Empty));
+    }
+
+    [Fact]
+    public void LinkNotice_AFailureIsSent_AndTheNextSuccessClearsIt_Once()
+    {
+        var n = new LinkNotice();
+        Assert.True(n.ShouldSend(MailtoLink.CouldNotOpenText));
+        Assert.True(n.ShouldSend(MailtoLink.CouldNotOpenText));   // a second failure is still said
+        Assert.True(n.ShouldSend(string.Empty));                  // clears it
+        Assert.False(n.ShouldSend(string.Empty));                 // nothing left to clear
+    }
+
+    [Theory]
+    [InlineData("QuickMail/Views/MainWindow.xaml.cs")]
+    [InlineData("QuickMail/Views/MessageWindow.xaml.cs")]
+    public void MessageWindows_SkipReportsThereIsNothingToSay(string file)
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        var report = MethodBody(source, "private void ReportLinkMenuResult(string text)");
+        Assert.Contains("if (!_linkNotice.ShouldSend(text)) return;", report, StringComparison.Ordinal);
     }
 
     // ── The two message windows share one way of opening a link ─────────────────────────────────

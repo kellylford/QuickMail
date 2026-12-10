@@ -91,5 +91,10 @@ public class ExternalLinkWiringTests
             source.Contains("OpenExternal", StringComparison.Ordinal) ||
             source.Contains("MailtoLink.Activate(", StringComparison.Ordinal),
             $"{xamlFileName}.cs must hand external URIs to ExternalUriPolicy, not to Process.Start directly.");
+
+        // Mentioning the route is not proof that it is the only one: a host could still pass
+        // MailtoLink.Activate an opener of its own that calls Process.Start (#1196 review). Starting
+        // a process belongs to ExternalUriPolicy alone.
+        Assert.DoesNotContain("Process.Start", source, StringComparison.Ordinal);
     }
 }

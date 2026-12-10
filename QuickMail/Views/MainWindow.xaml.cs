@@ -492,7 +492,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
             {
                 // No message is on show, so no link in one can be answered from its account.
-                _shownMessage = null;
+                _shown.Clear();
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
             }
 
@@ -4589,11 +4589,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
         if (renderVersion != _messageBodyRenderVersion) return;
 
-        try { MessageBody.CoreWebView2.Stop(); }
-        catch (Exception ex) { LogService.Log("RerenderReadingPane/Stop", ex); }
-        MessageBody.CoreWebView2.NavigateToString(html);
-        // This renders _vm.MessageDetail, which may not be the message the pane last showed.
-        _shownMessage = ShownMessage.Of(detail);
+        // This renders _vm.MessageDetail, which may not be the message the pane last showed, so the
+        // tracker hears about it, and counts it once its page has loaded (the navigation stops the
+        // old page first, as the Stop here used to).
+        _shown.Navigating(renderVersion, detail);
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane");
+        await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
+        _shown.Loaded(renderVersion);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4679,17 +4681,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
+        _shown.Navigating(renderVersion, detail);
         using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody");
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
 
+        // Before the check below: a newer render that has not navigated yet leaves this body on show,
+        // so a link in it is answered from this message's account. The tracker ignores the load if
+        // a newer render has navigated since.
+        _shown.Loaded(renderVersion);
+
         if (renderVersion != _messageBodyRenderVersion)
             return;
-
-        // Only now is this message's body the one on show: until it loaded, a link activated in the
-        // pane was still in the previous message, and must be answered from that one's account.
-        _shownMessage = ShownMessage.Of(detail);
 
         // Debug screenshot capture (#175): the rendered reading pane is the surface
         // PrintWindow exists for. Deferred to ApplicationIdle because WebView2
@@ -4830,6 +4834,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void ReportLinkMenuResult(string text)
     {
+        if (!_linkNotice.ShouldSend(text)) return;
         UpdateLinkMenuStatusBar(text);
         _ = ReportLinkMenuResultAsync(text);
     }
@@ -4894,13 +4899,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// The message whose body the reading pane is showing, so a link in it is answered from that
-    /// message's account (#1196 review). Set once a body has loaded, by both render paths, and
-    /// cleared when the pane is blanked. Not <c>_vm.MessageDetail</c>, which a message window writes
-    /// its own message into before Reply and Forward. Only what choosing the account needs is kept.
+    /// message's account (#1196 review). Both render paths tell it when they navigate and when the
+    /// page has loaded, and blanking the pane clears it. Not <c>_vm.MessageDetail</c>, which a message
+    /// window writes its own message into before Reply and Forward.
     /// </summary>
-    private MailMessageSummary? _shownMessage;
+    private readonly ShownMessageTracker _shown = new();
 
-    private bool ComposeFromLink(MailtoRequest request) => _vm.ComposeFromLink(request, _shownMessage);
+    private bool ComposeFromLink(MailtoRequest request) => _vm.ComposeFromLink(request, _shown.Current);
+
+    /// <summary>Whether a link outcome is worth sending into the document (see <see cref="LinkNotice"/>).</summary>
+    private readonly LinkNotice _linkNotice = new();
 
     // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
     // push focus into the HTML document body so the user can read/navigate content.

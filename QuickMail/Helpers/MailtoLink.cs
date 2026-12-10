@@ -112,19 +112,55 @@ public static class MailtoLink
     /// are skipped. Nothing is cleaned the way the subject is: an address with a control character, a
     /// line or paragraph separator, or a space inside it is refused, because a changed address could
     /// be someone else's. A display name (Jane &lt;jane@…&gt;) is dropped and only its address kept:
-    /// the name is never used, so nothing the sender wrote in it reaches the new message.
+    /// the name is never used, so nothing the sender wrote in it reaches the new message. A comma or
+    /// semicolon inside a quoted name is part of the name. The same address twice, in any case, is
+    /// kept once, as first written.
     /// </summary>
     private static string? AddressesOf(string decoded)
     {
+        if (SplitOutsideQuotes(decoded) is not { } parts) return null;
         var addresses = new System.Collections.Generic.List<string>();
-        foreach (var part in decoded.Split(',', ';'))
+        var seen = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in parts)
         {
             var candidate = part.Trim();
             if (candidate.Length == 0) continue;
             if (AddressIn(candidate) is not { } address) return null;
-            addresses.Add(address);
+            if (seen.Add(address)) addresses.Add(address);
         }
         return addresses.Count == 0 ? null : string.Join(", ", addresses);
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> split at commas and semicolons that are not inside double quotes (a
+    /// backslash inside quotes escapes the next character, as in RFC 5322), or null when a quote is
+    /// never closed: what follows it cannot be told apart from the name.
+    /// </summary>
+    private static System.Collections.Generic.List<string>? SplitOutsideQuotes(string text)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        var current = new StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted && c == '\\' && i + 1 < text.Length)
+            {
+                current.Append(c).Append(text[++i]);
+                continue;
+            }
+            if (c == '"') quoted = !quoted;
+            if (!quoted && c is ',' or ';')
+            {
+                parts.Add(current.ToString());
+                current.Clear();
+                continue;
+            }
+            current.Append(c);
+        }
+        if (quoted) return null;
+        parts.Add(current.ToString());
+        return parts;
     }
 
     /// <summary>
@@ -137,21 +173,41 @@ public static class MailtoLink
         if (open < 0 || !candidate.EndsWith('>'))
             return IsPlainAddress(candidate) ? candidate : null;
 
-        foreach (var c in candidate[..open])
-            if (IsControlOrSeparator(c)) return null;
+        foreach (var rune in candidate[..open].EnumerateRunes())
+            if (IsControlOrSeparator(rune)) return null;
         var inner = candidate[(open + 1)..^1];
         return IsPlainAddress(inner) ? inner : null;
     }
 
-    private static bool IsControlOrSeparator(char c) =>
-        char.IsControl(c)
-        || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator
-                                      or System.Globalization.UnicodeCategory.ParagraphSeparator;
+    // One set of character tests for the address and the subject alike. They take whole characters
+    // (Rune), not UTF-16 units: the tag characters U+E0000-U+E007F, which can hide text, are outside
+    // the Basic Multilingual Plane and would pass a check made one char at a time.
+
+    /// <summary>A control character, or a line or paragraph separator.</summary>
+    private static bool IsControlOrSeparator(Rune rune) =>
+        Rune.IsControl(rune)
+        || Rune.GetUnicodeCategory(rune) is System.Globalization.UnicodeCategory.LineSeparator
+                                         or System.Globalization.UnicodeCategory.ParagraphSeparator;
+
+    /// <summary>
+    /// An invisible formatting character (Unicode category Cf): a direction override or isolate, a
+    /// zero-width space, a soft hyphen, a tag character. Each can make text show as something other
+    /// than what it is.
+    /// </summary>
+    private static bool IsFormat(Rune rune) =>
+        Rune.GetUnicodeCategory(rune) == System.Globalization.UnicodeCategory.Format;
+
+    /// <summary>
+    /// The zero-width non-joiner and joiner, which a subject keeps although they are formatting
+    /// characters: Persian and other scripts need the first to spell words, and emoji sequences are
+    /// built with the second. An address keeps neither.
+    /// </summary>
+    private static bool IsJoiner(Rune rune) => rune.Value is 0x200C or 0x200D;
 
     private static bool IsPlainAddress(string candidate)
     {
-        foreach (var c in candidate)
-            if (char.IsWhiteSpace(c) || IsControlOrSeparator(c)) return false;
+        foreach (var rune in candidate.EnumerateRunes())
+            if (Rune.IsWhiteSpace(rune) || IsControlOrSeparator(rune) || IsFormat(rune)) return false;
         var at = candidate.LastIndexOf('@');
         if (at <= 0 || at == candidate.Length - 1) return false;
         // As MimeKit reads it, and nothing more than the address: no name, no route, no group.
@@ -214,32 +270,30 @@ public static class MailtoLink
 
     /// <summary>
     /// One line: every control character and line or paragraph separator becomes a space, runs of
-    /// spaces become one, and the result is cut to <see cref="MaxSubjectLength"/> without splitting
-    /// a character in two.
+    /// spaces become one, invisible formatting characters other than the two joiners are removed,
+    /// and the result is cut to <see cref="MaxSubjectLength"/> without splitting a character in two
+    /// or ending in a space.
     /// </summary>
     private static string? Clean(string subject)
     {
-        var sb = new StringBuilder(Math.Min(subject.Length, MaxSubjectLength + 1));
+        // Whole characters, so nothing is cut in half and a check sees characters outside the BMP.
+        // A space is written only together with the character after it, so the subject never ends
+        // in one; a character that will not fit within the limit ends it there.
+        var sb = new StringBuilder(Math.Min(subject.Length, MaxSubjectLength));
         var pendingSpace = false;
-        foreach (var c in subject)
+        foreach (var rune in subject.EnumerateRunes())
         {
-            var category = char.GetUnicodeCategory(c);
-            if (char.IsWhiteSpace(c) || char.IsControl(c)
-                || category is System.Globalization.UnicodeCategory.LineSeparator
-                            or System.Globalization.UnicodeCategory.ParagraphSeparator)
+            if (Rune.IsWhiteSpace(rune) || IsControlOrSeparator(rune))
             {
                 pendingSpace = sb.Length > 0;
                 continue;
             }
+            if (IsFormat(rune) && !IsJoiner(rune)) continue;   // removed, not turned into a space
+            var needed = rune.Utf16SequenceLength + (pendingSpace ? 1 : 0);
+            if (sb.Length + needed > MaxSubjectLength) break;
             if (pendingSpace) { sb.Append(' '); pendingSpace = false; }
-            sb.Append(c);
-            if (sb.Length >= MaxSubjectLength) break;
+            sb.Append(rune.ToString());
         }
-
-        // Cut at the limit, then never end in a space or half a character: a space appended just
-        // before the limit was kept while the character after it was cut off.
-        if (sb.Length > MaxSubjectLength) sb.Length = MaxSubjectLength;
-        while (sb.Length > 0 && (sb[^1] == ' ' || char.IsHighSurrogate(sb[^1]))) sb.Length--;
         return sb.Length == 0 ? null : sb.ToString();
     }
 }

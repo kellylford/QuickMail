@@ -1287,7 +1287,14 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// preference like every other action outcome. This window has no free-text status bar to
     /// mirror it into — its bar carries the position text — so the document is the only channel.
     /// </summary>
-    private void ReportLinkMenuResult(string text) => _ = ReportLinkMenuResultAsync(text);
+    private void ReportLinkMenuResult(string text)
+    {
+        if (!_linkNotice.ShouldSend(text)) return;
+        _ = ReportLinkMenuResultAsync(text);
+    }
+
+    /// <summary>Whether a link outcome is worth sending into the document (see <see cref="Helpers.LinkNotice"/>).</summary>
+    private readonly Helpers.LinkNotice _linkNotice = new();
 
     /// <summary>
     /// Two ordered steps: the region is made live (or not) BEFORE its text changes. A region made
