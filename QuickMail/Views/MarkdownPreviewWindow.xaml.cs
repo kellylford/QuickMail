@@ -164,8 +164,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// For <see cref="SafeModal"/>: a modal loop over a focused WebView2 is the freeze of #676, so focus
-    /// moves to the window itself (the preview has no other control) and comes back the way Tab enters
-    /// the body, which is the return a screen reader follows (#1123).
+    /// moves to the window itself (the preview has no other control) for the box.
     /// </summary>
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody()
     {
@@ -173,7 +172,19 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         var inBody = PreviewBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         Keyboard.Focus(this);
-        return FocusBody;
+        return ReturnFocusToLink;
+    }
+
+    /// <summary>
+    /// After the box: back into the document at the link that was activated. Not the Tab-entry route
+    /// (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the first link,
+    /// so the next Tab would revisit links already passed. A programmatic focus keeps the page's own
+    /// focused element, and GotKeyboardFocus's FocusScript keeps it too.
+    /// </summary>
+    private void ReturnFocusToLink()
+    {
+        PreviewBody.Focus();
+        Keyboard.Focus(PreviewBody);
     }
 
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -280,7 +291,14 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         palette.ShowModeless();
     }
 
-    private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e) => _cts.Cancel();
+    private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+    {
+        _cts.Cancel();
+        // Hand activation to the compose window before this one goes. Once a box or another window has
+        // been active since the preview opened, Windows otherwise activates whatever is next in z-order,
+        // which is the main window, and typing after Escape never reaches the compose window.
+        if (Owner is { IsVisible: true } owner) owner.Activate();
+    }
 
     // ── HTML builder ─────────────────────────────────────────────────────────
 
