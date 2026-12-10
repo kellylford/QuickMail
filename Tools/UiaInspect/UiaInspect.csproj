@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A read-only tool that prints what a text control exposes through UI Automation: its role and
+    patterns, and for each paragraph of its text the style, heading and list attributes, indents,
+    annotations (such as a spelling error) and embedded objects. It is how an accessibility
+    question about the editor is settled: by comparing what the editor exposes with what the same
+    kind of native Windows control exposes, not by what one screen reader happens to say.
+
+    It references nothing in QuickMail and changes nothing in the app it reads.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>UiaInspect</AssemblyName>
+    <RootNamespace>UiaInspect</RootNamespace>
+    <!-- Its own output folders, so a build of this tool never lands in QuickMail's. -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The COM UI Automation client. The managed System.Windows.Automation client predates the
+         text attributes this tool is for (StyleId, AnnotationTypes) and cannot read them. -->
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+  </ItemGroup>
+
+</Project>

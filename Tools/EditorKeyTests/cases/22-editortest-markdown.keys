@@ -1,0 +1,103 @@
+# Markdown in the editor itself: the format commands write Markdown into the text and report the
+# result in the same words as in the formatted editor. Editor Test gives the editor nothing for
+# these; QuickMail's own Markdown cases are in 06-markdown-commands.keys.
+targets: editortest
+
+== Ctrl+B wraps the selection in bold markers, and again takes them off
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^b
+text-is: one **two** three
+value-is: #StatusBox Bold on
+keys: ^b
+text-is: one two three
+value-is: #StatusBox Bold off
+typing-works
+
+== Ctrl+I and Ctrl+Shift+X write italic and strikethrough markers
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^i
+text-is: one *two* three
+value-is: #StatusBox Italic on
+keys: ^i
+caret: select "two"
+keys: ^+x
+text-is: one ~~two~~ three
+value-is: #StatusBox Strikethrough on
+
+== Ctrl+U changes nothing in Markdown and says why
+modes: markdown
+text: one two three
+caret: select "two"
+keys: ^u
+text-is: one two three
+value-is: #StatusBox Underline is not available in Markdown. Use HTML mode for underline.
+typing-works
+
+== Ctrl+Alt+2 makes the line a heading and Ctrl+Alt+0 makes it normal text
+modes: markdown
+text: one two three
+caret: after "one"
+keys: ^%2
+text-is: ## one two three
+value-is: #StatusBox Heading 2
+keys: ^%0
+text-is: one two three
+value-is: #StatusBox Normal text
+typing-works
+
+== Quote, bullet list and numbered list write their prefixes
+modes: markdown
+text: one
+keys: ^+9
+text-is: > one
+value-is: #StatusBox Quote on
+keys: ^+9
+text-is: one
+value-is: #StatusBox Quote off
+keys: ^+l
+text-is: - one
+value-is: #StatusBox Bullet list on
+keys: ^+l
+text-is: one
+keys: ^+n
+text-is: 1. one
+value-is: #StatusBox Numbered list on
+keys: ^+n
+text-is: one
+value-is: #StatusBox Numbered list off
+
+== Tab on a Markdown list item moves it in a level, Shift+Tab moves it back
+modes: markdown
+text: - one
+keys: {TAB}
+text-is: "  - one"
+focus-is: Document body
+keys: +{TAB}
+text-is: - one
+focus-is: Document body
+typing-works
+
+== Tab on an ordinary Markdown line types a tab
+modes: markdown
+type: a
+keys: {TAB}
+type: b
+text-is: a\tb
+
+== Markdown and Plain Text are chosen from the View menu and keep the text
+modes: plain
+text: one **two**
+keys: %v
+keys: m
+mode-is: markdown
+text-is: one **two**
+typing-works
+keys: %v
+keys: p
+mode-is: plain
+text-is: one **two**
+typing-works
