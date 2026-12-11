@@ -214,6 +214,21 @@
                                           AutomationProperties.Name="Show a confirmation dialog before permanently deleting all messages in trash"/>
                                 <TextBlock Text="Recommended: emptying trash cannot be undone."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
+                                <!-- Recent folders on the Move to Folder and Copy to Folder submenus. -->
+                                <Label x:Name="RecentFolderCountLabel"
+                                       Content="Recent f_olders on Move and Copy menus:"
+                                       Target="{Binding ElementName=RecentFolderCountCombo}"
+                                       FontWeight="SemiBold" Margin="0,10,0,0"/>
+                                <ComboBox x:Name="RecentFolderCountCombo"
+                                          SelectedValue="{Binding RecentFolderCount, Mode=TwoWay}"
+                                          SelectedValuePath="Tag"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=RecentFolderCountLabel}">
+                                    <ComboBoxItem Tag="0" Content="Off"/>
+                                    <ComboBoxItem Tag="5" Content="5 folders"/>
+                                    <ComboBoxItem Tag="10" Content="10 folders"/>
+                                    <ComboBoxItem Tag="15" Content="15 folders"/>
+                                    <ComboBoxItem Tag="20" Content="20 folders"/>
+                                </ComboBox>
                             </StackPanel>
                         </GroupBox>
 

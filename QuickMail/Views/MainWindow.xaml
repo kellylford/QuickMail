@@ -51,7 +51,7 @@
         <!-- ── Shared context menus ── -->
 
         <!-- Sender-group context menu (root level of SenderGroupTree) -->
-        <ContextMenu x:Key="SenderGroupContextMenu"
+        <ContextMenu x:Key="SenderGroupContextMenu" Opened="SenderGroupContextMenu_Opened"
                      AutomationProperties.Name="Sender group actions"
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
@@ -67,10 +67,10 @@
                       Command="{Binding ForwardSenderGroupCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
             <Separator/>
-            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" Header="_Move to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Sender Group to Folder"
                       Click="SenderGroupContextMenu_MoveToFolder_Click"/>
-            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" Header="_Copy to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Sender Group to Folder"
                       Click="SenderGroupContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
@@ -116,7 +116,7 @@
                       Command="{Binding CollapseAllSenderGroupsCommand}"/>
         </ContextMenu>
 
-        <ContextMenu x:Key="ToGroupContextMenu"
+        <ContextMenu x:Key="ToGroupContextMenu" Opened="ToGroupContextMenu_Opened"
                      AutomationProperties.Name="Recipient group actions"
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
@@ -132,10 +132,10 @@
                       Command="{Binding ForwardToGroupCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
             <Separator/>
-            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" Header="_Move to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Recipient Group to Folder"
                       Click="ToGroupContextMenu_MoveToFolder_Click"/>
-            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" Header="_Copy to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Recipient Group to Folder"
                       Click="ToGroupContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
@@ -182,7 +182,7 @@
         </ContextMenu>
 
         <!-- Conversation-group context menu (root level of ConversationTree) -->
-        <ContextMenu x:Key="ConversationGroupContextMenu"
+        <ContextMenu x:Key="ConversationGroupContextMenu" Opened="ConversationGroupContextMenu_Opened"
                      AutomationProperties.Name="Conversation actions"
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem sc:CommandShortcut.Id="mail.reply" Header="_Reply"
@@ -198,10 +198,10 @@
                       Command="{Binding ForwardConversationCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
             <Separator/>
-            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" Header="_Move to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move Conversation to Folder"
                       Click="ConversationContextMenu_MoveToFolder_Click"/>
-            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" Header="_Copy to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy Conversation to Folder"
                       Click="ConversationContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
@@ -248,7 +248,7 @@
         </ContextMenu>
 
         <!-- Individual-message context menu (MessageList and child nodes in ConversationTree) -->
-        <ContextMenu x:Key="MessageContextMenu"
+        <ContextMenu x:Key="MessageContextMenu" Opened="MessageContextMenu_Opened"
                      AutomationProperties.Name="Message actions"
                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <MenuItem Header="_Reply"
@@ -264,10 +264,10 @@
                       sc:CommandShortcut.Id="mail.forward"
                       Command="{Binding ForwardCommand}"/>
             <Separator/>
-            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" Header="_Move to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                       AutomationProperties.Name="Move to Folder"
                       Click="MessageContextMenu_MoveToFolder_Click"/>
-            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" Header="_Copy to Folder…"
+            <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                       AutomationProperties.Name="Copy to Folder"
                       Click="MessageContextMenu_CopyToFolder_Click"/>
             <MenuItem sc:CommandShortcut.Id="mail.copyMessages" Header="Cop_y Messages"
@@ -614,7 +614,7 @@
                 <!-- HasMessageTarget, not HasSelectedMessage: these also file a selected conversation,
                      whose header selection leaves SelectedMessage untouched (issue #566). It is
                      recomputed in MessageMenu_SubmenuOpened, as HasWatchTarget above is. -->
-                <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" Header="_Move to Folder…"
+                <MenuItem sc:CommandShortcut.Id="mail.moveToFolder" sc:RecentFolderMenu.Kind="Move" Header="_Move to Folder…"
                           Click="MenuMoveToFolder_Click">
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
@@ -626,7 +626,7 @@
                         </Style>
                     </MenuItem.Style>
                 </MenuItem>
-                <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" Header="_Copy to Folder…"
+                <MenuItem sc:CommandShortcut.Id="mail.copyToFolder" sc:RecentFolderMenu.Kind="Copy" Header="_Copy to Folder…"
                           Click="MenuCopyToFolder_Click">
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
