@@ -28,12 +28,15 @@ public sealed class LinkActivationGate
     /// (<see cref="MessageBodyHtmlBuilder.WithRenderToken"/>), so the host knows which message's page
     /// the link was in: an email link's new message is sent from that message's account (#1196).
     /// The format is <c>activate:</c>, the token (digits, or nothing), "|", then the link.</para>
-    /// <para>The root element, its attribute and <c>closest</c> are reached through the built-ins on the
-    /// prototypes, taken when the document is created, before any of the message has been parsed.
-    /// Markup can take over a property of <c>document</c> by giving an element that name (named
-    /// access): with <c>&lt;img name="documentElement" data-qm-render="1"&gt;</c>, which the sanitizer
-    /// lets through, <c>document.documentElement</c> would hand the script the sender's token, and a
-    /// link would be answered from another message's account (#1196 review).</para>
+    /// <para>The root element and its attribute are reached through the built-ins on the prototypes
+    /// (<see cref="MessageBodyHtmlBuilder.ReadRenderTokenFunction"/>), looked up when a link is
+    /// activated; <c>closest</c> is taken once, when the document is created. Markup can take over a
+    /// property of <c>document</c> by giving an element that name (named access): with
+    /// <c>&lt;img name="documentElement" data-qm-render="1"&gt;</c>, which the sanitizer lets through,
+    /// <c>document.documentElement</c> would hand the script the sender's token, and a link would be
+    /// answered from another message's account (#1196 review). Named access never reaches the
+    /// prototypes, so only script could change those, and the page runs none: the strict CSP every
+    /// message document carries (script-src 'none') is what this defence rests on.</para>
     /// </summary>
     public const string ReportActivationsScript =
         "(function(){var token=" + MessageBodyHtmlBuilder.ReadRenderTokenFunction + "," +

@@ -1055,38 +1055,37 @@ public class MailtoLinkTests
     /// <summary>
     /// While an email link's menu waits for the page to say which render it is, no menu exists yet,
     /// so an Escape reaches the page, which relays it to the window as "close". That Escape cancels
-    /// the pending menu instead: nothing closes, and no menu appears after it (#1196 review).
+    /// the waiting menu instead: nothing closes, and no menu appears after it (#1196 review).
     /// </summary>
     [Fact]
     public void LinkMenu_EscapeWhileWaiting_CancelsTheMenu()
     {
         var state = new LinkContextMenuSupport.LinkMenuState();
-        state.Pending();
+        var menu = state.Pending();
         Assert.True(state.TryCancelPending());
-        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, state.EndPending());
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, state.EndPending(menu));
     }
 
     [Fact]
     public void LinkMenu_NothingHappensWhileWaiting_TheMenuGoesAhead()
     {
         var state = new LinkContextMenuSupport.LinkMenuState();
-        state.Pending();
-        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending());
-        Assert.False(state.TryCancelPending());   // nothing pending any more
+        var menu = state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending(menu));
+        Assert.False(state.TryCancelPending());   // nothing waiting any more
     }
 
     /// <summary>
-    /// A page that replaces the one the menu opened on while it waits (a re-render, another message)
-    /// may be the page that answers: its token would name the wrong message, so the answer is not
-    /// used, and the menu's email items say they could not open.
+    /// A page that replaces the one the menu opened on while it waits (a re-render, another message,
+    /// the pane closing) may be the page that answered, and the link is no longer on screen.
     /// </summary>
     [Fact]
-    public void LinkMenu_APageCommittedWhileWaiting_SpoilsTheAnswer()
+    public void LinkMenu_APageCommittedWhileWaiting_IsAPageChange()
     {
         var state = new LinkContextMenuSupport.LinkMenuState();
-        state.Pending();
+        var menu = state.Pending();
         state.PageCommitted();
-        Assert.Equal(LinkContextMenuSupport.PendingOutcome.PageChanged, state.EndPending());
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.PageChanged, state.EndPending(menu));
     }
 
     [Fact]
@@ -1094,8 +1093,65 @@ public class MailtoLinkTests
     {
         var state = new LinkContextMenuSupport.LinkMenuState();
         state.PageCommitted();
-        state.Pending();
-        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending());
+        var menu = state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending(menu));
+    }
+
+    /// <summary>
+    /// Only a menu that is shown. A page change drops the menu as Escape does: shown anyway, it stood
+    /// over a page the link was no longer in, and its Escape claim, set after the host had released
+    /// claims for the new page, could swallow a later, unrelated Escape (#1196 review).
+    /// </summary>
+    [Theory]
+    [InlineData(LinkContextMenuSupport.PendingOutcome.Show, true)]
+    [InlineData(LinkContextMenuSupport.PendingOutcome.Cancelled, false)]
+    [InlineData(LinkContextMenuSupport.PendingOutcome.PageChanged, false)]
+    public void LinkMenu_IsShownOnlyWhenNothingChangedWhileItWaited(LinkContextMenuSupport.PendingOutcome outcome, bool shown)
+        => Assert.Equal(shown, LinkContextMenuSupport.ShowsMenu(outcome));
+
+    /// <summary>
+    /// Two menus can wait at once (Shift+F10 pressed again before the first page answered). Each
+    /// keeps its own state: the second used to overwrite the first's, and was then silently dropped.
+    /// </summary>
+    [Fact]
+    public void LinkMenu_TwoMenusWaiting_EachEndsOnItsOwn()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        var first = state.Pending();
+        var second = state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending(first));
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending(second));
+    }
+
+    [Fact]
+    public void LinkMenu_TwoMenusWaiting_EscapeCancelsBoth()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        var first = state.Pending();
+        var second = state.Pending();
+        Assert.True(state.TryCancelPending());
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, state.EndPending(first));
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, state.EndPending(second));
+    }
+
+    [Fact]
+    public void LinkMenu_TwoMenusWaiting_APageChangeAfterTheFirstEnded_OnlyAffectsTheSecond()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        var first = state.Pending();
+        var second = state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending(first));
+        state.PageCommitted();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.PageChanged, state.EndPending(second));
+    }
+
+    /// <summary>An Escape after every waiting menu has ended is not taken: it closes as it should.</summary>
+    [Fact]
+    public void LinkMenu_EscapeAfterTheWaitEnded_IsNotTaken()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.EndPending(state.Pending());
+        Assert.False(state.TryCancelPending());
     }
 
     /// <summary>

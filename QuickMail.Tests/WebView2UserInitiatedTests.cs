@@ -229,6 +229,7 @@ public class WebView2UserInitiatedTests
             var composed = new List<QuickMail.Models.ComposeModel>();
             vm.ComposeRequested += composed.Add;
             string? pageToken = null;
+            var tokenAnswers = new List<string>();
             // What the test saw, in order, for a failure message that says which step went wrong.
             var seen = new List<string>();
 
@@ -279,8 +280,19 @@ public class WebView2UserInitiatedTests
                 using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B", clobber), "test", rendered, b);
                 Assert.True(await toB.WaitAsync(TimeSpan.FromSeconds(20)), "Message B's page never loaded. Seen: " + string.Join("; ", seen));
 
-                // What the link menu asks the page for when it opens on an email link.
-                pageToken = await QuickMail.Views.LinkContextMenuSupport.PageTokenAsync(core);
+                // What the link menu asks the page for when it opens on an email link. Asked until B's
+                // page answers: with two navigations back to back, the wait above can end on A's
+                // completion before B's page has loaded (the matcher limit noted in #959), and a page
+                // not yet loaded has no token. In the app the question is asked on a link on show.
+                // Every answer is kept, so an answer of A's token (the spoof) fails the test however
+                // the retries end.
+                for (var attempt = 0; attempt < 20 && pageToken != "2"; attempt++)
+                {
+                    if (attempt > 0) await Task.Delay(100);
+                    pageToken = await QuickMail.Views.LinkContextMenuSupport.PageTokenAsync(core);
+                    tokenAnswers.Add(pageToken ?? "none");
+                }
+                seen.Add("menu token answers: " + string.Join(",", tokenAnswers));
 
                 for (var attempt = 0; attempt < 5 && composed.Count == 0; attempt++)
                 {
@@ -292,6 +304,7 @@ public class WebView2UserInitiatedTests
 
             var report = "Seen: " + string.Join("; ", seen);
             Assert.True(pageToken == "2", $"The page answered render token '{pageToken}', not B's '2'. {report}");
+            Assert.False(tokenAnswers.Contains("1"), $"The page once answered A's token, the one the sender planted. {report}");
             Assert.True(composed.Count == 1, $"{composed.Count} compose requests, not 1. {report}");
             var m = composed[0];
             Assert.Equal(second.Id, m.AccountId);

@@ -4427,11 +4427,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // command starts reports through App's handler. Either box goes through SafeModal, which
                 // moves focus out of this body while it is up.
                 //
-                // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT saw
-                // the keydown, and while a native context menu owns input the page sees nothing. So
-                // this can only be a real "close the message" Escape, and consuming the claim here
-                // would swallow it.
-                // An Escape while a link menu waits for this page cancels that menu, not the message.
+                // A relayed escape means the DOCUMENT saw the keydown. While a native context menu
+                // owns input the page sees nothing, so this is never the Escape that dismisses a
+                // shown menu, and the shown menu's claim (TryConsumeEscape) is deliberately not
+                // consulted: consuming it here would swallow a real "close the message" Escape. The
+                // one exception is an email link's menu still waiting for this page to answer, when
+                // no menu exists yet: that Escape cancels the waiting menu and closes nothing.
                 if (msg == "escape")
                 {
                     if (_linkMenu?.TryCancelPending() != true)

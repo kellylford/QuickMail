@@ -411,10 +411,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var msg = args.TryGetWebMessageAsString();
                 switch (msg)
                 {
-                    // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT
-                    // saw the keydown, and while a native context menu owns input the page sees
-                    // nothing. So this can only be a real "close the window" Escape.
-                    // An Escape while a link menu waits for this page cancels that menu, not the window.
+                    // A relayed escape means the DOCUMENT saw the keydown. While a native context
+                    // menu owns input the page sees nothing, so this is never the Escape that
+                    // dismisses a shown menu, and the shown menu's claim is deliberately not
+                    // consulted. The one exception is an email link's menu still waiting for this
+                    // page to answer, when no menu exists yet: that Escape cancels the waiting menu
+                    // and closes nothing.
                     case "escape":
                         if (_linkMenu?.TryCancelPending() != true)
                             Dispatcher.InvokeAsync(Close, DispatcherPriority.Input);

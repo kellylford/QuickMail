@@ -94,24 +94,19 @@ public static class LinkContextMenuSupport
                     // Pending while it waits: no menu exists yet, so an Escape reaches the page, which
                     // relays it to the window. The window asks TryCancelPending first, so that Escape
                     // cancels this menu rather than closing the message under it (#1196 review).
-                    state.Pending();
+                    var waiting = state.Pending();
                     deferral = args.GetDeferral();
+                    var outcome = PendingOutcome.Cancelled;
                     try { token = await PageTokenAsync(core); }
-                    finally
+                    finally { outcome = state.EndPending(waiting); }
+                    if (!ShowsMenu(outcome))
                     {
-                        switch (state.EndPending())
-                        {
-                            case PendingOutcome.Cancelled:
-                                args.Handled = true;   // the user said no: no menu at all
-                                token = null;
-                                link = null;
-                                break;
-                            case PendingOutcome.PageChanged:
-                                token = null;          // the answer may be the new page's
-                                break;
-                        }
+                        // Escape cancelled it, or the page it opened on was replaced meanwhile and
+                        // the link is no longer on screen: no menu at all, and no claim left behind.
+                        LogService.Debug($"LinkContextMenu: menu dropped ({outcome})");
+                        args.Handled = true;
+                        return;
                     }
-                    if (link is null) return;
                 }
                 var context = new MenuContext(clipboard, reportFailure, request => composeTo(request, token));
 
@@ -148,13 +143,21 @@ public static class LinkContextMenuSupport
     /// <summary>How a link menu's wait for its page ended.</summary>
     public enum PendingOutcome
     {
-        /// <summary>Show the menu with the page's answer.</summary>
+        /// <summary>Nothing changed: show the menu with the page's answer.</summary>
         Show,
-        /// <summary>An Escape cancelled it: show no menu.</summary>
+        /// <summary>An Escape cancelled it.</summary>
         Cancelled,
-        /// <summary>A page committed meanwhile: show the menu, but the answer may be the new page's, so not with it.</summary>
+        /// <summary>A page committed meanwhile: the link may be gone, and the answer may be the new page's.</summary>
         PageChanged,
     }
+
+    /// <summary>
+    /// Whether a menu whose wait ended with <paramref name="outcome"/> is shown. Only when nothing
+    /// changed: a page change drops it as Escape does. Shown anyway, it stood over a page the link
+    /// was no longer in, and its Escape claim, set after the host had released claims for the new
+    /// page, could swallow a later, unrelated Escape (#1196 review).
+    /// </summary>
+    public static bool ShowsMenu(PendingOutcome outcome) => outcome == PendingOutcome.Show;
 
     /// <summary>
     /// Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag, reached
@@ -477,6 +480,16 @@ public static class LinkContextMenuSupport
         return item;
     }
 
+    /// <summary>One link menu waiting for its page: the page commits counted when it opened, and whether Escape cancelled it.</summary>
+    public sealed class PendingMenu
+    {
+        internal PendingMenu(int commitsWhenOpened) => CommitsWhenOpened = commitsWhenOpened;
+
+        internal int CommitsWhenOpened { get; }
+
+        internal bool Cancelled { get; set; }
+    }
+
     /// <summary>
     /// Whether a link menu is up, so the Escape that dismisses it is not also read as "close the
     /// message".
@@ -494,19 +507,21 @@ public static class LinkContextMenuSupport
     public sealed class LinkMenuState
     {
         private bool _shown;
-        private bool _pending;
-        private bool _cancelled;
         private int _commits;
-        private int _commitsWhenPending;
+        private readonly List<PendingMenu> _waiting = [];
 
         internal void MenuShown() => _shown = true;
 
-        /// <summary>A menu is waiting for its page to say which render it is; none is shown yet.</summary>
-        internal void Pending()
+        /// <summary>
+        /// A menu is waiting for its page to say which render it is; none is shown yet. Each waiting
+        /// menu has its own ticket: two can wait at once (Shift+F10 pressed again before the first
+        /// page answered), and one shared flag let the second overwrite the first (#1196 review).
+        /// </summary>
+        internal PendingMenu Pending()
         {
-            _pending = true;
-            _cancelled = false;
-            _commitsWhenPending = _commits;
+            var menu = new PendingMenu(_commits);
+            _waiting.Add(menu);
+            return menu;
         }
 
         /// <summary>A new page has committed in the WebView2.</summary>
@@ -520,20 +535,19 @@ public static class LinkContextMenuSupport
         /// </summary>
         public bool TryCancelPending()
         {
-            if (!_pending) return false;
-            _pending = false;
-            _cancelled = true;
+            if (_waiting.Count == 0) return false;
+            foreach (var menu in _waiting) menu.Cancelled = true;
+            _waiting.Clear();
             return true;
         }
 
-        /// <summary>The wait is over: whether to show the menu, drop it, or show it without the answer.</summary>
-        internal PendingOutcome EndPending()
+        /// <summary>The wait for <paramref name="menu"/> is over: how it ended.</summary>
+        internal PendingOutcome EndPending(PendingMenu menu)
         {
-            var cancelled = _cancelled || !_pending;
-            var changed = _commits != _commitsWhenPending;
-            _pending = false;
-            _cancelled = false;
-            return cancelled ? PendingOutcome.Cancelled : changed ? PendingOutcome.PageChanged : PendingOutcome.Show;
+            ArgumentNullException.ThrowIfNull(menu);
+            _waiting.Remove(menu);
+            if (menu.Cancelled) return PendingOutcome.Cancelled;
+            return _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged : PendingOutcome.Show;
         }
 
         /// <summary>Drops any outstanding claim. Safe to call when there is none.</summary>

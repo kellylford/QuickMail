@@ -229,8 +229,9 @@ public static class MessageBodyHtmlBuilder
     /// <c>document.documentElement</c> by giving an element that name (named access), and the
     /// sanitizer keeps <c>name</c> and <c>data-*</c>, so <c>&lt;img name="documentElement"
     /// data-qm-render="1"&gt;</c> would otherwise hand a script the sender's token (#1196 review). The
-    /// page runs no script, so the prototypes are as the browser made them. Shared by every script
-    /// that reads the token.
+    /// built-ins are looked up when the function runs. Named access never reaches the prototypes, so
+    /// only script could change them, and the page runs none: the strict CSP every message document
+    /// carries (script-src 'none') is what this rests on. Shared by every script that reads the token.
     /// </summary>
     public const string ReadRenderTokenFunction =
         "function(){var h=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get.call(document);" +
