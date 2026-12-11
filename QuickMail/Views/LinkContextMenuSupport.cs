@@ -94,11 +94,9 @@ public static class LinkContextMenuSupport
                     // Pending while it waits: no menu exists yet, so an Escape reaches the page, which
                     // relays it to the window. The window asks TryCancelPending first, so that Escape
                     // cancels this menu rather than closing the message under it (#1196 review).
-                    var waiting = state.Pending();
-                    deferral = args.GetDeferral();
-                    var outcome = PendingOutcome.Cancelled;
-                    try { token = await PageTokenAsync(core); }
-                    finally { outcome = state.EndPending(waiting); }
+                    var (outcome, answer) = await WaitForPageAsync(state,
+                        () => deferral = args.GetDeferral(), () => PageTokenAsync(core));
+                    token = answer;
                     if (!ShowsMenu(outcome))
                     {
                         // Escape cancelled it, or the page it opened on was replaced meanwhile and
@@ -149,6 +147,28 @@ public static class LinkContextMenuSupport
         Cancelled,
         /// <summary>A page committed meanwhile: the link may be gone, and the answer may be the new page's.</summary>
         PageChanged,
+    }
+
+    /// <summary>
+    /// The steps of a link menu's wait for its page: hold the menu (<paramref name="holdMenu"/>, WebView2's
+    /// deferral), register it as waiting, ask the page, and unregister it however that ends. Held
+    /// before it is registered: if holding fails (the window closing), nothing is left registered. A
+    /// menu left waiting forever took every later Escape relayed from the page as "cancel the menu",
+    /// so the message would not close (#1196 review).
+    /// </summary>
+    internal static async Task<(PendingOutcome Outcome, string? Token)> WaitForPageAsync(
+        LinkMenuState state, Action holdMenu, Func<Task<string?>> askThePage)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(holdMenu);
+        ArgumentNullException.ThrowIfNull(askThePage);
+
+        holdMenu();
+        var waiting = state.Pending();
+        string? token;
+        try { token = await askThePage(); }
+        finally { _ = state.EndPending(waiting); }
+        return (state.LastOutcome(waiting), token);
     }
 
     /// <summary>
@@ -488,6 +508,8 @@ public static class LinkContextMenuSupport
         internal int CommitsWhenOpened { get; }
 
         internal bool Cancelled { get; set; }
+
+        internal PendingOutcome? Outcome { get; set; }
     }
 
     /// <summary>
@@ -546,9 +568,15 @@ public static class LinkContextMenuSupport
         {
             ArgumentNullException.ThrowIfNull(menu);
             _waiting.Remove(menu);
-            if (menu.Cancelled) return PendingOutcome.Cancelled;
-            return _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged : PendingOutcome.Show;
+            menu.Outcome = menu.Cancelled ? PendingOutcome.Cancelled
+                : _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged
+                : PendingOutcome.Show;
+            return menu.Outcome.Value;
         }
+
+        /// <summary>How the wait for <paramref name="menu"/> ended, once <see cref="EndPending"/> has run.</summary>
+        internal PendingOutcome LastOutcome(PendingMenu menu) =>
+            menu.Outcome ?? throw new InvalidOperationException("The menu is still waiting.");
 
         /// <summary>Drops any outstanding claim. Safe to call when there is none.</summary>
         public void Released() => _shown = false;

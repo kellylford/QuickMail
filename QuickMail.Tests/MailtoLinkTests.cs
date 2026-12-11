@@ -1154,6 +1154,55 @@ public class MailtoLinkTests
         Assert.False(state.TryCancelPending());
     }
 
+    // ── The steps of the wait itself ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task LinkMenu_Wait_NothingHappens_ShowsWithTheAnswer()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        var (outcome, token) = await LinkContextMenuSupport.WaitForPageAsync(state, () => { }, () => Task.FromResult<string?>("5"));
+        Assert.Equal((LinkContextMenuSupport.PendingOutcome.Show, "5"), (outcome, token));
+        Assert.False(state.TryCancelPending());   // nothing left waiting
+    }
+
+    [Fact]
+    public async Task LinkMenu_Wait_AnEscapeWhileThePageAnswers_CancelsIt()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var waiting = LinkContextMenuSupport.WaitForPageAsync(state, () => { }, () => answer.Task);
+
+        Assert.True(state.TryCancelPending());
+        answer.SetResult("5");
+
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, (await waiting).Outcome);
+    }
+
+    /// <summary>
+    /// The menu is held (WebView2's deferral) before it is registered as waiting. If holding it fails
+    /// (the window closing), nothing is left registered: a menu left waiting forever took every later
+    /// Escape relayed from the page as "cancel the menu", so the message would not close (#1196 review).
+    /// </summary>
+    [Fact]
+    public async Task LinkMenu_Wait_HoldingTheMenuFails_LeavesNothingWaiting()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            LinkContextMenuSupport.WaitForPageAsync(state, () => throw new InvalidOperationException("closing"),
+                () => Task.FromResult<string?>("5")));
+        Assert.False(state.TryCancelPending());
+    }
+
+    [Fact]
+    public async Task LinkMenu_Wait_TheQuestionFails_LeavesNothingWaiting()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            LinkContextMenuSupport.WaitForPageAsync(state, () => { },
+                () => Task.FromException<string?>(new InvalidOperationException("gone"))));
+        Assert.False(state.TryCancelPending());
+    }
+
     /// <summary>
     /// Only a menu still waiting is cancelled by the page's Escape. A claim left by a menu that was
     /// shown and then dismissed with the mouse is not: that would swallow a later Escape in the page.

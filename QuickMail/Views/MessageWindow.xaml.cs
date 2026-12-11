@@ -1017,7 +1017,15 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Only while the body actually has focus: a claim left standing by a mouse dismissal would
         // otherwise swallow an Escape pressed from the toolbar or a header field, with nothing to
         // connect it to a link.
+        // An email link's menu still waiting for its page has no menu on screen yet: this Escape
+        // cancels it, and is handled, so the page does not relay it as "close the window" as well
+        // (#1196 review).
         if (key == Key.Escape && MessageBody.IsKeyboardFocusWithin
+            && _linkMenu?.TryCancelPending() == true)
+        {
+            e.Handled = true;
+        }
+        else if (key == Key.Escape && MessageBody.IsKeyboardFocusWithin
             && _linkMenu?.TryConsumeEscape() == true)
         {
             // Deliberately not handled.

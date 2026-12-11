@@ -2652,6 +2652,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // Only while the body has focus. A claim left standing by a mouse dismissal would
                 // otherwise swallow an Escape pressed from the message list or the folder tree,
                 // with nothing to connect it to a link.
+                // An email link's menu still waiting for its page has no menu on screen yet, so this
+                // Escape is not one Chromium would use: it cancels the waiting menu, and is handled,
+                // so the page does not relay it as "close the message" as well (#1196 review). Only
+                // while the body has focus, as below.
+                case Key.Escape when _messageBodyHasFocus && _linkMenu?.TryCancelPending() == true:
+                    e.Handled = true;
+                    return;
                 case Key.Escape when _messageBodyHasFocus && _linkMenu?.TryConsumeEscape() == true:
                     // Deliberately NOT handled: this is a tunnelling handler, so leaving the key
                     // alone is what lets it reach Chromium to dismiss the menu.
