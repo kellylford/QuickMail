@@ -414,7 +414,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT
                     // saw the keydown, and while a native context menu owns input the page sees
                     // nothing. So this can only be a real "close the window" Escape.
-                    case "escape":     Dispatcher.InvokeAsync(Close,                DispatcherPriority.Input); break;
+                    // An Escape while a link menu waits for this page cancels that menu, not the window.
+                    case "escape":
+                        if (_linkMenu?.TryCancelPending() != true)
+                            Dispatcher.InvokeAsync(Close, DispatcherPriority.Input);
+                        break;
                     // The relayed gestures run whatever the registry has on that key, so a key the user
                     // reassigned in Settings means here what it means everywhere else in the window.
                     case "ctrl-w":       RelayGesture(Key.W, ModifierKeys.Control); break;
@@ -613,7 +617,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             // Through the helper like every body, so the page's token names the message it shows:
             // overtaking a Previous/Next render, this one shows the new message (#1196 review).
             using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.RerenderInPlace",
-                                                                  _rendered, RenderToken(version), detail);
+                                                                  _rendered, detail);
         });
     }
 
@@ -734,7 +738,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var html = await BuildMessageDocumentAsync(detail, cfg.ReadAsPlainText, version);
                 if (version != _renderVersion) return;
                 using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.PlainTextToggle",
-                                                                      _rendered, RenderToken(version), detail);
+                                                                      _rendered, detail);
             }
         });
 
@@ -778,7 +782,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // retries until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
         using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody",
-                                                              _rendered, RenderToken(version), detail);
+                                                              _rendered, detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");

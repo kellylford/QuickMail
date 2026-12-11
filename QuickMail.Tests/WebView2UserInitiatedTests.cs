@@ -275,8 +275,8 @@ public class WebView2UserInitiatedTests
                 var b = new QuickMail.Models.MailMessageSummary { MessageId = "B", AccountId = second.Id, FolderName = "INBOX" };
 
                 // A, and straight on to B: no wait for A's page in between.
-                using var toA = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("1", "Message A"), "test", rendered, "1", a);
-                using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B", clobber), "test", rendered, "2", b);
+                using var toA = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("1", "Message A"), "test", rendered, a);
+                using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B", clobber), "test", rendered, b);
                 Assert.True(await toB.WaitAsync(TimeSpan.FromSeconds(20)), "Message B's page never loaded. Seen: " + string.Join("; ", seen));
 
                 // What the link menu asks the page for when it opens on an email link.

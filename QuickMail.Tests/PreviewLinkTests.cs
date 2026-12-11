@@ -37,7 +37,10 @@ public class PreviewLinkTests
     [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
     [InlineData("mailto:a%40example.com", "a@example.com")]
     [InlineData("mailto:Jane%20%3Cj@example.com%3E", "j@example.com")]
-    [InlineData("mailto:x@example.com?to=evil@example.com", "x@example.com")]   // the address part only
+    // Activating a link in the preview is Enter, not New Message to This Address: the same
+    // recipients as Enter in the reading pane, to= fields included (still never the subject).
+    [InlineData("mailto:x@example.com?to=y@example.com", "x@example.com, y@example.com")]
+    [InlineData("mailto:?to=a@example.com", "a@example.com")]
     public void EmailLinksOpenANewMessageToTheAddressOnly(string uri, string address) =>
         Assert.Equal(new PreviewLink(PreviewLinkKind.Email, address), PreviewLinkRouter.Route(uri));
 

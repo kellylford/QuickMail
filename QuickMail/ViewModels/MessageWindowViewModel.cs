@@ -85,7 +85,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// </param>
     /// <returns>False when nothing took the request, so the link reports that it could not open.</returns>
     public bool ComposeFromLink(MailtoRequest request, MailMessageSummary? source) =>
-        source is not null && (ComposeToAction?.Invoke(request, source) ?? false);
+        ComposeToAction?.Invoke(request, source) ?? false;
     public Func<AttachmentModel?, Task>? OpenAttachmentAction   { get; set; }
     public Func<AttachmentModel?, Task>? SaveAttachmentAction   { get; set; }
     public Func<Task>? SaveAllAttachmentsAction { get; set; }

@@ -58,6 +58,9 @@ public static class LinkContextMenuSupport
         ArgumentNullException.ThrowIfNull(composeTo);
 
         var state = new LinkMenuState();
+        // A page committing while an email link's menu waits for its token: the answer may then be
+        // the new page's, naming the wrong message (#1196 review).
+        core.ContentLoading += (_, _) => state.PageCommitted();
 
         core.ContextMenuRequested += async (_, args) =>
         {
@@ -88,11 +91,27 @@ public static class LinkContextMenuSupport
                 string? token = null;
                 if (NeedsPageToken(link))
                 {
-                    // Claimed before the wait, so an Escape pressed while the menu is held dismisses
-                    // the menu, not the message. The catch below releases it if no menu follows.
-                    state.MenuShown();
+                    // Pending while it waits: no menu exists yet, so an Escape reaches the page, which
+                    // relays it to the window. The window asks TryCancelPending first, so that Escape
+                    // cancels this menu rather than closing the message under it (#1196 review).
+                    state.Pending();
                     deferral = args.GetDeferral();
-                    token = await PageTokenAsync(core);
+                    try { token = await PageTokenAsync(core); }
+                    finally
+                    {
+                        switch (state.EndPending())
+                        {
+                            case PendingOutcome.Cancelled:
+                                args.Handled = true;   // the user said no: no menu at all
+                                token = null;
+                                link = null;
+                                break;
+                            case PendingOutcome.PageChanged:
+                                token = null;          // the answer may be the new page's
+                                break;
+                        }
+                    }
+                    if (link is null) return;
                 }
                 var context = new MenuContext(clipboard, reportFailure, request => composeTo(request, token));
 
@@ -126,15 +145,24 @@ public static class LinkContextMenuSupport
         return state;
     }
 
+    /// <summary>How a link menu's wait for its page ended.</summary>
+    public enum PendingOutcome
+    {
+        /// <summary>Show the menu with the page's answer.</summary>
+        Show,
+        /// <summary>An Escape cancelled it: show no menu.</summary>
+        Cancelled,
+        /// <summary>A page committed meanwhile: show the menu, but the answer may be the new page's, so not with it.</summary>
+        PageChanged,
+    }
+
     /// <summary>
     /// Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag, reached
     /// through the built-ins on the prototypes, which markup cannot take over the way it can
     /// <c>document.documentElement</c> (named access; see <see cref="LinkActivationGate.ReportActivationsScript"/>).
     /// The page runs no script, so the prototypes are as the browser made them.
     /// </summary>
-    public const string RenderTokenScript =
-        "(function(){var h=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get.call(document);" +
-        "return h?Element.prototype.getAttribute.call(h,'" + MessageBodyHtmlBuilder.RenderTokenAttribute + "'):null;})()";
+    public const string RenderTokenScript = "(" + MessageBodyHtmlBuilder.ReadRenderTokenFunction + ")()";
 
     /// <summary>
     /// The token in what <see cref="RenderTokenScript"/> returns through ExecuteScriptAsync (JSON), or
@@ -146,10 +174,7 @@ public static class LinkContextMenuSupport
         try
         {
             var token = JsonSerializer.Deserialize<string?>(json);
-            if (string.IsNullOrEmpty(token)) return null;
-            foreach (var c in token)
-                if (!char.IsAsciiDigit(c)) return null;
-            return token;
+            return token is not null && MessageBodyHtmlBuilder.IsRenderToken(token) ? token : null;
         }
         catch (JsonException) { return null; }
     }
@@ -469,8 +494,47 @@ public static class LinkContextMenuSupport
     public sealed class LinkMenuState
     {
         private bool _shown;
+        private bool _pending;
+        private bool _cancelled;
+        private int _commits;
+        private int _commitsWhenPending;
 
         internal void MenuShown() => _shown = true;
+
+        /// <summary>A menu is waiting for its page to say which render it is; none is shown yet.</summary>
+        internal void Pending()
+        {
+            _pending = true;
+            _cancelled = false;
+            _commitsWhenPending = _commits;
+        }
+
+        /// <summary>A new page has committed in the WebView2.</summary>
+        internal void PageCommitted() => _commits++;
+
+        /// <summary>
+        /// Called by the host for an Escape relayed from the page: true when a menu was still waiting,
+        /// which this cancels, so the Escape must not also close the message. A claim left by a menu
+        /// already shown is not a pending menu, and is not taken here: that would swallow a later
+        /// Escape in the page after a mouse dismissal.
+        /// </summary>
+        public bool TryCancelPending()
+        {
+            if (!_pending) return false;
+            _pending = false;
+            _cancelled = true;
+            return true;
+        }
+
+        /// <summary>The wait is over: whether to show the menu, drop it, or show it without the answer.</summary>
+        internal PendingOutcome EndPending()
+        {
+            var cancelled = _cancelled || !_pending;
+            var changed = _commits != _commitsWhenPending;
+            _pending = false;
+            _cancelled = false;
+            return cancelled ? PendingOutcome.Cancelled : changed ? PendingOutcome.PageChanged : PendingOutcome.Show;
+        }
 
         /// <summary>Drops any outstanding claim. Safe to call when there is none.</summary>
         public void Released() => _shown = false;

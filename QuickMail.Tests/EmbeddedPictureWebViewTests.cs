@@ -31,7 +31,7 @@ public class EmbeddedPictureWebViewTests
     /// (it names the message a page shows, #1196) is a throwaway here.
     /// </summary>
     private static MessageBodyNavigation TestNavigate(CoreWebView2 core, string html) =>
-        MessageBodyNavigation.Navigate(core, html, "test", new RenderedMessages(), "test", new QuickMail.Models.MailMessageSummary());
+        MessageBodyNavigation.Navigate(core, html, "test", new RenderedMessages(), new QuickMail.Models.MailMessageSummary());
 
     private static byte[] Png(int width, int height)
     {

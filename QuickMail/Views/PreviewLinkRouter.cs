@@ -42,7 +42,8 @@ public static class PreviewLinkRouter
         // first characters (" mailto:…") is still an email link and can never reach the shell.
         if (MailtoLink.IsMailto(uri))
         {
-            var address = LinkContextMenuSupport.MailtoRecipient(uri);
+            // Enter's recipients (to= fields included), as activating it in the reading pane.
+            var address = MailtoLink.Parse(uri)?.Address;
             return address is null
                 ? new(PreviewLinkKind.Refused)
                 : new(PreviewLinkKind.Email, address);

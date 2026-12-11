@@ -4431,8 +4431,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // the keydown, and while a native context menu owns input the page sees nothing. So
                 // this can only be a real "close the message" Escape, and consuming the claim here
                 // would swallow it.
+                // An Escape while a link menu waits for this page cancels that menu, not the message.
                 if (msg == "escape")
-                    Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                {
+                    if (_linkMenu?.TryCancelPending() != true)
+                        Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                }
                 else if (msg == "f6")
                     Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(true), DispatcherPriority.Input);
                 else if (msg == "shift-f6")
@@ -4583,7 +4587,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Through the helper like every body, so the page's token names the message it shows (the
         // navigation stops the old page first, as the Stop here used to). Nothing waits for it.
         using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane",
-                                                              _rendered, RenderToken(renderVersion), detail);
+                                                              _rendered, detail);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4670,7 +4674,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
         using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody",
-                                                              _rendered, RenderToken(renderVersion), detail);
+                                                              _rendered, detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");

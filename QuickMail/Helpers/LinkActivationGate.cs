@@ -36,13 +36,11 @@ public sealed class LinkActivationGate
     /// link would be answered from another message's account (#1196 review).</para>
     /// </summary>
     public const string ReportActivationsScript =
-        "(function(){" +
-        "var root=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get," +
-        "attr=Element.prototype.getAttribute,near=Element.prototype.closest;" +
+        "(function(){var token=" + MessageBodyHtmlBuilder.ReadRenderTokenFunction + "," +
+        "near=Element.prototype.closest;" +
         "function r(e){var t=e.target;" +
         "var a=t&&t.nodeType===1?near.call(t,'a[href]'):null;" +
-        "if(a){var h=root.call(document);" +
-        "var k=(h&&attr.call(h,'" + MessageBodyHtmlBuilder.RenderTokenAttribute + "'))||'';" +
+        "if(a){var k=token()||'';" +
         "window.chrome.webview.postMessage('activate:'+k+'|'+a.href);}}" +
         "document.addEventListener('click',r,true);document.addEventListener('auxclick',r,true);})();";
 
@@ -62,7 +60,7 @@ public sealed class LinkActivationGate
 
         var rest = message[ActivationMessagePrefix.Length..];
         var bar = rest.IndexOf('|');
-        if (bar >= 0 && IsToken(rest.AsSpan(0, bar)))
+        if (bar == 0 || (bar > 0 && MessageBodyHtmlBuilder.IsRenderToken(rest.AsSpan(0, bar))))
         {
             token = bar == 0 ? null : rest[..bar];
             href = rest[(bar + 1)..];
@@ -72,13 +70,6 @@ public sealed class LinkActivationGate
             href = rest;
         }
         return true;
-
-        static bool IsToken(ReadOnlySpan<char> text)
-        {
-            foreach (var c in text)
-                if (!char.IsAsciiDigit(c)) return false;
-            return true;
-        }
     }
 
     /// <summary>How far apart the activation and its navigation may arrive and still pair up.</summary>

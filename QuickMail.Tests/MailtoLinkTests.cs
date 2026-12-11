@@ -1017,6 +1017,100 @@ public class MailtoLinkTests
     public void LinkMenu_WaitsOnlyBrieflyForThePage()
         => Assert.InRange(LinkContextMenuSupport.PageTokenWait, TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(3));
 
+    // ── The page's token, read once ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The render token a page carries is read from the page itself: Navigate takes it from there,
+    /// so the map can never record a token the page does not carry (it used to be passed in as well,
+    /// and nothing checked the two matched).
+    /// </summary>
+    [Fact]
+    public void RenderTokenOf_ReadsTheTokenQuickMailWroteOnThePage()
+    {
+        var html = MessageBodyHtmlBuilder.WithRenderToken("<!DOCTYPE html><html lang=\"en\"><body><p>Hi</p></body></html>", "12");
+        Assert.Equal("12", MessageBodyHtmlBuilder.RenderTokenOf(html));
+    }
+
+    [Theory]
+    [InlineData("<!DOCTYPE html><html><body><p>no token</p></body></html>")]
+    [InlineData("<p>no html tag at all</p>")]
+    [InlineData("")]
+    // Only QuickMail's own <html> tag counts: the same text in the message body is not a token.
+    [InlineData("<!DOCTYPE html><html><body><p data-qm-render=\"9\">sender's text</p></body></html>")]
+    public void RenderTokenOf_APageWithoutOne_HasNone(string html)
+        => Assert.Null(MessageBodyHtmlBuilder.RenderTokenOf(html));
+
+    [Theory]
+    [InlineData("12", true)]
+    [InlineData("0", true)]
+    [InlineData("", false)]
+    [InlineData("1a", false)]
+    [InlineData(" 1", false)]
+    [InlineData("١", false)]   // an Arabic-Indic digit: only ASCII digits are QuickMail's
+    public void IsRenderToken_OnlyDigitsAsQuickMailWritesThem(string text, bool expected)
+        => Assert.Equal(expected, MessageBodyHtmlBuilder.IsRenderToken(text));
+
+    // ── The link menu while it waits for its page ───────────────────────────────────────────────
+
+    /// <summary>
+    /// While an email link's menu waits for the page to say which render it is, no menu exists yet,
+    /// so an Escape reaches the page, which relays it to the window as "close". That Escape cancels
+    /// the pending menu instead: nothing closes, and no menu appears after it (#1196 review).
+    /// </summary>
+    [Fact]
+    public void LinkMenu_EscapeWhileWaiting_CancelsTheMenu()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.Pending();
+        Assert.True(state.TryCancelPending());
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Cancelled, state.EndPending());
+    }
+
+    [Fact]
+    public void LinkMenu_NothingHappensWhileWaiting_TheMenuGoesAhead()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending());
+        Assert.False(state.TryCancelPending());   // nothing pending any more
+    }
+
+    /// <summary>
+    /// A page that replaces the one the menu opened on while it waits (a re-render, another message)
+    /// may be the page that answers: its token would name the wrong message, so the answer is not
+    /// used, and the menu's email items say they could not open.
+    /// </summary>
+    [Fact]
+    public void LinkMenu_APageCommittedWhileWaiting_SpoilsTheAnswer()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.Pending();
+        state.PageCommitted();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.PageChanged, state.EndPending());
+    }
+
+    [Fact]
+    public void LinkMenu_APageCommittedBeforeTheMenu_DoesNotCount()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.PageCommitted();
+        state.Pending();
+        Assert.Equal(LinkContextMenuSupport.PendingOutcome.Show, state.EndPending());
+    }
+
+    /// <summary>
+    /// Only a menu still waiting is cancelled by the page's Escape. A claim left by a menu that was
+    /// shown and then dismissed with the mouse is not: that would swallow a later Escape in the page.
+    /// </summary>
+    [Fact]
+    public void LinkMenu_AShownMenusClaim_IsNotAPendingMenu()
+    {
+        var state = new LinkContextMenuSupport.LinkMenuState();
+        state.MenuShown();
+        Assert.False(state.TryCancelPending());
+        Assert.True(state.TryConsumeEscape());
+    }
+
     // ── A notice is cleared only when one is standing ───────────────────────────────────────────
 
     [Fact]
