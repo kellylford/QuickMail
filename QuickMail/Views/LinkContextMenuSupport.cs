@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Services;
@@ -48,7 +49,7 @@ public static class LinkContextMenuSupport
     /// </param>
     public static LinkMenuState Attach(CoreWebView2 core, CoreWebView2Environment environment,
                                        IClipboardService clipboard, Action<string> reportFailure,
-                                       Func<MailtoRequest, bool> composeTo)
+                                       Func<MailtoRequest, string?, bool> composeTo)
     {
         ArgumentNullException.ThrowIfNull(core);
         ArgumentNullException.ThrowIfNull(environment);
@@ -56,7 +57,6 @@ public static class LinkContextMenuSupport
         ArgumentNullException.ThrowIfNull(reportFailure);
         ArgumentNullException.ThrowIfNull(composeTo);
 
-        var context = new MenuContext(clipboard, reportFailure, composeTo);
         var state = new LinkMenuState();
 
         core.ContextMenuRequested += (_, args) =>
@@ -77,6 +77,14 @@ public static class LinkContextMenuSupport
 
                 LogService.Debug($"LinkContextMenu: menu for a {SchemeOf(link.Href)} link");
 
+                // WebView2 raises the menu itself, not the page, so the page's render token (which
+                // message the link is in) is asked for now, as the menu opens. Not waited for: it has
+                // long arrived by the time an item is chosen. An item chosen before it has, or after
+                // the page failed to answer, has no message and says it could not open (#1196 review).
+                var token = PageTokenAsync(core);
+                var context = new MenuContext(clipboard, reportFailure,
+                    request => composeTo(request, token.IsCompletedSuccessfully ? token.Result : null));
+
                 foreach (var entry in ItemsFor(link))
                     args.MenuItems.Add(Item(environment, state, entry.Label,
                         () => entry.Run(context)));
@@ -96,6 +104,38 @@ public static class LinkContextMenuSupport
         };
 
         return state;
+    }
+
+    /// <summary>Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag.</summary>
+    public const string RenderTokenScript =
+        "document.documentElement.getAttribute('" + MessageBodyHtmlBuilder.RenderTokenAttribute + "')";
+
+    /// <summary>
+    /// The token in what <see cref="RenderTokenScript"/> returns through ExecuteScriptAsync (JSON), or
+    /// null: only a token as QuickMail writes one, digits, counts.
+    /// </summary>
+    public static string? ReadRenderToken(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return null;
+        try
+        {
+            var token = JsonSerializer.Deserialize<string?>(json);
+            if (string.IsNullOrEmpty(token)) return null;
+            foreach (var c in token)
+                if (!char.IsAsciiDigit(c)) return null;
+            return token;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static async Task<string?> PageTokenAsync(CoreWebView2 core)
+    {
+        try { return ReadRenderToken(await core.ExecuteScriptAsync(RenderTokenScript)); }
+        catch (Exception ex)
+        {
+            LogService.Log("LinkContextMenu: asking the page for its render token failed", ex);
+            return null;
+        }
     }
 
     /// <summary>One entry in the menu: what it is called and what choosing it does.</summary>

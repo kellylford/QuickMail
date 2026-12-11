@@ -27,11 +27,11 @@ namespace QuickMail.Tests;
 public class EmbeddedPictureWebViewTests
 {
     /// <summary>
-    /// These tests watch each navigation themselves. The tracker every navigation must be given (it
-    /// records which message a body shows, #1196) is a throwaway here.
+    /// These tests watch each navigation themselves. The map of rendered pages every navigation fills
+    /// (it names the message a page shows, #1196) is a throwaway here.
     /// </summary>
     private static MessageBodyNavigation TestNavigate(CoreWebView2 core, string html) =>
-        MessageBodyNavigation.Navigate(core, html, "test", new ShownMessageTracker(), 1, new QuickMail.Models.MailMessageSummary());
+        MessageBodyNavigation.Navigate(core, html, "test", new RenderedMessages(), "test", new QuickMail.Models.MailMessageSummary());
 
     private static byte[] Png(int width, int height)
     {

@@ -131,9 +131,9 @@ public class WebView2UserInitiatedTests
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(QuickMail.Helpers.LinkActivationGate.ReportActivationsScript);
                 core.WebMessageReceived += (_, e) =>
                 {
-                    var msg = e.TryGetWebMessageAsString();
-                    if (msg.StartsWith(QuickMail.Helpers.LinkActivationGate.ActivationMessagePrefix, StringComparison.Ordinal))
-                        gate.NoteActivated(msg[QuickMail.Helpers.LinkActivationGate.ActivationMessagePrefix.Length..]);
+                    // Read as the message windows read it: the report carries the page's render token too.
+                    if (QuickMail.Helpers.LinkActivationGate.TryReadActivation(e.TryGetWebMessageAsString(), out var href, out var token))
+                        gate.NoteActivated(href, token);
                 };
                 core.NavigationStarting += (_, e) =>
                 {
@@ -181,6 +181,117 @@ public class WebView2UserInitiatedTests
             // The premise: WebView2 DID call the refresh the user's, after the arrow key. Only the gate stops it.
             Assert.True(reportedUser.Exists(u => u.EndsWith("/refresh", StringComparison.Ordinal)), report);
             Assert.False(opened.Exists(u => u.EndsWith("/refresh", StringComparison.Ordinal)), report);
+        }
+        finally
+        {
+            controller?.Close();
+            window.Close();
+            try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold its data folder */ }
+        }
+    }
+
+    /// <summary>
+    /// The account a link's new message is sent from comes from the page the link was in, not from
+    /// load timing (#1196 review). Wired as the message windows wire it: the host activation script,
+    /// which reports the page's render token with the link; the gate, which hands it on; and the map
+    /// <see cref="QuickMail.Views.MessageBodyNavigation.Navigate"/> fills. Navigates to message A and
+    /// straight on to B without waiting, so A's page may never load at all, then presses Enter on
+    /// B's unsubscribe link: the compose request must carry B's account.
+    /// </summary>
+    [StaFact]
+    public void ALink_IsAnsweredFromTheAccountOfTheMessageWhosePageItWasIn()
+    {
+        WpfTestHost.EnsureApplication();
+        var dir = Path.Combine(Path.GetTempPath(), $"QuickMailLinkAccount-{Guid.NewGuid():N}");
+        var window = new Window
+        {
+            WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false,
+            Width = 400, Height = 300, Left = -10000, Top = -10000,
+        };
+        window.Show();
+        CoreWebView2Controller? controller = null;
+        try
+        {
+            var first  = new QuickMail.Models.AccountModel { Id = Guid.NewGuid(), Username = "me@first.example" };
+            var second = new QuickMail.Models.AccountModel { Id = Guid.NewGuid(), Username = "me@second.example" };
+            var vm = new QuickMail.ViewModels.MainViewModel(
+                new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
+                new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(),
+                new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+                new StubRuleService(), new StubSmtpService());
+            vm.Accounts.Add(first);
+            vm.Accounts.Add(second);
+            vm.SelectedAccount = first;   // the main window is on the other account
+            var composed = new List<QuickMail.Models.ComposeModel>();
+            vm.ComposeRequested += composed.Add;
+            string? pageToken = null;
+            // What the test saw, in order, for a failure message that says which step went wrong.
+            var seen = new List<string>();
+
+            Run(async () =>
+            {
+                var env = await CoreWebView2Environment.CreateAsync(null, dir);
+                controller = await env.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(window).Handle);
+                controller.Bounds = new System.Drawing.Rectangle(0, 0, 400, 300);
+                controller.IsVisible = true;
+                var core = controller.CoreWebView2;
+                var gate = new QuickMail.Helpers.LinkActivationGate();
+                var rendered = new QuickMail.Helpers.RenderedMessages();
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(QuickMail.Helpers.LinkActivationGate.ReportActivationsScript);
+                core.WebMessageReceived += (_, e) =>
+                {
+                    var message = e.TryGetWebMessageAsString();
+                    if (QuickMail.Helpers.LinkActivationGate.TryReadActivation(message, out var href, out var token))
+                    {
+                        seen.Add($"activation report '{message}'");
+                        gate.NoteActivated(href, token);
+                    }
+                };
+                core.NavigationStarting += (_, e) =>
+                {
+                    if (e.Uri.StartsWith("data:", StringComparison.Ordinal) || e.Uri.StartsWith("about:", StringComparison.Ordinal)) return;
+                    e.Cancel = true;
+                    seen.Add($"navigation to {e.Uri} (user's: {e.IsUserInitiated})");
+                    if (!e.IsUserInitiated) return;
+                    var target = e.Uri;
+                    gate.Request(target, token =>
+                    {
+                        seen.Add($"gate opened it, page token {token ?? "none"}, message {rendered.Find(token)?.MessageId ?? "unknown"}");
+                        QuickMail.Helpers.MailtoLink.Open(target,
+                            request => vm.ComposeFromLink(request, rendered.Find(token)), _ => false);
+                    });
+                };
+
+                static string Page(string token, string text) => QuickMail.Helpers.MessageBodyHtmlBuilder.WithRenderToken(
+                    "<!DOCTYPE html><html><body><p>" + text + "</p>" +
+                    "<a href=\"mailto:list@example.com?subject=unsubscribe\">Unsubscribe</a></body></html>", token);
+                var a = new QuickMail.Models.MailMessageSummary { MessageId = "A", AccountId = first.Id, FolderName = "INBOX" };
+                var b = new QuickMail.Models.MailMessageSummary { MessageId = "B", AccountId = second.Id, FolderName = "INBOX" };
+
+                // A, and straight on to B: no wait for A's page in between.
+                using var toA = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("1", "Message A"), "test", rendered, "1", a);
+                using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B"), "test", rendered, "2", b);
+                Assert.True(await toB.WaitAsync(TimeSpan.FromSeconds(20)), "Message B's page never loaded. Seen: " + string.Join("; ", seen));
+
+                // What the link menu asks the page for when it opens.
+                pageToken = QuickMail.Views.LinkContextMenuSupport.ReadRenderToken(
+                    await core.ExecuteScriptAsync(QuickMail.Views.LinkContextMenuSupport.RenderTokenScript));
+
+                for (var attempt = 0; attempt < 5 && composed.Count == 0; attempt++)
+                {
+                    await PressEnterOnFirstLink(controller, core);
+                    await WaitFor(() => composed.Count > 0, TimeSpan.FromSeconds(2));
+                }
+                await WaitFor(() => composed.Count > 0, TimeSpan.FromSeconds(6));
+            }, TimeSpan.FromSeconds(60));
+
+            var report = "Seen: " + string.Join("; ", seen);
+            Assert.True(pageToken == "2", $"The page answered render token '{pageToken}', not B's '2'. {report}");
+            Assert.True(composed.Count == 1, $"{composed.Count} compose requests, not 1. {report}");
+            var m = composed[0];
+            Assert.Equal(second.Id, m.AccountId);
+            Assert.Equal("list@example.com", m.To);
+            Assert.Equal("unsubscribe", m.Subject);
         }
         finally
         {

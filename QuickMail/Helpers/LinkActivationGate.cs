@@ -24,53 +24,101 @@ public sealed class LinkActivationGate
     /// <para>No isTrusted filter, deliberately. The page runs no script (the CSP forbids it), so it
     /// cannot dispatch a click of its own, and a filter would only add the risk that some assistive
     /// technology's way of activating a link arrives as an untrusted event and stops opening links.</para>
+    /// <para>Each report carries the page's render token, written on QuickMail's own &lt;html&gt; tag
+    /// (<see cref="MessageBodyHtmlBuilder.WithRenderToken"/>), so the host knows which message's page
+    /// the link was in: an email link's new message is sent from that message's account (#1196).
+    /// The format is <c>activate:</c>, the token (digits, or nothing), "|", then the link.</para>
     /// </summary>
     public const string ReportActivationsScript =
         "(function(){function r(e){var t=e.target;" +
         "var a=t&&t.closest?t.closest('a[href]'):null;" +
-        "if(a)window.chrome.webview.postMessage('activate:'+a.href);}" +
+        "if(a){var k=document.documentElement.getAttribute('" + MessageBodyHtmlBuilder.RenderTokenAttribute + "')||'';" +
+        "window.chrome.webview.postMessage('activate:'+k+'|'+a.href);}}" +
         "document.addEventListener('click',r,true);document.addEventListener('auxclick',r,true);})();";
 
-    /// <summary>The web message the script sends, before the link's address.</summary>
+    /// <summary>The web message the script sends, before the page's token and the link's address.</summary>
     public const string ActivationMessagePrefix = "activate:";
+
+    /// <summary>
+    /// Reads a web message from <see cref="ReportActivationsScript"/>: false if it is not one, else
+    /// the link and the render token of its page (null if the page had none). Only digits before the
+    /// first "|" are a token, so a report with none keeps a "|" in its link as part of the link.
+    /// </summary>
+    public static bool TryReadActivation(string? message, out string href, out string? token)
+    {
+        href = string.Empty;
+        token = null;
+        if (message is null || !message.StartsWith(ActivationMessagePrefix, StringComparison.Ordinal)) return false;
+
+        var rest = message[ActivationMessagePrefix.Length..];
+        var bar = rest.IndexOf('|');
+        if (bar >= 0 && IsToken(rest.AsSpan(0, bar)))
+        {
+            token = bar == 0 ? null : rest[..bar];
+            href = rest[(bar + 1)..];
+        }
+        else
+        {
+            href = rest;
+        }
+        return true;
+
+        static bool IsToken(ReadOnlySpan<char> text)
+        {
+            foreach (var c in text)
+                if (!char.IsAsciiDigit(c)) return false;
+            return true;
+        }
+    }
 
     /// <summary>How far apart the activation and its navigation may arrive and still pair up.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
 
     private readonly Func<DateTime> _now;
-    private (string Uri, DateTime At)? _activated;
-    private (string Uri, DateTime At, Action Open)? _pending;
+    private (string Uri, DateTime At, string? Token)? _activated;
+    private (string Uri, DateTime At, Action<string?> Open)? _pending;
 
     public LinkActivationGate(Func<DateTime>? now = null) => _now = now ?? (() => DateTime.UtcNow);
 
-    /// <summary>The host script reported that the user activated a link to <paramref name="href"/>.</summary>
-    public void NoteActivated(string href)
+    /// <summary>
+    /// The host script reported that the user activated a link to <paramref name="href"/>, in the page
+    /// with render token <paramref name="token"/>.
+    /// </summary>
+    public void NoteActivated(string href, string? token = null)
     {
         var now = _now();
         if (_pending is { } p && now - p.At <= Window && Same(p.Uri, href))
         {
             _pending = null;
             _activated = null;
-            p.Open();
+            p.Open(token);
             return;
         }
-        _activated = (href, now);
+        _activated = (href, now, token);
     }
 
     /// <summary>
     /// A navigation to <paramref name="uri"/> is starting. Runs <paramref name="open"/> now if it
-    /// matches a fresh activation, or holds it for one that may still be on its way.
+    /// matches a fresh activation, or holds it for one that may still be on its way. It is given the
+    /// render token of the page the link was activated in (null if the page had none).
     /// </summary>
-    public void Request(string uri, Action open)
+    public void Request(string uri, Action<string?> open)
     {
         var now = _now();
         if (_activated is { } a && now - a.At <= Window && Same(a.Uri, uri))
         {
             _activated = null;
-            open();
+            open(a.Token);
             return;
         }
         _pending = (uri, now, open);
+    }
+
+    /// <summary>As <see cref="Request(string, Action{string?})"/>, for a caller with no use for the page's token.</summary>
+    public void Request(string uri, Action open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        Request(uri, _ => open());
     }
 
     /// <summary>

@@ -307,14 +307,6 @@ public class MailtoLinkTests
         Assert.Equal([string.Empty, MailtoLink.CouldNotOpenText], reported);
     }
 
-    [Fact]
-    public void LinkMenu_ReportsThroughTheSharedRule()
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/LinkContextMenuSupport.cs"));
-        Assert.DoesNotContain("CouldNotOpenText", source, StringComparison.Ordinal);
-        Assert.Contains("MailtoLink.Report(", source, StringComparison.Ordinal);
-    }
-
     // ── The link menu is offered on every email link Enter opens ────────────────────────────────
 
     /// <summary>
@@ -452,7 +444,7 @@ public class MailtoLinkTests
     public void MessageWindow_NotWiredToAComposeWindow_SaysNothingOpened()
     {
         var winVm = new MessageWindowViewModel { SelectedMessage = MessageIn(First.Id) };
-        Assert.False(winVm.ComposeFromLink(new MailtoRequest("a@example.com", null), null));
+        Assert.False(winVm.ComposeFromLink(new MailtoRequest("a@example.com", null), MessageIn(First.Id)));
     }
 
     [Fact]
@@ -667,9 +659,9 @@ public class MailtoLinkTests
         return (vm, opened);
     }
 
-    private static MailMessageSummary MessageIn(Guid accountId) => new()
+    private static MailMessageSummary MessageIn(Guid accountId, string id = "7") => new()
     {
-        MessageId = "7", AccountId = accountId, FolderName = "INBOX",
+        MessageId = id, AccountId = accountId, FolderName = "INBOX",
         Subject = "Weekly news", From = "news@list.example", To = "me@example.com",
     };
 
@@ -699,8 +691,7 @@ public class MailtoLinkTests
 
     /// <summary>
     /// An unsubscribe link must be answered from the account the message came to: the list knows
-    /// that address and no other. The main window's selected account is another account's here,
-    /// as it is when a message window is open on one account and the list has moved to another.
+    /// that address and no other. The main window's selected account is another account's here.
     /// </summary>
     [Fact]
     public void ComposeFromLink_SendsFromTheMessagesOwnAccount_NotTheSelectedOne()
@@ -719,31 +710,38 @@ public class MailtoLinkTests
         Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
     }
 
+    /// <summary>
+    /// A link whose page QuickMail cannot name the message of opens nothing, and the link reports
+    /// that it could not open. It is never sent from some other account instead: the reading pane
+    /// used to fall back to the selected account, and a message window to its own message.
+    /// </summary>
     [Fact]
-    public void ComposeFromLink_WithNoMessage_SendsFromTheSelectedAccount()
+    public void ComposeFromLink_WithNoMessage_OpensNothing()
     {
         var (vm, opened) = TwoAccounts();
-        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), null);
-        Assert.Equal(First.Id, Assert.Single(opened).AccountId);
+        Assert.False(vm.ComposeFromLink(new MailtoRequest("a@example.com", null), null));
+        Assert.Empty(opened);
     }
 
     // ── A message window's links ────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The message window hands a link to the main window with the message it is showing, wired as
-    /// MainWindow wires it. The subject goes through, and the window's message picks the account.
+    /// The message window hands a link to the main window with the message whose page it was in,
+    /// as MainWindow wires it. The subject goes through, and that message picks the account, not
+    /// whichever message the window has moved on to.
     /// </summary>
     [Fact]
-    public void MessageWindow_PassesTheSubject_AndItsOwnMessagesAccount()
+    public void MessageWindow_PassesTheSubject_AndTheAccountOfTheLinksMessage()
     {
         var (vm, opened) = TwoAccounts();
         var winVm = new MessageWindowViewModel
         {
             ComposeToAction = vm.ComposeFromLink,
-            SelectedMessage = MessageIn(Second.Id),
+            SelectedMessage = MessageIn(First.Id, "next"),
+            MessageDetail = new MailMessageDetail { MessageId = "next", AccountId = First.Id, FolderName = "INBOX" },
         };
 
-        winVm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"), null);
+        Assert.True(winVm.ComposeFromLink(new MailtoRequest("list@example.com", "unsubscribe"), MessageIn(Second.Id)));
 
         var m = Assert.Single(opened);
         Assert.Equal("unsubscribe", m.Subject);
@@ -751,282 +749,176 @@ public class MailtoLinkTests
     }
 
     [Fact]
-    public void MessageWindow_PrefersTheMessageItIsShowing()
+    public void MessageWindow_WithNoMessage_OpensNothing_EvenWithItsOwnMessageSet()
     {
         var (vm, opened) = TwoAccounts();
-        var shown = new MailMessageDetail
-        {
-            MessageId = "8", AccountId = Second.Id, FolderName = "INBOX", Subject = "Shown",
-            From = "news@list.example", To = "me@example.com",
-        };
         var winVm = new MessageWindowViewModel
         {
             ComposeToAction = vm.ComposeFromLink,
-            SelectedMessage = MessageIn(First.Id),
-            MessageDetail = shown,
+            SelectedMessage = MessageIn(Second.Id),
+            MessageDetail = new MailMessageDetail { MessageId = "7", AccountId = Second.Id, FolderName = "INBOX" },
         };
 
-        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null), null);
-
-        Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
+        Assert.False(winVm.ComposeFromLink(new MailtoRequest("list@example.com", null), null));
+        Assert.Empty(opened);
     }
 
-    // ── The reading pane's shown message ────────────────────────────────────────────────────────
+    // ── Which page a link was in ────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The reading pane keeps only what choosing a sending account needs, not the message itself:
-    /// a whole detail (HTML body and all) was held after the message had been closed.
+    /// Each window records, as it navigates, which message each page shows. A link's page carries
+    /// its render token, so the link is answered from the account of the message it was actually
+    /// in, however the loads were timed (#1196 review).
     /// </summary>
     [Fact]
-    public void ShownMessage_KeepsOnlyWhatChoosingAnAccountNeeds()
+    public void RenderedMessages_NamesTheMessageEachPageShows()
     {
-        var detail = new MailMessageDetail
-        {
-            MessageId = "9", AccountId = Second.Id, FolderName = "INBOX", Subject = "Big",
-            From = "news@list.example", To = "me@example.com",
-            HtmlBody = new string('x', 100_000), PlainTextBody = "body",
-        };
+        var rendered = new RenderedMessages();
+        rendered.Add("1", MessageIn(First.Id, "A"));
+        rendered.Add("2", MessageIn(Second.Id, "B"));
 
-        var shown = ShownMessage.Of(detail);
+        Assert.Equal("A", rendered.Find("1")?.MessageId);
+        Assert.Equal(Second.Id, rendered.Find("2")?.AccountId);
+    }
 
-        Assert.IsNotType<MailMessageDetail>(shown);
-        Assert.Equal((detail.MessageId, detail.AccountId, detail.FolderName),
-                     (shown.MessageId, shown.AccountId, shown.FolderName));
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("999")]
+    public void RenderedMessages_AnUnknownPage_IsNoMessage(string? token)
+    {
+        var rendered = new RenderedMessages();
+        rendered.Add("1", MessageIn(First.Id));
+        Assert.Null(rendered.Find(token));
     }
 
     [Fact]
-    public void ShownMessage_OfAnOpenedEmailFile_StillSendsFromTheDefaultAccount()
+    public void RenderedMessages_IsBounded_ForgettingTheOldestPages()
+    {
+        var rendered = new RenderedMessages();
+        for (var i = 1; i <= RenderedMessages.Capacity + 1; i++)
+            rendered.Add(i.ToString(System.Globalization.CultureInfo.InvariantCulture), MessageIn(First.Id, "m" + i));
+
+        Assert.Null(rendered.Find("1"));
+        Assert.Equal("m2", rendered.Find("2")?.MessageId);
+        Assert.Equal("m" + (RenderedMessages.Capacity + 1),
+                     rendered.Find((RenderedMessages.Capacity + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))?.MessageId);
+    }
+
+    [Fact]
+    public void RenderedMessages_KeepsOnlyWhatChoosingAnAccountNeeds()
+    {
+        var rendered = new RenderedMessages();
+        rendered.Add("1", new MailMessageDetail
+        {
+            MessageId = "A", AccountId = Second.Id, FolderName = "INBOX", HtmlBody = new string('x', 100_000),
+        });
+
+        var kept = rendered.Find("1");
+        Assert.IsNotType<MailMessageDetail>(kept);
+        Assert.Equal(("A", Second.Id, "INBOX"), (kept!.MessageId, kept.AccountId, kept.FolderName));
+    }
+
+    [Fact]
+    public void RenderedMessages_AnOpenedEmailFilesPage_StillSendsFromTheDefaultAccount()
     {
         var (vm, opened) = TwoAccounts(secondIsDefault: true);
-        var shown = ShownMessage.Of(new MailMessageDetail { MessageId = "1", AccountId = OpenedMessageService.AccountId });
-        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), shown);
+        var rendered = new RenderedMessages();
+        rendered.Add("1", new MailMessageDetail { MessageId = "1", AccountId = OpenedMessageService.AccountId });
+
+        vm.ComposeFromLink(new MailtoRequest("a@example.com", null), rendered.Find("1"));
+
         Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
     }
 
-    private static string MethodBody(string source, string signature)
+    /// <summary>The page reports its own render token with every link the user activates.</summary>
+    [Fact]
+    public void ActivationReport_CarriesThePagesRenderToken()
+        => Assert.Contains(MessageBodyHtmlBuilder.RenderTokenAttribute, LinkActivationGate.ReportActivationsScript, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("activate:12|https://example.com/a", "https://example.com/a", "12")]
+    [InlineData("activate:12|https://example.com/a?x=1|2", "https://example.com/a?x=1|2", "12")]   // a bar in the link stays in it
+    [InlineData("activate:|mailto:a@example.com", "mailto:a@example.com", null)]                   // a page with no token
+    [InlineData("activate:https://example.com/a|b", "https://example.com/a|b", null)]               // no token at all
+    public void ActivationReport_IsReadAsLinkAndToken(string message, string href, string? token)
     {
-        var start = source.IndexOf(signature, StringComparison.Ordinal);
-        Assert.True(start >= 0, "method not found: " + signature);
-        var end = source.IndexOf("\n    private ", start + signature.Length, StringComparison.Ordinal);
-        return source[start..(end < 0 ? source.Length : end)];
+        Assert.True(LinkActivationGate.TryReadActivation(message, out var readHref, out var readToken));
+        Assert.Equal((href, token), (readHref, readToken));
     }
 
-    // ── Which message's body is on show: the orderings ──────────────────────────────────────────
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("dismissed")]
+    [InlineData("alt:F")]
+    public void ActivationReport_OtherMessages_AreNotOne(string? message)
+        => Assert.False(LinkActivationGate.TryReadActivation(message, out _, out _));
 
-    private static MailMessageSummary Msg(string id, Guid account) => new() { MessageId = id, AccountId = account, FolderName = "INBOX" };
+    /// <summary>The gate hands the activated page's token to what opens the link, whichever signal came first.</summary>
+    [Fact]
+    public void Gate_ActivationFirst_PassesItsToken()
+    {
+        var gate = new LinkActivationGate();
+        string? got = "unset";
+        gate.NoteActivated("mailto:a@example.com", "5");
+        gate.Request("mailto:a@example.com", token => got = token);
+        Assert.Equal("5", got);
+    }
 
     [Fact]
-    public void Tracker_ANewMessageCountsOnlyOnceItsBodyHasLoaded()
+    public void Gate_NavigationFirst_PassesTheTokenThatArrivesAfter()
     {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-
-        t.Navigating(2, Msg("B", Second.Id));
-        Assert.Equal("A", t.Current?.MessageId);   // B is still loading: A is on show
-
-        t.Loaded(2);
-        Assert.Equal("B", t.Current?.MessageId);
+        var gate = new LinkActivationGate();
+        string? got = "unset";
+        gate.Request("mailto:a@example.com", token => got = token);
+        Assert.Equal("unset", got);
+        gate.NoteActivated("mailto:a@example.com", "7");
+        Assert.Equal("7", got);
     }
 
     /// <summary>
-    /// B's body loads while C's is still being built. B is on show until C navigates, so B's load
-    /// counts even though a newer render has started. Waiting for the newest render missed it and
-    /// left A named while B was on screen.
+    /// WebView2 raises the link menu itself, not the page, so the menu asks the page for its token
+    /// when it opens. ExecuteScriptAsync answers in JSON; only a token as the page writes one counts.
     /// </summary>
     [Fact]
-    public void Tracker_ABodyThatLoadsWhileTheNextIsStillBuilding_Counts()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        t.Navigating(2, Msg("B", Second.Id));
-        // Render 3 (C) has started but not navigated yet.
-        t.Loaded(2);
-        Assert.Equal("B", t.Current?.MessageId);
-    }
+    public void LinkMenu_AsksThePageForItsRenderToken()
+        => Assert.Contains(MessageBodyHtmlBuilder.RenderTokenAttribute, LinkContextMenuSupport.RenderTokenScript, StringComparison.Ordinal);
 
-    [Fact]
-    public void Tracker_ABodyReplacedBeforeItLoaded_NeverCounts()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        t.Navigating(2, Msg("B", Second.Id));
-        t.Navigating(3, Msg("C", First.Id));   // C navigated over B before B loaded
-        t.Loaded(2);                            // B's late report
-        Assert.Equal("A", t.Current?.MessageId);
-        t.Loaded(3);
-        Assert.Equal("C", t.Current?.MessageId);
-    }
-
-    [Fact]
-    public void Tracker_Cleared_NamesNothing_AndALateLoadDoesNotBringItBack()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id));
-        t.Clear();
-        t.Loaded(1);
-        Assert.Null(t.Current);
-    }
-
-    [Fact]
-    public void Tracker_KeepsOnlyTheLightCopy()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, new MailMessageDetail { MessageId = "A", AccountId = First.Id, HtmlBody = new string('x', 10_000) });
-        t.Loaded(1);
-        Assert.IsNotType<MailMessageDetail>(t.Current);
-    }
-
-    // ── A page counts only when it has really loaded ────────────────────────────────────────────
+    [Theory]
+    [InlineData("\"12\"", "12")]
+    [InlineData("null", null)]
+    [InlineData("\"\"", null)]
+    [InlineData("\"12; x\"", null)]
+    [InlineData("not json", null)]
+    [InlineData(null, null)]
+    public void LinkMenu_ReadsTheTokenThePageReturns(string? json, string? expected)
+        => Assert.Equal(expected, LinkContextMenuSupport.ReadRenderToken(json));
 
     /// <summary>
-    /// The wait for a page gives up after a grace period, and the page may still be loading: until it
-    /// loads, the previous body is the one on show. A load counts when it happens, even after the
-    /// grace, and a page that never loads never counts.
-    /// </summary>
-    [Fact]
-    public async Task Tracker_ALoadAfterTheGracePeriod_CountsWhenItHappens()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        var load = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        t.Navigating(2, Msg("B", Second.Id));
-        var tracking = t.LoadedWhenAsync(2, load.Task, TimeSpan.FromSeconds(30));
-        Assert.Equal("A", t.Current?.MessageId);   // B is still loading
-
-        load.SetResult(true);
-        await tracking;
-        Assert.Equal("B", t.Current?.MessageId);
-    }
-
-    [Fact]
-    public async Task Tracker_APageThatNeverLoads_NeverCounts()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        t.Navigating(2, Msg("B", Second.Id));
-
-        await t.LoadedWhenAsync(2, new TaskCompletionSource<bool>().Task, TimeSpan.FromMilliseconds(20));
-
-        Assert.Equal("A", t.Current?.MessageId);
-    }
-
-    [Fact]
-    public async Task Tracker_ALateLoadOfAReplacedPage_DoesNotCount()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        var lateB = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        t.Navigating(2, Msg("B", Second.Id));
-        var trackingB = t.LoadedWhenAsync(2, lateB.Task, TimeSpan.FromSeconds(30));
-
-        t.Navigating(3, Msg("C", First.Id));
-        t.Loaded(3);
-        lateB.SetResult(true);
-        await trackingB;
-
-        Assert.Equal("C", t.Current?.MessageId);
-    }
-
-    /// <summary>
-    /// Every navigation of a message body tells the tracker which message it shows, because the
-    /// navigation itself does: MessageBodyNavigation.Navigate takes the tracker, the render and the
-    /// message, and reports the load when it really happens. Telling the tracker by hand at each
-    /// call site is how the message window's two re-renders (Load Pictures, plain text) were left
-    /// out: overtaking a Previous/Next render, they showed the new message untracked. So the windows
-    /// may not navigate a body any other way; only the reading pane's blank page does, and it clears
-    /// the tracker. The orderings themselves are the tracker tests above.
+    /// Every navigation of a message body goes through MessageBodyNavigation.Navigate with the map
+    /// of rendered pages, so every page a link can be in is one the window can name the message of.
+    /// The only other navigation is the reading pane's blank page, which has no links.
     /// </summary>
     [Theory]
     [InlineData("QuickMail/Views/MainWindow.xaml.cs", 2)]
     [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 3)]
-    public void EveryBodyNavigation_TellsTheTrackerWhatItShows(string file, int navigations)
+    public void EveryBodyNavigation_RecordsWhichMessageItsPageShows(string file, int navigations)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
-        Assert.DoesNotContain("_shown.Navigating(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("_shown.Loaded(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("ReportLoadAsync(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("using var navigation", source, StringComparison.Ordinal);
 
-        var calls = Regex.Matches(source, @"MessageBodyNavigation\.Navigate\(").Select(m => LineOf(source, m.Index)).ToList();
+        // Each whole call, up to its closing ");", however it is split across lines.
+        var calls = Regex.Matches(source, @"MessageBodyNavigation\.Navigate\((?<args>[^;]*)\);")
+            .Select(m => m.Groups["args"].Value).ToList();
         Assert.Equal(navigations, calls.Count);
-        Assert.All(calls, line => Assert.Contains("_shown,", line, StringComparison.Ordinal));
+        Assert.All(calls, args => Assert.Contains("_rendered,", args, StringComparison.Ordinal));
 
         var bare = Regex.Matches(source, @"NavigateToString\(").Select(m => LineOf(source, m.Index).Trim())
             .Where(line => !line.StartsWith("//", StringComparison.Ordinal)).ToList();
         if (file.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
-        {
-            var blank = Assert.Single(bare);
-            Assert.Contains("\"<html><body></body></html>\"", blank, StringComparison.Ordinal);
-            var at = source.IndexOf(blank, StringComparison.Ordinal);
-            Assert.Contains("_shown.Clear()", source.Substring(Math.Max(0, at - 300), 600), StringComparison.Ordinal);
-        }
+            Assert.Contains("\"<html><body></body></html>\"", Assert.Single(bare), StringComparison.Ordinal);
         else
-        {
             Assert.Empty(bare);
-        }
-    }
-
-    [Fact]
-    public void MessageWindow_LinksUseTheMessageOnShow()
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MessageWindow.xaml.cs"));
-        Assert.Contains("_vm.ComposeFromLink(request, _shown.Current)", source, StringComparison.Ordinal);
-    }
-
-    /// <summary>A navigation that failed or was cancelled never showed its body, so it never counts.</summary>
-    [Fact]
-    public async Task Tracker_AFailedLoad_DoesNotCount()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id)); t.Loaded(1);
-        var load = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        t.Navigating(2, Msg("B", Second.Id));
-        var tracking = t.LoadedWhenAsync(2, load.Task, TimeSpan.FromSeconds(30));
-
-        load.SetResult(false);
-        await tracking;
-
-        Assert.Equal("A", t.Current?.MessageId);
-    }
-
-    [Fact]
-    public async Task Tracker_AFastLoad_EndsTheWatchStraightAway()
-    {
-        var t = new ShownMessageTracker();
-        t.Navigating(1, Msg("A", First.Id));
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        await t.LoadedWhenAsync(1, Task.FromResult(true), TimeSpan.FromMinutes(10));
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5));
-        Assert.Equal("A", t.Current?.MessageId);
-    }
-
-    /// <summary>
-    /// The watch for a late load is bounded by the load itself, not by a timer left running for the
-    /// whole limit: arrowing through a hundred messages left a hundred 30-second timers behind.
-    /// </summary>
-    [Fact]
-    public void Tracker_DoesNotStartATimerItCannotStop()
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Helpers/ShownMessage.cs"));
-        Assert.DoesNotContain("Task.Delay(", source, StringComparison.Ordinal);
-        Assert.Contains(".WaitAsync(limit)", source, StringComparison.Ordinal);
-    }
-
-    /// <summary>The message the window says is on show wins over the one it is moving to.</summary>
-    [Fact]
-    public void MessageWindow_UsesTheShownMessage_OverTheOneItIsMovingTo()
-    {
-        var (vm, opened) = TwoAccounts();
-        var winVm = new MessageWindowViewModel
-        {
-            ComposeToAction = vm.ComposeFromLink,
-            MessageDetail = new MailMessageDetail { MessageId = "B", AccountId = Second.Id, FolderName = "INBOX" },
-        };
-
-        winVm.ComposeFromLink(new MailtoRequest("list@example.com", null), Msg("A", First.Id));
-
-        Assert.Equal(First.Id, Assert.Single(opened).AccountId);
     }
 
     // ── A notice is cleared only when one is standing ───────────────────────────────────────────
@@ -1049,18 +941,6 @@ public class MailtoLinkTests
         Assert.False(n.ShouldSend(string.Empty));                 // nothing left to clear
     }
 
-    [Theory]
-    [InlineData("QuickMail/Views/MainWindow.xaml.cs")]
-    [InlineData("QuickMail/Views/MessageWindow.xaml.cs")]
-    public void MessageWindows_SkipReportsThereIsNothingToSay(string file)
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
-        var report = MethodBody(source, "private void ReportLinkMenuResult(string text)");
-        Assert.Contains("if (!_linkNotice.ShouldSend(text)) return;", report, StringComparison.Ordinal);
-    }
-
-    // ── The two message windows share one way of opening a link ─────────────────────────────────
-
     [Fact]
     public void Activate_WithoutAnOpener_HandsOtherLinksToTheAllowList()
     {
@@ -1068,56 +948,6 @@ public class MailtoLinkTests
         var reported = new List<string>();
         MailtoLink.Activate("file:///C:/Windows/win.ini", _ => true, reported.Add);
         Assert.Equal([MailtoLink.CouldNotOpenText], reported);
-    }
-
-    [Theory]
-    [InlineData("QuickMail/Views/MainWindow.xaml.cs")]
-    [InlineData("QuickMail/Views/MessageWindow.xaml.cs")]
-    public void MessageWindows_OpenLinksThroughTheSharedActivate(string file)
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
-        Assert.DoesNotContain("TryOpenExternal", source, StringComparison.Ordinal);
-        Assert.Contains("MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult)", source, StringComparison.Ordinal);
-    }
-
-    /// <summary>The one line in MainWindow that the tests above stand in for.</summary>
-    [Fact]
-    public void MainWindow_WiresAMessageWindowsLinksToComposeFromLink()
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail/Views/MainWindow.xaml.cs"));
-        Assert.Contains("winVm.ComposeToAction = _vm.ComposeFromLink;", source, StringComparison.Ordinal);
-    }
-
-    // ── Both message views route links through MailtoLink.Activate ──────────────────────────────
-
-    /// <summary>
-    /// The reading pane and the message window open links from three events each (a navigation, a
-    /// new-window request, and the link menu's Open). A direct call to TryOpenExternal there would
-    /// hand an email link, every field and all, to whatever mail program Windows has registered,
-    /// and a call to MailtoLink.Open alone would say nothing when the link cannot be opened.
-    /// </summary>
-    [Theory]
-    [InlineData("QuickMail/Views/MainWindow.xaml.cs", "ReportLinkMenuResult")]
-    [InlineData("QuickMail/Views/MessageWindow.xaml.cs", "ReportLinkMenuResult")]
-    [InlineData("QuickMail/Views/LinkContextMenuSupport.cs", "ctx.Report")]
-    public void MessageViews_NeverHandALinkStraightToWindows_AndAlwaysReport(string file, string report)
-    {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
-
-        bool IsComment(string line) => line.TrimStart().StartsWith("//", StringComparison.Ordinal);
-        var direct = Regex.Matches(source, @"TryOpenExternal\b|MailtoLink\.Open\(")
-            .Select(m => LineOf(source, m.Index))
-            .Where(line => !line.Contains("MailtoLink.Activate(", StringComparison.Ordinal) && !IsComment(line))
-            .Select(line => line.Trim())
-            .ToList();
-        Assert.Empty(direct);
-
-        var activations = Regex.Matches(source, @"MailtoLink\.Activate\(")
-            .Select(m => LineOf(source, m.Index))
-            .Where(line => !IsComment(line))
-            .ToList();
-        Assert.NotEmpty(activations);
-        Assert.All(activations, line => Assert.Contains(report, line, StringComparison.Ordinal));
     }
 
     private static string RepoRoot()

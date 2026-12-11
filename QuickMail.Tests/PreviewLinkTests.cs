@@ -65,7 +65,10 @@ public class PreviewLinkTests
 
     [Theory]
     [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", true, false)]
-    [InlineData(" mailto:x@example.com?bcc=someone@example.com", false, false)]
+    // A space before "mailto:" is ignored, as Uri ignores it: the link is read as the email link it is
+    // to the allow-list, and composes to the address only, its bcc dropped (#1196's MailtoLink). It
+    // still never reaches the shell (AnEmailLinkNeverReachesTheShell).
+    [InlineData(" mailto:x@example.com?bcc=someone@example.com", true, false)]
     [InlineData("https://example.com", false, true)]
     [InlineData("file:///C:/Windows/System32/calc.exe", false, false)]
     [InlineData("mailto:?body=text", false, false)]

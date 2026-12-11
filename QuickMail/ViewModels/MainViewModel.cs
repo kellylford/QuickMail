@@ -9372,12 +9372,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public bool ComposeFromLink(Helpers.MailtoRequest request, MailMessageSummary? source)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.Address) || ComposeRequested is not { } compose) return false;
+        // No message, no account to send from: the link says it could not open rather than send from
+        // some other account (#1196 review).
+        if (source is null || string.IsNullOrWhiteSpace(request.Address) || ComposeRequested is not { } compose) return false;
 
         compose(new ComposeModel
         {
             Kind      = ComposeKind.NewMessage,
-            AccountId = source is not null ? SendingAccountFor(source) : SelectedAccount?.Id ?? Guid.Empty,
+            AccountId = SendingAccountFor(source),
             To        = request.Address,
             Subject   = request.Subject ?? string.Empty,
         });

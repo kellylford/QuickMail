@@ -77,15 +77,15 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     /// message the window is showing, so the new message goes from that message's account and not
     /// from whichever account the main window has moved on to (#1196 review).
     /// </summary>
-    /// <param name="shown">
-    /// The message whose body is on show, as the window tracks it. It wins over
-    /// <see cref="MessageDetail"/>, which is set to the next message before that one's body has
-    /// been rendered, so a link in the body still on show would otherwise go from the next
-    /// message's account. Null before any body has loaded.
+    /// <param name="source">
+    /// The message whose page the link was in, by the page's render token. Not
+    /// <see cref="MessageDetail"/>, which is set to the next message before that one's page has
+    /// loaded. Null when the page's message is unknown: nothing opens, as in the reading pane, rather
+    /// than sending from another message's account.
     /// </param>
     /// <returns>False when nothing took the request, so the link reports that it could not open.</returns>
-    public bool ComposeFromLink(MailtoRequest request, MailMessageSummary? shown) =>
-        ComposeToAction?.Invoke(request, shown ?? MessageDetail ?? SelectedMessage) ?? false;
+    public bool ComposeFromLink(MailtoRequest request, MailMessageSummary? source) =>
+        source is not null && (ComposeToAction?.Invoke(request, source) ?? false);
     public Func<AttachmentModel?, Task>? OpenAttachmentAction   { get; set; }
     public Func<AttachmentModel?, Task>? SaveAttachmentAction   { get; set; }
     public Func<Task>? SaveAllAttachmentsAction { get; set; }

@@ -2,7 +2,7 @@
 
 ## Changed
 
-- An email link in a message now opens a new message in QuickMail, with the address and any subject filled in. It used to open whichever mail program Windows has set up for email, which also took anything else the link asked for, such as copies to other people or a file to attach. A link that can't be opened, of any kind, now says so instead of doing nothing. (#1196)
+- An email link in a message now opens a new message in QuickMail with its address and any subject, instead of your default mail program, which also took everything else the link asked for, such as copies to other people or a file to attach. A link QuickMail can't open now says so. (#1196)
 
 ## Fixed
 

@@ -490,11 +490,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 await OnActiveTabChangedAsync();
 
             if (e.PropertyName == nameof(MainViewModel.IsMessageOpen) && !_vm.IsMessageOpen && _webViewReady)
-            {
-                // No message is on show, so no link in one can be answered from its account.
-                _shown.Clear();
                 MessageBody.CoreWebView2.NavigateToString("<html><body></body></html>");
-            }
 
             // Lazy-initialize the reading pane WebView2 the first time the user switches
             // away from Window mode (the HWND was intentionally skipped at startup).
@@ -4461,8 +4457,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     var letter = msg[^1];
                     Dispatcher.InvokeAsync(() => OnAltKeyFromBody(letter), DispatcherPriority.Input);
                 }
-                else if (msg?.StartsWith(LinkActivationGate.ActivationMessagePrefix, StringComparison.Ordinal) == true)
-                    _linkGate.NoteActivated(msg[LinkActivationGate.ActivationMessagePrefix.Length..]);
+                else if (LinkActivationGate.TryReadActivation(msg, out var activatedHref, out var activatedToken))
+                    _linkGate.NoteActivated(activatedHref, activatedToken);
                 // Save / Print (#728) go through the registry, so a user's rebinding of the command is
                 // what the relayed key runs — the relay carries the default key, the registry decides.
                 else if (msg == "ctrl-s")
@@ -4492,12 +4488,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     LogService.Debug("Reading pane: cancelled a navigation the document started on its own.");
                     return;
                 }
-                _linkGate.Request(uri, () =>
+                _linkGate.Request(uri, token =>
                 {
                     if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
                         HandleQuickMailUri(uri);
                     else
-                        OpenLink(uri);
+                        OpenLink(uri, token);
                 });
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
@@ -4506,7 +4502,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // As NavigationStarting: nothing opens that the user did not ask for.
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
-                _linkGate.Request(target, () => OpenLink(target));
+                _linkGate.Request(target, token => OpenLink(target, token));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -4589,10 +4585,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
         if (renderVersion != _messageBodyRenderVersion) return;
 
-        // This renders _vm.MessageDetail, which may not be the message the pane last showed, so the
-        // tracker hears about it, and counts it once its page has loaded (the navigation stops the
-        // old page first, as the Stop here used to).
-        MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane", _shown, renderVersion, detail);
+        // Through the helper like every body, so the page's token names the message it shows (the
+        // navigation stops the old page first, as the Stop here used to). Nothing waits for it.
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane",
+                                                              _rendered, RenderToken(renderVersion), detail);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4678,11 +4674,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
-        // The tracker counts this body when its page really loads, even after the wait below has
-        // given up or a newer render has started (that one has not navigated yet, so this body is on
-        // show until it does); it ignores the load if a newer render has navigated since. It owns
-        // the navigation and disposes it.
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody", _shown, renderVersion, detail);
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody",
+                                                              _rendered, RenderToken(renderVersion), detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
@@ -4890,17 +4883,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// window, with only its address and subject, and anything else through the allow-list to
     /// Windows. See <see cref="Helpers.MailtoLink"/>.
     /// </summary>
-    private void OpenLink(string uri) => MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
+    private void OpenLink(string uri, string? token) =>
+        MailtoLink.Activate(uri, request => ComposeFromLink(request, token), ReportLinkMenuResult);
 
     /// <summary>
-    /// The message whose body the reading pane is showing, so a link in it is answered from that
-    /// message's account (#1196 review). Both render paths tell it when they navigate and when the
-    /// page has loaded, and blanking the pane clears it. Not <c>_vm.MessageDetail</c>, which a message
-    /// window writes its own message into before Reply and Forward.
+    /// Which message each reading-pane page shows, by its render token; filled as each page is
+    /// navigated to. A link reports its page's token, so it is answered from the account of the
+    /// message it was actually in, however the loads were timed (#1196 review). Not
+    /// <c>_vm.MessageDetail</c>, which a message window writes its own message into before Reply.
     /// </summary>
-    private readonly ShownMessageTracker _shown = new();
+    private readonly RenderedMessages _rendered = new();
 
-    private bool ComposeFromLink(MailtoRequest request) => _vm.ComposeFromLink(request, _shown.Current);
+    /// <summary>A new message for an email link in the page with render token <paramref name="token"/>.</summary>
+    private bool ComposeFromLink(MailtoRequest request, string? token) =>
+        _vm.ComposeFromLink(request, _rendered.Find(token));
 
     /// <summary>Whether a link outcome is worth sending into the document (see <see cref="LinkNotice"/>).</summary>
     private readonly LinkNotice _linkNotice = new();

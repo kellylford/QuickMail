@@ -36,19 +36,19 @@ internal sealed class MessageBodyNavigation : IDisposable
     /// Stops whatever the WebView2 is loading and shows <paramref name="html"/>, watching for this
     /// navigation's own completion. Dispose it when done watching.
     /// </summary>
-    /// <param name="tracker">
-    /// Told that this render is about to show <paramref name="message"/>, and told again when its page
-    /// has really loaded, so a link in the body is answered from the account of the message on show
-    /// (#1196). Every navigation of a message body says what it shows: left to each call site, a
-    /// window's re-renders were missed. The tracker owns the returned navigation and disposes it once
-    /// the load has been reported, or the watch for it has ended; the caller must not dispose it.
+    /// <param name="rendered">
+    /// Told that the page with render token <paramref name="token"/> shows <paramref name="message"/>,
+    /// so a link in it is answered from that message's account, whatever the timing of the load
+    /// (#1196). Every navigation of a message body records what it shows, here, so no call site can
+    /// leave a page out.
     /// </param>
+    /// <param name="token">The render token written into <paramref name="html"/>.</param>
     public static MessageBodyNavigation Navigate(CoreWebView2 core, string html, string where,
-                                                 ShownMessageTracker tracker, int render, QuickMail.Models.MailMessageSummary message)
+                                                 RenderedMessages rendered, string token, QuickMail.Models.MailMessageSummary message)
     {
-        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(rendered);
         ArgumentNullException.ThrowIfNull(message);
-        tracker.Navigating(render, message);
+        rendered.Add(token, message);
         var navigation = new MessageBodyNavigation(core);
         // Subscribed before NavigateToString, so the id of the navigation it starts is seen.
         core.NavigationStarting += navigation.OnStarting;
@@ -59,7 +59,6 @@ internal sealed class MessageBodyNavigation : IDisposable
         catch (Exception ex) { LogService.Log($"{where}/Stop", ex); }
         navigation.Clock.Restart();
         core.NavigateToString(html);
-        _ = navigation.ReportLoadAsync(tracker, render);
         return navigation;
     }
 
@@ -73,19 +72,6 @@ internal sealed class MessageBodyNavigation : IDisposable
         if (_completed.Task.IsCompleted) return true;
         if (remaining <= TimeSpan.Zero) return false;
         return await Task.WhenAny(_completed.Task, Task.Delay(remaining)) == _completed.Task;
-    }
-
-    /// <summary>Longest a navigation is watched for a load that comes after its render stopped waiting.</summary>
-    internal static readonly TimeSpan ShownLoadLimit = TimeSpan.FromSeconds(30);
-
-    /// <summary>
-    /// Tells <paramref name="tracker"/> when this navigation's page has really loaded, however long
-    /// after the render's own wait that is (#1196 review), then disposes this navigation.
-    /// </summary>
-    private async Task ReportLoadAsync(ShownMessageTracker tracker, int render)
-    {
-        try { await tracker.LoadedWhenAsync(render, _completed.Task, ShownLoadLimit); }
-        finally { Dispose(); }
     }
 
     private void OnStarting(object? sender, CoreWebView2NavigationStartingEventArgs e) =>

@@ -430,8 +430,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                         var altLetter = alt[^1];
                         Dispatcher.InvokeAsync(() => OnAltKeyFromBody(altLetter), DispatcherPriority.Input);
                         break;
-                    case { } activated when activated.StartsWith(LinkActivationGate.ActivationMessagePrefix, StringComparison.Ordinal):
-                        _linkGate.NoteActivated(activated[LinkActivationGate.ActivationMessagePrefix.Length..]);
+                    case { } activated when LinkActivationGate.TryReadActivation(activated, out var activatedHref, out var activatedToken):
+                        _linkGate.NoteActivated(activatedHref, activatedToken);
                         break;
                     case "shift-tab":  Dispatcher.InvokeAsync(FocusLastHeaderField,  DispatcherPriority.Input); break;
                     case "focus-attachments": Dispatcher.InvokeAsync(FocusAttachmentList, DispatcherPriority.Input); break;
@@ -458,12 +458,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // The event card's RSVP buttons are quickmail: links. Cancelling the navigation is
                 // what keeps this document — and its aria-live status region — alive across the reply.
                 // Matched to the link the user activated, as in the reading pane.
-                _linkGate.Request(uri, () =>
+                _linkGate.Request(uri, token =>
                 {
                     if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
                         HandleQuickMailUri(uri);
                     else
-                        OpenLink(uri);
+                        OpenLink(uri, token);
                 });
             };
 
@@ -477,7 +477,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 args.Handled = true;
                 if (!args.IsUserInitiated) return;   // as NavigationStarting above
                 var target = args.Uri;
-                _linkGate.Request(target, () => OpenLink(target));
+                _linkGate.Request(target, token => OpenLink(target, token));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -615,9 +615,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             var version = Interlocked.Increment(ref _renderVersion);
             var html = await BuildMessageDocumentAsync(detail, ReadAsPlainText(), version);
             if (version != _renderVersion) return;
-            // Through the tracker like every body: overtaking a Previous/Next render that had not
-            // navigated yet, this shows the new message, not the one on show (#1196 review).
-            MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.RerenderInPlace", _shown, version, detail);
+            // Through the helper like every body, so the page's token names the message it shows:
+            // overtaking a Previous/Next render, this one shows the new message (#1196 review).
+            using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.RerenderInPlace",
+                                                                  _rendered, RenderToken(version), detail);
         });
     }
 
@@ -737,7 +738,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 var version = Interlocked.Increment(ref _renderVersion);
                 var html = await BuildMessageDocumentAsync(detail, cfg.ReadAsPlainText, version);
                 if (version != _renderVersion) return;
-                MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.PlainTextToggle", _shown, version, detail);
+                using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.PlainTextToggle",
+                                                                      _rendered, RenderToken(version), detail);
             }
         });
 
@@ -780,9 +782,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // As the reading pane: this render's own completion, or the grace period, then focus
         // retries until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Message window: UID {detail.MessageId}, render {version}, document built in {opened.ElapsedMilliseconds} ms.");
-        // As the reading pane: the message counts as on show only when its page really loads, so a
-        // link in the previous body goes from that one's account until then (#1196 review).
-        var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody", _shown, version, detail);
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "MessageWindow.ShowMessageBody",
+                                                              _rendered, RenderToken(version), detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"MessageWindow.ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
@@ -1327,14 +1328,17 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// window, with only its address and subject, and anything else through the allow-list to
     /// Windows. See <see cref="Helpers.MailtoLink"/>.
     /// </summary>
-    private void OpenLink(string uri) => Helpers.MailtoLink.Activate(uri, ComposeFromLink, ReportLinkMenuResult);
+    private void OpenLink(string uri, string? token) =>
+        Helpers.MailtoLink.Activate(uri, request => ComposeFromLink(request, token), ReportLinkMenuResult);
 
     /// <summary>
-    /// The message whose body this window has on show. Every navigation of the body tells it, through
-    /// <see cref="MessageBodyNavigation.Navigate"/>: a re-render (Load Pictures, plain text) usually
-    /// shows the same message, but one that overtakes a Previous/Next render shows the new one.
+    /// Which message each page of this window shows, by its render token; filled as each page is
+    /// navigated to. A link reports its page's token, so it is answered from the account of the
+    /// message it was actually in, not the one the window is moving to (#1196 review).
     /// </summary>
-    private readonly Helpers.ShownMessageTracker _shown = new();
+    private readonly Helpers.RenderedMessages _rendered = new();
 
-    private bool ComposeFromLink(Helpers.MailtoRequest request) => _vm.ComposeFromLink(request, _shown.Current);
+    /// <summary>A new message for an email link in the page with render token <paramref name="token"/>.</summary>
+    private bool ComposeFromLink(Helpers.MailtoRequest request, string? token) =>
+        _vm.ComposeFromLink(request, _rendered.Find(token));
 }
