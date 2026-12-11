@@ -6693,6 +6693,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 {
                     var composeVm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
                     composeVm.Seed(composeModel);
+                    composeVm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     composeVm.CloseRequested += window.Close;
                     _openComposeWindows.Add(window);
@@ -8516,6 +8517,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     // this the From picker is empty and the user can't choose who to send from (a pre-existing
                     // bug the address book exposes whenever To/Cc opens a compose window).
                     cvm.Seed(new ComposeModel());
+                    cvm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     cvm.CloseRequested += window.Close;
                     _openComposeWindows.Add(window);

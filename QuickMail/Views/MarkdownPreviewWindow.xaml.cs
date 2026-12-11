@@ -18,11 +18,12 @@ namespace QuickMail.Views;
 /// The WebView2 is focusable so screen readers can browse the rendered content.
 /// </summary>
 [SuppressMessage("Design", "CA1001", Justification = "_cts is cancelled in OnClosing; WPF never calls Dispose on a Window, so implementing IDisposable would be dead code.")]
-public partial class MarkdownPreviewWindow : Window
+public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 {
     private readonly string _html;
     private readonly CommandRegistry _registry = new();
     private readonly CancellationTokenSource _cts = new();
+    private readonly Func<string, bool>? _composeTo;
 
     /// <param name="themeCss">
     /// Optional theme CSS from <see cref="IThemeService.BuildMessageCss"/>. When
@@ -30,8 +31,14 @@ public partial class MarkdownPreviewWindow : Window
     /// variable set app-wide); when null, the legacy light/dark defaults apply
     /// via prefers-color-scheme.
     /// </param>
-    public MarkdownPreviewWindow(string? subject, string htmlFragment, string? themeCss = null)
+    /// <param name="composeTo">
+    /// Opens a new message to an email link's address and returns whether one opened; null where
+    /// nothing can, and an email link then reports that it could not be opened.
+    /// </param>
+    public MarkdownPreviewWindow(string? subject, string htmlFragment, string? themeCss = null,
+        Func<string, bool>? composeTo = null)
     {
+        _composeTo = composeTo;
         Title = string.IsNullOrWhiteSpace(subject)
             ? "Compose — Preview — QuickMail"
             : $"{subject.Trim()} — Preview — QuickMail";
@@ -94,22 +101,18 @@ public partial class MarkdownPreviewWindow : Window
                 }
             };
 
-            // Cancel external navigation — http/https/mailto open in the default browser.
+            // Cancel link navigation: http/https open in the default browser, email links open
+            // QuickMail's own new message (#1225), everything else is refused. See PreviewLinkRouter.
             // about: and data: are the WebView's own document navigations: NavigateToString
             // loads its content via a data:text/html URI in current WebView2 runtimes, so
             // blocking data: here cancels the preview's own content and leaves it blank
             // (issue 301). The content is CSP-locked in BuildHtml, so allowing it is safe.
             PreviewBody.CoreWebView2.NavigationStarting += (_, args) =>
             {
-                var uri = args.Uri;
-                if (string.IsNullOrEmpty(uri) ||
-                    uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
-                    uri.StartsWith("data:",  StringComparison.OrdinalIgnoreCase))
-                    return;
+                var link = PreviewLinkRouter.Route(args.Uri);
+                if (link.Kind == PreviewLinkKind.Own) return;
                 args.Cancel = true;
-                // Only allow-listed schemes (http/https/mailto) may leave the app
-                // via ShellExecute; data: and everything else is dropped. See ExternalUriPolicy.
-                Helpers.ExternalUriPolicy.TryOpenExternal(uri);
+                OpenLink(link, args.Uri);
             };
 
             // target="_blank" and Ctrl/Shift/middle-click raise NewWindowRequested instead of
@@ -118,7 +121,10 @@ public partial class MarkdownPreviewWindow : Window
             PreviewBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
                 args.Handled = true;
-                Helpers.ExternalUriPolicy.TryOpenExternal(args.Uri);
+                var link = PreviewLinkRouter.Route(args.Uri);
+                // A new window for the preview's own about:/data: content is not a link the user chose.
+                if (link.Kind == PreviewLinkKind.Own) return;
+                OpenLink(link, args.Uri);
             };
 
             PreviewBody.CoreWebView2.NavigateToString(_html);
@@ -131,6 +137,54 @@ public partial class MarkdownPreviewWindow : Window
         {
             LogService.Log("MarkdownPreviewWindow WebView2 init failed", ex);
         }
+    }
+
+    /// <summary>
+    /// Opens an activated link, or says it could not be opened, so activating a link is never silent.
+    /// Deferred to its own dispatcher turn: this runs inside a WebView2 callback, and opening a window
+    /// or a message box while that inbound COM call is still on the stack re-enters the STA (the hang
+    /// described at MainWindow.OpenComposeWindow).
+    /// </summary>
+    private void OpenLink(PreviewLink link, string? uri)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            // Not once the window has closed, and not under a box an earlier link opened: a modal's
+            // message loop runs queued work, so a second link would stack a second box or compose.
+            if (!BodyKeyRelay.CanRun(this)) return;
+            if (PreviewLinkRouter.Open(link, uri, _composeTo, ExternalUriPolicy.TryOpenExternal)) return;
+
+            LogService.Log($"MarkdownPreviewWindow: link not opened ({link.Kind})");
+            // SafeModal parks focus out of the preview's WebView2 for the box (see
+            // MoveFocusOutOfMessageBody) and puts it back the way Tab enters the body afterwards.
+            SafeModal.MessageBox(this, "Could not open the link.", "QuickMail",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// For <see cref="SafeModal"/>: a modal loop over a focused WebView2 is the freeze of #676, so focus
+    /// moves to the window itself (the preview has no other control) for the box.
+    /// </summary>
+    Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody()
+    {
+        var focused = Keyboard.FocusedElement;
+        var inBody = PreviewBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
+        if (!inBody) return null;
+        Keyboard.Focus(this);
+        return ReturnFocusToLink;
+    }
+
+    /// <summary>
+    /// After the box: back into the document at the link that was activated. Not the Tab-entry route
+    /// (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the first link,
+    /// so the next Tab would revisit links already passed. A programmatic focus keeps the page's own
+    /// focused element, and GotKeyboardFocus's FocusScript keeps it too.
+    /// </summary>
+    private void ReturnFocusToLink()
+    {
+        PreviewBody.Focus();
+        Keyboard.Focus(PreviewBody);
     }
 
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -237,7 +291,14 @@ public partial class MarkdownPreviewWindow : Window
         palette.ShowModeless();
     }
 
-    private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e) => _cts.Cancel();
+    private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+    {
+        _cts.Cancel();
+        // Hand activation to the compose window before this one goes. Once a box or another window has
+        // been active since the preview opened, Windows otherwise activates whatever is next in z-order,
+        // which is the main window, and typing after Escape never reaches the compose window.
+        if (Owner is { IsVisible: true } owner) owner.Activate();
+    }
 
     // ── HTML builder ─────────────────────────────────────────────────────────
 

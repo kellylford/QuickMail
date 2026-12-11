@@ -1,5 +1,8 @@
 # QuickMail v0.8.81 Release Notes
 
+## Fixed
+
+- An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)
 
 ## Reporting Issues
 
