@@ -35,13 +35,12 @@ public static class PreviewLinkRouter
             uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             return new(PreviewLinkKind.Own);
 
-        if (!ExternalUriPolicy.IsAllowed(uri)) return new(PreviewLinkKind.Refused);
-
-        // The scheme is read from the same parse the allow-list used, so a link that only looks like
-        // something else at its first characters (" mailto:…") is still treated as an email link and
-        // can never fall through to the shell.
-        if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) &&
-            string.Equals(parsed.Scheme, "mailto", StringComparison.OrdinalIgnoreCase))
+        // An email link is decided before the allow-list, and by MailtoLink, as the reading pane
+        // decides it: System.Uri, which the allow-list parses with, refuses a link with several
+        // addresses, an encoded @ or a display name, which the reading pane opens (#1196). IsMailto
+        // reads the scheme as Uri does as well, so a link that only looks like something else at its
+        // first characters (" mailto:…") is still an email link and can never reach the shell.
+        if (MailtoLink.IsMailto(uri))
         {
             var address = LinkContextMenuSupport.MailtoRecipient(uri);
             return address is null
@@ -49,6 +48,7 @@ public static class PreviewLinkRouter
                 : new(PreviewLinkKind.Email, address);
         }
 
+        if (!ExternalUriPolicy.IsAllowed(uri)) return new(PreviewLinkKind.Refused);
         return new(PreviewLinkKind.External);
     }
 

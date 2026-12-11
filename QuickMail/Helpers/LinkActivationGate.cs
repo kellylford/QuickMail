@@ -114,13 +114,6 @@ public sealed class LinkActivationGate
         _pending = (uri, now, open);
     }
 
-    /// <summary>As <see cref="Request(string, Action{string?})"/>, for a caller with no use for the page's token.</summary>
-    public void Request(string uri, Action open)
-    {
-        ArgumentNullException.ThrowIfNull(open);
-        Request(uri, _ => open());
-    }
-
     /// <summary>
     /// Whether two URLs name the same place: compared in the form the engine normalizes them to, so
     /// the page's resolved <c>href</c> and the navigation's URI agree however the sender wrote it.

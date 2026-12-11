@@ -4488,13 +4488,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     LogService.Debug("Reading pane: cancelled a navigation the document started on its own.");
                     return;
                 }
-                _linkGate.Request(uri, token =>
-                {
-                    if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
-                        HandleQuickMailUri(uri);
-                    else
-                        OpenLink(uri, token);
-                });
+                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, HandleQuickMailUri, OpenLink));
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
@@ -4502,7 +4496,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // As NavigationStarting: nothing opens that the user did not ask for.
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
-                _linkGate.Request(target, token => OpenLink(target, token));
+                // As NavigationStarting, so Ctrl+click on an invitation's Accept or Decline runs it.
+                _linkGate.Request(target, token => ActivatedLink.Open(target, token, HandleQuickMailUri, OpenLink));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the

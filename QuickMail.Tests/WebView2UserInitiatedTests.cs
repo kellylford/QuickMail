@@ -142,7 +142,7 @@ public class WebView2UserInitiatedTests
                     if (!e.IsUserInitiated) return;
                     reportedUser.Add(e.Uri);
                     var target = e.Uri;
-                    gate.Request(target, () => opened.Add(target));
+                    gate.Request(target, _ => opened.Add(target));
                 };
 
                 async Task Load(string html)
@@ -273,9 +273,8 @@ public class WebView2UserInitiatedTests
                 using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B"), "test", rendered, "2", b);
                 Assert.True(await toB.WaitAsync(TimeSpan.FromSeconds(20)), "Message B's page never loaded. Seen: " + string.Join("; ", seen));
 
-                // What the link menu asks the page for when it opens.
-                pageToken = QuickMail.Views.LinkContextMenuSupport.ReadRenderToken(
-                    await core.ExecuteScriptAsync(QuickMail.Views.LinkContextMenuSupport.RenderTokenScript));
+                // What the link menu asks the page for when it opens on an email link.
+                pageToken = await QuickMail.Views.LinkContextMenuSupport.PageTokenAsync(core);
 
                 for (var attempt = 0; attempt < 5 && composed.Count == 0; attempt++)
                 {

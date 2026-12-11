@@ -921,6 +921,57 @@ public class MailtoLinkTests
             Assert.Empty(bare);
     }
 
+    /// <summary>
+    /// Every way the gate opens a link hands on the page's token. A form that took no token let a
+    /// caller drop it without noticing, and send from the wrong account (#1196 review).
+    /// </summary>
+    [Fact]
+    public void Gate_EveryWayToOpenALink_TakesThePagesToken()
+    {
+        var requests = typeof(LinkActivationGate).GetMethods().Where(m => m.Name == nameof(LinkActivationGate.Request)).ToList();
+        Assert.NotEmpty(requests);
+        Assert.All(requests, m => Assert.Equal(typeof(Action<string?>), m.GetParameters()[1].ParameterType));
+    }
+
+    /// <summary>
+    /// A link the user activated is either one of QuickMail's own actions (an invitation's Accept or
+    /// Decline) or a link to open. Enter and Ctrl+click both decide it here: Ctrl+click on Accept went
+    /// to the link path, which cannot open it, and said "Could not open the link."
+    /// </summary>
+    [Theory]
+    [InlineData("quickmail:ics-accept?t=1", true)]
+    [InlineData("QUICKMAIL:ics-decline", true)]
+    [InlineData("mailto:a@example.com", false)]
+    [InlineData("https://example.com/", false)]
+    [InlineData("tel:+15555550100", false)]
+    public void ActivatedLink_QuickMailActionsGoToTheApp_EverythingElseIsOpened(string uri, bool isAction)
+    {
+        var actions = new List<string>();
+        var links = new List<(string Uri, string? Token)>();
+
+        ActivatedLink.Open(uri, "3", actions.Add, (u, t) => links.Add((u, t)));
+
+        Assert.Equal(isAction ? [uri] : [], actions);
+        Assert.Equal(isAction ? [] : [(uri, (string?)"3")], links);
+    }
+
+    /// <summary>
+    /// The link menu asks the page for its token only on an email link: nothing else uses it, and
+    /// each question is a round trip into the page.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:a@example.com", true)]
+    [InlineData("mailto:a@example.com,b@example.com", true)]
+    [InlineData("https://example.com/", false)]
+    [InlineData("http://example.com/", false)]
+    public void LinkMenu_AsksForThePagesTokenOnlyOnEmailLinks(string href, bool asks)
+        => Assert.Equal(asks, LinkContextMenuSupport.NeedsPageToken(new LinkContextMenuSupport.Link(href, "x")));
+
+    /// <summary>A page that never answers does not hold the menu up for long.</summary>
+    [Fact]
+    public void LinkMenu_WaitsOnlyBrieflyForThePage()
+        => Assert.InRange(LinkContextMenuSupport.PageTokenWait, TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(3));
+
     // ── A notice is cleared only when one is standing ───────────────────────────────────────────
 
     [Fact]

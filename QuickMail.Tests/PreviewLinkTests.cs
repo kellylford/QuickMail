@@ -32,6 +32,11 @@ public class PreviewLinkTests
     [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", "x@example.com")]
     [InlineData("mailto:x@example.com?cc=a@example.com&attach=C:%5CUsers%5Cme%5Csecret.txt", "x@example.com")]
     [InlineData("MAILTO:x@example.com?subject=Hi", "x@example.com")]
+    // Links System.Uri cannot parse, which the allow-list would refuse: the preview reads them with
+    // #1196's address parser, as the reading pane does, so a link that opens there opens here too.
+    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:a%40example.com", "a@example.com")]
+    [InlineData("mailto:Jane%20%3Cj@example.com%3E", "j@example.com")]
     public void EmailLinksOpenANewMessageToTheAddressOnly(string uri, string address) =>
         Assert.Equal(new PreviewLink(PreviewLinkKind.Email, address), PreviewLinkRouter.Route(uri));
 
@@ -42,10 +47,7 @@ public class PreviewLinkTests
     [InlineData("file:///C:/Windows/System32/calc.exe")]
     [InlineData("javascript:alert(1)")]
     [InlineData("ms-msdt:/id PCWDiagnostic")]
-    // System.Uri refuses a mailto with several addresses, so the allow-list does too, as it does for
-    // every link on main today. Refused here means the user is told, not silence. PR #1196's own
-    // address parser accepts these; the preview moves to it when that merges.
-    [InlineData("mailto:a@example.com,b@example.com")]
+    [InlineData("mailto:not-an-address")]
     public void EverythingElseIsRefused(string uri) =>
         Assert.Equal(PreviewLinkKind.Refused, PreviewLinkRouter.Route(uri).Kind);
 
@@ -58,6 +60,8 @@ public class PreviewLinkTests
     [InlineData(" mailto:x@example.com?bcc=someone@example.com")]
     [InlineData("\tmailto:x@example.com?body=text")]
     [InlineData("mailto:x@example.com?bcc=someone@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com?bcc=someone@example.com")]
+    [InlineData("mailto:not-an-address?bcc=someone@example.com")]
     public void AnEmailLinkNeverReachesTheShell(string uri) =>
         Assert.NotEqual(PreviewLinkKind.External, PreviewLinkRouter.Route(uri).Kind);
 

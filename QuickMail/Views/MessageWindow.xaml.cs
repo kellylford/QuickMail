@@ -458,13 +458,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 // The event card's RSVP buttons are quickmail: links. Cancelling the navigation is
                 // what keeps this document — and its aria-live status region — alive across the reply.
                 // Matched to the link the user activated, as in the reading pane.
-                _linkGate.Request(uri, token =>
-                {
-                    if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
-                        HandleQuickMailUri(uri);
-                    else
-                        OpenLink(uri, token);
-                });
+                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, HandleQuickMailUri, OpenLink));
             };
 
             // A link with target="_blank" — or one activated with Ctrl/Shift/middle-click —
@@ -477,7 +471,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 args.Handled = true;
                 if (!args.IsUserInitiated) return;   // as NavigationStarting above
                 var target = args.Uri;
-                _linkGate.Request(target, token => OpenLink(target, token));
+                // As NavigationStarting, so Ctrl+click on an invitation's Accept or Decline runs it.
+                _linkGate.Request(target, token => ActivatedLink.Open(target, token, HandleQuickMailUri, OpenLink));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the

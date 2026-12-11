@@ -59,13 +59,14 @@ public static class LinkContextMenuSupport
 
         var state = new LinkMenuState();
 
-        core.ContextMenuRequested += (_, args) =>
+        core.ContextMenuRequested += async (_, args) =>
         {
             // Cleared FIRST, and the rest wrapped, so any failure reading this untrusted-content
             // state ends with an empty handled menu rather than falling through to Chromium's
             // default one — the fail-closed posture the HTML sanitizer follows.
             args.MenuItems.Clear();
 
+            CoreWebView2Deferral? deferral = null;
             try
             {
                 var link = LinkOf(args.ContextMenuTarget);
@@ -77,13 +78,17 @@ public static class LinkContextMenuSupport
 
                 LogService.Debug($"LinkContextMenu: menu for a {SchemeOf(link.Href)} link");
 
-                // WebView2 raises the menu itself, not the page, so the page's render token (which
-                // message the link is in) is asked for now, as the menu opens. Not waited for: it has
-                // long arrived by the time an item is chosen. An item chosen before it has, or after
-                // the page failed to answer, has no message and says it could not open (#1196 review).
-                var token = PageTokenAsync(core);
-                var context = new MenuContext(clipboard, reportFailure,
-                    request => composeTo(request, token.IsCompletedSuccessfully ? token.Result : null));
+                // WebView2 raises the menu itself, not the page, so on an email link the page is asked
+                // for its render token (which message the link is in), and the menu is held until it
+                // answers: asked later, the answer could come from the next message's page, or not
+                // have come at all when an item is chosen (#1196 review). Only email links use it.
+                string? token = null;
+                if (NeedsPageToken(link))
+                {
+                    deferral = args.GetDeferral();
+                    token = await PageTokenAsync(core);
+                }
+                var context = new MenuContext(clipboard, reportFailure, request => composeTo(request, token));
 
                 foreach (var entry in ItemsFor(link))
                     args.MenuItems.Add(Item(environment, state, entry.Label,
@@ -100,6 +105,10 @@ public static class LinkContextMenuSupport
                 state.Released();
                 args.MenuItems.Clear();
                 args.Handled = true;
+            }
+            finally
+            {
+                deferral?.Complete();
             }
         };
 
@@ -128,9 +137,29 @@ public static class LinkContextMenuSupport
         catch (JsonException) { return null; }
     }
 
-    private static async Task<string?> PageTokenAsync(CoreWebView2 core)
+    /// <summary>Whether a menu on <paramref name="link"/> needs the page's render token: only an email link uses it.</summary>
+    public static bool NeedsPageToken(Link link)
     {
-        try { return ReadRenderToken(await core.ExecuteScriptAsync(RenderTokenScript)); }
+        ArgumentNullException.ThrowIfNull(link);
+        return MailtoLink.IsMailto(link.Href);
+    }
+
+    /// <summary>Longest the menu is held for the page to say which render it is.</summary>
+    public static readonly TimeSpan PageTokenWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The page's render token, or null if it has none, does not answer within
+    /// <see cref="PageTokenWait"/>, or the script fails. Null means an email link in the menu has no
+    /// message, and says it could not open, rather than being sent from some other account.
+    /// </summary>
+    internal static async Task<string?> PageTokenAsync(CoreWebView2 core)
+    {
+        try { return ReadRenderToken(await core.ExecuteScriptAsync(RenderTokenScript).WaitAsync(PageTokenWait)); }
+        catch (TimeoutException)
+        {
+            LogService.Log("LinkContextMenu: the page did not say which render it is in time");
+            return null;
+        }
         catch (Exception ex)
         {
             LogService.Log("LinkContextMenu: asking the page for its render token failed", ex);

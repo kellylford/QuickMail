@@ -192,7 +192,7 @@ public class MessageBodyNavigationSafetyTests
         var clock = new Clock();
         var gate = new LinkActivationGate(() => clock.Now);
         var opened = 0;
-        gate.Request("https://evil.example/", () => opened++);
+        gate.Request("https://evil.example/", _ => opened++);
         clock.Now += TimeSpan.FromSeconds(5);
         gate.NoteActivated("https://evil.example/");   // too late to pair: that one opens nothing either
         Assert.Equal(0, opened);
@@ -206,10 +206,10 @@ public class MessageBodyNavigationSafetyTests
         var opened = 0;
 
         gate.NoteActivated("https://example.com/a");
-        gate.Request("https://example.com/a", () => opened++);
+        gate.Request("https://example.com/a", _ => opened++);
         Assert.Equal(1, opened);
 
-        gate.Request("https://example.com/b", () => opened++);
+        gate.Request("https://example.com/b", _ => opened++);
         clock.Now += TimeSpan.FromMilliseconds(300);
         gate.NoteActivated("https://example.com/b");
         Assert.Equal(2, opened);
@@ -223,12 +223,12 @@ public class MessageBodyNavigationSafetyTests
         var opened = 0;
 
         gate.NoteActivated("https://example.com/real");
-        gate.Request("https://evil.example/", () => opened++);
+        gate.Request("https://evil.example/", _ => opened++);
         Assert.Equal(0, opened);
 
         gate.NoteActivated("https://example.com/real");
-        gate.Request("https://example.com/real", () => opened++);
-        gate.Request("https://example.com/real", () => opened++);   // a second navigation, no new activation
+        gate.Request("https://example.com/real", _ => opened++);
+        gate.Request("https://example.com/real", _ => opened++);   // a second navigation, no new activation
         Assert.Equal(1, opened);
     }
 
@@ -240,7 +240,7 @@ public class MessageBodyNavigationSafetyTests
         var opened = 0;
         gate.NoteActivated("https://example.com/a");
         clock.Now += LinkActivationGate.Window + TimeSpan.FromMilliseconds(1);
-        gate.Request("https://example.com/a", () => opened++);
+        gate.Request("https://example.com/a", _ => opened++);
         Assert.Equal(0, opened);
     }
 
