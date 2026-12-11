@@ -251,15 +251,9 @@ public partial class AccountManagerDialog : Window
     private void AppPasswordLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {
         // Open in the default browser rather than anything embedded — this is an external provider
-        // page where the user will sign in.
-        try
-        {
-            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            LogService.Log($"AccountManagerDialog: failed to open app-password page — {ex.Message}");
-        }
+        // page where the user will sign in. Through the policy like every other link (#1231), which
+        // logs a failure itself.
+        Helpers.ExternalUriPolicy.TryOpenExternal(e.Uri.AbsoluteUri);
         e.Handled = true;
     }
 

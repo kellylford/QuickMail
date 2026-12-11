@@ -1166,7 +1166,7 @@ Press Enter on a message in the list to open it in the reading pane (or in a new
 
 ### Reading Pane
 
-The reading pane renders HTML messages with WebView2. Links open in your default browser.
+The reading pane renders HTML messages with WebView2. Links open in your default browser. An email link opens your default mail program with only its address and subject filled in; anything else the link fills in, such as Cc, Bcc or message text, is left out.
 
 Nothing in a message can run on your computer: scripts, embedded objects, frames, and forms are blocked or removed before it is shown. A message with a very large layout, such as some newsletters and statements, may be shown in a simplified form so the reading pane stays quick to move through.
 
