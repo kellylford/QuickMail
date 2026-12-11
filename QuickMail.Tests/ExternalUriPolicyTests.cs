@@ -68,13 +68,34 @@ public class ExternalUriPolicyTests
     [InlineData("mailto:x@example.com", "mailto:x@example.com")]
     [InlineData("mailto:x@example.com?bcc=spy@example.com&body=hello", "mailto:x@example.com")]
     [InlineData("mailto:x@example.com?attach=C:%5CUsers%5Cme%5Csecret.txt", "mailto:x@example.com")]
-    [InlineData("mailto:x@example.com?cc=a@example.com&subject=Hi", "mailto:x@example.com")]
     [InlineData("mailto:x@example.com#frag", "mailto:x@example.com")]
     [InlineData("MAILTO:x@example.com?body=hello", "mailto:x@example.com")]
     [InlineData("  mailto:x@example.com?bcc=spy@example.com  ", "mailto:x@example.com")]
     [InlineData("mailto:first.last%2Btag@example.com?body=x", "mailto:first.last%2Btag@example.com")]
     public void EmailLinksReachTheShellAsTheAddressOnly(string uri, string expected) =>
         Assert.Equal(expected, ExternalUriPolicy.ShellTargetFor(uri));
+
+    /// <summary>List unsubscribe links depend on the subject, so it is the one field kept, re-encoded.</summary>
+    [Theory]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe", "mailto:list-request@example.com?subject=unsubscribe")]
+    [InlineData("mailto:x@example.com?cc=a@example.com&subject=Hi&body=b", "mailto:x@example.com?subject=Hi")]
+    [InlineData("mailto:x@example.com?SUBJECT=Hi%20there", "mailto:x@example.com?subject=Hi%20there")]
+    [InlineData("mailto:x@example.com?subject=a%3Fb%26bcc%3Dspy", "mailto:x@example.com?subject=a%3Fb%26bcc%3Dspy")]
+    [InlineData("mailto:x@example.com?subject=C%2B%2B+notes", "mailto:x@example.com?subject=C%2B%2B%2Bnotes")]
+    [InlineData("mailto:x@example.com?subject=first&subject=second", "mailto:x@example.com?subject=first")]
+    [InlineData("mailto:x@example.com?subject=Hi%0D%0ABcc:spy@example.com", "mailto:x@example.com")]
+    [InlineData("mailto:x@example.com?subject=a%E2%80%AEb", "mailto:x@example.com")]
+    [InlineData("mailto:x@example.com?subject=", "mailto:x@example.com")]
+    [InlineData("mailto:x@example.com?subject=%20%20", "mailto:x@example.com")]
+    public void TheSubjectIsKeptWhenItIsSafe(string uri, string expected) =>
+        Assert.Equal(expected, ExternalUriPolicy.ShellTargetFor(uri));
+
+    [Fact]
+    public void AnOverlongSubjectIsLeftOut()
+    {
+        var subject = new string('a', ExternalUriPolicy.MaxMailtoSubjectLength + 1);
+        Assert.Equal("mailto:x@example.com", ExternalUriPolicy.ShellTargetFor("mailto:x@example.com?subject=" + subject));
+    }
 
     [Theory]
     [InlineData("mailto:")]
@@ -87,6 +108,9 @@ public class ExternalUriPolicyTests
     [InlineData("mailto:x%E2%80%8B@example.com")]   // zero-width space
     [InlineData("mailto:x%00@example.com")]
     [InlineData("mailto:%ZZ@example.com")]
+    [InlineData("mailto:\"john\"@example.com")]          // quoted local part: rare, refused on purpose
+    [InlineData("\u00A0mailto:x@example.com")]           // Uri itself refuses a leading NBSP
+    [InlineData("\u0001mailto:x@example.com")]           // and a leading control character
     [InlineData("file:///C:/evil.exe")]
     [InlineData(null)]
     public void WhatCannotBePassedOnSafelyIsRefused(string? uri) =>
@@ -100,22 +124,22 @@ public class ExternalUriPolicyTests
     }
 
     /// <summary>
-    /// Whatever an email link carries, what reaches the shell is <c>mailto:</c> and an address: no
-    /// field separator survives.
+    /// Whatever an email link carries, what reaches the shell is <c>mailto:</c>, the address and at most
+    /// a subject: no other field survives.
     /// </summary>
     [Theory]
-    [InlineData("mailto:x@example.com?bcc=spy@example.com&body=hello&attach=c:\\secret.txt")]
-    [InlineData(" mailto:x@example.com?cc=a@example.com")]
-    [InlineData("\tmailto:x@example.com?body=hello")]
-    [InlineData("mailto:x@example.com?subject=a%3Fb&body=c")]
-    public void NoEmailLinkKeepsAFieldOnTheWayToTheShell(string uri)
+    [InlineData("mailto:x@example.com?bcc=spy@example.com&body=hello&attach=c:\\secret.txt", "mailto:x@example.com")]
+    [InlineData(" mailto:x@example.com?cc=a@example.com", "mailto:x@example.com")]
+    [InlineData("\tmailto:x@example.com?body=hello", "mailto:x@example.com")]
+    [InlineData("mailto:x@example.com?subject=a%3Fb&body=c&bcc=spy@example.com", "mailto:x@example.com?subject=a%3Fb")]
+    public void NoEmailLinkKeepsAnotherFieldOnTheWayToTheShell(string uri, string expected)
     {
         var target = ExternalUriPolicy.ShellTargetFor(uri);
-        if (target is null) return;
-        Assert.StartsWith("mailto:", target);
-        Assert.DoesNotContain('?', target);
+        Assert.NotNull(target);
+        Assert.Equal(expected, target);
         Assert.DoesNotContain('&', target);
         Assert.DoesNotContain('#', target);
+        Assert.True(target.Split('?').Length <= 2);
     }
 
     [Fact]

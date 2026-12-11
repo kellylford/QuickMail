@@ -58,11 +58,13 @@ public static class ExternalUriPolicy
     /// <summary>
     /// What <see cref="TryOpenExternal"/> hands to the shell for <paramref name="uri"/>, or null when it
     /// hands nothing on (issue #1231). An http or https link goes as it is. An email link goes as
-    /// <c>mailto:</c> and its address only: its cc, bcc, subject, body and attach fields come from
+    /// <c>mailto:</c>, its address and its subject only: its cc, bcc, body and attach fields come from
     /// content the user may not have written, and some mail programs have attached a file from the
-    /// user's computer on an <c>attach=</c> field. Kept here, in the one gate every caller uses, so no
-    /// window can hand a whole email link to Windows. An address that is empty, too long, or carries
-    /// anything but address characters is refused rather than cleaned.
+    /// user's computer on an <c>attach=</c> field. The subject stays because list unsubscribe links
+    /// depend on it, and it is what PR #1196 keeps for QuickMail's own compose window. Kept here, in the
+    /// one gate every caller uses, so no window can hand a whole email link to Windows. An address
+    /// that is empty, too long, or carries anything but address characters is refused rather than
+    /// cleaned; a subject that is too long or carries control or invisible characters is left out.
     /// </summary>
     internal static string? ShellTargetFor(string? uri)
     {
@@ -73,14 +75,18 @@ public static class ExternalUriPolicy
             return uri;
 
         // The address is read from the raw text: for a mailto, Uri splits it into UserInfo and Host.
-        // Uri ignored surrounding whitespace when it parsed, so the text is trimmed the same way; a link
-        // whose trimmed text still doesn't start with the scheme is not one this reads safely.
+        // Uri accepted the link with leading space, tab, CR or LF; Trim() removes those and more
+        // (all Unicode whitespace). The difference can only refuse a link, never pass a field, so it
+        // must not be "fixed" toward trimming less. A link whose trimmed text still doesn't start with
+        // the scheme is not one this reads safely.
         var text = uri!.Trim();
         if (!text.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return null;
 
-        var address = text["mailto:".Length..];
-        var end = address.IndexOfAny(['?', '#']);
-        if (end >= 0) address = address[..end];
+        var rest = text["mailto:".Length..];
+        var fragment = rest.IndexOf('#');
+        if (fragment >= 0) rest = rest[..fragment];
+        var query = rest.IndexOf('?');
+        var address = query >= 0 ? rest[..query] : rest;
         if (address.Length is 0 or > MaxMailtoAddressLength) return null;
 
         var decoded = Uri.UnescapeDataString(address);
@@ -95,7 +101,41 @@ public static class ExternalUriPolicy
                 return null;
         }
 
-        return "mailto:" + address;
+        var subject = query >= 0 ? SubjectFrom(rest[(query + 1)..]) : null;
+        return subject is null
+            ? "mailto:" + address
+            : "mailto:" + address + "?subject=" + Uri.EscapeDataString(subject);
+    }
+
+    /// <summary>Longest subject field (as written in the link) handed on.</summary>
+    internal const int MaxMailtoSubjectLength = 1000;
+
+    /// <summary>
+    /// The first <c>subject</c> field of a mailto query, decoded, or null when there is none or it
+    /// can't be passed on safely. It goes back out re-encoded, so nothing in it can start another field.
+    /// </summary>
+    private static string? SubjectFrom(string query)
+    {
+        foreach (var field in query.Split('&'))
+        {
+            var eq = field.IndexOf('=');
+            if (eq < 0 || !string.Equals(field[..eq], "subject", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var raw = field[(eq + 1)..];
+            if (raw.Length is 0 or > MaxMailtoSubjectLength) return null;
+            // RFC 6068: a space is %20 and "+" is a plus sign, not a space as in a web form.
+            var subject = Uri.UnescapeDataString(raw);
+            foreach (var c in subject)
+            {
+                if (char.IsControl(c) ||
+                    char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format)
+                    return null;
+            }
+            subject = subject.Trim();
+            return subject.Length == 0 ? null : subject;
+        }
+        return null;
     }
 
     private static string Truncate(string? uri) =>
