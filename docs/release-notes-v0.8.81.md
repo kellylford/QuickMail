@@ -3,6 +3,7 @@
 ## Fixed
 
 - An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)
+- An email link in a message now opens your default mail program with only its address. Anything else the link filled in, such as Cc, Bcc, the message text or an attachment, is left out. (#1231)
 
 ## Reporting Issues
 
