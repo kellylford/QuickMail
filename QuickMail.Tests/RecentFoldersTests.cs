@@ -348,4 +348,45 @@ public class RecentFoldersTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
     }
+
+    /// <summary>Counts saves, so a test can tell a filing that rewrote config.ini from one that did not.</summary>
+    private sealed class CountingConfig : IConfigService
+    {
+        private ConfigModel _config = new();
+        public int Saves { get; private set; }
+        public ConfigModel Load() => _config;
+        public void Save(ConfigModel config) { _config = config; Saves++; }
+    }
+
+    [Fact]
+    public async Task FilingAgainToTheNewestFolderDoesNotRewriteTheConfig()
+    {
+        var config = new CountingConfig();
+        var (vm, _, _) = await MakeVmAsync(config);
+
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "1")], Folder(WorkId, "Archive"));
+        var afterFirst = config.Saves;
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "2")], Folder(WorkId, "Archive"));
+
+        Assert.Equal(afterFirst, config.Saves);
+
+        // Somewhere else is a change, and so is coming back to Archive after it.
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "3")], Folder(WorkId, "Travel"));
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "4")], Folder(WorkId, "Archive"));
+        Assert.Equal(afterFirst + 2, config.Saves);
+        Assert.Equal<string>(["Archive in Work", "Travel in Work"], Labels(vm, Message(WorkId)));
+    }
+
+    [Fact]
+    public async Task AnotherAccountsNewerUseMakesTheSameFolderNewsAgain()
+    {
+        // Work's Archive is top of Work's own list, but Home has filed since: filing to Work's Archive
+        // must move it back above Home's, not be skipped as "already newest".
+        var (vm, _, _) = await MakeVmAsync();
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "1")], Folder(WorkId, "Archive"));
+        await vm.MoveSelectedMessagesToFolderAsync([Message(HomeId, id: "2")], Folder(HomeId, "Archive"));
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "3")], Folder(WorkId, "Archive"));
+
+        Assert.Equal<string>(["Archive in Work", "Archive in Home"], Labels(vm, Message(WorkId)));
+    }
 }

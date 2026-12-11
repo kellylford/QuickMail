@@ -8999,8 +8999,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Moves or copies <paramref name="messages"/> to <paramref name="destination"/> — a recent folder
     /// chosen from a Move or Copy to Folder submenu — or, when it is null, to the folder the user picks
-    /// in the folder picker titled <paramref name="pickerTitle"/>. False when nothing was filed because
-    /// the folders have not loaded or the picker was cancelled; a caller lands focus only on true.
+    /// in the folder picker titled <paramref name="pickerTitle"/>. True when messages were filed: a copy that
+    /// succeeded, or a move that took at least some rows out of the list. A caller lands focus only on true.
     /// </summary>
     private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
         MailFolderModel? destination, bool copy, string pickerTitle)
@@ -9016,9 +9016,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             destination = picker.SelectedFolder;
         }
 
-        if (copy) await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
-        else      await _vm.MoveSelectedMessagesToFolderAsync(messages, destination);
-        return true;
+        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
+
+        // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
+        // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
+        // comes would pull the user back to this row on the next background sync.
+        var moved = new List<MailMessageSummary>();
+        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved);
+        return moved.Count > 0;
     }
 
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────

@@ -145,6 +145,8 @@ public static class FolderRenameReferences
                     overrides.RecentFolders[i] = overrides.RecentFolders[i] with { FullName = recent };
                     report.ConfigChanged = true;
                 }
+            if (QuickMail.Helpers.RecentFolderList.RemoveDuplicates(overrides.RecentFolders))
+                report.ConfigChanged = true;
         }
 
         if (account is not null && account.Id == rename.AccountId)

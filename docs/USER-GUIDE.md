@@ -828,6 +828,8 @@ Before you have moved anything on that account, and whenever the remembered fold
 
 Only the folder you choose in the picker is remembered. Archiving and deleting file messages away too, but they do not change where the picker opens. In a combined view such as All Inboxes that is the message's own folder, not the view. If neither is available the picker opens on the first folder; it never opens with nothing selected.
 
+Typing jumps to a folder here too, exactly as it does in the main folder tree: type the beginning of a folder name and the selection moves to it. Because a bare letter belongs to that typing, the picker's buttons take **Alt+O** for Open, **Alt+C** for Cancel, and **Alt+N** for New Folder rather than plain letter shortcuts. Enter and Escape still work as usual.
+
 #### Recent folders
 
 Once you have moved or copied messages, **Move to Folder** and **Copy to Folder** become submenus. Each lists the folders you recently moved or copied messages to, newest first, followed by **Other Folder…**:
@@ -845,8 +847,6 @@ Each folder is shown with its account, such as "Inbox in Work" and "Inbox in Hom
 - Before you have filed anything, or with nothing selected, Move to Folder and Copy to Folder open the picker as they always have.
 
 To change how many folders are listed, or to turn the submenus off, go to **File → Settings → General → Mail Actions → Recent folders on Move and Copy menus**. Choose Off, 5, 10, 15 or 20 folders. The default is 10. While the submenus are off, nothing new is added to the list.
-
-Typing jumps to a folder here too, exactly as it does in the main folder tree: type the beginning of a folder name and the selection moves to it. Because a bare letter belongs to that typing, the picker's buttons take **Alt+O** for Open, **Alt+C** for Cancel, and **Alt+N** for New Folder rather than plain letter shortcuts. Enter and Escape still work as usual.
 
 #### Moving and copying between accounts
 

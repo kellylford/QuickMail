@@ -10833,11 +10833,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // The recent folders the Move and Copy submenus offer: one list for both. Not kept while the
         // submenus are off, so turning them on starts from what is filed after, not from before.
-        var recentsKept = cfg.RecentFolderCount > 0;
-        if (recentsKept)
+        // Filing to the folder already at the top of the merged list changes nothing anyone sees, so it
+        // is not rewritten either.
+        var recentChanged = cfg.RecentFolderCount > 0 &&
+                            !RecentFolderList.IsNewest(cfg, destination.AccountId, destination.FullName);
+        if (recentChanged)
             RecentFolderList.Record(ovr.RecentFolders, destination.FullName, RecentFolderList.NextUse(cfg, DateTime.UtcNow));
 
-        if (!lastChanged && !recentsKept)
+        if (!lastChanged && !recentChanged)
             return;   // already what we would write; do not rewrite the file on every move
 
         // The write is the convenience, not the operation. This runs inside the move's try block,
