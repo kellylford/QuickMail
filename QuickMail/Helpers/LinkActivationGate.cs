@@ -28,11 +28,21 @@ public sealed class LinkActivationGate
     /// (<see cref="MessageBodyHtmlBuilder.WithRenderToken"/>), so the host knows which message's page
     /// the link was in: an email link's new message is sent from that message's account (#1196).
     /// The format is <c>activate:</c>, the token (digits, or nothing), "|", then the link.</para>
+    /// <para>The root element, its attribute and <c>closest</c> are reached through the built-ins on the
+    /// prototypes, taken when the document is created, before any of the message has been parsed.
+    /// Markup can take over a property of <c>document</c> by giving an element that name (named
+    /// access): with <c>&lt;img name="documentElement" data-qm-render="1"&gt;</c>, which the sanitizer
+    /// lets through, <c>document.documentElement</c> would hand the script the sender's token, and a
+    /// link would be answered from another message's account (#1196 review).</para>
     /// </summary>
     public const string ReportActivationsScript =
-        "(function(){function r(e){var t=e.target;" +
-        "var a=t&&t.closest?t.closest('a[href]'):null;" +
-        "if(a){var k=document.documentElement.getAttribute('" + MessageBodyHtmlBuilder.RenderTokenAttribute + "')||'';" +
+        "(function(){" +
+        "var root=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get," +
+        "attr=Element.prototype.getAttribute,near=Element.prototype.closest;" +
+        "function r(e){var t=e.target;" +
+        "var a=t&&t.nodeType===1?near.call(t,'a[href]'):null;" +
+        "if(a){var h=root.call(document);" +
+        "var k=(h&&attr.call(h,'" + MessageBodyHtmlBuilder.RenderTokenAttribute + "'))||'';" +
         "window.chrome.webview.postMessage('activate:'+k+'|'+a.href);}}" +
         "document.addEventListener('click',r,true);document.addEventListener('auxclick',r,true);})();";
 

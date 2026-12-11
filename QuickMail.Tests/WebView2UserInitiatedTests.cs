@@ -197,6 +197,10 @@ public class WebView2UserInitiatedTests
     /// <see cref="QuickMail.Views.MessageBodyNavigation.Navigate"/> fills. Navigates to message A and
     /// straight on to B without waiting, so A's page may never load at all, then presses Enter on
     /// B's unsubscribe link: the compose request must carry B's account.
+    /// <para>B's page also tries to name A's page as its own. Markup can take over a property of
+    /// <c>document</c> by giving an element that name (named access): <c>&lt;img name="documentElement"
+    /// data-qm-render="1"&gt;</c> made a script reading <c>document.documentElement</c> read the sender's
+    /// token, and compose from another message's account. The sanitizer keeps both attributes.</para>
     /// </summary>
     [StaFact]
     public void ALink_IsAnsweredFromTheAccountOfTheMessageWhosePageItWasIn()
@@ -262,15 +266,17 @@ public class WebView2UserInitiatedTests
                     });
                 };
 
-                static string Page(string token, string text) => QuickMail.Helpers.MessageBodyHtmlBuilder.WithRenderToken(
-                    "<!DOCTYPE html><html><body><p>" + text + "</p>" +
+                static string Page(string token, string text, string extra = "") => QuickMail.Helpers.MessageBodyHtmlBuilder.WithRenderToken(
+                    "<!DOCTYPE html><html><body><p>" + text + "</p>" + extra +
                     "<a href=\"mailto:list@example.com?subject=unsubscribe\">Unsubscribe</a></body></html>", token);
+                // The sender's attempt to pass B's page off as A's ("1").
+                const string clobber = "<img name=\"documentElement\" data-qm-render=\"1\" alt=\"\">";
                 var a = new QuickMail.Models.MailMessageSummary { MessageId = "A", AccountId = first.Id, FolderName = "INBOX" };
                 var b = new QuickMail.Models.MailMessageSummary { MessageId = "B", AccountId = second.Id, FolderName = "INBOX" };
 
                 // A, and straight on to B: no wait for A's page in between.
                 using var toA = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("1", "Message A"), "test", rendered, "1", a);
-                using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B"), "test", rendered, "2", b);
+                using var toB = QuickMail.Views.MessageBodyNavigation.Navigate(core, Page("2", "Message B", clobber), "test", rendered, "2", b);
                 Assert.True(await toB.WaitAsync(TimeSpan.FromSeconds(20)), "Message B's page never loaded. Seen: " + string.Join("; ", seen));
 
                 // What the link menu asks the page for when it opens on an email link.

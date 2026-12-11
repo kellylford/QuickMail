@@ -82,10 +82,18 @@ public static class MailtoLink
     /// The address and subject of an email link, or null when it is not one QuickMail can write to:
     /// another scheme, no address, or anything in the address part that is not a plain address.
     /// </summary>
-    public static MailtoRequest? Parse(string? href) => IsMailto(href) ? ReadMailto(href!) : null;
+    public static MailtoRequest? Parse(string? href) => IsMailto(href) ? ReadMailto(href!, toFields: true) : null;
+
+    /// <summary>
+    /// The addresses in the link's address part, before the "?", without any to= field's: what New
+    /// Message to This Address takes, so a to= field cannot add recipients its name does not show
+    /// (#1196 review). Null when the address part has none, or holds anything but addresses.
+    /// </summary>
+    public static string? AddressPartOf(string? href) =>
+        IsMailto(href) ? ReadMailto(href!, toFields: false)?.Address : null;
 
     /// <summary><see cref="Parse"/> for a link already known to be an email link.</summary>
-    private static MailtoRequest? ReadMailto(string href)
+    private static MailtoRequest? ReadMailto(string href, bool toFields = true)
     {
         // Read from the raw string, not through Uri. For a mailto, .NET puts the address in UserInfo
         // and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong; and Uri
@@ -105,7 +113,7 @@ public static class MailtoLink
         // RFC 6068 lets a to= field name recipients too, as well as or instead of the address part.
         // They are recipients the user sees in To, so they get the address part's check and its cap.
         var raw = new List<string> { rawAddress };
-        raw.AddRange(FieldValues(query, "to"));
+        if (toFields) raw.AddRange(FieldValues(query, "to"));
         var rawLength = 0;
         foreach (var r in raw) rawLength += r.Length;
         if (rawLength > MaxAddressLength) return null;

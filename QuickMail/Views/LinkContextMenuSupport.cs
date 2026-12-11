@@ -61,14 +61,17 @@ public static class LinkContextMenuSupport
 
         core.ContextMenuRequested += async (_, args) =>
         {
-            // Cleared FIRST, and the rest wrapped, so any failure reading this untrusted-content
-            // state ends with an empty handled menu rather than falling through to Chromium's
-            // default one — the fail-closed posture the HTML sanitizer follows.
-            args.MenuItems.Clear();
-
+            // An async void handler: nothing it throws may leave it, or the app goes down. After the
+            // wait for the page, the WebView2 may be gone (the window closed), and touching args
+            // then throws; so every step, the clean-up included, is wrapped (#1196 review).
             CoreWebView2Deferral? deferral = null;
             try
             {
+                // Cleared FIRST, so any failure reading this untrusted-content state ends with an
+                // empty handled menu rather than falling through to Chromium's default one — the
+                // fail-closed posture the HTML sanitizer follows.
+                args.MenuItems.Clear();
+
                 var link = LinkOf(args.ContextMenuTarget);
                 if (link is null)
                 {
@@ -85,6 +88,9 @@ public static class LinkContextMenuSupport
                 string? token = null;
                 if (NeedsPageToken(link))
                 {
+                    // Claimed before the wait, so an Escape pressed while the menu is held dismisses
+                    // the menu, not the message. The catch below releases it if no menu follows.
+                    state.MenuShown();
                     deferral = args.GetDeferral();
                     token = await PageTokenAsync(core);
                 }
@@ -103,21 +109,32 @@ public static class LinkContextMenuSupport
             {
                 LogService.Log("LinkContextMenu: building the menu failed", ex);
                 state.Released();
-                args.MenuItems.Clear();
-                args.Handled = true;
+                try
+                {
+                    args.MenuItems.Clear();
+                    args.Handled = true;
+                }
+                catch (Exception closed) { LogService.Log("LinkContextMenu: clearing the menu failed", closed); }
             }
             finally
             {
-                deferral?.Complete();
+                try { deferral?.Complete(); }
+                catch (Exception closed) { LogService.Log("LinkContextMenu: releasing the held menu failed", closed); }
             }
         };
 
         return state;
     }
 
-    /// <summary>Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag.</summary>
+    /// <summary>
+    /// Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag, reached
+    /// through the built-ins on the prototypes, which markup cannot take over the way it can
+    /// <c>document.documentElement</c> (named access; see <see cref="LinkActivationGate.ReportActivationsScript"/>).
+    /// The page runs no script, so the prototypes are as the browser made them.
+    /// </summary>
     public const string RenderTokenScript =
-        "document.documentElement.getAttribute('" + MessageBodyHtmlBuilder.RenderTokenAttribute + "')";
+        "(function(){var h=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get.call(document);" +
+        "return h?Element.prototype.getAttribute.call(h,'" + MessageBodyHtmlBuilder.RenderTokenAttribute + "'):null;})()";
 
     /// <summary>
     /// The token in what <see cref="RenderTokenScript"/> returns through ExecuteScriptAsync (JSON), or
@@ -254,7 +271,7 @@ public static class LinkContextMenuSupport
     /// The recipient of a <c>mailto:</c> link, or null for any other scheme or an unusable address.
     /// Read by <see cref="MailtoLink.Parse"/>, the one reading of an email link.
     /// </summary>
-    public static string? MailtoRecipient(string? href) => MailtoLink.Parse(href)?.Address;
+    public static string? MailtoRecipient(string? href) => MailtoLink.AddressPartOf(href);
 
     /// <summary>
     /// True when the link's display text is worth offering separately from its destination. An

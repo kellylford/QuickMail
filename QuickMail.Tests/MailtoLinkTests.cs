@@ -831,6 +831,24 @@ public class MailtoLinkTests
         Assert.Equal(Second.Id, Assert.Single(opened).AccountId);
     }
 
+    /// <summary>
+    /// The scripts that read a page's render token reach the root element and its attribute through
+    /// the built-ins on the prototypes. Through <c>document.documentElement</c>, markup could hand them
+    /// the sender's token instead: an element named "documentElement" takes that property of
+    /// <c>document</c> over (named access), and the sanitizer keeps both <c>name</c> and
+    /// <c>data-*</c>. The page runs no script, so the prototypes themselves are QuickMail's. The real
+    /// WebView2 test in WebView2UserInitiatedTests plants exactly that element.
+    /// </summary>
+    [Theory]
+    [InlineData(LinkActivationGate.ReportActivationsScript)]
+    [InlineData(LinkContextMenuSupport.RenderTokenScript)]
+    public void TokenScripts_DoNotReadThroughNamesMarkupCanTakeOver(string script)
+    {
+        Assert.DoesNotContain("document.documentElement", script, StringComparison.Ordinal);
+        Assert.Contains("Document.prototype", script, StringComparison.Ordinal);
+        Assert.Contains("Element.prototype.getAttribute", script, StringComparison.Ordinal);
+    }
+
     /// <summary>The page reports its own render token with every link the user activates.</summary>
     [Fact]
     public void ActivationReport_CarriesThePagesRenderToken()
@@ -966,6 +984,33 @@ public class MailtoLinkTests
     [InlineData("http://example.com/", false)]
     public void LinkMenu_AsksForThePagesTokenOnlyOnEmailLinks(string href, bool asks)
         => Assert.Equal(asks, LinkContextMenuSupport.NeedsPageToken(new LinkContextMenuSupport.Link(href, "x")));
+
+    /// <summary>
+    /// New Message to This Address takes the link's address part and nothing more: a to= field could
+    /// otherwise add recipients its name does not show (#1196 review). Open still takes them.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:me@example.com?to=a@evil.example,b@evil.example", "me@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com?to=c@evil.example", "a@example.com, b@example.com")]
+    [InlineData("mailto:?to=a@example.com", null)]
+    public void NewMessageToThisAddress_TakesOnlyTheAddressPart(string href, string? expected)
+        => Assert.Equal(expected, LinkContextMenuSupport.MailtoRecipient(href));
+
+    [Fact]
+    public void NewMessageToThisAddress_IsNotOffered_WhenTheLinkHasNoAddressPart()
+    {
+        var labels = LinkContextMenuSupport.ItemsFor(new LinkContextMenuSupport.Link("mailto:?to=a@example.com", "x"))
+            .Select(i => i.Label).ToList();
+        Assert.Contains("Open", labels);
+        Assert.DoesNotContain("New Message to This Address", labels);
+    }
+
+    [Fact]
+    public void MenuOpen_StillTakesTheToFieldsRecipients()
+    {
+        var (composed, _, _) = RunMenu("Open", "mailto:me@example.com?to=a@example.com");
+        Assert.Equal("me@example.com, a@example.com", Assert.Single(composed).Address);
+    }
 
     /// <summary>A page that never answers does not hold the menu up for long.</summary>
     [Fact]
