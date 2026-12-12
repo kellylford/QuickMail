@@ -103,6 +103,25 @@ public class SettingsShortcutTypeAheadTests
     }
 
     [StaFact]
+    public void ALongerPrefixNeverJumpsBackToTheCommandBefore()
+    {
+        // R lands on Reply, R again on Reply All; then E makes "re", which Reply All still matches.
+        // The list stays put. It used to step back to Reply when this list adjusted the start itself
+        // on top of FindNext's own adjustment (#1233 review).
+        var (dialog, vm, _) = MakeDialog();
+        try
+        {
+            Assert.True(dialog.TryHotkeyTypeAhead("r"));
+            Assert.True(dialog.TryHotkeyTypeAhead("r"));
+            Assert.Equal("Reply All", Selected(vm));
+
+            Assert.True(dialog.TryHotkeyTypeAhead("e"));
+            Assert.Equal("Reply All", Selected(vm));
+        }
+        finally { dialog.Close(); }
+    }
+
+    [StaFact]
     public void CapitalsNavigateToo()
     {
         var (dialog, vm, _) = MakeDialog();

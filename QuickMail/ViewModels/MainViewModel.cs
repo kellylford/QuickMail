@@ -1579,6 +1579,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetStatusSilently(string text) => SetStatus(text, AnnouncementCategory.Silent);
 
     /// <summary>
+    /// Puts an action's result in the status bar and says it once, at once, as a Result. Not through
+    /// <see cref="SetStatus"/>: that speaks by way of StatusText's change, which is debounced (a sync
+    /// status arriving in the gap replaces the result) and raises nothing when the same text is set
+    /// again, so a second "already in Archive" was silent. Not as <c>StatusText = …</c> plus
+    /// <see cref="Announce"/> either, which said it twice: once as Result, then again as Status (#1233).
+    /// </summary>
+    private void SetStatusAndAnnounce(string text)
+    {
+        SetStatusSilently(text);
+        Announce(text);
+    }
+
+    /// <summary>
     /// Status-bar text for an outcome the View has already spoken through its own channel — the
     /// link menu writes into a live region inside the message document, because a host-window
     /// announcement is dropped while focus is in the WebView2 (issue #329). Speaking it here as
@@ -10641,7 +10654,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            SetStatus(already, AnnouncementCategory.Result);
+            SetStatusAndAnnounce(already);
             return;
         }
         StatusText = $"Moving folder '{node.Label}'…";
@@ -10681,7 +10694,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            SetStatus(already, AnnouncementCategory.Result);
+            SetStatusAndAnnounce(already);
             return;
         }
         StatusText = $"Copying folder '{node.Label}'…";
@@ -10899,9 +10912,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatus(messages.Count == 1
+            SetStatusAndAnnounce(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result);
+                : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
@@ -10990,9 +11003,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatus(messages.Count == 1
+            SetStatusAndAnnounce(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result);
+                : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
@@ -11013,7 +11026,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            SetStatus($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.", AnnouncementCategory.Result);
+            SetStatusAndAnnounce($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.");
             return true;
         }
         catch (Exception ex)

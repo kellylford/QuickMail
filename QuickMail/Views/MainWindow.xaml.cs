@@ -2441,8 +2441,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         //   SyncRangeButton, ViewModeButton — toolbar buttons whose ContextMenu is their dropdown.
         //                                 Shift+F10 on one is the keyboard way to the same menu the
         //                                 Click handler opens.
-        //   ConversationTree, SenderGroupTree, ToGroupTree — each assigns its own ContextMenu from
-        //                                 its ContextMenuOpening handler. Those handlers mark the
+        //   ConversationTree, SenderGroupTree, ToGroupTree — each declares a ContextMenu and swaps in
+        //                                 the right one from its ContextMenuOpening handler, which marks the
         //                                 event handled ONLY when nothing is selected, so in every
         //                                 ordinary case the gesture arrives here unhandled. What
         //                                 kept them working was the IsMessagesView test below being

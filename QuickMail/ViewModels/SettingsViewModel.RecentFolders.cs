@@ -31,6 +31,9 @@ public partial class SettingsViewModel
                 "Clear Recent Folders") != true)
             return;
 
+        // Kept so a failed save can put them back: the lists live in the config every window shares,
+        // and menus emptied for this session but back after a restart would misreport what happened.
+        var before = cfg.Accounts.ToDictionary(kv => kv.Key, kv => kv.Value.RecentFolders.ToList());
         foreach (var ovr in cfg.Accounts.Values)
             ovr.RecentFolders.Clear();
         try
@@ -40,6 +43,8 @@ public partial class SettingsViewModel
         }
         catch (Exception ex)
         {
+            foreach (var (id, list) in before)
+                if (cfg.Accounts.TryGetValue(id, out var ovr)) ovr.RecentFolders.AddRange(list);
             LogService.Log("Settings: could not save after clearing recent folders", ex);
             RecentFoldersResultAnnounced?.Invoke("Couldn't clear the recent folders. " + ex.Message);
         }

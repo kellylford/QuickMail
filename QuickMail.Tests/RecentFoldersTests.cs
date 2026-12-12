@@ -394,39 +394,50 @@ public class RecentFoldersTests
 
     /// <summary>
     /// A copy's result was put in the status bar, whose change is spoken (as Status), and then
-    /// announced again (as Result): said twice with status announcements on. It must reach the user
-    /// through the status bar alone, tagged Result, so the Results setting governs it.
+    /// announced again (as Result): said twice with status announcements on. It is now said once, at
+    /// once, as a Result, with the status bar text set silently. And every time: the same result
+    /// twice in a row is said twice, which a change-driven status announcement could not do (#1233).
     /// </summary>
     [Theory]
     [InlineData("copy")]
     [InlineData("copy-already-there")]
     [InlineData("move-already-there")]
-    public async Task AFilingResultIsSpokenOnceAsAResult(string what)
+    public async Task AFilingResultIsSpokenOnceAsAResultEveryTime(string what)
     {
         var (vm, _, _) = await MakeVmAsync();
-        var direct = 0;
+        var spoken = new List<(string Text, AnnouncementCategory Category)>();
         var statusCategories = new List<AnnouncementCategory>();
-        vm.AnnouncementRequested += (_, _) => direct++;
+        vm.AnnouncementRequested += (_, a) => spoken.Add(a);
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.StatusText)) statusCategories.Add(vm.StatusAnnouncementCategory);
         };
 
-        switch (what)
+        async Task Run(string id)
         {
-            case "copy":
-                await vm.CopySelectedMessagesToFolderAsync([Message(WorkId)], Folder(WorkId, "Archive"));
-                break;
-            case "copy-already-there":
-                await vm.CopySelectedMessagesToFolderAsync([Message(WorkId, "Archive")], Folder(WorkId, "Archive"));
-                break;
-            default:
-                await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, "Archive")], Folder(WorkId, "Archive"));
-                break;
+            switch (what)
+            {
+                case "copy":
+                    await vm.CopySelectedMessagesToFolderAsync([Message(WorkId, id: id)], Folder(WorkId, "Archive"));
+                    break;
+                case "copy-already-there":
+                    await vm.CopySelectedMessagesToFolderAsync([Message(WorkId, "Archive", id)], Folder(WorkId, "Archive"));
+                    break;
+                default:
+                    await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, "Archive", id)], Folder(WorkId, "Archive"));
+                    break;
+            }
         }
 
-        Assert.Equal(0, direct);
-        Assert.Equal(AnnouncementCategory.Result, statusCategories[^1]);
+        await Run("1");
+        var result = Assert.Single(spoken);
+        Assert.Equal(AnnouncementCategory.Result, result.Category);
+        Assert.Equal(vm.StatusText, result.Text);
+        Assert.Equal(AnnouncementCategory.Silent, statusCategories[^1]);
+
+        await Run("2");
+        Assert.Equal(2, spoken.Count);
+        Assert.Equal(result.Text, spoken[1].Text);
     }
 
     // ── Settings: Clear Recent Folders ───────────────────────────────────────
@@ -466,6 +477,31 @@ public class RecentFoldersTests
         settings.ConfirmRequested = (_, _) => throw new InvalidOperationException("should not ask");
         settings.ClearRecentFoldersCommand.Execute(null);
         Assert.Equal("There are no recent folders to clear.", said[^1]);
+    }
+
+    private sealed class FailingSaveConfig : IConfigService
+    {
+        private readonly ConfigModel _config = new();
+        public bool Fail { get; set; }
+        public ConfigModel Load() => _config;
+        public void Save(ConfigModel config) { if (Fail) throw new IOException("disk full"); }
+    }
+
+    [Fact]
+    public async Task AFailedClearPutsTheListsBack()
+    {
+        var config = new FailingSaveConfig();
+        var (vm, _, _) = await MakeVmAsync(config);
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "1")], Folder(WorkId, "Archive"));
+        var settings = new SettingsViewModel(config, new StubCommandRegistry()) { ConfirmRequested = (_, _) => true };
+        var said = new List<string>();
+        settings.RecentFoldersResultAnnounced += said.Add;
+
+        config.Fail = true;
+        settings.ClearRecentFoldersCommand.Execute(null);
+
+        Assert.StartsWith("Couldn't clear the recent folders.", said[^1], StringComparison.Ordinal);
+        Assert.Equal<string>(["Archive in Work"], Labels(vm, Message(WorkId)));
     }
 
     [Fact]
