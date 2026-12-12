@@ -23,8 +23,10 @@ public readonly record struct PreviewLink(PreviewLinkKind Kind, string? Address 
 /// Decides what an activated link in the Markdown preview does. The preview can show content the
 /// user did not write: a reply or forward quotes the original message, links included. So an email
 /// link is never handed to Windows, which would pass its cc, bcc, body and attach fields to the
-/// registered mail program. It opens QuickMail's own new message with the address only, as the link
-/// menu's New Message to This Address does. Kept a pure function so the decision can be unit-tested.
+/// registered mail program. It opens QuickMail's own new message to the link's recipients, the same
+/// ones Enter on the link gives in the reading pane (its address and any to= fields, read by
+/// <see cref="MailtoLink.Parse"/>), and they show in To before anything is sent. The subject is not
+/// carried. Kept a pure function so the decision can be unit-tested.
 /// </summary>
 public static class PreviewLinkRouter
 {
@@ -35,20 +37,21 @@ public static class PreviewLinkRouter
             uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             return new(PreviewLinkKind.Own);
 
-        if (!ExternalUriPolicy.IsAllowed(uri)) return new(PreviewLinkKind.Refused);
-
-        // The scheme is read from the same parse the allow-list used, so a link that only looks like
-        // something else at its first characters (" mailto:…") is still treated as an email link and
-        // can never fall through to the shell.
-        if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) &&
-            string.Equals(parsed.Scheme, "mailto", StringComparison.OrdinalIgnoreCase))
+        // An email link is decided before the allow-list, and by MailtoLink, as the reading pane
+        // decides it: System.Uri, which the allow-list parses with, refuses a link with several
+        // addresses, an encoded @ or a display name, which the reading pane opens (#1196). IsMailto
+        // reads the scheme as Uri does as well, so a link that only looks like something else at its
+        // first characters (" mailto:…") is still an email link and can never reach the shell.
+        if (MailtoLink.IsMailto(uri))
         {
-            var address = LinkContextMenuSupport.MailtoRecipient(uri);
+            // Enter's recipients (to= fields included), as activating it in the reading pane.
+            var address = MailtoLink.Parse(uri)?.Address;
             return address is null
                 ? new(PreviewLinkKind.Refused)
                 : new(PreviewLinkKind.Email, address);
         }
 
+        if (!ExternalUriPolicy.IsAllowed(uri)) return new(PreviewLinkKind.Refused);
         return new(PreviewLinkKind.External);
     }
 

@@ -83,11 +83,18 @@ public class ExternalLinkWiringTests
         var source = File.ReadAllText(codeBehind);
 
         // Message content is untrusted, so the URI must go through ExternalUriPolicy's
-        // scheme allow-list rather than straight to ShellExecute. MessageWindow reaches it
-        // through a local OpenExternal wrapper.
+        // scheme allow-list rather than straight to ShellExecute. The reading pane and the message
+        // window reach it through MailtoLink.Activate, which keeps email links in QuickMail and
+        // hands every other link to ExternalUriPolicy (#1196; MailtoLinkTests pins that route).
         Assert.True(
             source.Contains("ExternalUriPolicy", StringComparison.Ordinal) ||
-            source.Contains("OpenExternal", StringComparison.Ordinal),
+            source.Contains("OpenExternal", StringComparison.Ordinal) ||
+            source.Contains("MailtoLink.Activate(", StringComparison.Ordinal),
             $"{xamlFileName}.cs must hand external URIs to ExternalUriPolicy, not to Process.Start directly.");
+
+        // Mentioning the route is not proof that it is the only one: a host could still pass
+        // MailtoLink.Activate an opener of its own that calls Process.Start (#1196 review). Starting
+        // a process belongs to ExternalUriPolicy alone.
+        Assert.DoesNotContain("Process.Start", source, StringComparison.Ordinal);
     }
 }

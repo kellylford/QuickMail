@@ -9353,22 +9353,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Opens a new message addressed to <paramref name="address"/> — the link context menu's
-    /// "New Message to This Address" on a <c>mailto:</c> link (issue #671). Handing the URI to the OS
-    /// instead would open whichever mail client is registered, which for most people is not this
-    /// one. Only the address is carried: a mailto may also specify a subject and body, and those
-    /// come from message content, which does not get to write the user's mail.
+    /// Opens a new message for a <c>mailto:</c> link in <paramref name="source"/>: activated, or chosen
+    /// from the link menu (issue #671). Handing the link to the OS instead would open whichever mail
+    /// client is registered, which for most people is not this one, and would pass on every field the
+    /// sender wrote into it. Only the address and a subject are carried
+    /// (<see cref="Helpers.MailtoLink"/>): the subject is shown in the compose window, where the user
+    /// sees it before anything is sent. The body, cc, bcc and the rest come from message content,
+    /// which does not get to write the user's mail.
+    /// <para>
+    /// It is sent from the account <paramref name="source"/> came to, chosen as for a reply
+    /// (<see cref="SendingAccountFor"/>, which also covers an opened .eml file). An unsubscribe link
+    /// answered from another of the user's addresses is ignored by the list, and the main window's
+    /// selected account is not that message's when a message window is open on another account
+    /// (#1196 review). Only with no message at all does the selected account send.
+    /// </para>
     /// </summary>
-    public void ComposeToAddress(string address)
+    /// <returns>Whether a compose window was asked for, so a link that opens nothing says so.</returns>
+    public bool ComposeFromLink(Helpers.MailtoRequest request, MailMessageSummary? source)
     {
-        if (string.IsNullOrWhiteSpace(address)) return;
+        ArgumentNullException.ThrowIfNull(request);
+        // No message, no account to send from: the link says it could not open rather than send from
+        // some other account (#1196 review).
+        if (source is null || string.IsNullOrWhiteSpace(request.Address) || ComposeRequested is not { } compose) return false;
 
-        ComposeRequested?.Invoke(new ComposeModel
+        compose(new ComposeModel
         {
             Kind      = ComposeKind.NewMessage,
-            AccountId = SelectedAccount?.Id ?? Guid.Empty,
-            To        = address,
+            AccountId = SendingAccountFor(source),
+            To        = request.Address,
+            Subject   = request.Subject ?? string.Empty,
         });
+        return true;
     }
 
     /// <summary>Cached detail for the Properties dialog, repaired first so the From row shows a real

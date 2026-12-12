@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuickMail.Helpers;
 using QuickMail.Models;
 
 namespace QuickMail.ViewModels;
@@ -65,11 +66,26 @@ public sealed partial class MessageWindowViewModel : ObservableObject
     public Action? ManageRulesAction { get; set; }
 
     /// <summary>
-    /// Opens a new message addressed to the given address — the link menu's "Compose to This
-    /// Address" on a mailto: link (issue #671). Wired to MainViewModel so the compose window is
-    /// created the same way it is everywhere else.
+    /// Opens a new message for a mailto: link in a message (issue #671), given the link and the
+    /// message it is in. Wired to <see cref="MainViewModel.ComposeFromLink"/> so the compose window is
+    /// created the same way it is everywhere else, and sent from the message's own account.
     /// </summary>
-    public Action<string>? ComposeToAction { get; set; }
+    public Func<MailtoRequest, MailMessageSummary?, bool>? ComposeToAction { get; set; }
+
+    /// <summary>
+    /// A mailto: link in this window's message, activated or chosen from the link menu. Passes the
+    /// message the window is showing, so the new message goes from that message's account and not
+    /// from whichever account the main window has moved on to (#1196 review).
+    /// </summary>
+    /// <param name="source">
+    /// The message whose page the link was in, by the page's render token. Not
+    /// <see cref="MessageDetail"/>, which is set to the next message before that one's page has
+    /// loaded. Null when the page's message is unknown: nothing opens, as in the reading pane, rather
+    /// than sending from another message's account.
+    /// </param>
+    /// <returns>False when nothing took the request, so the link reports that it could not open.</returns>
+    public bool ComposeFromLink(MailtoRequest request, MailMessageSummary? source) =>
+        ComposeToAction?.Invoke(request, source) ?? false;
     public Func<AttachmentModel?, Task>? OpenAttachmentAction   { get; set; }
     public Func<AttachmentModel?, Task>? SaveAttachmentAction   { get; set; }
     public Func<Task>? SaveAllAttachmentsAction { get; set; }

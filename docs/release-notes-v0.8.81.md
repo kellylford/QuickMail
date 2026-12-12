@@ -1,5 +1,9 @@
 # QuickMail v0.8.81 Release Notes
 
+## Changed
+
+- An email link in a message now opens a new message in QuickMail with its address and any subject, instead of your default mail program, which also took everything else the link asked for, such as copies to other people or a file to attach. A link QuickMail can't open now says so. (#1196)
+
 ## Fixed
 
 - An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Services;
@@ -42,13 +43,13 @@ public static class LinkContextMenuSupport
     /// dismisses this menu from one that means "close the message".
     /// </summary>
     /// <param name="composeTo">
-    /// Opens QuickMail's own compose window addressed to a <c>mailto:</c> link's recipient. Without
-    /// it such a link would only ever be handed to the OS default mail handler, which for most
-    /// people is a different mail client.
+    /// Opens QuickMail's own compose window for a <c>mailto:</c> link. Both Open and New Message to
+    /// This Address use it: an email link is never handed to the mail program Windows has
+    /// registered, which would take every field the sender wrote into it (see <see cref="MailtoLink"/>).
     /// </param>
     public static LinkMenuState Attach(CoreWebView2 core, CoreWebView2Environment environment,
                                        IClipboardService clipboard, Action<string> reportFailure,
-                                       Action<string> composeTo)
+                                       Func<MailtoRequest, string?, bool> composeTo)
     {
         ArgumentNullException.ThrowIfNull(core);
         ArgumentNullException.ThrowIfNull(environment);
@@ -56,18 +57,24 @@ public static class LinkContextMenuSupport
         ArgumentNullException.ThrowIfNull(reportFailure);
         ArgumentNullException.ThrowIfNull(composeTo);
 
-        var context = new MenuContext(clipboard, reportFailure, composeTo);
         var state = new LinkMenuState();
+        // A page committing while an email link's menu waits for its token: the answer may then be
+        // the new page's, naming the wrong message (#1196 review).
+        core.ContentLoading += (_, _) => state.PageCommitted();
 
-        core.ContextMenuRequested += (_, args) =>
+        core.ContextMenuRequested += async (_, args) =>
         {
-            // Cleared FIRST, and the rest wrapped, so any failure reading this untrusted-content
-            // state ends with an empty handled menu rather than falling through to Chromium's
-            // default one — the fail-closed posture the HTML sanitizer follows.
-            args.MenuItems.Clear();
-
+            // An async void handler: nothing it throws may leave it, or the app goes down. After the
+            // wait for the page, the WebView2 may be gone (the window closed), and touching args
+            // then throws; so every step, the clean-up included, is wrapped (#1196 review).
+            CoreWebView2Deferral? deferral = null;
             try
             {
+                // Cleared FIRST, so any failure reading this untrusted-content state ends with an
+                // empty handled menu rather than falling through to Chromium's default one — the
+                // fail-closed posture the HTML sanitizer follows.
+                args.MenuItems.Clear();
+
                 var link = LinkOf(args.ContextMenuTarget);
                 if (link is null)
                 {
@@ -76,6 +83,30 @@ public static class LinkContextMenuSupport
                 }
 
                 LogService.Debug($"LinkContextMenu: menu for a {SchemeOf(link.Href)} link");
+
+                // WebView2 raises the menu itself, not the page, so on an email link the page is asked
+                // for its render token (which message the link is in), and the menu is held until it
+                // answers: asked later, the answer could come from the next message's page, or not
+                // have come at all when an item is chosen (#1196 review). Only email links use it.
+                string? token = null;
+                if (NeedsPageToken(link))
+                {
+                    // Pending while it waits: no menu exists yet, so an Escape reaches the page, which
+                    // relays it to the window. The window asks TryCancelPending first, so that Escape
+                    // cancels this menu rather than closing the message under it (#1196 review).
+                    var (outcome, answer) = await WaitForPageAsync(state,
+                        () => deferral = args.GetDeferral(), () => PageTokenAsync(core));
+                    token = answer;
+                    if (!ShowsMenu(outcome))
+                    {
+                        // Escape cancelled it, or the page it opened on was replaced meanwhile and
+                        // the link is no longer on screen: no menu at all, and no claim left behind.
+                        LogService.Debug($"LinkContextMenu: menu dropped ({outcome})");
+                        args.Handled = true;
+                        return;
+                    }
+                }
+                var context = new MenuContext(clipboard, reportFailure, request => composeTo(request, token));
 
                 foreach (var entry in ItemsFor(link))
                     args.MenuItems.Add(Item(environment, state, entry.Label,
@@ -90,12 +121,116 @@ public static class LinkContextMenuSupport
             {
                 LogService.Log("LinkContextMenu: building the menu failed", ex);
                 state.Released();
-                args.MenuItems.Clear();
-                args.Handled = true;
+                try
+                {
+                    args.MenuItems.Clear();
+                    args.Handled = true;
+                }
+                catch (Exception closed) { LogService.Log("LinkContextMenu: clearing the menu failed", closed); }
+            }
+            finally
+            {
+                try { deferral?.Complete(); }
+                catch (Exception closed) { LogService.Log("LinkContextMenu: releasing the held menu failed", closed); }
             }
         };
 
         return state;
+    }
+
+    /// <summary>How a link menu's wait for its page ended.</summary>
+    public enum PendingOutcome
+    {
+        /// <summary>Nothing changed: show the menu with the page's answer.</summary>
+        Show,
+        /// <summary>An Escape cancelled it.</summary>
+        Cancelled,
+        /// <summary>A page committed meanwhile: the link may be gone, and the answer may be the new page's.</summary>
+        PageChanged,
+    }
+
+    /// <summary>
+    /// The steps of a link menu's wait for its page: hold the menu (<paramref name="holdMenu"/>, WebView2's
+    /// deferral), register it as waiting, ask the page, and unregister it however that ends. Held
+    /// before it is registered: if holding fails (the window closing), nothing is left registered. A
+    /// menu left waiting forever took every later Escape relayed from the page as "cancel the menu",
+    /// so the message would not close (#1196 review).
+    /// </summary>
+    internal static async Task<(PendingOutcome Outcome, string? Token)> WaitForPageAsync(
+        LinkMenuState state, Action holdMenu, Func<Task<string?>> askThePage)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(holdMenu);
+        ArgumentNullException.ThrowIfNull(askThePage);
+
+        holdMenu();
+        var waiting = state.Pending();
+        string? token;
+        PendingOutcome outcome;
+        try { token = await askThePage(); }
+        finally { outcome = state.EndPending(waiting); }
+        return (outcome, token);
+    }
+
+    /// <summary>
+    /// Whether a menu whose wait ended with <paramref name="outcome"/> is shown. Only when nothing
+    /// changed: a page change drops it as Escape does. Shown anyway, it stood over a page the link
+    /// was no longer in, and its Escape claim, set after the host had released claims for the new
+    /// page, could swallow a later, unrelated Escape (#1196 review).
+    /// </summary>
+    public static bool ShowsMenu(PendingOutcome outcome) => outcome == PendingOutcome.Show;
+
+    /// <summary>
+    /// Asks the page for its render token: the value of the attribute on its &lt;html&gt; tag, reached
+    /// through the built-ins on the prototypes, which markup cannot take over the way it can
+    /// <c>document.documentElement</c> (named access; see <see cref="LinkActivationGate.ReportActivationsScript"/>).
+    /// The page runs no script, so the prototypes are as the browser made them.
+    /// </summary>
+    public const string RenderTokenScript = "(" + MessageBodyHtmlBuilder.ReadRenderTokenFunction + ")()";
+
+    /// <summary>
+    /// The token in what <see cref="RenderTokenScript"/> returns through ExecuteScriptAsync (JSON), or
+    /// null: only a token as QuickMail writes one, digits, counts.
+    /// </summary>
+    public static string? ReadRenderToken(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return null;
+        try
+        {
+            var token = JsonSerializer.Deserialize<string?>(json);
+            return token is not null && MessageBodyHtmlBuilder.IsRenderToken(token) ? token : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>Whether a menu on <paramref name="link"/> needs the page's render token: only an email link uses it.</summary>
+    public static bool NeedsPageToken(Link link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return MailtoLink.IsMailto(link.Href);
+    }
+
+    /// <summary>Longest the menu is held for the page to say which render it is.</summary>
+    public static readonly TimeSpan PageTokenWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The page's render token, or null if it has none, does not answer within
+    /// <see cref="PageTokenWait"/>, or the script fails. Null means an email link in the menu has no
+    /// message, and says it could not open, rather than being sent from some other account.
+    /// </summary>
+    internal static async Task<string?> PageTokenAsync(CoreWebView2 core)
+    {
+        try { return ReadRenderToken(await core.ExecuteScriptAsync(RenderTokenScript).WaitAsync(PageTokenWait)); }
+        catch (TimeoutException)
+        {
+            LogService.Log("LinkContextMenu: the page did not say which render it is in time");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("LinkContextMenu: asking the page for its render token failed", ex);
+            return null;
+        }
     }
 
     /// <summary>One entry in the menu: what it is called and what choosing it does.</summary>
@@ -105,10 +240,15 @@ public static class LinkContextMenuSupport
     /// every test, and would have made a failed copy open a compose window addressed to
     /// "Could not copy the link address."
     /// </summary>
+    /// <param name="OpenExternal">
+    /// Hands a non-email link to Windows. Null means <see cref="ExternalUriPolicy.TryOpenExternal"/>;
+    /// tests pass their own so that running Open never starts a browser.
+    /// </param>
     public sealed record MenuContext(
         IClipboardService Clipboard,
         Action<string> Report,
-        Action<string> ComposeTo);
+        Func<MailtoRequest, bool> ComposeTo,
+        Func<string, bool>? OpenExternal = null);
 
     /// <summary>One entry in the menu: what it is called and what choosing it does.</summary>
     public sealed record MenuEntry(string Label, Action<MenuContext> Run);
@@ -131,12 +271,10 @@ public static class LinkContextMenuSupport
         var items = new List<MenuEntry>
         {
             new("Open", ctx =>
-                // Reports the one failure the user would otherwise see as nothing happening at
-                // all — no browser registered, no mail handler, a shell error — and reports empty
-                // on success so a retry retires the earlier notice, exactly as Copy does.
-                ctx.Report(ExternalUriPolicy.TryOpenExternal(link.Href)
-                    ? string.Empty
-                    : "Could not open the link.")),
+                // Exactly what pressing Enter on the link does, report included: an email link opens
+                // QuickMail's compose window, anything else goes to Windows, a failure says "Could not
+                // open the link." and a success reports empty so a retry retires the earlier notice.
+                MailtoLink.Activate(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal, ctx.Report)),
             new("Copy Address", ctx => Copy(ctx, link.Href, "Link address")),
         };
 
@@ -144,7 +282,9 @@ public static class LinkContextMenuSupport
             items.Add(new("Copy Text", ctx => Copy(ctx, link.Text, "Link text")));
 
         if (MailtoRecipient(link.Href) is { } recipient)
-            items.Add(new("New Message to This Address", ctx => ctx.ComposeTo(recipient)));
+            // Only the address, as the item's name says; Open takes the subject too.
+            items.Add(new("New Message to This Address", ctx =>
+                MailtoLink.Report(ctx.ComposeTo(new MailtoRequest(recipient, null)), ctx.Report)));
 
         return items;
     }
@@ -168,36 +308,19 @@ public static class LinkContextMenuSupport
     public static Link? LinkFor(bool hasLinkUri, string? linkUri, bool hasLinkText, string? linkText)
     {
         if (!hasLinkUri) return null;
-        if (!ExternalUriPolicy.IsAllowed(linkUri)) return null;
+        // Offered on any link that one of the two paths opens: the allow-list's, or MailtoLink's for
+        // an email link the allow-list cannot parse (several addresses, an encoded @), which Enter
+        // opens; with no menu, it had no Open, Copy Address or New Message to This Address (#1196).
+        if (!ExternalUriPolicy.IsAllowed(linkUri) && !MailtoLink.IsMailto(linkUri)) return null;
 
         return new Link(linkUri!, Collapse(hasLinkText ? linkText : null));
     }
 
     /// <summary>
-    /// The recipient of a <c>mailto:</c> link, or null for any other scheme. Only the address is
-    /// taken: a mailto may carry subject and body parameters, and those are message content
-    /// deciding what a composed message says.
+    /// The recipient of a <c>mailto:</c> link, or null for any other scheme or an unusable address.
+    /// Read by <see cref="MailtoLink.Parse"/>, the one reading of an email link.
     /// </summary>
-    public static string? MailtoRecipient(string? href)
-    {
-        if (!ExternalUriPolicy.IsAllowed(href)) return null;
-        if (!href!.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return null;
-
-        // Taken from the raw string rather than through Uri: for a mailto, .NET puts the address in
-        // UserInfo and Host and leaves AbsolutePath empty, so the obvious reading is silently wrong.
-        var address = href["mailto:".Length..];
-
-        var separator = address.IndexOf('?');
-        if (separator >= 0) address = address[..separator];
-
-        address = Uri.UnescapeDataString(address).Trim();
-
-        // A percent-encoded newline is a header-injection attempt; it must not reach compose.
-        return address.Length == 0
-            || address.Contains('\r') || address.Contains('\n')
-            ? null
-            : address;
-    }
+    public static string? MailtoRecipient(string? href) => MailtoLink.AddressPartOf(href);
 
     /// <summary>
     /// True when the link's display text is worth offering separately from its destination. An
@@ -378,6 +501,16 @@ public static class LinkContextMenuSupport
         return item;
     }
 
+    /// <summary>One link menu waiting for its page: the page commits counted when it opened, and whether Escape cancelled it.</summary>
+    public sealed class PendingMenu
+    {
+        internal PendingMenu(int commitsWhenOpened) => CommitsWhenOpened = commitsWhenOpened;
+
+        internal int CommitsWhenOpened { get; }
+
+        internal bool Cancelled { get; set; }
+    }
+
     /// <summary>
     /// Whether a link menu is up, so the Escape that dismisses it is not also read as "close the
     /// message".
@@ -395,8 +528,48 @@ public static class LinkContextMenuSupport
     public sealed class LinkMenuState
     {
         private bool _shown;
+        private int _commits;
+        private readonly List<PendingMenu> _waiting = [];
 
         internal void MenuShown() => _shown = true;
+
+        /// <summary>
+        /// A menu is waiting for its page to say which render it is; none is shown yet. Each waiting
+        /// menu has its own ticket: two can wait at once (Shift+F10 pressed again before the first
+        /// page answered), and one shared flag let the second overwrite the first (#1196 review).
+        /// </summary>
+        internal PendingMenu Pending()
+        {
+            var menu = new PendingMenu(_commits);
+            _waiting.Add(menu);
+            return menu;
+        }
+
+        /// <summary>A new page has committed in the WebView2.</summary>
+        internal void PageCommitted() => _commits++;
+
+        /// <summary>
+        /// Called by the host for an Escape relayed from the page: true when a menu was still waiting,
+        /// which this cancels, so the Escape must not also close the message. A claim left by a menu
+        /// already shown is not a pending menu, and is not taken here: that would swallow a later
+        /// Escape in the page after a mouse dismissal.
+        /// </summary>
+        public bool TryCancelPending()
+        {
+            if (_waiting.Count == 0) return false;
+            foreach (var menu in _waiting) menu.Cancelled = true;
+            _waiting.Clear();
+            return true;
+        }
+
+        /// <summary>The wait for <paramref name="menu"/> is over: how it ended.</summary>
+        internal PendingOutcome EndPending(PendingMenu menu)
+        {
+            ArgumentNullException.ThrowIfNull(menu);
+            _waiting.Remove(menu);
+            if (menu.Cancelled) return PendingOutcome.Cancelled;
+            return _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged : PendingOutcome.Show;
+        }
 
         /// <summary>Drops any outstanding claim. Safe to call when there is none.</summary>
         public void Released() => _shown = false;

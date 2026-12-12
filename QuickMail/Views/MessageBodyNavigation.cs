@@ -36,8 +36,22 @@ internal sealed class MessageBodyNavigation : IDisposable
     /// Stops whatever the WebView2 is loading and shows <paramref name="html"/>, watching for this
     /// navigation's own completion. Dispose it when done watching.
     /// </summary>
-    public static MessageBodyNavigation Navigate(CoreWebView2 core, string html, string where)
+    /// <param name="rendered">
+    /// Told that the page shows <paramref name="message"/>, under the render token the page itself
+    /// carries (<see cref="MessageBodyHtmlBuilder.RenderTokenOf"/>), so a link in it is answered from
+    /// that message's account, whatever the timing of the load (#1196). Every navigation of a message
+    /// body records what it shows, here, so no call site can leave a page out; and the token is read
+    /// from the page, so the map cannot record one the page does not carry.
+    /// </param>
+    public static MessageBodyNavigation Navigate(CoreWebView2 core, string html, string where,
+                                                 RenderedMessages rendered, QuickMail.Models.MailMessageSummary message)
     {
+        ArgumentNullException.ThrowIfNull(rendered);
+        ArgumentNullException.ThrowIfNull(message);
+        if (MessageBodyHtmlBuilder.RenderTokenOf(html) is { } token)
+            rendered.Add(token, message);
+        else
+            LogService.Log($"{where}: the page carries no render token, so its links will say they could not open.");
         var navigation = new MessageBodyNavigation(core);
         // Subscribed before NavigateToString, so the id of the navigation it starts is seen.
         core.NavigationStarting += navigation.OnStarting;

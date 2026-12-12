@@ -2652,6 +2652,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // Only while the body has focus. A claim left standing by a mouse dismissal would
                 // otherwise swallow an Escape pressed from the message list or the folder tree,
                 // with nothing to connect it to a link.
+                // An email link's menu still waiting for its page has no menu on screen yet, so this
+                // Escape is not one Chromium would use: it cancels the waiting menu, and is handled,
+                // so the page does not relay it as "close the message" as well (#1196 review). Only
+                // while the body has focus, as below.
+                case Key.Escape when _messageBodyHasFocus && _linkMenu?.TryCancelPending() == true:
+                    e.Handled = true;
+                    return;
                 case Key.Escape when _messageBodyHasFocus && _linkMenu?.TryConsumeEscape() == true:
                     // Deliberately NOT handled: this is a tunnelling handler, so leaving the key
                     // alone is what lets it reach Chromium to dismiss the menu.
@@ -4372,7 +4379,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // in-app popup #483 was about) are gone either way.
             _linkMenu = LinkContextMenuSupport.Attach(
                 MessageBody.CoreWebView2, _webViewEnvironment!, ClipboardService.Default,
-                ReportLinkMenuResult, address => _vm.ComposeToAddress(address));
+                ReportLinkMenuResult, ComposeFromLink);
             // Off, then on again once the handler that empties the menu is attached. The
             // reordering alone bought nothing: this setting DEFAULTS to true, so a throw before
             // the handler is wired would have left Chromium's own menu live on untrusted content.
@@ -4427,12 +4434,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // command starts reports through App's handler. Either box goes through SafeModal, which
                 // moves focus out of this body while it is up.
                 //
-                // Deliberately unguarded by the link menu: a relayed escape means the DOCUMENT saw
-                // the keydown, and while a native context menu owns input the page sees nothing. So
-                // this can only be a real "close the message" Escape, and consuming the claim here
-                // would swallow it.
+                // A relayed escape means the DOCUMENT saw the keydown. While a native context menu
+                // owns input the page sees nothing, so this is never the Escape that dismisses a
+                // shown menu, and the shown menu's claim (TryConsumeEscape) is deliberately not
+                // consulted: consuming it here would swallow a real "close the message" Escape. The
+                // one exception is an email link's menu still waiting for this page to answer, when
+                // no menu exists yet: that Escape cancels the waiting menu and closes nothing.
                 if (msg == "escape")
-                    Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                {
+                    if (_linkMenu?.TryCancelPending() != true)
+                        Dispatcher.InvokeAsync(CloseReadingPane, DispatcherPriority.Input);
+                }
                 else if (msg == "f6")
                     Dispatcher.InvokeAsync(() => _ = CycleFocusAsync(true), DispatcherPriority.Input);
                 else if (msg == "shift-f6")
@@ -4457,8 +4469,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     var letter = msg[^1];
                     Dispatcher.InvokeAsync(() => OnAltKeyFromBody(letter), DispatcherPriority.Input);
                 }
-                else if (msg?.StartsWith(LinkActivationGate.ActivationMessagePrefix, StringComparison.Ordinal) == true)
-                    _linkGate.NoteActivated(msg[LinkActivationGate.ActivationMessagePrefix.Length..]);
+                else if (LinkActivationGate.TryReadActivation(msg, out var activatedHref, out var activatedToken))
+                    _linkGate.NoteActivated(activatedHref, activatedToken);
                 // Save / Print (#728) go through the registry, so a user's rebinding of the command is
                 // what the relayed key runs — the relay carries the default key, the registry decides.
                 else if (msg == "ctrl-s")
@@ -4488,13 +4500,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     LogService.Debug("Reading pane: cancelled a navigation the document started on its own.");
                     return;
                 }
-                _linkGate.Request(uri, () =>
-                {
-                    if (uri.StartsWith("quickmail:", StringComparison.OrdinalIgnoreCase))
-                        HandleQuickMailUri(uri);
-                    else
-                        OpenExternal(uri);
-                });
+                _linkGate.Request(uri, token => ActivatedLink.Open(uri, token, HandleQuickMailUri, OpenLink));
             };
             MessageBody.CoreWebView2.NewWindowRequested += (_, args) =>
             {
@@ -4502,7 +4508,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 // As NavigationStarting: nothing opens that the user did not ask for.
                 if (!args.IsUserInitiated) return;
                 var target = args.Uri;
-                _linkGate.Request(target, () => OpenExternal(target));
+                // As NavigationStarting, so Ctrl+click on an invitation's Accept or Decline runs it.
+                _linkGate.Request(target, token => ActivatedLink.Open(target, token, HandleQuickMailUri, OpenLink));
             };
             // A link carrying a download attribute raises DownloadStarting and nothing else — no
             // NavigationStarting, so none of the checks above — and WebView2's default is to save the
@@ -4585,9 +4592,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var html = await BuildMessageDocumentAsync(detail, themeCss, plainText, renderVersion);
         if (renderVersion != _messageBodyRenderVersion) return;
 
-        try { MessageBody.CoreWebView2.Stop(); }
-        catch (Exception ex) { LogService.Log("RerenderReadingPane/Stop", ex); }
-        MessageBody.CoreWebView2.NavigateToString(html);
+        // Through the helper like every body, so the page's token names the message it shows (the
+        // navigation stops the old page first, as the Stop here used to). Nothing waits for it.
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "RerenderReadingPane",
+                                                              _rendered, detail);
     }
 
     /// <summary>The token a reading-pane document of render <paramref name="renderVersion"/> carries (#959).</summary>
@@ -4673,7 +4681,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // longer hold the load (they are lazy, and their wait is bounded), and focus then retries
         // until the page on show carries this render's token (#959).
         LogService.Debug($"[FOCUS] Reading pane: UID {detail.MessageId}, render {renderVersion}, document built in {opened.ElapsedMilliseconds} ms.");
-        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody");
+        using var navigation = MessageBodyNavigation.Navigate(MessageBody.CoreWebView2, html, "ShowMessageBody",
+                                                              _rendered, detail);
         var completed = await navigation.WaitAsync(MessageOpenFocusPolicy.LoadGrace);
         if (!completed)
             LogService.Log($"ShowMessageBody: WebView navigation timed out for UID {detail.MessageId}");
@@ -4820,6 +4829,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private void ReportLinkMenuResult(string text)
     {
+        if (!_linkNotice.ShouldSend(text)) return;
         UpdateLinkMenuStatusBar(text);
         _ = ReportLinkMenuResultAsync(text);
     }
@@ -4875,8 +4885,28 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _linkMenuStatusText = null;
     }
 
-    private static void OpenExternal(string uri) =>
-        Helpers.ExternalUriPolicy.TryOpenExternal(uri);
+    /// <summary>
+    /// Opens a link the user activated in the message: an email link in QuickMail's own compose
+    /// window, with only its address and subject, and anything else through the allow-list to
+    /// Windows. See <see cref="Helpers.MailtoLink"/>.
+    /// </summary>
+    private void OpenLink(string uri, string? token) =>
+        MailtoLink.Activate(uri, request => ComposeFromLink(request, token), ReportLinkMenuResult);
+
+    /// <summary>
+    /// Which message each reading-pane page shows, by its render token; filled as each page is
+    /// navigated to. A link reports its page's token, so it is answered from the account of the
+    /// message it was actually in, however the loads were timed (#1196 review). Not
+    /// <c>_vm.MessageDetail</c>, which a message window writes its own message into before Reply.
+    /// </summary>
+    private readonly RenderedMessages _rendered = new();
+
+    /// <summary>A new message for an email link in the page with render token <paramref name="token"/>.</summary>
+    private bool ComposeFromLink(MailtoRequest request, string? token) =>
+        _vm.ComposeFromLink(request, _rendered.Find(token));
+
+    /// <summary>Whether a link outcome is worth sending into the document (see <see cref="LinkNotice"/>).</summary>
+    private readonly LinkNotice _linkNotice = new();
 
     // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
     // push focus into the HTML document body so the user can read/navigate content.
@@ -7211,7 +7241,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             _ = _vm.ArchiveMessagesAsync([toArchive!]);   // why is set whenever toArchive is null
             win.Close();
         };
-        winVm.ComposeToAction = address => _vm.ComposeToAddress(address);
+        winVm.ComposeToAction = _vm.ComposeFromLink;
 
         // Rules from the message being read: its own message and account, not the main list's
         // selection, and focus comes back to this window when the Rules Manager closes. A refusal
