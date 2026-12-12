@@ -3,6 +3,7 @@
 ## Changed
 
 - An email link now opens a new message in QuickMail with its address and subject, from the account of the message it's in, or from the account you're writing from in the compose preview (F8). It used to open your default mail program with everything the link asked for, such as copies to other people or a file to attach. A link QuickMail can't open now says so. (#1196, #1225, #1231)
+- On an email link, Copy Address in the link menu now copies just the addresses, not the whole link. (#1241)
 
 ## Reporting Issues
 

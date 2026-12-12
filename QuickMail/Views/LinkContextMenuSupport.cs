@@ -275,7 +275,7 @@ public static class LinkContextMenuSupport
                 // QuickMail's compose window, anything else goes to Windows, a failure says "Could not
                 // open the link." and a success reports empty so a retry retires the earlier notice.
                 MailtoLink.Activate(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal, ctx.Report)),
-            new("Copy Address", ctx => Copy(ctx, link.Href, "Link address")),
+            new("Copy Address", ctx => Copy(ctx, CopiedAddress(link.Href), "Link address")),
         };
 
         if (HasDistinctText(link))
@@ -317,10 +317,19 @@ public static class LinkContextMenuSupport
     }
 
     /// <summary>
-    /// The recipient of a <c>mailto:</c> link, or null for any other scheme or an unusable address.
-    /// Read by <see cref="MailtoLink.Parse"/>, the one reading of an email link.
+    /// The recipients in a <c>mailto:</c> link's address part, before the "?", without any to=
+    /// field's: what New Message to This Address writes to. Null for any other scheme or an unusable
+    /// address. See <see cref="MailtoLink.AddressPartOf"/>.
     /// </summary>
     public static string? MailtoRecipient(string? href) => MailtoLink.AddressPartOf(href);
+
+    /// <summary>
+    /// What Copy Address copies (#1241). On an email link, everyone Open would write to, to= fields
+    /// included, so the copy shows where the link really goes, as browsers' Copy email address does;
+    /// its subject, cc, bcc and body aren't addresses. A web link, or an email link that can't be
+    /// read, copies the link as it is.
+    /// </summary>
+    public static string CopiedAddress(string href) => MailtoLink.Parse(href)?.Address ?? href;
 
     /// <summary>
     /// True when the link's display text is worth offering separately from its destination. An
@@ -334,7 +343,11 @@ public static class LinkContextMenuSupport
         if (string.Equals(link.Text, link.Href, StringComparison.OrdinalIgnoreCase)) return false;
 
         // "user@example.com" displayed for "mailto:user@example.com" is the same string twice.
-        return !string.Equals("mailto:" + link.Text, link.Href, StringComparison.OrdinalIgnoreCase);
+        if (string.Equals("mailto:" + link.Text, link.Href, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // Nor when Copy Address would copy the text already: "jane@x.com" shown for
+        // "mailto:jane@x.com?subject=Hi" (#1241).
+        return !string.Equals(link.Text, CopiedAddress(link.Href), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Whitespace-collapsed display text; wrapped link text arrives carrying newlines.</summary>

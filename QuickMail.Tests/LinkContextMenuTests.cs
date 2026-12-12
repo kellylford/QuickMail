@@ -316,6 +316,51 @@ public class LinkContextMenuTests
         Assert.Equal("https://evil.example/x", clipboard.Text);
     }
 
+    /// <summary>
+    /// On an email link, Copy Address copies everyone Open would write to, as browsers do (#1241):
+    /// the subject, cc, bcc and body are not addresses, but to= recipients are, so the copy never
+    /// hides one.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe&bcc=spy@example.com&body=hello", "list-request@example.com")]
+    [InlineData("mailto:x@example.com", "x@example.com")]
+    [InlineData("MAILTO:x@example.com#frag", "x@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:Jane%20%3Cjane@example.com%3E", "jane@example.com")]
+    [InlineData("mailto:a%2Bb%40example.com", "a+b@example.com")]
+    [InlineData("mailto:help@bank.example?to=someone@evil.example", "help@bank.example, someone@evil.example")]
+    [InlineData("mailto:?to=unsub@list.example", "unsub@list.example")]
+    public void CopyAddressOnAnEmailLinkCopiesTheAddressOnly(string href, string expected)
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", href, clipboard, _ => { });
+
+        Assert.Equal(expected, clipboard.Text);
+    }
+
+    /// <summary>
+    /// An email link with no address that can be read still copies something: the link itself, still
+    /// encoded, so nothing hidden is decoded onto the clipboard.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:?body=hello")]
+    [InlineData("mailto:x%E2%80%AE@example.com")]   // right-to-left override inside the address
+    public void CopyAddressOnAnEmailLinkWithNoReadableAddressCopiesTheLink(string href)
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", href, clipboard, _ => { });
+
+        Assert.Equal(href, clipboard.Text);
+    }
+
+    /// <summary>No Copy Text when it would copy what Copy Address copies (#1241).</summary>
+    [Fact]
+    public void NoCopyTextWhenTheTextIsTheAddressCopyAddressCopies()
+    {
+        var link = new LinkContextMenuSupport.Link("mailto:jane@example.com?subject=Hi", "jane@example.com");
+        Assert.DoesNotContain("Copy Text", LinkContextMenuSupport.ItemsFor(link).Select(i => i.Label));
+    }
+
     [Fact]
     public void CopyText_CopiesTheText()
     {
