@@ -316,6 +316,32 @@ public class LinkContextMenuTests
         Assert.Equal("https://evil.example/x", clipboard.Text);
     }
 
+    /// <summary>
+    /// On an email link, Copy Address copies the addresses only, as browsers do (#1241): the
+    /// subject, copies and body are not an address.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe&bcc=spy@example.com&body=hello", "list-request@example.com")]
+    [InlineData("mailto:x@example.com", "x@example.com")]
+    [InlineData("MAILTO:x@example.com#frag", "x@example.com")]
+    public void CopyAddressOnAnEmailLinkCopiesTheAddressOnly(string href, string expected)
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", href, clipboard, _ => { });
+
+        Assert.Equal(expected, clipboard.Text);
+    }
+
+    /// <summary>An email link whose address part can't be read still copies something: the link itself.</summary>
+    [Fact]
+    public void CopyAddressOnAnEmailLinkWithNoReadableAddressCopiesTheLink()
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", "mailto:?body=hello", clipboard, _ => { });
+
+        Assert.Equal("mailto:?body=hello", clipboard.Text);
+    }
+
     [Fact]
     public void CopyText_CopiesTheText()
     {

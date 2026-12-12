@@ -275,7 +275,10 @@ public static class LinkContextMenuSupport
                 // QuickMail's compose window, anything else goes to Windows, a failure says "Could not
                 // open the link." and a success reports empty so a retry retires the earlier notice.
                 MailtoLink.Activate(link.Href, ctx.ComposeTo, ctx.OpenExternal ?? ExternalUriPolicy.TryOpenExternal, ctx.Report)),
-            new("Copy Address", ctx => Copy(ctx, link.Href, "Link address")),
+            // On an email link, the addresses only, as browsers' Copy email address does and as New
+            // Message to This Address uses (#1241); the link's other fields aren't an address. A web
+            // link, or an email link whose address part can't be read, copies the link as it is.
+            new("Copy Address", ctx => Copy(ctx, MailtoRecipient(link.Href) ?? link.Href, "Link address")),
         };
 
         if (HasDistinctText(link))
