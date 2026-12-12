@@ -1642,12 +1642,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // whose messages had never been selected (issue #566).
         _registry.Register(new CommandDefinition(
             id: "mail.moveToFolder", category: "Mail", title: "Move to Folder…",
-            execute: async () => await MoveMessageToFolderAsync(),
+            execute: async () => await MoveMessageToFolderAsync(null),
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
             id: "mail.copyToFolder", category: "Mail", title: "Copy to Folder…",
-            execute: async () => await CopyMessageToFolderAsync(),
+            execute: async () => await CopyMessageToFolderAsync(null),
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         // Copy, cut and paste messages (#929). Scoped by focus, as Alt+Up/Down are to the account list:
@@ -4089,6 +4089,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         _vm.RefreshWatchTarget();
         _vm.RefreshMessageTarget();
+
+        // SubmenuOpened bubbles: opening the Move to Folder submenu itself raises it here too, and
+        // refilling that submenu as it opens would replace the items being shown.
+        if (ReferenceEquals(e.OriginalSource, sender))
+            FillMessageRecentFolderMenus((ItemsControl)sender);
     }
 
     /// <summary>
@@ -6458,31 +6463,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // ── SenderGroup context menu handlers ────────────────────────────────────
 
     private async void SenderGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
-
-        var targetIdx = _vm.SenderGroups.IndexOf(group);
-        var picker = BuildMessageFolderPicker(group.Messages, "Move to Folder", copy: false);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
-
-        await _vm.MoveSelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
-        LandOnSenderGroupAfterRebuild(targetIdx);
-    }
+        => await MoveSenderGroupAsync(null);
 
     private async void SenderGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
+        => await CopySenderGroupAsync(null);
+
+    private async Task MoveSenderGroupAsync(MailFolderModel? destination)
     {
         if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
 
-        var picker = BuildMessageFolderPicker(group.Messages, "Copy to Folder", copy: true);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
+        var targetIdx = _vm.SenderGroups.IndexOf(group);
+        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
+            LandOnSenderGroupAfterRebuild(targetIdx);
+    }
 
-        await _vm.CopySelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
+    private async Task CopySenderGroupAsync(MailFolderModel? destination)
+    {
+        if (SenderGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
+        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
     }
 
     // ── ToGroup tree event handlers ──────────────────────────────────────────
@@ -6633,31 +6631,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // ── ToGroup context menu handlers ─────────────────────────────────────────
 
     private async void ToGroupContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
-
-        var targetIdx = _vm.ToGroups.IndexOf(group);
-        var picker = BuildMessageFolderPicker(group.Messages, "Move to Folder", copy: false);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
-
-        await _vm.MoveSelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
-        LandOnToGroupAfterRebuild(targetIdx);
-    }
+        => await MoveToGroupAsync(null);
 
     private async void ToGroupContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
+        => await CopyToGroupAsync(null);
+
+    private async Task MoveToGroupAsync(MailFolderModel? destination)
     {
         if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
 
-        var picker = BuildMessageFolderPicker(group.Messages, "Copy to Folder", copy: true);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
+        var targetIdx = _vm.ToGroups.IndexOf(group);
+        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move to Folder"))
+            LandOnToGroupAfterRebuild(targetIdx);
+    }
 
-        await _vm.CopySelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
+    private async Task CopyToGroupAsync(MailFolderModel? destination)
+    {
+        if (ToGroupTree.SelectedItem is not SenderGroup group || group.Messages.Count == 0) return;
+        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy to Folder");
     }
 
     private void OpenComposeWindow(ComposeModel composeModel)
@@ -8927,10 +8918,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // The menu-bar items are the same action as the command; they delegate so the two entry points
     // cannot drift (they were duplicate copies of the body below).
     private async void MenuMoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveMessageToFolderAsync();
+        => await MoveMessageToFolderAsync(null);
 
     private async void MenuCopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyMessageToFolderAsync();
+        => await CopyMessageToFolderAsync(null);
 
     private async void MenuCopyMessages_Click(object sender, RoutedEventArgs e)
         => await _vm.CopyMessagesToClipboardAsync(MessageClipboardTarget());
@@ -8945,13 +8936,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private async void FolderContextMenu_PasteMessages_Click(object sender, RoutedEventArgs e)
         => await _vm.PasteMessagesAsync(GetContextMenuFolderNode(sender)?.Folder, moveFocus: false);
 
-    private async Task MoveMessageToFolderAsync()
+    /// <param name="destination">
+    /// A recent folder chosen from the Move to Folder submenu, or null to open the folder picker.
+    /// </param>
+    private async Task MoveMessageToFolderAsync(MailFolderModel? destination)
     {
         // A selected group header wins over the selected message — see SelectedGroupTarget (#566).
         var group = SelectedGroupTarget();
         IReadOnlyList<MailMessageSummary> messages = group?.Messages ?? GetSelectedMessages();
         if (messages.Count == 0) return;
-        if (!FoldersAreReady()) return;
 
         // Read now, not after the move: by then the view has been rebuilt and the group this came
         // from is no longer in the collection to be found. The group context menus do the same.
@@ -8959,15 +8952,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Naming the conversation is the only signal the picker gives that this files the whole
         // thread rather than one message, and its title is what a screen reader reads on open.
-        var picker = BuildMessageFolderPicker(
-            messages,
-            group != null && _vm.IsConversationsView ? "Move Conversation to Folder" : "Move to Folder",
-            copy: false);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
-
-        await _vm.MoveSelectedMessagesToFolderAsync(messages, picker.SelectedFolder);
+        if (!await FileMessagesAsync(messages, destination, copy: false,
+                group != null && _vm.IsConversationsView ? "Move Conversation to Folder" : "Move to Folder"))
+            return;
 
         // Conversations/From: LandOnX waits for the async rebuild before focusing.
         // Messages view: MoveSelectedMessagesToFolderAsync lands focus before the rows leave (#670), with
@@ -8996,22 +8983,47 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return false;
     }
 
-    private async Task CopyMessageToFolderAsync()
+    /// <param name="destination">
+    /// A recent folder chosen from the Copy to Folder submenu, or null to open the folder picker.
+    /// </param>
+    private async Task CopyMessageToFolderAsync(MailFolderModel? destination)
     {
         var group = SelectedGroupTarget();
         IReadOnlyList<MailMessageSummary> messages = group?.Messages ?? GetSelectedMessages();
         if (messages.Count == 0) return;
-        if (!FoldersAreReady()) return;
 
-        var picker = BuildMessageFolderPicker(
-            messages,
-            group != null && _vm.IsConversationsView ? "Copy Conversation to Folder" : "Copy to Folder",
-            copy: true);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
+        await FileMessagesAsync(messages, destination, copy: true,
+            group != null && _vm.IsConversationsView ? "Copy Conversation to Folder" : "Copy to Folder");
+    }
 
-        await _vm.CopySelectedMessagesToFolderAsync(messages, picker.SelectedFolder);
+    /// <summary>
+    /// Moves or copies <paramref name="messages"/> to <paramref name="destination"/> — a recent folder
+    /// chosen from a Move or Copy to Folder submenu — or, when it is null, to the folder the user picks
+    /// in the folder picker titled <paramref name="pickerTitle"/>. True when messages were filed: a copy that
+    /// succeeded, or a move that took at least some rows out of the list. A caller lands focus only on true.
+    /// </summary>
+    private async Task<bool> FileMessagesAsync(IReadOnlyList<MailMessageSummary> messages,
+        MailFolderModel? destination, bool copy, string pickerTitle)
+    {
+        if (destination == null)
+        {
+            if (!FoldersAreReady()) return false;
+
+            var picker = BuildMessageFolderPicker(messages, pickerTitle, copy);
+            var pickerOpened = SafeModal.ShowDialog(picker);
+            _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
+            if (pickerOpened != true || picker.SelectedFolder == null) return false;
+            destination = picker.SelectedFolder;
+        }
+
+        if (copy) return await _vm.CopySelectedMessagesToFolderAsync(messages, destination);
+
+        // Lands focus only if rows actually left: a partial move rebuilds the view as a full one does,
+        // while a failed or refused move leaves it alone, and a landing armed for a rebuild that never
+        // comes would pull the user back to this row on the next background sync.
+        var moved = new List<MailMessageSummary>();
+        await _vm.MoveSelectedMessagesToFolderAsync(messages, destination, movedOut: moved);
+        return moved.Count > 0;
     }
 
     // ── Copy, cut and paste messages (#929) ──────────────────────────────────
@@ -9119,10 +9131,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _vm.RefreshMessageTarget();
 
     private async void MessageContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-        => await MoveMessageToFolderAsync();
+        => await MoveMessageToFolderAsync(null);
 
     private async void MessageContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
-        => await CopyMessageToFolderAsync();
+        => await CopyMessageToFolderAsync(null);
 
     // Context-menu Delete must act on the whole selection, exactly like the Delete key and the
     // Move/Copy context-menu items. Binding to the VM's DeleteMessageCommand deleted only
@@ -9169,31 +9181,24 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // ── Conversation context menu handlers ───────────────────────────────────
 
     private async void ConversationContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
-
-        var targetIdx = _vm.Conversations.IndexOf(group);
-        var picker = BuildMessageFolderPicker(group.Messages, "Move Conversation to Folder", copy: false);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
-
-        await _vm.MoveSelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
-        LandOnConversationAfterRebuild(targetIdx);
-    }
+        => await MoveConversationAsync(null);
 
     private async void ConversationContextMenu_CopyToFolder_Click(object sender, RoutedEventArgs e)
+        => await CopyConversationAsync(null);
+
+    private async Task MoveConversationAsync(MailFolderModel? destination)
     {
         if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
-        if (_vm.CachedFolders.Count == 0) return;
 
-        var picker = BuildMessageFolderPicker(group.Messages, "Copy Conversation to Folder", copy: true);
-        var pickerOpened = SafeModal.ShowDialog(picker);
-        _vm.CommitPendingFolderTreeRebuild(); // apply a folder created inside the picker, even on cancel (no-op otherwise)
-        if (pickerOpened != true || picker.SelectedFolder == null) return;
+        var targetIdx = _vm.Conversations.IndexOf(group);
+        if (await FileMessagesAsync(group.Messages, destination, copy: false, "Move Conversation to Folder"))
+            LandOnConversationAfterRebuild(targetIdx);
+    }
 
-        await _vm.CopySelectedMessagesToFolderAsync(group.Messages, picker.SelectedFolder);
+    private async Task CopyConversationAsync(MailFolderModel? destination)
+    {
+        if (ConversationTree.SelectedItem is not ConversationGroup group || group.Messages.Count == 0) return;
+        await FileMessagesAsync(group.Messages, destination, copy: true, "Copy Conversation to Folder");
     }
 
     // ── ConversationTree right-click helpers ─────────────────────────────────

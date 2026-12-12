@@ -10824,11 +10824,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
             cfg.Accounts[destination.AccountId] = ovr = new AccountOverrideConfig();
 
         var current = copy ? ovr.LastCopyFolder : ovr.LastMoveFolder;
-        if (string.Equals(current, destination.FullName, StringComparison.Ordinal))
-            return;   // already what we would write; do not rewrite the file on every move
+        var lastChanged = !string.Equals(current, destination.FullName, StringComparison.Ordinal);
+        if (lastChanged)
+        {
+            if (copy) ovr.LastCopyFolder = destination.FullName;
+            else      ovr.LastMoveFolder = destination.FullName;
+        }
 
-        if (copy) ovr.LastCopyFolder = destination.FullName;
-        else      ovr.LastMoveFolder = destination.FullName;
+        // The recent folders the Move and Copy submenus offer: one list for both. Not kept while the
+        // submenus are off, so turning them on starts from what is filed after, not from before.
+        // Filing to the folder already at the top of the merged list changes nothing anyone sees, so it
+        // is not rewritten either.
+        var recentChanged = cfg.RecentFolderCount > 0 &&
+                            !RecentFolderList.IsNewest(cfg, destination.AccountId, destination.FullName);
+        if (recentChanged)
+            RecentFolderList.Record(ovr.RecentFolders, destination.FullName, RecentFolderList.NextUse(cfg, DateTime.UtcNow));
+
+        if (!lastChanged && !recentChanged)
+            return;   // already what we would write; do not rewrite the file on every move
 
         // The write is the convenience, not the operation. This runs inside the move's try block,
         // where an escaping IO exception — an antivirus holding the temp file across the rename, a

@@ -333,14 +333,21 @@ public class LastMessageDestinationCallSiteTests
         // Every call, not a list of the titles that exist today: a new entry point with a new
         // title, or one that leaves the flag off, is exactly what this is here to catch, and a
         // fixed [InlineData] table would let both through by never looking at them.
+        //
+        // Every entry point files through FileMessagesAsync, which either goes straight to a recent
+        // folder or builds the picker with the intent and title it was given; so the intent is
+        // checked at those calls, and FileMessagesAsync is checked to pass it on unchanged.
         var source = File.ReadAllText(SourcePath("Views/MainWindow.xaml.cs"));
-        var calls  = Regex.Matches(source, @"BuildMessageFolderPicker\(\s*[^;]*?""(?<title>[^""]*)""[^;]*?\)\s*;");
+        var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?""(?<title>[^""]*)""[^;]*?\)");
 
         // Update deliberately when an entry point is added or removed. It was 10 until the two
         // menu-bar handlers stopped building their own picker and delegated to the command's
         // method instead (#566), which is one entry point fewer to keep in step for each of
         // move and copy, not one fewer place the user can file from.
         Assert.Equal(8, calls.Count);
+
+        var filer = MethodBody("Views/MainWindow.xaml.cs", "FileMessagesAsync");
+        Assert.Contains("BuildMessageFolderPicker(messages, pickerTitle, copy)", filer, StringComparison.Ordinal);
 
         foreach (Match call in calls)
         {

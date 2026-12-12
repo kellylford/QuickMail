@@ -99,6 +99,22 @@ public class ConfigService : IConfigService
         || v.Equals("true", StringComparison.OrdinalIgnoreCase)
         || v == "1";
 
+    /// <summary>One <c>RecentFolder</c> value: the time it was used, in UTC, then '|' and the folder.</summary>
+    internal static string FormatRecentFolder(RecentFolderUse recent) =>
+        $"{recent.UsedUtc.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture)}|{recent.FullName}";
+
+    /// <summary>The reverse of <see cref="FormatRecentFolder"/>; null for a value that is not one.</summary>
+    internal static RecentFolderUse? ParseRecentFolder(string value)
+    {
+        var bar = value.IndexOf('|');
+        if (bar <= 0 || bar == value.Length - 1) return null;
+        if (!DateTime.TryParse(value[..bar], System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+                out var used))
+            return null;
+        return new RecentFolderUse(value[(bar + 1)..], DateTime.SpecifyKind(used, DateTimeKind.Utc));
+    }
+
     // ── Hotkey helpers ────────────────────────────────────────────────────────────
 
     private static List<HotkeyBinding> ValidateAndMigrateHotkeys(List<HotkeyBinding> raw)
@@ -322,6 +338,10 @@ public class ConfigService : IConfigService
                         break;
                     case "announceformattingwhilenavigating": config.AnnounceFormattingWhileNavigating = ParseBool(value); break;
                     case "confirmemptytrash":    config.ConfirmEmptyTrash    = ParseBool(value); break;
+                    case "recentfoldercount":
+                        if (int.TryParse(value, out var rfc))
+                            config.RecentFolderCount = Math.Clamp(rfc, 0, ConfigModel.RecentFolderLimit);
+                        break;
                     case "savemessageformat":    config.SaveMessageFormat    = MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(value)); break;
                     case "savemessagefolder":    config.SaveMessageFolder    = value; break;
                     case "lastsaveasfolder":     config.LastSaveAsFolder     = value; break;
@@ -467,6 +487,15 @@ public class ConfigService : IConfigService
                         break;
                     case "lastcopyfolder":
                         ovr.LastCopyFolder = value;
+                        break;
+                    // One line per folder, newest first: "RecentFolder = <UTC time>|<FullName>". The
+                    // time leads so a folder name cannot be mistaken for it, and only the first '|'
+                    // splits, so a name containing one survives. A malformed line is skipped.
+                    case "recentfolder":
+                        if (ParseRecentFolder(value) is { } recent &&
+                            ovr.RecentFolders.Count < ConfigModel.RecentFolderLimit &&
+                            !ovr.RecentFolders.Exists(r => string.Equals(r.FullName, recent.FullName, StringComparison.Ordinal)))
+                            ovr.RecentFolders.Add(recent);
                         break;
                 }
             }
@@ -820,6 +849,11 @@ public class ConfigService : IConfigService
         sb.AppendLine("# Values: on, off.");
         sb.AppendLine();
 
+        sb.AppendLine($"RecentFolderCount = {config.RecentFolderCount}");
+        sb.AppendLine("# How many recently used folders the Move to Folder and Copy to Folder submenus");
+        sb.AppendLine($"# offer, 0 to {ConfigModel.RecentFolderLimit}. 0 turns the submenus off. Default {ConfigModel.DefaultRecentFolderCount}.");
+        sb.AppendLine();
+
         sb.AppendLine($"SaveMessageFormat = {MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(config.SaveMessageFormat))}");
         sb.AppendLine("# The format Save (Ctrl+S) writes, and the type Save As starts on.");
         sb.AppendLine("# Values: eml (the original message), txt, html, pdf. Default eml.");
@@ -1130,6 +1164,16 @@ public class ConfigService : IConfigService
             {
                 sb.AppendLine($"LastCopyFolder = {ovr.LastCopyFolder}");
                 sb.AppendLine("# The same for Copy to Folder.");
+                sb.AppendLine();
+            }
+
+            if (ovr.RecentFolders.Count > 0)
+            {
+                foreach (var recent in ovr.RecentFolders.Take(ConfigModel.RecentFolderLimit))
+                    sb.AppendLine($"RecentFolder = {FormatRecentFolder(recent)}");
+                sb.AppendLine("# Folders this account's messages were recently moved or copied to, newest");
+                sb.AppendLine("# first, offered on the Move to Folder and Copy to Folder submenus.");
+                sb.AppendLine("# Remembered automatically; remove a line to forget that folder.");
                 sb.AppendLine();
             }
         }

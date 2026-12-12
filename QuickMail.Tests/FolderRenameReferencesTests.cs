@@ -198,6 +198,46 @@ public class FolderRenameReferencesTests
     }
 
     [Fact]
+    public void RecentFoldersAreRewrittenInPlace()
+    {
+        var used = new DateTime(2026, 12, 11, 9, 0, 0, DateTimeKind.Utc);
+        var cfg = new ConfigModel();
+        cfg.Accounts[Acct] = new AccountOverrideConfig
+        {
+            RecentFolders = [new("Archive", used), new("Projects/2026", used.AddHours(-1)), new("Projects", used.AddHours(-2))],
+        };
+        cfg.Accounts[Other] = new AccountOverrideConfig { RecentFolders = [new("Projects", used)] };
+
+        var report = FolderRenameReferences.Apply(Imap(), [], [], cfg, null);
+
+        // Renamed, keeping each one's place and time; another account's folder of the same name is not touched.
+        Assert.Equal(
+            new RecentFolderUse[] { new("Archive", used), new("Work/2026", used.AddHours(-1)), new("Work", used.AddHours(-2)) },
+            cfg.Accounts[Acct].RecentFolders);
+        Assert.Equal("Projects", cfg.Accounts[Other].RecentFolders[0].FullName);
+        Assert.True(report.ConfigChanged);
+    }
+
+    [Fact]
+    public void ARenameOntoARecentFoldersOldNameLeavesItListedOnce()
+    {
+        // "Work" was used and later deleted; now "Projects" is renamed to "Work". Both entries map to
+        // "Work", and the newer use (first) is the one kept.
+        var used = new DateTime(2026, 12, 11, 9, 0, 0, DateTimeKind.Utc);
+        var cfg = new ConfigModel();
+        cfg.Accounts[Acct] = new AccountOverrideConfig
+        {
+            RecentFolders = [new("Projects", used), new("Archive", used.AddHours(-1)), new("Work", used.AddHours(-2))],
+        };
+
+        FolderRenameReferences.Apply(Imap(), [], [], cfg, null);
+
+        Assert.Equal(
+            new RecentFolderUse[] { new("Work", used), new("Archive", used.AddHours(-1)) },
+            cfg.Accounts[Acct].RecentFolders);
+    }
+
+    [Fact]
     public void RememberedDestinations_AreRewritten()
     {
         var cfg = new ConfigModel();

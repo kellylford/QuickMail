@@ -435,6 +435,21 @@ public class ConfigModel
     /// <summary>Show a confirmation dialog before emptying trash. Default on.</summary>
     public bool ConfirmEmptyTrash { get; set; } = true;
 
+    /// <summary>
+    /// How many recently used folders the Move to Folder and Copy to Folder submenus offer. 0 turns
+    /// the submenus off, and Move and Copy to Folder go straight to the folder picker as before.
+    /// </summary>
+    public int RecentFolderCount { get; set; } = DefaultRecentFolderCount;
+
+    /// <summary>The default for <see cref="RecentFolderCount"/>.</summary>
+    public const int DefaultRecentFolderCount = 10;
+
+    /// <summary>
+    /// The most <see cref="RecentFolderCount"/> can be, and how many each account remembers whatever
+    /// it is set to, so raising the setting shows folders already used rather than starting over.
+    /// </summary>
+    public const int RecentFolderLimit = 20;
+
     // ── Saving messages (#728) ────────────────────────────────────────────────────
 
     /// <summary>
@@ -741,4 +756,19 @@ public class AccountOverrideConfig
     /// starting point would make both wrong half the time.
     /// </summary>
     public string LastCopyFolder { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The folders this account's messages were most recently moved or copied to, newest first, at
+    /// most <see cref="ConfigModel.RecentFolderLimit"/>. The Move to Folder and Copy to Folder
+    /// submenus offer them. One list for both moves and copies, as Outlook and Thunderbird keep it:
+    /// the submenu is a list of places the user files to, whichever way they got there.
+    ///
+    /// <para>Per account for the reason <see cref="LastMoveFolder"/> is; each entry carries when it
+    /// was used so lists from several accounts can be merged into one order.</para>
+    /// </summary>
+    public List<RecentFolderUse> RecentFolders { get; set; } = [];
 }
+
+/// <summary>A folder messages were filed to, and when (UTC).</summary>
+/// <param name="FullName">The folder's FullName (a Microsoft 365 folder id on Graph accounts).</param>
+public sealed record RecentFolderUse(string FullName, DateTime UsedUtc);

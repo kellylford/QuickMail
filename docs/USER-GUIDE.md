@@ -830,6 +830,26 @@ Only the folder you choose in the picker is remembered. Archiving and deleting f
 
 Typing jumps to a folder here too, exactly as it does in the main folder tree: type the beginning of a folder name and the selection moves to it. Because a bare letter belongs to that typing, the picker's buttons take **Alt+O** for Open, **Alt+C** for Cancel, and **Alt+N** for New Folder rather than plain letter shortcuts. Enter and Escape still work as usual.
 
+#### Recent folders
+
+Once you have moved or copied messages, **Move to Folder** and **Copy to Folder** become submenus. Each lists the folders you recently moved or copied messages to, newest first, followed by **Other Folder…**:
+
+- Choose a folder to move or copy the selected messages there right away, without the picker.
+- Choose **Other Folder…** to open the folder picker as before. If you have assigned a shortcut to Move to Folder or Copy to Folder, it still opens the picker directly, and is shown on **Other Folder…**.
+
+The submenus are on the **Message** menu and on the context menus (Shift+F10) for messages, conversations, and sender and recipient groups. Open one with the Right Arrow or Enter. Pressing the first letter of a folder's name chooses it, as in any menu. When several items start with the same letter, pressing it moves between them instead, and Enter chooses the one you are on.
+
+Each folder is shown with its account, such as "Inbox in Work" and "Inbox in Home", so folders with the same name in different accounts can be told apart. A folder inside another shows its path, such as "Projects/2026 in Work".
+
+- Moves and copies share one list.
+- Only folders the selected messages can go to are listed. The folder they are already in is left out, as is any folder that has since been deleted. Another account's folders are listed only when that account can take messages from elsewhere, the same rule the picker follows.
+- Only moves and copies that succeed are remembered. Pasting messages into a folder counts; archiving and deleting do not.
+- Before you have filed anything, or with nothing selected, Move to Folder and Copy to Folder open the picker as they always have.
+
+To change how many folders are listed, or to turn the submenus off, go to **File → Settings → General → Mail Actions → Recent folders on Move and Copy menus**. Choose Off, 5, 10, 15 or 20 folders. The default is 10. While the submenus are off, nothing new is added to the list, but the folders already in it stay, and come back if you turn the submenus on again.
+
+To empty the list, activate **Clear Recent Folders…** below that setting. QuickMail asks first, then clears the recent folders of every account at once, without waiting for Save. Your folders and messages are not changed.
+
 #### Moving and copying between accounts
 
 The picker shows the folders of your other accounts too, so you can move or copy a message from one account to another, for example from a work account into a folder of your personal one. QuickMail downloads each message and adds it to the other account, keeping whether it was read or flagged and when it arrived. A copy leaves the original where it was. A move puts the original in its own account's Trash once the copy is safely in place, so a mistaken move can be undone from Trash, and a failure part of the way never loses a message.
@@ -2855,6 +2875,7 @@ Press **Ctrl+,** to open Settings. The **Sounds** tab has no access key, so reac
 - **Initial fetch count** — how many messages QuickMail fetches from a folder the first time it checks it.
 - **Check for new mail every** — the regular check behind the server's own notice of new mail; **Off (server push only)** relies on the server alone.
 - **Confirm before emptying trash** (**Mail Actions**) — on by default.
+- **Recent folders on Move and Copy menus** (**Mail Actions**) — how many recently used folders the Move to Folder and Copy to Folder submenus list: Off, 5, 10, 15 or 20. Default 10. **Clear Recent Folders…** below it empties the list for every account. See [Recent folders](#recent-folders).
 - **Default compose mode** — Plain Text, Markdown, or HTML
 - **Reply in the original message's format** — on by default. A reply to a message that has formatting opens in HTML mode, with the original quoted as a quote block instead of every quoted line beginning with `>`. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Off, replies use the default compose mode. See [Editing Modes](#editing-modes).
 - **Check spelling as I type** — on by default. Turn it off if a message stalls, or your screen reader misreads lines, after you paste a long text. See [Turning off spell checking as you type](#turning-off-spell-checking-as-you-type).

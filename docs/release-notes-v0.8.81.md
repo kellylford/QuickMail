@@ -1,5 +1,9 @@
 # QuickMail v0.8.81 Release Notes
 
+## New
+
+- **Recent folders on the Move and Copy menus.** Move to Folder and Copy to Folder are now submenus that list the folders you recently moved or copied messages to, newest first. Choose one to file the messages there right away, or choose **Other Folder…** to open the folder picker as before. Each folder shows its account, such as "Inbox in Work", so folders with the same name in different accounts can be told apart. The submenus are on the Message menu and on the context menus for messages, conversations, and sender and recipient groups. To change how many folders are listed, or turn the submenus off, go to Settings, General, Mail Actions, **Recent folders on Move and Copy menus**. To empty the list, choose **Clear Recent Folders…** there. (#1233)
+
 ## Fixed
 
 - An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)
