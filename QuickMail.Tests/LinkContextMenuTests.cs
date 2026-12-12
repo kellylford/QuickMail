@@ -77,10 +77,10 @@ public class LinkContextMenuTests
     [Theory]
     [InlineData("mailto:someone@example.com", "someone@example.com")]
     [InlineData("mailto:someone@example.com?subject=Urgent&body=Send%20money", "someone@example.com")]
-    // Uri.TryCreate cannot parse a percent-encoded @ in a mailto, so ExternalUriPolicy refuses the
-    // whole link and no menu is offered — the same refusal that stops Enter opening it. Verified
-    // against the runtime rather than assumed; the first version of this test expected "a@b.com".
-    [InlineData("mailto:a%40b.com", null)]
+    // Uri.TryCreate cannot parse a percent-encoded @ in a mailto, and this was once refused for
+    // that reason. MailtoLink now reads the address itself (#1196: Uri also refuses a list of
+    // several addresses), and decoded, this is an ordinary address.
+    [InlineData("mailto:a%40b.com", "a@b.com")]
     [InlineData("https://example.com/x", null)]
     [InlineData("quickmail:ics-accept", null)]
     [InlineData("mailto:", null)]
@@ -339,7 +339,7 @@ public class LinkContextMenuTests
     {
         var entry = LinkContextMenuSupport.ItemsFor(new LinkContextMenuSupport.Link(href, text))
                                           .Single(i => i.Label == label);
-        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => true));
     }
 
     /// <summary>
@@ -541,7 +541,7 @@ public class LinkContextMenuTests
             new LinkContextMenuSupport.Link("https://example.com/x", "Click here"))
             .Single(i => i.Label == "Open");
 
-        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => true));
 
         // Either outcome is a report; what must never happen is silence on one and text on the other.
         Assert.Single(reported);
