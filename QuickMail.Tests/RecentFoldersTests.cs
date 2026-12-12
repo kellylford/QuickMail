@@ -389,4 +389,58 @@ public class RecentFoldersTests
 
         Assert.Equal<string>(["Archive in Work", "Archive in Home"], Labels(vm, Message(WorkId)));
     }
+
+    // ── Settings: Clear Recent Folders ───────────────────────────────────────
+
+    [Fact]
+    public async Task ClearRecentFoldersAsksThenEmptiesEveryAccountsList()
+    {
+        var config = new CountingConfig();
+        var (vm, _, _) = await MakeVmAsync(config);
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "1")], Folder(WorkId, "Archive"));
+        await vm.MoveSelectedMessagesToFolderAsync([Message(HomeId, id: "2")], Folder(HomeId, "Archive"));
+
+        var settings = new SettingsViewModel(config, new StubCommandRegistry());
+        var said = new List<string>();
+        settings.RecentFoldersResultAnnounced += said.Add;
+
+        // Declined: nothing changes, nothing is said, nothing is written.
+        string? asked = null;
+        settings.ConfirmRequested = (q, _) => { asked = q; return false; };
+        var saves = config.Saves;
+        settings.ClearRecentFoldersCommand.Execute(null);
+        Assert.Contains("every account", asked, StringComparison.Ordinal);
+        Assert.Equal(2, Labels(vm, Message(WorkId)).Count);
+        Assert.Empty(said);
+        Assert.Equal(saves, config.Saves);
+
+        // Confirmed: both lists are emptied and saved at once; the count setting is left alone.
+        settings.ConfirmRequested = (_, _) => true;
+        settings.ClearRecentFoldersCommand.Execute(null);
+        Assert.Empty(vm.RecentDestinationsFor([Message(WorkId)]));
+        Assert.All(config.Load().Accounts.Values, o => Assert.Empty(o.RecentFolders));
+        Assert.Equal(saves + 1, config.Saves);
+        Assert.Equal(ConfigModel.DefaultRecentFolderCount, config.Load().RecentFolderCount);
+        Assert.Equal<string>(["Recent folders cleared."], said);
+
+        // Nothing left: says so without asking.
+        settings.ConfirmRequested = (_, _) => throw new InvalidOperationException("should not ask");
+        settings.ClearRecentFoldersCommand.Execute(null);
+        Assert.Equal("There are no recent folders to clear.", said[^1]);
+    }
+
+    [Fact]
+    public async Task AfterClearingTheNextFilingStartsTheListAgain()
+    {
+        var config = new CountingConfig();
+        var (vm, _, _) = await MakeVmAsync(config);
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "1")], Folder(WorkId, "Archive"));
+        var settings = new SettingsViewModel(config, new StubCommandRegistry()) { ConfirmRequested = (_, _) => true };
+        settings.ClearRecentFoldersCommand.Execute(null);
+
+        // Archive again: no longer "already the newest", so it is recorded.
+        await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, id: "2")], Folder(WorkId, "Archive"));
+
+        Assert.Equal<string>(["Archive in Work"], Labels(vm, Message(WorkId)));
+    }
 }

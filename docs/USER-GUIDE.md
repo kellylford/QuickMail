@@ -846,7 +846,9 @@ Each folder is shown with its account, such as "Inbox in Work" and "Inbox in Hom
 - Only moves and copies that succeed are remembered. Pasting messages into a folder counts; archiving and deleting do not.
 - Before you have filed anything, or with nothing selected, Move to Folder and Copy to Folder open the picker as they always have.
 
-To change how many folders are listed, or to turn the submenus off, go to **File → Settings → General → Mail Actions → Recent folders on Move and Copy menus**. Choose Off, 5, 10, 15 or 20 folders. The default is 10. While the submenus are off, nothing new is added to the list.
+To change how many folders are listed, or to turn the submenus off, go to **File → Settings → General → Mail Actions → Recent folders on Move and Copy menus**. Choose Off, 5, 10, 15 or 20 folders. The default is 10. While the submenus are off, nothing new is added to the list, but the folders already in it stay, and come back if you turn the submenus on again.
+
+To empty the list, activate **Clear Recent Folders…** below that setting. QuickMail asks first, then clears the recent folders of every account at once, without waiting for Save. Your folders and messages are not changed.
 
 #### Moving and copying between accounts
 
@@ -2873,7 +2875,7 @@ Press **Ctrl+,** to open Settings. The **Sounds** tab has no access key, so reac
 - **Initial fetch count** — how many messages QuickMail fetches from a folder the first time it checks it.
 - **Check for new mail every** — the regular check behind the server's own notice of new mail; **Off (server push only)** relies on the server alone.
 - **Confirm before emptying trash** (**Mail Actions**) — on by default.
-- **Recent folders on Move and Copy menus** (**Mail Actions**) — how many recently used folders the Move to Folder and Copy to Folder submenus list: Off, 5, 10, 15 or 20. Default 10. See [Recent folders](#recent-folders).
+- **Recent folders on Move and Copy menus** (**Mail Actions**) — how many recently used folders the Move to Folder and Copy to Folder submenus list: Off, 5, 10, 15 or 20. Default 10. **Clear Recent Folders…** below it empties the list for every account. See [Recent folders](#recent-folders).
 - **Default compose mode** — Plain Text, Markdown, or HTML
 - **Reply in the original message's format** — on by default. A reply to a message that has formatting opens in HTML mode, with the original quoted as a quote block instead of every quoted line beginning with `>`. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Off, replies use the default compose mode. See [Editing Modes](#editing-modes).
 - **Check spelling as I type** — on by default. Turn it off if a message stalls, or your screen reader misreads lines, after you paste a long text. See [Turning off spell checking as you type](#turning-off-spell-checking-as-you-type).

@@ -230,6 +230,12 @@
                                     <ComboBoxItem Tag="15" Content="15 folders"/>
                                     <ComboBoxItem Tag="20" Content="20 folders"/>
                                 </ComboBox>
+                                <!-- Empties every account's list at once, after asking, as Forget People I've Sent To does. -->
+                                <Button x:Name="ClearRecentFoldersButton"
+                                        Content="Clear Recent Folders…"
+                                        Command="{Binding ClearRecentFoldersCommand}"
+                                        HorizontalAlignment="Left" Padding="10,3" Margin="0,6,0,0"
+                                        AutomationProperties.Name="Clear recent folders"/>
                             </StackPanel>
                         </GroupBox>
 
