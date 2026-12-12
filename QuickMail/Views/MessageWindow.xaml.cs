@@ -401,6 +401,10 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-p');e.preventDefault();}" +
                 "else if(e.key==='F12'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){window.chrome.webview.postMessage('f12');e.preventDefault();}" +
                 "});" +
+                // The live region that link outcomes, such as "Could not open the link.", are written
+                // into, as in the reading pane. Without it TextScript finds nowhere to write and the
+                // outcome is silent (found in the VM test of #1196).
+                LinkContextMenuSupport.StatusRegionScript +
                 // Which link the user activated, so a navigation can be matched to it (#728 review).
                 LinkActivationGate.ReportActivationsScript +
                 // Alt+letter opens that menu, as it does outside the message.

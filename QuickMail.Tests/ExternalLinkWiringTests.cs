@@ -60,6 +60,26 @@ public class ExternalLinkWiringTests
         Assert.NotEmpty(WebViewHosts());
     }
 
+    /// <summary>
+    /// A window that writes link outcomes into its document ("Could not open the link.") must also
+    /// create the region they're written into; without it TextScript finds nowhere to write and the
+    /// outcome is silent. The message window had the first and not the second (found in the VM test
+    /// of #1196, 9 of 9 runs silent).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WebViewHosts))]
+    public void EveryHostThatWritesLinkOutcomesCreatesTheirRegion(string xamlFileName)
+    {
+        var codeBehind = Path.Combine(RepoRoot().FullName, "QuickMail", "Views", xamlFileName + ".cs");
+        var source = File.ReadAllText(codeBehind);
+        if (!source.Contains("LinkContextMenuSupport.TextScript(", StringComparison.Ordinal)) return;
+
+        Assert.True(
+            source.Contains("LinkContextMenuSupport.StatusRegionScript", StringComparison.Ordinal),
+            $"{xamlFileName}.cs writes link outcomes into its document but never adds " +
+            "LinkContextMenuSupport.StatusRegionScript, so they are never written or spoken.");
+    }
+
     [Theory]
     [MemberData(nameof(WebViewHosts))]
     public void EveryWebViewHost_HandlesNewWindowRequested(string xamlFileName)
