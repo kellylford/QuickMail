@@ -163,6 +163,9 @@ public class FolderPickerRenameTests
             Assert.Equal(Visibility.Visible, Named<StackPanel>(window, "RenamePanel").Visibility);
             Assert.Equal("Projects", Named<TextBox>(window, "RenameBox").Text);
             Assert.Equal("New name for Projects:", Named<Label>(window, "RenameLabel").Content);
+            // The label is the box's accessible name (LabeledBy; Target alone does not do it).
+            Assert.Equal("New name for Projects:",
+                new System.Windows.Automation.Peers.TextBoxAutomationPeer(Named<TextBox>(window, "RenameBox")).GetName());
             Assert.False(Named<TreeView>(window, "FolderTreeView").IsEnabled);
             Assert.False(Named<Button>(window, "OpenButton").IsEnabled);
         }

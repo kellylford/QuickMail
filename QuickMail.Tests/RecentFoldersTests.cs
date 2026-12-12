@@ -390,6 +390,45 @@ public class RecentFoldersTests
         Assert.Equal<string>(["Archive in Work", "Archive in Home"], Labels(vm, Message(WorkId)));
     }
 
+    // ── Results are spoken once ──────────────────────────────────────────────
+
+    /// <summary>
+    /// A copy's result was put in the status bar, whose change is spoken (as Status), and then
+    /// announced again (as Result): said twice with status announcements on. It must reach the user
+    /// through the status bar alone, tagged Result, so the Results setting governs it.
+    /// </summary>
+    [Theory]
+    [InlineData("copy")]
+    [InlineData("copy-already-there")]
+    [InlineData("move-already-there")]
+    public async Task AFilingResultIsSpokenOnceAsAResult(string what)
+    {
+        var (vm, _, _) = await MakeVmAsync();
+        var direct = 0;
+        var statusCategories = new List<AnnouncementCategory>();
+        vm.AnnouncementRequested += (_, _) => direct++;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.StatusText)) statusCategories.Add(vm.StatusAnnouncementCategory);
+        };
+
+        switch (what)
+        {
+            case "copy":
+                await vm.CopySelectedMessagesToFolderAsync([Message(WorkId)], Folder(WorkId, "Archive"));
+                break;
+            case "copy-already-there":
+                await vm.CopySelectedMessagesToFolderAsync([Message(WorkId, "Archive")], Folder(WorkId, "Archive"));
+                break;
+            default:
+                await vm.MoveSelectedMessagesToFolderAsync([Message(WorkId, "Archive")], Folder(WorkId, "Archive"));
+                break;
+        }
+
+        Assert.Equal(0, direct);
+        Assert.Equal(AnnouncementCategory.Result, statusCategories[^1]);
+    }
+
     // ── Settings: Clear Recent Folders ───────────────────────────────────────
 
     [Fact]

@@ -329,6 +329,38 @@ public class TypeAheadLogicTests
     }
 
     [Fact]
+    public void LongerPrefixStaysOnTheCurrentItemWhileItStillMatches()
+    {
+        // Two accounts' Receipts, as the folder picker lists them. Typing "Rec" must stay on the
+        // first one reached, not hop to the other on every letter (#1233 acceptance).
+        var items = new[] { "Receipts", "Inbox", "Receipts", "Travel" };
+        var r   = Find(-1, "r", items);
+        var re  = Find(r, "re", items);
+        var rec = Find(re, "rec", items);
+
+        Assert.Equal(0, r);
+        Assert.Equal(0, re);
+        Assert.Equal(0, rec);
+    }
+
+    [Fact]
+    public void LongerPrefixMovesOnWhenTheCurrentItemNoLongerMatches()
+    {
+        // "Tr" from Trash goes to Travel: the current item is checked first, then the search moves on.
+        var items = new[] { "Trash", "Inbox", "Travel" };
+        Assert.Equal(0, Find(-1, "t", items));
+        Assert.Equal(0, Find(0, "tr", items));
+        Assert.Equal(2, Find(0, "trav", items));
+    }
+
+    [Fact]
+    public void SameLetterAgainStillMovesToTheNextMatch()
+    {
+        var items = new[] { "Receipts", "Inbox", "Receipts" };
+        Assert.Equal(2, Find(0, "r", items));
+    }
+
+    [Fact]
     public void MatchingIsCaseInsensitive()
         => Assert.Equal(2, Find(-1, "INB"));
 

@@ -380,6 +380,11 @@ public abstract class XamlParseTestBase
         var label = window.FindName("NameLabel") as System.Windows.Controls.Label;
         Assert.NotNull(label);
         Assert.Same(window.FindName("NameBox"), label!.Target);
+        // Target alone gives the label its Alt key but not the box's name; LabeledBy does. What a
+        // screen reader is told, read from the automation peer (#1233 acceptance found it empty).
+        var boxName = new System.Windows.Automation.Peers.TextBoxAutomationPeer(
+            (System.Windows.Controls.TextBox)window.FindName("NameBox")).GetName();
+        Assert.Contains("Projects", boxName, StringComparison.Ordinal);
         window.Close();
     }
 

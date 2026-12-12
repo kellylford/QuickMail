@@ -2043,6 +2043,7 @@
                               PreviewTextInput="ConversationTree_PreviewTextInput"
                               PreviewKeyDown="ConversationTree_PreviewKeyDown"
                               PreviewMouseRightButtonDown="ConversationTree_PreviewMouseRightButtonDown"
+                              ContextMenu="{StaticResource ConversationGroupContextMenu}"
                               ContextMenuOpening="ConversationTree_ContextMenuOpening"
                               PreviewMouseLeftButtonDown="GroupTree_PreviewMouseLeftButtonDown"
                               MouseLeftButtonUp="GroupTree_MouseLeftButtonUp">
@@ -2173,6 +2174,7 @@
                               PreviewTextInput="SenderGroupTree_PreviewTextInput"
                               PreviewKeyDown="SenderGroupTree_PreviewKeyDown"
                               PreviewMouseRightButtonDown="SenderGroupTree_PreviewMouseRightButtonDown"
+                              ContextMenu="{StaticResource SenderGroupContextMenu}"
                               ContextMenuOpening="SenderGroupTree_ContextMenuOpening"
                               PreviewMouseLeftButtonDown="GroupTree_PreviewMouseLeftButtonDown"
                               MouseLeftButtonUp="GroupTree_MouseLeftButtonUp">
@@ -2303,6 +2305,7 @@
                               PreviewTextInput="ToGroupTree_PreviewTextInput"
                               PreviewKeyDown="ToGroupTree_PreviewKeyDown"
                               PreviewMouseRightButtonDown="ToGroupTree_PreviewMouseRightButtonDown"
+                              ContextMenu="{StaticResource ToGroupContextMenu}"
                               ContextMenuOpening="ToGroupTree_ContextMenuOpening"
                               PreviewMouseLeftButtonDown="GroupTree_PreviewMouseLeftButtonDown"
                               MouseLeftButtonUp="GroupTree_MouseLeftButtonUp">

@@ -8,6 +8,10 @@
 
 - An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)
 - When QuickMail passes an email link to your default mail program, only the address and subject go with it. Anything else the link filled in, such as Cc, Bcc, the message text or an attachment, is left out. (#1231)
+- Copying messages to a folder says the result once. With status announcements on, "1 message copied to …" was said twice. "Those messages are already in …" is said once too. (#1233)
+- The first Shift+F10 after switching to the Conversations, From or To view opens QuickMail's context menu. It used to open the window's system menu (Restore, Move, Size and so on), and only a second press opened the right menu. (#1233)
+- Typing a name in the folder picker, the folder tree or the message list stays on the first item that matches while you keep typing. It used to jump to the next match on every letter, so typing "Receipts" with two accounts could land on the other account's Receipts. Pressing the same letter again still moves to the next match. (#1233)
+- The new name box in Rename Folder, and in the folder picker's rename, is read with its label, such as "New name for Projects". (#1233)
 
 ## Reporting Issues
 

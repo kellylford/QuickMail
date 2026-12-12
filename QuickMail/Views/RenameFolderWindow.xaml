@@ -19,13 +19,15 @@
          Enter commits (IsDefault), Escape is wired in code-behind because a modeless window has no
          DialogResult. -->
     <StackPanel Margin="12">
-        <!-- Label + Target, never a TextBlock: the label is the box's accessible name. -->
+        <!-- Label + Target, never a TextBlock. Target gives the label its Alt key; LabeledBy is what
+             makes the label the box's accessible name (Target alone does not). -->
         <Label x:Name="NameLabel"
                Content="{Binding Prompt}"
 
                Padding="0"
                Margin="0,0,0,4"/>
         <TextBox x:Name="NameBox"
+                 AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}"
                  Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
                  IsReadOnly="{Binding IsWorking}"
                  MaxLength="255"/>

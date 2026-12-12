@@ -107,21 +107,25 @@ public sealed class TypeAheadPrefixTracker
 
 /// <summary>
 /// The matching half of hand-rolled type-ahead: find the next item whose text starts with the
-/// prefix, searching forward from the item after the current selection and wrapping around.
-/// Searching the full count means a repeated single letter eventually revisits the current
-/// item when it is the only match.
+/// prefix, searching forward and wrapping around. A one-letter prefix (a new search, or the same
+/// letter again) starts after the current selection, so each press moves on. A longer prefix
+/// (letters typed in a run) starts at the current selection, so it stays put while it still
+/// matches, as a standard Windows list or tree does. Starting after it made "Receipts" hop between
+/// two accounts' Receipts on every letter and end on whichever the last letter reached (#1233
+/// acceptance). Searching the full count means a repeated single letter eventually revisits the
+/// current item when it is the only match.
 /// </summary>
 public static class TypeAheadMatcher
 {
-    /// <param name="startIndex">Index of the current selection, or -1 for none; the search
-    /// begins at the following item.</param>
+    /// <param name="startIndex">Index of the current selection, or -1 for none.</param>
     /// <returns>The index of the next match, or -1 if nothing matches.</returns>
     public static int FindNext<T>(IReadOnlyList<T> items, Func<T, string?> textOf, int startIndex, string prefix)
     {
         if (string.IsNullOrEmpty(prefix))
             return -1;
 
-        for (int i = 1; i <= items.Count; i++)
+        var first = prefix.Length > 1 && startIndex >= 0 ? 0 : 1;
+        for (int i = first; i < first + items.Count; i++)
         {
             var idx = (startIndex + i) % items.Count;
             if ((textOf(items[idx]) ?? string.Empty).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))

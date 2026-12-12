@@ -10641,8 +10641,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            StatusText = already;
-            Announce(StatusText);
+            SetStatus(already, AnnouncementCategory.Result);
             return;
         }
         StatusText = $"Moving folder '{node.Label}'…";
@@ -10682,8 +10681,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            StatusText = already;
-            Announce(StatusText);
+            SetStatus(already, AnnouncementCategory.Result);
             return;
         }
         StatusText = $"Copying folder '{node.Label}'…";
@@ -10901,10 +10899,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            StatusText = messages.Count == 1
+            SetStatus(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.";
-            Announce(StatusText);
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
@@ -10993,10 +10990,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            StatusText = messages.Count == 1
+            SetStatus(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.";
-            Announce(StatusText);
+                : $"Those messages are already in {destination.DisplayName}.", AnnouncementCategory.Result);
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
@@ -11017,8 +11013,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            StatusText = $"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.";
-            Announce(StatusText);
+            SetStatus($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.", AnnouncementCategory.Result);
             return true;
         }
         catch (Exception ex)

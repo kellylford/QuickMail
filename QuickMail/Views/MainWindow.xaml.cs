@@ -6441,6 +6441,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void SenderGroupTree_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         => _senderTreeController?.OnPreviewMouseRightButtonDown(sender, e);
 
+    // The tree also declares a ContextMenu in XAML. WPF decides whether there is a menu to open before
+    // this instance handler runs, so with none set, the first Shift+F10 in a view found nothing and
+    // the window answered with its system menu (#1233 acceptance). This handler only swaps in the right one.
     private void SenderGroupTree_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         switch (SenderGroupTree.SelectedItem)
@@ -6612,6 +6615,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void ToGroupTree_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         => _toTreeController?.OnPreviewMouseRightButtonDown(sender, e);
 
+    // The tree also declares a ContextMenu in XAML. WPF decides whether there is a menu to open before
+    // this instance handler runs, so with none set, the first Shift+F10 in a view found nothing and
+    // the window answered with its system menu (#1233 acceptance). This handler only swaps in the right one.
     private void ToGroupTree_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         switch (ToGroupTree.SelectedItem)
@@ -9206,6 +9212,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void ConversationTree_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         => _convTreeController?.OnPreviewMouseRightButtonDown(sender, e);
 
+    // The tree also declares a ContextMenu in XAML. WPF decides whether there is a menu to open before
+    // this instance handler runs, so with none set, the first Shift+F10 in a view found nothing and
+    // the window answered with its system menu (#1233 acceptance). This handler only swaps in the right one.
     private void ConversationTree_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         switch (ConversationTree.SelectedItem)
