@@ -166,9 +166,10 @@ public static class LinkContextMenuSupport
         holdMenu();
         var waiting = state.Pending();
         string? token;
+        PendingOutcome outcome;
         try { token = await askThePage(); }
-        finally { _ = state.EndPending(waiting); }
-        return (state.LastOutcome(waiting), token);
+        finally { outcome = state.EndPending(waiting); }
+        return (outcome, token);
     }
 
     /// <summary>
@@ -508,8 +509,6 @@ public static class LinkContextMenuSupport
         internal int CommitsWhenOpened { get; }
 
         internal bool Cancelled { get; set; }
-
-        internal PendingOutcome? Outcome { get; set; }
     }
 
     /// <summary>
@@ -568,15 +567,9 @@ public static class LinkContextMenuSupport
         {
             ArgumentNullException.ThrowIfNull(menu);
             _waiting.Remove(menu);
-            menu.Outcome = menu.Cancelled ? PendingOutcome.Cancelled
-                : _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged
-                : PendingOutcome.Show;
-            return menu.Outcome.Value;
+            if (menu.Cancelled) return PendingOutcome.Cancelled;
+            return _commits != menu.CommitsWhenOpened ? PendingOutcome.PageChanged : PendingOutcome.Show;
         }
-
-        /// <summary>How the wait for <paramref name="menu"/> ended, once <see cref="EndPending"/> has run.</summary>
-        internal PendingOutcome LastOutcome(PendingMenu menu) =>
-            menu.Outcome ?? throw new InvalidOperationException("The menu is still waiting.");
 
         /// <summary>Drops any outstanding claim. Safe to call when there is none.</summary>
         public void Released() => _shown = false;
