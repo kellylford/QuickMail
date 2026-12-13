@@ -93,12 +93,12 @@ public static class MessageBodyFocus
     /// Shift+Tab retraces Tab.
     ///
     /// <para>
-    /// The starting point, as measured against the browser with trusted keys (MessageBodyFocusTests):
-    /// when an element has focus, that element, wherever the selection is; a selection moved elsewhere by
-    /// script does not move it. When the body itself has focus (the open focus gives it a tabindex when a
-    /// message has no text), Shift+Tab leaves. Only when nothing has focus (a click on text clears it) is
-    /// the selection's anchor the starting point; with no selection either, the browser goes back from the
-    /// end of the page, so Shift+Tab stays whenever the page has a Tab stop.
+    /// The starting point is the focused element. Measured against the browser with trusted keys
+    /// (MessageBodyFocusTests): a selection moved by script does not move the browser's starting point,
+    /// whether a link, the body or nothing has focus; with the body focused, or with nothing focused after
+    /// a blur, the browser hands Shift+Tab to the window, so the script leaves too. Not matched: after a
+    /// mouse click on text, the browser starts from the click, while the script, which cannot see where
+    /// the click was, leaves for the header fields. A click is the only way that state arises.
     /// </para>
     ///
     /// <para>
@@ -140,13 +140,8 @@ public static class MessageBodyFocus
         "const byPlace=function(x,y){return x[2]===y[2]?0:(x[2].compareDocumentPosition(y[2])&F?-1:1);};" +
         "const pos=stops.filter(s=>s[1]>0).sort(function(x,y){return x[1]-y[1]||byPlace(x,y);});" +
         "const order=pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
-        "let ref=null;" +
-        "if(a&&a!==b&&a!==document.documentElement){if(!b.contains(a))return true;ref=a;}" +
-        "else if(b.matches(':focus'))return true;" +
-        "else{" +
-        "const s=document.getSelection();" +
-        "if(s&&s.rangeCount>0&&s.anchorNode&&b.contains(s.anchorNode))ref=s.anchorNode;" +
-        "else return order.length===0;}" +
+        "if(!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
+        "const ref=a;" +
         // A starting point inside a Tab stop starts from that stop.
         "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
         "if(holder)return order.indexOf(holder)===0;" +

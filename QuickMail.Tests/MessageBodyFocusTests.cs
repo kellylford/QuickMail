@@ -588,22 +588,22 @@ public class MessageBodyFocusTests
     }
 
     /// <summary>
-    /// Nothing has focus (what a click on text leaves) and the selection sits after two links: the script
-    /// must agree with wherever the browser starts from.
+    /// Nothing has focus after a blur, and the selection sits after two links. Measured, the browser still
+    /// starts from where focus was (the first text) and hands Shift+Tab to the window; the script relays.
     /// </summary>
     [StaFact]
-    public void TrustedShiftTabWithNothingFocusedAgreesWithTheBrowser()
+    public void TrustedShiftTabWithNothingFocusedIsRelayed()
     {
         var outcome = PressShiftTab(ThreeLinks, "document.activeElement.blur();" + SelectAfterTwoLinks);
-        Assert.True(outcome.MovedInPage ^ outcome.Relayed, outcome.ToString());
+        Assert.True(outcome.Relayed, outcome.ToString());
     }
 
-    /// <summary>Nothing has focus and nothing is selected: the script must agree with the browser.</summary>
+    /// <summary>Nothing has focus and nothing is selected: measured, the same.</summary>
     [StaFact]
-    public void TrustedShiftTabWithNothingFocusedOrSelectedAgreesWithTheBrowser()
+    public void TrustedShiftTabWithNothingFocusedOrSelectedIsRelayed()
     {
         var outcome = PressShiftTab(ThreeLinks, "document.activeElement.blur();document.getSelection().removeAllRanges();");
-        Assert.True(outcome.MovedInPage ^ outcome.Relayed, outcome.ToString());
+        Assert.True(outcome.Relayed, outcome.ToString());
     }
 
     /// <summary>A scroller with nothing focusable inside is a Tab stop in current Chromium; the script counts it.</summary>
