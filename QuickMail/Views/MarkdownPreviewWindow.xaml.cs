@@ -87,8 +87,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
                 "else if(e.key==='F6'&&e.shiftKey){window.chrome.webview.postMessage('shift-f6');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.key==='w'){window.chrome.webview.postMessage('ctrl-w');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.shiftKey&&e.key==='P'){window.chrome.webview.postMessage('palette');e.preventDefault();}" +
-                "});" +
-                MessageBodyFocus.ShiftTabStartTrackerScript);
+                "});");
 
             PreviewBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {

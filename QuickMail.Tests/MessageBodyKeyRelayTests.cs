@@ -163,8 +163,7 @@ public class MessageBodyKeyRelayTests
 
     /// <summary>
     /// Shift+Tab inside a message, and in the compose preview, moves to the previous link, and is relayed
-    /// out only from the first one (#1245). Every body takes the branch and its starting-point tracker from
-    /// the one shared script, and none keeps the old unconditional relay. What the branch does in a real
+    /// out only from the first one (#1245). Every body takes the branch from the one shared script, and none keeps the old unconditional relay. What the branch does in a real
     /// browser is measured with trusted keys in MessageBodyFocusTests.
     /// </summary>
     [Theory]
@@ -175,7 +174,6 @@ public class MessageBodyKeyRelayTests
     {
         var code = Source(file);
         Assert.Contains("MessageBodyFocus.ShiftTabRelay", code, StringComparison.Ordinal);
-        Assert.Contains("MessageBodyFocus.ShiftTabStartTrackerScript", code, StringComparison.Ordinal);
         Assert.DoesNotContain("e.shiftKey){window.chrome.webview.postMessage('shift-tab')", code, StringComparison.Ordinal);
     }
 

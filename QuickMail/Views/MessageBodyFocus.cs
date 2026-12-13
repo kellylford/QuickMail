@@ -87,35 +87,18 @@ public static class MessageBodyFocus
         "})()";
 
     /// <summary>
-    /// Records whether the browser's Shift+Tab starting point was last moved by a selection change rather
-    /// than by focus (#1245 review). Chromium starts sequential navigation from the "focus navigation
-    /// starting point", which a click on text or a selection change moves away from
-    /// <c>document.activeElement</c>, and which focus moving resets. Installed once per document, before
-    /// the page's own script, by every window that uses <see cref="ShiftTabRelay"/>.
-    /// </summary>
-    public const string ShiftTabStartTrackerScript =
-        "(function(){" +
-        "if(window.__qmTabStart)return;" +
-        "const t=window.__qmTabStart={selection:false};" +
-        "document.addEventListener('focusin',function(){t.selection=false;},true);" +
-        "document.addEventListener('selectionchange',function(){" +
-        "const s=document.getSelection(),a=document.activeElement;" +
-        "t.selection=!!(s&&s.rangeCount>0&&s.isCollapsed&&s.anchorNode" +
-        "&&!(a&&a!==document.body&&a!==document.documentElement&&a.contains(s.anchorNode)));});" +
-        "})();";
-
-    /// <summary>
     /// A function expression, true when Shift+Tab should leave the message for the window's last header
     /// field rather than move within it (#1245): when there is no Tab stop before the point the browser's
     /// Shift+Tab starts from. Otherwise the browser's own Shift+Tab moves to the previous link, so
     /// Shift+Tab retraces Tab.
     ///
     /// <para>
-    /// The starting point is the focused element, or, when the selection was moved since focus last moved
-    /// (a click on text, a selection change; see <see cref="ShiftTabStartTrackerScript"/>), the collapsed
-    /// selection's anchor, if it is outside the focused element. Without the tracker the anchor is used
-    /// whenever it is collapsed and outside the focused element. When neither gives a point inside the
-    /// page (the body itself has focus and nothing is selected), Shift+Tab leaves.
+    /// The starting point, as measured against the browser with trusted keys (MessageBodyFocusTests):
+    /// when an element has focus, that element, wherever the selection is; a selection moved elsewhere by
+    /// script does not move it. When the body itself has focus (the open focus gives it a tabindex when a
+    /// message has no text), Shift+Tab leaves. Only when nothing has focus (a click on text clears it) is
+    /// the selection's anchor the starting point; with no selection either, the browser goes back from the
+    /// end of the page, so Shift+Tab stays whenever the page has a Tab stop.
     /// </para>
     ///
     /// <para>
@@ -157,12 +140,13 @@ public static class MessageBodyFocus
         "const byPlace=function(x,y){return x[2]===y[2]?0:(x[2].compareDocumentPosition(y[2])&F?-1:1);};" +
         "const pos=stops.filter(s=>s[1]>0).sort(function(x,y){return x[1]-y[1]||byPlace(x,y);});" +
         "const order=pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
-        "const inPage=a&&a!==b&&a!==document.documentElement&&b.contains(a);" +
-        "let ref=inPage?a:null;" +
-        "const s=document.getSelection(),t=window.__qmTabStart;" +
-        "if(s&&s.rangeCount>0&&s.isCollapsed&&s.anchorNode&&b.contains(s.anchorNode)" +
-        "&&!(ref&&ref.contains(s.anchorNode))&&(!t||t.selection||!ref))ref=s.anchorNode;" +
-        "if(!ref)return true;" +
+        "let ref=null;" +
+        "if(a&&a!==b&&a!==document.documentElement){if(!b.contains(a))return true;ref=a;}" +
+        "else if(b.matches(':focus'))return true;" +
+        "else{" +
+        "const s=document.getSelection();" +
+        "if(s&&s.rangeCount>0&&s.anchorNode&&b.contains(s.anchorNode))ref=s.anchorNode;" +
+        "else return order.length===0;}" +
         // A starting point inside a Tab stop starts from that stop.
         "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
         "if(holder)return order.indexOf(holder)===0;" +

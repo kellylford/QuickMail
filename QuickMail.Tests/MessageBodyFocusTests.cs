@@ -392,6 +392,8 @@ public class MessageBodyFocusTests
         string? leaves = null;
         WithWebView2(html, async core =>
         {
+            // As in a window the user is typing in: the page has focus, so :focus applies.
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
             await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
             await core.ExecuteScriptAsync(focus);
             leaves = await core.ExecuteScriptAsync(MessageBodyFocus.ShiftTabLeavesScript + "()");
@@ -477,7 +479,7 @@ public class MessageBodyFocusTests
         "{\"type\":\"{0}\",\"modifiers\":8,\"key\":\"Tab\",\"code\":\"Tab\",\"windowsVirtualKeyCode\":9,\"nativeVirtualKeyCode\":9}";
 
     /// <summary>
-    /// Loads <paramref name="html"/> with the relay and its tracker installed as the windows install them,
+    /// Loads <paramref name="html"/> with the relay installed as the windows install it,
     /// runs the open focus script and then <paramref name="setup"/>, and sends one Shift+Tab through the
     /// DevTools protocol, which the browser treats as a real key: its own focus navigation runs unless the
     /// relay prevents it. A hand-off to the host (MoveFocusRequested) is what the browser does when it
@@ -494,7 +496,6 @@ public class MessageBodyFocusTests
             core.WebMessageReceived += (_, args) => posted.Add(args.TryGetWebMessageAsString());
             controller.MoveFocusRequested += (_, args) => { handedToHost++; args.Handled = true; };
             await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
-            await core.ExecuteScriptAsync(MessageBodyFocus.ShiftTabStartTrackerScript);
             await core.ExecuteScriptAsync(
                 "window.addEventListener('keydown',function(e){if(false){}" + MessageBodyFocus.ShiftTabRelay + "});");
             await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
@@ -559,32 +560,49 @@ public class MessageBodyFocusTests
         Assert.True(fromB.Relayed, fromB.ToString());
     }
 
+    private const string SelectAfterTwoLinks =
+        "const r=document.createRange();r.setStart(document.getElementById('mid').firstChild,2);r.collapse(true);" +
+        "const s=document.getSelection();s.removeAllRanges();s.addRange(r);";
+
     /// <summary>
-    /// The body has focus (a click on text) and the selection sits after two links: the browser starts from
-    /// the selection, so Shift+Tab goes to the link before it rather than leaving.
+    /// The body itself has focus (as the open focus leaves a message with no text): measured, the browser
+    /// hands Shift+Tab to the window even with the selection after two links, so the script relays.
     /// </summary>
     [StaFact]
-    public void TrustedShiftTabStartsFromTheSelectionWhenTheBodyHasFocus()
+    public void TrustedShiftTabWithTheBodyFocusedIsRelayed()
     {
         var outcome = PressShiftTab(ThreeLinks,
-            "document.body.setAttribute('tabindex','-1');document.body.focus();" +
-            "const r=document.createRange();r.setStart(document.getElementById('mid').firstChild,2);r.collapse(true);" +
-            "const s=document.getSelection();s.removeAllRanges();s.addRange(r);");
-        Assert.True(outcome.MovedInPage, outcome.ToString());
-        Assert.Equal("two", outcome.After);
+            "document.body.setAttribute('tabindex','-1');document.body.focus();" + SelectAfterTwoLinks);
+        Assert.True(outcome.Relayed, outcome.ToString());
     }
 
     /// <summary>
-    /// A link has focus and the selection is then moved after it by script. Whichever point the browser
-    /// starts from, the script must agree with it: Shift+Tab either moves within the page or is relayed.
+    /// A link has focus and the selection is then moved after it by script. Measured, the browser still
+    /// starts from the focused link, the first, so the script relays.
     /// </summary>
     [StaFact]
-    public void TrustedShiftTabAgreesWithTheBrowserAfterASelectionChange()
+    public void TrustedShiftTabStartsFromTheFocusedLinkAfterASelectionChange()
     {
-        var outcome = PressShiftTab(ThreeLinks,
-            "document.getElementById('one').focus();" +
-            "const r=document.createRange();r.setStart(document.getElementById('mid').firstChild,2);r.collapse(true);" +
-            "const s=document.getSelection();s.removeAllRanges();s.addRange(r);");
+        var outcome = PressShiftTab(ThreeLinks, "document.getElementById('one').focus();" + SelectAfterTwoLinks);
+        Assert.True(outcome.Relayed, outcome.ToString());
+    }
+
+    /// <summary>
+    /// Nothing has focus (what a click on text leaves) and the selection sits after two links: the script
+    /// must agree with wherever the browser starts from.
+    /// </summary>
+    [StaFact]
+    public void TrustedShiftTabWithNothingFocusedAgreesWithTheBrowser()
+    {
+        var outcome = PressShiftTab(ThreeLinks, "document.activeElement.blur();" + SelectAfterTwoLinks);
+        Assert.True(outcome.MovedInPage ^ outcome.Relayed, outcome.ToString());
+    }
+
+    /// <summary>Nothing has focus and nothing is selected: the script must agree with the browser.</summary>
+    [StaFact]
+    public void TrustedShiftTabWithNothingFocusedOrSelectedAgreesWithTheBrowser()
+    {
+        var outcome = PressShiftTab(ThreeLinks, "document.activeElement.blur();document.getSelection().removeAllRanges();");
         Assert.True(outcome.MovedInPage ^ outcome.Relayed, outcome.ToString());
     }
 
@@ -592,7 +610,9 @@ public class MessageBodyFocusTests
     [StaFact]
     public void TrustedShiftTabAgreesWithTheBrowserAboutScrollers()
     {
+        // The intro text takes the open focus, so nothing inside the scroller is given a tabindex.
         const string html =
+            "<p>Intro text.</p>" +
             "<div id='sc' style='height:40px;overflow:auto'><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p></div>" +
             "<p><a id='first' href='https://example.com/f'>first</a></p>";
         var outcome = PressShiftTab(html, "document.getElementById('first').focus()");
