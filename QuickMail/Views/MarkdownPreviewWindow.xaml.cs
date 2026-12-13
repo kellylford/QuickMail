@@ -23,7 +23,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
     private readonly string _html;
     private readonly CommandRegistry _registry = new();
     private readonly CancellationTokenSource _cts = new();
-    private readonly Func<string, bool>? _composeTo;
+    private readonly Func<MailtoRequest, bool>? _composeTo;
 
     /// <param name="themeCss">
     /// Optional theme CSS from <see cref="IThemeService.BuildMessageCss"/>. When
@@ -32,11 +32,11 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
     /// via prefers-color-scheme.
     /// </param>
     /// <param name="composeTo">
-    /// Opens a new message to an email link's address and returns whether one opened; null where
-    /// nothing can, and an email link then reports that it could not be opened.
+    /// Opens a new message with an email link's recipients and subject and returns whether one
+    /// opened; null where nothing can, and an email link then reports that it could not be opened.
     /// </param>
     public MarkdownPreviewWindow(string? subject, string htmlFragment, string? themeCss = null,
-        Func<string, bool>? composeTo = null)
+        Func<MailtoRequest, bool>? composeTo = null)
     {
         _composeTo = composeTo;
         Title = string.IsNullOrWhiteSpace(subject)

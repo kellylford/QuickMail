@@ -341,25 +341,29 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Opens another compose window. Set by whoever opened this one; null where nothing can, and then
-    /// <see cref="ComposeToLinkAddress"/> reports that nothing opened.
+    /// <see cref="ComposeFromLink"/> reports that nothing opened.
     /// </summary>
     public Action<ComposeModel>? OpenComposeAction { get; set; }
 
     /// <summary>
-    /// Opens a new message to an email link's address, from the account this message is being sent
-    /// from: the Markdown preview's email links (issue #1225). Only the address is carried; a link's
-    /// subject, body, cc and bcc are content the user may not have written (a quoted reply).
+    /// Opens a new message for an email link in the Markdown preview (issue #1225), from the account
+    /// this message is being sent from. It takes what the reading pane takes from the same link
+    /// (<see cref="Helpers.MailtoLink"/>): the recipients and the subject, cleaned to one short line,
+    /// both shown in the new message before anything is sent. The link's body, cc, bcc and the rest
+    /// are content the user may not have written (a quoted reply), and are never carried.
     /// Returns false when nothing opened.
     /// </summary>
-    public bool ComposeToLinkAddress(string address)
+    public bool ComposeFromLink(Helpers.MailtoRequest request)
     {
-        if (string.IsNullOrWhiteSpace(address) || OpenComposeAction is not { } open) return false;
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrWhiteSpace(request.Address) || OpenComposeAction is not { } open) return false;
 
         open(new ComposeModel
         {
             Kind      = ComposeKind.NewMessage,
             AccountId = SenderAccount?.Id ?? Guid.Empty,
-            To        = address,
+            To        = request.Address,
+            Subject   = request.Subject ?? string.Empty,
         });
         return true;
     }

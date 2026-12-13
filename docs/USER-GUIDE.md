@@ -1516,7 +1516,7 @@ A picture can go in the body of a message in Markdown or HTML mode (`Ctrl+Shift+
 
 ### Preview (Markdown and HTML Modes)
 
-Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail to its address, from the account you're writing from; anything else the link fills in, such as a subject, Cc or Bcc, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview.
+Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail with the link's addresses and, if it gives one, its subject, as it does in the reading pane. The new message is sent from the account you're writing from. Anything else the link fills in, such as Cc, Bcc or message text, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview.
 
 The preview shows the message as it was when you opened it. To see later changes, close it and press **F8** again.
 

@@ -16,17 +16,21 @@ public enum PreviewLinkKind
     Refused,
 }
 
-/// <param name="Address">For <see cref="PreviewLinkKind.Email"/>, the recipient; otherwise null.</param>
-public readonly record struct PreviewLink(PreviewLinkKind Kind, string? Address = null);
+/// <param name="Request">
+/// For <see cref="PreviewLinkKind.Email"/>, what the new message takes from the link: its recipients
+/// and subject, read by <see cref="MailtoLink.Parse"/>. Otherwise null.
+/// </param>
+public readonly record struct PreviewLink(PreviewLinkKind Kind, MailtoRequest? Request = null);
 
 /// <summary>
 /// Decides what an activated link in the Markdown preview does. The preview can show content the
 /// user did not write: a reply or forward quotes the original message, links included. So an email
 /// link is never handed to Windows, which would pass its cc, bcc, body and attach fields to the
-/// registered mail program. It opens QuickMail's own new message to the link's recipients, the same
-/// ones Enter on the link gives in the reading pane (its address and any to= fields, read by
-/// <see cref="MailtoLink.Parse"/>), and they show in To before anything is sent. The subject is not
-/// carried. Kept a pure function so the decision can be unit-tested.
+/// registered mail program. It opens QuickMail's own new message with what Enter on the same link
+/// gives in the reading pane (<see cref="MailtoLink.Parse"/>): its recipients, to= fields included,
+/// and its subject, cleaned to one short line. Both show in the new message before anything is sent,
+/// and nothing else the link asks for is carried. Kept a pure function so the decision can be
+/// unit-tested.
 /// </summary>
 public static class PreviewLinkRouter
 {
@@ -44,11 +48,10 @@ public static class PreviewLinkRouter
         // first characters (" mailto:…") is still an email link and can never reach the shell.
         if (MailtoLink.IsMailto(uri))
         {
-            // Enter's recipients (to= fields included), as activating it in the reading pane.
-            var address = MailtoLink.Parse(uri)?.Address;
-            return address is null
-                ? new(PreviewLinkKind.Refused)
-                : new(PreviewLinkKind.Email, address);
+            // What activating it in the reading pane gives: recipients (to= fields included) and subject.
+            return MailtoLink.Parse(uri) is { } request
+                ? new(PreviewLinkKind.Email, request)
+                : new(PreviewLinkKind.Refused);
         }
 
         if (!ExternalUriPolicy.IsAllowed(uri)) return new(PreviewLinkKind.Refused);
@@ -56,14 +59,14 @@ public static class PreviewLinkRouter
     }
 
     /// <summary>
-    /// Carries out a routed link: an email link only ever goes to <paramref name="composeTo"/>, a web
+    /// Carries out a routed link: an email link only ever goes to <paramref name="compose"/>, a web
     /// link only ever to <paramref name="openExternal"/>, and nothing else goes anywhere. Returns
     /// whether something opened, so the caller can say when nothing did.
     /// </summary>
     public static bool Open(PreviewLink link, string? uri,
-        Func<string, bool>? composeTo, Func<string?, bool> openExternal) => link.Kind switch
+        Func<MailtoRequest, bool>? compose, Func<string?, bool> openExternal) => link.Kind switch
     {
-        PreviewLinkKind.Email    => link.Address is { } address && (composeTo?.Invoke(address) ?? false),
+        PreviewLinkKind.Email    => link.Request is { } request && (compose?.Invoke(request) ?? false),
         PreviewLinkKind.External => openExternal(uri),
         _                        => false,
     };
