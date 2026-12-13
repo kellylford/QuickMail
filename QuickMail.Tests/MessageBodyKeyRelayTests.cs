@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -160,8 +161,41 @@ public class MessageBodyKeyRelayTests
                         Source(file), StringComparison.Ordinal);
     }
 
-    /// <summary>Every name the file's injected scripts pass to <c>postMessage</c>.</summary>
+    /// <summary>
+    /// Shift+Tab inside a message moves to the previous link, and is relayed out to the header fields only
+    /// from the first one (#1245). Both message bodies take the branch from the one shared script, and
+    /// neither keeps the old unconditional relay, which sent every Shift+Tab out of the message.
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs")]
+    public void ShiftTabIsRelayedOnlyWhenItLeavesTheMessage(string file)
+    {
+        var code = Source(file);
+        Assert.Contains("MessageBodyFocus.ShiftTabRelay", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("e.shiftKey){window.chrome.webview.postMessage('shift-tab')", code, StringComparison.Ordinal);
+
+        var relay = MessageBodyFocus.ShiftTabRelay;
+        Assert.StartsWith("else if(e.key==='Tab'&&e.shiftKey){if(" + MessageBodyFocus.ShiftTabLeavesScript + "()){", relay,
+                          StringComparison.Ordinal);
+        // The default is prevented only together with the relay, so the browser's own Shift+Tab runs otherwise.
+        Assert.EndsWith("{window.chrome.webview.postMessage('shift-tab');e.preventDefault();}}", relay, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(relay, "preventDefault"));
+    }
+
+    /// <summary>
+    /// Every name the file's injected scripts pass to <c>postMessage</c>, including those of the shared
+    /// script pieces it puts in them.
+    /// </summary>
     private static HashSet<string> Posted(string code)
+    {
+        var posted = PostedIn(code);
+        if (code.Contains("MessageBodyFocus.ShiftTabRelay", StringComparison.Ordinal))
+            posted.UnionWith(PostedIn(MessageBodyFocus.ShiftTabRelay));
+        return posted;
+    }
+
+    private static HashSet<string> PostedIn(string code)
         => Regex.Matches(code, @"postMessage\(([^)]*)\)")
                 .SelectMany(call => Regex.Matches(call.Groups[1].Value, @"'([a-z0-9-]+)'").Select(m => m.Groups[1].Value))
                 .ToHashSet(StringComparer.Ordinal);

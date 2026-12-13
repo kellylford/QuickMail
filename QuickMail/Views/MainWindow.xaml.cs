@@ -2939,8 +2939,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
+            // WPF's own reverse wrap stops at the account list (#106), so it is done here, as the reverse
+            // of where Tab came from (#1245): with a message open that is the message body, the last stop
+            // before Tab wraps round to the accounts.
             e.Handled = true;
-            FocusActiveMessagePanel();
+            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady))
+            {
+                case ReadingPaneTabOrder.TabStop.MessageBodyEnd:   EnterMessageBodyFromEnd(); break;
+                case ReadingPaneTabOrder.TabStop.LastHeaderField:  FocusLastHeaderField(); break;
+                default:                                        FocusActiveMessagePanel(); break;
+            }
             return;
         }
 
@@ -4414,7 +4422,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 +"if(e.key==='Escape'){window.chrome.webview.postMessage('escape');e.preventDefault();}"
                 +"else if(e.key==='F6'){window.chrome.webview.postMessage(e.shiftKey?'shift-f6':'f6');e.preventDefault();}"
                 +"else if(e.ctrlKey&&!e.shiftKey&&(e.key==='2'||e.key==='y'||e.key==='Y')){window.chrome.webview.postMessage('focus-folders');e.preventDefault();}"
-                +"else if(e.key==='Tab'&&e.shiftKey){window.chrome.webview.postMessage('shift-tab');e.preventDefault();}"
+                // Shift+Tab moves to the previous link, and leaves for the last header field only from the
+                // first one (#1245).
+                + MessageBodyFocus.ShiftTabRelay
                 +"else if(e.altKey&&(e.key==='a'||e.key==='A')){window.chrome.webview.postMessage('focus-attachments');e.preventDefault();}"
                 // Not with Shift held: this branch runs before Ctrl+Shift+W's, and with Caps Lock on that key
                 // arrives as a lowercase w, so it closed the message instead of watching the conversation.
@@ -4975,6 +4985,26 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             AccessibilityHelper.Announce(this, "No attachments.",
                 interrupt: true, category: AnnouncementCategory.Result);
         }
+    }
+
+    /// <summary>
+    /// Shift+Tab from the account list into the message (#1245): on the last element Tab reaches in the
+    /// page, as WPF's own reverse navigation enters a hosted window, with TabInto and no WPF focus on
+    /// the host. Calling Focus() on it first would run the GotKeyboardFocus focus script, which moves the
+    /// page to its first text. The body-focus flag is set from the browser's own focus report.
+    /// </summary>
+    private void EnterMessageBodyFromEnd()
+    {
+        try
+        {
+            if (((IKeyboardInputSink)MessageBody).TabInto(new TraversalRequest(FocusNavigationDirection.Last)))
+                return;
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("EnterMessageBodyFromEnd", ex);
+        }
+        FocusLastHeaderField();
     }
 
     // Focuses the last visible field in the reading-pane header so Shift+Tab from the

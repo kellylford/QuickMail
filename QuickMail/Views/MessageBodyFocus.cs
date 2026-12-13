@@ -87,6 +87,49 @@ public static class MessageBodyFocus
         "})()";
 
     /// <summary>
+    /// A function expression, true when Shift+Tab should leave the message for the window's last header
+    /// field rather than move within it (#1245): when the page itself has focus (the body, or nothing),
+    /// when focus is on the first element Tab reaches in the page, or when it is on an element Tab does
+    /// not stop at (the first text, focused when the message opened) with no Tab stop before it.
+    /// Otherwise the browser's own Shift+Tab moves to the previous link, so Shift+Tab retraces Tab.
+    ///
+    /// The Tab order is the browser's: positive tabindex first, in order, then everything else that
+    /// takes focus in document order; disabled, inert, unrendered and invisible elements are skipped,
+    /// and so is the body, which the open focus may give a tabindex. An element containing the focused
+    /// one does not count as before it.
+    /// </summary>
+    public const string ShiftTabLeavesScript =
+        "(function(){" +
+        "const b=document.body,a=document.activeElement;" +
+        "if(!b||!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
+        "const all=b.querySelectorAll('a[href],area[href],button,input,select,textarea,iframe,summary," +
+        "audio[controls],video[controls],[contenteditable],[tabindex]');" +
+        "const pos=[],zero=[];" +
+        "for(const el of all){" +
+        "if(el.tabIndex<0||el.disabled||el.closest('[inert]')||el.getClientRects().length===0)continue;" +
+        "if(el.checkVisibility&&!el.checkVisibility({visibilityProperty:true}))continue;" +
+        "(el.tabIndex>0?pos:zero).push(el);}" +
+        "pos.sort(function(x,y){return x.tabIndex-y.tabIndex;});" +
+        "const order=pos.concat(zero),k=order.indexOf(a);" +
+        "if(k>=0)return k===0;" +
+        "for(const el of order){" +
+        "const p=a.compareDocumentPosition(el);" +
+        "if((p&Node.DOCUMENT_POSITION_PRECEDING)&&!(p&Node.DOCUMENT_POSITION_CONTAINS))return false;}" +
+        "return true;" +
+        "})";
+
+    /// <summary>
+    /// The Shift+Tab branch of a message window's page keydown script (#1245): relays "shift-tab", for
+    /// the window to put focus on its last header field, only when <see cref="ShiftTabLeavesScript"/>
+    /// says Shift+Tab leaves the page, and lets the browser move to the previous link otherwise. It used
+    /// to relay every Shift+Tab, so from any link Shift+Tab left the message. Starts with "else if", to
+    /// follow the script's first branch.
+    /// </summary>
+    public const string ShiftTabRelay =
+        "else if(e.key==='Tab'&&e.shiftKey){if(" + ShiftTabLeavesScript + "()){" +
+        "window.chrome.webview.postMessage('shift-tab');e.preventDefault();}}";
+
+    /// <summary>
     /// The check that opens both scripts below (issue #959): "stale" when the document on show is not
     /// the one carrying <paramref name="renderToken"/> (see
     /// <see cref="Helpers.MessageBodyHtmlBuilder.WithRenderToken"/>), "loading" when it is but has not

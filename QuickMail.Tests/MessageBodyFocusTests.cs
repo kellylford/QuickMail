@@ -375,6 +375,121 @@ public class MessageBodyFocusTests
         Assert.Equal("1", leftovers);   // only the focused paragraph
     }
 
+    // ── Shift+Tab inside a message (#1245) ───────────────────────────────────
+
+    private const string ThreeLinks =
+        "<p>Intro text.</p><p><a id='one' href='https://example.com/1'>one</a> and " +
+        "<a id='two' href='mailto:x@example.com'>two</a>, <b id='mid'>middle</b>, " +
+        "<a id='three' href='https://example.com/3'>three</a></p>";
+
+    /// <summary>
+    /// Whether Shift+Tab leaves the message, with focus first put where <paramref name="focus"/> puts it.
+    /// The open focus script runs first, as when a message opens, so its first-text span and any body
+    /// tabindex are there as they are for a reader.
+    /// </summary>
+    private static string? ShiftTabLeaves(string html, string focus)
+    {
+        string? leaves = null;
+        WithWebView2(html, async core =>
+        {
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            await core.ExecuteScriptAsync(focus);
+            leaves = await core.ExecuteScriptAsync(MessageBodyFocus.ShiftTabLeavesScript + "()");
+        });
+        return leaves;
+    }
+
+    [StaFact]
+    public void ARealWebView2ShiftTabOnALaterLinkStaysInTheMessage()
+    {
+        Assert.Equal("false", ShiftTabLeaves(ThreeLinks, "document.getElementById('three').focus()"));
+        Assert.Equal("false", ShiftTabLeaves(ThreeLinks, "document.getElementById('two').focus()"));
+    }
+
+    [StaFact]
+    public void ARealWebView2ShiftTabOnTheFirstLinkLeavesTheMessage() =>
+        Assert.Equal("true", ShiftTabLeaves(ThreeLinks, "document.getElementById('one').focus()"));
+
+    /// <summary>On the message's first text, focused when it opened, nothing Tab stops at comes before it.</summary>
+    [StaFact]
+    public void ARealWebView2ShiftTabOnTheFirstTextLeavesTheMessage() =>
+        Assert.Equal("true", ShiftTabLeaves(ThreeLinks, "void 0"));
+
+    [StaFact]
+    public void ARealWebView2ShiftTabWithTheBodyFocusedLeavesTheMessage() =>
+        Assert.Equal("true", ShiftTabLeaves(ThreeLinks,
+            "document.body.setAttribute('tabindex','-1');document.body.focus()"));
+
+    /// <summary>Focus on text after a link (a reader's position, focused by script) has that link before it.</summary>
+    [StaFact]
+    public void ARealWebView2ShiftTabOnTextAfterALinkStaysInTheMessage() =>
+        Assert.Equal("false", ShiftTabLeaves(ThreeLinks,
+            "const m=document.getElementById('mid');m.setAttribute('tabindex','-1');m.focus()"));
+
+    /// <summary>Text inside the first link is not after it: the link containing it does not count as before.</summary>
+    [StaFact]
+    public void ARealWebView2ShiftTabOnTextInsideTheFirstLinkLeavesTheMessage() =>
+        Assert.Equal("true", ShiftTabLeaves(
+            "<p><a href='https://example.com/'><b id='in'>Bold link</b></a> <a href='https://example.com/2'>two</a></p>",
+            "const b=document.getElementById('in');b.setAttribute('tabindex','-1');b.focus()"));
+
+    /// <summary>Hidden and disabled elements are not Tab stops, so the first visible link is still the first.</summary>
+    [StaFact]
+    public void ARealWebView2HiddenAndDisabledStopsAreNotBeforeTheFirstLink() =>
+        Assert.Equal("true", ShiftTabLeaves(
+            "<a href='https://example.com/h' style='display:none'>hidden</a>" +
+            "<a href='https://example.com/v' style='visibility:hidden'>invisible</a>" +
+            "<button disabled>off</button>" +
+            "<div inert><a href='https://example.com/i'>inert</a></div>" +
+            "<a href='https://example.com/n' tabindex='-1'>not a stop</a>" +
+            "<p><a id='first' href='https://example.com/f'>first</a> <a href='https://example.com/s'>second</a></p>",
+            "document.getElementById('first').focus()"));
+
+    /// <summary>A positive tabindex comes first in the browser's Tab order, wherever it is in the page.</summary>
+    [StaFact]
+    public void ARealWebView2PositiveTabIndexIsFirstInTheOrder()
+    {
+        const string html =
+            "<p><a id='a' href='https://example.com/a'>a</a> <a id='b' href='https://example.com/b' tabindex='1'>b</a></p>";
+        Assert.Equal("true", ShiftTabLeaves(html, "document.getElementById('b').focus()"));
+        Assert.Equal("false", ShiftTabLeaves(html, "document.getElementById('a').focus()"));
+    }
+
+    /// <summary>
+    /// The relay branch in a page: a Shift+Tab that stays in the message is left to the browser (not
+    /// prevented, nothing posted); one that leaves is prevented, so the window's relay is the only move.
+    /// </summary>
+    [StaFact]
+    public void ARealWebView2TheRelayPreventsShiftTabOnlyWhenItLeaves()
+    {
+        string? stays = null, leaves = null;
+        var postedAfterStays = new List<string?>();
+        var posted = new List<string?>();
+        // The relay as the windows inject it, in a listener of its own.
+        var listener = "window.addEventListener('keydown',function(e){if(false){}" + MessageBodyFocus.ShiftTabRelay + "});";
+        const string press =
+            "(()=>{const ev=new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true});" +
+            "document.activeElement.dispatchEvent(ev);return ev.defaultPrevented;})()";
+
+        WithWebView2(ThreeLinks, async core =>
+        {
+            core.WebMessageReceived += (_, args) => posted.Add(args.TryGetWebMessageAsString());
+            await core.ExecuteScriptAsync(listener);
+            await core.ExecuteScriptAsync("document.getElementById('three').focus()");
+            stays = await core.ExecuteScriptAsync(press);
+            await Task.Delay(500);
+            postedAfterStays.AddRange(posted);
+            await core.ExecuteScriptAsync("document.getElementById('one').focus()");
+            leaves = await core.ExecuteScriptAsync(press);
+            for (var i = 0; i < 50 && posted.Count == 0; i++) await Task.Delay(100);
+        });
+
+        Assert.Equal("false", stays);
+        Assert.Empty(postedAfterStays);
+        Assert.Equal("true", leaves);
+        Assert.Equal(["shift-tab"], posted);
+    }
+
     // ── Harness ───────────────────────────────────────────────────────────────
 
     private static void WithWebView2(string html, Func<CoreWebView2, Task> act)
