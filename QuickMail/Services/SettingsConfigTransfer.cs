@@ -108,6 +108,7 @@ public static class SettingsConfigTransfer
         nameof(ConfigModel.SuggestPeopleEmailed),
         nameof(ConfigModel.AutoSaveIntervalSeconds),
         nameof(ConfigModel.ConfirmEmptyTrash),
+        nameof(ConfigModel.RecentFolderCount),
         nameof(ConfigModel.SaveMessageFormat),
         nameof(ConfigModel.NotifyOnNewMail),
         nameof(ConfigModel.NotifyOnWatchedConversation),

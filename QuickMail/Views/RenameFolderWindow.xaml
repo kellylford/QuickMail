@@ -19,7 +19,8 @@
          Enter commits (IsDefault), Escape is wired in code-behind because a modeless window has no
          DialogResult. -->
     <StackPanel Margin="12">
-        <!-- Label + Target, never a TextBlock: the label is the box's accessible name. -->
+        <!-- Label + Target, never a TextBlock. Target (Alt key) and LabeledBy (accessible name) are
+             set in code-behind, before the window loads. -->
         <Label x:Name="NameLabel"
                Content="{Binding Prompt}"
 

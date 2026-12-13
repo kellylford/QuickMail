@@ -41,9 +41,11 @@ public partial class RenameFolderWindow : Window
             AccessibilityHelper.Announce(this, text, interrupt: category == AnnouncementCategory.Result, category: category);
         _vm.SelectNameRequested += () => Dispatcher.InvokeAsync(FocusName, DispatcherPriority.Input);
 
-        // In code rather than as an ElementName binding in the XAML, which resolves only once the
-        // window is loaded: the label is the box's accessible name from the start.
+        // In code rather than as ElementName bindings in the XAML, which resolve only once the window
+        // is loaded. Target gives the label its Alt key; LabeledBy makes it the box's accessible name
+        // from the start (Target alone does not, and the box was read with no name; #1233).
         NameLabel.Target = NameBox;
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(NameBox, NameLabel);
 
         RegisterPaletteCommands();
 

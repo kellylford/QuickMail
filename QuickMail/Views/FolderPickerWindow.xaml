@@ -53,7 +53,8 @@
              own: the picker is already modal over the main window's WebView2, and a second window
              opened from inside that modal loop is the nesting CLAUDE.md's Modal Dialog Rules warn
              about. Shown by F2 or the context menu; Enter renames, Escape closes it without closing
-             the picker. Label + Target, so the label is the box's accessible name. -->
+             the picker. The label's Target and the box's LabeledBy are set in code-behind, so the
+             label is the box's accessible name. -->
         <StackPanel x:Name="RenamePanel"
                     Grid.Row="0"
                     Margin="0,0,0,8"

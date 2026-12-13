@@ -138,6 +138,15 @@ public static class FolderRenameReferences
         {
             if (rename.Map(overrides.LastMoveFolder) is { } move) { overrides.LastMoveFolder = move; report.ConfigChanged = true; }
             if (rename.Map(overrides.LastCopyFolder) is { } copy) { overrides.LastCopyFolder = copy; report.ConfigChanged = true; }
+            // And the recent folders the Move and Copy submenus offer, which keep their place in the list.
+            for (int i = 0; i < overrides.RecentFolders.Count; i++)
+                if (rename.Map(overrides.RecentFolders[i].FullName) is { } recent)
+                {
+                    overrides.RecentFolders[i] = overrides.RecentFolders[i] with { FullName = recent };
+                    report.ConfigChanged = true;
+                }
+            if (QuickMail.Helpers.RecentFolderList.RemoveDuplicates(overrides.RecentFolders))
+                report.ConfigChanged = true;
         }
 
         if (account is not null && account.Id == rename.AccountId)

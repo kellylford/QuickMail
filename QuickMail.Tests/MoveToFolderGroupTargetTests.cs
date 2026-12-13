@@ -46,8 +46,10 @@ public class MoveToFolderGroupTargetTests
         Assert.Contains("SelectedGroupTarget()", body, StringComparison.Ordinal);
         Assert.Contains("GetSelectedMessages()", body, StringComparison.Ordinal);
         // The silent return is what made #566 read as "nothing happened"; an unsynced folder list
-        // must not reproduce it.
-        Assert.Contains("FoldersAreReady()", body, StringComparison.Ordinal);
+        // must not reproduce it. The check lives in FileMessagesAsync, which every entry point
+        // files through, before it opens the picker.
+        Assert.Contains("FileMessagesAsync(", body, StringComparison.Ordinal);
+        Assert.Contains("FoldersAreReady()", MethodBody(MainWindow, "FileMessagesAsync"), StringComparison.Ordinal);
     }
 
     /// <summary>

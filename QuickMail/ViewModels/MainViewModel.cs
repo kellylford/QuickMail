@@ -1579,6 +1579,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetStatusSilently(string text) => SetStatus(text, AnnouncementCategory.Silent);
 
     /// <summary>
+    /// Puts an action's result in the status bar and says it once, at once, as a Result. Not through
+    /// <see cref="SetStatus"/>: that speaks by way of StatusText's change, which is debounced (a sync
+    /// status arriving in the gap replaces the result) and raises nothing when the same text is set
+    /// again, so a second "already in Archive" was silent. Not as <c>StatusText = …</c> plus
+    /// <see cref="Announce"/> either, which said it twice: once as Result, then again as Status (#1233).
+    /// </summary>
+    private void SetStatusAndAnnounce(string text)
+    {
+        SetStatusSilently(text);
+        Announce(text);
+    }
+
+    /// <summary>
     /// Status-bar text for an outcome the View has already spoken through its own channel — the
     /// link menu writes into a live region inside the message document, because a host-window
     /// announcement is dropped while focus is in the WebView2 (issue #329). Speaking it here as
@@ -10656,8 +10669,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            StatusText = already;
-            Announce(StatusText);
+            SetStatusAndAnnounce(already);
             return;
         }
         StatusText = $"Moving folder '{node.Label}'…";
@@ -10697,8 +10709,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return;
         if (AlreadyThereMessage(node, node.Folder, destination) is { } already)
         {
-            StatusText = already;
-            Announce(StatusText);
+            SetStatusAndAnnounce(already);
             return;
         }
         StatusText = $"Copying folder '{node.Label}'…";
@@ -10839,11 +10850,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
             cfg.Accounts[destination.AccountId] = ovr = new AccountOverrideConfig();
 
         var current = copy ? ovr.LastCopyFolder : ovr.LastMoveFolder;
-        if (string.Equals(current, destination.FullName, StringComparison.Ordinal))
-            return;   // already what we would write; do not rewrite the file on every move
+        var lastChanged = !string.Equals(current, destination.FullName, StringComparison.Ordinal);
+        if (lastChanged)
+        {
+            if (copy) ovr.LastCopyFolder = destination.FullName;
+            else      ovr.LastMoveFolder = destination.FullName;
+        }
 
-        if (copy) ovr.LastCopyFolder = destination.FullName;
-        else      ovr.LastMoveFolder = destination.FullName;
+        // The recent folders the Move and Copy submenus offer: one list for both. Not kept while the
+        // submenus are off, so turning them on starts from what is filed after, not from before.
+        // Filing to the folder already at the top of the merged list changes nothing anyone sees, so it
+        // is not rewritten either.
+        var recentChanged = cfg.RecentFolderCount > 0 &&
+                            !RecentFolderList.IsNewest(cfg, destination.AccountId, destination.FullName);
+        if (recentChanged)
+            RecentFolderList.Record(ovr.RecentFolders, destination.FullName, RecentFolderList.NextUse(cfg, DateTime.UtcNow));
+
+        if (!lastChanged && !recentChanged)
+            return;   // already what we would write; do not rewrite the file on every move
 
         // The write is the convenience, not the operation. This runs inside the move's try block,
         // where an escaping IO exception — an antivirus holding the temp file across the rename, a
@@ -10903,10 +10927,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            StatusText = messages.Count == 1
+            SetStatusAndAnnounce(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.";
-            Announce(StatusText);
+                : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
@@ -10995,10 +11018,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            StatusText = messages.Count == 1
+            SetStatusAndAnnounce(messages.Count == 1
                 ? $"That message is already in {destination.DisplayName}."
-                : $"Those messages are already in {destination.DisplayName}.";
-            Announce(StatusText);
+                : $"Those messages are already in {destination.DisplayName}.");
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
@@ -11019,8 +11041,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RememberMessageDestination(destination, copy: true);
 
-            StatusText = $"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.";
-            Announce(StatusText);
+            SetStatusAndAnnounce($"{messages.Count} {(messages.Count == 1 ? "message" : "messages")} copied to {DestinationLabel(messages, destination)}.");
             return true;
         }
         catch (Exception ex)

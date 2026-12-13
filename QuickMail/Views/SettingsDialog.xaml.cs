@@ -22,6 +22,7 @@ public partial class SettingsDialog : Window
         vm.DiagnosticsAnnouncementRequested += OnDiagnosticsAnnouncement;
         vm.SoundResultAnnounced += OnSoundResult;
         vm.RecipientResultAnnounced += OnSoundResult; // the same plain Result announcement (#1037)
+        vm.RecentFoldersResultAnnounced += OnSoundResult; // the same plain Result announcement (#1233)
         vm.ConfirmRequested ??= Confirm;
         vm.UpdateChoiceRequested ??= AskAboutUpdate;
         Closing += (_, e) => _closing = !e.Cancel;
@@ -31,6 +32,7 @@ public partial class SettingsDialog : Window
             vm.DiagnosticsAnnouncementRequested -= OnDiagnosticsAnnouncement;
             vm.SoundResultAnnounced -= OnSoundResult;
             vm.RecipientResultAnnounced -= OnSoundResult;
+            vm.RecentFoldersResultAnnounced -= OnSoundResult;
             _schemeNameDialog?.Close();
             vm.StopSounds();
             vm.DiscardUnsavedSchemeSounds();   // the folders of schemes made here, unless Save kept them (#948)
@@ -321,10 +323,8 @@ public partial class SettingsDialog : Window
 
         var rows = _vm.HotkeyRows;
         var current = _vm.SelectedHotkey is { } selected ? rows.IndexOf(selected) : -1;
-        // A longer prefix ("wa" after "w") checks the current command first, so it stays put while
-        // its name still matches; a single letter, new or repeated, moves on to the next one.
-        var start = prefix.Length > 1 && current >= 0 ? current - 1 : current;
-        var index = TypeAheadMatcher.FindNext(rows, r => r.Title, start, prefix);
+        // FindNext keeps a longer prefix on the current command while it still matches.
+        var index = TypeAheadMatcher.FindNext(rows, r => r.Title, current, prefix);
         if (index < 0) return false;
 
         var row = rows[index];
@@ -365,8 +365,7 @@ public partial class SettingsDialog : Window
 
         var rows = _vm.SoundEventRows;
         var current = _vm.SelectedSoundEvent is { } selected ? rows.IndexOf(selected) : -1;
-        var start = prefix.Length > 1 && current >= 0 ? current - 1 : current;
-        var index = TypeAheadMatcher.FindNext(rows, r => r.Label, start, prefix);
+        var index = TypeAheadMatcher.FindNext(rows, r => r.Label, current, prefix);
         if (index < 0) return false;
 
         var row = rows[index];

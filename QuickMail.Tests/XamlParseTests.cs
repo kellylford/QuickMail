@@ -380,6 +380,13 @@ public abstract class XamlParseTestBase
         var label = window.FindName("NameLabel") as System.Windows.Controls.Label;
         Assert.NotNull(label);
         Assert.Same(window.FindName("NameBox"), label!.Target);
+        // Target alone gives the label its Alt key but not the box's name; LabeledBy does (#1233
+        // acceptance found the box nameless). Checked as wiring: the label's own automation name comes
+        // from its rendered content, which a window that is never shown does not have.
+        // FolderPickerRenameTests reads the real peer name on a shown picker.
+        Assert.Same(label, System.Windows.Automation.AutomationProperties.GetLabeledBy(
+            (System.Windows.Controls.TextBox)window.FindName("NameBox")));
+        Assert.Contains("Projects", label.Content as string, StringComparison.Ordinal);
         window.Close();
     }
 

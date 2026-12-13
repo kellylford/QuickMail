@@ -138,7 +138,7 @@ public class ContextMenuFallbackTests
         // list, reached from the toolbar instead of the account pane.
         Assert.Contains("SyncRangeButton", names);
         Assert.Contains("ViewModeButton", names);
-        // The three group trees assign their menu from a handler rather than in XAML.
+        // The three group trees declare a menu in XAML and swap in the right one from a handler.
         Assert.Contains("ConversationTree", names);
         Assert.Contains("SenderGroupTree", names);
         Assert.Contains("ToGroupTree", names);

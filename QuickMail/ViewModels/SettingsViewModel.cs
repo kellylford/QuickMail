@@ -115,6 +115,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _confirmEmptyTrash;
 
+    // How many recent folders the Move and Copy to Folder submenus offer; 0 turns them off.
+    [ObservableProperty]
+    private int _recentFolderCount;
+
     [ObservableProperty]
     private bool _notifyOnNewMail;
 
@@ -571,6 +575,7 @@ public partial class SettingsViewModel : ObservableObject
         CalendarReminders                = cfg.CalendarReminders;
         CalendarReminderMinutes          = cfg.CalendarReminderMinutes;
         ConfirmEmptyTrash                = cfg.ConfirmEmptyTrash;
+        RecentFolderCount                = cfg.RecentFolderCount;
         SaveMessageFormat                = MessageSaveFormats.FromConfigValue(cfg.SaveMessageFormat);
         SaveMessageFolder                = cfg.SaveMessageFolder;
         NotifyOnNewMail                  = cfg.NotifyOnNewMail;
@@ -674,6 +679,7 @@ public partial class SettingsViewModel : ObservableObject
         cfg.CalendarReminders                = CalendarReminders;
         cfg.CalendarReminderMinutes          = Math.Clamp(CalendarReminderMinutes, 1, 1440);
         cfg.ConfirmEmptyTrash                = ConfirmEmptyTrash;
+        cfg.RecentFolderCount                = Math.Clamp(RecentFolderCount, 0, ConfigModel.RecentFolderLimit);
         cfg.SaveMessageFormat                = MessageSaveFormats.ToConfigValue(SaveMessageFormat);
         cfg.SaveMessageFolder                = SaveMessageFolder.Trim();
         cfg.NotifyOnNewMail                  = NotifyOnNewMail;

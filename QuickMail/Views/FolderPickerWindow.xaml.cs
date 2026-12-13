@@ -154,9 +154,11 @@ public partial class FolderPickerWindow : Window
         // menu to offer, so the items' DynamicResource finds nothing and they get none.
         if (folderRenamer == null)
             Resources.Remove("PickerItemContextMenu");
-        // The rename box's label is its accessible name. Set here rather than bound by ElementName,
-        // which resolves only once the window has loaded.
+        // The rename box's label: Target gives it the Alt key, LabeledBy makes it the box's accessible
+        // name (Target alone does not; #1233). Set here rather than bound by ElementName, which
+        // resolves only once the window has loaded.
         RenameLabel.Target = RenameBox;
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(RenameBox, RenameLabel);
 
         // Alt+N → New Folder (see FolderPicker_PreviewKeyDown). Window-level so it fires from the
         // tree, the buttons, or anywhere else in the picker.
