@@ -18,6 +18,9 @@ internal static class HostedWindowFocus
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsChild(IntPtr hWndParent, IntPtr hWnd);
 
+    /// <summary>The window with keyboard focus on this thread's input, for /debug logging; zero for none.</summary>
+    public static IntPtr FocusedWindow() => GetFocus();
+
     /// <summary>
     /// True when the window with keyboard focus on this thread's input is <paramref name="host"/>'s own
     /// window or one inside it (the browser's windows are children of a WebView2's host window). False

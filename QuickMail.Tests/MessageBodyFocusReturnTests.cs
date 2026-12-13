@@ -147,7 +147,7 @@ public class MessageBodyFocusReturnTests
         Assert.True(palette >= 0 && menu > palette && decide > menu, "The palette and menu returns must still come first.");
         // #333: neither queued move pulls focus into this window once another one is active.
         Assert.Contains("() => { if (IsActive) ReturnFocusToMessageList(); }", body, StringComparison.Ordinal);
-        Assert.Contains("if (!IsActive || !_vm.IsMessageOpen) return;", body, StringComparison.Ordinal);
+        Assert.Contains("if (!IsActive || !_vm.IsMessageOpen)", body, StringComparison.Ordinal);
         Assert.Contains("HostedWindowFocus.IsWithin(MessageBody)", body, StringComparison.Ordinal);
         Assert.Contains("ReturnFocusToMessageBody();", body, StringComparison.Ordinal);
     }

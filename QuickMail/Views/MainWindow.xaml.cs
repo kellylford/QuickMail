@@ -142,8 +142,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // so we can restore focus on re-activation.  -1 = not yet deactivated / unknown.
     private int _paneIndexBeforeDeactivation = -1;
 
-    // Set while OpenCommandPalette puts focus back into the message body itself, so that OnActivated, which
-    // otherwise sends focus that was in the message body to the list, stands aside (#676).
+    // Set while OpenCommandPalette puts focus back into the message body itself, so that OnActivated stands
+    // aside (#676): the palette's return runs after a chosen command, which may have moved focus or closed the
+    // message, and OnActivated's own queued return would race it and could undo where the command put focus.
     private bool _paletteRestoresFocus;
 
     // Debounces StatusText announcements so rapid per-folder sync updates ("5 messages",
@@ -2741,8 +2742,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // reader, where opened from the message list it did not (#676, found by ear): the modal loop + WebView2 +
         // assistive technology combination CLAUDE.md describes for GrabAddresses, with the same fix.
         //
-        // Closing it reactivates this window, and OnActivated would then queue focus that was in the message body
-        // over to the list, undoing the return below. The flag makes it stand aside until that return has run.
+        // Closing it reactivates this window, and OnActivated would then queue a focus return of its own, racing
+        // the one below, which has to wait for a chosen command and respect where that command put focus (or the
+        // list, if it closed the message). The flag makes it stand aside until that return has run.
         _paletteRestoresFocus = true;
         palette.Closed += (_, _) =>
         {
@@ -4938,8 +4940,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void MessageBody_GotFocus(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, MessageBody)) return;
-        _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(
-            _messageBodyHasFocus, Keyboard.FocusedElement, MessageBody);
+        var before = _messageBodyHasFocus;
+        var wpfFocused = Keyboard.FocusedElement;
+        _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(before, wpfFocused, MessageBody);
+        // Measures #1244's assumption that this is raised every time the browser takes focus, Tab-in included.
+        if (LogService.DebugMode)
+            LogService.Debug($"[FOCUS] MessageBody GotFocus flag {before}->{_messageBodyHasFocus} " +
+                             $"wpfFocused={wpfFocused?.GetType().Name ?? "null"} inBody={HostedWindowFocus.IsWithin(MessageBody)}");
     }
 
     // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
@@ -5204,7 +5211,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         _paneIndexBeforeDeactivation = GetFocusedPaneIndex();
         _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? PictureKey(open) : null;
-        LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation}");
+        // IsWithin and the focused window measure whether GetFocus sees the browser's window from this thread (#1237).
+        if (LogService.DebugMode)
+            LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation} bodyFocused={IsMessageBodyFocused} " +
+                             $"inBody={HostedWindowFocus.IsWithin(MessageBody)} getFocus=0x{HostedWindowFocus.FocusedWindow():X} " +
+                             $"host=0x{MessageBody.Handle:X} wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"}");
     }
 
     /// <summary>Which message was open when the window was last deactivated (its <see cref="PictureKey"/>), if any.</summary>
@@ -5241,7 +5252,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         var sameMessage = _messageBeforeDeactivation is { } before
                           && _vm.MessageDetail is { } now && PictureKey(now) == before;
-        switch (ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage))
+        var decision = ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage);
+        if (LogService.DebugMode)
+            LogService.Debug($"[FOCUS] Activated decision={decision} sameMessage={sameMessage} " +
+                             $"wpfFocused={Keyboard.FocusedElement?.GetType().Name ?? "null"} inBody={HostedWindowFocus.IsWithin(MessageBody)} " +
+                             $"getFocus=0x{HostedWindowFocus.FocusedWindow():X}");
+        switch (decision)
         {
             // Re-check IsActive at callback time: a transient activation (e.g. a modeless child of the
             // Rules Manager closing and briefly bouncing foreground through here) must NOT pull focus
@@ -5258,10 +5274,19 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             case ActivationFocusPolicy.Target.MessageBody:
                 Dispatcher.InvokeAsync(() =>
                 {
-                    if (!IsActive || !_vm.IsMessageOpen) return;
-                    if (ActivationFocusPolicy.BodyNeedsFocus(Keyboard.FocusedElement,
-                            HostedWindowFocus.IsWithin(MessageBody), this, MessageBody))
-                        ReturnFocusToMessageBody();
+                    if (!IsActive || !_vm.IsMessageOpen)
+                    {
+                        LogService.Debug($"[FOCUS] Activated body check skipped active={IsActive} open={_vm.IsMessageOpen}");
+                        return;
+                    }
+                    var focused = Keyboard.FocusedElement;
+                    var inBody = HostedWindowFocus.IsWithin(MessageBody);
+                    var refocus = ActivationFocusPolicy.BodyNeedsFocus(focused, inBody, this, MessageBody);
+                    // Measures whether WPF's own restore put focus back in the page (#1237): refocus=False means it did.
+                    if (LogService.DebugMode)
+                        LogService.Debug($"[FOCUS] Activated body check wpfFocused={focused?.GetType().Name ?? "null"} " +
+                                         $"inBody={inBody} getFocus=0x{HostedWindowFocus.FocusedWindow():X} refocus={refocus}");
+                    if (refocus) ReturnFocusToMessageBody();
                 }, DispatcherPriority.Input);
                 break;
         }
