@@ -1190,7 +1190,7 @@ The reading pane renders HTML messages with WebView2. Web links open in your def
 
 **Email links open a new message in QuickMail**, not in your default mail program. The new message has the link's addresses and, if the link gives one, its subject, as a single line of up to 255 characters. Everything else the link asks for is dropped: copies to other people, message text and attachments. The message is sent from the account the message with the link came to.
 
-**Moving through a message.** **Tab** and **Shift+Tab** move forward and back between the links in a message. **Shift+Tab** from the first link, or from the message text before it, moves back to the header fields. When you come back to QuickMail while reading, focus returns to where you were in the message: after you close a new message you opened from a link, close the browser a web link opened, or switch back with **Alt+Tab**.
+**Moving through a message.** **Shift+Tab** from the first link in a message, or from the message text before it, moves back to the header fields. When you come back to the main window while reading, focus returns to where you were in the message: after you close a new message you opened from a link, or when you switch back to QuickMail with **Alt+Tab**.
 
 Nothing in a message can run on your computer: scripts, embedded objects, frames, and forms are blocked or removed before it is shown. A message with a very large layout, such as some newsletters and statements, may be shown in a simplified form so the reading pane stays quick to move through.
 
@@ -1518,7 +1518,7 @@ A picture can go in the body of a message in Markdown or HTML mode (`Ctrl+Shift+
 
 ### Preview (Markdown and HTML Modes)
 
-Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail with the link's addresses and, if it gives one, its subject, as it does in the reading pane. The new message is sent from the account you're writing from. Anything else the link fills in, such as Cc, Bcc or message text, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview.
+Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail with the link's addresses and, if it gives one, its subject, as it does in the reading pane. The new message is sent from the account you're writing from. Anything else the link fills in, such as Cc, Bcc or message text, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview. **Shift+Tab** from the first link also closes it.
 
 The preview shows the message as it was when you opened it. To see later changes, close it and press **F8** again.
 
