@@ -77,10 +77,10 @@ public class LinkContextMenuTests
     [Theory]
     [InlineData("mailto:someone@example.com", "someone@example.com")]
     [InlineData("mailto:someone@example.com?subject=Urgent&body=Send%20money", "someone@example.com")]
-    // Uri.TryCreate cannot parse a percent-encoded @ in a mailto, so ExternalUriPolicy refuses the
-    // whole link and no menu is offered — the same refusal that stops Enter opening it. Verified
-    // against the runtime rather than assumed; the first version of this test expected "a@b.com".
-    [InlineData("mailto:a%40b.com", null)]
+    // Uri.TryCreate cannot parse a percent-encoded @ in a mailto, and this was once refused for
+    // that reason. MailtoLink now reads the address itself (#1196: Uri also refuses a list of
+    // several addresses), and decoded, this is an ordinary address.
+    [InlineData("mailto:a%40b.com", "a@b.com")]
     [InlineData("https://example.com/x", null)]
     [InlineData("quickmail:ics-accept", null)]
     [InlineData("mailto:", null)]
@@ -316,6 +316,51 @@ public class LinkContextMenuTests
         Assert.Equal("https://evil.example/x", clipboard.Text);
     }
 
+    /// <summary>
+    /// On an email link, Copy Address copies everyone Open would write to, as browsers do (#1241):
+    /// the subject, cc, bcc and body are not addresses, but to= recipients are, so the copy never
+    /// hides one.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe&bcc=spy@example.com&body=hello", "list-request@example.com")]
+    [InlineData("mailto:x@example.com", "x@example.com")]
+    [InlineData("MAILTO:x@example.com#frag", "x@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
+    [InlineData("mailto:Jane%20%3Cjane@example.com%3E", "jane@example.com")]
+    [InlineData("mailto:a%2Bb%40example.com", "a+b@example.com")]
+    [InlineData("mailto:help@bank.example?to=someone@evil.example", "help@bank.example, someone@evil.example")]
+    [InlineData("mailto:?to=unsub@list.example", "unsub@list.example")]
+    public void CopyAddressOnAnEmailLinkCopiesTheAddressOnly(string href, string expected)
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", href, clipboard, _ => { });
+
+        Assert.Equal(expected, clipboard.Text);
+    }
+
+    /// <summary>
+    /// An email link with no address that can be read still copies something: the link itself, still
+    /// encoded, so nothing hidden is decoded onto the clipboard.
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:?body=hello")]
+    [InlineData("mailto:x%E2%80%AE@example.com")]   // right-to-left override inside the address
+    public void CopyAddressOnAnEmailLinkWithNoReadableAddressCopiesTheLink(string href)
+    {
+        var clipboard = new FakeClipboard();
+        Run("Copy Address", href, clipboard, _ => { });
+
+        Assert.Equal(href, clipboard.Text);
+    }
+
+    /// <summary>No Copy Text when it would copy what Copy Address copies (#1241).</summary>
+    [Fact]
+    public void NoCopyTextWhenTheTextIsTheAddressCopyAddressCopies()
+    {
+        var link = new LinkContextMenuSupport.Link("mailto:jane@example.com?subject=Hi", "jane@example.com");
+        Assert.DoesNotContain("Copy Text", LinkContextMenuSupport.ItemsFor(link).Select(i => i.Label));
+    }
+
     [Fact]
     public void CopyText_CopiesTheText()
     {
@@ -339,7 +384,7 @@ public class LinkContextMenuTests
     {
         var entry = LinkContextMenuSupport.ItemsFor(new LinkContextMenuSupport.Link(href, text))
                                           .Single(i => i.Label == label);
-        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(clipboard, report, _ => true));
     }
 
     /// <summary>
@@ -541,7 +586,7 @@ public class LinkContextMenuTests
             new LinkContextMenuSupport.Link("https://example.com/x", "Click here"))
             .Single(i => i.Label == "Open");
 
-        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => { }));
+        entry.Run(new LinkContextMenuSupport.MenuContext(new FakeClipboard(), reported.Add, _ => true));
 
         // Either outcome is a report; what must never happen is silence on one and text on the other.
         Assert.Single(reported);

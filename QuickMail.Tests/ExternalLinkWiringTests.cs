@@ -60,6 +60,26 @@ public class ExternalLinkWiringTests
         Assert.NotEmpty(WebViewHosts());
     }
 
+    /// <summary>
+    /// A window that writes link outcomes into its document ("Could not open the link.") must also
+    /// create the region they're written into; without it TextScript finds nowhere to write and the
+    /// outcome is silent. The message window had the first and not the second (found in the VM test
+    /// of #1196, 9 of 9 runs silent).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WebViewHosts))]
+    public void EveryHostThatWritesLinkOutcomesCreatesTheirRegion(string xamlFileName)
+    {
+        var codeBehind = Path.Combine(RepoRoot().FullName, "QuickMail", "Views", xamlFileName + ".cs");
+        var source = File.ReadAllText(codeBehind);
+        if (!source.Contains("LinkContextMenuSupport.TextScript(", StringComparison.Ordinal)) return;
+
+        Assert.True(
+            source.Contains("LinkContextMenuSupport.StatusRegionScript", StringComparison.Ordinal),
+            $"{xamlFileName}.cs writes link outcomes into its document but never adds " +
+            "LinkContextMenuSupport.StatusRegionScript, so they are never written or spoken.");
+    }
+
     [Theory]
     [MemberData(nameof(WebViewHosts))]
     public void EveryWebViewHost_HandlesNewWindowRequested(string xamlFileName)
@@ -83,11 +103,18 @@ public class ExternalLinkWiringTests
         var source = File.ReadAllText(codeBehind);
 
         // Message content is untrusted, so the URI must go through ExternalUriPolicy's
-        // scheme allow-list rather than straight to ShellExecute. MessageWindow reaches it
-        // through a local OpenExternal wrapper.
+        // scheme allow-list rather than straight to ShellExecute. The reading pane and the message
+        // window reach it through MailtoLink.Activate, which keeps email links in QuickMail and
+        // hands every other link to ExternalUriPolicy (#1196; MailtoLinkTests pins that route).
         Assert.True(
             source.Contains("ExternalUriPolicy", StringComparison.Ordinal) ||
-            source.Contains("OpenExternal", StringComparison.Ordinal),
+            source.Contains("OpenExternal", StringComparison.Ordinal) ||
+            source.Contains("MailtoLink.Activate(", StringComparison.Ordinal),
             $"{xamlFileName}.cs must hand external URIs to ExternalUriPolicy, not to Process.Start directly.");
+
+        // Mentioning the route is not proof that it is the only one: a host could still pass
+        // MailtoLink.Activate an opener of its own that calls Process.Start (#1196 review). Starting
+        // a process belongs to ExternalUriPolicy alone.
+        Assert.DoesNotContain("Process.Start", source, StringComparison.Ordinal);
     }
 }

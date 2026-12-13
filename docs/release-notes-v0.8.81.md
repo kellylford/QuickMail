@@ -4,10 +4,13 @@
 
 - **Recent folders on the Move and Copy menus.** Move to Folder and Copy to Folder are now submenus that list the folders you recently moved or copied messages to, newest first. Choose one to file the messages there right away, or choose **Other Folder…** to open the folder picker as before. Each folder shows its account, such as "Inbox in Work", so folders with the same name in different accounts can be told apart. The submenus are on the Message menu and on the context menus for messages, conversations, and sender and recipient groups. To change how many folders are listed, or turn the submenus off, go to Settings, General, Mail Actions, **Recent folders on Move and Copy menus**. To empty the list, choose **Clear Recent Folders…** there. (#1233)
 
+## Changed
+
+- An email link now opens a new message in QuickMail with its address and subject, from the account of the message it's in, or from the account you're writing from in the compose preview (F8). It used to open your default mail program with everything the link asked for, such as copies to other people or a file to attach. A link QuickMail can't open now says so. (#1196, #1225, #1231)
+- On an email link, Copy Address in the link menu now copies just the addresses, not the whole link. (#1241)
+
 ## Fixed
 
-- An email link in the compose preview (F8) now opens a new message in QuickMail to that address, from the account you're writing from. It used to open your default mail program with everything the link filled in, such as Bcc and the message text. (#1225)
-- When QuickMail passes an email link to your default mail program, only the address and subject go with it. Anything else the link filled in, such as Cc, Bcc, the message text or an attachment, is left out. (#1231)
 - Copying messages to a folder says the result once. With status announcements on, "1 message copied to …" was said twice. "Those messages are already in …" is said once too. (#1233)
 - The first Shift+F10 after switching to the Conversations, From or To view opens QuickMail's context menu. It used to open the window's system menu (Restore, Move, Size and so on), and only a second press opened the right menu. (#1233)
 - Typing a name in the folder picker, the folder tree or the message list stays on the first item that matches while you keep typing. It used to jump to the next match on every letter, so typing "Receipts" with two accounts could land on the other account's Receipts. Pressing the same letter again still moves to the next match. (#1233)

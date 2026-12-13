@@ -188,6 +188,55 @@ public static class MessageBodyHtmlBuilder
             " " + RenderTokenAttribute + "=\"" + WebUtility.HtmlEncode(token) + "\"");
     }
 
+    /// <summary>
+    /// The render token <see cref="WithRenderToken"/> wrote on <paramref name="html"/>'s first
+    /// &lt;html&gt; tag, or null if it carries none. Only that tag is read: the sender's markup is all
+    /// inside the body, and the same text there is not a token.
+    /// </summary>
+    public static string? RenderTokenOf(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        var at = html.IndexOf("<html", StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return null;
+        var end = html.IndexOf('>', at);
+        if (end < 0) return null;
+        var tag = html.AsSpan(at, end - at);
+        var marker = RenderTokenAttribute + "=\"";
+        var start = tag.IndexOf(marker.AsSpan(), StringComparison.Ordinal);
+        if (start < 0) return null;
+        var value = tag[(start + marker.Length)..];
+        var close = value.IndexOf('"');
+        if (close < 0) return null;
+        return IsRenderToken(value[..close]) ? value[..close].ToString() : null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="text"/> is a render token as QuickMail writes one: ASCII digits, at
+    /// least one. Every reader of a token checks it here, whether it came from the page's own
+    /// activation report, its answer to the link menu, or the document before it was shown.
+    /// </summary>
+    public static bool IsRenderToken(ReadOnlySpan<char> text)
+    {
+        if (text.IsEmpty) return false;
+        foreach (var c in text)
+            if (!char.IsAsciiDigit(c)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// A JavaScript function expression that returns the page's render token, or null. It reaches the
+    /// root element and its attribute through the built-ins on the prototypes: markup can take over
+    /// <c>document.documentElement</c> by giving an element that name (named access), and the
+    /// sanitizer keeps <c>name</c> and <c>data-*</c>, so <c>&lt;img name="documentElement"
+    /// data-qm-render="1"&gt;</c> would otherwise hand a script the sender's token (#1196 review). The
+    /// built-ins are looked up when the function runs. Named access never reaches the prototypes, so
+    /// only script could change them, and the page runs none: the strict CSP every message document
+    /// carries (script-src 'none') is what this rests on. Shared by every script that reads the token.
+    /// </summary>
+    public const string ReadRenderTokenFunction =
+        "function(){var h=Object.getOwnPropertyDescriptor(Document.prototype,'documentElement').get.call(document);" +
+        "return h?Element.prototype.getAttribute.call(h,'" + RenderTokenAttribute + "'):null;}";
+
     /// <summary>Injects the event card HTML just after the opening &lt;body&gt; tag.</summary>
     private static string InjectEventCard(string html, string eventCardHtml)
     {
