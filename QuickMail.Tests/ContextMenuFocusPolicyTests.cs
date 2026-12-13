@@ -164,7 +164,9 @@ public class ContextMenuFocusPolicyTests
 
         Assert.Contains("private bool _messageBodyHasFocus;", source, System.StringComparison.Ordinal);
         Assert.Contains("UIElement.GotKeyboardFocusEvent", source, System.StringComparison.Ordinal);
-        Assert.Contains("_messageBodyHasFocus = ReferenceEquals(e.NewFocus, MessageBody)",
+        // Through MessageBodyFocusFlag, whose AfterWpfFocus is exactly "the new focus is the body"
+        // (MessageBodyFocusReturnTests); the browser's own focus report is the flag's other source (#1244).
+        Assert.Contains("_messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody)",
                         source, System.StringComparison.Ordinal);
         // Scoped to this AddHandler: searching the whole file passes the moment any other
         // handler registers with handledEventsToo, which is the failure mode two assertions in

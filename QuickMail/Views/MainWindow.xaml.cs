@@ -299,8 +299,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // focus landing on a control that marks the event handled must still reset the flag, and a
         // flag left set while another pane holds focus is the staleness the guards below reject.
         AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
-            (_, e) => _messageBodyHasFocus = ReferenceEquals(e.NewFocus, MessageBody)),
+            (_, e) => _messageBodyHasFocus = MessageBodyFocusFlag.AfterWpfFocus(e.NewFocus, MessageBody)),
             handledEventsToo: true);
+        // The setting half's other source (#1244). GotKeyboardFocus names the body only when something
+        // calls Focus() on it (Enter on a message, F6). Tab from the Date field, and the Shift+Tab that
+        // comes back in from the account list, go in through WPF's keyboard navigation, which hands focus
+        // to the WebView2 with IKeyboardInputSink.TabInto and never gives the host WPF focus, so the flag
+        // stayed false while the user was on a link, and Shift+F10 "repaired" focus to the message list.
+        // The control raises GotFocus on itself whenever its browser takes focus, however it got there.
+        MessageBody.GotFocus += MessageBody_GotFocus;
 
         if (_themeService != null)
         {
@@ -4913,13 +4920,29 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>Whether a link outcome is worth sending into the document (see <see cref="LinkNotice"/>).</summary>
     private readonly LinkNotice _linkNotice = new();
 
-    // When the WebView2 host receives WPF keyboard focus (e.g. Tab from a header field),
-    // push focus into the HTML document body so the user can read/navigate content.
+    /// <summary>
+    /// The WebView2 raises GotFocus on itself when its browser takes focus, by any route (#1244); see
+    /// <see cref="MessageBodyFocusFlag.AfterBrowserFocus"/>. WPF raises it too when the host itself is
+    /// focused, which GotKeyboardFocus has already recorded.
+    /// </summary>
+    private void MessageBody_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, MessageBody)) return;
+        _messageBodyHasFocus = MessageBodyFocusFlag.AfterBrowserFocus(
+            _messageBodyHasFocus, Keyboard.FocusedElement, MessageBody);
+    }
+
+    // When the WebView2 host receives WPF keyboard focus (F6, Enter on a message, a programmatic
+    // Focus()), push focus into the HTML document body so the user can read/navigate content. Tab
+    // from a header field does not come through here: WPF tabs into the WebView2 with TabInto, which
+    // puts the browser on its first focusable element without giving the host keyboard focus.
     private async void MessageBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         // While a message is opening, its own focus loop raised this (moving focus to the host) and
         // decides when the page is ready; focusing it here would land in a page still loading (#959).
         if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
+        // Focus going back to where the user was in the page when the window is activated (#1237).
+        if (_returningFocusToBody) return;
 
         if (_webViewReady)
         {
@@ -5150,11 +5173,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OnDeactivated(object? sender, EventArgs e)
     {
         _paneIndexBeforeDeactivation = GetFocusedPaneIndex();
+        _messageBeforeDeactivation = _vm.IsMessageOpen && _vm.MessageDetail is { } open ? PictureKey(open) : null;
         LogService.Debug($"[FOCUS] Deactivated pane={_paneIndexBeforeDeactivation}");
     }
 
-    // Restores keyboard focus to the message list / tree when the window re-activates
-    // after Alt+Tab (or any other reason the window regains foreground).
+    /// <summary>Which message was open when the window was last deactivated (its <see cref="PictureKey"/>), if any.</summary>
+    private string? _messageBeforeDeactivation;
+
+    // Restores keyboard focus when the window re-activates after Alt+Tab, or after a window it opened
+    // closes (any reason the window regains foreground). See ActivationFocusPolicy.
     //
     // WPF's built-in focus restoration silently fails for virtualised list containers
     // (ListViewItem, TreeViewItem) because the container may have been recycled while
@@ -5162,8 +5189,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // the specific item row.  We compensate by explicitly calling ReturnFocusToMessageList,
     // which is already smart about view-mode and handles empty lists gracefully.
     //
-    // For the reading pane (pane 4 / WebView2): WPF cannot focus into a WebView2 control
-    // by itself, so we also restore to the message list in that case.
+    // Focus that was in the message body stays there (#1237): WPF gives the WebView2's window focus
+    // back itself, and the page keeps the element it had focused, the link a new message was opened
+    // from, say. Sending it on to the list, as this used to, let screen readers hear the link and then
+    // the list, and keep either, so the next Enter could open the link again from what looked like the
+    // list. The list still gets focus when the message the user was in is no longer the one open.
     //
     // All other panes (toolbar, account list, folder list, search, status bar) are
     // plain WPF controls whose focus WPF restores correctly on its own — we leave
@@ -5178,14 +5208,58 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             Dispatcher.InvokeAsync(ReturnToBodyAfterMenu, DispatcherPriority.Input);
             return;
         }
-        if (_paneIndexBeforeDeactivation == 3 || _paneIndexBeforeDeactivation == 4)
+
+        var sameMessage = _messageBeforeDeactivation is { } before
+                          && _vm.MessageDetail is { } now && PictureKey(now) == before;
+        switch (ActivationFocusPolicy.Decide(_paneIndexBeforeDeactivation, _vm.IsMessageOpen, sameMessage))
+        {
             // Re-check IsActive at callback time: a transient activation (e.g. a modeless child of the
             // Rules Manager closing and briefly bouncing foreground through here) must NOT pull focus
             // into this window's message list when another window ends up active. Otherwise this
             // unconditionally steals focus from the Rules Manager's rule list. (#333)
-            Dispatcher.InvokeAsync(
-                () => { if (IsActive) ReturnFocusToMessageList(); },
-                DispatcherPriority.Input);
+            case ActivationFocusPolicy.Target.MessagePanel:
+                Dispatcher.InvokeAsync(
+                    () => { if (IsActive) ReturnFocusToMessageList(); },
+                    DispatcherPriority.Input);
+                break;
+
+            // Queued, as the list's is, so WPF's own restore has run when this looks. Usually it has put
+            // focus back in the page and there is nothing to do.
+            case ActivationFocusPolicy.Target.MessageBody:
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (!IsActive || !_vm.IsMessageOpen) return;
+                    if (ActivationFocusPolicy.BodyNeedsFocus(Keyboard.FocusedElement,
+                            HostedWindowFocus.IsWithin(MessageBody), this, MessageBody))
+                        ReturnFocusToMessageBody();
+                }, DispatcherPriority.Input);
+                break;
+        }
+    }
+
+    /// <summary>Set while <see cref="ReturnFocusToMessageBody"/> gives the body's host focus.</summary>
+    private bool _returningFocusToBody;
+
+    /// <summary>
+    /// Gives the message body focus back without moving the page's own focus: a programmatic focus of the
+    /// host, which the WebView2 passes on to the browser as a programmatic focus, and the browser goes back
+    /// to the element it had focused. Not <see cref="FocusMessageBodyHost"/>: its TabInto moves the page to
+    /// its first focusable element, so the next Tab would revisit links already passed. And not the
+    /// GotKeyboardFocus focus script either, which moves a page whose focus is on the body itself to the
+    /// first text, the top of the message, for someone who was reading further down.
+    /// </summary>
+    private void ReturnFocusToMessageBody()
+    {
+        _returningFocusToBody = true;
+        try
+        {
+            MessageBody.Focus();
+            Keyboard.Focus(MessageBody);
+        }
+        finally
+        {
+            _returningFocusToBody = false;
+        }
     }
 
     // Routes focus to whichever message panel is currently visible.
