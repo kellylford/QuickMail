@@ -1190,6 +1190,8 @@ The reading pane renders HTML messages with WebView2. Web links open in your def
 
 **Email links open a new message in QuickMail**, not in your default mail program. The new message has the link's addresses and, if the link gives one, its subject, as a single line of up to 255 characters. Everything else the link asks for is dropped: copies to other people, message text and attachments. The message is sent from the account the message with the link came to.
 
+**Moving through a message.** **Shift+Tab** from the first link in a message, or from the message text before it, moves back to the header fields. When you come back to the main window while reading, focus returns to where you were in the message: after you close a new message you opened from a link, or when you switch back to QuickMail with **Alt+Tab**.
+
 Nothing in a message can run on your computer: scripts, embedded objects, frames, and forms are blocked or removed before it is shown. A message with a very large layout, such as some newsletters and statements, may be shown in a simplified form so the reading pane stays quick to move through.
 
 **Links have a context menu.** With a link focused, press **Shift+F10** or the Applications key (or right-click it) for **Open**, **Copy Address**, and — when the link's text is not simply its address again — **Copy Text**. On an email link, **Open** starts a new message with the link's addresses and subject, as activating the link does. **New Message to This Address** (last in the menu) starts one with only the address, and no subject. On an email link, **Copy Address** copies just the addresses the message would go to. A copy that works says nothing — it did what you asked, and it clears any earlier failure notice. A copy that fails writes a line at the end of the message, starting **QuickMail:**, saying what could not be copied. Read to the end of the message to find it. In the reading pane and in a tab it also goes to the status bar, so **Ctrl+9** reads back the most recent one.
@@ -1245,7 +1247,7 @@ When a message has attachments, they appear in an **attachments list** just belo
 Reach the attachment list in either of two ways:
 
 - Press **Alt+A** to jump straight to it from anywhere in the open message. If the message has no attachments, QuickMail announces "No attachments."
-- Press **Shift+Tab** from the message body to step back into the header area; when the message has attachments, focus lands on the attachment list.
+- Press **Shift+Tab** from the first link in the message body, or from the message text before it, to step back into the header area; when the message has attachments, focus lands on the attachment list.
 
 Once focus is on the list, arrow between attachments and use:
 
@@ -1516,7 +1518,7 @@ A picture can go in the body of a message in Markdown or HTML mode (`Ctrl+Shift+
 
 ### Preview (Markdown and HTML Modes)
 
-Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail to its address, from the account you're writing from; anything else the link fills in, such as a subject, Cc or Bcc, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview.
+Press **F8** to open a rendered preview in a separate window. The preview is fully focusable, so you can browse the formatted output exactly as a recipient would. Web links open in your default browser. An email link opens a new message in QuickMail with the link's addresses and, if it gives one, its subject, as it does in the reading pane. The new message is sent from the account you're writing from. Anything else the link fills in, such as Cc, Bcc or message text, is left out. If an email link has no address QuickMail can use, a message box says the link could not be opened. Press **Escape** or **Ctrl+W** to close the preview. **Shift+Tab** from the first link also closes it.
 
 The preview shows the message as it was when you opened it. To see later changes, close it and press **F8** again.
 

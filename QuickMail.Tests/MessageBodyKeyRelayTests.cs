@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -110,8 +111,7 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
         Assert.Contains("if (!IsActive) return;", handler, StringComparison.Ordinal);
         Assert.Contains("if (!untouched) return;", handler, StringComparison.Ordinal);
-        // A command that closed the message without placing focus still ends on the list, as it did when
-        // OnActivated sent it there.
+        // A command that closed the message without placing focus still ends on the list.
         Assert.Contains("else ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
@@ -128,8 +128,9 @@ public class MessageBodyKeyRelayTests
     [Fact]
     public void ReactivatingAfterThePalette_LeavesTheReturnToTheMessageAlone()
     {
-        // Closing the palette reactivates the main window, and OnActivated sends focus that was in the message
-        // body to the list. Unless it stands aside while the palette puts focus back, the list wins every time.
+        // Closing the palette reactivates the main window, and OnActivated queues a focus return of its own.
+        // Unless it stands aside while the palette puts focus back, the two race, and OnActivated's could undo
+        // where a chosen command put focus.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
@@ -160,8 +161,35 @@ public class MessageBodyKeyRelayTests
                         Source(file), StringComparison.Ordinal);
     }
 
-    /// <summary>Every name the file's injected scripts pass to <c>postMessage</c>.</summary>
+    /// <summary>
+    /// Shift+Tab inside a message, and in the compose preview, moves to the previous link, and is relayed
+    /// out only from the first one (#1245). Every body takes the branch from the one shared script, and none keeps the old unconditional relay. What the branch does in a real
+    /// browser is measured with trusted keys in MessageBodyFocusTests.
+    /// </summary>
+    [Theory]
+    [InlineData("MainWindow.xaml.cs")]
+    [InlineData("MessageWindow.xaml.cs")]
+    [InlineData("MarkdownPreviewWindow.xaml.cs")]
+    public void ShiftTabIsRelayedOnlyWhenItLeavesTheMessage(string file)
+    {
+        var code = Source(file);
+        Assert.Contains("MessageBodyFocus.ShiftTabRelay", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("e.shiftKey){window.chrome.webview.postMessage('shift-tab')", code, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Every name the file's injected scripts pass to <c>postMessage</c>, including those of the shared
+    /// script pieces it puts in them.
+    /// </summary>
     private static HashSet<string> Posted(string code)
+    {
+        var posted = PostedIn(code);
+        if (code.Contains("MessageBodyFocus.ShiftTabRelay", StringComparison.Ordinal))
+            posted.UnionWith(PostedIn(MessageBodyFocus.ShiftTabRelay));
+        return posted;
+    }
+
+    private static HashSet<string> PostedIn(string code)
         => Regex.Matches(code, @"postMessage\(([^)]*)\)")
                 .SelectMany(call => Regex.Matches(call.Groups[1].Value, @"'([a-z0-9-]+)'").Select(m => m.Groups[1].Value))
                 .ToHashSet(StringComparer.Ordinal);

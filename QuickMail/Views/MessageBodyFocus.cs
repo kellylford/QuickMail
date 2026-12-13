@@ -87,6 +87,82 @@ public static class MessageBodyFocus
         "})()";
 
     /// <summary>
+    /// A function expression, true when Shift+Tab should leave the message for the window's last header
+    /// field rather than move within it (#1245): when there is no Tab stop before the point the browser's
+    /// Shift+Tab starts from. Otherwise the browser's own Shift+Tab moves to the previous link, so
+    /// Shift+Tab retraces Tab.
+    ///
+    /// <para>
+    /// The starting point is the focused element. Measured against the browser with trusted keys
+    /// (MessageBodyFocusTests): a selection moved by script does not move the browser's starting point,
+    /// whether a link, the body or nothing has focus; with the body focused, or with nothing focused after
+    /// a blur, the browser hands Shift+Tab to the window, so the script leaves too. Not matched: after a
+    /// mouse click on text, the browser starts from the click, while the script, which cannot see where
+    /// the click was, leaves for the header fields. A click is the only way that state arises.
+    /// </para>
+    ///
+    /// <para>
+    /// The Tab stops are the browser's: elements that take focus with a tabindex of 0 or more, positive
+    /// tabindex first in order, then the rest in document order; disabled, inert, unrendered and invisible
+    /// ones are skipped, and so is the body, which the open focus may give a tabindex. An image map's
+    /// <c>area</c> has no box of its own, so it counts when its image is shown, at the image's place.
+    /// Scrollers Chromium lets Tab reach (overflow auto or scroll, content to scroll, nothing focusable
+    /// inside, no tabindex) count as tabindex 0. Not matched: Chromium's order inside an image map and
+    /// for shadow trees, slots and iframes' contents, none of which a message body keeps. An element
+    /// containing the starting point does not count as before it.
+    /// </para>
+    /// </summary>
+    public const string ShiftTabLeavesScript =
+        "(function(){" +
+        "const b=document.body;if(!b)return true;" +
+        "const a=document.activeElement;" +
+        "const P=Node.DOCUMENT_POSITION_PRECEDING,F=Node.DOCUMENT_POSITION_FOLLOWING,C=Node.DOCUMENT_POSITION_CONTAINS;" +
+        "const shown=function(el){return el.getClientRects().length>0&&!el.closest('[inert]')" +
+        "&&(!el.checkVisibility||el.checkVisibility({visibilityProperty:true}));};" +
+        "const focusable='a[href],area[href],button,input,select,textarea,iframe,summary," +
+        "audio[controls],video[controls],[contenteditable],[tabindex]';" +
+        // Each stop: [element, its tab index, the node whose place orders it].
+        "const stops=[],seen=new Set();" +
+        "for(const el of b.querySelectorAll(focusable)){" +
+        "seen.add(el);" +
+        "if(el===b||el.tabIndex<0||el.disabled||el.closest('[inert]'))continue;" +
+        "if(el.tagName==='AREA'){" +
+        "const m=el.closest('map'),img=m&&m.name?b.querySelector('img[usemap=\"#'+CSS.escape(m.name)+'\"]'):null;" +
+        "if(img&&shown(img))stops.push([el,el.tabIndex,img]);continue;}" +
+        "if(shown(el))stops.push([el,el.tabIndex,el]);}" +
+        "for(const el of b.querySelectorAll('*')){" +
+        "if(seen.has(el)||el.hasAttribute('tabindex'))continue;" +
+        "if(el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth)continue;" +
+        "const cs=getComputedStyle(el),sc=/auto|scroll/;" +
+        "if(!((sc.test(cs.overflowY)&&el.scrollHeight>el.clientHeight)||(sc.test(cs.overflowX)&&el.scrollWidth>el.clientWidth)))continue;" +
+        "if(!shown(el)||el.querySelector(focusable))continue;" +
+        "stops.push([el,0,el]);}" +
+        "const byPlace=function(x,y){return x[2]===y[2]?0:(x[2].compareDocumentPosition(y[2])&F?-1:1);};" +
+        "const pos=stops.filter(s=>s[1]>0).sort(function(x,y){return x[1]-y[1]||byPlace(x,y);});" +
+        "const order=pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
+        "if(!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
+        "const ref=a;" +
+        // A starting point inside a Tab stop starts from that stop.
+        "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
+        "if(holder)return order.indexOf(holder)===0;" +
+        "for(const o of order){" +
+        "const p=ref.compareDocumentPosition(o[2]);" +
+        "if((p&P)&&!(p&C))return false;}" +
+        "return true;" +
+        "})";
+
+    /// <summary>
+    /// The Shift+Tab branch of a message window's page keydown script (#1245): relays "shift-tab", for
+    /// the window to put focus on its last header field, only when <see cref="ShiftTabLeavesScript"/>
+    /// says Shift+Tab leaves the page, and lets the browser move to the previous link otherwise. It used
+    /// to relay every Shift+Tab, so from any link Shift+Tab left the message. Starts with "else if", to
+    /// follow the script's first branch.
+    /// </summary>
+    public const string ShiftTabRelay =
+        "else if(e.key==='Tab'&&e.shiftKey){if(" + ShiftTabLeavesScript + "()){" +
+        "window.chrome.webview.postMessage('shift-tab');e.preventDefault();}}";
+
+    /// <summary>
     /// The check that opens both scripts below (issue #959): "stale" when the document on show is not
     /// the one carrying <paramref name="renderToken"/> (see
     /// <see cref="Helpers.MessageBodyHtmlBuilder.WithRenderToken"/>), "loading" when it is but has not

@@ -1,3 +1,4 @@
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -9,7 +10,8 @@ namespace QuickMail.Tests;
 /// <summary>
 /// Links activated in the Markdown preview (issue #1225): an email link never reaches the mail
 /// program Windows has registered, so the cc, bcc, body and attach fields a quoted message can carry
-/// go nowhere. It opens QuickMail's own new message with the address only.
+/// go nowhere. It opens QuickMail's own new message with what the reading pane takes from the same
+/// link: its recipients and its subject.
 /// </summary>
 public class PreviewLinkTests
 {
@@ -28,21 +30,36 @@ public class PreviewLinkTests
         Assert.Equal(new PreviewLink(PreviewLinkKind.External), PreviewLinkRouter.Route(uri));
 
     [Theory]
-    [InlineData("mailto:x@example.com", "x@example.com")]
-    [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", "x@example.com")]
-    [InlineData("mailto:x@example.com?cc=a@example.com&attach=C:%5CUsers%5Cme%5Csecret.txt", "x@example.com")]
-    [InlineData("MAILTO:x@example.com?subject=Hi", "x@example.com")]
+    [InlineData("mailto:x@example.com", "x@example.com", null)]
+    [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", "x@example.com", null)]
+    [InlineData("mailto:x@example.com?cc=a@example.com&attach=C:%5CUsers%5Cme%5Csecret.txt", "x@example.com", null)]
+    [InlineData("MAILTO:x@example.com?subject=Hi", "x@example.com", "Hi")]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe&bcc=spy@example.com",
+                "list-request@example.com", "unsubscribe")]
+    // The subject is cleaned to one line, as the reading pane cleans it.
+    [InlineData("mailto:x@example.com?subject=Line%0D%0ABcc:%20y@example.com", "x@example.com", "Line Bcc: y@example.com")]
     // Links System.Uri cannot parse, which the allow-list would refuse: the preview reads them with
     // #1196's address parser, as the reading pane does, so a link that opens there opens here too.
-    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com")]
-    [InlineData("mailto:a%40example.com", "a@example.com")]
-    [InlineData("mailto:Jane%20%3Cj@example.com%3E", "j@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com", "a@example.com, b@example.com", null)]
+    [InlineData("mailto:a%40example.com", "a@example.com", null)]
+    [InlineData("mailto:Jane%20%3Cj@example.com%3E", "j@example.com", null)]
     // Activating a link in the preview is Enter, not New Message to This Address: the same
-    // recipients as Enter in the reading pane, to= fields included (still never the subject).
-    [InlineData("mailto:x@example.com?to=y@example.com", "x@example.com, y@example.com")]
-    [InlineData("mailto:?to=a@example.com", "a@example.com")]
-    public void EmailLinksOpenANewMessageToTheAddressOnly(string uri, string address) =>
-        Assert.Equal(new PreviewLink(PreviewLinkKind.Email, address), PreviewLinkRouter.Route(uri));
+    // recipients and subject as Enter in the reading pane, to= fields included.
+    [InlineData("mailto:x@example.com?to=y@example.com", "x@example.com, y@example.com", null)]
+    [InlineData("mailto:?to=a@example.com&subject=Hello", "a@example.com", "Hello")]
+    public void EmailLinksOpenANewMessageWithTheirRecipientsAndSubject(string uri, string address, string? subject) =>
+        Assert.Equal(new PreviewLink(PreviewLinkKind.Email, new MailtoRequest(address, subject)), PreviewLinkRouter.Route(uri));
+
+    /// <summary>
+    /// The preview reads an email link exactly as the reading pane does, so the same link gives the
+    /// same new message in both places (the preview kept only the address in its first version).
+    /// </summary>
+    [Theory]
+    [InlineData("mailto:list-request@example.com?subject=unsubscribe")]
+    [InlineData("mailto:a@example.com;b@example.com?to=c@example.com&subject=%20Two%20%20spaces%20")]
+    [InlineData("mailto:x@example.com?subject=" + "%E2%80%AEevil")]
+    public void ThePreviewReadsAnEmailLinkAsTheReadingPaneDoes(string uri) =>
+        Assert.Equal(MailtoLink.Parse(uri), PreviewLinkRouter.Route(uri).Request);
 
     [Theory]
     [InlineData("mailto:")]
@@ -72,25 +89,25 @@ public class PreviewLinkTests
     // ── Carrying a routed link out ───────────────────────────────────────────
 
     [Theory]
-    [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text", true, false)]
+    [InlineData("mailto:x@example.com?bcc=someone@example.com&body=text&subject=Hi", true, false)]
     // A space before "mailto:" is ignored, as Uri ignores it: the link is read as the email link it is
-    // to the allow-list, and composes to the address only, its bcc dropped (#1196's MailtoLink). It
-    // still never reaches the shell (AnEmailLinkNeverReachesTheShell).
-    [InlineData(" mailto:x@example.com?bcc=someone@example.com", true, false)]
+    // to the allow-list, and composes to its address and subject, its bcc dropped (#1196's MailtoLink).
+    // It still never reaches the shell (AnEmailLinkNeverReachesTheShell).
+    [InlineData(" mailto:x@example.com?bcc=someone@example.com&subject=Hi", true, false)]
     [InlineData("https://example.com", false, true)]
     [InlineData("file:///C:/Windows/System32/calc.exe", false, false)]
     [InlineData("mailto:?body=text", false, false)]
     public void EachKindGoesOnlyWhereItBelongs(string uri, bool composes, bool opensExternally)
     {
-        var composed = new List<string>();
+        var composed = new List<MailtoRequest>();
         var external = new List<string?>();
 
         var opened = PreviewLinkRouter.Open(PreviewLinkRouter.Route(uri), uri,
-            a => { composed.Add(a); return true; },
+            r => { composed.Add(r); return true; },
             u => { external.Add(u); return true; });
 
         Assert.Equal(composes || opensExternally, opened);
-        Assert.Equal(composes ? ["x@example.com"] : [], composed);
+        Assert.Equal(composes ? [new MailtoRequest("x@example.com", "Hi")] : [], composed);
         Assert.Equal(opensExternally ? [uri] : [], external);
     }
 
@@ -98,7 +115,7 @@ public class PreviewLinkTests
     public void AnEmailLinkWithNothingToComposeIsReportedAsNotOpened()
     {
         var link = PreviewLinkRouter.Route("mailto:x@example.com");
-        Assert.False(PreviewLinkRouter.Open(link, "mailto:x@example.com", composeTo: null, _ => true));
+        Assert.False(PreviewLinkRouter.Open(link, "mailto:x@example.com", compose: null, _ => true));
         Assert.False(PreviewLinkRouter.Open(link, "mailto:x@example.com", _ => false, _ => true));
     }
 
@@ -128,14 +145,46 @@ public class PreviewLinkTests
         ComposeModel? opened = null;
         vm.OpenComposeAction = m => opened = m;
 
-        Assert.True(vm.ComposeToLinkAddress("x@example.com"));
+        Assert.True(vm.ComposeFromLink(new MailtoRequest("x@example.com", "unsubscribe")));
 
         Assert.NotNull(opened);
         Assert.Equal(ComposeKind.NewMessage, opened.Kind);
         Assert.Equal(TwoAccounts.Second.Id, opened.AccountId);
         Assert.Equal("x@example.com", opened.To);
-        Assert.Equal(string.Empty, opened.Subject);
+        Assert.Equal("unsubscribe", opened.Subject);
+        Assert.Equal(string.Empty, opened.Cc);
+        Assert.Equal(string.Empty, opened.Bcc);
         Assert.Equal(string.Empty, opened.Body);
+    }
+
+    [Fact]
+    public void ALinkWithNoSubjectOpensWithAnEmptySubject()
+    {
+        var vm = ComposeFrom(TwoAccounts.First);
+        ComposeModel? opened = null;
+        vm.OpenComposeAction = m => opened = m;
+
+        Assert.True(vm.ComposeFromLink(new MailtoRequest("x@example.com", null)));
+
+        Assert.Equal(string.Empty, opened?.Subject);
+    }
+
+    /// <summary>The whole path, from the link the preview was handed to the new message it asks for.</summary>
+    [Fact]
+    public void APreviewLinkReachesTheNewMessageWithItsSubjectAndNoBcc()
+    {
+        var vm = ComposeFrom(TwoAccounts.Second);
+        ComposeModel? opened = null;
+        vm.OpenComposeAction = m => opened = m;
+        const string uri = "mailto:list-request@example.com?subject=unsubscribe&bcc=spy@example.com";
+
+        Assert.True(PreviewLinkRouter.Open(PreviewLinkRouter.Route(uri), uri, vm.ComposeFromLink, _ => false));
+
+        Assert.NotNull(opened);
+        Assert.Equal("list-request@example.com", opened.To);
+        Assert.Equal("unsubscribe", opened.Subject);
+        Assert.Equal(string.Empty, opened.Bcc);
+        Assert.Equal(TwoAccounts.Second.Id, opened.AccountId);
     }
 
     [Fact]
@@ -146,7 +195,7 @@ public class PreviewLinkTests
         ComposeModel? opened = null;
         vm.OpenComposeAction = m => opened = m;
 
-        vm.ComposeToLinkAddress("x@example.com");
+        vm.ComposeFromLink(new MailtoRequest("x@example.com", null));
 
         Assert.Equal(TwoAccounts.Second.Id, opened?.AccountId);
     }
@@ -155,11 +204,11 @@ public class PreviewLinkTests
     public void NothingOpenedIsReportedAsSuch()
     {
         var vm = ComposeFrom(TwoAccounts.First);
-        Assert.False(vm.ComposeToLinkAddress("x@example.com"));   // nothing set to open a window
+        Assert.False(vm.ComposeFromLink(new MailtoRequest("x@example.com", "Hi")));   // nothing set to open a window
 
         var calls = 0;
         vm.OpenComposeAction = _ => calls++;
-        Assert.False(vm.ComposeToLinkAddress("   "));
+        Assert.False(vm.ComposeFromLink(new MailtoRequest("   ", "Hi")));
         Assert.Equal(0, calls);
     }
 }
