@@ -111,8 +111,7 @@ public class MessageBodyKeyRelayTests
         Assert.Contains("DispatcherPriority.Input", handler, StringComparison.Ordinal);
         Assert.Contains("if (!IsActive) return;", handler, StringComparison.Ordinal);
         Assert.Contains("if (!untouched) return;", handler, StringComparison.Ordinal);
-        // A command that closed the message without placing focus still ends on the list, as it did when
-        // OnActivated sent it there.
+        // A command that closed the message without placing focus still ends on the list.
         Assert.Contains("else ReturnFocusToMessageList();", handler, StringComparison.Ordinal);
 
         // The palette queues the command before it closes, so the return queued on close runs after it.
@@ -129,8 +128,9 @@ public class MessageBodyKeyRelayTests
     [Fact]
     public void ReactivatingAfterThePalette_LeavesTheReturnToTheMessageAlone()
     {
-        // Closing the palette reactivates the main window, and OnActivated sends focus that was in the message
-        // body to the list. Unless it stands aside while the palette puts focus back, the list wins every time.
+        // Closing the palette reactivates the main window, and OnActivated queues a focus return of its own.
+        // Unless it stands aside while the palette puts focus back, the two race, and OnActivated's could undo
+        // where a chosen command put focus.
         var code = Source("MainWindow.xaml.cs");
         var start = code.IndexOf("private void OpenCommandPalette()", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenCommandPalette is gone.");
@@ -162,25 +162,21 @@ public class MessageBodyKeyRelayTests
     }
 
     /// <summary>
-    /// Shift+Tab inside a message moves to the previous link, and is relayed out to the header fields only
-    /// from the first one (#1245). Both message bodies take the branch from the one shared script, and
-    /// neither keeps the old unconditional relay, which sent every Shift+Tab out of the message.
+    /// Shift+Tab inside a message, and in the compose preview, moves to the previous link, and is relayed
+    /// out only from the first one (#1245). Every body takes the branch and its starting-point tracker from
+    /// the one shared script, and none keeps the old unconditional relay. What the branch does in a real
+    /// browser is measured with trusted keys in MessageBodyFocusTests.
     /// </summary>
     [Theory]
     [InlineData("MainWindow.xaml.cs")]
     [InlineData("MessageWindow.xaml.cs")]
+    [InlineData("MarkdownPreviewWindow.xaml.cs")]
     public void ShiftTabIsRelayedOnlyWhenItLeavesTheMessage(string file)
     {
         var code = Source(file);
         Assert.Contains("MessageBodyFocus.ShiftTabRelay", code, StringComparison.Ordinal);
+        Assert.Contains("MessageBodyFocus.ShiftTabStartTrackerScript", code, StringComparison.Ordinal);
         Assert.DoesNotContain("e.shiftKey){window.chrome.webview.postMessage('shift-tab')", code, StringComparison.Ordinal);
-
-        var relay = MessageBodyFocus.ShiftTabRelay;
-        Assert.StartsWith("else if(e.key==='Tab'&&e.shiftKey){if(" + MessageBodyFocus.ShiftTabLeavesScript + "()){", relay,
-                          StringComparison.Ordinal);
-        // The default is prevented only together with the relay, so the browser's own Shift+Tab runs otherwise.
-        Assert.EndsWith("{window.chrome.webview.postMessage('shift-tab');e.preventDefault();}}", relay, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(relay, "preventDefault"));
     }
 
     /// <summary>

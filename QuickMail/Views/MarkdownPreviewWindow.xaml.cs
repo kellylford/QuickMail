@@ -77,16 +77,18 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
             PreviewBody.CoreWebView2.Settings.AreDevToolsEnabled             = false;
             PreviewBody.CoreWebView2.Settings.IsStatusBarEnabled             = false;
 
-            // Relay F6, Shift+F6, Escape, Ctrl+W back to WPF from inside the WebView.
+            // Relay F6, Shift+F6, Escape, Ctrl+W back to WPF from inside the WebView. Shift+Tab moves to the
+            // previous link, as in a message, and closes the preview only from the first one (#1245).
             await PreviewBody.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
                 "window.addEventListener('keydown',function(e){" +
                 "if(e.key==='Escape'){window.chrome.webview.postMessage('escape');e.preventDefault();}" +
-                "else if(e.key==='Tab'&&e.shiftKey){window.chrome.webview.postMessage('shift-tab');e.preventDefault();}" +
+                MessageBodyFocus.ShiftTabRelay +
                 "else if(e.key==='F6'&&!e.shiftKey){window.chrome.webview.postMessage('f6');e.preventDefault();}" +
                 "else if(e.key==='F6'&&e.shiftKey){window.chrome.webview.postMessage('shift-f6');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.key==='w'){window.chrome.webview.postMessage('ctrl-w');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.shiftKey&&e.key==='P'){window.chrome.webview.postMessage('palette');e.preventDefault();}" +
-                "});");
+                "});" +
+                MessageBodyFocus.ShiftTabStartTrackerScript);
 
             PreviewBody.CoreWebView2.WebMessageReceived += (_, args) =>
             {

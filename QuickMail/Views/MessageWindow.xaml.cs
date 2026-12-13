@@ -403,6 +403,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-p');e.preventDefault();}" +
                 "else if(e.key==='F12'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){window.chrome.webview.postMessage('f12');e.preventDefault();}" +
                 "});" +
+                // Where the browser's Shift+Tab starts from, for the Shift+Tab branch above (#1245).
+                MessageBodyFocus.ShiftTabStartTrackerScript +
                 // The live region that link outcomes, such as "Could not open the link.", are written
                 // into, as in the reading pane. Without it TextScript finds nowhere to write and the
                 // outcome is silent (found in the VM test of #1196).

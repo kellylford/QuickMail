@@ -87,34 +87,88 @@ public static class MessageBodyFocus
         "})()";
 
     /// <summary>
+    /// Records whether the browser's Shift+Tab starting point was last moved by a selection change rather
+    /// than by focus (#1245 review). Chromium starts sequential navigation from the "focus navigation
+    /// starting point", which a click on text or a selection change moves away from
+    /// <c>document.activeElement</c>, and which focus moving resets. Installed once per document, before
+    /// the page's own script, by every window that uses <see cref="ShiftTabRelay"/>.
+    /// </summary>
+    public const string ShiftTabStartTrackerScript =
+        "(function(){" +
+        "if(window.__qmTabStart)return;" +
+        "const t=window.__qmTabStart={selection:false};" +
+        "document.addEventListener('focusin',function(){t.selection=false;},true);" +
+        "document.addEventListener('selectionchange',function(){" +
+        "const s=document.getSelection(),a=document.activeElement;" +
+        "t.selection=!!(s&&s.rangeCount>0&&s.isCollapsed&&s.anchorNode" +
+        "&&!(a&&a!==document.body&&a!==document.documentElement&&a.contains(s.anchorNode)));});" +
+        "})();";
+
+    /// <summary>
     /// A function expression, true when Shift+Tab should leave the message for the window's last header
-    /// field rather than move within it (#1245): when the page itself has focus (the body, or nothing),
-    /// when focus is on the first element Tab reaches in the page, or when it is on an element Tab does
-    /// not stop at (the first text, focused when the message opened) with no Tab stop before it.
-    /// Otherwise the browser's own Shift+Tab moves to the previous link, so Shift+Tab retraces Tab.
+    /// field rather than move within it (#1245): when there is no Tab stop before the point the browser's
+    /// Shift+Tab starts from. Otherwise the browser's own Shift+Tab moves to the previous link, so
+    /// Shift+Tab retraces Tab.
     ///
-    /// The Tab order is the browser's: positive tabindex first, in order, then everything else that
-    /// takes focus in document order; disabled, inert, unrendered and invisible elements are skipped,
-    /// and so is the body, which the open focus may give a tabindex. An element containing the focused
-    /// one does not count as before it.
+    /// <para>
+    /// The starting point is the focused element, or, when the selection was moved since focus last moved
+    /// (a click on text, a selection change; see <see cref="ShiftTabStartTrackerScript"/>), the collapsed
+    /// selection's anchor, if it is outside the focused element. Without the tracker the anchor is used
+    /// whenever it is collapsed and outside the focused element. When neither gives a point inside the
+    /// page (the body itself has focus and nothing is selected), Shift+Tab leaves.
+    /// </para>
+    ///
+    /// <para>
+    /// The Tab stops are the browser's: elements that take focus with a tabindex of 0 or more, positive
+    /// tabindex first in order, then the rest in document order; disabled, inert, unrendered and invisible
+    /// ones are skipped, and so is the body, which the open focus may give a tabindex. An image map's
+    /// <c>area</c> has no box of its own, so it counts when its image is shown, at the image's place.
+    /// Scrollers Chromium lets Tab reach (overflow auto or scroll, content to scroll, nothing focusable
+    /// inside, no tabindex) count as tabindex 0. Not matched: Chromium's order inside an image map and
+    /// for shadow trees, slots and iframes' contents, none of which a message body keeps. An element
+    /// containing the starting point does not count as before it.
+    /// </para>
     /// </summary>
     public const string ShiftTabLeavesScript =
         "(function(){" +
-        "const b=document.body,a=document.activeElement;" +
-        "if(!b||!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
-        "const all=b.querySelectorAll('a[href],area[href],button,input,select,textarea,iframe,summary," +
-        "audio[controls],video[controls],[contenteditable],[tabindex]');" +
-        "const pos=[],zero=[];" +
-        "for(const el of all){" +
-        "if(el.tabIndex<0||el.disabled||el.closest('[inert]')||el.getClientRects().length===0)continue;" +
-        "if(el.checkVisibility&&!el.checkVisibility({visibilityProperty:true}))continue;" +
-        "(el.tabIndex>0?pos:zero).push(el);}" +
-        "pos.sort(function(x,y){return x.tabIndex-y.tabIndex;});" +
-        "const order=pos.concat(zero),k=order.indexOf(a);" +
-        "if(k>=0)return k===0;" +
-        "for(const el of order){" +
-        "const p=a.compareDocumentPosition(el);" +
-        "if((p&Node.DOCUMENT_POSITION_PRECEDING)&&!(p&Node.DOCUMENT_POSITION_CONTAINS))return false;}" +
+        "const b=document.body;if(!b)return true;" +
+        "const a=document.activeElement;" +
+        "const P=Node.DOCUMENT_POSITION_PRECEDING,F=Node.DOCUMENT_POSITION_FOLLOWING,C=Node.DOCUMENT_POSITION_CONTAINS;" +
+        "const shown=function(el){return el.getClientRects().length>0&&!el.closest('[inert]')" +
+        "&&(!el.checkVisibility||el.checkVisibility({visibilityProperty:true}));};" +
+        "const focusable='a[href],area[href],button,input,select,textarea,iframe,summary," +
+        "audio[controls],video[controls],[contenteditable],[tabindex]';" +
+        // Each stop: [element, its tab index, the node whose place orders it].
+        "const stops=[],seen=new Set();" +
+        "for(const el of b.querySelectorAll(focusable)){" +
+        "seen.add(el);" +
+        "if(el===b||el.tabIndex<0||el.disabled||el.closest('[inert]'))continue;" +
+        "if(el.tagName==='AREA'){" +
+        "const m=el.closest('map'),img=m&&m.name?b.querySelector('img[usemap=\"#'+CSS.escape(m.name)+'\"]'):null;" +
+        "if(img&&shown(img))stops.push([el,el.tabIndex,img]);continue;}" +
+        "if(shown(el))stops.push([el,el.tabIndex,el]);}" +
+        "for(const el of b.querySelectorAll('*')){" +
+        "if(seen.has(el)||el.hasAttribute('tabindex'))continue;" +
+        "if(el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth)continue;" +
+        "const cs=getComputedStyle(el),sc=/auto|scroll/;" +
+        "if(!((sc.test(cs.overflowY)&&el.scrollHeight>el.clientHeight)||(sc.test(cs.overflowX)&&el.scrollWidth>el.clientWidth)))continue;" +
+        "if(!shown(el)||el.querySelector(focusable))continue;" +
+        "stops.push([el,0,el]);}" +
+        "const byPlace=function(x,y){return x[2]===y[2]?0:(x[2].compareDocumentPosition(y[2])&F?-1:1);};" +
+        "const pos=stops.filter(s=>s[1]>0).sort(function(x,y){return x[1]-y[1]||byPlace(x,y);});" +
+        "const order=pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
+        "const inPage=a&&a!==b&&a!==document.documentElement&&b.contains(a);" +
+        "let ref=inPage?a:null;" +
+        "const s=document.getSelection(),t=window.__qmTabStart;" +
+        "if(s&&s.rangeCount>0&&s.isCollapsed&&s.anchorNode&&b.contains(s.anchorNode)" +
+        "&&!(ref&&ref.contains(s.anchorNode))&&(!t||t.selection||!ref))ref=s.anchorNode;" +
+        "if(!ref)return true;" +
+        // A starting point inside a Tab stop starts from that stop.
+        "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
+        "if(holder)return order.indexOf(holder)===0;" +
+        "for(const o of order){" +
+        "const p=ref.compareDocumentPosition(o[2]);" +
+        "if((p&P)&&!(p&C))return false;}" +
         "return true;" +
         "})";
 

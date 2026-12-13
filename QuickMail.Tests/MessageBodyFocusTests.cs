@@ -455,44 +455,189 @@ public class MessageBodyFocusTests
         Assert.Equal("false", ShiftTabLeaves(html, "document.getElementById('a').focus()"));
     }
 
-    /// <summary>
-    /// The relay branch in a page: a Shift+Tab that stays in the message is left to the browser (not
-    /// prevented, nothing posted); one that leaves is prevented, so the window's relay is the only move.
-    /// </summary>
-    [StaFact]
-    public void ARealWebView2TheRelayPreventsShiftTabOnlyWhenItLeaves()
-    {
-        string? stays = null, leaves = null;
-        var postedAfterStays = new List<string?>();
-        var posted = new List<string?>();
-        // The relay as the windows inject it, in a listener of its own.
-        var listener = "window.addEventListener('keydown',function(e){if(false){}" + MessageBodyFocus.ShiftTabRelay + "});";
-        const string press =
-            "(()=>{const ev=new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true});" +
-            "document.activeElement.dispatchEvent(ev);return ev.defaultPrevented;})()";
+    // ── Shift+Tab with trusted keys: the script against the browser's own navigation ──
 
-        WithWebView2(ThreeLinks, async core =>
+    /// <summary>What one trusted Shift+Tab did: focus before and after, relays posted, and host hand-offs.</summary>
+    private sealed record ShiftTabOutcome(string Before, string After, IReadOnlyList<string?> Posted, int HandedToHost)
+    {
+        /// <summary>The script let the browser move, and the browser moved within the page.</summary>
+        public bool MovedInPage => Posted.Count == 0 && HandedToHost == 0 && After != Before;
+
+        /// <summary>The script relayed, and the browser did nothing of its own.</summary>
+        public bool Relayed => Posted.Count == 1 && Posted[0] == "shift-tab" && HandedToHost == 0 && After == Before;
+
+        public override string ToString() =>
+            $"before={Before} after={After} posted=[{string.Join(",", Posted)}] handedToHost={HandedToHost}";
+    }
+
+    private const string DescribeFocus =
+        "(()=>{const a=document.activeElement;return a?(a.id||a.tagName):'none';})()";
+
+    private const string ShiftTabKey =
+        "{\"type\":\"{0}\",\"modifiers\":8,\"key\":\"Tab\",\"code\":\"Tab\",\"windowsVirtualKeyCode\":9,\"nativeVirtualKeyCode\":9}";
+
+    /// <summary>
+    /// Loads <paramref name="html"/> with the relay and its tracker installed as the windows install them,
+    /// runs the open focus script and then <paramref name="setup"/>, and sends one Shift+Tab through the
+    /// DevTools protocol, which the browser treats as a real key: its own focus navigation runs unless the
+    /// relay prevents it. A hand-off to the host (MoveFocusRequested) is what the browser does when it
+    /// thinks Shift+Tab leaves the page; the window's relay is what the script does. Exactly one of
+    /// "moved within the page" and "relayed" must happen, or the two disagree.
+    /// </summary>
+    private static ShiftTabOutcome PressShiftTab(string html, string setup)
+    {
+        string before = "", after = "";
+        var posted = new List<string?>();
+        var handedToHost = 0;
+        WithWebView2(html, async (controller, core) =>
         {
             core.WebMessageReceived += (_, args) => posted.Add(args.TryGetWebMessageAsString());
-            await core.ExecuteScriptAsync(listener);
-            await core.ExecuteScriptAsync("document.getElementById('three').focus()");
-            stays = await core.ExecuteScriptAsync(press);
+            controller.MoveFocusRequested += (_, args) => { handedToHost++; args.Handled = true; };
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
+            await core.ExecuteScriptAsync(MessageBodyFocus.ShiftTabStartTrackerScript);
+            await core.ExecuteScriptAsync(
+                "window.addEventListener('keydown',function(e){if(false){}" + MessageBodyFocus.ShiftTabRelay + "});");
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            await core.ExecuteScriptAsync(setup);
+            await Task.Delay(200);   // selectionchange is delivered as a task of its own
+            before = Unquote(await core.ExecuteScriptAsync(DescribeFocus));
+            await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", ShiftTabKey.Replace("{0}", "rawKeyDown"));
+            await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", ShiftTabKey.Replace("{0}", "keyUp"));
             await Task.Delay(500);
-            postedAfterStays.AddRange(posted);
-            await core.ExecuteScriptAsync("document.getElementById('one').focus()");
-            leaves = await core.ExecuteScriptAsync(press);
-            for (var i = 0; i < 50 && posted.Count == 0; i++) await Task.Delay(100);
+            after = Unquote(await core.ExecuteScriptAsync(DescribeFocus));
         });
+        return new ShiftTabOutcome(before, after, posted, handedToHost);
+    }
 
-        Assert.Equal("false", stays);
-        Assert.Empty(postedAfterStays);
-        Assert.Equal("true", leaves);
-        Assert.Equal(["shift-tab"], posted);
+    private static string Unquote(string? json) => json is null ? "" : json.Trim('"');
+
+    [StaFact]
+    public void TrustedShiftTabOnALaterLinkMovesToThePreviousLink()
+    {
+        var outcome = PressShiftTab(ThreeLinks, "document.getElementById('three').focus()");
+        Assert.True(outcome.MovedInPage, outcome.ToString());
+        Assert.Equal("two", outcome.After);
+    }
+
+    [StaFact]
+    public void TrustedShiftTabOnTheFirstLinkIsRelayed()
+    {
+        var outcome = PressShiftTab(ThreeLinks, "document.getElementById('one').focus()");
+        Assert.True(outcome.Relayed, outcome.ToString());
+    }
+
+    /// <summary>The first text, focused when the message opened (tabindex -1), has no Tab stop before it.</summary>
+    [StaFact]
+    public void TrustedShiftTabOnTheFirstTextIsRelayed()
+    {
+        var outcome = PressShiftTab(ThreeLinks, "void 0");
+        Assert.Equal("P", outcome.Before);
+        Assert.True(outcome.Relayed, outcome.ToString());
+    }
+
+    /// <summary>Focus on text after links (tabindex -1) goes back to the link before it.</summary>
+    [StaFact]
+    public void TrustedShiftTabOnTextAfterALinkMovesToThatLink()
+    {
+        var outcome = PressShiftTab(ThreeLinks,
+            "const m=document.getElementById('mid');m.setAttribute('tabindex','-1');m.focus()");
+        Assert.True(outcome.MovedInPage, outcome.ToString());
+        Assert.Equal("two", outcome.After);
+    }
+
+    [StaFact]
+    public void TrustedShiftTabFollowsPositiveTabIndex()
+    {
+        const string html =
+            "<p><a id='a' href='https://example.com/a'>a</a> <a id='b' href='https://example.com/b' tabindex='1'>b</a>" +
+            " <a id='c' href='https://example.com/c'>c</a></p>";
+        var fromA = PressShiftTab(html, "document.getElementById('a').focus()");
+        Assert.True(fromA.MovedInPage, fromA.ToString());
+        Assert.Equal("b", fromA.After);
+
+        var fromB = PressShiftTab(html, "document.getElementById('b').focus()");
+        Assert.True(fromB.Relayed, fromB.ToString());
+    }
+
+    /// <summary>
+    /// The body has focus (a click on text) and the selection sits after two links: the browser starts from
+    /// the selection, so Shift+Tab goes to the link before it rather than leaving.
+    /// </summary>
+    [StaFact]
+    public void TrustedShiftTabStartsFromTheSelectionWhenTheBodyHasFocus()
+    {
+        var outcome = PressShiftTab(ThreeLinks,
+            "document.body.setAttribute('tabindex','-1');document.body.focus();" +
+            "const r=document.createRange();r.setStart(document.getElementById('mid').firstChild,2);r.collapse(true);" +
+            "const s=document.getSelection();s.removeAllRanges();s.addRange(r);");
+        Assert.True(outcome.MovedInPage, outcome.ToString());
+        Assert.Equal("two", outcome.After);
+    }
+
+    /// <summary>
+    /// A link has focus and the selection is then moved after it by script. Whichever point the browser
+    /// starts from, the script must agree with it: Shift+Tab either moves within the page or is relayed.
+    /// </summary>
+    [StaFact]
+    public void TrustedShiftTabAgreesWithTheBrowserAfterASelectionChange()
+    {
+        var outcome = PressShiftTab(ThreeLinks,
+            "document.getElementById('one').focus();" +
+            "const r=document.createRange();r.setStart(document.getElementById('mid').firstChild,2);r.collapse(true);" +
+            "const s=document.getSelection();s.removeAllRanges();s.addRange(r);");
+        Assert.True(outcome.MovedInPage ^ outcome.Relayed, outcome.ToString());
+    }
+
+    /// <summary>A scroller with nothing focusable inside is a Tab stop in current Chromium; the script counts it.</summary>
+    [StaFact]
+    public void TrustedShiftTabAgreesWithTheBrowserAboutScrollers()
+    {
+        const string html =
+            "<div id='sc' style='height:40px;overflow:auto'><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p></div>" +
+            "<p><a id='first' href='https://example.com/f'>first</a></p>";
+        var outcome = PressShiftTab(html, "document.getElementById('first').focus()");
+        Assert.True(outcome.MovedInPage, outcome.ToString());
+        Assert.Equal("sc", outcome.After);
+    }
+
+    /// <summary>An image map's area is a Tab stop; the script counts it.</summary>
+    [StaFact]
+    public void TrustedShiftTabAgreesWithTheBrowserAboutImageMaps()
+    {
+        const string html =
+            "<img usemap='#m' width='40' height='40' alt='map' " +
+            "src='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='>" +
+            "<map name='m'><area id='ar' href='https://example.com/area' shape='rect' coords='0,0,20,20' alt='area'></map>" +
+            "<p><a id='first' href='https://example.com/f'>first</a></p>";
+        var outcome = PressShiftTab(html, "document.getElementById('first').focus()");
+        Assert.True(outcome.MovedInPage, outcome.ToString());
+        Assert.Equal("ar", outcome.After);
+    }
+
+    /// <summary>
+    /// What Shift+Tab from the account list does (TabInto(Last) in the WebView2 control): the browser's
+    /// own entry from the end lands on the last link.
+    /// </summary>
+    [StaFact]
+    public void MoveFocusPreviousLandsOnTheLastLink()
+    {
+        string? active = null;
+        WithWebView2(ThreeLinks, async (controller, core) =>
+        {
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
+            controller.MoveFocus(CoreWebView2MoveFocusReason.Previous);
+            await Task.Delay(500);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+        });
+        Assert.Equal("\"three\"", active);
     }
 
     // ── Harness ───────────────────────────────────────────────────────────────
 
-    private static void WithWebView2(string html, Func<CoreWebView2, Task> act)
+    private static void WithWebView2(string html, Func<CoreWebView2, Task> act) =>
+        WithWebView2(html, (_, core) => act(core));
+
+    private static void WithWebView2(string html, Func<CoreWebView2Controller, CoreWebView2, Task> act)
     {
         WpfTestHost.EnsureApplication();
         var dir = Path.Combine(Path.GetTempPath(), $"QuickMailFocus-{Guid.NewGuid():N}");
@@ -517,7 +662,7 @@ public class MessageBodyFocusTests
                 core.NavigateToString(html);
                 await done.Task;
                 controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
-                await act(core);
+                await act(controller, core);
             }, TimeSpan.FromSeconds(60));
         }
         finally
