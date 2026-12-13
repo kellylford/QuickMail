@@ -1190,6 +1190,8 @@ The reading pane renders HTML messages with WebView2. Web links open in your def
 
 **Email links open a new message in QuickMail**, not in your default mail program. The new message has the link's addresses and, if the link gives one, its subject, as a single line of up to 255 characters. Everything else the link asks for is dropped: copies to other people, message text and attachments. The message is sent from the account the message with the link came to.
 
+**Moving through a message.** **Tab** and **Shift+Tab** move forward and back between the links in a message. **Shift+Tab** from the first link, or from the message text before it, moves back to the header fields. When you come back to QuickMail while reading, focus returns to where you were in the message: after you close a new message you opened from a link, close the browser a web link opened, or switch back with **Alt+Tab**.
+
 Nothing in a message can run on your computer: scripts, embedded objects, frames, and forms are blocked or removed before it is shown. A message with a very large layout, such as some newsletters and statements, may be shown in a simplified form so the reading pane stays quick to move through.
 
 **Links have a context menu.** With a link focused, press **Shift+F10** or the Applications key (or right-click it) for **Open**, **Copy Address**, and — when the link's text is not simply its address again — **Copy Text**. On an email link, **Open** starts a new message with the link's addresses and subject, as activating the link does. **New Message to This Address** (last in the menu) starts one with only the address, and no subject. On an email link, **Copy Address** copies just the addresses the message would go to. A copy that works says nothing — it did what you asked, and it clears any earlier failure notice. A copy that fails writes a line at the end of the message, starting **QuickMail:**, saying what could not be copied. Read to the end of the message to find it. In the reading pane and in a tab it also goes to the status bar, so **Ctrl+9** reads back the most recent one.
@@ -1245,7 +1247,7 @@ When a message has attachments, they appear in an **attachments list** just belo
 Reach the attachment list in either of two ways:
 
 - Press **Alt+A** to jump straight to it from anywhere in the open message. If the message has no attachments, QuickMail announces "No attachments."
-- Press **Shift+Tab** from the message body to step back into the header area; when the message has attachments, focus lands on the attachment list.
+- Press **Shift+Tab** from the first link in the message body, or from the message text before it, to step back into the header area; when the message has attachments, focus lands on the attachment list.
 
 Once focus is on the list, arrow between attachments and use:
 
