@@ -38,6 +38,9 @@ public static class HtmlStripper
         var listStack = new Stack<int>();
         int linkTextStart = -1;
         string? linkHref = null;
+        // Where each written " (address)" ends, so text that follows it directly (a link touching
+        // the next one) can be kept from running into the ")".
+        var targetEnds = new List<int>();
         int preDepth = 0;
         // True when the last thing written was a line break written by a tag (<br />, </p>).
         bool tagBreakLast = false;
@@ -147,7 +150,15 @@ public static class HtmlStripper
                             && !string.Equals(text, decodedHref, StringComparison.OrdinalIgnoreCase)
                             && !string.Equals("mailto:" + text, decodedHref, StringComparison.OrdinalIgnoreCase))
                         {
+                            // The link's own trailing spaces go after the address, not before it:
+                            // "See the (address) map", never "See the  (address)map".
+                            int textEnd = sb.Length;
+                            while (textEnd > linkTextStart && sb[textEnd - 1] == ' ') textEnd--;
+                            var trailing = sb.ToString(textEnd, sb.Length - textEnd);
+                            sb.Length = textEnd;
                             sb.Append(" (").Append(decodedHref).Append(')');
+                            targetEnds.Add(sb.Length);
+                            sb.Append(trailing);
                         }
                         linkHref = null;
                         linkTextStart = -1;
@@ -164,6 +175,16 @@ public static class HtmlStripper
             // A tag that writes nothing (</span>, </a>) leaves the flag as it was.
             if (sb.Length != lengthBeforeTag)
                 tagBreakLast = sb[^1] == '\n';
+        }
+
+        // A link touching the next one ("(https://a.example)map"): a space after the ")" keeps the
+        // next text out of the address, where plain-text link detection would read
+        // "https://a.example)map" as one address. Later positions first, so earlier ones hold.
+        for (int t = targetEnds.Count - 1; t >= 0; t--)
+        {
+            int at = targetEnds[t];
+            if (at < sb.Length && (char.IsLetterOrDigit(sb[at]) || sb[at] == '&'))
+                sb.Insert(at, ' ');
         }
 
         var decoded = WebUtility.HtmlDecode(sb.ToString());

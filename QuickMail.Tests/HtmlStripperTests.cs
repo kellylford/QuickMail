@@ -125,4 +125,18 @@ public class HtmlStripperTests
         var text = HtmlStripper.ToPlainText("<a href=\"data:application/javascript,alert(1)\">click</a>");
         Assert.Equal("click", text);
     }
+
+    /// <summary>
+    /// Links that touch: the address goes after the link's text, and the next link's text doesn't
+    /// run into the ")", where plain-text link detection would read it as part of the address.
+    /// </summary>
+    [Theory]
+    [InlineData("<p><a href=\"https://outer.example/event\">See the </a><a href=\"https://inner.example/map\">map</a> and the schedule.</p>",
+        "See the (https://outer.example/event) map (https://inner.example/map) and the schedule.")]
+    [InlineData("<p><a href=\"https://second.example/\">second</a><a href=\"https://first.example/\">first</a></p>",
+        "second (https://second.example/) first (https://first.example/)")]
+    [InlineData("<p><a href=\"https://a.example/\">a</a>, then b</p>",
+        "a (https://a.example/), then b")]
+    public void TouchingLinksStayApart(string html, string expected) =>
+        Assert.Equal(expected, HtmlStripper.ToPlainText(html).Trim());
 }
