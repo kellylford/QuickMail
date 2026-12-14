@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
@@ -652,12 +653,275 @@ public class MessageBodyFocusTests
         Assert.Equal("\"three\"", active);
     }
 
+    // ── Entering a message from its end in one focus change ─────────────────
+
+    /// <summary>Records every focusin and focusout in the page as "in:id" / "out:id", in order.</summary>
+    private const string RecordFocusChanges =
+        "window.__ev=[];" +
+        "const n=function(t){return t&&t.id?t.id:(t&&t.tagName?t.tagName:String(t));};" +
+        "document.addEventListener('focusin',function(e){__ev.push('in:'+n(e.target));},true);" +
+        "document.addEventListener('focusout',function(e){__ev.push('out:'+n(e.target));},true);";
+
+    private const string FocusChanges = "JSON.stringify(window.__ev)";
+
+    [StaFact]
+    public void FocusLastTabStopFocusesTheLastLink()
+    {
+        string? result = null, active = null;
+        WithWebView2(ThreeLinks, async core =>
+        {
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            result = await core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+        });
+        Assert.Equal("true", result);
+        Assert.Equal("\"three\"", active);
+    }
+
+    /// <summary>The last stop is the browser's: positive tabindex comes first, hidden and -1 are no stops.</summary>
+    [StaFact]
+    public void FocusLastTabStopFollowsTheBrowsersOrder()
+    {
+        string? active = null;
+        WithWebView2(
+            "<p><a id='b' href='https://example.com/b'>b</a> <a id='a' href='https://example.com/a' tabindex='1'>a</a>" +
+            " <a id='h' href='https://example.com/h' style='display:none'>hidden</a>" +
+            " <a id='n' href='https://example.com/n' tabindex='-1'>not a stop</a></p>",
+            async core =>
+            {
+                await core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript);
+                active = await core.ExecuteScriptAsync(DescribeFocus);
+            });
+        Assert.Equal("\"b\"", active);
+    }
+
+    /// <summary>With no Tab stop it answers false and moves nothing, and the stock entry is used.</summary>
+    [StaFact]
+    public void FocusLastTabStopWithNoStopTouchesNothing()
+    {
+        string? result = null, before = null, after = null;
+        WithWebView2("<p>Only text.</p><p>More text.</p>", async core =>
+        {
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            before = await core.ExecuteScriptAsync("document.activeElement.textContent");
+            result = await core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript);
+            after = await core.ExecuteScriptAsync("document.activeElement.textContent");
+        });
+        Assert.Equal("false", result);
+        Assert.Equal("\"Only text.\"", before);
+        Assert.Equal(before, after);
+    }
+
+    /// <summary>
+    /// The browser's own entry from the end, MoveFocus(Previous), from a page whose last link had focus
+    /// when Tab left it (Tab through the links to the account list, then Shift+Tab back): measured, it does
+    /// not go straight to the link. This is the double "web link" screen readers said (0.8.81 build 4).
+    /// </summary>
+    [StaFact]
+    public void MoveFocusPreviousMovesFocusMoreThanOnce()
+    {
+        string? events = null, active = null;
+        WithWebView2(ThreeLinks, async (controller, core) =>
+        {
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
+            await core.ExecuteScriptAsync("document.getElementById('three').focus()");
+            await core.ExecuteScriptAsync(RecordFocusChanges);
+            controller.MoveFocus(CoreWebView2MoveFocusReason.Previous);
+            await Task.Delay(500);
+            events = await core.ExecuteScriptAsync(FocusChanges);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+        });
+        Assert.Equal("\"three\"", active);
+        Assert.NotEqual("\"[]\"", events);
+        Assert.Contains("out:three", events, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What MessageBodyWebView does instead: the last stop focused in the page, then a programmatic focus,
+    /// which goes back to the page's focused element. One focus change, from the first text onto the link.
+    /// </summary>
+    [StaFact]
+    public void LastStopThenProgrammaticFocusIsOneFocusChange()
+    {
+        string? events = null, active = null;
+        WithWebView2(ThreeLinks, async (controller, core) =>
+        {
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            await core.ExecuteScriptAsync(RecordFocusChanges);
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript);
+            controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+            await Task.Delay(500);
+            events = await core.ExecuteScriptAsync(FocusChanges);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+        });
+        Assert.Equal("\"three\"", active);
+        Assert.Equal("\"[\\\"out:P\\\",\\\"in:three\\\"]\"", events);
+    }
+
+    /// <summary>
+    /// The control itself (#1245, build 4): WPF's entry from the end, TabInto(Last), as Shift+Tab from the
+    /// account list or a message window's toolbar makes it, lands on the last link with one focus change,
+    /// even when that link had focus before the user Tabbed out of the page.
+    /// </summary>
+    [StaTheory]
+    [InlineData("first text")]
+    [InlineData("last link")]
+    public void MessageBodyWebViewEntersFromTheEndInOneFocusChange(string from)
+    {
+        string? events = null, active = null;
+        bool? handled = null;
+        WithMessageBodyWebView(ThreeLinks, async (view, core) =>
+        {
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
+            await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
+            if (from == "last link") await core.ExecuteScriptAsync("document.getElementById('three').focus()");
+            await core.ExecuteScriptAsync(RecordFocusChanges);
+            handled = ((IKeyboardInputSink)view).TabInto(new TraversalRequest(FocusNavigationDirection.Last));
+            await Task.Delay(1000);
+            events = await core.ExecuteScriptAsync(FocusChanges);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+        });
+        Assert.True(handled);
+        Assert.Equal("\"three\"", active);
+        Assert.Equal(from == "last link" ? "\"[]\"" : "\"[\\\"out:P\\\",\\\"in:three\\\"]\"", events);
+    }
+
+    /// <summary>A page with no link is entered the stock way, and the entry still reports itself handled.</summary>
+    [StaFact]
+    public void MessageBodyWebViewWithNoLinkFallsBackToTheStockEntry()
+    {
+        bool? handled = null;
+        string? text = null;
+        WithMessageBodyWebView("<p>Only text.</p>", async (view, core) =>
+        {
+            handled = ((IKeyboardInputSink)view).TabInto(new TraversalRequest(FocusNavigationDirection.Last));
+            await Task.Delay(1000);
+            text = await core.ExecuteScriptAsync("document.body.textContent");
+        });
+        Assert.True(handled);
+        Assert.Equal("\"Only text.\"", text);
+    }
+
+    /// <summary>Both windows that show a message use the control, and their focus handlers stand aside while it enters.</summary>
+    [Theory]
+    [InlineData("MainWindow")]
+    [InlineData("MessageWindow")]
+    public void MessageWindowsUseMessageBodyWebView(string window)
+    {
+        var xaml = View(window + ".xaml");
+        Assert.Contains("<local:MessageBodyWebView x:Name=\"MessageBody\"", xaml);
+        Assert.DoesNotContain("<wv2:WebView2", xaml);
+        var handler = Method(View(window + ".xaml.cs"), "void MessageBody_GotKeyboardFocus(");
+        Assert.Contains("if (MessageBody.IsEnteringFromEnd) return;", handler);
+    }
+
+    /// <summary>
+    /// The compose preview puts focus in its first text when it opens (build 4: it ran only the script, so
+    /// focus stayed on the window and the first Tab was the page's first arrival): the host's step, the
+    /// script, the host's step, as the reading pane opens a message.
+    /// </summary>
+    [Fact]
+    public void PreviewOpensWithTheHostStepAroundTheScript()
+    {
+        var code = View("MarkdownPreviewWindow.xaml.cs");
+        Assert.Contains("await FocusOnOpenAsync();", Method(code, "private async void OnLoaded("));
+        var open = Method(code, "private async Task FocusOnOpenAsync(");
+        var first = open.IndexOf("FocusBody();", StringComparison.Ordinal);
+        var script = open.IndexOf("await FocusBodyAsync();", StringComparison.Ordinal);
+        Assert.True(first >= 0 && script > first, "The host's step does not come before the script.");
+        Assert.True(open.IndexOf("FocusBody();", script, StringComparison.Ordinal) > script, "No host step after the script.");
+        Assert.Contains("if (_focusingOnOpen) return;", Method(code, "private void PreviewBody_GotKeyboardFocus("));
+    }
+
+    /// <summary>
+    /// Against the real preview window: once it has opened, the browser holds system focus, on the first
+    /// text, so the first Tab moves within the page. Depends on the window being in the foreground.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason, SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void PreviewOnOpenFocusIsInThePageOnTheFirstText()
+    {
+        WpfTestHost.EnsureApplication();
+        var window = new MarkdownPreviewWindow("Focus test", "<p>Intro text.</p><p><a href='https://example.com/1'>one</a></p>");
+        bool inPage = false;
+        string? active = null;
+        try
+        {
+            window.Show();
+            window.Activate();
+            var body = Assert.IsType<Microsoft.Web.WebView2.Wpf.WebView2>(window.FindName("PreviewBody"));
+            RunAsync(async () =>
+            {
+                for (var i = 0; i < 100 && !inPage; i++)
+                {
+                    await Task.Delay(100);
+                    if (body.CoreWebView2 is null) continue;
+                    inPage = HostedWindowFocus.IsWithin(body);
+                }
+                await Task.Delay(500);
+                inPage = HostedWindowFocus.IsWithin(body);
+                active = body.CoreWebView2 is null ? null
+                    : await body.CoreWebView2.ExecuteScriptAsync("document.activeElement.textContent");
+            }, TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Assert.True(inPage, "System focus is not inside the preview's WebView2 after it opened.");
+        Assert.Equal("\"Intro text.\"", active);
+    }
+
+    /// <summary>
+    /// A shown, activated window holding a button (where WPF focus starts, as on a toolbar) and a
+    /// <see cref="MessageBodyWebView"/> showing <paramref name="html"/>.
+    /// </summary>
+    private static void WithMessageBodyWebView(string html, Func<MessageBodyWebView, CoreWebView2, Task> act)
+    {
+        WpfTestHost.EnsureApplication();
+        var dir = Path.Combine(Path.GetTempPath(), $"QuickMailFocus-{Guid.NewGuid():N}");
+        var button = new System.Windows.Controls.Button { Content = "Before" };
+        var view = new MessageBodyWebView { Height = 150 };
+        var panel = new System.Windows.Controls.StackPanel();
+        panel.Children.Add(button);
+        panel.Children.Add(view);
+        var window = new Window
+        {
+            WindowStyle = WindowStyle.None, ShowInTaskbar = false,
+            Width = 300, Height = 200, Left = -10000, Top = -10000, Content = panel,
+        };
+        window.Show();
+        try
+        {
+            RunAsync(async () =>
+            {
+                var env = await CoreWebView2Environment.CreateAsync(null, dir);
+                await view.EnsureCoreWebView2Async(env);
+                var core = view.CoreWebView2;
+                var done = new TaskCompletionSource<bool>();
+                core.NavigationCompleted += (_, _) => done.TrySetResult(true);
+                core.NavigateToString(html);
+                await done.Task;
+                button.Focus();
+                await act(view, core);
+            }, TimeSpan.FromSeconds(60));
+        }
+        finally
+        {
+            window.Close();
+            view.Dispose();
+            try { Directory.Delete(dir, recursive: true); } catch { /* WebView2 may still hold it */ }
+        }
+    }
+
     // ── Harness ───────────────────────────────────────────────────────────────
 
-    private static void WithWebView2(string html, Func<CoreWebView2, Task> act) =>
-        WithWebView2(html, (_, core) => act(core));
+    internal static void WithWebView2(string html, Func<CoreWebView2, Task> act, string? documentCreated = null) =>
+        WithWebView2(html, (_, core) => act(core), documentCreated);
 
-    private static void WithWebView2(string html, Func<CoreWebView2Controller, CoreWebView2, Task> act)
+    /// <param name="documentCreated">A script added to run on document creation before the page loads.</param>
+    internal static void WithWebView2(string html, Func<CoreWebView2Controller, CoreWebView2, Task> act,
+        string? documentCreated = null)
     {
         WpfTestHost.EnsureApplication();
         var dir = Path.Combine(Path.GetTempPath(), $"QuickMailFocus-{Guid.NewGuid():N}");
@@ -677,7 +941,9 @@ public class MessageBodyFocusTests
                 controller.Bounds = new System.Drawing.Rectangle(0, 0, 300, 200);
                 controller.IsVisible = true;
                 var core = controller.CoreWebView2;
-                                var done = new TaskCompletionSource<bool>();
+                if (documentCreated is not null)
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(documentCreated);
+                var done = new TaskCompletionSource<bool>();
                 core.NavigationCompleted += (_, _) => done.TrySetResult(true);
                 core.NavigateToString(html);
                 await done.Task;
@@ -693,7 +959,7 @@ public class MessageBodyFocusTests
         }
     }
 
-    private static void RunAsync(Func<Task> operation, TimeSpan timeout)
+    internal static void RunAsync(Func<Task> operation, TimeSpan timeout)
     {
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));

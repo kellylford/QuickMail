@@ -116,7 +116,27 @@ public static class MessageBodyFocus
         "(function(){" +
         "const b=document.body;if(!b)return true;" +
         "const a=document.activeElement;" +
-        "const P=Node.DOCUMENT_POSITION_PRECEDING,F=Node.DOCUMENT_POSITION_FOLLOWING,C=Node.DOCUMENT_POSITION_CONTAINS;" +
+        "const P=Node.DOCUMENT_POSITION_PRECEDING,C=Node.DOCUMENT_POSITION_CONTAINS;" +
+        "const order=" + TabOrderScript + "(b);" +
+        "if(!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
+        "const ref=a;" +
+        // A starting point inside a Tab stop starts from that stop.
+        "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
+        "if(holder)return order.indexOf(holder)===0;" +
+        "for(const o of order){" +
+        "const p=ref.compareDocumentPosition(o[2]);" +
+        "if((p&P)&&!(p&C))return false;}" +
+        "return true;" +
+        "})";
+
+    /// <summary>
+    /// A function expression taking the body and returning its Tab stops in the browser's order, each as
+    /// [element, its tab index, the node whose place orders it]. Shared by <see cref="ShiftTabLeavesScript"/>
+    /// and <see cref="FocusLastTabStopScript"/>; what counts as a stop is described on the first.
+    /// </summary>
+    private const string TabOrderScript =
+        "(function(b){" +
+        "const F=Node.DOCUMENT_POSITION_FOLLOWING;" +
         "const shown=function(el){return el.getClientRects().length>0&&!el.closest('[inert]')" +
         "&&(!el.checkVisibility||el.checkVisibility({visibilityProperty:true}));};" +
         "const focusable='a[href],area[href],button,input,select,textarea,iframe,summary," +
@@ -139,17 +159,26 @@ public static class MessageBodyFocus
         "stops.push([el,0,el]);}" +
         "const byPlace=function(x,y){return x[2]===y[2]?0:(x[2].compareDocumentPosition(y[2])&F?-1:1);};" +
         "const pos=stops.filter(s=>s[1]>0).sort(function(x,y){return x[1]-y[1]||byPlace(x,y);});" +
-        "const order=pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
-        "if(!a||a===b||a===document.documentElement||!b.contains(a))return true;" +
-        "const ref=a;" +
-        // A starting point inside a Tab stop starts from that stop.
-        "const holder=order.find(o=>o[0]===ref||o[0].contains(ref));" +
-        "if(holder)return order.indexOf(holder)===0;" +
-        "for(const o of order){" +
-        "const p=ref.compareDocumentPosition(o[2]);" +
-        "if((p&P)&&!(p&C))return false;}" +
-        "return true;" +
+        "return pos.concat(stops.filter(s=>s[1]===0).sort(byPlace));" +
         "})";
+
+    /// <summary>
+    /// Focuses the last Tab stop in the page (see <see cref="ShiftTabLeavesScript"/> for the order) and
+    /// evaluates to true once it has DOM focus; false, touching nothing, when the page has no Tab stop or
+    /// is still being parsed. Run before the page has system focus, it moves no screen reader: the host's
+    /// programmatic focus afterwards hands the browser focus and it goes to that element, one focus change.
+    /// See <see cref="MessageBodyWebView"/>, which enters a message from its end this way.
+    /// </summary>
+    public const string FocusLastTabStopScript =
+        "(() => {" +
+        "const b=document.body;" +
+        "if(!b||document.readyState==='loading')return false;" +
+        "const order=" + TabOrderScript + "(b);" +
+        "if(!order.length)return false;" +
+        "const el=order[order.length-1][0];" +
+        "el.focus();" +
+        "return document.activeElement===el;" +
+        "})()";
 
     /// <summary>
     /// The Shift+Tab branch of a message window's page keydown script (#1245): relays "shift-tab", for

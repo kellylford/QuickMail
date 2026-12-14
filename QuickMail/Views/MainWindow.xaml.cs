@@ -4960,6 +4960,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (_openFocus.IsRunning(_messageBodyRenderVersion)) return;
         // Focus going back to where the user was in the page when the window is activated (#1237).
         if (_returningFocusToBody) return;
+        // Shift+Tab from the account list: the page is already on its last link (see MessageBodyWebView).
+        if (MessageBody.IsEnteringFromEnd) return;
 
         if (_webViewReady)
         {
@@ -4996,9 +4998,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Shift+Tab from the account list into the message (#1245): on the last element Tab reaches in the
-    /// page, as WPF's own reverse navigation enters a hosted window, with TabInto and no WPF focus on
-    /// the host. Calling Focus() on it first would run the GotKeyboardFocus focus script, which moves the
-    /// page to its first text. The body-focus flag is set from the browser's own focus report.
+    /// page, through TabInto(Last) as WPF's own reverse navigation enters a hosted window. Not Focus()
+    /// first: the GotKeyboardFocus focus script would move the page to its first text. MessageBodyWebView
+    /// makes the entry one focus change (the stock control's was heard as the last link twice), finishing
+    /// it on a later turn with a programmatic focus of the host; a page with no link is entered the stock way.
     /// </summary>
     private void EnterMessageBodyFromEnd()
     {

@@ -128,10 +128,22 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
                 OpenLink(link, args.Uri);
             };
 
-            PreviewBody.CoreWebView2.NavigateToString(_html);
+            var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnLoadedPage(object? s, CoreWebView2NavigationCompletedEventArgs a) => loaded.TrySetResult(true);
+            PreviewBody.CoreWebView2.NavigationCompleted += OnLoadedPage;
+            try
+            {
+                PreviewBody.CoreWebView2.NavigateToString(_html);
+                // The preview's one document; a link never completes a navigation here (all are cancelled).
+                await Task.WhenAny(loaded.Task, Task.Delay(OpenLoadWait, _cts.Token));
+            }
+            finally
+            {
+                PreviewBody.CoreWebView2.NavigationCompleted -= OnLoadedPage;
+            }
+            _cts.Token.ThrowIfCancellationRequested();
 
-            await Task.Delay(200, _cts.Token); // let navigation settle before focusing
-            await FocusBodyAsync();
+            await FocusOnOpenAsync();
         }
         catch (OperationCanceledException) { /* window closed during init — normal */ }
         catch (Exception ex)
@@ -188,8 +200,42 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         Keyboard.Focus(PreviewBody);
     }
 
+    /// <summary>How long the open waits for the preview's document to load before focusing it anyway.</summary>
+    private static readonly TimeSpan OpenLoadWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>Set while <see cref="FocusOnOpenAsync"/> runs its own focus steps.</summary>
+    private bool _focusingOnOpen;
+
+    /// <summary>
+    /// Puts focus in the preview's first text when it opens, so reading starts, with the reading pane's
+    /// sequence (see MessageBodyFocus and MessageOpenFocusPolicy.RunAsync): the host's focus step, the
+    /// focus script, then the host's step again. The preview used to run only the script, which cannot give
+    /// the browser system focus, so focus stayed on the window itself and the first Tab was the page's
+    /// first arrival: screen readers announced the page around the link (NVDA "Preview - Web content
+    /// region, one link, Preview, one link"; JAWS the page summary and no link). Not if the user has
+    /// already left the preview while it loaded.
+    /// </summary>
+    private async Task FocusOnOpenAsync()
+    {
+        if (!IsActive || PreviewBody.CoreWebView2 == null) return;
+        _focusingOnOpen = true;
+        try
+        {
+            FocusBody();
+            await FocusBodyAsync();
+            if (!IsActive) return;
+            FocusBody();
+        }
+        finally
+        {
+            _focusingOnOpen = false;
+        }
+    }
+
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        // The open runs the focus script itself, after the host's step.
+        if (_focusingOnOpen) return;
         _ = FocusBodyAsync();
     }
 
