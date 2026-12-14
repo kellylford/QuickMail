@@ -9,9 +9,10 @@ namespace QuickMail.Tests;
 /// <summary>
 /// The in-document line a link outcome is written into ("QuickMail: Could not open the link."). The same
 /// outcome twice in a row must be a change a live region reports: the second Enter on a link that can't
-/// open said nothing (0.8.81 build 4 acceptance), because assigning textContent the string it already
-/// holds changes nothing in the document. The real-WebView2 tests watch the region with a
-/// MutationObserver, which sees exactly the DOM changes the accessibility tree is built from.
+/// open said nothing (0.8.81 build 4 acceptance). Assigning textContent the string it already holds does
+/// replace the text node (measured on CI), but the region never holds anything else, so its content as
+/// the accessibility tree sees it is unchanged and nothing is announced. The real-WebView2 tests watch
+/// the region's text with a MutationObserver: the fix must make it pass through empty between the two.
 /// </summary>
 [Collection("WpfTests")]
 public class LinkStatusRegionTests
@@ -46,9 +47,12 @@ public class LinkStatusRegionTests
         Assert.DoesNotContain("setTimeout(", script, StringComparison.Ordinal);
     }
 
-    /// <summary>The fault itself: the same text assigned again is no change at all to the document.</summary>
+    /// <summary>
+    /// The fault itself: the same text assigned again never leaves the region holding anything else, so
+    /// its content does not change (the DOM records a replaced text node, measured on CI).
+    /// </summary>
     [StaFact]
-    public void TheSameTextAssignedAgainIsNoChange()
+    public void TheSameTextAssignedAgainNeverChangesTheContent()
     {
         string? seen = null;
         MessageBodyFocusTests.WithWebView2("<p>Body.</p>", async core =>
@@ -59,7 +63,7 @@ public class LinkStatusRegionTests
             await Task.Delay(300);
             seen = await core.ExecuteScriptAsync("JSON.stringify(window.__seen)");
         }, LinkContextMenuSupport.StatusRegionScript);
-        Assert.Equal("\"[]\"", seen);
+        Assert.Equal("\"[\\\"x\\\"]\"", seen);
     }
 
     [StaFact]

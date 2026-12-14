@@ -471,8 +471,9 @@ public static class LinkContextMenuSupport
     /// <para>
     /// The region is emptied first and the text written <see cref="RewriteDelayMs"/> later, so the same
     /// outcome twice in a row ("Could not open the link." on a second Enter) is a change a live region
-    /// reports. Assigning a region's textContent the string it already holds changes nothing in the
-    /// document, and the second report was silent (0.8.81 build 4 acceptance). The pause lets the
+    /// reports. Assigning a region's textContent the string it already holds only swaps in an identical
+    /// text node: the region's content never changes, and the second report was silent (0.8.81 build 4
+    /// acceptance). The pause lets the
     /// accessibility tree see the region empty before the text returns; a clear in the same frame as the
     /// write would be merged away. A later write, or a clear, cancels a write still waiting.
     /// </para>

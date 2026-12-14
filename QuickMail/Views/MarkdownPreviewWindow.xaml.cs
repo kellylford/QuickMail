@@ -185,16 +185,17 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         var inBody = PreviewBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         Keyboard.Focus(this);
-        return ReturnFocusToLink;
+        return FocusPageAtItsFocusedElement;
     }
 
     /// <summary>
-    /// After the box: back into the document at the link that was activated. Not the Tab-entry route
-    /// (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the first link,
-    /// so the next Tab would revisit links already passed. A programmatic focus keeps the page's own
-    /// focused element, and GotKeyboardFocus's FocusScript keeps it too.
+    /// A programmatic focus of the host, which the browser answers by focusing the page's own focused
+    /// element. After the box, that is the link that was activated; on open, the first text. Not the
+    /// Tab-entry route (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the
+    /// first link, so the next Tab would revisit links already passed. GotKeyboardFocus's FocusScript
+    /// keeps the focused element too.
     /// </summary>
-    private void ReturnFocusToLink()
+    private void FocusPageAtItsFocusedElement()
     {
         PreviewBody.Focus();
         Keyboard.Focus(PreviewBody);
@@ -207,9 +208,10 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
     private bool _focusingOnOpen;
 
     /// <summary>
-    /// Puts focus in the preview's first text when it opens, so reading starts, with the reading pane's
-    /// sequence (see MessageBodyFocus and MessageOpenFocusPolicy.RunAsync): the host's focus step, the
-    /// focus script, then the host's step again. The preview used to run only the script, which cannot give
+    /// Puts focus in the preview's first text when it opens, so reading starts: the focus script puts DOM
+    /// focus there first, then the host takes a programmatic focus and the browser goes to it, one focus
+    /// change. Not the Tab-entry host step (TabInto) as the reading pane's open uses: measured on CI, it
+    /// moves the page to its first link. The preview used to run only the script, which cannot give
     /// the browser system focus, so focus stayed on the window itself and the first Tab was the page's
     /// first arrival: screen readers announced the page around the link (NVDA "Preview - Web content
     /// region, one link, Preview, one link"; JAWS the page summary and no link). Not if the user has
@@ -221,10 +223,9 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         _focusingOnOpen = true;
         try
         {
-            FocusBody();
             await FocusBodyAsync();
             if (!IsActive) return;
-            FocusBody();
+            FocusPageAtItsFocusedElement();
         }
         finally
         {

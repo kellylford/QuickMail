@@ -818,19 +818,20 @@ public class MessageBodyFocusTests
 
     /// <summary>
     /// The compose preview puts focus in its first text when it opens (build 4: it ran only the script, so
-    /// focus stayed on the window and the first Tab was the page's first arrival): the host's step, the
-    /// script, the host's step, as the reading pane opens a message.
+    /// focus stayed on the window and the first Tab was the page's first arrival): the script, then a
+    /// programmatic focus of the host, with no TabInto, which moved the page to its first link on CI.
     /// </summary>
     [Fact]
-    public void PreviewOpensWithTheHostStepAroundTheScript()
+    public void PreviewOpensWithTheScriptThenAProgrammaticFocus()
     {
         var code = View("MarkdownPreviewWindow.xaml.cs");
         Assert.Contains("await FocusOnOpenAsync();", Method(code, "private async void OnLoaded("));
         var open = Method(code, "private async Task FocusOnOpenAsync(");
-        var first = open.IndexOf("FocusBody();", StringComparison.Ordinal);
         var script = open.IndexOf("await FocusBodyAsync();", StringComparison.Ordinal);
-        Assert.True(first >= 0 && script > first, "The host's step does not come before the script.");
-        Assert.True(open.IndexOf("FocusBody();", script, StringComparison.Ordinal) > script, "No host step after the script.");
+        var host = open.IndexOf("FocusPageAtItsFocusedElement();", StringComparison.Ordinal);
+        Assert.True(script >= 0 && host > script, "The host's programmatic focus does not follow the script.");
+        Assert.DoesNotContain("FocusBody();", open);
+        Assert.DoesNotContain("TabInto", Method(code, "private void FocusPageAtItsFocusedElement("));
         Assert.Contains("if (_focusingOnOpen) return;", Method(code, "private void PreviewBody_GotKeyboardFocus("));
     }
 
