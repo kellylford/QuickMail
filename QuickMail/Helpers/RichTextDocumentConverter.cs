@@ -616,11 +616,18 @@ public static class RichTextDocumentConverter
                     AddInlines(target, node.Children, style with { Code = true });
                     break;
 
+                case "a" when string.IsNullOrEmpty(node.Href):
+                    // A name-only anchor (Outlook's <a name="_MailOriginal"> around a quoted
+                    // header, Word bookmarks) is not a link: its content stays plain, so the real
+                    // links inside it stay links.
+                    AddInlines(target, node.Children, style);
+                    break;
+
                 case "a" when style.InLink:
-                    // A link inside a link, which some mail programs write. WPF throws if a
-                    // Hyperlink is placed inside another ("cannot be placed within the scope of a
-                    // Hyperlink"), which made Reply fail on such a message. Keep the inner link's
-                    // text inside the outer link, as a browser shows it.
+                    // Backstop: the parser already closes an open <a> when another starts, but WPF
+                    // throws if a Hyperlink is ever placed inside another ("cannot be placed within
+                    // the scope of a Hyperlink"), which made Reply fail. Any link still nested here
+                    // becomes plain text inside the outer link.
                     AddInlines(target, node.Children, style);
                     break;
 
@@ -1436,6 +1443,12 @@ public static class RichTextDocumentConverter
                     i = closeGt < 0 ? html.Length : closeGt + 1;
                     continue;
                 }
+
+                // An <a> opening while another is open closes the open one first, as the HTML
+                // parsing standard does, so the page shows two separate links (the reading pane
+                // shows it that way) and one unclosed link can't swallow every link after it.
+                if (name == "a" && stack.Any(n => n.Name == "a"))
+                    while (stack.Count > 1 && stack.Pop().Name != "a") { }
 
                 var node = new HtmlNode { Name = name };
                 var attrs = ParseAttributes(body[nameEnd..]);
