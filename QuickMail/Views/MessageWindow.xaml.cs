@@ -958,6 +958,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // While a message is opening, its own focus loop raised this (moving focus to the host) and
         // decides when the page is ready; focusing it here would land in a page still loading (#959).
         if (_openFocus.IsRunning(_renderVersion)) return;
+        // Shift+Tab from the toolbar: the page is already on its last link (see MessageBodyWebView).
+        if (MessageBody.IsEnteringFromEnd) return;
 
         _ = TryFocusDocumentAsync();
     }

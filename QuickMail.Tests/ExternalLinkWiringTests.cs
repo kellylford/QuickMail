@@ -35,21 +35,25 @@ public class ExternalLinkWiringTests
     }
 
     /// <summary>
-    /// Every Views/*.xaml that instantiates a WebView2, paired with its code-behind.
-    /// Matches the element tag, not the bare word: several views mention WebView2 only in a
-    /// comment or carry a leftover xmlns for it without hosting one.
+    /// Every Views/*.xaml that instantiates a WebView2 (or QuickMail's MessageBodyWebView, which is one),
+    /// paired with its code-behind. Matches the element tag, not the bare word: several views mention
+    /// WebView2 only in a comment or carry a leftover xmlns for it without hosting one.
     /// </summary>
     public static TheoryData<string> WebViewHosts()
     {
-        var viewsDir = Path.Combine(RepoRoot().FullName, "QuickMail", "Views");
-        var element  = new System.Text.RegularExpressions.Regex(@"<[A-Za-z0-9_.]*:?WebView2\b");
-        var data     = new TheoryData<string>();
-        foreach (var xaml in Directory.EnumerateFiles(viewsDir, "*.xaml"))
-        {
-            if (!element.IsMatch(File.ReadAllText(xaml))) continue;
-            data.Add(Path.GetFileName(xaml));
-        }
+        var data = new TheoryData<string>();
+        foreach (var name in WebViewHostFiles()) data.Add(name);
         return data;
+    }
+
+    private static string[] WebViewHostFiles()
+    {
+        var viewsDir = Path.Combine(RepoRoot().FullName, "QuickMail", "Views");
+        var element  = new System.Text.RegularExpressions.Regex(@"<[A-Za-z0-9_.]*:?(?:WebView2|MessageBodyWebView)\b");
+        return Directory.EnumerateFiles(viewsDir, "*.xaml")
+                        .Where(xaml => element.IsMatch(File.ReadAllText(xaml)))
+                        .Select(xaml => Path.GetFileName(xaml))
+                        .ToArray();
     }
 
     [Fact]
@@ -59,6 +63,14 @@ public class ExternalLinkWiringTests
         // [Theory] case below would vacuously pass.
         Assert.NotEmpty(WebViewHosts());
     }
+
+    /// <summary>The message windows host the WebView2 through MessageBodyWebView; the scan still finds them.</summary>
+    [Theory]
+    [InlineData("MainWindow.xaml")]
+    [InlineData("MessageWindow.xaml")]
+    [InlineData("MarkdownPreviewWindow.xaml")]
+    public void WebViewHostsIncludeTheMessageWindows(string xamlFileName) =>
+        Assert.Contains(xamlFileName, WebViewHostFiles());
 
     /// <summary>
     /// A window that writes link outcomes into its document ("Could not open the link.") must also

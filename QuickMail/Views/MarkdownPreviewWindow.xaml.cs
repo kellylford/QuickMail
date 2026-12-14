@@ -128,10 +128,26 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
                 OpenLink(link, args.Uri);
             };
 
-            PreviewBody.CoreWebView2.NavigateToString(_html);
+            // Captured so the unsubscribe below still works if the window closes during the wait.
+            var core = PreviewBody.CoreWebView2;
+            var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnLoadedPage(object? s, CoreWebView2NavigationCompletedEventArgs a) => loaded.TrySetResult(true);
+            core.NavigationCompleted += OnLoadedPage;
+            try
+            {
+                core.NavigateToString(_html);
+                // The first navigation to complete is the preview's own document: no link can be activated
+                // before it has loaded. Waits at most OpenLoadWait, and stops when the window closes.
+                await Task.WhenAny(loaded.Task, Task.Delay(OpenLoadWait, _cts.Token));
+            }
+            finally
+            {
+                try { core.NavigationCompleted -= OnLoadedPage; }
+                catch (Exception ex) { LogService.Debug($"MarkdownPreviewWindow: unsubscribe after close: {ex.Message}"); }
+            }
+            _cts.Token.ThrowIfCancellationRequested();
 
-            await Task.Delay(200, _cts.Token); // let navigation settle before focusing
-            await FocusBodyAsync();
+            await FocusOnOpenAsync();
         }
         catch (OperationCanceledException) { /* window closed during init — normal */ }
         catch (Exception ex)
@@ -173,23 +189,61 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         var inBody = PreviewBody.IsKeyboardFocusWithin || focused is null || ReferenceEquals(focused, this);
         if (!inBody) return null;
         Keyboard.Focus(this);
-        return ReturnFocusToLink;
+        return FocusPageAtItsFocusedElement;
     }
 
     /// <summary>
-    /// After the box: back into the document at the link that was activated. Not the Tab-entry route
-    /// (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the first link,
-    /// so the next Tab would revisit links already passed. A programmatic focus keeps the page's own
-    /// focused element, and GotKeyboardFocus's FocusScript keeps it too.
+    /// A programmatic focus of the host, which the browser answers by focusing the page's own focused
+    /// element: after the box, the link that was activated. Not the
+    /// Tab-entry route (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the
+    /// first link, so the next Tab would revisit links already passed. GotKeyboardFocus's FocusScript
+    /// keeps the focused element too.
     /// </summary>
-    private void ReturnFocusToLink()
+    private void FocusPageAtItsFocusedElement()
     {
         PreviewBody.Focus();
         Keyboard.Focus(PreviewBody);
     }
 
+    /// <summary>How long the open waits for the preview's document to load before focusing it anyway.</summary>
+    private static readonly TimeSpan OpenLoadWait = TimeSpan.FromSeconds(3);
+
+    /// <summary>Set while <see cref="FocusOnOpenAsync"/> runs its own focus steps.</summary>
+    private bool _focusingOnOpen;
+
+    /// <summary>
+    /// Puts focus in the preview when it opens, so reading starts at the top, with the reading pane's
+    /// sequence (MessageOpenFocusPolicy.RunAsync and FocusMessageBodyAsync): the host's focus step, the
+    /// focus script, the host's step again. As in the reading pane the body is focusable (tabindex 0), so
+    /// focus ends on the body rather than on one line, which may limit a screen reader's select-all (#786),
+    /// and the first Tab goes to the first link. Without the body's tabindex the last step went to the
+    /// first link (measured on CI). The preview used to run only the script, which cannot give
+    /// the browser system focus, so focus stayed on the window itself and the first Tab was the page's
+    /// first arrival: screen readers announced the page around the link (NVDA "Preview - Web content
+    /// region, one link, Preview, one link"; JAWS the page summary and no link). Not if the user has
+    /// already left the preview while it loaded.
+    /// </summary>
+    private async Task FocusOnOpenAsync()
+    {
+        if (!IsActive || PreviewBody.CoreWebView2 == null) return;
+        _focusingOnOpen = true;
+        try
+        {
+            FocusBody();
+            await FocusBodyAsync();
+            if (!IsActive) return;
+            FocusBody();
+        }
+        finally
+        {
+            _focusingOnOpen = false;
+        }
+    }
+
     private void PreviewBody_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        // The open runs the focus script itself, after the host's step.
+        if (_focusingOnOpen) return;
         _ = FocusBodyAsync();
     }
 
@@ -329,7 +383,9 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
             "content=\"default-src 'none'; style-src 'unsafe-inline'; font-src 'unsafe-inline'; img-src data:;\">\n" +
             $"<title>{encodedTitle}</title>\n" +
             "<style>\n" + paletteCss + PreviewCss + "\n</style>\n" +
-            "</head>\n<body>\n" +
+            // Focusable as the reading pane's body is (MessageBodyHtmlBuilder): the open ends with focus
+            // on the body, so reading starts at the top and the first Tab goes to the first link.
+            "</head>\n<body tabindex=\"0\">\n" +
             body +
             "\n</body>\n</html>";
     }

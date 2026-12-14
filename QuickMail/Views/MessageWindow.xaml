@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:local="clr-namespace:QuickMail.Views"
         xmlns:vm="clr-namespace:QuickMail.ViewModels"
         xmlns:sc="clr-namespace:QuickMail.Helpers"
         mc:Ignorable="d"
@@ -294,7 +294,7 @@
 
         <!-- Message body + loading overlay -->
         <Grid>
-            <wv2:WebView2 x:Name="MessageBody"
+            <local:MessageBodyWebView x:Name="MessageBody"
                           AutomationProperties.Name="Message body"
                           KeyboardNavigation.IsTabStop="True"
                           GotKeyboardFocus="MessageBody_GotKeyboardFocus"/>

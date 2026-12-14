@@ -6,7 +6,6 @@
         xmlns:local="clr-namespace:QuickMail.Views"
         xmlns:sc="clr-namespace:QuickMail.Helpers"
         xmlns:models="clr-namespace:QuickMail.Models"
-        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:prim="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
@@ -1520,8 +1519,9 @@
 
                             <Separator Margin="0,4,0,0"/>
                         </StackPanel>
-                        <!-- WebView2: real browser, proper arrow-key caret nav, screen-reader virtual cursor -->
-                        <wv2:WebView2 x:Name="MessageBody"
+                        <!-- WebView2: real browser, proper arrow-key caret nav, screen-reader virtual cursor.
+                             MessageBodyWebView enters from the end with one focus change (Shift+Tab from the accounts). -->
+                        <local:MessageBodyWebView x:Name="MessageBody"
                                       AutomationProperties.Name="Message body"
                                       KeyboardNavigation.IsTabStop="True"
                                       GotKeyboardFocus="MessageBody_GotKeyboardFocus"

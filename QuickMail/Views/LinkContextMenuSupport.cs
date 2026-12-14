@@ -467,12 +467,31 @@ public static class LinkContextMenuSupport
     ///
     /// The text names QuickMail because the region sits after the sender's content: an
     /// unattributed line at the end of a message reads as something the sender wrote.
+    ///
+    /// <para>
+    /// The region is emptied first and the text written <see cref="RewriteDelayMs"/> later, so the same
+    /// outcome twice in a row ("Could not open the link." on a second Enter) is a change a live region
+    /// reports. Assigning a region's textContent the string it already holds only swaps in an identical
+    /// text node: the region's content never changes, and the second report was silent (0.8.81 build 4
+    /// acceptance). The pause lets the
+    /// accessibility tree see the region empty before the text returns; a clear in the same frame as the
+    /// write would be merged away. A later write, or a clear, cancels a write still waiting.
+    /// </para>
     /// </summary>
     public static string TextScript(string text) =>
         "(function(){var s=window.__qmLinkStatus;" +
         "if(!s||!s.isConnected||s.__qmOwned!==1)return;" +
-        "s.textContent=" + JsonSerializer.Serialize(text.Length == 0 ? "" : "QuickMail: " + text) +
-        ";})();";
+        "clearTimeout(s.__qmPending);s.__qmPending=0;" +
+        "s.textContent='';" +
+        (text.Length == 0
+            ? ""
+            : "s.__qmPending=setTimeout(function(){s.__qmPending=0;" +
+              "if(s.isConnected)s.textContent=" + JsonSerializer.Serialize("QuickMail: " + text) + ";}," +
+              RewriteDelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture) + ");") +
+        "})();";
+
+    /// <summary>How long <see cref="TextScript"/> leaves the region empty before writing an outcome.</summary>
+    internal const int RewriteDelayMs = 100;
 
     /// <summary>
     /// Copies, and reports only a failure. Success is deliberately silent: choosing a menu item is
