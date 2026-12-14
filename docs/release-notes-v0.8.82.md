@@ -1,5 +1,8 @@
 # QuickMail v0.8.82 Release Notes
 
+## Fixed
+
+- Replying to some formatted messages failed with "An unexpected error occurred", saying a Hyperlink "cannot be placed within the scope of a Hyperlink". It happened when the message had a link inside another link and the reply opened in HTML mode. The reply now opens, with the inner link's text kept as part of the outer link. Insert Link with the cursor inside a link now adds the new link right after it instead of failing the same way.
 
 ## Reporting Issues
 

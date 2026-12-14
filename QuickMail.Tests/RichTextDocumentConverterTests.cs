@@ -56,6 +56,62 @@ public class RichTextDocumentConverterTests
         Assert.Contains("<li>first</li>", html);
     }
 
+    /// <summary>
+    /// A link inside a link, which some mail programs write, made WPF throw "Element of type
+    /// Hyperlink cannot be placed within the scope of a Hyperlink" while quoting the message in an
+    /// HTML reply, so Reply failed. The inner link's text is kept, inside the outer link.
+    /// </summary>
+    [StaTheory]
+    [InlineData("<p><a href=\"https://outer.example\">before <a href=\"https://inner.example\">inner</a> after</a></p>")]
+    [InlineData("<p><a href=\"https://outer.example\"><span><b><a href=\"https://inner.example\">inner</a></b></span></a></p>")]
+    [InlineData("<blockquote><p><a href=\"https://outer.example\"><a href=\"https://inner.example\"><a href=\"https://third.example\">inner</a></a></a></p></blockquote>")]
+    public void NestedLinksInHtmlDoNotThrowAndKeepTheText(string html)
+    {
+        var doc = RichTextDocumentConverter.FromHtml(html);
+
+        var links = Descendants(doc).OfType<Hyperlink>().ToList();
+        Assert.Single(links);
+        Assert.Equal(new System.Uri("https://outer.example"), links[0].NavigateUri);
+        Assert.Contains("inner", new TextRange(links[0].ContentStart, links[0].ContentEnd).Text);
+        Assert.DoesNotContain(Descendants(links[0]), e => e is Hyperlink && !ReferenceEquals(e, links[0]));
+    }
+
+    /// <summary>Insert Link with the caret inside a link puts the new link after it, not inside it.</summary>
+    [StaFact]
+    public void OutsideAnyLinkFromInsideALinkIsJustAfterIt()
+    {
+        var doc = RichTextDocumentConverter.FromHtml("<p>a <a href=\"https://outer.example\"><b>bold link</b></a> b</p>");
+        var outer = Descendants(doc).OfType<Hyperlink>().Single();
+        var inside = outer.ContentStart.GetPositionAtOffset(2)!;
+
+        var at = RichTextDocumentConverter.OutsideAnyLink(inside);
+        Assert.Equal(0, at.CompareTo(outer.ElementEnd));
+
+        var added = new Hyperlink(new Run("new"), at);
+        Assert.Equal(2, Descendants(doc).OfType<Hyperlink>().Count());
+        Assert.DoesNotContain(Descendants(outer), e => ReferenceEquals(e, added));
+    }
+
+    [StaFact]
+    public void OutsideAnyLinkOutsideALinkIsUnchanged()
+    {
+        var doc = RichTextDocumentConverter.FromHtml("<p>plain text</p>");
+        var p = doc.Blocks.OfType<Paragraph>().First();
+        var pos = p.ContentStart.GetPositionAtOffset(3)!;
+        Assert.Equal(0, RichTextDocumentConverter.OutsideAnyLink(pos).CompareTo(pos));
+    }
+
+    private static System.Collections.Generic.IEnumerable<object> Descendants(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            yield return child;
+            if (child is DependencyObject d)
+                foreach (var grand in Descendants(d))
+                    yield return grand;
+        }
+    }
+
     [StaFact]
     public void FromHtml_Hyperlink_RoundTrip()
     {
