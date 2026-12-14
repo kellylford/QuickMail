@@ -56,6 +56,9 @@ public class MessageBodyWebView : WebView2
         return base.TabIntoCore(request);
     }
 
+    /// <summary>How long the entry waits for the page to focus its last Tab stop.</summary>
+    internal static readonly TimeSpan ScriptTimeout = TimeSpan.FromSeconds(1);
+
     private async Task EnterFromEndAsync(TraversalRequest request, IInputElement? from)
     {
         var onLastStop = false;
@@ -63,7 +66,14 @@ public class MessageBodyWebView : WebView2
         {
             var core = CoreWebView2;
             if (core is not null)
-                onLastStop = await core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript) == "true";
+            {
+                var script = core.ExecuteScriptAsync(MessageBodyFocus.FocusLastTabStopScript);
+                // A page that never answers (a renderer that hung) is entered the stock way.
+                if (await Task.WhenAny(script, Task.Delay(ScriptTimeout)) == script)
+                    onLastStop = await script == "true";
+                else
+                    LogService.Log($"MessageBodyWebView: the page did not answer within {ScriptTimeout.TotalMilliseconds:0} ms; entering the stock way.");
+            }
         }
         catch (Exception ex)
         {
@@ -85,6 +95,10 @@ public class MessageBodyWebView : WebView2
         {
             Focus();
             Keyboard.Focus(this);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log("MessageBodyWebView.EnterFromEndAsync focus", ex);
         }
         finally
         {

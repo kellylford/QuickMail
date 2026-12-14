@@ -99,6 +99,17 @@ public class ModalSiteTests
             string.Join("\n", failures));
     }
 
+    /// <summary>A WebView2 element in XAML: the stock control or QuickMail's MessageBodyWebView.</summary>
+    private const string WebView2Host = @"<\w+:(?:WebView2|MessageBodyWebView)\b";
+
+    /// <summary>The host check still sees every window that shows a message body.</summary>
+    [Theory]
+    [InlineData("Views/MainWindow.xaml")]
+    [InlineData("Views/MessageWindow.xaml")]
+    [InlineData("Views/MarkdownPreviewWindow.xaml")]
+    public void TheWebView2HostCheckFindsTheMessageWindows(string relative) =>
+        Assert.Matches(WebView2Host, File.ReadAllText(SourcePath(relative)));
+
     [Fact]
     public void TheAllowlist_IsCurrentAndKeepsOutWebView2Hosts()
     {
@@ -111,7 +122,7 @@ public class ModalSiteTests
 
             var xaml = path.EndsWith(".xaml.cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : null;
             var hostsWebView2 = xaml is not null && File.Exists(xaml)
-                                && Regex.IsMatch(File.ReadAllText(xaml), @"<\w+:WebView2\b");
+                                && Regex.IsMatch(File.ReadAllText(xaml), WebView2Host);
             Assert.False(hostsWebView2,
                 $"{relative} hosts a WebView2, so its modals must go through SafeModal, not the allowlist.");
         }

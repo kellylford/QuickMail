@@ -26,27 +26,6 @@ public class LinkStatusRegionTests
         "new MutationObserver(function(){__seen.push(window.__qmLinkStatus.textContent);})" +
         ".observe(window.__qmLinkStatus,{childList:true,characterData:true,subtree:true});";
 
-    [Fact]
-    public void AnOutcomeEmptiesTheRegionFirstThenWritesLater()
-    {
-        var script = LinkContextMenuSupport.TextScript(Outcome);
-        var clear = script.IndexOf("s.textContent='';", StringComparison.Ordinal);
-        var later = script.IndexOf("setTimeout(", StringComparison.Ordinal);
-        Assert.True(clear >= 0, "The region is not emptied before the write.");
-        Assert.True(later > clear, "The write is not on a later turn than the clear.");
-        Assert.Contains("clearTimeout(s.__qmPending)", script, StringComparison.Ordinal);
-        Assert.Contains(Written, script, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AClearWritesNothingLater()
-    {
-        var script = LinkContextMenuSupport.TextScript(string.Empty);
-        Assert.Contains("s.textContent='';", script, StringComparison.Ordinal);
-        Assert.Contains("clearTimeout(s.__qmPending)", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("setTimeout(", script, StringComparison.Ordinal);
-    }
-
     /// <summary>
     /// The fault itself: the same text assigned again never leaves the region holding anything else, so
     /// its content does not change (the DOM records a replaced text node, measured on CI).

@@ -771,7 +771,7 @@ public class MessageBodyFocusTests
     {
         string? events = null, active = null;
         bool? handled = null;
-        WithMessageBodyWebView(ThreeLinks, async (view, core) =>
+        WithMessageBodyWebView(ThreeLinks, async (view, _, core) =>
         {
             await core.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled", "{\"enabled\":true}");
             await core.ExecuteScriptAsync(MessageBodyFocus.FocusScript);
@@ -787,13 +787,68 @@ public class MessageBodyFocusTests
         Assert.Equal(from == "last link" ? "\"[]\"" : "\"[\\\"out:P\\\",\\\"in:three\\\"]\"", events);
     }
 
+    /// <summary>
+    /// The entry really hands the browser system focus: WPF focus has left the button the entry came from
+    /// for the view (or for nothing, which is what WPF reports while the WebView2's own window holds
+    /// focus), Win32 focus is inside the view's window, and the page has focus on its last link.
+    /// Depends on the window being in the foreground.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason, SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void MessageBodyWebViewEntryGivesTheBrowserSystemFocus()
+    {
+        object? wpfFocused = "unset";
+        bool startedOnButton = false, inView = false;
+        string? active = null, pageHasFocus = null;
+        WithMessageBodyWebView(ThreeLinks, async (view, button, core) =>
+        {
+            startedOnButton = ReferenceEquals(Keyboard.FocusedElement, button);
+            ((IKeyboardInputSink)view).TabInto(new TraversalRequest(FocusNavigationDirection.Last));
+            await Task.Delay(1000);
+            wpfFocused = Keyboard.FocusedElement;
+            inView = HostedWindowFocus.IsWithin(view);
+            active = await core.ExecuteScriptAsync(DescribeFocus);
+            pageHasFocus = await core.ExecuteScriptAsync("document.hasFocus()");
+        }, activate: true);
+        Assert.True(startedOnButton, "The test window did not take keyboard focus, so the entry was not tested.");
+        Assert.True(wpfFocused is null || wpfFocused is MessageBodyWebView, $"WPF focus is on {wpfFocused}.");
+        Assert.True(inView, "Win32 focus is not inside the view's window.");
+        Assert.Equal("\"three\"", active);
+        Assert.Equal("true", pageHasFocus);
+    }
+
+    /// <summary>
+    /// The user moves on before the page answers (focus goes to another control): the entry does nothing,
+    /// and focus stays where the user put it. Depends on the window being in the foreground.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason, SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void MessageBodyWebViewEntryStandsAsideWhenFocusMovesFirst()
+    {
+        bool startedOnButton = false, stillElsewhere = false, inView = true;
+        WithMessageBodyWebView(ThreeLinks, async (view, button, core) =>
+        {
+            startedOnButton = ReferenceEquals(Keyboard.FocusedElement, button);
+            var elsewhere = new System.Windows.Controls.Button { Content = "Elsewhere" };
+            ((System.Windows.Controls.Panel)button.Parent).Children.Add(elsewhere);
+            elsewhere.UpdateLayout();
+            ((IKeyboardInputSink)view).TabInto(new TraversalRequest(FocusNavigationDirection.Last));
+            // Synchronously, so before the page can have answered the script.
+            elsewhere.Focus();
+            await Task.Delay(1000);
+            stillElsewhere = ReferenceEquals(Keyboard.FocusedElement, elsewhere);
+            inView = HostedWindowFocus.IsWithin(view);
+        }, activate: true);
+        Assert.True(startedOnButton, "The test window did not take keyboard focus, so the entry was not tested.");
+        Assert.True(stillElsewhere, "The entry took focus from the control the user moved to.");
+        Assert.False(inView, "The entry put Win32 focus in the view after the user moved on.");
+    }
+
     /// <summary>A page with no link is entered the stock way, and the entry still reports itself handled.</summary>
     [StaFact]
     public void MessageBodyWebViewWithNoLinkFallsBackToTheStockEntry()
     {
         bool? handled = null;
         string? text = null;
-        WithMessageBodyWebView("<p>Only text.</p>", async (view, core) =>
+        WithMessageBodyWebView("<p>Only text.</p>", async (view, _, core) =>
         {
             handled = ((IKeyboardInputSink)view).TabInto(new TraversalRequest(FocusNavigationDirection.Last));
             await Task.Delay(1000);
@@ -817,35 +872,40 @@ public class MessageBodyFocusTests
     }
 
     /// <summary>
-    /// The compose preview puts focus in its first text when it opens (build 4: it ran only the script, so
-    /// focus stayed on the window and the first Tab was the page's first arrival): the script, then a
-    /// programmatic focus of the host, with no TabInto, which moved the page to its first link on CI.
+    /// The compose preview opens as the reading pane opens a message (build 4: it ran only the script, so
+    /// focus stayed on the window): the host's step, the script, the host's step, with the body focusable.
+    /// The input-gated test below checks the result against the real window.
     /// </summary>
     [Fact]
-    public void PreviewOpensWithTheScriptThenAProgrammaticFocus()
+    public void PreviewOpensWithTheReadingPanesSequence()
     {
         var code = View("MarkdownPreviewWindow.xaml.cs");
         Assert.Contains("await FocusOnOpenAsync();", Method(code, "private async void OnLoaded("));
         var open = Method(code, "private async Task FocusOnOpenAsync(");
+        var first = open.IndexOf("FocusBody();", StringComparison.Ordinal);
         var script = open.IndexOf("await FocusBodyAsync();", StringComparison.Ordinal);
-        var host = open.IndexOf("FocusPageAtItsFocusedElement();", StringComparison.Ordinal);
-        Assert.True(script >= 0 && host > script, "The host's programmatic focus does not follow the script.");
-        Assert.DoesNotContain("FocusBody();", open);
-        Assert.DoesNotContain("TabInto", Method(code, "private void FocusPageAtItsFocusedElement("));
+        Assert.True(first >= 0 && script > first, "The host's step does not come before the script.");
+        Assert.True(open.IndexOf("FocusBody();", script, StringComparison.Ordinal) > script, "No host step after the script.");
         Assert.Contains("if (_focusingOnOpen) return;", Method(code, "private void PreviewBody_GotKeyboardFocus("));
+        Assert.Contains("<body tabindex=\\\"0\\\">", code);
     }
 
+    private const string TabKey =
+        "{\"type\":\"{0}\",\"modifiers\":0,\"key\":\"Tab\",\"code\":\"Tab\",\"windowsVirtualKeyCode\":9,\"nativeVirtualKeyCode\":9}";
+
     /// <summary>
-    /// Against the real preview window: once it has opened, the browser holds system focus, on the first
-    /// text, so the first Tab moves within the page. Depends on the window being in the foreground.
+    /// Against the real preview window: once it has opened, the browser holds system focus on the body, so
+    /// reading starts at the top and nothing narrower than the message is focused (#786); then one trusted
+    /// Tab moves focus once, onto the first link. Depends on the window being in the foreground.
     /// </summary>
     [StaFact(Skip = InputTests.SkipReason, SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void PreviewOnOpenFocusIsInThePageOnTheFirstText()
+    public void PreviewOpensOnTheBodyAndTheFirstTabGoesToTheFirstLink()
     {
         WpfTestHost.EnsureApplication();
-        var window = new MarkdownPreviewWindow("Focus test", "<p>Intro text.</p><p><a href='https://example.com/1'>one</a></p>");
+        var window = new MarkdownPreviewWindow("Focus test",
+            "<p>Intro text.</p><p><a id='one' href='https://example.com/1'>one</a> and <a id='two' href='https://example.com/2'>two</a></p>");
         bool inPage = false;
-        string? active = null;
+        string? opened = null, afterTab = null, events = null;
         try
         {
             window.Show();
@@ -859,10 +919,17 @@ public class MessageBodyFocusTests
                     if (body.CoreWebView2 is null) continue;
                     inPage = HostedWindowFocus.IsWithin(body);
                 }
-                await Task.Delay(500);
+                await Task.Delay(1000);
                 inPage = HostedWindowFocus.IsWithin(body);
-                active = body.CoreWebView2 is null ? null
-                    : await body.CoreWebView2.ExecuteScriptAsync("document.activeElement.textContent");
+                var core = body.CoreWebView2;
+                if (core is null) return;
+                opened = await core.ExecuteScriptAsync(DescribeFocus);
+                await core.ExecuteScriptAsync(RecordFocusChanges);
+                await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", TabKey.Replace("{0}", "rawKeyDown"));
+                await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", TabKey.Replace("{0}", "keyUp"));
+                await Task.Delay(500);
+                afterTab = await core.ExecuteScriptAsync(DescribeFocus);
+                events = await core.ExecuteScriptAsync(FocusChanges);
             }, TimeSpan.FromSeconds(30));
         }
         finally
@@ -870,14 +937,18 @@ public class MessageBodyFocusTests
             window.Close();
         }
         Assert.True(inPage, "System focus is not inside the preview's WebView2 after it opened.");
-        Assert.Equal("\"Intro text.\"", active);
+        Assert.Equal("\"BODY\"", opened);
+        Assert.Equal("\"one\"", afterTab);
+        Assert.Equal("\"[\\\"out:BODY\\\",\\\"in:one\\\"]\"", events);
     }
 
     /// <summary>
-    /// A shown, activated window holding a button (where WPF focus starts, as on a toolbar) and a
-    /// <see cref="MessageBodyWebView"/> showing <paramref name="html"/>.
+    /// A shown window holding a button (where WPF focus starts, as on a toolbar) and a
+    /// <see cref="MessageBodyWebView"/> showing <paramref name="html"/>. With <paramref name="activate"/> the
+    /// window is brought to the foreground first, for tests that check system focus.
     /// </summary>
-    private static void WithMessageBodyWebView(string html, Func<MessageBodyWebView, CoreWebView2, Task> act)
+    private static void WithMessageBodyWebView(string html,
+        Func<MessageBodyWebView, System.Windows.Controls.Button, CoreWebView2, Task> act, bool activate = false)
     {
         WpfTestHost.EnsureApplication();
         var dir = Path.Combine(Path.GetTempPath(), $"QuickMailFocus-{Guid.NewGuid():N}");
@@ -889,9 +960,11 @@ public class MessageBodyFocusTests
         var window = new Window
         {
             WindowStyle = WindowStyle.None, ShowInTaskbar = false,
-            Width = 300, Height = 200, Left = -10000, Top = -10000, Content = panel,
+            Width = 300, Height = 200, Content = panel,
         };
+        if (!activate) { window.Left = -10000; window.Top = -10000; }
         window.Show();
+        if (activate) window.Activate();
         try
         {
             RunAsync(async () =>
@@ -904,7 +977,7 @@ public class MessageBodyFocusTests
                 core.NavigateToString(html);
                 await done.Task;
                 button.Focus();
-                await act(view, core);
+                await act(view, button, core);
             }, TimeSpan.FromSeconds(60));
         }
         finally

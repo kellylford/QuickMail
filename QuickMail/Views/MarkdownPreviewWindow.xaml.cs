@@ -128,18 +128,22 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
                 OpenLink(link, args.Uri);
             };
 
+            // Captured so the unsubscribe below still works if the window closes during the wait.
+            var core = PreviewBody.CoreWebView2;
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnLoadedPage(object? s, CoreWebView2NavigationCompletedEventArgs a) => loaded.TrySetResult(true);
-            PreviewBody.CoreWebView2.NavigationCompleted += OnLoadedPage;
+            core.NavigationCompleted += OnLoadedPage;
             try
             {
-                PreviewBody.CoreWebView2.NavigateToString(_html);
-                // The preview's one document; a link never completes a navigation here (all are cancelled).
+                core.NavigateToString(_html);
+                // The first navigation to complete is the preview's own document: no link can be activated
+                // before it has loaded. Waits at most OpenLoadWait, and stops when the window closes.
                 await Task.WhenAny(loaded.Task, Task.Delay(OpenLoadWait, _cts.Token));
             }
             finally
             {
-                PreviewBody.CoreWebView2.NavigationCompleted -= OnLoadedPage;
+                try { core.NavigationCompleted -= OnLoadedPage; }
+                catch (Exception ex) { LogService.Debug($"MarkdownPreviewWindow: unsubscribe after close: {ex.Message}"); }
             }
             _cts.Token.ThrowIfCancellationRequested();
 
@@ -190,7 +194,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// A programmatic focus of the host, which the browser answers by focusing the page's own focused
-    /// element. After the box, that is the link that was activated; on open, the first text. Not the
+    /// element: after the box, the link that was activated. Not the
     /// Tab-entry route (<see cref="FocusBody"/>): that moves WebView2 to its first focusable element, the
     /// first link, so the next Tab would revisit links already passed. GotKeyboardFocus's FocusScript
     /// keeps the focused element too.
@@ -208,10 +212,12 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
     private bool _focusingOnOpen;
 
     /// <summary>
-    /// Puts focus in the preview's first text when it opens, so reading starts: the focus script puts DOM
-    /// focus there first, then the host takes a programmatic focus and the browser goes to it, one focus
-    /// change. Not the Tab-entry host step (TabInto) as the reading pane's open uses: measured on CI, it
-    /// moves the page to its first link. The preview used to run only the script, which cannot give
+    /// Puts focus in the preview when it opens, so reading starts at the top, with the reading pane's
+    /// sequence (MessageOpenFocusPolicy.RunAsync and FocusMessageBodyAsync): the host's focus step, the
+    /// focus script, the host's step again. As in the reading pane the body is focusable (tabindex 0), so
+    /// focus ends on the body rather than on one line, which may limit a screen reader's select-all (#786),
+    /// and the first Tab goes to the first link. Without the body's tabindex the last step went to the
+    /// first link (measured on CI). The preview used to run only the script, which cannot give
     /// the browser system focus, so focus stayed on the window itself and the first Tab was the page's
     /// first arrival: screen readers announced the page around the link (NVDA "Preview - Web content
     /// region, one link, Preview, one link"; JAWS the page summary and no link). Not if the user has
@@ -223,9 +229,10 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         _focusingOnOpen = true;
         try
         {
+            FocusBody();
             await FocusBodyAsync();
             if (!IsActive) return;
-            FocusPageAtItsFocusedElement();
+            FocusBody();
         }
         finally
         {
@@ -376,7 +383,9 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
             "content=\"default-src 'none'; style-src 'unsafe-inline'; font-src 'unsafe-inline'; img-src data:;\">\n" +
             $"<title>{encodedTitle}</title>\n" +
             "<style>\n" + paletteCss + PreviewCss + "\n</style>\n" +
-            "</head>\n<body>\n" +
+            // Focusable as the reading pane's body is (MessageBodyHtmlBuilder): the open ends with focus
+            // on the body, so reading starts at the top and the first Tab goes to the first link.
+            "</head>\n<body tabindex=\"0\">\n" +
             body +
             "\n</body>\n</html>";
     }
