@@ -20,6 +20,10 @@
 - Shift+Tab in a message body moves to the previous link, in the reading pane, a message window and the compose preview. It used to leave the message for the header fields from any link, or close the preview. Shift+Tab from the first link still does that. (#1245)
 - In the main window with a message open, Shift+Tab from the account list moves back into the message. It used to skip the reading pane and go to the message list. (#1245)
 
+## Thank You to Contributors
+
+Thanks to Doug (@douglawlor) for the email link work in this release: email links in a message now open a new message in QuickMail from the right account (#1196). His reports also led to the email link fixes in the compose preview and everywhere else QuickMail opens a link (#1225, #1231). Thank you, too, to everyone who reports bugs and suggests features.
+
 ## Reporting Issues
 
 Found a problem or have a suggestion? There are three ways to reach us — pick the one that fits:
