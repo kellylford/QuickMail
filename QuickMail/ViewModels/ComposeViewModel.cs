@@ -1203,7 +1203,20 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 bool useSeeded = _seededHtmlBody != null && Body == _seededHtmlForBody;
                 var htmlToLoad = useSeeded ? _seededHtmlBody! : _markdown.PlainTextToHtml(Body);
                 _seededHtmlBody = null; // consume: only used for the initial draft, forward or reply
-                LoadHtmlIntoEditorRequested?.Invoke(htmlToLoad);
+                try
+                {
+                    LoadHtmlIntoEditorRequested?.Invoke(htmlToLoad);
+                }
+                catch (Exception ex) when (useSeeded)
+                {
+                    // The original's HTML couldn't be loaded into the editor (a nested link made
+                    // WPF throw before 0.8.82). A reply or forward with a plain quote beats an
+                    // error box over a half-built window: fall back to the plain-text body, which
+                    // already holds the quote.
+                    LogService.Log("Compose: the original message's HTML could not be loaded; using its text instead", ex);
+                    useSeeded = false;
+                    LoadHtmlIntoEditorRequested?.Invoke(_markdown.PlainTextToHtml(Body));
+                }
                 // The seeded HTML of a reply or forward shows the original's pictures. They are
                 // fetched when that HTML reaches the editor — at open, or later when a reply that
                 // opened in Plain Text or Markdown is switched to HTML (#729).

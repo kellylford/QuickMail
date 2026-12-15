@@ -556,9 +556,24 @@ public static class RichTextDocumentConverter
         return (header, align);
     }
 
+    /// <summary>
+    /// <paramref name="position"/>, or, when it is inside a link, the position just after the
+    /// outermost enclosing link: where a new link can go, since WPF can't hold a Hyperlink inside
+    /// a Hyperlink.
+    /// </summary>
+    public static TextPointer OutsideAnyLink(TextPointer position)
+    {
+        ArgumentNullException.ThrowIfNull(position);
+        Hyperlink? outermost = null;
+        for (var parent = position.Parent; parent is TextElement element; parent = element.Parent)
+            if (element is Hyperlink h) outermost = h;
+        return outermost?.ElementEnd ?? position;
+    }
+
+    /// <param name="InLink">True inside a link: WPF can't hold a Hyperlink inside a Hyperlink.</param>
     private readonly record struct InlineStyle(
         bool Bold = false, bool Italic = false, bool Underline = false,
-        bool Strike = false, bool Code = false);
+        bool Strike = false, bool Code = false, bool InLink = false);
 
     private static void AddInlines(ICollection<Inline> target, List<HtmlNode> nodes, InlineStyle style)
     {
@@ -601,6 +616,21 @@ public static class RichTextDocumentConverter
                     AddInlines(target, node.Children, style with { Code = true });
                     break;
 
+                case "a" when string.IsNullOrEmpty(node.Href):
+                    // A name-only anchor (Outlook's <a name="_MailOriginal"> around a quoted
+                    // header, Word bookmarks) is not a link: its content stays plain, so the real
+                    // links inside it stay links.
+                    AddInlines(target, node.Children, style);
+                    break;
+
+                case "a" when style.InLink:
+                    // Backstop: the parser already closes an open <a> when another starts, but WPF
+                    // throws if a Hyperlink is ever placed inside another ("cannot be placed within
+                    // the scope of a Hyperlink"), which made Reply fail. Any link still nested here
+                    // becomes plain text inside the outer link.
+                    AddInlines(target, node.Children, style);
+                    break;
+
                 case "a":
                     var link = new Hyperlink();
                     var href = WebUtility.HtmlDecode(node.Href ?? string.Empty);
@@ -611,7 +641,7 @@ public static class RichTextDocumentConverter
                     // normalizes), but never a script/data scheme.
                     if (href.Length > 0 && !IsDangerousHref(href))
                         link.Tag = href;
-                    AddInlines(link.Inlines, node.Children, style);
+                    AddInlines(link.Inlines, node.Children, style with { InLink = true });
                     if (link.Inlines.Count == 0 && href.Length > 0)
                         link.Inlines.Add(new Run(href));
                     target.Add(link);
@@ -1413,6 +1443,12 @@ public static class RichTextDocumentConverter
                     i = closeGt < 0 ? html.Length : closeGt + 1;
                     continue;
                 }
+
+                // An <a> opening while another is open closes the open one first, as the HTML
+                // parsing standard does, so the page shows two separate links (the reading pane
+                // shows it that way) and one unclosed link can't swallow every link after it.
+                if (name == "a" && stack.Any(n => n.Name == "a"))
+                    while (stack.Count > 1 && stack.Pop().Name != "a") { }
 
                 var node = new HtmlNode { Name = name };
                 var attrs = ParseAttributes(body[nameEnd..]);

@@ -2588,7 +2588,9 @@ public partial class ComposeWindow : Window
         if (!selection.IsEmpty)
             selection.Text = string.Empty;
 
-        var link = new Hyperlink(new Run(dialog.DisplayText), RichBodyBox.CaretPosition);
+        // WPF can't hold a Hyperlink inside a Hyperlink: with the caret inside a link, the new link
+        // goes right after it instead of throwing.
+        var link = new Hyperlink(new Run(dialog.DisplayText), RichTextDocumentConverter.OutsideAnyLink(RichBodyBox.CaretPosition));
         if (Uri.TryCreate(dialog.Url, UriKind.Absolute, out var uri))
             link.NavigateUri = uri;
         RichBodyBox.CaretPosition = link.ElementEnd;

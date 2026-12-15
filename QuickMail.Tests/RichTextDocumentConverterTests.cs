@@ -56,6 +56,89 @@ public class RichTextDocumentConverterTests
         Assert.Contains("<li>first</li>", html);
     }
 
+    /// <summary>
+    /// A link inside a link, which some mail programs write, made WPF throw "Element of type
+    /// Hyperlink cannot be placed within the scope of a Hyperlink" while quoting the message in an
+    /// HTML reply, so Reply failed. Like a browser, an &lt;a&gt; that opens inside another closes it
+    /// first, so the inner link is kept as its own link, and no Hyperlink holds another.
+    /// </summary>
+    [StaTheory]
+    [InlineData("<p><a href=\"https://outer.example\">before <a href=\"https://inner.example\">inner</a> after</a></p>")]
+    [InlineData("<p><a href=\"https://outer.example\"><span><b><a href=\"https://inner.example\">inner</a></b></span></a></p>")]
+    [InlineData("<blockquote><p><a href=\"https://outer.example\"><a href=\"https://third.example\"><a href=\"https://inner.example\">inner</a></a></a></p></blockquote>")]
+    public void NestedLinksInHtmlDoNotThrowAndKeepTheInnerLink(string html)
+    {
+        var doc = RichTextDocumentConverter.FromHtml(html);
+
+        var links = Descendants(doc).OfType<Hyperlink>().ToList();
+        Assert.All(links, l => Assert.DoesNotContain(Descendants(l), e => e is Hyperlink));
+        var inner = Assert.Single(links, l => l.NavigateUri == new System.Uri("https://inner.example"));
+        Assert.Equal("inner", new TextRange(inner.ContentStart, inner.ContentEnd).Text);
+
+        var sent = RichTextDocumentConverter.ToHtml(doc);
+        Assert.Contains("<a href=\"https://inner.example\">inner</a>", sent);
+    }
+
+    /// <summary>An unclosed link no longer swallows the links after it.</summary>
+    [StaFact]
+    public void AnUnclosedLinkEndsWhenTheNextLinkStarts()
+    {
+        var doc = RichTextDocumentConverter.FromHtml(
+            "<p><a href=\"https://one.example\">one <a href=\"https://two.example\">two</a> and <a href=\"https://three.example\">three</a></p>");
+        var targets = Descendants(doc).OfType<Hyperlink>().Select(l => l.NavigateUri?.Host).ToList();
+        Assert.Equal(new[] { "one.example", "two.example", "three.example" }, targets);
+    }
+
+    /// <summary>
+    /// A name-only anchor (Outlook's &lt;a name="_MailOriginal"&gt; around a quoted header) is not a
+    /// link: the real link inside it stays a link and is sent as one.
+    /// </summary>
+    [StaFact]
+    public void ANameOnlyAnchorIsNotALinkAndKeepsTheLinkInside()
+    {
+        var doc = RichTextDocumentConverter.FromHtml(
+            "<p><a name=\"_MailOriginal\">From: <a href=\"mailto:a@b.example\">a@b.example</a></a></p>");
+        var link = Assert.Single(Descendants(doc).OfType<Hyperlink>());
+        Assert.Equal(new System.Uri("mailto:a@b.example"), link.NavigateUri);
+        Assert.Contains("<a href=\"mailto:a@b.example\">a@b.example</a>", RichTextDocumentConverter.ToHtml(doc));
+    }
+
+    /// <summary>Insert Link with the caret inside a link puts the new link after it, not inside it.</summary>
+    [StaFact]
+    public void OutsideAnyLinkFromInsideALinkIsJustAfterIt()
+    {
+        var doc = RichTextDocumentConverter.FromHtml("<p>a <a href=\"https://outer.example\"><b>bold link</b></a> b</p>");
+        var outer = Descendants(doc).OfType<Hyperlink>().Single();
+        var inside = outer.ContentStart.GetPositionAtOffset(2)!;
+
+        var at = RichTextDocumentConverter.OutsideAnyLink(inside);
+        Assert.Equal(0, at.CompareTo(outer.ElementEnd));
+
+        var added = new Hyperlink(new Run("new"), at);
+        Assert.Equal(2, Descendants(doc).OfType<Hyperlink>().Count());
+        Assert.DoesNotContain(Descendants(outer), e => ReferenceEquals(e, added));
+    }
+
+    [StaFact]
+    public void OutsideAnyLinkOutsideALinkIsUnchanged()
+    {
+        var doc = RichTextDocumentConverter.FromHtml("<p>plain text</p>");
+        var p = doc.Blocks.OfType<Paragraph>().First();
+        var pos = p.ContentStart.GetPositionAtOffset(3)!;
+        Assert.Equal(0, RichTextDocumentConverter.OutsideAnyLink(pos).CompareTo(pos));
+    }
+
+    private static System.Collections.Generic.IEnumerable<object> Descendants(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            yield return child;
+            if (child is DependencyObject d)
+                foreach (var grand in Descendants(d))
+                    yield return grand;
+        }
+    }
+
     [StaFact]
     public void FromHtml_Hyperlink_RoundTrip()
     {
