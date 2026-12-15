@@ -34,7 +34,11 @@ public static partial class InlineImages
     [GeneratedRegex(@"<img\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex ImgTag();
 
-    [GeneratedRegex(@"\s(?:alt=""""|title=""no description"")", RegexOptions.IgnoreCase)]
+    // The title is the one the editor writes for a picture with no description (plain words,
+    // nothing a pattern would read as anything but itself).
+    private const string NoDescriptionAttribute = "title=\"" + RichTextDocumentConverter.NoDescriptionTitle + "\"";
+
+    [GeneratedRegex(@"\s(?:alt=""""|" + NoDescriptionAttribute + ")", RegexOptions.IgnoreCase)]
     private static partial Regex UndescribedMarkers();
 
     /// <summary>
@@ -43,7 +47,7 @@ public static partial class InlineImages
     /// it back the way HTML mode sends it: no alt attribute at all, and no title.
     /// </summary>
     public static string RestoreUndescribed(string html) =>
-        ImgTag().Replace(html, m => m.Value.Contains("title=\"no description\"", StringComparison.OrdinalIgnoreCase)
+        ImgTag().Replace(html, m => m.Value.Contains(NoDescriptionAttribute, StringComparison.OrdinalIgnoreCase)
             ? UndescribedMarkers().Replace(m.Value, string.Empty)
             : m.Value);
 

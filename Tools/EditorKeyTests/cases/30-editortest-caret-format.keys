@@ -1,0 +1,192 @@
+# The caret's own format. The control keeps a format for the caret that is separate from the
+# text around it, and the next letter typed takes that. The editor works it out in one place,
+# after every command that changes the paragraph under a caret that stays where it is:
+#
+# - Bold, italic, underline, strikethrough and the inline code mark are those of the text the
+#   caret continues.
+# - The kind of paragraph decides the rest: a heading is bold and its level's size; a code
+#   block is in the code font; anything else is body size, in the base font unless it carries
+#   the inline code mark.
+# - What was asked for at the caret with nothing selected (Ctrl+B and the like, Clear
+#   Formatting) wins over both, until the caret moves.
+#
+# What it set is remembered whole, and put back before the next letter if the control dropped
+# any of it. Before this there were seven places that each set part of it for one command, and
+# these went wrong: Normal Text or a heading command on a code block left the next letter in
+# the code font; a heading command undone left the caret at heading size.
+#
+# View, Show Fonts (Ctrl+Shift+W) gives each stretch of one format as where it starts and ends
+# in its paragraph, its font and size, and "bold" and "code" where it has them. With text
+# selected it gives only the paragraphs the selection touches, which is how one line of the
+# long sample is read here (Shift+Home first). A letter typed into text that was loaded comes
+# out as a stretch of its own even when its font, size, weight and mark are the same: the
+# control keeps something for typed text that loaded text does not have. So "0-9 ..., 9-10 ..."
+# with the same words after both is one format. Insert, Load Sample HTML with a Picture
+# (Ctrl+Shift+G) ends with a normal paragraph, a code block of one line, and a normal paragraph:
+# Ctrl+End, then Up, is the code block's line.
+targets: editortest
+
+== Normal Text on a code block: the letter typed next is body text, and is not code
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {END}
+keys: ^%0
+value-is: #StatusBox Normal text
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-9 Segoe UI 10.5, 9-10 Segoe UI 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<p>code linex</p>\\n<p>Below the code.</p>
+
+== Heading 1 on a code block: the letter typed next is heading text
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {END}
+keys: ^%1
+value-is: #StatusBox Heading 1
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18 bold, 9-10 Segoe UI 18 bold
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<h1>code linex</h1>\\n<p>Below the code.</p>
+
+# Enter on the empty last line of a code block ends the block: the line becomes a normal
+# paragraph, and what is typed on it is body text.
+== Enter twice at the end of a code block leaves it, and the letter typed next is not code
+modes: html
+keys: ^+g
+value-is: #StatusBox Sample HTML loaded.
+keys: ^{END}
+keys: {UP}
+keys: {END}
+keys: {ENTER}
+keys: {ENTER}
+value-is: #StatusBox Normal text
+said-is: Result Key
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-1 Segoe UI 10.5
+keys: ^+h
+value-is: #StatusBox <p>Before <img src="cid:plain-picture-1" alt="First loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> between <img src="cid:plain-picture-2" alt="Second loaded" width="48" height="32" style="max-width: 100%; height: auto;" /> after</p>\\n<p>Some <code>inline code</code> here</p>\\n<h2>A heading</h2>\\n<p><a href="https://example.com/"><img src="cid:plain-picture-3" alt="Linked" width="48" height="32" style="max-width: 100%; height: auto;" /></a></p>\\n<ul>\\n<li>Item <img src="cid:plain-picture-4" alt="In a list" width="48" height="32" style="max-width: 100%; height: auto;" /></li>\\n</ul>\\n<table>\\n<tr>\\n<td>Cell <img src="cid:plain-picture-5" alt="In a cell" width="48" height="32" style="max-width: 100%; height: auto;" /></td>\\n</tr>\\n</table>\\n<p>Above the code.</p>\\n<pre><code>code line\\n</code></pre>\\n<p>x</p>\\n<p>Below the code.</p>
+
+== Enter at the end of a heading: the letter typed next is body text
+modes: html
+type: Title
+keys: ^%1
+keys: {ENTER}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-1 Segoe UI 10.5
+keys: ^+h
+value-is: #StatusBox <h1>Title</h1>\\n<p>x</p>
+
+# What was asked for at the caret stays through a paragraph command. (In QuickMail, choosing
+# Quote in the Paragraph style box turned off a Bold just asked for: the command set the
+# caret to "not a heading", which was written as "not bold".)
+== Ctrl+B with nothing selected, then Quote: the letter typed next is bold
+modes: html
+keys: ^b
+value-is: #StatusBox Bold on
+keys: ^+9
+value-is: #StatusBox Quote on
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-1 Segoe UI 10.5 bold
+keys: ^+h
+value-is: #StatusBox <blockquote>\\n<p><strong>x</strong></p>\\n</blockquote>
+
+== Ctrl+B with nothing selected, then Heading 2 and Normal Text: the letter typed next is still bold
+modes: html
+type: one
+keys: ^b
+value-is: #StatusBox Bold on
+keys: ^%2
+value-is: #StatusBox Heading 2
+keys: ^%0
+value-is: #StatusBox Normal text
+type: x
+keys: ^+h
+value-is: #StatusBox <p>one<strong>x</strong></p>
+
+# In a heading everything is bold, and that is the heading, not Bold: Announce Formatting says
+# "Bold off" there. Ctrl+B with nothing selected acts on the caret as it acts on selected
+# heading text: bold was on, so it goes off, "Bold off" is said, and the letter typed next is
+# heading size and not bold. What is sent is the same either way: a heading's text carries no
+# bold of its own. (Decided 2026-12-03 as the rule that changes nothing a person hears; whether
+# Ctrl+B in a heading should do something else is a question for the owner.)
+== Ctrl+B with nothing selected in a heading: Bold off is said, and the letter typed next is heading size, not bold
+modes: html
+type: a heading
+keys: ^%1
+keys: ^b
+value-is: #StatusBox Bold off
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-9 Segoe UI 18 bold, 9-10 Segoe UI 18
+keys: ^+h
+value-is: #StatusBox <h1>a headingx</h1>
+
+# Undo takes a heading command back in one step, the caret's format with it, and Redo puts
+# both back. (The caret's format is set inside the command's undo step, and worked out again
+# after Undo and Redo.)
+== Undo after a heading command: the caret is body size again, and Redo makes it heading size
+modes: html
+type: one
+keys: ^%1
+value-is: #StatusBox Heading 1
+keys: ^z
+text-is: one
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+keys: ^y
+keys: ^t
+value-is: #StatusBox Heading 1, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 18 point
+keys: ^z
+keys: ^t
+value-is: #StatusBox Normal text, Bold off, Italic off, Underline off, Strikethrough off, Font Segoe UI, 10.5 point
+type: x
+text-is: onex
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-4 Segoe UI 10.5
+
+== Bold text, everything deleted: the letter typed next is plain
+modes: html
+keys: ^b
+type: one
+keys: ^a
+keys: {DELETE}
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Normal kt=Off kn=Off] 0-1 Segoe UI 10.5
+keys: ^+h
+value-is: #StatusBox <p>x</p>
+
+# A new size for ordinary text (View, Larger Text, Ctrl+Shift+F) makes the control set every
+# character, and the caret, to it. The caret's format is worked out again afterwards: in a
+# heading it is heading size, not the new body size. This case changes the app's text size, so
+# it starts the app fresh, and so does the first case of the next file.
+== A change of text size with the caret at the end of a heading: the letter typed next is heading size
+modes: html
+fresh
+type: a heading
+keys: ^%1
+keys: ^+f
+value-is: #StatusBox Text size 16.
+type: x
+keys: +{HOME}
+keys: ^+w
+value-is: #StatusBox [Heading1 kt=Off kn=Off] 0-10 Segoe UI 18 bold

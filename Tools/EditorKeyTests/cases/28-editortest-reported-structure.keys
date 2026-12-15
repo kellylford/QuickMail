@@ -1,0 +1,111 @@
+# What the editor control reports to UI Automation about structure: the style id and style name
+# of the text at the caret, in a normal paragraph, a heading, a list item and a quote. View,
+# Show Reported Text Attributes (Ctrl+Shift+Q) asks as a UI Automation client does, from a thread
+# of its own, and writes the answer to Status. (Asked in process, of WinUI's own automation
+# peer, there is no text pattern: the text provider is the rich edit control's, and WinUI hands
+# that to clients itself. The first run of this file found that out.)
+#
+# Reported from use (2026-12-02): on a Heading 1 line the font attributes are read out (18
+# point and so on) and the style, "heading 1", is not. This run is to find out what the control
+# gives for each kind of paragraph.
+#
+# What it gives (CI, 2026-12-02), and what these cases now hold the control to:
+# - No style id and no style name, for anything: "not supported". A heading is told from normal
+#   text only by its font size and weight.
+# - A bullet style for list items: 2 for a bullet, -1 ("other") for a number.
+# - A quote: a leading indent of 18 points, and nothing that says quote.
+# These are a record of what the control does, not of what is wanted. If a case here fails
+# because a style id has appeared, that is the control starting to report structure, and good.
+# The trailing indent is where the editor keeps a quote's depth (a point for each level): the
+# quote case holds it at 1 for one level.
+#
+# Each case moves to the start of its line (Home) before asking. With nothing selected the
+# answer is for the character at the caret, and at the end of a line that is the mark that
+# ends the paragraph, not the text. (The bold case asks with the text selected.)
+#
+# An answer that is a COM object other than UI Automation's own "not supported" and "mixed"
+# is shown as "unrecognized COM object", so "not supported" here is that answer and no other.
+targets: editortest
+
+== What the control reports for a normal paragraph
+modes: html
+type: plain words
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
+said-is: Content Reported
+
+== What the control reports for a Heading 1
+modes: html
+type: a heading
+keys: ^%1
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=18, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
+keys: ^%0
+
+== What the control reports for a Heading 2
+modes: html
+type: a heading
+keys: ^%2
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=14.25, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
+keys: ^%0
+
+== What the control reports for a bullet list item
+modes: html
+type: an item
+keys: ^+l
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=2, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
+keys: ^+l
+
+== What the control reports for a numbered list item
+modes: html
+type: an item
+keys: ^+n
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=-1, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
+keys: ^+n
+
+== What the control reports for a quote
+modes: html
+type: quoted words
+keys: ^+9
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=400, IndentationLeading=18, IndentationTrailing=1
+keys: ^+9
+
+== What the control reports for bold text
+modes: html
+type: bold words
+keys: ^a
+keys: ^b
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Segoe UI", FontSize=10.5, FontWeight=700, IndentationLeading=0, IndentationTrailing=0
+keys: ^b
+
+== What the plain editor reports
+modes: plain
+type: plain words
+keys: {HOME}
+keys: ^+q
+value-is: #StatusBox StyleId=not supported, StyleName=not supported, BulletStyle=0, FontName="Consolas", FontSize=10.5, FontWeight=400, IndentationLeading=0, IndentationTrailing=0
+
+# Which platform version answered the questions above: Help, Editor Platform Version writes the
+# version of the WinUI assembly that is loaded. The values in this file were recorded on Windows
+# App SDK 1.8 (the build named below). The same values came back on 2.7.0 and on
+# 2.7.1-experimental (2026-12-02, on a side branch; the experimental build named itself as file
+# 3.0.0.0, product 3.0.0.0+5594549b002ae098cdb75ec8e26682c22c3f326c). When the package is
+# moved to another version this step fails and names the new build: read the rest of the file's
+# results as that version's, and put the new build here.
+== The platform version the editor control comes from
+modes: html
+keys: %h
+keys: v
+value-is: #StatusBox WinUI Microsoft.WinUI 3.0.0.0, file 3.0.0.2608, product 3.0.0.0+b497e527e22752d08aabb176820923028f16f003
+said-is: Content Version

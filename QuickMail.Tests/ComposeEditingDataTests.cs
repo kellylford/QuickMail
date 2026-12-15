@@ -13,6 +13,8 @@ using QuickMail.Services;
 using QuickMail.ViewModels;
 using Xunit;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 [Collection("WpfTests")]

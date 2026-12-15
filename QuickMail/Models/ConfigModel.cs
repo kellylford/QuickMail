@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Models;
 
 /// <summary>Global application configuration plus optional per-account overrides.</summary>
@@ -354,6 +356,15 @@ public class ConfigModel
     /// (#883, dotnet/wpf#6106). On by default.
     /// </summary>
     public bool CheckSpellingAsYouType { get; set; } = true;
+
+    /// <summary>
+    /// The new message editor (#1099): compose windows opened afterwards use the hosted WinUI
+    /// editor (<c>Controls/WinUiEditorHost</c>) for the body in every mode, Plain Text, Markdown
+    /// and HTML, in place of the WPF text box and rich text box. On by default. Off, QuickMail
+    /// uses the WPF editors and runs no WinUI code at all; it is the way back if the new editor
+    /// misbehaves.
+    /// </summary>
+    public bool UseNewEditor { get; set; } = true;
 
     /// <summary>Automatically save composes as drafts while editing.</summary>
     public bool AutoSaveDrafts { get; set; } = true;

@@ -1,0 +1,64 @@
+# The Edit menu: Undo, Redo, Cut, Copy, Paste and Select All chosen from the menu bar must act on
+# the message body, the same as their keys do. The menu items are WPF's own editing commands, and
+# the new editor is not a WPF control, so nothing guaranteed they reached it.
+
+== Edit menu, Select All selects the whole body
+text: one two three
+caret: start
+keys: %e
+wait: 0.8
+keys: a
+wait: 0.8
+front-is: New Message
+selection-is: "one two three"
+typing-works
+
+== Edit menu, Cut removes the selection
+text: one two three
+caret: select "two "
+keys: %e
+wait: 0.8
+keys: t
+wait: 0.8
+text-is: one three
+typing-works
+
+== Edit menu, Copy then Paste puts the copy in
+text: one two
+caret: select "two"
+keys: %e
+wait: 0.8
+keys: c
+wait: 0.8
+keys: {END}
+keys: %e
+wait: 0.8
+keys: p
+wait: 0.8
+text-is: one twotwo
+typing-works
+
+== Edit menu, Undo takes back a deletion
+text: one two
+caret: select " two"
+keys: {DELETE}
+text-is: one
+keys: %e
+wait: 0.8
+keys: u
+wait: 0.8
+text-is: one two
+typing-works
+
+== Edit menu, Redo does it again
+text: one two
+caret: select " two"
+keys: {DELETE}
+keys: ^z
+text-is: one two
+keys: %e
+wait: 0.8
+keys: r
+wait: 0.8
+text-is: one
+typing-works
