@@ -10,6 +10,8 @@ using QuickMail.ViewModels;
 using QuickMail.Views;
 using Xunit;
 
+using TheIdeaPlace.Editor;
+
 namespace QuickMail.Tests;
 
 /// <summary>

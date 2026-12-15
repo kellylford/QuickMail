@@ -258,6 +258,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _checkSpellingAsYouType = true;
 
+    /// <summary>The new message editor (#1099). Bound to the Composing checkbox; on by default.</summary>
+    [ObservableProperty]
+    private bool _useNewEditor = true;
+
     // ── Windowing ──────────────────────────────────────────────────────────────────
 
     [ObservableProperty]
@@ -596,6 +600,7 @@ public partial class SettingsViewModel : ObservableObject
         SuggestPeopleEmailed             = cfg.SuggestPeopleEmailed;
         AutoSaveIntervalSeconds          = cfg.AutoSaveIntervalSeconds;
         CheckSpellingAsYouType           = cfg.CheckSpellingAsYouType;
+        UseNewEditor                     = cfg.UseNewEditor;
         ReplyInOriginalFormat            = cfg.ReplyInOriginalFormat;
         DefaultComposeMode = cfg.DefaultComposeMode switch
         {
@@ -723,6 +728,7 @@ public partial class SettingsViewModel : ObservableObject
         cfg.SuggestPeopleEmailed             = SuggestPeopleEmailed;
         cfg.AutoSaveIntervalSeconds          = AutoSaveIntervalSeconds;
         cfg.CheckSpellingAsYouType           = CheckSpellingAsYouType;
+        cfg.UseNewEditor                     = UseNewEditor;
         cfg.ReplyInOriginalFormat            = ReplyInOriginalFormat;
         SaveSoundSettings(cfg);
         cfg.DefaultComposeMode = DefaultComposeMode switch

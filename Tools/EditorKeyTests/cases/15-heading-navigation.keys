@@ -1,0 +1,66 @@
+# Next Heading (Ctrl+Alt+H) and Previous Heading (Ctrl+Alt+Shift+H) in a message. They are the
+# editor's own commands, registered in the message window as compose.nextHeading and
+# compose.previousHeading and listed in its Edit menu. The caret goes to the start of the
+# heading's line. In an HTML message the move is announced as any move into another kind of
+# paragraph is ("Heading 2", with Announce formatting while navigating on, which the fixture
+# profile has). With no heading that way the caret stays and a hint says so.
+#
+# What is checked is the caret and the text QuickMail hands to a screen reader. What is heard
+# is for a person to check.
+
+== Next Heading and Previous Heading in an HTML message move the caret and the heading is announced
+modes: html
+markdown: # One\n\nbody\n\n## Two\n\nend
+caret: after "bo"
+wait: 2
+keys: ^%h
+caret-is: before "Two"
+announced-as: Result at-once Heading 2
+keys: ^%h
+announced-as: Hint at-once No next heading
+caret-is: before "Two"
+keys: ^%+h
+caret-is: start
+announced-as: Result at-once Heading 1
+keys: ^%+h
+announced-as: Hint at-once No previous heading
+caret-is: start
+typing-works
+
+== Next Heading chosen from the Edit menu
+modes: html
+markdown: # One\n\nbody\n\n## Two\n\nend
+caret: after "bo"
+wait: 2
+keys: %e
+wait: 0.8
+keys: n
+wait: 0.8
+caret-is: before "Two"
+typing-works
+
+== In Markdown, Next Heading and Previous Heading go to the lines that start a heading
+modes: markdown
+text: # One\nbody\n## Two
+caret: after "bo"
+keys: ^%h
+caret-is: before "## Two"
+keys: ^%h
+announced-as: Hint at-once No next heading
+caret-is: before "## Two"
+keys: ^%+h
+caret-is: start
+keys: ^%+h
+announced-as: Hint at-once No previous heading
+text-is: # One\nbody\n## Two
+typing-works
+
+# In Plain Text the commands are not offered, so the keys do nothing.
+== In Plain Text the keys change nothing
+modes: plain
+text: # One\nbody\n## Two
+caret: after "bo"
+keys: ^%h
+caret-is: after "bo"
+text-is: # One\nbody\n## Two
+typing-works

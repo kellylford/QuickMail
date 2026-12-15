@@ -222,6 +222,8 @@ public class ShortcutExposureTests
             ["_Markdown"] = "Ctrl+Shift+2",
             ["_HTML"] = "Ctrl+Shift+3",
             ["Open preview"] = "F8",
+            ["_Next Heading"] = "Ctrl+Alt+H",
+            ["Previous _Heading"] = "Ctrl+Shift+Alt+H",
             ["_Bold"] = "Ctrl+B",
             ["_Italic"] = "Ctrl+I",
             ["_Underline"] = "Ctrl+U",

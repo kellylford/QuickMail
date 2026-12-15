@@ -1,0 +1,95 @@
+# The facts beside the words. A report of where the caret is carries its words ("Heading 2"),
+# as it always has, and now the same thing as facts an app can read without reading the words:
+# the heading level, the kind of list and the item's level, the quote depth, whether it is a code
+# block, and the row and column of a table cell. It carries them twice: for where the caret now
+# is and for where it was. An app that wants its own wording, another language or a sound uses
+# the facts; an app that only wants it to work uses the words.
+#
+# Reports, Show Last Location Report (Ctrl+Shift+P) writes the last report to Status, whole:
+#
+#   <the report's words>. Now: <facts> (<the words the facts give for themselves>). Was: <the same>.
+#
+# The facts are written "heading 2, list Bullet 1, quote 0, code no, row 0, column 0": the heading
+# level (0 for none), the kind of list (None, Bullet, Numbered) and the item's level (1 for the
+# outer list, 0 for none), the quote depth, code block yes or no, and the table row and column
+# (0 when not in a table). While that report is in Status a newer report takes its place, so a
+# step that moves the caret without a key is followed by the new report with no key between.
+#
+# Insert, Load Sample HTML with Structure (Ctrl+Shift+8) loads one of every kind of paragraph,
+# each with different words, so the caret is put by the words: "First heading" (1), "Plain
+# one.", "Second heading" and "Third heading" (both 2, one straight after the other), "Plain
+# two.", "Bullet top" with "Bullet nested" inside it, "Numbered top", "Plain three.", a quote
+# holding "Quote one.", a quote inside it holding "Quote two." and a list item "Quoted bullet",
+# "Plain four.", a code block "sample code", a table of "Cell A" and "Cell B" over "Cell C" and
+# "Cell D", "Last heading" (3) and "The end.". After the load the caret is at the start, in
+# "First heading", and nothing is reported: the document was put there by code.
+targets: editortest
+
+== A heading: the report says its level in words and in facts, and where the caret was
+fresh
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+caret: after "Plain one"
+value-is: #StatusBox Normal text
+said-is: Location Caret
+keys: ^+p
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+said-is: Content Location
+caret: after "Second heading"
+value-is: #StatusBox Heading 2. Now: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2). Was: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text).
+caret: after "Last heading"
+value-is: #StatusBox Heading 3. Now: heading 3, list None 0, quote 0, code no, row 0, column 0 (Heading 3). Was: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2).
+typing-works
+
+== List items at two levels, and a numbered item
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: ^+p
+caret: after "Bullet top"
+value-is: #StatusBox Bullet list item. Now: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Bullet nested"
+value-is: #StatusBox Bullet list item, level 2. Now: heading 0, list Bullet 2, quote 0, code no, row 0, column 0 (Bullet list item, level 2). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+caret: after "Numbered top"
+value-is: #StatusBox Numbered list item. Now: heading 0, list Numbered 1, quote 0, code no, row 0, column 0 (Numbered list item). Was: heading 0, list Bullet 2, quote 0, code no, row 0, column 0 (Bullet list item, level 2).
+typing-works
+
+== A quote at two depths, and a list item inside a quote
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: ^+p
+caret: after "Quote one"
+value-is: #StatusBox Quote. Now: heading 0, list None 0, quote 1, code no, row 0, column 0 (Quote). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Quote two"
+value-is: #StatusBox Quote, level 2. Now: heading 0, list None 0, quote 2, code no, row 0, column 0 (Quote, level 2). Was: heading 0, list None 0, quote 1, code no, row 0, column 0 (Quote).
+caret: after "Quoted bullet"
+value-is: #StatusBox Bullet list item, quote. Now: heading 0, list Bullet 1, quote 1, code no, row 0, column 0 (Bullet list item, quote). Was: heading 0, list None 0, quote 2, code no, row 0, column 0 (Quote, level 2).
+typing-works
+
+== A code block and a table cell
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: ^+p
+caret: after "sample code"
+value-is: #StatusBox Code block. Now: heading 0, list None 0, quote 0, code yes, row 0, column 0 (Code block). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Cell B"
+value-is: #StatusBox Table cell, row 1, column 2. Now: heading 0, list None 0, quote 0, code no, row 1, column 2 (Table cell, row 1, column 2). Was: heading 0, list None 0, quote 0, code yes, row 0, column 0 (Code block).
+caret: after "Cell C"
+value-is: #StatusBox Table cell, row 2, column 1. Now: heading 0, list None 0, quote 0, code no, row 2, column 1 (Table cell, row 2, column 1). Was: heading 0, list None 0, quote 0, code no, row 1, column 2 (Table cell, row 1, column 2).
+
+# Enter at the end of a heading starts a normal paragraph, and the editor reports it as where
+# the caret now is: a report made by a key, with the heading as where the caret was.
+== Enter at the end of a heading: the report comes from the key and says the heading was left
+modes: html
+type: Title
+keys: ^%2
+value-is: #StatusBox Heading 2
+keys: {ENTER}
+value-is: #StatusBox Normal text
+said-is: Location Key
+keys: ^+p
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2).
+typing-works

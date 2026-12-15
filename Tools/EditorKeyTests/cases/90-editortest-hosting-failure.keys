@@ -1,0 +1,74 @@
+# What the control does when Windows refuses the formatted editor, or takes its window away.
+# Windows says so late: after Show and LoadHtml have returned true, and after content is loaded.
+# The control then puts the plain editor back with the words, the keyboard and the title.
+#
+# It cannot be made to happen for real, so Editor Test has a command for it (View, Break the
+# Formatted Editor, Ctrl+Shift+B). With no formatted editor made yet, the next one is refused
+# where Windows would refuse it. With one made, its window is taken away now. From that point
+# the code that runs is the control's own.
+#
+# Once it has failed, the formatted editor is not offered again while the app runs. So every
+# case here starts the app fresh, and this file is the last one: nothing runs after it in an
+# app that has lost its formatted editor.
+targets: editortest
+
+== LoadHtml into a formatted editor Windows then refuses: the words, the keyboard and the title come back
+modes: plain
+fresh
+type: before
+keys: ^+b
+value-is: #StatusBox The next formatted editor will be refused.
+keys: ^+t
+value-is: #StatusBox The formatted editor is unavailable. Plain text is showing.
+mode-is: plain
+text-is: Loaded heading\nA bold word and a link (https://example.com/).\n> A quoted line.
+focus-is: Document body
+typing-works
+
+== After the refusal the formatted form is not offered again, and plain text goes on working
+modes: plain
+fresh
+keys: ^+b
+keys: ^+t
+value-is: #StatusBox The formatted editor is unavailable. Plain text is showing.
+keys: ^+t
+value-is: #StatusBox Windows would not create the formatted editor.
+mode-is: plain
+text-is: Loaded heading\nA bold word and a link (https://example.com/).\n> A quoted line.
+typing-works
+
+== A formatted editor whose window is taken away: what was typed is kept, as plain text
+modes: html
+fresh
+type: one two
+keys: ^+b
+value-is: #StatusBox The formatted editor is unavailable. Plain text is showing.
+mode-is: plain
+text-is: one two
+focus-is: Document body
+typing-works
+
+== Edits made after a load are kept when the window is taken away
+modes: html
+fresh
+keys: ^+t
+type: x
+keys: ^+b
+value-is: #StatusBox The formatted editor is unavailable. Plain text is showing.
+mode-is: plain
+text-is: xLoaded heading\nA bold word and a link (https://example.com/).\n> A quoted line.
+typing-works
+
+== The keyboard is not taken from another field when the formatted editor fails
+modes: html
+fresh
+type: one
+keys: +{TAB}
+focus-is: #TitleBox
+keys: ^+b
+value-is: #StatusBox The formatted editor is unavailable. Plain text is showing.
+mode-is: plain
+focus-is: #TitleBox
+type: abc
+value-is: #TitleBox abc
+text-is: one

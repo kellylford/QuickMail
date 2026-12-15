@@ -1,4 +1,4 @@
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// Wording for the kind of block at the caret, shared by the HTML and Markdown

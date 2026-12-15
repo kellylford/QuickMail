@@ -1,0 +1,207 @@
+# The app says which kinds of structure it wants reported: headings, lists, quotes, code blocks,
+# tables. A kind that is left out is neither reported nor counted as a change: with lists left
+# out, moving from a normal paragraph into a list item says nothing, and a list item inside a
+# quote is reported as the quote, in the words and in the facts. What a command did ("Heading 2")
+# is a result, and is reported whatever is asked for here.
+#
+# Editor Test's Reports menu has a checked item for each kind, with a key: Headings (F2), Lists
+# (F3), Quotes (F4), Code Blocks (F5), Tables (F7). Each writes what is now asked for to Status:
+# "Reported structure: Headings, Quotes, CodeBlocks, Tables." Every Heading Line (F8) asks for a
+# heading to be reported on every heading line, not only when the kind of paragraph changes.
+# Pause Reports (F9) is what an app does around its own work in the document: reports off, and
+# on again after.
+#
+# The document is the structure sample (Ctrl+Shift+8), and the last report is read with
+# Ctrl+Shift+P; both are described in 33-editortest-location-facts.keys. A step that must
+# report nothing is followed by a wait and the same Status as before it.
+#
+# Every case puts back what it changed, so the cases after it start with every kind reported.
+targets: editortest
+
+== Lists left out: a list item is not reported, and inside a quote it is the quote
+fresh
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F3}
+value-is: #StatusBox Reported structure: Headings, Quotes, CodeBlocks, Tables.
+keys: %r
+checked-is: #ReportsLists no
+checked-is: #ReportsHeadings yes
+checked-is: #ReportsQuotes yes
+keys: {ESC}
+keys: {ESC}
+caret: after "Plain two"
+value-is: #StatusBox Normal text
+keys: ^+p
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Bullet top"
+wait: 1
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Quoted bullet"
+value-is: #StatusBox Quote. Now: heading 0, list None 0, quote 1, code no, row 0, column 0 (Quote). Was: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text).
+caret: after "Quote one"
+wait: 1
+value-is: #StatusBox Quote. Now: heading 0, list None 0, quote 1, code no, row 0, column 0 (Quote). Was: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text).
+keys: {F3}
+value-is: #StatusBox Reported structure: All.
+keys: %r
+checked-is: #ReportsLists yes
+keys: {ESC}
+keys: {ESC}
+caret: after "Quoted bullet"
+value-is: #StatusBox Bullet list item, quote
+said-is: Location Caret
+typing-works
+
+== Headings left out: a heading is normal text, and leaving one is not a change
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F2}
+value-is: #StatusBox Reported structure: Lists, Quotes, CodeBlocks, Tables.
+keys: ^+p
+caret: after "Bullet top"
+value-is: #StatusBox Bullet list item. Now: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item). Was: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text).
+caret: after "Second heading"
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+caret: after "Plain one"
+wait: 1
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+keys: {F2}
+value-is: #StatusBox Reported structure: All.
+caret: after "Last heading"
+value-is: #StatusBox Heading 3
+said-is: Location Caret
+typing-works
+
+# The heading command's result is said: it is what the command did. Enter at the end of the
+# heading then starts a normal paragraph, which with headings left out is no change.
+== Headings left out: a heading command still gives its result, and Enter after the heading reports nothing
+modes: html
+keys: {F2}
+value-is: #StatusBox Reported structure: Lists, Quotes, CodeBlocks, Tables.
+type: Title
+keys: ^%2
+value-is: #StatusBox Heading 2
+said-is: Result Command
+keys: {ENTER}
+wait: 1
+value-is: #StatusBox Heading 2
+said-is: Result Command
+keys: {F2}
+value-is: #StatusBox Reported structure: All.
+typing-works
+
+== Quotes left out: a quote is normal text, and a list item inside one is a list item
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F4}
+value-is: #StatusBox Reported structure: Headings, Lists, CodeBlocks, Tables.
+keys: ^+p
+caret: after "Quoted bullet"
+value-is: #StatusBox Bullet list item. Now: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Quote two"
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+caret: after "Plain four"
+wait: 1
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+keys: {F4}
+value-is: #StatusBox Reported structure: All.
+caret: after "Quote two"
+value-is: #StatusBox Quote, level 2
+typing-works
+
+== Code blocks and tables left out, then put back one at a time
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F5}
+value-is: #StatusBox Reported structure: Headings, Lists, Quotes, Tables.
+keys: {F7}
+value-is: #StatusBox Reported structure: Headings, Lists, Quotes.
+keys: ^+p
+caret: after "Bullet top"
+value-is: #StatusBox Bullet list item. Now: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "sample code"
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+caret: after "Cell B"
+wait: 1
+value-is: #StatusBox Normal text. Now: heading 0, list None 0, quote 0, code no, row 0, column 0 (Normal text). Was: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item).
+keys: {F7}
+value-is: #StatusBox Reported structure: Headings, Lists, Quotes, Tables.
+caret: after "Cell C"
+value-is: #StatusBox Table cell, row 2, column 1
+keys: {F5}
+value-is: #StatusBox Reported structure: All.
+caret: after "sample code"
+value-is: #StatusBox Code block
+said-is: Location Caret
+
+# "Second heading" and "Third heading" are both Heading 2, one straight after the other. Asked
+# for on every heading line, the second one is reported, with a heading 2 as where the caret
+# was. Moving and typing inside one heading line reports nothing. Asked for only when the kind
+# changes, which is how the editor starts, going from one to the other reports nothing.
+== A heading on every heading line: two headings of one level, one after the other
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F8}
+value-is: #StatusBox A heading is reported on every heading line.
+keys: %r
+checked-is: #ReportsEvery yes
+keys: {ESC}
+keys: {ESC}
+caret: after "Second heading"
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: ^+p
+value-is: #StatusBox Heading 2. Now: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+caret: after "Third heading"
+value-is: #StatusBox Heading 2. Now: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2). Was: heading 2, list None 0, quote 0, code no, row 0, column 0 (Heading 2).
+keys: {F8}
+value-is: #StatusBox A heading is reported when the kind of paragraph changes.
+keys: {F8}
+value-is: #StatusBox A heading is reported on every heading line.
+keys: {LEFT}
+type: x
+wait: 1
+value-is: #StatusBox A heading is reported on every heading line.
+keys: {UP}
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: {F8}
+value-is: #StatusBox A heading is reported when the kind of paragraph changes.
+keys: %r
+checked-is: #ReportsEvery no
+keys: {ESC}
+keys: {ESC}
+keys: {DOWN}
+wait: 1
+value-is: #StatusBox A heading is reported when the kind of paragraph changes.
+typing-works
+
+# While reports are paused a move is not reported. It is not remembered either: once reports
+# are on again, the next move is compared with where the caret was before the pause.
+== Reports paused: a move says nothing, and the next move after the pause is compared with the place before it
+modes: html
+keys: ^+8
+value-is: #StatusBox Structure sample loaded.
+keys: {F9}
+value-is: #StatusBox Location reports are paused.
+keys: %r
+checked-is: #ReportsPause yes
+keys: {ESC}
+keys: {ESC}
+caret: after "Bullet top"
+wait: 1
+value-is: #StatusBox Location reports are paused.
+keys: {F9}
+value-is: #StatusBox Location reports are on.
+keys: {LEFT}
+value-is: #StatusBox Bullet list item
+said-is: Location Caret
+keys: ^+p
+value-is: #StatusBox Bullet list item. Now: heading 0, list Bullet 1, quote 0, code no, row 0, column 0 (Bullet list item). Was: heading 1, list None 0, quote 0, code no, row 0, column 0 (Heading 1).
+typing-works

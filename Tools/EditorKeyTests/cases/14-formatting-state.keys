@@ -1,0 +1,51 @@
+# What QuickMail announces for Announce Formatting State (Ctrl+T) in an HTML message: the text
+# it hands to a screen reader, read from its debug log. The kind of paragraph, a period, then
+# bold, italic, underline and strikethrough, and inline code, a picture and a link where there
+# is one. No font and no size: this window has never given them.
+#
+# The editor's list of these facts became a public member with more in it (the font, the size,
+# "Code mixed"). These cases hold the message window to the words it had before that. They were
+# written from the code as it was, at the time of that change, not run against it.
+
+== Ctrl+T on normal text
+modes: html
+text: one two three
+caret: after "one"
+keys: ^t
+announced-as: Result interrupt Normal text. Bold off, Italic off, Underline off, Strikethrough off.
+typing-works
+
+== Ctrl+T on a bold selection
+modes: html
+text: one two three
+caret: select "two"
+keys: ^b
+announced-as: Result interrupt Bold on
+keys: ^t
+announced-as: Result interrupt Normal text. Bold on, Italic off, Underline off, Strikethrough off.
+keys: ^a
+keys: ^t
+announced-as: Result interrupt Normal text. Bold mixed, Italic off, Underline off, Strikethrough off.
+
+== Ctrl+T in a heading: the heading, and bold is not on
+modes: html
+text: one
+keys: ^%2
+announced-as: Result interrupt Heading 2
+keys: ^t
+announced-as: Result interrupt Heading 2. Bold off, Italic off, Underline off, Strikethrough off.
+
+== Ctrl+T in a quoted list item
+modes: html
+markdown: > - one
+caret: after "on"
+wait: 2
+keys: ^t
+announced-as: Result interrupt Bullet list item, quote. Bold off, Italic off, Underline off, Strikethrough off.
+
+== Ctrl+T in inline code
+modes: html
+markdown: some `code` here
+caret: after "co"
+keys: ^t
+announced-as: Result interrupt Normal text. Bold off, Italic off, Underline off, Strikethrough off, Code on.
