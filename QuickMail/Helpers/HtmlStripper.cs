@@ -153,7 +153,12 @@ public static class HtmlStripper
                             // The link's own trailing spaces go after the address, not before it:
                             // "See the (address) map", never "See the  (address)map".
                             int textEnd = sb.Length;
-                            while (textEnd > linkTextStart && sb[textEnd - 1] == ' ') textEnd--;
+                            while (textEnd > linkTextStart)
+                            {
+                                if (char.IsWhiteSpace(sb[textEnd - 1])) textEnd--;
+                                else if (textEnd - 6 >= linkTextStart && sb.ToString(textEnd - 6, 6) == "&nbsp;") textEnd -= 6;
+                                else break;
+                            }
                             var trailing = sb.ToString(textEnd, sb.Length - textEnd);
                             sb.Length = textEnd;
                             sb.Append(" (").Append(decodedHref).Append(')');
@@ -179,11 +184,15 @@ public static class HtmlStripper
 
         // A link touching the next one ("(https://a.example)map"): a space after the ")" keeps the
         // next text out of the address, where plain-text link detection would read
-        // "https://a.example)map" as one address. Later positions first, so earlier ones hold.
+        // "https://a.example)map" as one address. That detection runs to whitespace and then drops
+        // trailing punctuation (MessageBodyHtmlBuilder.AutoLinkUrl), so anything else that follows
+        // gets the space. Later positions first, so earlier ones hold.
         for (int t = targetEnds.Count - 1; t >= 0; t--)
         {
             int at = targetEnds[t];
-            if (at < sb.Length && (char.IsLetterOrDigit(sb[at]) || sb[at] == '&'))
+            if (at < sb.Length && !char.IsWhiteSpace(sb[at])
+                && !(at + 6 <= sb.Length && sb.ToString(at, 6) == "&nbsp;")   // still encoded here
+                && Array.IndexOf(MessageBodyHtmlBuilder.AutoLinkTrailingPunct, sb[at]) < 0)
                 sb.Insert(at, ' ');
         }
 

@@ -116,7 +116,7 @@ public static class MessageBodyHtmlBuilder
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
         HtmlRegexTimeout);
 
-    private static readonly char[] AutoLinkTrailingPunct =
+    internal static readonly char[] AutoLinkTrailingPunct =
         ['.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\'',
          // Curly and angled quotation marks, which many mail programs type by themselves.
          '\u2018', '\u2019', '\u201A', '\u201C', '\u201D', '\u201E', '\u00AB', '\u00BB', '\u2039', '\u203A'];

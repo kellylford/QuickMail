@@ -137,6 +137,25 @@ public class HtmlStripperTests
         "second (https://second.example/) first (https://first.example/)")]
     [InlineData("<p><a href=\"https://a.example/\">a</a>, then b</p>",
         "a (https://a.example/), then b")]
+    [InlineData("<p><a href=\"https://u1.example/\">Report</a><a href=\"https://u2.example/\">(PDF)</a></p>",
+        "Report (https://u1.example/) (PDF) (https://u2.example/)")]
+    [InlineData("<p><a href=\"https://u1.example/\">Sale</a><a href=\"https://u2.example/\"><img alt=\"Logo\"></a></p>",
+        "Sale (https://u1.example/) [Logo] (https://u2.example/)")]
+    [InlineData("<p><a href=\"https://u1.example/\">$5</a>/month</p>",
+        "$5 (https://u1.example/) /month")]
+    [InlineData("<p><a href=\"https://u1.example/\">Tom</a>&amp;Jerry</p>",
+        "Tom (https://u1.example/) &Jerry")]
+    [InlineData("<p><a href=\"https://u1.example/\">See the&nbsp;</a>map</p>",
+        "See the (https://u1.example/) map")]   // the link's own no-break space, moved after the address
+    [InlineData("<p>end <a href=\"https://u1.example/\">here </a></p>",
+        "end here (https://u1.example/)")]
     public void TouchingLinksStayApart(string html, string expected) =>
         Assert.Equal(expected, HtmlStripper.ToPlainText(html).Trim());
+
+    /// <summary>Without link targets (previews, search) the text is unchanged.</summary>
+    [Fact]
+    public void WithoutLinkTargetsTouchingLinksAreUnchanged() =>
+        Assert.Equal("See the map", HtmlStripper.ToPlainText(
+            "<p><a href=\"https://o.example/\">See the </a><a href=\"https://i.example/\">map</a></p>",
+            includeLinkTargets: false).Trim());
 }
