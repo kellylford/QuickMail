@@ -1,0 +1,255 @@
+# The editor's content as an app takes it out: EditorControl.GetHtml and GetMarkdown. Editor Test
+# writes what they give into its status box on one line (View, Show Document as HTML, Ctrl+Shift+H;
+# Show Document as Markdown, Ctrl+Shift+M), with each line end shown as a backslash and an n. Each
+# document here is made with real keys, so this is the whole way from the keyboard to the HTML
+# and Markdown an app would send or save.
+#
+# In this file "\\n" is that backslash and n; "\n" in a text: step is Enter.
+# No step waits before a Show command. The editor reports where the caret is a little after a
+# key, into the same status box; Editor Test keeps what a Show command wrote until the next key,
+# and says which it was in the box's item status ("Content Html", "Content Markdown").
+targets: editortest
+
+== Plain words are one paragraph
+modes: html
+type: one two
+keys: ^+h
+value-is: #StatusBox <p>one two</p>
+said-is: Content Html
+keys: ^+m
+value-is: #StatusBox one two
+said-is: Content Markdown
+text-is: one two
+focus-is: Document body
+typing-works
+
+== Two paragraphs
+modes: html
+text: one\ntwo
+keys: ^+h
+value-is: #StatusBox <p>one</p>\\n<p>two</p>
+keys: ^+m
+value-is: #StatusBox one\\n\\ntwo
+
+== An empty line between two paragraphs is kept
+modes: html
+text: one\n\ntwo
+keys: ^+h
+value-is: #StatusBox <p>one</p>\\n<p><br /></p>\\n<p>two</p>
+keys: ^+m
+value-is: #StatusBox one\\n\\n\\n\\ntwo
+
+== A bold word and an italic word
+modes: html
+text: one two three
+caret: select "two"
+keys: ^b
+caret: select "three"
+keys: ^i
+caret: end
+keys: ^+h
+value-is: #StatusBox <p>one <strong>two</strong> <em>three</em></p>
+keys: ^+m
+value-is: #StatusBox one **two** *three*
+
+== Bold switched on with nothing selected, then typed
+modes: html
+type: "plain "
+keys: ^b
+type: bold
+keys: ^b
+type: " plain"
+keys: ^+h
+value-is: #StatusBox <p>plain <strong>bold</strong> plain</p>
+keys: ^+m
+value-is: #StatusBox plain **bold** plain
+
+== A heading, then normal text
+modes: html
+keys: ^%2
+type: Title
+keys: {ENTER}
+type: body
+keys: ^+h
+value-is: #StatusBox <h2>Title</h2>\\n<p>body</p>
+keys: ^+m
+value-is: #StatusBox ## Title\\n\\nbody
+
+== A bullet list of two items, then text after it
+modes: html
+keys: ^+l
+type: one
+keys: {ENTER}
+type: two
+keys: {ENTER}
+keys: {ENTER}
+type: after
+keys: ^+h
+value-is: #StatusBox <ul>\\n<li>one</li>\\n<li>two</li>\\n</ul>\\n<p>after</p>
+keys: ^+m
+value-is: #StatusBox - one\\n- two\\n\\nafter
+
+== A numbered list
+modes: html
+keys: ^+n
+type: one
+keys: {ENTER}
+type: two
+keys: ^+h
+value-is: #StatusBox <ol>\\n<li>one</li>\\n<li>two</li>\\n</ol>
+keys: ^+m
+value-is: #StatusBox 1. one\\n2. two
+
+== A list item moved in a level with Tab
+modes: html
+keys: ^+l
+type: one
+keys: {ENTER}
+type: two
+keys: {TAB}
+keys: ^+h
+value-is: #StatusBox <ul>\\n<li><p>one</p>\\n<ul>\\n<li>two</li>\\n</ul>\\n</li>\\n</ul>
+keys: ^+m
+value-is: #StatusBox - one\\n  - two
+
+== A quote
+modes: html
+text: one
+keys: ^+9
+keys: ^+h
+value-is: #StatusBox <blockquote>\\n<p>one</p>\\n</blockquote>
+keys: ^+m
+value-is: #StatusBox > one
+keys: ^+9
+
+== A link put in with Insert Link
+modes: html
+type: "See "
+keys: ^l
+front-is: Insert Link
+type: example.com
+keys: {TAB}
+type: the site
+keys: {ENTER}
+front-is: Editor Test
+value-is: #StatusBox Link inserted
+keys: ^+h
+value-is: #StatusBox <p>See <a href="https://example.com/">the site</a></p>
+keys: ^+m
+value-is: #StatusBox See [the site](https://example.com/)
+
+== The sample document, which has one of everything and a table
+modes: html
+keys: ^+d
+value-is: #StatusBox Sample document loaded.
+keys: ^+h
+value-is: #StatusBox <h2>Heading two</h2>\\n<p>Normal paragraph with a mispeled word, <strong>bold text</strong> and a <a href="https://example.com">link</a>.</p>\\n<ul>\\n<li>bullet one</li>\\n<li>bullet two</li>\\n</ul>\\n<ol>\\n<li>numbered one</li>\\n</ol>\\n<blockquote>\\n<p>quoted text</p>\\n</blockquote>\\n<pre><code>code line\\n</code></pre>\\n<table>\\n<tr>\\n<th scope="col">Name</th>\\n<th scope="col">Size</th>\\n</tr>\\n<tr>\\n<td>One</td>\\n<td>12</td>\\n</tr>\\n</table>\\n<p>After the table.</p>
+keys: ^+m
+value-is: #StatusBox ## Heading two\\n\\nNormal paragraph with a mispeled word, **bold text** and a [link](https://example.com).\\n\\n- bullet one\\n- bullet two\\n\\n1. numbered one\\n\\n> quoted text\\n\\n```\\ncode line\\n```\\n\\n| Name | Size |\\n| --- | --- |\\n| One | 12 |\\n\\nAfter the table.
+
+== The commands from the View menu, and the keyboard goes back to the document
+modes: html
+type: one
+keys: %v
+keys: h
+value-is: #StatusBox <p>one</p>
+focus-is: Document body
+typing-works
+keys: %v
+keys: k
+value-is: #StatusBox one
+focus-is: Document body
+typing-works
+text-is: one
+
+# Plain text as HTML ends every paragraph with a line end, the last one too: it is the rule
+# QuickMail's message window has for a plain body, which the editor's is held equal to.
+== Plain text as HTML is a paragraph for each line, and as Markdown is the text itself
+modes: plain
+text: one\n\ntwo & <three>
+keys: ^+h
+value-is: #StatusBox <p>one</p>\\n<p><br /></p>\\n<p>two &amp; &lt;three&gt;</p>
+said-is: Content Html
+keys: ^+m
+value-is: #StatusBox one\\n\\ntwo & <three>
+text-is: one\n\ntwo & <three>
+typing-works
+
+== Plain text lines that begin with a quote mark are a quote in the HTML
+modes: plain
+text: plain\n> quoted\n>> deeper\n> back\nafter
+keys: ^+h
+value-is: #StatusBox <p>plain</p>\\n<blockquote>\\n<p>quoted</p>\\n<blockquote>\\n<p>deeper</p>\\n</blockquote>\\n<p>back</p>\\n</blockquote>\\n<p>after</p>
+keys: ^+m
+value-is: #StatusBox plain\\n> quoted\\n>> deeper\\n> back\\nafter
+text-is: plain\n> quoted\n>> deeper\n> back\nafter
+typing-works
+
+# Editor Test gives the editor no Markdown reader, so there is no HTML in Markdown: the editor
+# answers "no" (TryGetHtml), and the app shows why.
+== Markdown as HTML needs a converter from the app, and without one the app says so
+modes: markdown
+text: one **two**
+keys: ^+h
+value-is: #StatusBox There is no HTML in Markdown: the editor does not read Markdown, and this app gives it no converter.
+said-is: Content Html
+keys: ^+m
+value-is: #StatusBox one **two**
+said-is: Content Markdown
+text-is: one **two**
+typing-works
+
+# The status box keeps what a Show command wrote until the next key. The key before the command
+# here is one the editor reports on a moment later (the caret moved into a heading): that report
+# must not replace the HTML, and the next key must let reports through again.
+== What a Show command wrote stays until the next key
+modes: html
+text: one\ntwo
+caret: after "one"
+keys: ^%2
+value-is: #StatusBox Heading 2
+keys: {DOWN}
+keys: ^+h
+value-is: #StatusBox <h2>one</h2>\\n<p>two</p>
+wait: 1.5
+value-is: #StatusBox <h2>one</h2>\\n<p>two</p>
+said-is: Content Html
+keys: {UP}
+value-is: #StatusBox Heading 2
+said-is: Location Caret
+keys: ^%0
+
+# LoadHtml, from Plain Text: the control shows the formatted form itself and loads into it.
+# Editor Test's command (Insert, Load Sample HTML, Ctrl+Shift+T) loads a heading, a paragraph
+# with a bold word and a link, and a quote. A load is not an edit: Undo has nothing to take
+# back, the caret is at the start, and no report of the caret's place follows it (the status
+# box still says what the command wrote, a second and a half later).
+== LoadHtml shows the formatted form, loads into it, and is not an edit
+modes: plain
+type: before
+keys: ^+t
+value-is: #StatusBox Sample HTML loaded.
+front-is: - HTML -
+mode-is: html
+focus-is: Document body
+wait: 1.5
+value-is: #StatusBox Sample HTML loaded.
+text-is: Loaded heading\nA bold word and a link.\nA quoted line.
+keys: ^z
+text-is: Loaded heading\nA bold word and a link.\nA quoted line.
+keys: ^+h
+value-is: #StatusBox <h2>Loaded heading</h2>\\n<p>A <strong>bold</strong> word and a <a href="https://example.com/">link</a>.</p>\\n<blockquote>\\n<p>A quoted line.</p>\\n</blockquote>
+said-is: Content Html
+type: x
+text-is: xLoaded heading\nA bold word and a link.\nA quoted line.
+
+== LoadHtml from the Insert menu, with the formatted form already showing
+modes: html
+type: before
+keys: %i
+keys: h
+value-is: #StatusBox Sample HTML loaded.
+mode-is: html
+focus-is: Document body
+text-is: Loaded heading\nA bold word and a link.\nA quoted line.
+typing-works

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace QuickMail.Helpers;
+namespace TheIdeaPlace.Editor;
 
 /// <summary>
 /// Spelling errors the compose spelling features must never report: the pieces of a web or email
