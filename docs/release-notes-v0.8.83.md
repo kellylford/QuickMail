@@ -1,5 +1,14 @@
 # QuickMail v0.8.83 Release Notes
 
+## Fixed
+
+- Delete moves messages to the Trash folder on Outlook.com and Hotmail accounts. QuickMail used to say these accounts had no Trash folder and offer to delete permanently, even though the folder tree showed their "Deleted" folder as Trash. Empty Trash and Delete Folder use that folder now too. (#1211)
+- On mail servers like these, QuickMail finds the Drafts and Sent folders the same way, whatever they are named, so a Drafts folder in another language is used for saving drafts. (#1211)
+- An account whose mail server marks its Drafts and Sent folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
+
+## Thank You to Contributors
+
+Thanks to @sandersmale1-glitch for finding why Delete couldn't find the Trash folder on Outlook.com and Hotmail accounts, and for the fix (#1211). Thank you, too, to everyone who reports bugs and suggests features.
 
 ## Reporting Issues
 

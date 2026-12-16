@@ -6,6 +6,7 @@ using System.IO;
 using System.Globalization;
 using System.Linq;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using MailKit;
@@ -911,6 +912,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             ? client.GetFolder(client.PersonalNamespaces[0])
             : await client.GetFolderAsync(parentFolderName, ct);
         var created = await parent.CreateAsync(name, true, ct);
+        ForgetListedSpecialFolders();
         await SubscribeAsync(created, ct);
     }
 
@@ -971,7 +973,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         finally { await folder.CloseAsync(false, ct); }
 
         await UnsubscribeAsync(folder, ct);
-        await folder.DeleteAsync(ct);
+        try { await folder.DeleteAsync(ct); }
+        finally { ForgetListedSpecialFolders(); }
     }
 
     public async Task<string> RenameFolderAsync(Guid accountId, string folderName, string newName, string? newParentFolderName, CancellationToken ct = default)
@@ -1052,6 +1055,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             foreach (var old in before) await SubscribeAsync(old, CancellationToken.None);
             throw;
         }
+        finally { ForgetListedSpecialFolders(); }
         // Best effort from here: the server has renamed the folder, so nothing after this may make the
         // rename look as if it failed (#1083) — a caller told "could not rename" would leave every rule
         // and setting on the old name while the server has the new one. A subscription that cannot be
@@ -2286,37 +2290,28 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private static async Task<IMailFolder?> FindSpecialFolderAsync(
         ImapClient client, CancellationToken ct, params SpecialFolder[] candidates)
     {
-        // Attribute-based lookup (fast, no network round-trip)
+        // Attribute-based lookup (fast, no network round-trip). MailKit answers this only on servers
+        // that advertise SPECIAL-USE or XLIST, and returns null, rather than throwing, when such a
+        // server tags no folder for that use; that null must fall through to the steps below, not
+        // end the search (#1211).
         foreach (var sf in candidates)
         {
-            try { return client.GetFolder(sf); }
-            catch { }
+            try
+            {
+                var tagged = client.GetFolder(sf);
+                if (tagged != null) return tagged;
+            }
+            catch (NotSupportedException) { }
         }
 
         // Some servers mark the folder in their LIST replies without advertising the capability
         // GetFolder(SpecialFolder) relies on. Outlook.com does this with a Trash named "Deleted",
-        // which the folder tree recognises by its attribute and no name below matches.
-        var wanted = candidates.Aggregate(FolderAttributes.None, (all, sf) => all | sf switch
-        {
-            SpecialFolder.Trash  => FolderAttributes.Trash,
-            SpecialFolder.Junk   => FolderAttributes.Junk,
-            SpecialFolder.Sent   => FolderAttributes.Sent,
-            SpecialFolder.Drafts => FolderAttributes.Drafts,
-            _                    => FolderAttributes.None
-        });
+        // which the folder tree recognises by its attribute and no name below matches (#1211).
+        var wanted = candidates.Aggregate(FolderAttributes.None, (all, sf) => all | SpecialUseAttribute(sf));
         if (wanted != FolderAttributes.None)
         {
-            foreach (var ns in client.PersonalNamespaces)
-            {
-                try
-                {
-                    var listed = await client.GetFoldersAsync(ns, cancellationToken: ct);
-                    var match = listed.FirstOrDefault(f => (f.Attributes & wanted) != 0 &&
-                        (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0);
-                    if (match != null) return match;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException && !IsConnectionDrop(ex)) { }
-            }
+            var listed = await FindFolderByListAttributeAsync(client, wanted, ct);
+            if (listed != null) return listed;
         }
 
         // Name-based fallback for servers that don't advertise special-use attributes (e.g. Courier IMAP)
@@ -2350,6 +2345,67 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             }
         }
         return null;
+    }
+
+    private static FolderAttributes SpecialUseAttribute(SpecialFolder sf) => sf switch
+    {
+        SpecialFolder.Trash  => FolderAttributes.Trash,
+        SpecialFolder.Junk   => FolderAttributes.Junk,
+        SpecialFolder.Sent   => FolderAttributes.Sent,
+        SpecialFolder.Drafts => FolderAttributes.Drafts,
+        _                    => FolderAttributes.None
+    };
+
+    /// <summary>
+    /// What the LIST lookup in <see cref="FindSpecialFolderAsync"/> found on each connection, keyed by
+    /// the attributes asked for; a null value means LIST tagged no folder that way. Without it, a
+    /// server that has no SPECIAL-USE capability paid a full LIST of every folder on each delete,
+    /// send and draft save. Weak keys, so an entry goes with its connection; cleared whenever this
+    /// service creates, deletes, renames or moves a folder, so it never outlives the folder list it
+    /// was read from.
+    /// </summary>
+    private static readonly ConditionalWeakTable<ImapClient, ConcurrentDictionary<FolderAttributes, IMailFolder?>>
+        ListedSpecialFolders = new();
+
+    /// <summary>Forget every connection's remembered special folders, after the folder list changed.</summary>
+    internal static void ForgetListedSpecialFolders() => ListedSpecialFolders.Clear();
+
+    /// <summary>
+    /// The first selectable folder whose LIST attributes include any of <paramref name="wanted"/>,
+    /// remembered per connection. The folder tree reads the same attributes
+    /// (<see cref="GetSpecialFolderKind"/>), so Delete, Empty Trash, send and draft save use the
+    /// folder the tree shows. A cancellation or a dropped connection propagates; any other failure
+    /// means "not found here" and leaves the name-based fallback to run, without being remembered.
+    /// </summary>
+    private static async Task<IMailFolder?> FindFolderByListAttributeAsync(
+        ImapClient client, FolderAttributes wanted, CancellationToken ct)
+    {
+        var known = ListedSpecialFolders.GetValue(client, _ => new ConcurrentDictionary<FolderAttributes, IMailFolder?>());
+        if (known.TryGetValue(wanted, out var remembered)) return remembered;
+
+        var listFailed = false;
+        IMailFolder? match = null;
+        foreach (var ns in client.PersonalNamespaces)
+        {
+            try
+            {
+                var listed = await client.GetFoldersAsync(ns, cancellationToken: ct);
+                match = listed.FirstOrDefault(f => (f.Attributes & wanted) != 0 &&
+                    (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0);
+                if (match != null) break;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException && !IsConnectionDrop(ex))
+            {
+                listFailed = true;
+                LogService.Debug($"Special folder LIST lookup failed: {LogService.FormatException(ex)}");
+            }
+        }
+
+        if (match != null)
+            LogService.Debug($"Special folder {wanted} found by LIST attribute: {match.FullName}");
+        if (match != null || !listFailed)
+            known[wanted] = match;
+        return match;
     }
 
     /// <summary>
