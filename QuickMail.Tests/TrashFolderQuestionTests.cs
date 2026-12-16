@@ -1,0 +1,147 @@
+// Delete Folder and Empty Trash say which folder is Trash before asking — issue #1211.
+//
+// Delete Folder moves a folder's mail to Trash, so Trash itself can't be deleted; that is said
+// before the question, in words, as the other folder refusals are, not as a failure after it. Empty
+// Trash names the folder it will empty when that folder sits inside another one, which happens on a
+// server that marks no Trash folder.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using QuickMail.Models;
+using QuickMail.Services;
+using QuickMail.ViewModels;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+public class TrashFolderQuestionTests
+{
+    private static readonly Guid Work = Guid.Parse("99999999-2222-2222-2222-222222222222");
+    private static readonly Guid Home = Guid.Parse("99999999-3333-3333-3333-333333333333");
+
+    private sealed class Fixture
+    {
+        public required MainViewModel Vm { get; init; }
+        public required FolderedMailService Mail { get; init; }
+        public required StatusAnnouncementRecorder Announced { get; init; }
+        public List<(string Message, string Title)> Asked { get; } = new();
+
+        public static async Task<Fixture> CreateAsync(params Guid[] accounts)
+        {
+            var folders = accounts.ToDictionary(a => a, a => new List<MailFolderModel>
+            {
+                new() { AccountId = a, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+            });
+            var mail = new FolderedMailService(folders, new Dictionary<(Guid, string), List<MailMessageSummary>>());
+            var vm = new MainViewModel(mail,
+                new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
+                new StubOAuthService(), new StubSyncService(), new StubConfigService(),
+                new StubCommandRegistry(), new StubViewService(), new StubRuleService(),
+                new StubSmtpService());
+            foreach (var a in accounts)
+                vm.Accounts.Add(new AccountModel
+                {
+                    Id = a, AccountName = a == Work ? "Work" : "Home",
+                    Username = "me@example.com", AuthType = AuthType.OAuth2Microsoft,
+                });
+            await vm.ConnectAllAccountsAsync();
+
+            var f = new Fixture { Vm = vm, Mail = mail, Announced = StatusAnnouncementRecorder.Watch(vm) };
+            vm.ConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return false; };
+            return f;
+        }
+    }
+
+    private static FolderTreeNode Node(string fullName, string label) => new()
+    {
+        Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = label },
+        Label = label,
+    };
+
+    [Fact]
+    public async Task DeletingTheTrashFolderIsRefusedBeforeAsking()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
+
+        Assert.False(deleted);
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Equal("'Deleted' is this account's Trash folder, so it cannot be deleted.", f.Vm.StatusText);
+        Assert.Equal(("'Deleted' is this account's Trash folder, so it cannot be deleted.", AnnouncementCategory.Result),
+            f.Announced.Last);
+    }
+
+    [Fact]
+    public async Task DeletingAnotherFolderStillAsks()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+
+        await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        var (message, title) = Assert.Single(f.Asked);
+        Assert.Equal("Delete Folder", title);
+        Assert.Equal("Delete the folder 'Projects' and move all its messages to Trash?", message);
+    }
+
+    [Fact]
+    public async Task ATrashLookupThatFailsStillAsks()
+    {
+        // The backend refuses Trash itself, and stops when it can't tell where Trash is, so a failed
+        // lookup here only means the question is asked as before.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashLookupFails.Add(Work);
+
+        await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.Single(f.Asked);
+    }
+
+    [Fact]
+    public async Task EmptyTrashNamesANestedTrashFolder()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Clients/Trash", IsNested: true);
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, title) = Assert.Single(f.Asked);
+        Assert.Equal("Empty Trash", title);
+        Assert.Contains("\n\nThe Trash folder is Clients/Trash.\n\n", message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, false)]  // a top-level Trash
+    [InlineData(true, false)]   // no Trash found
+    [InlineData(false, true)]   // the lookup failed
+    public async Task EmptyTrashQuestionIsUnchangedOtherwise(bool noTrash, bool lookupFails)
+    {
+        var f = await Fixture.CreateAsync(Work);
+        if (!noTrash) f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
+        if (lookupFails) f.Mail.TrashLookupFails.Add(Work);
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Equal(
+            "This will permanently delete all messages in your trash. This cannot be undone.\n\nYou can turn off this confirmation in Settings.",
+            message);
+    }
+
+    [Fact]
+    public async Task SeveralAccountsNameEachNestedTrashByAccount()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Clients/Trash", IsNested: true);
+        f.Mail.TrashFolders[Home] = new TrashFolderInfo("Trash", IsNested: false);
+
+        var note = await f.Vm.NestedTrashNoteAsync(f.Vm.Accounts.ToList());
+
+        Assert.Equal("\n\nThe Trash folder for Work is Clients/Trash.", note);
+    }
+}

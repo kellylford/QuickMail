@@ -692,6 +692,32 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         return drafts?.FullName;
     }
 
+    public async Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    {
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
+        var client = lease.Client;
+        // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
+        ForgetListedSpecialFolders(client);
+        var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
+        if (trash == null) return null;
+        var prefix = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
+        return new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, prefix));
+    }
+
+    /// <summary>
+    /// Whether a folder sits inside another one, below the account's top level. The namespace
+    /// prefix is not a folder of the user's: on a server that keeps everything inside INBOX,
+    /// "INBOX.Trash" is at the top level.
+    /// </summary>
+    internal static bool IsNestedFolder(string fullName, char separator, string namespacePrefix)
+    {
+        if (separator == '\0') return false;
+        var relative = namespacePrefix.Length > 0 && fullName.StartsWith(namespacePrefix, StringComparison.Ordinal)
+            ? fullName[namespacePrefix.Length..]
+            : fullName;
+        return relative.Contains(separator);
+    }
+
     public async Task<string> AppendDraftAsync(
         Guid accountId, ComposeModel draft, string? replaceMessageId, CancellationToken ct = default)
     {

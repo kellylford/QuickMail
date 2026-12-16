@@ -9933,6 +9933,31 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ContentId   = a.ContentId,
     };
 
+    /// <summary>
+    /// For the Empty Trash question: which folder will be emptied, for each account whose Trash sits
+    /// inside another folder, such as "Clients/Trash" on a server that marks no Trash folder (#1211).
+    /// Empty when every Trash is at the top level, so the usual question is unchanged. A lookup that
+    /// fails or is slow adds nothing rather than holding up the question.
+    /// </summary>
+    internal async Task<string> NestedTrashNoteAsync(IReadOnlyList<AccountModel> accounts)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var lookups = accounts.Select(async a =>
+        {
+            try { return (Account: a, Trash: await _imap.FindTrashFolderAsync(a.Id, cts.Token)); }
+            catch (Exception ex)
+            {
+                LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
+                return (Account: a, Trash: (TrashFolderInfo?)null);
+            }
+        }).ToList();
+        var nested = (await Task.WhenAll(lookups)).Where(r => r.Trash is { IsNested: true }).ToList();
+        if (nested.Count == 0) return string.Empty;
+        if (accounts.Count == 1)
+            return $"\n\nThe Trash folder is {nested[0].Trash!.FullName}.";
+        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountName} is {r.Trash!.FullName}."));
+    }
+
     [RelayCommand]
     private async Task EmptyTrashAsync()
     {
@@ -9964,7 +9989,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : "This will permanently delete all messages in your trash. This cannot be undone.";
 
             if (!ConfirmationRequested(
-                    countText + "\n\nYou can turn off this confirmation in Settings.",
+                    countText + await NestedTrashNoteAsync(accountsToEmpty) + "\n\nYou can turn off this confirmation in Settings.",
                     "Empty Trash"))
                 return;
         }
@@ -10751,6 +10776,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatus(refusal, AnnouncementCategory.Result);
             return false;
         }
+
+        // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
+        // than as a failure after it (#1211). A lookup that fails asks as before: the backend
+        // refuses Trash itself too, and stops if it can't tell where Trash is.
+        try
+        {
+            using var lookupCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
+            if (trash != null && string.Equals(trash.FullName, node.Folder.FullName, StringComparison.Ordinal))
+            {
+                SetStatus($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.", AnnouncementCategory.Result);
+                return false;
+            }
+        }
+        catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
 
         if (ConfirmationRequested?.Invoke(
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",

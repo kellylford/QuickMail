@@ -161,7 +161,25 @@ internal sealed class FolderedMailService : IMailService
         return Task.CompletedTask;
     }
     public Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default) => Task.CompletedTask;
-    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.CompletedTask;
+    /// <summary>Folders deleted, as (account, folder).</summary>
+    public List<(Guid AccountId, string Folder)> DeletedFolders { get; } = new();
+
+    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    {
+        DeletedFolders.Add((accountId, folderName));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Each account's Trash, as <see cref="FindTrashFolderAsync"/> reports it; none by default (#1211).</summary>
+    public Dictionary<Guid, TrashFolderInfo> TrashFolders { get; } = new();
+
+    /// <summary>Accounts whose Trash lookup fails, as a server that won't list its folders does.</summary>
+    public HashSet<Guid> TrashLookupFails { get; } = new();
+
+    public Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
+        TrashLookupFails.Contains(accountId)
+            ? Task.FromException<TrashFolderInfo?>(new InvalidOperationException("list refused"))
+            : Task.FromResult(TrashFolders.TryGetValue(accountId, out var t) ? t : null);
     /// <summary>Folder renames asked for, as (account, folder, new name) (#1083).</summary>
     public List<(Guid AccountId, string Folder, string NewName)> Renames { get; } = new();
 
