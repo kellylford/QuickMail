@@ -375,6 +375,32 @@ public partial class ImapDraftReplaceOrderTests
     }
 
     [Theory]
+    [InlineData("Clients/Trash", '/', "", true)]
+    [InlineData("Trash", '/', "", false)]
+    [InlineData("INBOX.Trash", '.', "INBOX", false)]         // MailKit's form of an "INBOX." namespace
+    [InlineData("INBOX.Trash", '.', "INBOX.", false)]        // as the server announces it
+    [InlineData("INBOX.Clients.Trash", '.', "INBOX", true)]
+    [InlineData("INBOXes/Trash", '/', "INBOX", true)]        // not "INBOX" + "es/Trash"
+    [InlineData("Trash", '\0', "", false)]
+    public void NestedMeansInsideAnotherFolderBelowTheNamespace(string fullName, char separator, string prefix, bool expected) =>
+        Assert.Equal(expected, ImapMailService.IsNestedFolder(fullName, separator, prefix));
+
+    [Theory]
+    [InlineData("(\\HasNoChildren) Clients/Trash", "Clients/Trash", true)]
+    [InlineData("(\\HasNoChildren \\Trash) Deleted", "Deleted", false)]
+    public async Task FindTrashFolderSaysWhereTrashIs(string folder, string expectedName, bool expectedNested)
+    {
+        var (server, service, account) = await ConnectedAsync(specialUse: false, [folder]);
+        using var _s = server; using var _v = service;
+
+        var trash = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(trash);
+        Assert.Equal(expectedName, trash.FullName);
+        Assert.Equal(expectedNested, trash.IsNested);
+    }
+
+    [Theory]
     [InlineData(FolderAttributes.None, "Sent Messages", SpecialFolderKind.Sent)]
     [InlineData(FolderAttributes.None, "sent", SpecialFolderKind.Sent)]
     [InlineData(FolderAttributes.None, "Projects.Trash", SpecialFolderKind.None)]

@@ -198,6 +198,17 @@ public interface IMailService : IDisposable
     Task<string?> FindDraftsFolderNameAsync(Guid accountId, CancellationToken ct = default);
 
     /// <summary>
+    /// The folder Delete, Empty Trash and Delete Folder use as this account's Trash, looked up afresh,
+    /// so a question can name it or a refusal can be given before the user is asked (#1211). Null
+    /// when none was found, when the folders could not be listed, or when the backend has no folder
+    /// to name (Graph's Deleted Items is fixed, and the server itself refuses deleting it); null is
+    /// therefore not proof the account has no Trash. Throws when the connection drops or the lookup
+    /// is cancelled.
+    /// </summary>
+    Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
+        Task.FromResult<TrashFolderInfo?>(null);
+
+    /// <summary>
     /// Saves a draft to the server Drafts folder.
     /// If <paramref name="replaceMessageId"/> is provided the old draft is deleted first.
     /// Returns the message id of the newly appended message.

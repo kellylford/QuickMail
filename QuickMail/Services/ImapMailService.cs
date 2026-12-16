@@ -692,6 +692,35 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         return drafts?.FullName;
     }
 
+    public async Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    {
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
+        var client = lease.Client;
+        // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
+        ForgetListedSpecialFolders(client);
+        var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
+        if (trash == null) return null;
+        var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
+        return new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath));
+    }
+
+    /// <summary>
+    /// Whether a folder sits inside another one, below the account's top level. The namespace is
+    /// not a folder of the user's: on a server that keeps everything inside INBOX, "INBOX.Trash" is
+    /// at the top level. MailKit gives the namespace path without its trailing separator ("INBOX"
+    /// for a server that announces "INBOX."); either form is accepted, and the prefix is stripped
+    /// only up to a separator, so "INBOXes/Trash" is not taken for "INBOX" + "es/Trash".
+    /// </summary>
+    internal static bool IsNestedFolder(string fullName, char separator, string namespacePath)
+    {
+        if (separator == '\0') return false;
+        var root = namespacePath.TrimEnd(separator);
+        var relative = root.Length > 0 && fullName.StartsWith(root + separator, StringComparison.Ordinal)
+            ? fullName[(root.Length + 1)..]
+            : fullName;
+        return relative.Contains(separator);
+    }
+
     public async Task<string> AppendDraftAsync(
         Guid accountId, ComposeModel draft, string? replaceMessageId, CancellationToken ct = default)
     {

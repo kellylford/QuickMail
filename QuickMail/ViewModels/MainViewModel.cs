@@ -9933,8 +9933,50 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ContentId   = a.ContentId,
     };
 
+    /// <summary>
+    /// For the Empty Trash question: which folder will be emptied, for each account whose Trash sits
+    /// inside another folder, such as "Clients/Trash" on a server that marks no Trash folder (#1211).
+    /// Empty when every Trash is at the top level, so the usual question is unchanged. A lookup that
+    /// fails or is slow adds nothing rather than holding up the question.
+    /// </summary>
+    internal async Task<string> NestedTrashNoteAsync(IReadOnlyList<AccountModel> accounts)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var lookups = accounts.Select(async a =>
+        {
+            try { return (Account: a, Trash: await _imap.FindTrashFolderAsync(a.Id, cts.Token)); }
+            catch (Exception ex)
+            {
+                LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
+                return (Account: a, Trash: (TrashFolderInfo?)null);
+            }
+        }).ToList();
+        var nested = (await Task.WhenAll(lookups)).Where(r => r.Trash is { IsNested: true }).ToList();
+        if (nested.Count == 0) return string.Empty;
+        if (accounts.Count == 1)
+            return $"\n\nThe Trash folder is {nested[0].Trash!.FullName}.";
+        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountName} is {r.Trash!.FullName}."));
+    }
+
     [RelayCommand]
     private async Task EmptyTrashAsync()
+    {
+        // One question at a time: it can come a server round trip after the key (the Trash lookup in
+        // NestedTrashNoteAsync), and a second press meanwhile would ask a second one over it (#1211).
+        // Released once the question is answered, so the shortcut can start another empty while one
+        // runs; the menu item and toolbar button stay unavailable while the command runs, as before.
+        // Each request holds its own token, so one finishing later never releases a newer one's question.
+        if (_emptyTrashQuestion != null) return;
+        var mine = new object();
+        _emptyTrashQuestion = mine;
+        try { await EmptyTrashOnceAsync(); }
+        finally { if (ReferenceEquals(_emptyTrashQuestion, mine)) _emptyTrashQuestion = null; }
+    }
+
+    // Set while an Empty Trash request is looking up Trash or asking; null otherwise.
+    private object? _emptyTrashQuestion;
+
+    private async Task EmptyTrashOnceAsync()
     {
         var accountsToEmpty = IsVirtualFolder(SelectedFolder)
             ? Accounts.ToList()
@@ -9946,7 +9988,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                          || SelectedFolder?.FullName == AllTrashFolder.FullName;
 
         // Confirmation dialog (if enabled in settings).
-        if (_configService.Load().ConfirmEmptyTrash && ConfirmationRequested != null)
+        if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
         {
             // When the user is already viewing a trash folder, _rawMessages contains exactly
             // what is displayed — use that count.  Otherwise fall back to the cached
@@ -9963,11 +10005,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ? $"This will permanently delete {trashCount:N0} {(trashCount == 1 ? "message" : "messages")} from your trash. This cannot be undone."
                 : "This will permanently delete all messages in your trash. This cannot be undone.";
 
-            if (!ConfirmationRequested(
-                    countText + "\n\nYou can turn off this confirmation in Settings.",
-                    "Empty Trash"))
-                return;
+            // Owned, with No the default: the question can come a server round trip after the key
+            // press, and what it confirms cannot be undone (#999).
+            var note = await NestedTrashNoteAsync(accountsToEmpty);
+            var confirmed = DestructiveConfirmationRequested?.Invoke(
+                    countText + note + "\n\nYou can turn off this confirmation in Settings.",
+                    "Empty Trash") == true;
+            if (!confirmed) return;
         }
+
+        // The guard covers the lookup and the question only, as Delete Folder's does. Only this
+        // request can hold it at this point.
+        _emptyTrashQuestion = null;
 
         LogService.Log($"EmptyTrash: viewingTrash={viewingTrash} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
@@ -10752,9 +10801,48 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        if (ConfirmationRequested?.Invoke(
+        // One at a time. The Trash lookup below is a server round trip before the question, and a
+        // second Delete pressed meanwhile would otherwise ask a second question over the first (#1211).
+        // Released once the question is answered, so the delete itself blocks nothing. Each request
+        // holds its own token, so one finishing later never releases a newer request's question.
+        if (_folderDeleteQuestion != null) return false;
+        var mine = new object();
+        _folderDeleteQuestion = mine;
+        try { return await DeleteFolderAfterRefusalsAsync(node); }
+        finally { if (ReferenceEquals(_folderDeleteQuestion, mine)) _folderDeleteQuestion = null; }
+    }
+
+    // Set while a Delete Folder request is looking up Trash or asking; null otherwise.
+    private object? _folderDeleteQuestion;
+
+    private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
+    {
+        if (node.Folder == null) return false;
+
+        // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
+        // than as a failure after it (#1211), and spoken every time, even when it was just said. A
+        // lookup that fails asks as before: the backend refuses Trash itself too, and stops if it
+        // can't tell where Trash is.
+        try
+        {
+            using var lookupCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
+            if (trash != null && string.Equals(trash.FullName, node.Folder.FullName, StringComparison.Ordinal))
+            {
+                SetStatusAndAnnounce($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
+                return false;
+            }
+        }
+        catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
+
+        // Owned, with No the default: the question comes a server round trip after the key press (#999).
+        var confirmed = DestructiveConfirmationRequested?.Invoke(
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",
-            "Delete Folder") != true) return false;
+            "Delete Folder") == true;
+        // The guard covers the lookup and the question only; once answered, another folder can be
+        // deleted while this one still is, as before. Only this request can hold it at this point.
+        _folderDeleteQuestion = null;
+        if (!confirmed) return false;
 
         StatusText = $"Deleting folder '{node.Label}'…";
         IsBusy     = true;

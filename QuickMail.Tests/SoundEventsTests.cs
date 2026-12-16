@@ -988,7 +988,7 @@ public class SoundEventsTests
         mail.Remaining[Home] = 2;
         var (vm, _, _) = await MakeWithFoldersAsync(mail);
         var prompts = new List<string>();
-        vm.ConfirmationRequested = (prompt, _) => { prompts.Add(prompt); return true; };
+        vm.DestructiveConfirmationRequested = (prompt, _) => { prompts.Add(prompt); return true; };
 
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         await vm.EmptyTrashCommand.ExecuteAsync(null);
@@ -1050,7 +1050,7 @@ public class SoundEventsTests
     public async Task DecliningToEmptyTrashPlaysNothing()
     {
         var (vm, sounds, _) = await MakeWithFoldersAsync(new TrashMail());
-        vm.ConfirmationRequested = (_, _) => false;
+        vm.DestructiveConfirmationRequested = (_, _) => false;
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         Assert.Empty(sounds.Played);
     }
