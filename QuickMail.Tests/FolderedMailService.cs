@@ -193,14 +193,16 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>
     /// As ImapMailService does: with no Trash, a folder's mail is deleted only with the caller's
     /// agreement; without it nothing changes and <see cref="TrashFolderNotFoundException"/> is thrown.
+    /// An empty folder has nothing to lose, so it is deleted either way.
     /// </summary>
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         if (HoldFolderDelete is { } hold) await hold.Task;
         var noTrash = NoTrashAccounts.Contains(accountId) || BackendFindsNoTrash.Contains(accountId);
-        if (noTrash && !deleteMailIfNoTrash) throw new TrashFolderNotFoundException();
+        var holdsMail = _messages.TryGetValue((accountId, folderName), out var mail) && mail.Count > 0;
+        if (noTrash && holdsMail && !deleteMailIfNoTrash) throw new TrashFolderNotFoundException();
         DeletedFolders.Add((accountId, folderName));
-        if (noTrash) DeletedForGood.Add((accountId, folderName));
+        if (noTrash && holdsMail) DeletedForGood.Add((accountId, folderName));
     }
 
     /// <summary>

@@ -480,6 +480,27 @@ public partial class ImapDraftReplaceOrderTests
     }
 
     [Fact]
+    public async Task AgreementToDeleteForGoodStillMovesToTrashWhenThereIsOne()
+    {
+        // The flag allows deleting for good; it never asks for it. With a Trash the mail goes there.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await service.DeleteFolderAsync(account.Id, "Projects", deleteMailIfNoTrash: true, TestContext.Current.CancellationToken);
+
+        var commands = server.Commands;
+        var copied = commands.FindIndex(c => c.StartsWith("UID COPY 7:8 Deleted", StringComparison.Ordinal)
+                                          || c.StartsWith("UID MOVE 7:8 Deleted", StringComparison.Ordinal));
+        Assert.True(copied >= 0, string.Join(" | ", commands));
+        // A server without MOVE gets COPY, then \Deleted on the originals to finish the move; never
+        // \Deleted before the mail is safely in Trash.
+        Assert.DoesNotContain(commands.Take(copied), c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task DeleteFolderWithTrashMovesItsMessagesThere()
     {
         var (server, service, account) = await ConnectedAsync(specialUse: false,

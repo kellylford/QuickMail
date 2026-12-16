@@ -22,6 +22,7 @@ public class TrashFolderQuestionTests
 {
     private static readonly Guid Work = Guid.Parse("99999999-2222-2222-2222-222222222222");
     private static readonly Guid Home = Guid.Parse("99999999-3333-3333-3333-333333333333");
+    private static readonly string[] FoldersWithMail = ["Projects", "Clients"];
 
     private sealed class Fixture
     {
@@ -36,7 +37,14 @@ public class TrashFolderQuestionTests
             {
                 new() { AccountId = a, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
             });
-            var mail = new FolderedMailService(folders, new Dictionary<(Guid, string), List<MailMessageSummary>>());
+            // Projects and Clients hold a message each, so deleting them with no Trash loses mail.
+            var messages = accounts
+                .SelectMany(a => FoldersWithMail.Select(name => (a, name)))
+                .ToDictionary(k => (k.a, k.name), k => new List<MailMessageSummary>
+                {
+                    new() { AccountId = k.a, FolderName = k.name, MessageId = "1", Subject = "Kept" },
+                });
+            var mail = new FolderedMailService(folders, messages);
             var vm = new MainViewModel(mail,
                 new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
                 new StubOAuthService(), new StubSyncService(), new StubConfigService(),
@@ -191,7 +199,7 @@ public class TrashFolderQuestionTests
         var (message, title) = Assert.Single(f.Asked);
         Assert.Equal("Delete Folder", title);
         Assert.Equal(
-            "Delete the folder 'Projects'? This account has no Trash folder, so its messages will be deleted permanently and can't be recovered.",
+            "Delete the folder 'Projects'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered.",
             message);
     }
 
@@ -223,10 +231,52 @@ public class TrashFolderQuestionTests
 
         Assert.True(deleted);
         Assert.Equal(["Delete the folder 'Projects' and move all its messages to Trash?",
-                      "Delete the folder 'Projects'? This account has no Trash folder, so its messages will be deleted permanently and can't be recovered."],
+                      "Delete the folder 'Projects'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered."],
             f.Asked.Select(a => a.Message));
         Assert.Equal([(Work, "Projects")], f.Mail.DeletedForGood);
     }
+
+    [Fact]
+    public async Task AnEmptyFolderIsDeletedAfterTheOneQuestion()
+    {
+        // Nothing would be lost, so the backend asks for no agreement and no second question comes.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Empty", "Empty"));
+
+        Assert.True(deleted);
+        Assert.Single(f.Asked);
+        Assert.Equal([(Work, "Empty")], f.Mail.DeletedFolders);
+        Assert.Empty(f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public Task TheSecondQuestionNeverOpensOverAnotherRequestsQuestion() => OnOneThread(async () =>
+    {
+        // Projects is answered with the Trash wording (its lookup couldn't tell) and its delete is
+        // held; Clients then starts looking up Trash, which is held too. Projects' backend finds no
+        // Trash: its second question must not open while Clients holds the guard (#1211, #1263).
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Mail.HoldFolderDelete = new TaskCompletionSource();
+
+        var projects = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        f.Mail.HoldTrashLookup = new TaskCompletionSource();
+        var clients = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
+        f.Mail.HoldFolderDelete.SetResult();
+        var projectsDeleted = await projects;
+        var askedWhileClientsLookedUp = f.Asked.Count;
+        f.Mail.HoldTrashLookup.SetResult();
+        await clients;
+
+        Assert.False(projectsDeleted);
+        Assert.Equal(1, askedWhileClientsLookedUp);
+        Assert.DoesNotContain((Work, "Projects"), f.Mail.DeletedFolders);
+        Assert.Equal("Delete the folder 'Projects' and move all its messages to Trash?", f.Asked[0].Message);
+    });
 
     [Fact]
     public async Task NoToTheSecondQuestionDeletesNothing()
