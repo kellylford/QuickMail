@@ -10,7 +10,8 @@
 - A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
-- Delete Folder on an account with no Trash folder now says the folder's messages will be deleted permanently. It used to say they would be moved to Trash, and then delete them for good. (#1263)
+- Delete Folder on an account with no Trash folder now says any messages in the folder will be deleted permanently. It used to say they would be moved to Trash, and then delete them for good. (#1263)
+- A new message on an account with a signature now starts with two empty lines, then a "-- " line and the signature, with the cursor on the first empty line. What you typed used to run into the signature, such as "GammaKelly". This works in Plain Text, Markdown and HTML, and after switching between them before you type. (#1173)
 
 ## Thank You to Contributors
 
