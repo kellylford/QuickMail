@@ -299,9 +299,12 @@ public class MouseClickInputTests
                           "Ctrl+End did not move focus to the last message; focus is on " + app.FocusedDescription);
             Assert.Equal([last], app.SelectedMessages);
 
-            // Enter opens the message just reached, not the one selected before.
+            // Enter opens the message just reached, not the one selected before. The stub store
+            // returns a blank detail, so what shows which message opened is that opening one marks
+            // it read.
+            Assert.False(app.IsRead(last), "setup: the last message was already read.");
             OsInput.PressKey(OsInput.VK_RETURN);
-            app.WaitUntil(() => app.OpenMessageIdIs(last), "Enter after Ctrl+End did not open the last message");
+            app.WaitUntil(() => app.IsRead(last), "Enter after Ctrl+End did not open the last message");
         });
     }
 
@@ -821,14 +824,13 @@ public class MouseClickInputTests
                 ? $"{focused.GetType().Name} ({data})"
                 : System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing");
 
-        public bool OpenMessageIdIs(MailMessageSummary message) =>
-            On(() => _vm.IsMessageOpen && _vm.MessageDetail?.MessageId == message.MessageId);
-
         /// <summary>
         /// Switches to Conversations and builds the groups here. The ViewModel builds them off the
         /// UI thread and posts the result through WpfUiDispatcher, which is the shared test host's
         /// dispatcher rather than this window's thread, so in this harness that post never lands.
         /// </summary>
+        public bool IsRead(MailMessageSummary message) => On(() => message.IsRead);
+
         public void ShowConversations() => On(() =>
         {
             _vm.ViewMode = ViewMode.Conversations;
