@@ -9944,7 +9944,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var lookups = accounts.Select(async a =>
         {
-            try { return (Account: a, Trash: await _imap.FindTrashFolderAsync(a.Id, cts.Token)); }
+            try { return (Account: a, Trash: (await _imap.FindTrashFolderAsync(a.Id, cts.Token)).Folder); }
             catch (Exception ex)
             {
                 LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
@@ -10785,11 +10785,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Moves all messages in the folder to Trash, deletes the folder, and refreshes the tree.
-    /// Shows a confirmation dialog first.
+    /// Deletes the folder after asking, its messages going to Trash, or on an account with no Trash
+    /// deleted with it once the user agrees to that (#1263), and refreshes the tree. Returns true if the
+    /// deletion happened, false if it was declined, refused or failed.
     /// </summary>
-    /// <summary>Deletes the folder. Returns true if the deletion happened, false if it was
-    /// cancelled at the confirmation prompt, pre-condition-failed, or errored.</summary>
     public async Task<bool> DeleteFolderAsync(FolderTreeNode node)
     {
         if (node.Folder == null || node.IsHeader) return false;
@@ -10815,19 +10814,31 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Set while a Delete Folder request is looking up Trash or asking; null otherwise.
     private object? _folderDeleteQuestion;
 
+    /// <summary>
+    /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
+    /// folder's mail deleted for good, and is told so (#1263); otherwise the mail goes to Trash. A
+    /// lookup that failed keeps the Trash wording: the backend deletes mail for good only when told
+    /// the user agreed, and otherwise refuses, which asks this question again with the no-Trash wording.
+    /// </summary>
+    internal static string DeleteFolderQuestion(string label, TrashLookup trash) => trash.AccountHasNoTrash
+        ? $"Delete the folder '{label}'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered."
+        : $"Delete the folder '{label}' and move all its messages to Trash?";
+
     private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
     {
         if (node.Folder == null) return false;
 
         // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
         // than as a failure after it (#1211), and spoken every time, even when it was just said. A
-        // lookup that fails asks as before: the backend refuses Trash itself too, and stops if it
-        // can't tell where Trash is.
+        // lookup that fails keeps the Trash wording: the backend refuses Trash itself too, stops if it
+        // can't tell where Trash is, and refuses to delete mail for good without agreement, which
+        // asks again below with the no-Trash wording (#1263).
+        var trash = TrashLookup.Unknown;
         try
         {
             using var lookupCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
-            if (trash != null && string.Equals(trash.FullName, node.Folder.FullName, StringComparison.Ordinal))
+            trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
+            if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
             {
                 SetStatusAndAnnounce($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
                 return false;
@@ -10837,19 +10848,58 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Owned, with No the default: the question comes a server round trip after the key press (#999).
         var confirmed = DestructiveConfirmationRequested?.Invoke(
-            $"Delete the folder '{node.Label}' and move all its messages to Trash?",
+            DeleteFolderQuestion(node.Label, trash),
             "Delete Folder") == true;
-        // The guard covers the lookup and the question only; once answered, another folder can be
-        // deleted while this one still is, as before. Only this request can hold it at this point.
+        // The guard covers the lookup and the questions only; once answered, another folder can be
+        // deleted while this one still is, as before. This request holds it here (DeleteFolderAsync
+        // took it), so releasing it releases no one else's.
         _folderDeleteQuestion = null;
         if (!confirmed) return false;
+        // Mail is deleted for good only when the question said so. If the backend then finds no Trash
+        // after all (the lookup above failed, or Trash went in the meantime), it changes nothing and
+        // says so, and the user is asked again with the no-Trash wording.
+        var deleteMailIfNoTrash = trash.AccountHasNoTrash;
 
         StatusText = $"Deleting folder '{node.Label}'…";
         IsBusy     = true;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            await _imap.DeleteFolderAsync(node.Folder.AccountId, node.Folder.FullName, cts.Token);
+            while (true)
+            {
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    await _imap.DeleteFolderAsync(node.Folder.AccountId, node.Folder.FullName, deleteMailIfNoTrash, cts.Token);
+                    break;
+                }
+                catch (TrashFolderNotFoundException) when (!deleteMailIfNoTrash)
+                {
+                    IsBusy = false;
+                    // Asked under the guard again, with a token of its own, so it never opens over
+                    // another request's question (#1211). If one is being asked or looked up for,
+                    // nothing is deleted rather than ask over it.
+                    var permanent = false;
+                    if (_folderDeleteQuestion == null)
+                    {
+                        var again = new object();
+                        _folderDeleteQuestion = again;
+                        try
+                        {
+                            permanent = DestructiveConfirmationRequested?.Invoke(
+                                DeleteFolderQuestion(node.Label, TrashLookup.None), "Delete Folder") == true;
+                        }
+                        finally { if (ReferenceEquals(_folderDeleteQuestion, again)) _folderDeleteQuestion = null; }
+                    }
+                    if (!permanent)
+                    {
+                        SetStatusSilently($"Folder '{node.Label}' was not deleted.");
+                        return false;
+                    }
+                    deleteMailIfNoTrash = true;
+                    StatusText = $"Deleting folder '{node.Label}'…";
+                    IsBusy     = true;
+                }
+            }
 
             // If the deleted folder was selected, fall back to All Mail
             if (SelectedFolder?.FullName == node.Folder.FullName)
@@ -10878,8 +10928,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     n.Folder is { } f && f.AccountId == deleted.AccountId &&
                     string.Equals(f.FullName, deleted.FullName, StringComparison.Ordinal))))
                 BuildFolderTree();
-            // The folder's mail went to Trash, whose badge — part of its spoken name — would
-            // otherwise keep the old count until the next full folder fetch (#794).
+            // The folder's mail went to Trash, when the account has one, whose badge — part of its
+            // spoken name — would otherwise keep the old count until the next full folder fetch (#794).
             ScheduleFolderCountRefresh(node.Folder.AccountId);
             StatusText = $"Folder '{node.Label}' deleted.";
             return true;

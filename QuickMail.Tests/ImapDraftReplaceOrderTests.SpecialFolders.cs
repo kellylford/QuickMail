@@ -393,11 +393,127 @@ public partial class ImapDraftReplaceOrderTests
         var (server, service, account) = await ConnectedAsync(specialUse: false, [folder]);
         using var _s = server; using var _v = service;
 
-        var trash = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+        var lookup = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
 
+        var trash = lookup.Folder;
         Assert.NotNull(trash);
         Assert.Equal(expectedName, trash.FullName);
         Assert.Equal(expectedNested, trash.IsNested);
+        Assert.False(lookup.AccountHasNoTrash);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]   // a SPECIAL-USE server that tags no Trash still has its folders listed
+    public async Task FindTrashFolderSaysWhenTheAccountHasNone(bool specialUse)
+    {
+        // #1263: a folder list that was read and has no Trash is the one case Delete Folder deletes
+        // the folder's mail for good, so it is told apart from a lookup that couldn't tell.
+        var (server, service, account) = await ConnectedAsync(specialUse, ["(\\HasNoChildren) Archive"]);
+        using var _s = server; using var _v = service;
+
+        var lookup = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.True(lookup.Known);
+        Assert.Null(lookup.Folder);
+        Assert.True(lookup.AccountHasNoTrash);
+    }
+
+    [Fact]
+    public async Task FindTrashFolderIsUnknownWhenTheFoldersCouldNotBeListed()
+    {
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.RefuseFullList = true;
+
+        var lookup = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.False(lookup.Known);
+        Assert.False(lookup.AccountHasNoTrash);
+        Assert.Null(lookup.Folder);
+    }
+
+    [Fact]
+    public async Task DeleteFolderWithNoTrashDeletesItsMessagesWithIt()
+    {
+        // What the no-Trash question says (#1263): the folder's mail is flagged deleted, not moved,
+        // and the folder goes.
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await service.DeleteFolderAsync(account.Id, "Projects", deleteMailIfNoTrash: true, TestContext.Current.CancellationToken);
+
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("UID STORE 7:8 +FLAGS", StringComparison.Ordinal) && c.Contains("\\Deleted", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DeleteFolderWithNoTrashLeavesItsMailUnlessTheUserAgreed()
+    {
+        // The question was about Trash, or none was asked: nothing may be deleted for good (#1263).
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await Assert.ThrowsAsync<TrashFolderNotFoundException>(() =>
+            service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken));
+
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnEmptyFolderIsDeletedWithNoTrashEvenWithoutAgreement()
+    {
+        // Nothing would be lost, so there is nothing to ask about.
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+
+        await service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken);
+
+        Assert.Contains(server.Commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AgreementToDeleteForGoodStillMovesToTrashWhenThereIsOne()
+    {
+        // The flag allows deleting for good; it never asks for it. With a Trash the mail goes there.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await service.DeleteFolderAsync(account.Id, "Projects", deleteMailIfNoTrash: true, TestContext.Current.CancellationToken);
+
+        var commands = server.Commands;
+        var copied = commands.FindIndex(c => c.StartsWith("UID COPY 7:8 Deleted", StringComparison.Ordinal)
+                                          || c.StartsWith("UID MOVE 7:8 Deleted", StringComparison.Ordinal));
+        Assert.True(copied >= 0, string.Join(" | ", commands));
+        // A server without MOVE gets COPY, then \Deleted on the originals to finish the move; never
+        // \Deleted before the mail is safely in Trash.
+        Assert.DoesNotContain(commands.Take(copied), c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DeleteFolderWithTrashMovesItsMessagesThere()
+    {
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken);
+
+        var commands = server.Commands;
+        Assert.Contains(commands, c => c.StartsWith("UID COPY 7:8 Deleted", StringComparison.Ordinal)
+                                    || c.StartsWith("UID MOVE 7:8 Deleted", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
     }
 
     [Theory]

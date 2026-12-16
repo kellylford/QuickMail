@@ -6,8 +6,10 @@
 // server that marks no Trash folder.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.Services;
@@ -20,6 +22,7 @@ public class TrashFolderQuestionTests
 {
     private static readonly Guid Work = Guid.Parse("99999999-2222-2222-2222-222222222222");
     private static readonly Guid Home = Guid.Parse("99999999-3333-3333-3333-333333333333");
+    private static readonly string[] FoldersWithMail = ["Projects", "Clients"];
 
     private sealed class Fixture
     {
@@ -34,7 +37,14 @@ public class TrashFolderQuestionTests
             {
                 new() { AccountId = a, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
             });
-            var mail = new FolderedMailService(folders, new Dictionary<(Guid, string), List<MailMessageSummary>>());
+            // Projects and Clients hold a message each, so deleting them with no Trash loses mail.
+            var messages = accounts
+                .SelectMany(a => FoldersWithMail.Select(name => (a, name)))
+                .ToDictionary(k => (k.a, k.name), k => new List<MailMessageSummary>
+                {
+                    new() { AccountId = k.a, FolderName = k.name, MessageId = "1", Subject = "Kept" },
+                });
+            var mail = new FolderedMailService(folders, messages);
             var vm = new MainViewModel(mail,
                 new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
                 new StubOAuthService(), new StubSyncService(), new StubConfigService(),
@@ -55,6 +65,43 @@ public class TrashFolderQuestionTests
             vm.ConfirmationRequested = (message, title) => throw new InvalidOperationException($"asked through the Yes-default box: {title}");
             return f;
         }
+    }
+
+    /// <summary>
+    /// Runs a test body on one thread with a synchronization context that runs every continuation
+    /// in turn on that thread, as the UI thread does. Released together, two waiters otherwise resume
+    /// on two pool threads at once: the second continuation of a TaskCompletionSource is queued to
+    /// the pool while the first runs inline, and the two raced on the fake's lists.
+    /// </summary>
+    private static Task OnOneThread(Func<Task> body)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            using var queue = new BlockingCollection<(SendOrPostCallback Callback, object? State)>();
+            SynchronizationContext.SetSynchronizationContext(new OneThreadContext(queue));
+            Task task;
+            try { task = body(); }
+            catch (Exception ex) { task = Task.FromException(ex); }
+            task.ContinueWith(_ => queue.CompleteAdding(), TaskScheduler.Default);
+            foreach (var (callback, state) in queue.GetConsumingEnumerable()) callback(state);
+            if (task.Exception is { } failed) done.SetException(failed.InnerExceptions);
+            else done.SetResult();
+        }) { IsBackground = true };
+        thread.Start();
+        return done.Task;
+    }
+
+    private sealed class OneThreadContext(BlockingCollection<(SendOrPostCallback, object?)> queue) : SynchronizationContext
+    {
+        // Anything posted once the body has finished (a VM timer, say) is dropped with the thread.
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try { queue.TryAdd((d, state)); }
+            catch (InvalidOperationException) { }   // completed, or disposed (ObjectDisposedException)
+        }
+
+        public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
     }
 
     private static FolderTreeNode Node(string fullName, string label) => new()
@@ -138,6 +185,143 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
+    public async Task AnAccountWithNoTrashIsToldItsMessagesWillBeDeletedPermanently()
+    {
+        // #1263: with no Trash the backend deletes the folder's mail for good, so the question says
+        // so, in the same owned, No-by-default box.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.NoTrashAccounts.Add(Work);
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.False(deleted);
+        Assert.Empty(f.Mail.DeletedFolders);
+        var (message, title) = Assert.Single(f.Asked);
+        Assert.Equal("Delete Folder", title);
+        Assert.Equal(
+            "Delete the folder 'Projects'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered.",
+            message);
+    }
+
+    [Fact]
+    public async Task YesToTheNoTrashQuestionDeletesTheFolder()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.NoTrashAccounts.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.True(deleted);
+        Assert.Single(f.Asked);
+        Assert.Equal([(Work, "Projects")], f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public async Task TheTrashQuestionNeverLetsTheBackendDeleteForGood()
+    {
+        // The lookup before the question couldn't tell (it timed out, say), so the user was asked about
+        // Trash; the backend's own lookup then finds none. It must not delete the mail for good on that
+        // answer: it refuses, and the user is asked again with the no-Trash wording (#1263).
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.True(deleted);
+        Assert.Equal(["Delete the folder 'Projects' and move all its messages to Trash?",
+                      "Delete the folder 'Projects'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered."],
+            f.Asked.Select(a => a.Message));
+        Assert.Equal([(Work, "Projects")], f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public async Task AnEmptyFolderIsDeletedAfterTheOneQuestion()
+    {
+        // Nothing would be lost, so the backend asks for no agreement and no second question comes.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Empty", "Empty"));
+
+        Assert.True(deleted);
+        Assert.Single(f.Asked);
+        Assert.Equal([(Work, "Empty")], f.Mail.DeletedFolders);
+        Assert.Empty(f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public Task TheSecondQuestionNeverOpensOverAnotherRequestsQuestion() => OnOneThread(async () =>
+    {
+        // Projects is answered with the Trash wording (its lookup couldn't tell) and its delete is
+        // held; Clients then starts looking up Trash, which is held too. Projects' backend finds no
+        // Trash: its second question must not open while Clients holds the guard (#1211, #1263).
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Mail.HoldFolderDelete = new TaskCompletionSource();
+
+        var projects = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        f.Mail.HoldTrashLookup = new TaskCompletionSource();
+        var clients = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
+        f.Mail.HoldFolderDelete.SetResult();
+        var projectsDeleted = await projects;
+        var askedWhileClientsLookedUp = f.Asked.Count;
+        f.Mail.HoldTrashLookup.SetResult();
+        await clients;
+
+        Assert.False(projectsDeleted);
+        Assert.Equal(1, askedWhileClientsLookedUp);
+        Assert.DoesNotContain((Work, "Projects"), f.Mail.DeletedFolders);
+        Assert.Equal("Delete the folder 'Projects' and move all its messages to Trash?", f.Asked[0].Message);
+    });
+
+    [Fact]
+    public async Task NoToTheSecondQuestionDeletesNothing()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return f.Asked.Count == 1; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.False(deleted);
+        Assert.Equal(2, f.Asked.Count);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Equal("Folder 'Projects' was not deleted.", f.Vm.StatusText);
+        Assert.False(f.Vm.IsBusy);
+    }
+
+    [Theory]
+    [InlineData(false)]  // the backend can't say (Graph, POP3, a list the server refused)
+    [InlineData(true)]   // the lookup threw
+    public async Task ATrashLookupWithNoAnswerKeepsTheTrashQuestion(bool lookupThrows)
+    {
+        // Not knowing is not "no Trash": the backend stops rather than delete for good when it can't
+        // tell, so the question about Trash stays.
+        var f = await Fixture.CreateAsync(Work);
+        if (lookupThrows) f.Mail.TrashLookupFails.Add(Work);
+
+        await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Equal("Delete the folder 'Projects' and move all its messages to Trash?", message);
+    }
+
+    [Fact]
+    public void TheQuestionDependsOnlyOnWhetherTheAccountHasNoTrash()
+    {
+        Assert.Equal("Delete the folder 'A' and move all its messages to Trash?",
+            MainViewModel.DeleteFolderQuestion("A", TrashLookup.Found(new TrashFolderInfo("Trash", IsNested: false))));
+        Assert.Equal("Delete the folder 'A' and move all its messages to Trash?",
+            MainViewModel.DeleteFolderQuestion("A", TrashLookup.Unknown));
+        Assert.StartsWith("Delete the folder 'A'? This account has no Trash folder",
+            MainViewModel.DeleteFolderQuestion("A", TrashLookup.None), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task EmptyTrashNamesANestedTrashFolder()
     {
         var f = await Fixture.CreateAsync(Work);
@@ -157,7 +341,8 @@ public class TrashFolderQuestionTests
     public async Task EmptyTrashQuestionIsUnchangedOtherwise(bool noTrash, bool lookupFails)
     {
         var f = await Fixture.CreateAsync(Work);
-        if (!noTrash) f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
+        if (noTrash) f.Mail.NoTrashAccounts.Add(Work);
+        else f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
         if (lookupFails) f.Mail.TrashLookupFails.Add(Work);
 
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
@@ -169,7 +354,7 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task AFolderStillBeingDeletedDoesNotHoldUpTheNextQuestion()
+    public Task AFolderStillBeingDeletedDoesNotHoldUpTheNextQuestion() => OnOneThread(async () =>
     {
         var f = await Fixture.CreateAsync(Work);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
@@ -184,7 +369,7 @@ public class TrashFolderQuestionTests
                       "Delete the folder 'Clients' and move all its messages to Trash?"],
             f.Asked.Select(a => a.Message));
         Assert.Equal(2, f.Mail.DeletedFolders.Count);
-    }
+    });
 
     [Fact]
     public async Task AnEarlierDeleteFinishingDoesNotReleaseALaterQuestion()
@@ -226,7 +411,7 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task AnEmptyStillRunningDoesNotHoldUpTheNextQuestion()
+    public Task AnEmptyStillRunningDoesNotHoldUpTheNextQuestion() => OnOneThread(async () =>
     {
         var f = await Fixture.CreateAsync(Work);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
@@ -239,7 +424,7 @@ public class TrashFolderQuestionTests
 
         Assert.Equal(2, f.Asked.Count);
         Assert.Equal([Work, Work], f.Mail.EmptiedTrash);
-    }
+    });
 
     [Fact]
     public async Task SeveralAccountsNameEachNestedTrashByAccount()
