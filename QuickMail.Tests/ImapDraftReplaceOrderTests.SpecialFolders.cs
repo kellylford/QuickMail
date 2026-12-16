@@ -443,12 +443,40 @@ public partial class ImapDraftReplaceOrderTests
         using var _s = server; using var _v = service;
         server.SearchUids = "7 8";
 
-        await service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken);
+        await service.DeleteFolderAsync(account.Id, "Projects", deleteMailIfNoTrash: true, TestContext.Current.CancellationToken);
 
         var commands = server.Commands;
         Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
         Assert.Contains(commands, c => c.StartsWith("UID STORE 7:8 +FLAGS", StringComparison.Ordinal) && c.Contains("\\Deleted", StringComparison.Ordinal));
         Assert.Contains(commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DeleteFolderWithNoTrashLeavesItsMailUnlessTheUserAgreed()
+    {
+        // The question was about Trash, or none was asked: nothing may be deleted for good (#1263).
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        await Assert.ThrowsAsync<TrashFolderNotFoundException>(() =>
+            service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken));
+
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnEmptyFolderIsDeletedWithNoTrashEvenWithoutAgreement()
+    {
+        // Nothing would be lost, so there is nothing to ask about.
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+
+        await service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken);
+
+        Assert.Contains(server.Commands, c => c.StartsWith("DELETE Projects", StringComparison.Ordinal));
     }
 
     [Fact]

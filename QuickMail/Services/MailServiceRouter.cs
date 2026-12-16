@@ -257,6 +257,9 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => For(accountId).DeleteFolderAsync(accountId, folderName, ct);
 
+    public Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
+        => For(accountId).DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash, ct);
+
     public Task<string> RenameFolderAsync(Guid accountId, string folderName, string newName, string? newParentFolderName, CancellationToken ct = default)
         => For(accountId).RenameFolderAsync(accountId, folderName, newName, newParentFolderName, ct);
 

@@ -6,8 +6,10 @@
 // server that marks no Trash folder.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.Services;
@@ -55,6 +57,43 @@ public class TrashFolderQuestionTests
             vm.ConfirmationRequested = (message, title) => throw new InvalidOperationException($"asked through the Yes-default box: {title}");
             return f;
         }
+    }
+
+    /// <summary>
+    /// Runs a test body on one thread with a synchronization context that runs every continuation
+    /// in turn on that thread, as the UI thread does. Released together, two waiters otherwise resume
+    /// on two pool threads at once: the second continuation of a TaskCompletionSource is queued to
+    /// the pool while the first runs inline, and the two raced on the fake's lists.
+    /// </summary>
+    private static Task OnOneThread(Func<Task> body)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            using var queue = new BlockingCollection<(SendOrPostCallback Callback, object? State)>();
+            SynchronizationContext.SetSynchronizationContext(new OneThreadContext(queue));
+            Task task;
+            try { task = body(); }
+            catch (Exception ex) { task = Task.FromException(ex); }
+            task.ContinueWith(_ => queue.CompleteAdding(), TaskScheduler.Default);
+            foreach (var (callback, state) in queue.GetConsumingEnumerable()) callback(state);
+            if (task.Exception is { } failed) done.SetException(failed.InnerExceptions);
+            else done.SetResult();
+        }) { IsBackground = true };
+        thread.Start();
+        return done.Task;
+    }
+
+    private sealed class OneThreadContext(BlockingCollection<(SendOrPostCallback, object?)> queue) : SynchronizationContext
+    {
+        // Anything posted once the body has finished (a VM timer, say) is dropped with the thread.
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try { queue.TryAdd((d, state)); }
+            catch (InvalidOperationException) { }   // completed, or disposed (ObjectDisposedException)
+        }
+
+        public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
     }
 
     private static FolderTreeNode Node(string fullName, string label) => new()
@@ -166,7 +205,43 @@ public class TrashFolderQuestionTests
         var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
 
         Assert.True(deleted);
-        Assert.Equal([(Work, "Projects")], f.Mail.DeletedFolders);
+        Assert.Single(f.Asked);
+        Assert.Equal([(Work, "Projects")], f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public async Task TheTrashQuestionNeverLetsTheBackendDeleteForGood()
+    {
+        // The lookup before the question couldn't tell (it timed out, say), so the user was asked about
+        // Trash; the backend's own lookup then finds none. It must not delete the mail for good on that
+        // answer: it refuses, and the user is asked again with the no-Trash wording (#1263).
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.True(deleted);
+        Assert.Equal(["Delete the folder 'Projects' and move all its messages to Trash?",
+                      "Delete the folder 'Projects'? This account has no Trash folder, so its messages will be deleted permanently and can't be recovered."],
+            f.Asked.Select(a => a.Message));
+        Assert.Equal([(Work, "Projects")], f.Mail.DeletedForGood);
+    }
+
+    [Fact]
+    public async Task NoToTheSecondQuestionDeletesNothing()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.BackendFindsNoTrash.Add(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return f.Asked.Count == 1; };
+
+        var deleted = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.False(deleted);
+        Assert.Equal(2, f.Asked.Count);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Equal("Folder 'Projects' was not deleted.", f.Vm.StatusText);
+        Assert.False(f.Vm.IsBusy);
     }
 
     [Theory]
@@ -229,11 +304,11 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task AFolderStillBeingDeletedDoesNotHoldUpTheNextQuestion()
+    public Task AFolderStillBeingDeletedDoesNotHoldUpTheNextQuestion() => OnOneThread(async () =>
     {
         var f = await Fixture.CreateAsync(Work);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
-        f.Mail.HoldFolderDelete = new TaskCompletionSource();  // the waiters resume through xUnit's context, possibly at once; the fake locks its record
+        f.Mail.HoldFolderDelete = new TaskCompletionSource();  // resumes the waiters one by one, on this thread, as the UI thread would
 
         var first = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
         var second = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
@@ -244,7 +319,7 @@ public class TrashFolderQuestionTests
                       "Delete the folder 'Clients' and move all its messages to Trash?"],
             f.Asked.Select(a => a.Message));
         Assert.Equal(2, f.Mail.DeletedFolders.Count);
-    }
+    });
 
     [Fact]
     public async Task AnEarlierDeleteFinishingDoesNotReleaseALaterQuestion()
@@ -286,11 +361,11 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task AnEmptyStillRunningDoesNotHoldUpTheNextQuestion()
+    public Task AnEmptyStillRunningDoesNotHoldUpTheNextQuestion() => OnOneThread(async () =>
     {
         var f = await Fixture.CreateAsync(Work);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
-        f.Mail.HoldEmptyTrash = new TaskCompletionSource();  // the waiters resume through xUnit's context, possibly at once; the fake locks its record
+        f.Mail.HoldEmptyTrash = new TaskCompletionSource();  // resumes the waiters one by one, on this thread, as the UI thread would
 
         var first = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
         var second = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
@@ -299,7 +374,7 @@ public class TrashFolderQuestionTests
 
         Assert.Equal(2, f.Asked.Count);
         Assert.Equal([Work, Work], f.Mail.EmptiedTrash);
-    }
+    });
 
     [Fact]
     public async Task SeveralAccountsNameEachNestedTrashByAccount()

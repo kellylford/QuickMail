@@ -10818,8 +10818,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
     /// folder's mail deleted for good, and is told so (#1263); otherwise the mail goes to Trash. A
-    /// lookup that failed keeps the Trash wording: the backend stops rather than delete for good when
-    /// it can't tell where Trash is.
+    /// lookup that failed keeps the Trash wording: the backend deletes mail for good only when told
+    /// the user agreed, and otherwise refuses, which asks this question again with the no-Trash wording.
     /// </summary>
     internal static string DeleteFolderQuestion(string label, TrashLookup trash) => trash.AccountHasNoTrash
         ? $"Delete the folder '{label}'? This account has no Trash folder, so its messages will be deleted permanently and can't be recovered."
@@ -10854,13 +10854,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // deleted while this one still is, as before. Only this request can hold it at this point.
         _folderDeleteQuestion = null;
         if (!confirmed) return false;
+        // Mail is deleted for good only when the question said so. If the backend then finds no Trash
+        // after all (the lookup above failed, or Trash went in the meantime), it changes nothing and
+        // says so, and the user is asked again with the no-Trash wording.
+        var deleteMailIfNoTrash = trash.AccountHasNoTrash;
 
         StatusText = $"Deleting folder '{node.Label}'…";
         IsBusy     = true;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            await _imap.DeleteFolderAsync(node.Folder.AccountId, node.Folder.FullName, cts.Token);
+            while (true)
+            {
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    await _imap.DeleteFolderAsync(node.Folder.AccountId, node.Folder.FullName, deleteMailIfNoTrash, cts.Token);
+                    break;
+                }
+                catch (TrashFolderNotFoundException) when (!deleteMailIfNoTrash)
+                {
+                    IsBusy = false;
+                    var permanent = DestructiveConfirmationRequested?.Invoke(
+                        DeleteFolderQuestion(node.Label, TrashLookup.None), "Delete Folder") == true;
+                    if (!permanent)
+                    {
+                        SetStatusSilently($"Folder '{node.Label}' was not deleted.");
+                        return false;
+                    }
+                    deleteMailIfNoTrash = true;
+                    StatusText = $"Deleting folder '{node.Label}'…";
+                    IsBusy     = true;
+                }
+            }
 
             // If the deleted folder was selected, fall back to All Mail
             if (SelectedFolder?.FullName == node.Folder.FullName)

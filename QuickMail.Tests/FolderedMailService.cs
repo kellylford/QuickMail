@@ -112,9 +112,7 @@ internal sealed class FolderedMailService : IMailService
     public async Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
     {
         if (HoldEmptyTrash is { } hold) await hold.Task;
-        // Locked: the await resumes through xUnit's synchronization context, which can run two
-        // released waiters on two threads at once.
-        lock (EmptiedTrash) EmptiedTrash.Add(accountId);
+        EmptiedTrash.Add(accountId);
         return 0;
     }
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IList<string>>(Array.Empty<string>());
@@ -180,12 +178,29 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>When set, deleting a folder waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldFolderDelete { get; set; }
 
-    public async Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    /// <summary>Folders deleted with the caller's agreement to delete their mail for good (#1263).</summary>
+    public List<(Guid AccountId, string Folder)> DeletedForGood { get; } = new();
+
+    /// <summary>
+    /// Accounts whose backend finds no Trash when it deletes a folder, whatever the lookup before the
+    /// question said, as when that lookup timed out (#1263). Every <see cref="NoTrashAccounts"/> one too.
+    /// </summary>
+    public HashSet<Guid> BackendFindsNoTrash { get; } = new();
+
+    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash: false, ct);
+
+    /// <summary>
+    /// As ImapMailService does: with no Trash, a folder's mail is deleted only with the caller's
+    /// agreement; without it nothing changes and <see cref="TrashFolderNotFoundException"/> is thrown.
+    /// </summary>
+    public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         if (HoldFolderDelete is { } hold) await hold.Task;
-        // Locked: the await resumes through xUnit's synchronization context, which can run two
-        // released waiters on two threads at once.
-        lock (DeletedFolders) DeletedFolders.Add((accountId, folderName));
+        var noTrash = NoTrashAccounts.Contains(accountId) || BackendFindsNoTrash.Contains(accountId);
+        if (noTrash && !deleteMailIfNoTrash) throw new TrashFolderNotFoundException();
+        DeletedFolders.Add((accountId, folderName));
+        if (noTrash) DeletedForGood.Add((accountId, folderName));
     }
 
     /// <summary>

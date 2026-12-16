@@ -698,18 +698,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var client = lease.Client;
         // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
         ForgetListedSpecialFolders(client);
-        var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
+        var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash == null)
-            return FolderListWasRead(client) ? TrashLookup.None : TrashLookup.Unknown;
+            return known ? TrashLookup.None : TrashLookup.Unknown;
         var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
         return TrashLookup.Found(new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
     }
-
-    /// <summary>
-    /// Whether this connection holds a folder list that was read, so a Trash lookup that found nothing
-    /// means the account has no Trash. A list the server would not give is remembered nowhere (#1263).
-    /// </summary>
-    private static bool FolderListWasRead(ImapClient client) => ListedSpecialFolders.TryGetValue(client, out _);
 
     /// <summary>
     /// Whether a folder sits inside another one, below the account's top level. The namespace is
@@ -1010,7 +1004,10 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         return all;
     }
 
-    public async Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash: false, ct);
+
+    public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
@@ -1020,17 +1017,17 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // moved into itself and then deleted with it (#1211). Looked up afresh, as Empty Trash does,
         // since what is decided here cannot be undone.
         ForgetListedSpecialFolders(client);
-        var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
+        var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
             throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
-        // list that was read and had no Trash, never from one the server would not give: a lookup
-        // that failed is remembered nowhere, and stops the delete before anything changes.
-        if (trash == null && !FolderListWasRead(client))
+        // list that was read and had no Trash, never from one the server would not give.
+        if (trash == null && !known)
             throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
 
-        // Move all messages to Trash first. With no Trash they are deleted with the folder, and the
-        // question the user answered said so (#1263): it asks from the same lookup.
+        // Move all messages to Trash first. With no Trash they are deleted with the folder, but only
+        // when the caller says the user agreed to that (#1263): the question was asked from a lookup
+        // of its own, and this one can find what that one could not.
         await folder.OpenAsync(FolderAccess.ReadWrite, ct);
         try
         {
@@ -1038,7 +1035,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             if (uids.Count > 0)
             {
                 if (trash != null) await folder.MoveToAsync(uids, trash, ct);
-                else               await folder.AddFlagsAsync(uids, MessageFlags.Deleted, true, ct);
+                else if (deleteMailIfNoTrash) await folder.AddFlagsAsync(uids, MessageFlags.Deleted, true, ct);
+                else throw new TrashFolderNotFoundException("This account has no Trash folder, so the folder's messages would be deleted permanently.");
             }
         }
         catch (Exception ex) when (IsFolderRefusal(ex))
@@ -2375,6 +2373,16 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// </summary>
     private static async Task<IMailFolder?> FindSpecialFolderAsync(
         ImapClient client, CancellationToken ct, params SpecialFolder[] candidates)
+        => (await FindSpecialFolderOrSayAsync(client, ct, candidates)).Folder;
+
+    /// <summary>
+    /// <see cref="FindSpecialFolderAsync"/>, also saying whether the answer is known: a null folder
+    /// with <c>Known</c> true means the folders were listed and none is that kind; false means the
+    /// server would not list them (#1263). Said here rather than read back from the remembered list,
+    /// which another connection's folder change can clear at any moment.
+    /// </summary>
+    private static async Task<(IMailFolder? Folder, bool Known)> FindSpecialFolderOrSayAsync(
+        ImapClient client, CancellationToken ct, params SpecialFolder[] candidates)
     {
         var announcesSpecialUse = client.Capabilities.Contains(ImapCapability.SpecialUse)
                                || client.Capabilities.Contains(ImapCapability.XList);
@@ -2387,12 +2395,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             foreach (var sf in candidates)
             {
                 var tagged = client.GetFolder(sf);
-                if (tagged != null) return tagged;
+                if (tagged != null) return (tagged, true);
             }
         }
 
         var listed = await ListFoldersForSpecialUseAsync(client, ct);
-        if (listed == null) return null;
+        if (listed == null) return (null, false);
 
         foreach (var sf in candidates)
         {
@@ -2411,13 +2419,13 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             {
                 var tagged = listed.FirstOrDefault(f =>
                     KindFromAttributes(f.Attributes) == SpecialFolderKind.Sent && KindFromName(f.Name) == SpecialFolderKind.Sent);
-                if (tagged != null) return tagged;
+                if (tagged != null) return (tagged, true);
                 continue;
             }
 
             // Tagged in the LIST reply.
             var byTag = listed.FirstOrDefault(f => KindFromAttributes(f.Attributes) == kind);
-            if (byTag != null) return byTag;
+            if (byTag != null) return (byTag, true);
 
             // Named, for a folder with no tag of its own, by MailKit's own leaf name, never a split of
             // the full name: "Projects.Trash" on a "/" server is not Trash. Nearest the top first, so a
@@ -2428,9 +2436,9 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 .OrderBy(f => f.DirectorySeparator == '\0' ? 0 : f.FullName.Count(c => c == f.DirectorySeparator))
                 .ThenBy(f => NamePreference(f.Name))
                 .FirstOrDefault();
-            if (byName != null) return byName;
+            if (byName != null) return (byName, true);
         }
-        return null;
+        return (null, true);
     }
 
     private static SpecialFolderKind ToKind(SpecialFolder sf) => sf switch

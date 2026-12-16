@@ -276,6 +276,16 @@ public interface IMailService : IDisposable
     // ── Folder CRUD ──────────────────────────────────────────────────────────
     Task CreateFolderAsync(Guid accountId, string? parentFolderName, string name, CancellationToken ct = default);
     Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default);
+
+    /// <summary>
+    /// Deletes a folder, its mail going to Trash. On an account with no Trash the mail would be deleted
+    /// for good, which happens only when <paramref name="deleteMailIfNoTrash"/> says the user agreed to
+    /// that; otherwise a folder that holds mail is left alone and <see cref="TrashFolderNotFoundException"/>
+    /// is thrown, so the caller can ask (#1263). The overload without it never deletes mail for good.
+    /// Backends whose folder delete is always recoverable (Graph, POP3) ignore the flag.
+    /// </summary>
+    Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
+        => DeleteFolderAsync(accountId, folderName, ct);
     /// <summary>
     /// Renames a folder and optionally moves it under <paramref name="newParentFolderName"/>. A null
     /// or empty parent keeps the folder where it is, on every backend (#1083); to move a folder,
