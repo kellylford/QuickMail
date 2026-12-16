@@ -3963,7 +3963,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         MessageList.ScrollIntoView(item);
         Dispatcher.InvokeAsync(() =>
         {
-            FocusItemAt(index);
+            // Found by item, not by the index at the key press: a sync can insert above it first.
+            var at = MessageList.Items.IndexOf(item);
+            if (at < 0) return;
+            FocusItemAt(at);
             ListKeyboardSelection.SetAnchor(MessageList, item);
         }, DispatcherPriority.Input);
     }

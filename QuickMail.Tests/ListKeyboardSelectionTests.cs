@@ -64,6 +64,24 @@ public class ListKeyboardSelectionTests
     }
 
     [StaFact]
+    public void SelectOnlyAfterSelectAllClearsTheRestInOneChange()
+    {
+        // After Ctrl+A the first message is still the SelectedItem. Removing the others one at a
+        // time raised a selection event per message; in a large folder that is thousands.
+        var items = Enumerable.Range(0, 500).Select(i => "m" + i).ToArray();
+        var list = new ListBox { SelectionMode = SelectionMode.Extended, ItemsSource = items };
+        list.SelectAll();
+        Assert.Equal("m0", list.SelectedItem);
+        var changes = 0;
+        list.SelectionChanged += (_, _) => changes++;
+
+        ListKeyboardSelection.SelectOnly(list, "m0");
+
+        Assert.Equal(["m0"], list.SelectedItems.Cast<string>());
+        Assert.True(changes <= 2, $"clearing the selection raised {changes} selection changes.");
+    }
+
+    [StaFact]
     public void SetAnchorWithNoRealizedRowDoesNotThrow()
     {
         // WPF throws when the anchor item has no container; an unshown list has none.

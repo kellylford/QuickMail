@@ -271,7 +271,7 @@ public class MouseClickInputTests
     // selection stayed on the message before, a screen reader read the row without "selected", and
     // Enter opened the old message. Keyboard tests, gated as such, on this file's real-window harness.
 
-    [StaFact(Skip = InputTests.SkipReason,
+    [StaFact(Skip = InputTests.MouseSkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void CtrlHomeAndCtrlEndInTheMessageListSelectTheRowTheyFocus()
     {
@@ -302,12 +302,12 @@ public class MouseClickInputTests
         });
     }
 
-    [StaFact(Skip = InputTests.SkipReason,
+    [StaFact(Skip = InputTests.MouseSkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void CtrlEndWithSeveralSelectedSelectsJustTheLastAndShiftHomeExtendsFromThere()
     {
-        // In the Windows list view Ctrl+End selects the last row on its own, whatever was selected,
-        // and becomes the point a Shift selection extends from. Without the anchor moving, Shift+Home
+        // Ctrl+End selects the last message on its own, whatever was selected, as End does, and
+        // becomes the point a Shift selection extends from. Without the anchor moving, Shift+Home
         // here would select from the message Ctrl+clicked before.
         Run(app =>
         {
@@ -331,7 +331,46 @@ public class MouseClickInputTests
         });
     }
 
-    [StaFact(Skip = InputTests.SkipReason,
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlHomeAndCtrlEndInALongListAfterSelectAllSelectOneMessage()
+    {
+        // A list long enough that the last row is not realized until scrolled to, so the focus
+        // and the anchor wait for it. Ctrl+A first leaves the first message the SelectedItem with
+        // every other selected too, the case where SelectOnly has to clear the rest itself.
+        Run(app =>
+        {
+            app.ClickMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.AddMessages(300);
+            app.Settle();
+            var total = app.ListedCount;
+            Assert.True(total > 300, $"the extra messages were not kept; the list has {total}.");
+
+            OsInput.PressCtrlKey(OsInput.VK_A);
+            app.WaitUntil(() => app.SelectedMessageCount == total,
+                          $"Ctrl+A selected {app.SelectedMessageCount} of {total} messages");
+
+            var first = app.ListedMessage(0);
+            var last = app.ListedMessage(total - 1);
+
+            OsInput.PressCtrlKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.FocusedMessage == first,
+                          "Ctrl+Home did not move focus to the first message; focus is on " + app.FocusedDescription);
+            Assert.Equal([first], app.SelectedMessages);
+
+            OsInput.PressCtrlKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedMessage == last,
+                          "Ctrl+End did not move focus to the last message; focus is on " + app.FocusedDescription);
+            Assert.Equal([last], app.SelectedMessages);
+
+            OsInput.PressKey(OsInput.VK_HOME, shift: true);
+            app.WaitUntil(() => app.SelectedMessageCount == total,
+                          $"Shift+Home after Ctrl+End selected {app.SelectedMessageCount} of {total} messages");
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
     public void CtrlHomeAndCtrlEndInTheConversationTreeSelectTheFirstAndLastRow()
     {
@@ -780,6 +819,26 @@ public class MouseClickInputTests
             On(() => _vm.IsMessageOpen && _vm.MessageDetail?.MessageId == message.MessageId);
 
         public void ShowConversations() => On(() => _vm.ViewMode = ViewMode.Conversations);
+
+        public int ListedCount => On(() => MessageList.Items.Count);
+
+        /// <summary>Appends <paramref name="count"/> more messages after the seeded ones.</summary>
+        public void AddMessages(int count) => On(() =>
+        {
+            for (var i = 0; i < count; i++)
+            {
+                _vm.Messages.Add(new MailMessageSummary
+                {
+                    MessageId = "extra-" + i,
+                    AccountId = AccountId,
+                    FolderName = "INBOX",
+                    From = "bob@example.com",
+                    Subject = "Extra " + i,
+                    Date = new DateTimeOffset(2026, 8, 19, 10, 0, 0, TimeSpan.Zero).AddMinutes(-i),
+                });
+            }
+            _window.UpdateLayout();
+        });
 
         public int ConversationCount => On(() => _vm.Conversations.Count);
 

@@ -11,9 +11,9 @@ namespace QuickMail.Helpers;
 /// WPF reads Ctrl on a navigation key in a list as "move focus, leave the selection": in an
 /// Extended-selection <see cref="ListBox"/> Ctrl+Home focused the first row and kept the old
 /// selection, so a screen reader read the first row without "selected" and Enter opened the
-/// message selected before. In a <see cref="TreeView"/> Ctrl+Home only scrolls. The Windows list
-/// view moves focus and selection together on Ctrl+Home and Ctrl+End, as on Home and End; only
-/// Ctrl+arrow keys move focus alone. These helpers give the message views that behavior.
+/// message selected before. In a <see cref="TreeView"/> Ctrl+Home only scrolls. In the message
+/// views Ctrl+Home and Ctrl+End go to the first and last message and select it, as Home and End
+/// do and as mail programs' message lists do; Ctrl+arrow keys still move focus alone.
 /// </para>
 /// </summary>
 internal static class ListKeyboardSelection
@@ -37,15 +37,13 @@ internal static class ListKeyboardSelection
     /// </summary>
     public static void SelectOnly(ListBox list, object item)
     {
-        // Setting SelectedItem selects just that item, but does nothing when it already is the
-        // SelectedItem with others selected beside it, so drop any others afterwards.
+        // Setting SelectedItem selects just that item in one change, but does nothing when it
+        // already is the SelectedItem with others selected beside it. Clear those in one change too:
+        // removing them one at a time raises a selection event per message, thousands after Ctrl+A.
+        if (ReferenceEquals(list.SelectedItem, item) && list.SelectedItems.Count > 1)
+            list.UnselectAll();
         if (!ReferenceEquals(list.SelectedItem, item))
             list.SelectedItem = item;
-        for (var i = list.SelectedItems.Count - 1; i >= 0; i--)
-        {
-            if (!ReferenceEquals(list.SelectedItems[i], item))
-                list.SelectedItems.RemoveAt(i);
-        }
     }
 
     /// <summary>
