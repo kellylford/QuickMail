@@ -143,6 +143,7 @@ public sealed class SavedViewTreeActionsTests
         var (vm, _, mail) = Build(OneFolderView());
         var asked = false;
         vm.ConfirmationRequested = (_, _) => { asked = true; return true; };
+        vm.DestructiveConfirmationRequested = (_, _) => { asked = true; return true; };
 
         var deleted = await vm.DeleteFolderAsync(ViewNode(vm, "Work inbox"));
 
@@ -265,7 +266,7 @@ public sealed class SavedViewTreeActionsTests
     public async Task DeleteFolder_OnARealFolder_StillDeletesIt()
     {
         var (vm, _, mail) = Build(TwoFolderView());
-        vm.ConfirmationRequested = (_, _) => true;
+        vm.DestructiveConfirmationRequested = (_, _) => true;
         // The real Lists folder as it appears inside the view: it is the folder, so Delete Folder
         // deletes the folder, as it does under its account.
         var lists = ViewNode(vm, "Projects").Children.Single(n => n.Label == "Lists");

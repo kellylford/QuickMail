@@ -167,6 +167,19 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
+    public async Task EmptyTrashAnsweredYesEmptiesAndCanBeAskedAgain()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, f.Asked.Count);
+        Assert.Equal([Work, Work], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
     public async Task SeveralAccountsNameEachNestedTrashByAccount()
     {
         var f = await Fixture.CreateAsync(Work, Home);

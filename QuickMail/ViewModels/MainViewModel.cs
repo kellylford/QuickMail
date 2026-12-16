@@ -9961,8 +9961,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task EmptyTrashAsync()
     {
-        // One at a time: the question can come a server round trip after the key (the Trash lookup
-        // in NestedTrashNoteAsync), and a second press meanwhile would ask a second question (#1211).
+        // One question at a time: it can come a server round trip after the key (the Trash lookup in
+        // NestedTrashNoteAsync), and a second press meanwhile would ask a second one over it (#1211).
+        // Cleared once the question is answered, so the emptying itself blocks nothing.
         if (_emptyTrashInProgress) return;
         _emptyTrashInProgress = true;
         try { await EmptyTrashOnceAsync(); }
@@ -10003,11 +10004,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999).
             var note = await NestedTrashNoteAsync(accountsToEmpty);
-            if (DestructiveConfirmationRequested?.Invoke(
+            var confirmed = DestructiveConfirmationRequested?.Invoke(
                     countText + note + "\n\nYou can turn off this confirmation in Settings.",
-                    "Empty Trash") != true)
-                return;
+                    "Empty Trash") == true;
+            if (!confirmed) return;
         }
+
+        // The guard covers the lookup and the question only, as Delete Folder's does.
+        _emptyTrashInProgress = false;
 
         LogService.Log($"EmptyTrash: viewingTrash={viewingTrash} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
@@ -10794,6 +10798,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // One at a time. The Trash lookup below is a server round trip before the question, and a
         // second Delete pressed meanwhile would otherwise ask a second question over the first (#1211).
+        // Cleared once the question is answered, so the delete itself blocks nothing.
         if (_folderDeleteInProgress) return false;
         _folderDeleteInProgress = true;
         try { return await DeleteFolderAfterRefusalsAsync(node); }
@@ -10823,9 +10828,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
 
         // Owned, with No the default: the question comes a server round trip after the key press (#999).
-        if (DestructiveConfirmationRequested?.Invoke(
+        var confirmed = DestructiveConfirmationRequested?.Invoke(
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",
-            "Delete Folder") != true) return false;
+            "Delete Folder") == true;
+        // The guard covers the lookup and the question only; once answered, another folder can be
+        // deleted while this one still is, as before.
+        _folderDeleteInProgress = false;
+        if (!confirmed) return false;
 
         StatusText = $"Deleting folder '{node.Label}'…";
         IsBusy     = true;
