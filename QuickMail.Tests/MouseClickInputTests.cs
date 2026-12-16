@@ -265,6 +265,103 @@ public class MouseClickInputTests
         });
     }
 
+    // -- Ctrl+Home and Ctrl+End (#1258) -------------------------------------
+    //
+    // WPF reads Ctrl on Home and End in a list as "move focus only": the first row took focus, the
+    // selection stayed on the message before, a screen reader read the row without "selected", and
+    // Enter opened the old message. Keyboard tests, gated as such, on this file's real-window harness.
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlHomeAndCtrlEndInTheMessageListSelectTheRowTheyFocus()
+    {
+        Run(app =>
+        {
+            // The click brings the window to the foreground, so the keystrokes go to it.
+            app.ClickMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.Settle();
+
+            var first = app.ListedMessage(0);
+            var last = app.ListedMessage(app.Messages.Count - 1);
+
+            OsInput.PressCtrlKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.FocusedMessage == first,
+                          "Ctrl+Home did not move focus to the first message; focus is on " + app.FocusedDescription);
+            Assert.Equal([first], app.SelectedMessages);
+            Assert.True(app.SelectedMessageIs(first), "the ViewModel's selected message did not follow Ctrl+Home.");
+
+            OsInput.PressCtrlKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedMessage == last,
+                          "Ctrl+End did not move focus to the last message; focus is on " + app.FocusedDescription);
+            Assert.Equal([last], app.SelectedMessages);
+
+            // Enter opens the message just reached, not the one selected before.
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.WaitUntil(() => app.OpenMessageIdIs(last), "Enter after Ctrl+End did not open the last message");
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlEndWithSeveralSelectedSelectsJustTheLastAndShiftHomeExtendsFromThere()
+    {
+        // In the Windows list view Ctrl+End selects the last row on its own, whatever was selected,
+        // and becomes the point a Shift selection extends from. Without the anchor moving, Shift+Home
+        // here would select from the message Ctrl+clicked before.
+        Run(app =>
+        {
+            app.ClickMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.ClickMessageRow(app.Messages[2], withControl: true);
+            app.Settle();
+            Assert.Equal(2, app.SelectedMessageCount);
+
+            var last = app.ListedMessage(app.Messages.Count - 1);
+
+            OsInput.PressCtrlKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedMessage == last,
+                          "Ctrl+End did not move focus to the last message; focus is on " + app.FocusedDescription);
+            Assert.Equal([last], app.SelectedMessages);
+
+            OsInput.PressKey(OsInput.VK_HOME, shift: true);
+            app.WaitUntil(() => app.SelectedMessageCount == app.Messages.Count,
+                          $"Shift+Home after Ctrl+End selected {app.SelectedMessageCount} of {app.Messages.Count} " +
+                          "messages; it should extend from the last message to the first");
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlHomeAndCtrlEndInTheConversationTreeSelectTheFirstAndLastRow()
+    {
+        // A TreeView only scrolls on Ctrl+Home and Ctrl+End. The conversation and From/To trees share
+        // the handling, so one tree covers the three.
+        Run(app =>
+        {
+            app.ClickMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.Settle();
+
+            app.ShowConversations();
+            app.WaitUntil(() => app.ConversationCount == app.Messages.Count,
+                          $"the conversation view did not build ({app.ConversationCount} groups); {app.PaneState}");
+            app.Settle();
+            app.FocusConversation(2);
+            app.Settle();
+
+            OsInput.PressCtrlKey(OsInput.VK_END);
+            app.WaitUntil(() => app.FocusedConversationIndex == app.Messages.Count - 1,
+                          "Ctrl+End did not move to the last conversation; focus is on " + app.FocusedDescription);
+            Assert.Equal(app.Messages.Count - 1, app.SelectedConversationIndex);
+
+            OsInput.PressCtrlKey(OsInput.VK_HOME);
+            app.WaitUntil(() => app.FocusedConversationIndex == 0,
+                          "Ctrl+Home did not move to the first conversation; focus is on " + app.FocusedDescription);
+            Assert.Equal(0, app.SelectedConversationIndex);
+        });
+    }
+
     // -- Harness --------------------------------------------------------------
 
     private static void Run(Action<AppUnderMouse> test)
@@ -662,6 +759,47 @@ public class MouseClickInputTests
         public string TreeSelection => On(() => (FolderTree.SelectedItem as FolderTreeNode)?.Label ?? "none");
 
         public int SelectedMessageCount => On(() => MessageList.SelectedItems.Count);
+
+        // -- Keyboard focus and selection in the message views (#1258) ------
+
+        public MailMessageSummary ListedMessage(int index) => On(() => (MailMessageSummary)MessageList.Items[index]);
+
+        public List<MailMessageSummary> SelectedMessages =>
+            On(() => MessageList.SelectedItems.OfType<MailMessageSummary>().ToList());
+
+        /// <summary>The message whose row has keyboard focus, or null.</summary>
+        public MailMessageSummary? FocusedMessage => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListViewItem { DataContext: MailMessageSummary m } ? m : null);
+
+        public string FocusedDescription => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: { } data } focused
+                ? $"{focused.GetType().Name} ({data})"
+                : System.Windows.Input.Keyboard.FocusedElement?.GetType().Name ?? "nothing");
+
+        public bool OpenMessageIdIs(MailMessageSummary message) =>
+            On(() => _vm.IsMessageOpen && _vm.MessageDetail?.MessageId == message.MessageId);
+
+        public void ShowConversations() => On(() => _vm.ViewMode = ViewMode.Conversations);
+
+        public int ConversationCount => On(() => _vm.Conversations.Count);
+
+        public void FocusConversation(int index) => On(() =>
+        {
+            var tree = Find<TreeView>("ConversationTree");
+            tree.UpdateLayout();
+            var row = tree.ItemContainerGenerator.ContainerFromIndex(index) as TreeViewItem;
+            Assert.True(row is not null, $"no conversation row was realized at {index}.");
+            row!.IsSelected = true;
+            row.Focus();
+        });
+
+        public int FocusedConversationIndex => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is TreeViewItem { DataContext: ConversationGroup g }
+                ? _vm.Conversations.IndexOf(g)
+                : -1);
+
+        public int SelectedConversationIndex => On(() =>
+            Find<TreeView>("ConversationTree").SelectedItem is ConversationGroup g ? _vm.Conversations.IndexOf(g) : -1);
 
         // -- The folder tree's own roots (#1058) ------------------------------
 

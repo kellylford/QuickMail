@@ -10,6 +10,7 @@
 - A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
+- Ctrl+Home and Ctrl+End in the message list select the first and last message, as Home and End do. They used to move to that message without selecting it, so Enter opened the message selected before. In Conversations, From and To, they now go to the first and last row too, instead of only scrolling. (#1258)
 
 ## Thank You to Contributors
 
