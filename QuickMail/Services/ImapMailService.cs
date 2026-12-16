@@ -987,6 +987,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
             throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
+        // No Trash means the folder's mail is deleted for good below. That must come from a folder
+        // list that was read and had no Trash, never from one the server would not give: a lookup
+        // that failed is remembered nowhere, and stops the delete before anything changes.
+        if (trash == null && !ListedSpecialFolders.TryGetValue(client, out _))
+            throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
 
         // Move all messages to Trash first so no mail is hard-deleted
         await folder.OpenAsync(FolderAccess.ReadWrite, ct);
@@ -2449,9 +2454,14 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             IReadOnlyList<IMailFolder> selectable = all
                 .Where(f => (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0)
                 .ToList();
-            // Used for this lookup either way, but kept only if no folder changed while it ran.
+            // Used for this lookup either way, but kept only if no folder changed while it ran. Checked
+            // again after storing, since a change can land between the check and the store.
             if (Volatile.Read(ref _listedSpecialFoldersGeneration) == generation)
+            {
                 ListedSpecialFolders.AddOrUpdate(client, selectable);
+                if (Volatile.Read(ref _listedSpecialFoldersGeneration) != generation)
+                    ListedSpecialFolders.Remove(client);
+            }
             return selectable;
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !IsConnectionDrop(ex))

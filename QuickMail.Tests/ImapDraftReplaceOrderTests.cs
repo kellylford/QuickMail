@@ -142,6 +142,9 @@ public partial class ImapDraftReplaceOrderTests
         /// <summary>Answer UID COPY with NO [TRYCREATE], as for a folder deleted elsewhere.</summary>
         public bool RefuseCopy { get; set; }
 
+        /// <summary>Answer a LIST of every folder with NO, as a server under strain might.</summary>
+        public bool RefuseFullList { get; set; }
+
         /// <summary>LIST commands that asked for every folder, rather than one by name.</summary>
         public int FullListings => _commands.Count(c =>
             PatternOf(c) is { } p && (p.Contains('*') || p.Contains('%')));
@@ -220,6 +223,11 @@ public partial class ImapDraftReplaceOrderTests
                             // so a lookup by name finds nothing when no such folder exists.
                             var pattern = PatternOf(command) ?? "*";
                             var wildcard = pattern.Contains('*') || pattern.Contains('%');
+                            if (wildcard && RefuseFullList)
+                            {
+                                await Send($"{tag} NO list refused");
+                                break;
+                            }
                             if (pattern.Length == 0)
                                 await Send("* LIST (\\Noselect) \"/\" \"\""); // the hierarchy delimiter query
                             if (wildcard || pattern.Equals("INBOX", StringComparison.OrdinalIgnoreCase))

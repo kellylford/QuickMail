@@ -356,6 +356,24 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(server.Commands, c => c.Contains("COPY", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task DeleteFolderStopsWhenTheFoldersCouldNotBeListed()
+    {
+        // With no Trash, Delete Folder deletes the folder's mail for good. A server that would not
+        // list its folders has not said it has no Trash, so nothing may be deleted.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.RefuseFullList = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, "Projects", TestContext.Current.CancellationToken));
+
+        Assert.Contains("Trash", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(server.Commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+        Assert.DoesNotContain(server.Commands, c => c.Contains("STORE", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(FolderAttributes.None, "Sent Messages", SpecialFolderKind.Sent)]
     [InlineData(FolderAttributes.None, "sent", SpecialFolderKind.Sent)]
