@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,6 +20,8 @@ public partial class AccountManagerDialog : Window
     public AccountManagerDialog(AccountManagerViewModel vm)
     {
         _vm = vm;
+        AskToSaveChanges = prompt => SafeModal.MessageBox(this, prompt, "Save Changes?",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         InitializeComponent();
         DataContext = vm;
         vm.PropertyChanged += (_, e) =>
@@ -293,15 +296,81 @@ public partial class AccountManagerDialog : Window
     // never inside its modal loop over the reading pane.
     private void ImportSettingsButton_Click(object sender, RoutedEventArgs e)
     {
+        if (!ConfirmLeavingUnsavedChanges()) return;
         _vm.ChooseImportSettings();
-        DialogResult = true;
         Close();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    // No DialogResult here or in Import Settings: nothing that opens this dialog reads it (the contact
+    // and calendar toggles apply as they change, so the caller refreshes either way). OnClosing asks
+    // about unsaved changes.
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>
+    /// Escape closes the dialog, as Close does, asking first when there are unsaved changes (#1132).
+    /// It used to be the Close button's IsCancel, which closed without a look at the fields and lost
+    /// a typed signature. Not when the Escape belongs to an open combo box list or a menu: that closes
+    /// first, and the dialog stays.
+    /// </summary>
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        DialogResult = true;
+        if (e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
+        // The same two-sided check as MainWindow and MessageWindow: what holds focus, and where the key
+        // came from, so an open combo box list, a menu or a popup gets its own Escape.
+        if (EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this)
+            || EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this))
+            return;
+        e.Handled = true;
         Close();
+    }
+
+    /// <summary>
+    /// Asks the save-before-closing question. Yes, No or Cancel, in the same words and shape as
+    /// compose's "Save Draft?". A seam so a window test can answer it without a real message box.
+    /// </summary>
+    internal Func<string, MessageBoxResult> AskToSaveChanges { get; set; }
+
+    /// <summary>
+    /// True while QuickMail is exiting: File, Exit or the tray's Exit, or Windows signing out or
+    /// shutting down. Application.Shutdown closes this window ignoring a cancel, so the question would
+    /// be shown and its Cancel thrown away, and at sign-out it would hold Windows up. The main window
+    /// sets this to its own exit state; unset, nothing is exiting.
+    /// </summary>
+    internal Func<bool> IsAppExiting { get; set; } = static () => false;
+
+    /// <summary>Set once the user has answered the question, so the close that follows does not ask again.</summary>
+    private bool _leaveConfirmed;
+
+    /// <summary>
+    /// True when the dialog may close. With unsaved changes it asks: Yes saves (and stays open if the
+    /// save is refused, so the user hears why and can fix it), No closes and discards, Cancel stays.
+    /// </summary>
+    private bool ConfirmLeavingUnsavedChanges()
+    {
+        if (_leaveConfirmed || IsAppExiting() || !_vm.HasUnsavedChanges) return true;
+
+        switch (AskToSaveChanges(_vm.UnsavedChangesPrompt))
+        {
+            case MessageBoxResult.Yes:
+                _vm.SaveAccountCommand.Execute(null);
+                if (_vm.HasUnsavedChanges) return false;   // refused; the status line says why
+                break;
+            case MessageBoxResult.No:
+                break;
+            default:
+                return false;
+        }
+
+        _leaveConfirmed = true;
+        return true;
+    }
+
+    /// <summary>The title bar's close box and Alt+F4 reach the window here, not through Close.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!e.Cancel && !ConfirmLeavingUnsavedChanges())
+            e.Cancel = true;
+        base.OnClosing(e);
     }
 
     // The "Sync contacts" checkbox applies immediately (issue #256): checking it prompts for consent

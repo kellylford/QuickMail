@@ -11,6 +11,7 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize"
         Loaded="Window_Loaded"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
         FontFamily="{DynamicResource Theme.FontFamily}"
@@ -419,7 +420,10 @@
         <!-- Declared in the order they appear, so Tab meets them left to right: Save, Test Connection,
              then Close as the last stop in the dialog (#834). They used to be DockPanel.Dock="Right"
              buttons declared Close-first, which docking reversed on screen but not in the Tab order.
-             Close has no access key: Escape is its key, and Alt+C belongs to Sync contacts. -->
+             Close has no access key: Escape is its key, and Alt+C belongs to Sync contacts.
+             Close is not IsCancel (#1132): Escape is handled in Window_PreviewKeyDown, so that with
+             unsaved changes it asks once whether to save. IsCancel would run the dialog's own cancel
+             after the Click handler, a second close that asked the question again. -->
         <DockPanel Grid.Column="1" Grid.Row="1" Margin="10,8,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="SaveButton"
@@ -437,7 +441,6 @@
                 <Button x:Name="CloseButton"
                         Content="Close"
                         Click="CloseButton_Click"
-                        IsCancel="True"
                         AutomationProperties.Name="Close"
                         MinWidth="80" Margin="6,0,0,0"/>
             </StackPanel>

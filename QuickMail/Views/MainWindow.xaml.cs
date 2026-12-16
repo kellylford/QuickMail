@@ -7025,7 +7025,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var accountVm = CreateAccountManagerViewModel();
         // #507: a new install with no account yet is offered Import Settings beside New.
         accountVm.OfferImportSettings = _vm.IsNewInstall;
-        var dialog = new AccountManagerDialog(accountVm) { Owner = this };
+        var dialog = new AccountManagerDialog(accountVm) { Owner = this, IsAppExiting = () => _explicitExit };
         SafeModal.ShowDialog(dialog);
         // Refresh regardless of the dialog result: the contact- and calendar-sync toggles apply
         // immediately (persisted without a Save step), so the calendar tree must reflect them even
@@ -7043,7 +7043,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void OpenAccountManagerForAccount(AccountModel account)
     {
         var accountVm = CreateAccountManagerViewModel();
-        var dialog    = new AccountManagerDialog(accountVm) { Owner = this };
+        var dialog    = new AccountManagerDialog(accountVm) { Owner = this, IsAppExiting = () => _explicitExit };
         // Pre-select the account in the manager
         accountVm.SelectedAccount = accountVm.Accounts.FirstOrDefault(a => a.Id == account.Id);
         SafeModal.ShowDialog(dialog);

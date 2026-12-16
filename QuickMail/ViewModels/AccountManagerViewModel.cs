@@ -195,7 +195,50 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         // from downgrading it from "STARTTLS required" to "STARTTLS if the server feels like it".
         RequireStartTls = value.RequireStartTls;
         IsAdvancedExpanded = false;
+        // Last, once every field holds the account's saved value: this is what "unsaved" is measured from.
+        _savedEdits = CaptureEdits();
     }
+
+    // ── Unsaved changes (#1132) ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// The editor's fields as they were when the selected account was loaded or last saved. Only the
+    /// fields Save writes are here: the contact, calendar and shared-mailbox notify toggles apply
+    /// themselves as they change, and the provider and connection method are read-only in this dialog.
+    /// </summary>
+    private sealed record AccountEdits(
+        string AccountName, string DisplayName, string Username, string LoginUsername, string Password,
+        AuthType AuthType,
+        string ImapHost, int ImapPort, bool ImapUseSsl, bool ImapAcceptInvalidCert,
+        string Pop3Host, int Pop3Port, bool Pop3UseSsl, bool Pop3AcceptInvalidCert, bool Pop3LeaveMailOnServer,
+        string SmtpHost, int SmtpPort, bool SmtpUseSsl, bool SmtpAcceptInvalidCert,
+        bool RequireStartTls, string Signature);
+
+    private AccountEdits? _savedEdits;
+
+    private AccountEdits CaptureEdits() => new(
+        AccountName ?? string.Empty, DisplayName ?? string.Empty, Username ?? string.Empty,
+        LoginUsername ?? string.Empty, Password ?? string.Empty,
+        AuthType,
+        ImapHost ?? string.Empty, ImapPort, ImapUseSsl, ImapAcceptInvalidCert,
+        Pop3Host ?? string.Empty, Pop3Port, Pop3UseSsl, Pop3AcceptInvalidCert, Pop3LeaveMailOnServer,
+        SmtpHost ?? string.Empty, SmtpPort, SmtpUseSsl, SmtpAcceptInvalidCert,
+        RequireStartTls,
+        // A text box may hand a typed line break back as \r\n where the saved text had \n; that is
+        // not an edit, and asking about it would be a question with no answer the user can see.
+        (Signature ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal));
+
+    /// <summary>
+    /// True when a field of the selected account has been changed since it was loaded or saved, so
+    /// closing now would lose the change (#1132: a typed signature went with Escape, unasked). The
+    /// dialog asks whether to save before it closes when this is true.
+    /// </summary>
+    public bool HasUnsavedChanges =>
+        SelectedAccount is not null && _savedEdits is not null && CaptureEdits() != _savedEdits;
+
+    /// <summary>The account named in the save-before-closing question.</summary>
+    public string UnsavedChangesPrompt =>
+        $"Do you want to save the changes to {SelectedAccount?.AccountLabel ?? "this account"} before closing?";
 
     /// <summary>
     /// Applies a contact-sync toggle immediately (issue #256) — there is no Save step for it.
@@ -473,6 +516,9 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             Accounts.Insert(idx, account);
             SelectedAccount = Accounts[idx];
         }
+        // What was just saved is the new baseline. Reselecting the same account above does not always
+        // reload it (an unchanged selection raises no change), so take it here as well.
+        _savedEdits = CaptureEdits();
     }
 
     /// <summary>
