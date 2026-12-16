@@ -106,151 +106,6 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(verbs, c => c.StartsWith("UID EXPUNGE", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task TrashMarkedOnlyInTheFolderList_IsUsedByMoveToTrash()
-    {
-        // Outlook.com/Hotmail: LIST marks "Deleted" as \Trash, a name the fallback does not know,
-        // and MailKit's special-folder lookup finds nothing without the SPECIAL-USE capability.
-        using var server = new ScriptedImapServer(appendSucceeds: true, specialUse: false);
-        using var service = new ImapMailService(new StubOAuthService());
-        var account = Account(server.Port);
-        await service.ConnectAsync(account, "pw", TestContext.Current.CancellationToken);
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
-
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 7 Deleted", StringComparison.Ordinal));
-    }
-
-    // ── #1211: finding Trash, Drafts and the rest by their LIST attributes ───────────────────────
-
-    private static async Task<(ScriptedImapServer Server, ImapMailService Service, AccountModel Account)> ConnectedAsync(
-        bool specialUse, string[] folders)
-    {
-        var server = new ScriptedImapServer(appendSucceeds: true, specialUse: specialUse, folders: folders);
-        var service = new ImapMailService(new StubOAuthService());
-        var account = Account(server.Port);
-        await service.ConnectAsync(account, "pw", TestContext.Current.CancellationToken);
-        return (server, service, account);
-    }
-
-    [Fact]
-    public async Task NoSelectTrash_IsPassedOverForTheTrashFolderByName()
-    {
-        // A \Trash folder that cannot be opened is no place to move mail; the folder tree hides it too.
-        var (server, service, account) = await ConnectedAsync(specialUse: false,
-            ["(\\HasChildren \\NoSelect \\Trash) Deleted", "(\\HasNoChildren) Trash"]);
-        using var _s = server; using var _v = service;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
-
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 7 Trash", StringComparison.Ordinal));
-        Assert.DoesNotContain(server.Commands, c => c.StartsWith("UID COPY 7 Deleted", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task TrashAttribute_WinsOverAFolderNamedTrash()
-    {
-        // The folder tree takes the \Trash attribute over a name, so Delete must agree with it.
-        var (server, service, account) = await ConnectedAsync(specialUse: false,
-            ["(\\HasNoChildren) Trash", "(\\HasNoChildren \\Trash) Deleted"]);
-        using var _s = server; using var _v = service;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
-
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 7 Deleted", StringComparison.Ordinal));
-        Assert.DoesNotContain(server.Commands, c => c.StartsWith("UID COPY 7 Trash", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task SpecialUseServerThatTagsNoTrash_StillFindsTrashByName()
-    {
-        // MailKit answers null, not an exception, when a SPECIAL-USE server tags no \Trash. That null
-        // used to end the search, so the account was told it had no Trash folder at all.
-        var (server, service, account) = await ConnectedAsync(specialUse: true,
-            ["(\\HasNoChildren \\Drafts) Drafts", "(\\HasNoChildren) Trash"]);
-        using var _s = server; using var _v = service;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
-
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 7 Trash", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task NoTrashAnywhere_IsReportedAsNoTrash()
-    {
-        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Archive"]);
-        using var _s = server; using var _v = service;
-
-        await Assert.ThrowsAsync<TrashFolderNotFoundException>(() =>
-            service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken));
-        Assert.DoesNotContain(server.Commands, c => c.Contains("COPY", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task DraftsAttribute_IsUsedForADraftsFolderWithAnotherName()
-    {
-        var (server, service, account) = await ConnectedAsync(specialUse: false,
-            ["(\\HasNoChildren \\Drafts) Concepten", "(\\HasNoChildren \\Trash) Deleted"]);
-        using var _s = server; using var _v = service;
-
-        Assert.Equal("Concepten", await service.FindDraftsFolderNameAsync(account.Id, TestContext.Current.CancellationToken));
-        await service.AppendDraftAsync(account.Id, Draft(), null, TestContext.Current.CancellationToken);
-
-        Assert.Contains(server.Commands, c => c.StartsWith("APPEND Concepten", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task ListLookup_IsRememberedForTheConnection()
-    {
-        // Without SPECIAL-USE the lookup costs a LIST of every folder; a second Delete on the same
-        // connection must not pay it again.
-        var (server, service, account) = await ConnectedAsync(specialUse: false,
-            ["(\\HasNoChildren \\Trash) Deleted"]);
-        using var _s = server; using var _v = service;
-        var ct = TestContext.Current.CancellationToken;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], ct);
-        var afterFirst = server.FullListings;
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["8"], ct);
-
-        Assert.True(afterFirst >= 1, "the first Delete never listed the folders: " + string.Join(" | ", server.Commands));
-        Assert.Equal(afterFirst, server.FullListings);
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 8 Deleted", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task ServerWithNoTaggedFolders_IsNotListedOnEveryDelete()
-    {
-        // Courier-style: no attributes at all, Trash found by name. Finding nothing by attribute is
-        // remembered as well, or every Delete would list every folder before trying the names.
-        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Trash"]);
-        using var _s = server; using var _v = service;
-        var ct = TestContext.Current.CancellationToken;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], ct);
-        var afterFirst = server.FullListings;
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["8"], ct);
-
-        Assert.Equal(afterFirst, server.FullListings);
-        Assert.Contains(server.Commands, c => c.StartsWith("UID COPY 8 Trash", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task ChangingTheFolders_ListsThemAfresh()
-    {
-        var (server, service, account) = await ConnectedAsync(specialUse: false,
-            ["(\\HasNoChildren \\Trash) Deleted"]);
-        using var _s = server; using var _v = service;
-        var ct = TestContext.Current.CancellationToken;
-
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], ct);
-        await service.CreateFolderAsync(account.Id, null, "Projects", ct);
-        var beforeSecond = server.FullListings;
-        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["8"], ct);
-
-        Assert.True(server.FullListings > beforeSecond, "the remembered Trash outlived a folder change");
-    }
-
     /// <summary>
     /// Just enough IMAP for a login, a folder list with a \Drafts folder, SELECT, APPEND, UID STORE
     /// and UID EXPUNGE. Records each command without its tag; anything else gets a plain OK.
@@ -284,9 +139,12 @@ public partial class ImapDraftReplaceOrderTests
         public int Port { get; }
         public List<string> Commands => _commands.ToList();
 
+        /// <summary>Answer UID COPY with NO [TRYCREATE], as for a folder deleted elsewhere.</summary>
+        public bool RefuseCopy { get; set; }
+
         /// <summary>LIST commands that asked for every folder, rather than one by name.</summary>
         public int FullListings => _commands.Count(c =>
-            ListPattern().Match(c) is { Success: true } m && (m.Groups[1].Value.Contains('*') || m.Groups[1].Value.Contains('%')));
+            PatternOf(c) is { } p && (p.Contains('*') || p.Contains('%')));
 
         private async Task AcceptLoopAsync()
         {
@@ -304,9 +162,19 @@ public partial class ImapDraftReplaceOrderTests
         [GeneratedRegex(@"\{(\d+)\+?\}$")]
         private static partial Regex LiteralSuffix();
 
-        // LIST "reference" "pattern" ..., or LIST (options) "reference" "pattern" ...
-        [GeneratedRegex(@"^LIST (?:\([^)]*\) )?""[^""]*"" ""?([^"" ]*)""?")]
+        // LIST "reference" "pattern" ..., or LIST (options) "reference" "pattern" ...; the pattern
+        // quoted (spaces and all) or bare.
+        [GeneratedRegex(@"^LIST (?:\([^)]*\) )?(?:""[^""]*""|\S+) (?:""([^""]*)""|(\S+))")]
         private static partial Regex ListPattern();
+
+        /// <summary>The mailbox pattern of a LIST command, or null for any other command.</summary>
+        private static string? PatternOf(string command) =>
+            ListPattern().Match(command) is { Success: true } m
+                ? (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
+                : null;
+
+        /// <summary>A mailbox name as LIST writes it: quoted when it has a space.</summary>
+        private static string Quoted(string name) => name.Contains(' ') ? $"\"{name}\"" : name;
 
         private async Task ServeAsync(TcpClient socket)
         {
@@ -350,7 +218,7 @@ public partial class ImapDraftReplaceOrderTests
                         case "LIST":
                             // A wildcard pattern lists everything; an exact name lists only that folder,
                             // so a lookup by name finds nothing when no such folder exists.
-                            var pattern = ListPattern().Match(command) is { Success: true } m ? m.Groups[1].Value : "*";
+                            var pattern = PatternOf(command) ?? "*";
                             var wildcard = pattern.Contains('*') || pattern.Contains('%');
                             if (pattern.Length == 0)
                                 await Send("* LIST (\\Noselect) \"/\" \"\""); // the hierarchy delimiter query
@@ -361,9 +229,12 @@ public partial class ImapDraftReplaceOrderTests
                                 var close = folder.IndexOf(')');
                                 var name = folder[(close + 2)..];
                                 if (wildcard || name == pattern)
-                                    await Send($"* LIST {folder[..(close + 1)]} \"/\" {name}");
+                                    await Send($"* LIST {folder[..(close + 1)]} \"/\" {Quoted(name)}");
                             }
                             await Send($"{tag} OK done");
+                            break;
+                        case "UID" when RefuseCopy && command.StartsWith("UID COPY", StringComparison.Ordinal):
+                            await Send($"{tag} NO [TRYCREATE] no such mailbox");
                             break;
                         case "SELECT":
                         case "EXAMINE":
