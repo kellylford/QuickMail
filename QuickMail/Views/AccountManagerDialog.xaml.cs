@@ -298,12 +298,12 @@ public partial class AccountManagerDialog : Window
     {
         if (!ConfirmLeavingUnsavedChanges()) return;
         _vm.ChooseImportSettings();
-        DialogResult = true;
         Close();
     }
 
-    // No DialogResult: nothing that opens this dialog reads it (the contact and calendar toggles
-    // apply as they change, so the caller refreshes either way). OnClosing asks about unsaved changes.
+    // No DialogResult here or in Import Settings: nothing that opens this dialog reads it (the contact
+    // and calendar toggles apply as they change, so the caller refreshes either way). OnClosing asks
+    // about unsaved changes.
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>
@@ -315,9 +315,11 @@ public partial class AccountManagerDialog : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
-        // The key is routed to the focused element, so its source is what holds focus: an open combo
-        // box list's item, a menu item, or something in a popup.
-        if (EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this)) return;
+        // The same two-sided check as MainWindow and MessageWindow: what holds focus, and where the key
+        // came from, so an open combo box list, a menu or a popup gets its own Escape.
+        if (EscapeOwnership.BelongsToOpenUi(Keyboard.FocusedElement as DependencyObject, this)
+            || EscapeOwnership.BelongsToOpenUi(e.OriginalSource as DependencyObject, this))
+            return;
         e.Handled = true;
         Close();
     }
@@ -328,6 +330,14 @@ public partial class AccountManagerDialog : Window
     /// </summary>
     internal Func<string, MessageBoxResult> AskToSaveChanges { get; set; }
 
+    /// <summary>
+    /// True while QuickMail is exiting: File, Exit or the tray's Exit, or Windows signing out or
+    /// shutting down. Application.Shutdown closes this window ignoring a cancel, so the question would
+    /// be shown and its Cancel thrown away, and at sign-out it would hold Windows up. The main window
+    /// sets this to its own exit state; unset, nothing is exiting.
+    /// </summary>
+    internal Func<bool> IsAppExiting { get; set; } = static () => false;
+
     /// <summary>Set once the user has answered the question, so the close that follows does not ask again.</summary>
     private bool _leaveConfirmed;
 
@@ -337,7 +347,7 @@ public partial class AccountManagerDialog : Window
     /// </summary>
     private bool ConfirmLeavingUnsavedChanges()
     {
-        if (_leaveConfirmed || !_vm.HasUnsavedChanges) return true;
+        if (_leaveConfirmed || IsAppExiting() || !_vm.HasUnsavedChanges) return true;
 
         switch (AskToSaveChanges(_vm.UnsavedChangesPrompt))
         {

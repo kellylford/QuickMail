@@ -206,6 +206,24 @@ public class AccountManagerUnsavedChangesDialogTests
         return window;
     }
 
+    /// <summary>
+    /// The signature box, where #1132 happened: Advanced opened so it exists, and focus put on it
+    /// where the window can take it. Where it can't (an inactive test window), focus is cleared rather
+    /// than left on whatever an earlier test had, which the dialog's Escape check also looks at.
+    /// </summary>
+    private static TextBox SignatureBox(AccountManagerDialog window, AccountManagerViewModel vm)
+    {
+        vm.IsAdvancedExpanded = true;
+        window.UpdateLayout();
+        TabOrderWalker.Drain();
+        var box = window.FindName("SignatureBox") as TextBox;
+        Assert.NotNull(box);
+        Assert.True(box!.IsVisible, "test premise: the signature box must be showing");
+        Keyboard.ClearFocus();
+        box.Focus();
+        return box;
+    }
+
     private static bool PressEscape(Window window, UIElement target)
     {
         var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Escape)
@@ -236,9 +254,7 @@ public class AccountManagerUnsavedChangesDialogTests
         var window = Show(vm, asked, MessageBoxResult.Cancel);
         try
         {
-            vm.IsAdvancedExpanded = true;
-            window.UpdateLayout();
-            TabOrderWalker.Drain();
+            SignatureBox(window, vm);
             Assert.False(vm.HasUnsavedChanges);
         }
         finally { CloseWithoutAsking(window); }
@@ -253,7 +269,7 @@ public class AccountManagerUnsavedChangesDialogTests
         var window = Show(vm, asked, MessageBoxResult.Cancel);
         try
         {
-            Assert.True(PressEscape(window, window));
+            Assert.True(PressEscape(window, SignatureBox(window, vm)));
             Assert.Empty(asked);
             Assert.False(IsOpen(window));
         }
@@ -269,8 +285,10 @@ public class AccountManagerUnsavedChangesDialogTests
         var window = Show(vm, asked, MessageBoxResult.Cancel);
         try
         {
-            vm.Signature = "Kelly";
-            PressEscape(window, window);
+            var box = SignatureBox(window, vm);
+            box.Text = "Kelly";   // through the binding, as typing does
+            Assert.Equal("Kelly", vm.Signature);
+            PressEscape(window, box);
             Assert.Equal("Do you want to save the changes to Work before closing?", Assert.Single(asked));
             Assert.True(IsOpen(window));
             Assert.Equal("Kelly", vm.Signature);
@@ -287,8 +305,9 @@ public class AccountManagerUnsavedChangesDialogTests
         var window = Show(vm, asked, MessageBoxResult.Yes);
         try
         {
-            vm.Signature = "Kelly";
-            PressEscape(window, window);
+            var box = SignatureBox(window, vm);
+            box.Text = "Kelly";
+            PressEscape(window, box);
             Assert.Single(asked);
             Assert.False(IsOpen(window));
             Assert.Equal("Kelly", account.Signature);
@@ -305,8 +324,9 @@ public class AccountManagerUnsavedChangesDialogTests
         var window = Show(vm, asked, MessageBoxResult.No);
         try
         {
-            vm.Signature = "Kelly";
-            PressEscape(window, window);
+            var box = SignatureBox(window, vm);
+            box.Text = "Kelly";
+            PressEscape(window, box);
             Assert.Single(asked);
             Assert.False(IsOpen(window));
             Assert.Equal(string.Empty, account.Signature);
@@ -324,7 +344,7 @@ public class AccountManagerUnsavedChangesDialogTests
         try
         {
             vm.Username = "not an address";
-            PressEscape(window, window);
+            PressEscape(window, SignatureBox(window, vm));
             Assert.Single(asked);
             Assert.True(IsOpen(window));
         }
@@ -352,6 +372,88 @@ public class AccountManagerUnsavedChangesDialogTests
     }
 
     [StaFact]
+    public void WhileTheAppIsExiting_UnsavedChangesDoNotAsk()
+    {
+        // Application.Shutdown (File, Exit; the tray's Exit; Windows signing out) closes this window
+        // ignoring a cancel, so a question here would be shown for nothing and hold sign-out up.
+        var vm = AccountManagerUnsavedChangesTests.NewVm();
+        var account = AccountManagerUnsavedChangesTests.Select(vm);
+        var asked = new List<string>();
+        var window = Show(vm, asked, MessageBoxResult.Cancel);
+        try
+        {
+            window.IsAppExiting = () => true;
+            vm.Signature = "Kelly";
+            window.Close();
+            TabOrderWalker.Drain();
+            Assert.Empty(asked);
+            Assert.False(IsOpen(window));
+            Assert.Equal(string.Empty, account.Signature);
+        }
+        finally { CloseWithoutAsking(window); }
+    }
+
+    /// <summary>
+    /// Import Settings is offered only with no accounts, when nothing can be unsaved; the account is
+    /// selected without being in the list here so the order inside its handler is still pinned: ask
+    /// first, and record the choice only once the dialog is really going to close.
+    /// </summary>
+    private static AccountManagerViewModel ImportOfferedWithAnUnsavedEdit()
+    {
+        var vm = AccountManagerUnsavedChangesTests.NewVm();
+        vm.OfferImportSettings = true;
+        vm.SelectedAccount = new AccountModel
+        {
+            Id = Guid.NewGuid(), AccountName = "Work", Username = "kelly@example.com",
+            AuthType = AuthType.Password, ImapHost = "imap.example.com", SmtpHost = "smtp.example.com",
+        };
+        vm.Signature = "Kelly";
+        Assert.True(vm.ShowImportSettings, "test premise: Import Settings must be offered");
+        Assert.True(vm.HasUnsavedChanges, "test premise: there must be an unsaved edit");
+        return vm;
+    }
+
+    private static void PressImportSettings(Window window)
+    {
+        var import = window.FindName("ImportSettingsButton") as Button;
+        Assert.NotNull(import);
+        import!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        TabOrderWalker.Drain();
+    }
+
+    [StaFact]
+    public void ImportSettings_WithUnsavedChanges_CancelStays_AndImportsNothing()
+    {
+        var vm = ImportOfferedWithAnUnsavedEdit();
+        var asked = new List<string>();
+        var window = Show(vm, asked, MessageBoxResult.Cancel);
+        try
+        {
+            PressImportSettings(window);
+            Assert.Single(asked);
+            Assert.True(IsOpen(window));
+            Assert.False(vm.ImportSettingsChosen);
+        }
+        finally { CloseWithoutAsking(window); }
+    }
+
+    [StaFact]
+    public void ImportSettings_WithUnsavedChanges_NoClosesAndImports()
+    {
+        var vm = ImportOfferedWithAnUnsavedEdit();
+        var asked = new List<string>();
+        var window = Show(vm, asked, MessageBoxResult.No);
+        try
+        {
+            PressImportSettings(window);
+            Assert.Single(asked);   // once: the close that follows does not ask again
+            Assert.False(IsOpen(window));
+            Assert.True(vm.ImportSettingsChosen);
+        }
+        finally { CloseWithoutAsking(window); }
+    }
+
+    [StaFact]
     public void Escape_InAnOpenComboList_IsLeftToTheList()
     {
         var vm = AccountManagerUnsavedChangesTests.NewVm();
@@ -366,9 +468,18 @@ public class AccountManagerUnsavedChangesDialogTests
             var combo = window.FindName("AuthTypeCombo") as ComboBox;
             Assert.NotNull(combo);
             combo!.IsDropDownOpen = true;
+            combo.UpdateLayout();
+            TabOrderWalker.Drain();
             Assert.True(combo.IsDropDownOpen, "test premise: the list must actually be open");
 
-            var handledByWindow = PressEscape(window, combo);
+            // The key comes from the list's item, as it does when the list is open: focus is on it.
+            var item = combo.ItemContainerGenerator.ContainerFromIndex(combo.SelectedIndex) as ComboBoxItem;
+            Assert.NotNull(item);
+            Assert.True(item!.IsVisible, "test premise: the item must be showing in the open list");
+            Keyboard.ClearFocus();
+            item.Focus();
+
+            var handledByWindow = PressEscape(window, item);
 
             Assert.False(handledByWindow);
             Assert.Empty(asked);
