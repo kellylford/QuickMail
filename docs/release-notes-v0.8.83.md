@@ -11,6 +11,8 @@
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
 - Ctrl+Home and Ctrl+End in the message list select the first and last message, as Home and End do. They used to move to that message without selecting it, so Enter opened the message selected before. In Conversations, From and To, they now go to the first and last row too, instead of only scrolling. (#1258)
+- A new message on an account with a signature now starts with two empty lines, then a "-- " line and the signature, with the cursor on the first empty line. What you typed used to run straight into the signature. This works in Plain Text, Markdown and HTML, and after switching between them before you type. (#1173)
+- Closing Manage Accounts with unsaved changes now asks whether to save them. Before, pressing Escape or Close after typing a signature or changing an account's settings closed the window and lost the change. Yes saves and closes, No closes without saving, and Cancel goes back to the window. (#1132)
 
 ## Thank You to Contributors
 
