@@ -167,13 +167,71 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task EmptyTrashAnsweredYesEmptiesAndCanBeAskedAgain()
+    public async Task AFolderStillBeingDeletedDoesNotHoldUpTheNextQuestion()
     {
         var f = await Fixture.CreateAsync(Work);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Mail.HoldFolderDelete = new TaskCompletionSource();  // resumes the waiters one by one, on this thread, as the UI thread would
 
+        var first = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        var second = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
+        f.Mail.HoldFolderDelete.SetResult();
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(["Delete the folder 'Projects' and move all its messages to Trash?",
+                      "Delete the folder 'Clients' and move all its messages to Trash?"],
+            f.Asked.Select(a => a.Message));
+        Assert.Equal(2, f.Mail.DeletedFolders.Count);
+    }
+
+    [Fact]
+    public async Task AnEarlierDeleteFinishingDoesNotReleaseALaterQuestion()
+    {
+        // Projects is answered and still being deleted when Clients starts looking up Trash. Projects
+        // finishing must not let a second press on Clients ask over the first.
+        var f = await Fixture.CreateAsync(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Mail.HoldFolderDelete = new TaskCompletionSource();
+
+        var projects = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        f.Mail.HoldTrashLookup = new TaskCompletionSource();
+        var clients = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
+        f.Mail.HoldFolderDelete.SetResult();
+        await projects;
+        // Not awaited here: if the guard had been released, this press would wait on the held lookup.
+        var clientsAgain = f.Vm.DeleteFolderAsync(Node("Clients", "Clients"));
+        f.Mail.HoldTrashLookup.SetResult();
+        await clients;
+
+        Assert.False(await clientsAgain);
+        Assert.Equal(2, f.Asked.Count);
+    }
+
+    [Fact]
+    public async Task ASecondEmptyTrashDuringTheLookupAsksNothing()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
-        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        f.Mail.HoldTrashLookup.SetResult();
+        await first;
+
+        Assert.Single(f.Asked);
+    }
+
+    [Fact]
+    public async Task AnEmptyStillRunningDoesNotHoldUpTheNextQuestion()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Mail.HoldEmptyTrash = new TaskCompletionSource();  // resumes the waiters one by one, on this thread, as the UI thread would
+
+        var first = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        var second = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        f.Mail.HoldEmptyTrash.SetResult();
+        await Task.WhenAll(first, second);
 
         Assert.Equal(2, f.Asked.Count);
         Assert.Equal([Work, Work], f.Mail.EmptiedTrash);

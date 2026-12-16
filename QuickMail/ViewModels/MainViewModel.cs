@@ -9963,14 +9963,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // One question at a time: it can come a server round trip after the key (the Trash lookup in
         // NestedTrashNoteAsync), and a second press meanwhile would ask a second one over it (#1211).
-        // Cleared once the question is answered, so the emptying itself blocks nothing.
-        if (_emptyTrashInProgress) return;
-        _emptyTrashInProgress = true;
+        // Released once the question is answered, so the shortcut can start another empty while one
+        // runs; the menu item and toolbar button stay unavailable while the command runs, as before.
+        // Each request holds its own token, so one finishing later never releases a newer one's question.
+        if (_emptyTrashQuestion != null) return;
+        var mine = new object();
+        _emptyTrashQuestion = mine;
         try { await EmptyTrashOnceAsync(); }
-        finally { _emptyTrashInProgress = false; }
+        finally { if (ReferenceEquals(_emptyTrashQuestion, mine)) _emptyTrashQuestion = null; }
     }
 
-    private bool _emptyTrashInProgress;
+    // Set while an Empty Trash request is looking up Trash or asking; null otherwise.
+    private object? _emptyTrashQuestion;
 
     private async Task EmptyTrashOnceAsync()
     {
@@ -10010,8 +10014,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!confirmed) return;
         }
 
-        // The guard covers the lookup and the question only, as Delete Folder's does.
-        _emptyTrashInProgress = false;
+        // The guard covers the lookup and the question only, as Delete Folder's does. Only this
+        // request can hold it at this point.
+        _emptyTrashQuestion = null;
 
         LogService.Log($"EmptyTrash: viewingTrash={viewingTrash} folder='{SelectedFolder?.FullName}' accounts={accountsToEmpty.Count}");
 
@@ -10798,14 +10803,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // One at a time. The Trash lookup below is a server round trip before the question, and a
         // second Delete pressed meanwhile would otherwise ask a second question over the first (#1211).
-        // Cleared once the question is answered, so the delete itself blocks nothing.
-        if (_folderDeleteInProgress) return false;
-        _folderDeleteInProgress = true;
+        // Released once the question is answered, so the delete itself blocks nothing. Each request
+        // holds its own token, so one finishing later never releases a newer request's question.
+        if (_folderDeleteQuestion != null) return false;
+        var mine = new object();
+        _folderDeleteQuestion = mine;
         try { return await DeleteFolderAfterRefusalsAsync(node); }
-        finally { _folderDeleteInProgress = false; }
+        finally { if (ReferenceEquals(_folderDeleteQuestion, mine)) _folderDeleteQuestion = null; }
     }
 
-    private bool _folderDeleteInProgress;
+    // Set while a Delete Folder request is looking up Trash or asking; null otherwise.
+    private object? _folderDeleteQuestion;
 
     private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
     {
@@ -10832,8 +10840,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             $"Delete the folder '{node.Label}' and move all its messages to Trash?",
             "Delete Folder") == true;
         // The guard covers the lookup and the question only; once answered, another folder can be
-        // deleted while this one still is, as before.
-        _folderDeleteInProgress = false;
+        // deleted while this one still is, as before. Only this request can hold it at this point.
+        _folderDeleteQuestion = null;
         if (!confirmed) return false;
 
         StatusText = $"Deleting folder '{node.Label}'…";

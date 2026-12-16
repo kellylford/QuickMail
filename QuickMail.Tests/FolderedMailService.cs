@@ -103,12 +103,17 @@ internal sealed class FolderedMailService : IMailService
     }
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
     public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
+    /// <summary>Accounts whose Trash was emptied, in order.</summary>
     public List<Guid> EmptiedTrash { get; } = new();
 
-    public Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
+    /// <summary>When set, emptying Trash waits for it, as a slow server would.</summary>
+    public TaskCompletionSource? HoldEmptyTrash { get; set; }
+
+    public async Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
     {
+        if (HoldEmptyTrash is { } hold) await hold.Task;
         EmptiedTrash.Add(accountId);
-        return Task.FromResult(0);
+        return 0;
     }
     public Task<IList<string>> GetFolderMessageIdsAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IList<string>>(Array.Empty<string>());
     public Task<IReadOnlyList<(string Id, DateTimeOffset ReceivedUtc, bool IsRead)>> GetFolderMessageIdDatesAsync(Guid accountId, string folderName, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<(string, DateTimeOffset, bool)>>([]);
@@ -170,10 +175,13 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>Folders deleted, as (account, folder).</summary>
     public List<(Guid AccountId, string Folder)> DeletedFolders { get; } = new();
 
-    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    /// <summary>When set, deleting a folder waits for it, as a slow server would.</summary>
+    public TaskCompletionSource? HoldFolderDelete { get; set; }
+
+    public async Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
     {
+        if (HoldFolderDelete is { } hold) await hold.Task;
         DeletedFolders.Add((accountId, folderName));
-        return Task.CompletedTask;
     }
 
     /// <summary>Each account's Trash, as <see cref="FindTrashFolderAsync"/> reports it; none by default (#1211).</summary>
