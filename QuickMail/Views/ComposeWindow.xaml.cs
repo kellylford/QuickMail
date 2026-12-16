@@ -198,11 +198,12 @@ public partial class ComposeWindow : Window
             ApplyDefaultComposeMode();
             if (string.IsNullOrWhiteSpace(_vm.To))
             {
-                // Forward, and a message started from another (#1151): body caret goes to 0 so
-                // tabbing to body lands at the top, not the end of the seeded content. HTML caret
-                // is already at ContentStart after LoadHtmlIntoEditorRequested fires during
-                // ApplyDefaultComposeMode.
-                if (_vm.ComposeKind is ComposeKind.Forward or ComposeKind.EditAsNew
+                // A new message, a forward, and a message started from another (#1151): body
+                // caret goes to 0 so tabbing to body lands at the top, not the end of the seeded
+                // content. For a new message that is the first empty line above the signature
+                // (#1173). HTML caret is already at ContentStart after LoadHtmlIntoEditorRequested
+                // fires during ApplyDefaultComposeMode.
+                if (_vm.ComposeKind is ComposeKind.NewMessage or ComposeKind.Forward or ComposeKind.EditAsNew
                     && _vm.CurrentMode != ComposeMode.Html)
                     BodyBox.CaretIndex = 0;
                 ToBox.FocusInput();
