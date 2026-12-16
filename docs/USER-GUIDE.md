@@ -245,7 +245,7 @@ Choose **Other**, or open **Advanced settings** for any provider, to enter:
 - **IMAP host**, port, **Use SSL** (port 993), and whether to accept invalid certificates — or **POP3 host**, port and **Use SSL** (port 995) for a POP3 account
 - **SMTP host**, port, implicit SSL on connect (port 465 — leave it unchecked for STARTTLS on port 587), and whether to accept invalid certificates
 - **Authentication** — Password or Microsoft, plus Google when you have turned Google sign-in on (or when the account already uses it)
-- Your **Signature**, which is added to the end of new messages, replies, and forwards
+- Your **Signature**, which is added to the end of new messages, replies, and forwards, below a line reading "-- ". A new message starts with two empty lines above that line, and the cursor is on the first of them, so what you type stays apart from the signature.
 
 Advanced settings opens by itself in the two cases where you have no choice but to use it: when you choose **Other**, and when a settings lookup finds nothing.
 

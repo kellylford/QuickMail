@@ -455,14 +455,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             && SenderAccount != null && !string.IsNullOrWhiteSpace(SenderAccount.Signature))
         {
             var sig = SenderAccount.Signature;
-            // Add separator if body already has content (reply/forward)
-            if (!string.IsNullOrWhiteSpace(Body) && !Body.EndsWith('\n'))
-                Body += "\n";
-            if (!string.IsNullOrWhiteSpace(Body))
-                Body += "\n-- \n";
-            Body += sig;
+            Body = AppendSignature(Body, sig);
             if (_seededHtmlBody != null)
-                _seededHtmlBody += SignatureHtml(sig);
+                _seededHtmlBody = string.IsNullOrWhiteSpace(_seededHtmlBody)
+                    // An empty HTML body gets the same two empty lines above the signature (#1173).
+                    ? EmptyLinesHtml + SignatureHtml(sig)
+                    : _seededHtmlBody + SignatureHtml(sig);
             _isDirty = false; // signature insertion is not a user edit
         }
 
@@ -473,6 +471,27 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? []
             : Helpers.InlineImages.ReferencedContentIds(_seededHtmlBody);
     }
+
+    /// <summary>
+    /// The body with the signature added below a "-- " separator line. A body with text (a reply,
+    /// a forward, a template) gets the separator after an empty line. An empty body (a new
+    /// message) starts with two empty lines, so the caret at the top is on a line of its own and
+    /// what is typed there never runs into the signature, as in Outlook and Thunderbird (#1173).
+    /// The empty line between the typing and the separator also keeps a Markdown body's first
+    /// paragraph from being read as a heading underlined by "--".
+    /// </summary>
+    internal static string AppendSignature(string? body, string signature)
+    {
+        body ??= string.Empty;
+        if (string.IsNullOrWhiteSpace(body))
+            return "\n\n-- \n" + signature;
+        if (!body.EndsWith('\n'))
+            body += "\n";
+        return body + "\n-- \n" + signature;
+    }
+
+    /// <summary>The two empty lines a new message's HTML body starts with, above its signature (#1173).</summary>
+    private const string EmptyLinesHtml = "<p><br /></p><p><br /></p>";
 
     /// <summary>The plain-text signature as HTML, with the same "-- " separator line.</summary>
     private static string SignatureHtml(string signature) =>
