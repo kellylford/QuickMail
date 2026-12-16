@@ -692,17 +692,24 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         return drafts?.FullName;
     }
 
-    public async Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    public async Task<TrashLookup> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
     {
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
         // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
         ForgetListedSpecialFolders(client);
         var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
-        if (trash == null) return null;
+        if (trash == null)
+            return FolderListWasRead(client) ? TrashLookup.None : TrashLookup.Unknown;
         var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
-        return new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath));
+        return TrashLookup.Found(new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
     }
+
+    /// <summary>
+    /// Whether this connection holds a folder list that was read, so a Trash lookup that found nothing
+    /// means the account has no Trash. A list the server would not give is remembered nowhere (#1263).
+    /// </summary>
+    private static bool FolderListWasRead(ImapClient client) => ListedSpecialFolders.TryGetValue(client, out _);
 
     /// <summary>
     /// Whether a folder sits inside another one, below the account's top level. The namespace is
@@ -1019,10 +1026,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
         // list that was read and had no Trash, never from one the server would not give: a lookup
         // that failed is remembered nowhere, and stops the delete before anything changes.
-        if (trash == null && !ListedSpecialFolders.TryGetValue(client, out _))
+        if (trash == null && !FolderListWasRead(client))
             throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
 
-        // Move all messages to Trash first so no mail is hard-deleted
+        // Move all messages to Trash first. With no Trash they are deleted with the folder, and the
+        // question the user answered said so (#1263): it asks from the same lookup.
         await folder.OpenAsync(FolderAccess.ReadWrite, ct);
         try
         {

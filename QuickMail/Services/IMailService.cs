@@ -199,14 +199,15 @@ public interface IMailService : IDisposable
 
     /// <summary>
     /// The folder Delete, Empty Trash and Delete Folder use as this account's Trash, looked up afresh,
-    /// so a question can name it or a refusal can be given before the user is asked (#1211). Null
-    /// when none was found, when the folders could not be listed, or when the backend has no folder
-    /// to name (Graph's Deleted Items is fixed, and the server itself refuses deleting it); null is
-    /// therefore not proof the account has no Trash. Throws when the connection drops or the lookup
-    /// is cancelled.
+    /// so a question can name it or a refusal can be given before the user is asked (#1211).
+    /// <see cref="TrashLookup.None"/> only when the folders were listed and none is Trash, the one case
+    /// where Delete Folder deletes a folder's mail for good (#1263); <see cref="TrashLookup.Unknown"/>
+    /// when the folders could not be listed, or when the backend has no folder to name (Graph's
+    /// Deleted Items is fixed, and the server itself refuses deleting it; POP3's Trash is built in).
+    /// Throws when the connection drops or the lookup is cancelled.
     /// </summary>
-    Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
-        Task.FromResult<TrashFolderInfo?>(null);
+    Task<TrashLookup> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
+        Task.FromResult(TrashLookup.Unknown);
 
     /// <summary>
     /// Saves a draft to the server Drafts folder.

@@ -222,7 +222,7 @@ public class MailServiceRouter : IMailService, IConnectionProbe
     public Task<string?> FindDraftsFolderNameAsync(Guid accountId, CancellationToken ct = default)
         => For(accountId).FindDraftsFolderNameAsync(accountId, ct);
 
-    public Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    public Task<TrashLookup> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
         => For(accountId).FindTrashFolderAsync(accountId, ct);
 
     public Task<string> AppendDraftAsync(Guid accountId, ComposeModel draft, string? replaceMessageId, CancellationToken ct = default)

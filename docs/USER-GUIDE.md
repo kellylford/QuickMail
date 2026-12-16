@@ -1338,6 +1338,8 @@ Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty th
 
 Some mail servers give an account no Trash folder. When you delete in an account like that, QuickMail asks whether to delete the messages permanently, since there is nowhere to recover them from. Choose **Yes** to delete them for good, or **No** to keep them; they go back in the list where they were.
 
+Deleting a folder works the same way. Its messages normally go to Trash. In an account with no Trash folder, QuickMail says the folder's messages will be deleted permanently and can't be recovered, and asks before deleting it. **No** is the default answer.
+
 Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**.
 
 ### Archiving Messages

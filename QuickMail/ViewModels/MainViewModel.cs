@@ -9944,7 +9944,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var lookups = accounts.Select(async a =>
         {
-            try { return (Account: a, Trash: await _imap.FindTrashFolderAsync(a.Id, cts.Token)); }
+            try { return (Account: a, Trash: (await _imap.FindTrashFolderAsync(a.Id, cts.Token)).Folder); }
             catch (Exception ex)
             {
                 LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
@@ -10785,8 +10785,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Moves all messages in the folder to Trash, deletes the folder, and refreshes the tree.
-    /// Shows a confirmation dialog first.
+    /// Moves all messages in the folder to Trash (or, on an account with no Trash, deletes them with
+    /// it), deletes the folder, and refreshes the tree. Shows a confirmation dialog first.
     /// </summary>
     /// <summary>Deletes the folder. Returns true if the deletion happened, false if it was
     /// cancelled at the confirmation prompt, pre-condition-failed, or errored.</summary>
@@ -10815,6 +10815,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Set while a Delete Folder request is looking up Trash or asking; null otherwise.
     private object? _folderDeleteQuestion;
 
+    /// <summary>
+    /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
+    /// folder's mail deleted for good, and is told so (#1263); otherwise the mail goes to Trash. A
+    /// lookup that failed keeps the Trash wording: the backend stops rather than delete for good when
+    /// it can't tell where Trash is.
+    /// </summary>
+    internal static string DeleteFolderQuestion(string label, TrashLookup trash) => trash.AccountHasNoTrash
+        ? $"Delete the folder '{label}'? This account has no Trash folder, so its messages will be deleted permanently and can't be recovered."
+        : $"Delete the folder '{label}' and move all its messages to Trash?";
+
     private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
     {
         if (node.Folder == null) return false;
@@ -10823,11 +10833,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // than as a failure after it (#1211), and spoken every time, even when it was just said. A
         // lookup that fails asks as before: the backend refuses Trash itself too, and stops if it
         // can't tell where Trash is.
+        var trash = TrashLookup.Unknown;
         try
         {
             using var lookupCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
-            if (trash != null && string.Equals(trash.FullName, node.Folder.FullName, StringComparison.Ordinal))
+            trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
+            if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
             {
                 SetStatusAndAnnounce($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
                 return false;
@@ -10837,7 +10848,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Owned, with No the default: the question comes a server round trip after the key press (#999).
         var confirmed = DestructiveConfirmationRequested?.Invoke(
-            $"Delete the folder '{node.Label}' and move all its messages to Trash?",
+            DeleteFolderQuestion(node.Label, trash),
             "Delete Folder") == true;
         // The guard covers the lookup and the question only; once answered, another folder can be
         // deleted while this one still is, as before. Only this request can hold it at this point.
