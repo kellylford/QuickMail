@@ -49,7 +49,10 @@ public class TrashFolderQuestionTests
             await vm.ConnectAllAccountsAsync();
 
             var f = new Fixture { Vm = vm, Mail = mail, Announced = StatusAnnouncementRecorder.Watch(vm) };
-            vm.ConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return false; };
+            // Both questions come a server round trip after the key, so both use the owned,
+            // No-by-default box (#999); the plain one must not be asked at all.
+            vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return false; };
+            vm.ConfirmationRequested = (message, title) => throw new InvalidOperationException($"asked through the Yes-default box: {title}");
             return f;
         }
     }
@@ -74,6 +77,36 @@ public class TrashFolderQuestionTests
         Assert.Equal("'Deleted' is this account's Trash folder, so it cannot be deleted.", f.Vm.StatusText);
         Assert.Equal(("'Deleted' is this account's Trash folder, so it cannot be deleted.", AnnouncementCategory.Result),
             f.Announced.Last);
+    }
+
+    [Fact]
+    public async Task TheTrashRefusalIsSpokenEveryTime()
+    {
+        // The same text twice raises no StatusText change, so it has to be announced directly.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        const string refusal = "'Deleted' is this account's Trash folder, so it cannot be deleted.";
+
+        await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
+        await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
+
+        Assert.Equal(2, f.Announced.Announced.Count(a => a.Text == refusal && a.Category == AnnouncementCategory.Result));
+    }
+
+    [Fact]
+    public async Task ASecondDeleteDuringTheLookupAsksNothing()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        var second = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        f.Mail.HoldTrashLookup.SetResult();
+        await first;
+
+        Assert.False(second);
+        Assert.Single(f.Asked);
     }
 
     [Fact]

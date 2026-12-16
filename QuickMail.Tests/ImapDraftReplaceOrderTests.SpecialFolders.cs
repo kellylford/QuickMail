@@ -377,8 +377,10 @@ public partial class ImapDraftReplaceOrderTests
     [Theory]
     [InlineData("Clients/Trash", '/', "", true)]
     [InlineData("Trash", '/', "", false)]
-    [InlineData("INBOX.Trash", '.', "INBOX.", false)]
-    [InlineData("INBOX.Clients.Trash", '.', "INBOX.", true)]
+    [InlineData("INBOX.Trash", '.', "INBOX", false)]         // MailKit's form of an "INBOX." namespace
+    [InlineData("INBOX.Trash", '.', "INBOX.", false)]        // as the server announces it
+    [InlineData("INBOX.Clients.Trash", '.', "INBOX", true)]
+    [InlineData("INBOXes/Trash", '/', "INBOX", true)]        // not "INBOX" + "es/Trash"
     [InlineData("Trash", '\0', "", false)]
     public void NestedMeansInsideAnotherFolderBelowTheNamespace(string fullName, char separator, string prefix, bool expected) =>
         Assert.Equal(expected, ImapMailService.IsNestedFolder(fullName, separator, prefix));

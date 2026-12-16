@@ -700,20 +700,23 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         ForgetListedSpecialFolders(client);
         var trash = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash);
         if (trash == null) return null;
-        var prefix = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
-        return new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, prefix));
+        var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
+        return new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath));
     }
 
     /// <summary>
-    /// Whether a folder sits inside another one, below the account's top level. The namespace
-    /// prefix is not a folder of the user's: on a server that keeps everything inside INBOX,
-    /// "INBOX.Trash" is at the top level.
+    /// Whether a folder sits inside another one, below the account's top level. The namespace is
+    /// not a folder of the user's: on a server that keeps everything inside INBOX, "INBOX.Trash" is
+    /// at the top level. MailKit gives the namespace path without its trailing separator ("INBOX"
+    /// for a server that announces "INBOX."); either form is accepted, and the prefix is stripped
+    /// only up to a separator, so "INBOXes/Trash" is not taken for "INBOX" + "es/Trash".
     /// </summary>
-    internal static bool IsNestedFolder(string fullName, char separator, string namespacePrefix)
+    internal static bool IsNestedFolder(string fullName, char separator, string namespacePath)
     {
         if (separator == '\0') return false;
-        var relative = namespacePrefix.Length > 0 && fullName.StartsWith(namespacePrefix, StringComparison.Ordinal)
-            ? fullName[namespacePrefix.Length..]
+        var root = namespacePath.TrimEnd(separator);
+        var relative = root.Length > 0 && fullName.StartsWith(root + separator, StringComparison.Ordinal)
+            ? fullName[(root.Length + 1)..]
             : fullName;
         return relative.Contains(separator);
     }

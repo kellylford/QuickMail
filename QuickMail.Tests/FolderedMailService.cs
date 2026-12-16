@@ -176,10 +176,15 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>Accounts whose Trash lookup fails, as a server that won't list its folders does.</summary>
     public HashSet<Guid> TrashLookupFails { get; } = new();
 
-    public Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default) =>
-        TrashLookupFails.Contains(accountId)
-            ? Task.FromException<TrashFolderInfo?>(new InvalidOperationException("list refused"))
-            : Task.FromResult(TrashFolders.TryGetValue(accountId, out var t) ? t : null);
+    /// <summary>When set, every Trash lookup waits for it, as a slow server keeps the user waiting.</summary>
+    public TaskCompletionSource? HoldTrashLookup { get; set; }
+
+    public async Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    {
+        if (HoldTrashLookup is { } hold) await hold.Task;
+        if (TrashLookupFails.Contains(accountId)) throw new InvalidOperationException("list refused");
+        return TrashFolders.TryGetValue(accountId, out var t) ? t : null;
+    }
     /// <summary>Folder renames asked for, as (account, folder, new name) (#1083).</summary>
     public List<(Guid AccountId, string Folder, string NewName)> Renames { get; } = new();
 

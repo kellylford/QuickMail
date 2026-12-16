@@ -6,6 +6,7 @@
 - Delete, Empty Trash, Delete Folder and saving a draft now use the folder the folder tree shows as Trash or Drafts. For example, a Drafts folder in another language is used for drafts when the mail server marks it as Drafts. (#1211)
 - Delete Folder no longer deletes the Trash folder itself, which lost its messages for good. It says the folder is the account's Trash, before asking anything. (#1211)
 - When an account's Trash folder is inside another folder, such as "Clients/Trash", the Empty Trash question names it. (#1211)
+- The Delete Folder and Empty Trash questions now have No as the default button, like the question Delete asks on an account with no Trash. Press Y, or move to Yes, to confirm. (#1211)
 - A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
