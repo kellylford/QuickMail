@@ -118,12 +118,19 @@ public partial class ImapDraftReplaceOrderTests
         private readonly bool _appendSucceeds;
         private readonly bool _storeSucceeds;
         private readonly string _capabilities;
+        private readonly string[] _folders;
 
-        public ScriptedImapServer(bool appendSucceeds, bool storeSucceeds = true, bool uidPlus = true)
+        /// <param name="folders">
+        /// The LIST lines after INBOX, as "(attributes) name". Defaults to a \Drafts folder and
+        /// Outlook.com's \Trash folder named "Deleted".
+        /// </param>
+        public ScriptedImapServer(bool appendSucceeds, bool storeSucceeds = true, bool uidPlus = true, bool specialUse = true,
+            string[]? folders = null)
         {
             _appendSucceeds = appendSucceeds;
             _storeSucceeds = storeSucceeds;
-            _capabilities = uidPlus ? "IMAP4rev1 UIDPLUS SPECIAL-USE LITERAL+" : "IMAP4rev1 SPECIAL-USE LITERAL+";
+            _folders = folders ?? ["(\\HasNoChildren \\Drafts) Drafts", "(\\HasNoChildren \\Trash) Deleted"];
+            _capabilities = "IMAP4rev1 " + (uidPlus ? "UIDPLUS " : "") + (specialUse ? "SPECIAL-USE " : "") + "LITERAL+";
             _listener.Start();
             Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             _ = AcceptLoopAsync();
@@ -131,6 +138,16 @@ public partial class ImapDraftReplaceOrderTests
 
         public int Port { get; }
         public List<string> Commands => _commands.ToList();
+
+        /// <summary>Answer UID COPY with NO [TRYCREATE], as for a folder deleted elsewhere.</summary>
+        public bool RefuseCopy { get; set; }
+
+        /// <summary>Answer a LIST of every folder with NO, as a server under strain might.</summary>
+        public bool RefuseFullList { get; set; }
+
+        /// <summary>LIST commands that asked for every folder, rather than one by name.</summary>
+        public int FullListings => _commands.Count(c =>
+            PatternOf(c) is { } p && (p.Contains('*') || p.Contains('%')));
 
         private async Task AcceptLoopAsync()
         {
@@ -147,6 +164,20 @@ public partial class ImapDraftReplaceOrderTests
 
         [GeneratedRegex(@"\{(\d+)\+?\}$")]
         private static partial Regex LiteralSuffix();
+
+        // LIST "reference" "pattern" ..., or LIST (options) "reference" "pattern" ...; the pattern
+        // quoted (spaces and all) or bare.
+        [GeneratedRegex(@"^LIST (?:\([^)]*\) )?(?:""[^""]*""|\S+) (?:""([^""]*)""|(\S+))")]
+        private static partial Regex ListPattern();
+
+        /// <summary>The mailbox pattern of a LIST command, or null for any other command.</summary>
+        private static string? PatternOf(string command) =>
+            ListPattern().Match(command) is { Success: true } m
+                ? (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
+                : null;
+
+        /// <summary>A mailbox name as LIST writes it: quoted when it has a space.</summary>
+        private static string Quoted(string name) => name.Contains(' ') ? $"\"{name}\"" : name;
 
         private async Task ServeAsync(TcpClient socket)
         {
@@ -188,9 +219,30 @@ public partial class ImapDraftReplaceOrderTests
                             await Send($"{tag} OK done");
                             break;
                         case "LIST":
-                            await Send("* LIST (\\HasNoChildren) \"/\" INBOX");
-                            await Send("* LIST (\\HasNoChildren \\Drafts) \"/\" Drafts");
+                            // A wildcard pattern lists everything; an exact name lists only that folder,
+                            // so a lookup by name finds nothing when no such folder exists.
+                            var pattern = PatternOf(command) ?? "*";
+                            var wildcard = pattern.Contains('*') || pattern.Contains('%');
+                            if (wildcard && RefuseFullList)
+                            {
+                                await Send($"{tag} NO list refused");
+                                break;
+                            }
+                            if (pattern.Length == 0)
+                                await Send("* LIST (\\Noselect) \"/\" \"\""); // the hierarchy delimiter query
+                            if (wildcard || pattern.Equals("INBOX", StringComparison.OrdinalIgnoreCase))
+                                await Send("* LIST (\\HasNoChildren) \"/\" INBOX");
+                            foreach (var folder in _folders)
+                            {
+                                var close = folder.IndexOf(')');
+                                var name = folder[(close + 2)..];
+                                if (wildcard || name == pattern)
+                                    await Send($"* LIST {folder[..(close + 1)]} \"/\" {Quoted(name)}");
+                            }
                             await Send($"{tag} OK done");
+                            break;
+                        case "UID" when RefuseCopy && command.StartsWith("UID COPY", StringComparison.Ordinal):
+                            await Send($"{tag} NO [TRYCREATE] no such mailbox");
                             break;
                         case "SELECT":
                         case "EXAMINE":
