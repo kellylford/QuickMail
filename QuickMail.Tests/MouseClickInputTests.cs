@@ -281,6 +281,9 @@ public class MouseClickInputTests
             app.ClickMessageRow(app.Messages[2]);
             app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
             app.Settle();
+            app.FocusMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          "setup: focus did not go to the third message; it is on " + app.FocusedDescription);
 
             var first = app.ListedMessage(0);
             var last = app.ListedMessage(app.Messages.Count - 1);
@@ -346,6 +349,9 @@ public class MouseClickInputTests
             app.Settle();
             var total = app.ListedCount;
             Assert.True(total > 300, $"the extra messages were not kept; the list has {total}.");
+            app.FocusMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[0],
+                          "setup: focus did not go to the first message; it is on " + app.FocusedDescription);
 
             OsInput.PressCtrlKey(OsInput.VK_A);
             app.WaitUntil(() => app.SelectedMessageCount == total,
@@ -818,7 +824,29 @@ public class MouseClickInputTests
         public bool OpenMessageIdIs(MailMessageSummary message) =>
             On(() => _vm.IsMessageOpen && _vm.MessageDetail?.MessageId == message.MessageId);
 
-        public void ShowConversations() => On(() => _vm.ViewMode = ViewMode.Conversations);
+        /// <summary>
+        /// Switches to Conversations and builds the groups here. The ViewModel builds them off the
+        /// UI thread and posts the result through WpfUiDispatcher, which is the shared test host's
+        /// dispatcher rather than this window's thread, so in this harness that post never lands.
+        /// </summary>
+        public void ShowConversations() => On(() =>
+        {
+            _vm.ViewMode = ViewMode.Conversations;
+            _vm.Conversations = new System.Collections.ObjectModel.ObservableCollection<ConversationGroup>(
+                ConversationBuilder.Build(_vm.Messages.ToList()));
+            _window.UpdateLayout();
+        });
+
+        /// <summary>
+        /// Puts keyboard focus on a message row. Opening a message by clicking it can leave focus in
+        /// the reading pane; the keys under test are pressed in the list.
+        /// </summary>
+        public void FocusMessageRow(MailMessageSummary message) => On(() =>
+        {
+            var row = RowFor(message);
+            row.Focus();
+        });
+
 
         public int ListedCount => On(() => MessageList.Items.Count);
 
