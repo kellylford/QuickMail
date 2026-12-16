@@ -10,6 +10,7 @@
 - A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
+- Manage Accounts asks whether to save your changes before it closes. Pressing Escape or Close after typing a signature, or changing any other setting, used to close the window and lose the change. Yes saves, No closes without saving, and Cancel goes back to the window. (#1132)
 
 ## Thank You to Contributors
 
