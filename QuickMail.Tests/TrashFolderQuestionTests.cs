@@ -101,11 +101,13 @@ public class TrashFolderQuestionTests
         f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var first = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
-        var second = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        var second = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        var secondWasRefused = second.IsCompleted;   // not awaited first, so a broken guard fails rather than hangs
         f.Mail.HoldTrashLookup.SetResult();
-        await first;
+        await Task.WhenAll(first, second);
 
-        Assert.False(second);
+        Assert.True(secondWasRefused);
+        Assert.False(await second);
         Assert.Single(f.Asked);
     }
 
@@ -214,10 +216,12 @@ public class TrashFolderQuestionTests
         f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var first = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
-        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        var second = f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+        var secondWasRefused = second.IsCompleted;   // not awaited first, so a broken guard fails rather than hangs
         f.Mail.HoldTrashLookup.SetResult();
-        await first;
+        await Task.WhenAll(first, second);
 
+        Assert.True(secondWasRefused);
         Assert.Single(f.Asked);
     }
 
