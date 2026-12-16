@@ -30,7 +30,7 @@ public class NewMessageSignatureWindowTests
         public void SetDefaultAccount(Guid accountId) { }
     }
 
-    private static (ComposeWindow Window, ComposeViewModel Vm) OpenNewMessage(ComposeMode defaultMode)
+    private static (ComposeWindow Window, ComposeViewModel Vm) OpenNewMessage(ComposeMode defaultMode, string to = "")
     {
         var config = new StubConfigService();
         config.Load().DefaultComposeMode = defaultMode;
@@ -38,7 +38,7 @@ public class NewMessageSignatureWindowTests
         var vm = new ComposeViewModel(
             new StubSmtpService(), new OneAccount(account), new StubCredentialService(),
             new StubImapMailService(), new StubTemplateService());
-        vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id });
+        vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id, To = to });
         var window = new ComposeWindow(vm, new StubContactService(), new StubTemplateService(), config)
         {
             WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, ConfirmSaveOnClose = null,
@@ -71,10 +71,30 @@ public class NewMessageSignatureWindowTests
         finally { window.Close(); }
     }
 
+    // A new message that opens with To filled in (an email link, the address book) starts in the
+    // body rather than in To; the caret is still on the first empty line.
     [StaFact]
-    public void HtmlEditor_CaretStartsInAnEmptyParagraph_AboveTheSeparator()
+    public void PlainEditor_WithToFilledIn_CaretStartsOnTheFirstEmptyLine()
     {
-        var (window, vm) = OpenNewMessage(ComposeMode.Html);
+        var (window, vm) = OpenNewMessage(ComposeMode.PlainText, to: "alice@example.com");
+        try
+        {
+            var box = window.FindName("BodyBox") as TextBox;
+            Assert.NotNull(box);
+            Assert.Equal("\n\n-- \n" + Sig, box!.Text);
+            Assert.Equal(0, box.CaretIndex);
+            box.SelectedText = "Gamma";
+            Assert.StartsWith("Gamma\n\n-- \n" + Sig, vm.Body);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaTheory]
+    [InlineData("")]
+    [InlineData("alice@example.com")]
+    public void HtmlEditor_CaretStartsInAnEmptyParagraph_AboveTheSeparator(string to)
+    {
+        var (window, vm) = OpenNewMessage(ComposeMode.Html, to);
         try
         {
             Assert.Equal(ComposeMode.Html, vm.CurrentMode);

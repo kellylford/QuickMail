@@ -43,19 +43,50 @@ public class NewMessageSignatureTests
         Assert.False(vm.IsDirty);
     }
 
+    // Markdown drops a document's leading empty lines, so an untouched new message leaving Markdown
+    // must not go through it: the caret would land on the "--" line and typing would run into it.
     [Fact]
-    public void NewMessage_TypingAtTheTop_StaysOnItsOwnLine()
+    public void NewMessage_InMarkdown_SwitchedToHtml_KeepsTheEmptyLines()
     {
         var (vm, account) = NewVm();
+        string? loaded = null;
+        vm.LoadHtmlIntoEditorRequested += html => loaded = html;
         vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id });
+        vm.SetMode(ComposeMode.Markdown);
+        vm.SetMode(ComposeMode.Html);
 
-        // What typing "Gamma" at caret 0 makes of the body: the reported "GammaKelly" must not happen.
-        var typed = "Gamma" + vm.Body;
-        var lines = typed.Split('\n');
-        Assert.Equal("Gamma", lines[0]);
-        Assert.Equal(string.Empty, lines[1]);
-        Assert.Equal("-- ", lines[2]);
-        Assert.Equal(Sig, lines[3]);
+        Assert.NotNull(loaded);
+        Assert.StartsWith("<p><br /></p>\n<p><br /></p>\n<p>-- </p>", loaded);
+    }
+
+    [Fact]
+    public void NewMessage_InMarkdown_SwitchedToPlainText_KeepsTheBodyWithoutAsking()
+    {
+        var (vm, account) = NewVm();
+        var asked = false;
+        vm.ConfirmationRequested = (_, _) => { asked = true; return true; };
+        vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id });
+        vm.SetMode(ComposeMode.Markdown);
+
+        Assert.True(vm.SetMode(ComposeMode.PlainText));
+        Assert.False(asked);
+        Assert.Equal("\n\n-- \n" + Sig, vm.Body);
+    }
+
+    // Once the user has written in Markdown, leaving it converts what they wrote, as before.
+    [Fact]
+    public void NewMessage_InMarkdown_AfterTyping_IsConvertedAsMarkdown()
+    {
+        var (vm, account) = NewVm();
+        string? loaded = null;
+        vm.LoadHtmlIntoEditorRequested += html => loaded = html;
+        vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id });
+        vm.SetMode(ComposeMode.Markdown);
+        vm.Body = "**Hi**" + vm.Body;
+        vm.SetMode(ComposeMode.Html);
+
+        Assert.NotNull(loaded);
+        Assert.Contains("<strong>Hi</strong>", loaded);
     }
 
     [Fact]
@@ -74,20 +105,6 @@ public class NewMessageSignatureTests
         vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id });
 
         Assert.Equal(string.Empty, vm.Body);
-    }
-
-    [Fact]
-    public void NewMessage_SeededInHtml_GetsTheEmptyLinesInItsHtmlToo()
-    {
-        var (vm, account) = NewVm();
-        string? loaded = null;
-        vm.LoadHtmlIntoEditorRequested += html => loaded = html;
-        vm.Seed(new ComposeModel { Kind = ComposeKind.NewMessage, AccountId = account.Id, Mode = ComposeMode.Html, HtmlBody = string.Empty });
-        vm.SetMode(ComposeMode.Html);
-
-        Assert.NotNull(loaded);
-        Assert.StartsWith("<p><br /></p><p><br /></p><p>-- <br />", loaded);
-        Assert.Contains(Sig, loaded);
     }
 
     [Fact]

@@ -457,10 +457,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             var sig = SenderAccount.Signature;
             Body = AppendSignature(Body, sig);
             if (_seededHtmlBody != null)
-                _seededHtmlBody = string.IsNullOrWhiteSpace(_seededHtmlBody)
-                    // An empty HTML body gets the same two empty lines above the signature (#1173).
-                    ? EmptyLinesHtml + SignatureHtml(sig)
-                    : _seededHtmlBody + SignatureHtml(sig);
+                _seededHtmlBody += SignatureHtml(sig);
             _isDirty = false; // signature insertion is not a user edit
         }
 
@@ -489,9 +486,6 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             body += "\n";
         return body + "\n-- \n" + signature;
     }
-
-    /// <summary>The two empty lines a new message's HTML body starts with, above its signature (#1173).</summary>
-    private const string EmptyLinesHtml = "<p><br /></p><p><br /></p>";
 
     /// <summary>The plain-text signature as HTML, with the same "-- " separator line.</summary>
     private static string SignatureHtml(string signature) =>
@@ -1244,11 +1238,14 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.Html):
-                LoadHtmlIntoEditorRequested?.Invoke(_markdown.ToHtml(Body));
+                LoadHtmlIntoEditorRequested?.Invoke(IsUntouchedNewMessageBody
+                    ? _markdown.PlainTextToHtml(Body)
+                    : _markdown.ToHtml(Body));
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.PlainText):
-                Body = _markdown.ToPlainText(Body);
+                if (!IsUntouchedNewMessageBody)
+                    Body = _markdown.ToPlainText(Body);
                 break;
 
             case (ComposeMode.Html, ComposeMode.Markdown):
@@ -1270,9 +1267,20 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    /// <summary>
+    /// True while a new message's body is still the text it opened with: empty lines, "-- " and the
+    /// signature (#1173). That text was written as plain text, so leaving Markdown keeps it as it is.
+    /// Through Markdown its leading empty lines would be dropped and the caret would land on the
+    /// "--" line, so typing would run into the signature again.
+    /// </summary>
+    private bool IsUntouchedNewMessageBody =>
+        ComposeKind == ComposeKind.NewMessage && _draftMessageId == null && _outboxId == null
+        && !string.IsNullOrEmpty(Body) && Body == _seededHtmlForBody;
+
     private bool HasFormattingWorthConfirming() => CurrentMode switch
     {
-        ComposeMode.Markdown => !string.IsNullOrWhiteSpace(Body) && Body != _markdown.ToPlainText(Body),
+        ComposeMode.Markdown => !string.IsNullOrWhiteSpace(Body) && !IsUntouchedNewMessageBody
+                                && Body != _markdown.ToPlainText(Body),
         ComposeMode.Html     => HtmlHasFormattingWorthConfirming(RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty),
         _                    => false,
     };
