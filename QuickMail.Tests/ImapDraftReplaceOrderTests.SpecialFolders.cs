@@ -282,12 +282,87 @@ public partial class ImapDraftReplaceOrderTests
         Assert.Contains(server.Commands, c => c.StartsWith("SELECT Deleted", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task DottedNameOnASlashServerIsNotTrash()
+    {
+        // "Projects.Trash" on a server that separates with "/" is a folder of that name, not Trash.
+        // Taking it for Trash would move mail into it, and Empty Trash would expunge it.
+        var (server, service, account) = await ConnectedAsync(specialUse: false, ["(\\HasNoChildren) Projects.Trash"]);
+        using var _s = server; using var _v = service;
+
+        await Assert.ThrowsAsync<TrashFolderNotFoundException>(() =>
+            service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TrashIsPreferredOverDeletedMessagesWhicheverIsListedFirst(bool deletedMessagesFirst)
+    {
+        string[] folders = deletedMessagesFirst
+            ? ["(\\HasNoChildren) Deleted Messages", "(\\HasNoChildren) Trash"]
+            : ["(\\HasNoChildren) Trash", "(\\HasNoChildren) Deleted Messages"];
+        var (server, service, account) = await ConnectedAsync(specialUse: false, folders);
+        using var _s = server; using var _v = service;
+
+        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], TestContext.Current.CancellationToken);
+
+        Assert.True(CopiedTo(server, "7", "Trash"), string.Join(" | ", server.Commands));
+    }
+
+    [Fact]
+    public async Task NestedSentBesideATaggedSentItemsGetsNoCopyEither()
+    {
+        // Microsoft 365 after a migration: the server's tagged "Sent Items", and an untagged
+        // "Archive/Sent" the server's copy never goes to. Filing there would add a copy on every send.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Sent) Sent Items", "(\\HasNoChildren) Archive/Sent"]);
+        using var _s = server; using var _v = service;
+
+        await service.AppendToSentAsync(account.Id, Draft(), TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(server.Commands, c => c.StartsWith("APPEND", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RenamingAFolderListsThemAfresh()
+    {
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        var ct = TestContext.Current.CancellationToken;
+
+        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["7"], ct);
+        await service.RenameFolderAsync(account.Id, "Projects", "Clients", null, ct);
+        var beforeSecond = server.FullListings;
+        await service.MoveToTrashBatchAsync(account.Id, "INBOX", ["8"], ct);
+
+        Assert.True(server.FullListings > beforeSecond, "the remembered Trash outlived a rename");
+    }
+
+    [Fact]
+    public async Task TrashFolderItselfCannotBeDeleted()
+    {
+        // Delete Folder moves a folder's mail to Trash; done to Trash itself, the mail would go into
+        // the folder being deleted and be lost.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted"]);
+        using var _s = server; using var _v = service;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, "Deleted", TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(server.Commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+        Assert.DoesNotContain(server.Commands, c => c.Contains("COPY", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(FolderAttributes.None, "Sent Messages", SpecialFolderKind.Sent)]
-    [InlineData(FolderAttributes.None, "INBOX.sent", SpecialFolderKind.Sent)]
+    [InlineData(FolderAttributes.None, "sent", SpecialFolderKind.Sent)]
+    [InlineData(FolderAttributes.None, "Projects.Trash", SpecialFolderKind.None)]
     [InlineData(FolderAttributes.None, "Deleted", SpecialFolderKind.None)]
     [InlineData(FolderAttributes.Trash, "Deleted", SpecialFolderKind.Trash)]
     [InlineData(FolderAttributes.Drafts, "Trash", SpecialFolderKind.Drafts)]
-    public void FolderTreeKindIsTagFirstThenName(FolderAttributes attrs, string fullName, SpecialFolderKind expected) =>
-        Assert.Equal(expected, ImapMailService.GetSpecialFolderKind(attrs, fullName));
+    public void FolderTreeKindIsTagFirstThenName(FolderAttributes attrs, string leafName, SpecialFolderKind expected) =>
+        Assert.Equal(expected, ImapMailService.GetSpecialFolderKind(attrs, leafName));
 }

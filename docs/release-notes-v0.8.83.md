@@ -3,7 +3,9 @@
 ## Fixed
 
 - Delete moves messages to the Trash folder on Outlook.com and Hotmail accounts that use IMAP. QuickMail used to say these accounts had no Trash folder and offer to delete permanently, even though the folder tree showed their "Deleted" folder as Trash. Empty Trash and Delete Folder use that folder now too. (#1211)
-- Delete, Empty Trash, Delete Folder, saving a draft and saving a copy of sent mail now use the folder the folder tree shows as Trash, Drafts or Sent. For example, a Drafts folder in another language is used for drafts when the mail server marks it as Drafts. (#1211)
+- Delete, Empty Trash, Delete Folder and saving a draft now use the folder the folder tree shows as Trash or Drafts. For example, a Drafts folder in another language is used for drafts when the mail server marks it as Drafts. (#1211)
+- Delete Folder no longer deletes the Trash folder itself, which lost its messages for good. It says the folder is the account's Trash instead. (#1211)
+- A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)
 - An account whose mail server marks some folders but not its Trash folder is no longer told it has no Trash folder when it has one named Trash. (#1211)
 - A folder named "Sent Messages", as on iCloud, shows as Sent in the folder tree and is no longer part of All Mail. (#1211)
 
