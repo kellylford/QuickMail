@@ -378,6 +378,162 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false, "(\\HasNoChildren \\Sent) Sent", "Sent")]
+    [InlineData(true, "(\\HasNoChildren \\Sent) Sent", "Sent")]
+    [InlineData(false, "(\\HasNoChildren \\Sent) Outbound", "Outbound")]       // by its tag, whatever it is called
+    [InlineData(false, "(\\HasNoChildren) Sent Messages", "Sent Messages")]    // by its name, on a server that tags nothing
+    [InlineData(false, "(\\HasNoChildren \\Drafts) Drafts", "Drafts")]
+    [InlineData(false, "(\\HasNoChildren \\Junk) Spam", "Spam")]
+    [InlineData(false, "(\\HasNoChildren \\Archive) Archive", "Archive")]
+    [InlineData(false, "(\\HasNoChildren \\All) All Mail", "All Mail")]
+    [InlineData(false, "(\\HasNoChildren \\Trash) Trash", "Trash")]             // a second tagged Trash beside the chosen one
+    [InlineData(true, "(\\HasNoChildren \\Archive) Archive", "Archive")]
+    [InlineData(true, "(\\HasNoChildren \\Junk) Spam", "Spam")]
+    public async Task AStandardFolderIsNeverDeletedAndNoMailIsMoved(bool specialUse, string listed, string asked)
+    {
+        // #1281: Delete Folder moved a standard folder's mail to Trash and deleted it. Refused before
+        // anything is selected, moved, flagged or deleted, whatever the caller was told.
+        var (server, service, account) = await ConnectedAsync(specialUse,
+            ["(\\HasNoChildren \\Trash) Deleted", listed, "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, asked, deleteMailIfNoTrash: true, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ImapMailService.StandardFolderCannotBeDeleted, ex.Message);
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.StartsWith("SELECT", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("(\\HasNoChildren \\Archive) Archive", "(\\HasNoChildren) Projects/Archive")]
+    [InlineData("(\\HasNoChildren \\Sent) Sent", "(\\HasNoChildren) Sent Messages")]
+    [InlineData("(\\HasNoChildren \\Drafts) Drafts", "(\\HasNoChildren) Projects/Drafts")]
+    [InlineData("(\\HasNoChildren) Projects/Spam", "(\\HasNoChildren) Clients/Spam")]   // the one nearest the top is Junk
+    [InlineData("(\\HasNoChildren) Projects/Notes", "(\\HasNoChildren) Trash")]          // a Trash by name that isn't the account's
+    public async Task AUserFolderThatOnlySharesAStandardNameIsDeleted(string standard, string users)
+    {
+        // Only the folder the account uses for a kind is refused (#1281); one that merely has the
+        // name is the user's own, and Delete Folder deletes it, its mail going to Trash.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasChildren) Projects", "(\\HasChildren) Clients", standard, users]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+        var name = users[(users.IndexOf(')') + 2)..];
+
+        await service.DeleteFolderAsync(account.Id, name, TestContext.Current.CancellationToken);
+
+        var commands = server.Commands;
+        Assert.Contains(commands, c => c.StartsWith("UID COPY 7:8 Deleted", StringComparison.Ordinal)
+                                    || c.StartsWith("UID MOVE 7:8 Deleted", StringComparison.Ordinal));
+        Assert.Contains(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal) && c.Contains(name, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheAccountsOwnStandardFoldersAreTheTaggedOnesThenTheNamedChoice()
+    {
+        // #1281: one folder per kind by name when nothing is tagged that kind; every tagged folder.
+        static ImapMailService.ListedFolder L(string fullName, FolderAttributes attrs = FolderAttributes.None) =>
+            new(fullName, fullName[(fullName.LastIndexOf('/') + 1)..], attrs, '/');
+
+        var own = ImapMailService.OwnStandardFolders(
+        [
+            L("Deleted", FolderAttributes.Trash),
+            L("Trash"),                                  // named, but Trash is tagged: the user's
+            L("Bin", FolderAttributes.Trash),            // a second tagged Trash: the account's
+            L("Sent Items", FolderAttributes.Sent),
+            L("Sent Messages"),                          // named, but Sent is tagged: the user's
+            L("Clients/Drafts"),                         // deeper than the top-level Drafts
+            L("Drafts"),
+            L("Projects/Spam"),
+            L("Clients/Spam"),                           // same depth: the first listed wins
+            L("Clients/Archive"),
+            L("Archive"),
+            L("[Gmail]/All Mail", FolderAttributes.All),
+            L("Projects"),
+        ]);
+
+        Assert.Equal(ExpectedOwn.Order(), own.Order());
+    }
+
+    private static readonly string[] ExpectedOwn =
+        ["Deleted", "Bin", "Sent Items", "Drafts", "Projects/Spam", "Archive", "[Gmail]/All Mail"];
+
+    [Fact]
+    public async Task TheFolderListMarksWhichFoldersAreTheAccountsOwn()
+    {
+        // What the view model refuses by (#1281): a folder with a kind it only has by its name,
+        // beside the account's own folder of that kind, is marked not the account's own.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren \\Archive) Archive",
+             "(\\HasChildren) Clients", "(\\HasNoChildren) Clients/Archive", "(\\HasNoChildren) Trash",
+             "(\\HasNoChildren) Drafts", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+
+        var folders = await service.GetFoldersAsync(account.Id, TestContext.Current.CancellationToken);
+
+        bool? Own(string name) => Assert.Single(folders, f => f.FullName == name).IsOwnStandard;
+        Assert.True(Own("Deleted"));
+        Assert.True(Own("Archive"));
+        Assert.True(Own("Drafts"));
+        Assert.False(Own("Clients/Archive"));
+        Assert.False(Own("Trash"));
+        Assert.False(Own("Projects"));
+    }
+
+    [Theory]
+    [InlineData("Sent", false)]              // tagged
+    [InlineData("Drafts", false)]            // the account's Drafts by name
+    [InlineData("Clients/Drafts", true)]     // only the name
+    public async Task RenameRefusesOnlyTheAccountsOwnStandardFolders(string asked, bool renamed)
+    {
+        // #1281: the server's own answer, in case the view model's folder list is out of date.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren \\Sent) Sent", "(\\HasNoChildren) Drafts",
+             "(\\HasChildren) Clients", "(\\HasNoChildren) Clients/Drafts"]);
+        using var _s = server; using var _v = service;
+        var ct = TestContext.Current.CancellationToken;
+
+        if (renamed)
+        {
+            await service.RenameFolderAsync(account.Id, asked, "Old drafts", null, ct);
+            Assert.Contains(server.Commands, c => c.StartsWith("RENAME", StringComparison.Ordinal));
+        }
+        else
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.RenameFolderAsync(account.Id, asked, "Other", null, ct));
+            Assert.Equal(ImapMailService.StandardFolderCannotBeRenamed, ex.Message);
+            Assert.DoesNotContain(server.Commands, c => c.StartsWith("RENAME", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task DeleteFolderStopsWhenItCannotTellWhetherTheFolderIsStandard()
+    {
+        // A SPECIAL-USE server that tags Trash but not Drafts: whether "Drafts" is the account's
+        // Drafts takes the folder list, and a list the server refused is not "no" (#1281).
+        var (server, service, account) = await ConnectedAsync(specialUse: true,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Drafts"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+        server.RefuseFullList = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, "Drafts", deleteMailIfNoTrash: true, TestContext.Current.CancellationToken));
+
+        Assert.Contains("Couldn't check", ex.Message, StringComparison.Ordinal);
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task DeleteFolderStopsWhenTheFoldersCouldNotBeListed()
     {

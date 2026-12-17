@@ -39,6 +39,17 @@ public class MailFolderModel
     public SpecialFolderKind Kind { get; set; }
 
     /// <summary>
+    /// For a folder with a <see cref="Kind"/>: true when it is the account's own folder of that kind
+    /// (the one the server tags, or the one the account uses by its name), false when it only shares
+    /// a standard folder's name, such as "Clients/Archive" beside the account's Archive. Null when
+    /// the backend did not decide, which counts as the account's own: a folder list cached before
+    /// this was kept, POP3's four built-in folders, and Graph folders with no kind. IMAP decides
+    /// for every folder it lists; the Inbox is refused by name whatever this says. Delete Folder
+    /// and Rename refuse the account's own standard folders (#1281).
+    /// </summary>
+    public bool? IsOwnStandard { get; set; }
+
+    /// <summary>
     /// Gmail's virtual folders — All Mail, Important, Starred — whose IMAP unread counts overlap the
     /// Inbox and labels and include old archived mail, so they don't mean "new mail." Their unread
     /// count is hidden in the folder tree and excluded from the account unread total, otherwise the
