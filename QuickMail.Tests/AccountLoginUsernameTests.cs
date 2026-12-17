@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
@@ -245,9 +246,11 @@ public class AccountLoginUsernameTests
     /// This is the path that repairs an account created before the address was checked, so the
     /// refusal has to be both blocking and audible — a Result, not background progress — and it has
     /// to tell the View to open Advanced settings, since the message names a box that lives there.
+    /// The View that handles the refusal is handed the reason to report; the status line stays quiet
+    /// so it is not said twice.
     /// </summary>
     [Fact]
-    public void ManageAccountsRefusesToSaveALoginNameAsTheAddressAndSaysSoAsAResult()
+    public void ManageAccountsRefusesToSaveALoginNameAsTheAddressAndHandsTheReasonToTheView()
     {
         var account = new AccountModel
         {
@@ -257,16 +260,37 @@ public class AccountLoginUsernameTests
         };
         var vm = NewManagerVm(account);
         var status = StatusAnnouncementRecorder.Watch(vm);
-        var rejected = 0;
-        vm.EmailAddressRejected += () => rejected++;
+        var reasons = new List<string>();
+        vm.ReportEmailAddressRejected = reasons.Add;
 
         vm.Username = "fastfinge";
         vm.SaveAccountCommand.Execute(null);
 
         Assert.Equal("samuel@interfree.ca", account.Username);   // nothing was written
+        Assert.Contains("\"fastfinge\" is not an email address", Assert.Single(reasons));
+        Assert.DoesNotContain(status.Announced, s => s.Text.Contains("not an email address", StringComparison.Ordinal));
+        Assert.Equal(string.Empty, vm.StatusText);
+    }
+
+    /// <summary>With no View handling the refusal, it still reaches the user, as a Result.</summary>
+    [Fact]
+    public void ManageAccountsRefusalWithNoHandler_GoesToTheStatusLineAsAResult()
+    {
+        var account = new AccountModel
+        {
+            Id = Guid.NewGuid(),
+            Username = "samuel@interfree.ca",
+            AuthType = AuthType.Password,
+        };
+        var vm = NewManagerVm(account);
+        var status = StatusAnnouncementRecorder.Watch(vm);
+
+        vm.Username = "fastfinge";
+        vm.SaveAccountCommand.Execute(null);
+
+        Assert.Equal("samuel@interfree.ca", account.Username);
         Assert.Contains("not an email address", status.Last.Text);
         Assert.Equal(AnnouncementCategory.Result, status.Last.Category);
-        Assert.Equal(1, rejected);
     }
 
     // ── The saved address is the one the mail builder can use ────────────────────
