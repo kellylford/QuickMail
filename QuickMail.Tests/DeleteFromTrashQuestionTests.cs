@@ -298,6 +298,50 @@ public class DeleteFromTrashQuestionTests
         Assert.Empty(f.Mail.PermanentlyDeleted);
     }
 
+    /// <summary>Yes on a mixed selection: the Trash messages go for good, the others to Trash.</summary>
+    [Fact]
+    public async Task MixedSelectionYesDeletesTheTrashOnesAndTrashesTheRest()
+    {
+        var f = await Fixture.CreateAsync();
+        f.Answer = true;
+        var inbox = Msg(Work, "INBOX", "i", 0);
+
+        var went = await f.Vm.DeleteMessagesAsync([f.Row("a"), inbox]);
+
+        Assert.True(went);
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Equal("Permanently delete this message? It can't be recovered.", message);
+        Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
+        Assert.Equal((Work, "INBOX", "i"), Assert.Single(f.Mail.Trashed));
+    }
+
+    /// <summary>
+    /// The answer covers exactly what it counted. A folder list that arrives while the question is
+    /// open, naming another selected folder as Trash, does not turn that folder's messages into a
+    /// permanent delete nobody was asked about: they go to Trash as they would have.
+    /// </summary>
+    [Fact]
+    public async Task FolderListsChangingDuringTheQuestionDoNotWidenIt()
+    {
+        var f = await Fixture.CreateAsync(MainViewModel.AllTrashFolder);
+        var cache = (Dictionary<Guid, List<MailFolderModel>>)f.Vm.CachedFolders;
+        var homeFolders = cache[Home];
+        cache.Remove(Home);   // Home's folders not known yet when Delete is pressed
+        f.Vm.DestructiveConfirmationRequested = (message, title) =>
+        {
+            f.Asked.Add((message, title));
+            cache[Home] = homeFolders;   // and known by the time the answer comes
+            return true;
+        };
+
+        await f.Vm.DeleteMessagesAsync([f.Row("a"), f.Row("h")]);
+
+        var (asked, _) = Assert.Single(f.Asked);
+        Assert.Equal("Permanently delete this message? It can't be recovered.", asked);
+        Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
+        Assert.Equal((Home, "Trash", "h"), Assert.Single(f.Mail.Trashed));
+    }
+
     /// <summary>
     /// One question at a time (#1211's rule): a Delete that reaches the app while the box is open, from
     /// another window, is refused rather than stacking a second question.

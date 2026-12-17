@@ -8410,17 +8410,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // first and removes from the queue (#637). A list shows one folder, so the selection is all
         // Outbox or none of it.
         if (toDelete.All(m => m.FolderName == OutboxFolder.FullName))
-        {
-            beforeRemoval?.Invoke();
-            await RemoveOutboxItemsAsync(toDelete);
-            return true;
-        }
+            return await RemoveOutboxItemsAsync(toDelete, beforeRemoval);
 
         // Messages already in Trash are deleted for good, so ask first, as Outlook does (#1282). Asked
         // before anything leaves the list, so No leaves the selection and focus where they were. A
         // selection that is only partly in Trash (search results across folders) is not deleted at
-        // all on No: half a delete is harder to follow than none.
-        if (!ConfirmDeleteFromTrash(toDelete)) return false;
+        // all on No: half a delete is harder to follow than none. Which folders are Trash is decided
+        // once, here, and the delete below follows it, so the answer covers exactly what is deleted
+        // for good even if the folder lists change while the delete runs.
+        var inTrash = toDelete
+            .Where(m => CachedFolder(m.AccountId, m.FolderName)?.Kind == SpecialFolderKind.Trash)
+            .Select(m => (m.AccountId, m.FolderName))
+            .ToHashSet();
+        if (inTrash.Count > 0 && !ConfirmDeleteFromTrash(toDelete.Count(m => inTrash.Contains((m.AccountId, m.FolderName)))))
+            return false;
         beforeRemoval?.Invoke();
 
         var minIdx = toDelete.Min(m => Messages.IndexOf(m));
@@ -8508,13 +8511,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var uids = group.Select(m => m.MessageId).ToList();
 
                 // Messages already in Trash must be permanently deleted (expunge);
-                // moving them to trash again is a no-op on most servers. The user agreed to that
-                // above (ConfirmDeleteFromTrash), which looks the folder up the same way.
+                // moving them to trash again is a no-op on most servers. Exactly the folders the
+                // user agreed to above (inTrash), not a fresh lookup.
                 var sourceFolder = CachedFolder(group.Key.AccountId, group.Key.FolderName);
                 if (sourceFolder != null)
                     affectedFolders.Add((group.Key.AccountId, sourceFolder));
 
-                if (sourceFolder?.Kind == SpecialFolderKind.Trash)
+                if (inTrash.Contains(group.Key))
                     await _imap.PermanentlyDeleteBatchAsync(
                         group.Key.AccountId, group.Key.FolderName, uids, ct);
                 else
@@ -8626,18 +8629,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Asks before deleting messages that are already in Trash, which deletes them for good (#1282).
-    /// True when the delete may go ahead: nothing selected is in Trash, or the user chose Yes. The
-    /// counterpart of <see cref="ConfirmPermanentDeleteWithoutTrash"/>, through the same owned box with
-    /// No the default. Asked every time, as Outlook does when deleting from Deleted Items: Settings'
-    /// "Confirm before emptying trash" is about Empty Trash and does not turn this off. With nobody to
-    /// ask (no View wired, as in tests) the answer is no: deleting for good is never the default.
+    /// Asks before deleting <paramref name="inTrash"/> messages that are already in Trash, which deletes
+    /// them for good (#1282). True when the user chose Yes. The counterpart of
+    /// <see cref="ConfirmPermanentDeleteWithoutTrash"/>, through the same owned box with No the default.
+    /// Asked every time, as Outlook does when deleting from Deleted Items: Settings' "Confirm before
+    /// emptying trash" is about Empty Trash and does not turn this off. With nobody to ask (no View
+    /// wired, as in tests) the answer is no: deleting for good is never the default.
     /// </summary>
-    private bool ConfirmDeleteFromTrash(IReadOnlyList<MailMessageSummary> toDelete)
+    private bool ConfirmDeleteFromTrash(int inTrash)
     {
-        var inTrash = toDelete.Count(m => CachedFolder(m.AccountId, m.FolderName)?.Kind == SpecialFolderKind.Trash);
-        if (inTrash == 0) return true;
-
         // One at a time, like Delete Folder's and Empty Trash's questions (#1211). This one is asked at
         // once, with no server round trip first, and its box is owned by the window the user is in;
         // the guard covers a Delete that reaches the app from another window while it is open.
@@ -8661,10 +8661,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ? "Permanently delete this message? It can't be recovered."
         : $"Permanently delete these {count} messages? They can't be recovered.";
 
-    /// <summary>The cached folder an account knows by this name, or null when the folders are not cached.</summary>
+    /// <summary>
+    /// The cached folder an account knows by this name, or null when the folders are not cached. An
+    /// exact match first, then one that differs only in case (as Delete has always matched): a server
+    /// with both "Trash" and "trash" gets the one named.
+    /// </summary>
     private MailFolderModel? CachedFolder(Guid accountId, string folderName) =>
         _cachedFolders.TryGetValue(accountId, out var folders)
-            ? folders.FirstOrDefault(f => f.FullName.Equals(folderName, StringComparison.OrdinalIgnoreCase))
+            ? folders.FirstOrDefault(f => string.Equals(f.FullName, folderName, StringComparison.Ordinal))
+              ?? folders.FirstOrDefault(f => string.Equals(f.FullName, folderName, StringComparison.OrdinalIgnoreCase))
             : null;
 
     /// <summary>
@@ -11449,10 +11454,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Messages were copied to the other account, but their originals could not be removed.</summary>
     private sealed class OriginalsNotRemovedException(Exception inner) : Exception(inner.Message, inner);
 
+    // The same lookup Delete uses to decide a message is in Trash (#1282), so the two never disagree.
     private bool IsTrashFolder(Guid accountId, string folderName) =>
-        CachedFolders.TryGetValue(accountId, out var folders) &&
-        folders.Any(f => f.Kind == SpecialFolderKind.Trash &&
-                         string.Equals(f.FullName, folderName, StringComparison.Ordinal));
+        CachedFolder(accountId, folderName)?.Kind == SpecialFolderKind.Trash;
     /// <summary>
     /// After messages have moved away: takes their rows out of the list, landing focus first as delete
     /// does (#670), and refreshes the folder counts. <paramref name="reportOutcome"/> runs after the rows

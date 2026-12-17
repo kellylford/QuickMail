@@ -6013,7 +6013,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toDelete;
                 // Where focus lands is registered only once the delete is going ahead: a No to the
                 // Delete-from-Trash question (#1282) must leave no landing to fire on a later rebuild.
                 await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
@@ -6651,7 +6650,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toDelete;
                 // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
                 await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
                 {
@@ -6829,7 +6827,6 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             {
                 var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
-                _vm.SelectedMessage = toDelete;
                 // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
                 await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
                 {
