@@ -148,6 +148,12 @@ public partial class ImapDraftReplaceOrderTests
         /// <summary>Answer a LIST of every folder with NO, as a server under strain might.</summary>
         public bool RefuseFullList { get; set; }
 
+        /// <summary>
+        /// Answer a LIST of one folder by name with only \HasNoChildren, as a server that gives its
+        /// SPECIAL-USE tags only when asked for them does.
+        /// </summary>
+        public bool UntagSingleListings { get; set; }
+
         /// <summary>LIST commands that asked for every folder, rather than one by name.</summary>
         public int FullListings => _commands.Count(c =>
             PatternOf(c) is { } p && (p.Contains('*') || p.Contains('%')));
@@ -240,7 +246,10 @@ public partial class ImapDraftReplaceOrderTests
                                 var close = folder.IndexOf(')');
                                 var name = folder[(close + 2)..];
                                 if (wildcard || name == pattern)
-                                    await Send($"* LIST {folder[..(close + 1)]} \"/\" {Quoted(name)}");
+                                {
+                                    var attributes = !wildcard && UntagSingleListings ? "(\\HasNoChildren)" : folder[..(close + 1)];
+                                    await Send($"* LIST {attributes} \"/\" {Quoted(name)}");
+                                }
                             }
                             await Send($"{tag} OK done");
                             break;
