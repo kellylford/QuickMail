@@ -1011,55 +1011,26 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     internal const string StandardFolderCannotBeDeleted = "This is one of the account's standard folders, so it can't be deleted.";
 
     /// <summary>
-    /// Which standard folder of the account <paramref name="folder"/> is, if any: one the server tags
-    /// for a use (in its LIST reply, or in the SPECIAL-USE tags MailKit has from login), or the one
-    /// <see cref="FindSpecialFolderOrSayAsync"/> chooses as the account's Sent, Drafts, Junk or
-    /// Archive. Not every folder whose name matches: "Projects/Archive" beside the account's own
-    /// Archive is the user's folder, and can be deleted. A folder named Trash that is not the
-    /// account's Trash is left to the caller's Trash lookup.
+    /// Whether <paramref name="folder"/> is the folder the account's actions use as its Sent, Drafts
+    /// or Junk when the server tags none (<see cref="FindSpecialFolderOrSayAsync"/>, the rule Delete,
+    /// draft save and the Sent copy go by). Not every folder whose name matches: "Projects/Drafts"
+    /// beside the account's own Drafts is the user's folder, and can be deleted. Archive is not
+    /// here: the Archive action uses the folder the user set, else one the tree shows as Archive, so
+    /// only a tagged Archive is the account's own to the server. Throws when the folders could not
+    /// be listed, as the Trash lookup does, rather than take that for "not standard".
     /// </summary>
-    private static async Task<SpecialFolderKind> StandardKindOfAsync(ImapClient client, IMailFolder folder, CancellationToken ct)
+    private static async Task<bool> IsChosenStandardFolderAsync(ImapClient client, IMailFolder folder, CancellationToken ct)
     {
-        var byTag = KindFromAttributes(folder.Attributes);
-        if (byTag != SpecialFolderKind.None) return byTag;
-        if (client.Capabilities.Contains(ImapCapability.SpecialUse) || client.Capabilities.Contains(ImapCapability.XList))
+        foreach (var sf in new[] { SpecialFolder.Sent, SpecialFolder.Drafts, SpecialFolder.Junk })
         {
-            foreach (var (sf, k) in TaggedKinds)
-            {
-                if (client.GetFolder(sf) is { } tagged && string.Equals(tagged.FullName, folder.FullName, StringComparison.Ordinal))
-                    return k;
-            }
-        }
-        // By name, as the account's actions choose: one folder per kind. The folder list is
-        // remembered per connection, so this lists the folders once at most.
-        foreach (var (sf, k) in ChosenKinds)
-        {
-            var (chosen, _) = await FindSpecialFolderOrSayAsync(client, ct, sf);
+            var (chosen, known) = await FindSpecialFolderOrSayAsync(client, ct, sf);
+            if (!known)
+                throw new InvalidOperationException("Couldn't check this account's folders, so the folder wasn't deleted.");
             if (chosen != null && string.Equals(chosen.FullName, folder.FullName, StringComparison.Ordinal))
-                return k;
+                return true;
         }
-        return SpecialFolderKind.None;
+        return false;
     }
-
-    private static readonly (SpecialFolder Use, SpecialFolderKind Kind)[] ChosenKinds =
-    [
-        (SpecialFolder.Sent,    SpecialFolderKind.Sent),
-        (SpecialFolder.Drafts,  SpecialFolderKind.Drafts),
-        (SpecialFolder.Junk,    SpecialFolderKind.Junk),
-        (SpecialFolder.Archive, SpecialFolderKind.Archive),
-    ];
-
-    private static readonly (SpecialFolder Use, SpecialFolderKind Kind)[] TaggedKinds =
-    [
-        (SpecialFolder.Trash,     SpecialFolderKind.Trash),
-        (SpecialFolder.Sent,      SpecialFolderKind.Sent),
-        (SpecialFolder.Drafts,    SpecialFolderKind.Drafts),
-        (SpecialFolder.Junk,      SpecialFolderKind.Junk),
-        (SpecialFolder.Archive,   SpecialFolderKind.Archive),
-        (SpecialFolder.All,       SpecialFolderKind.AllMail),
-        (SpecialFolder.Important, SpecialFolderKind.Important),
-        (SpecialFolder.Flagged,   SpecialFolderKind.Starred),
-    ];
 
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
@@ -1076,29 +1047,33 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             string.Equals(folder.FullName, "INBOX", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(InboxCannotBeDeleted);
 
-        // The folder lists below are read afresh, as Empty Trash does, since what is decided here
-        // cannot be undone.
-        ForgetListedSpecialFolders(client);
-
-        // The account's Sent, Drafts, Junk and Archive, and Gmail's virtual folders, which Delete
-        // Folder refuses before asking (#1281). Refused here too, before any mail is moved: Gmail's
-        // All Mail would otherwise send every message to Trash.
-        var kind = await StandardKindOfAsync(client, folder, ct);
-        if (kind is not SpecialFolderKind.None and not SpecialFolderKind.Trash)
+        // A folder the server tags as Sent, Drafts, Junk or Archive, or as one of Gmail's virtual
+        // folders, which Delete Folder refuses before asking (#1281). Refused here too, before any
+        // mail is moved: Gmail's All Mail would otherwise send every message to Trash. MailKit has
+        // the tags from its login LIST of every folder on a SPECIAL-USE server, and from the LIST
+        // of this one folder otherwise.
+        var tagged = KindFromAttributes(folder.Attributes);
+        if (tagged is not SpecialFolderKind.None and not SpecialFolderKind.Trash)
             throw new InvalidOperationException(StandardFolderCannotBeDeleted);
 
         // Its mail goes to Trash, so Trash itself cannot be deleted this way: its mail would be
-        // moved into itself and then deleted with it (#1211).
+        // moved into itself and then deleted with it (#1211). Looked up afresh, as Empty Trash does,
+        // since what is decided here cannot be undone.
+        ForgetListedSpecialFolders(client);
         var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
             throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
         // A second folder the server tags as Trash, beside the one chosen above.
-        if (kind == SpecialFolderKind.Trash)
+        if (tagged == SpecialFolderKind.Trash)
             throw new InvalidOperationException(StandardFolderCannotBeDeleted);
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
         // list that was read and had no Trash, never from one the server would not give.
         if (trash == null && !known)
             throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
+        // On a server that tags none, the folder used as Sent, Drafts or Junk by its name. From the
+        // folder list the Trash lookup just read, so no second LIST.
+        if (await IsChosenStandardFolderAsync(client, folder, ct))
+            throw new InvalidOperationException(StandardFolderCannotBeDeleted);
 
         // Move all messages to Trash first. With no Trash they are deleted with the folder, but only
         // when the caller says the user agreed to that (#1263): the question was asked from a lookup
@@ -2522,7 +2497,6 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         SpecialFolder.Junk   => SpecialFolderKind.Junk,
         SpecialFolder.Sent   => SpecialFolderKind.Sent,
         SpecialFolder.Drafts => SpecialFolderKind.Drafts,
-        SpecialFolder.Archive => SpecialFolderKind.Archive,
         _                    => SpecialFolderKind.None
     };
 
