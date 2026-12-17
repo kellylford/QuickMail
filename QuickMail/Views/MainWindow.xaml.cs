@@ -3937,6 +3937,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             e.Handled = true;
             ExtendSelectionToBottom();
         }
+        else if (ListKeyboardSelection.IsCtrlHomeOrEnd(e.Key, Keyboard.Modifiers))
+        {
+            // WPF would move focus here and leave the selection behind (#1258).
+            e.Handled = true;
+            if (MessageList.Items.Count > 0)
+                SelectOnlyMessageAt(e.Key == Key.Home ? 0 : MessageList.Items.Count - 1);
+        }
         else if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
                  && Keyboard.Modifiers == ModifierKeys.None
                  && MessageList.Items.Count == 0)
@@ -3944,6 +3951,45 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Prevent arrow keys from escaping an empty ListView to the toolbar.
             e.Handled = true;
         }
+    }
+
+    // Ctrl+Home / Ctrl+End in the message list: the first or last message becomes the one selected
+    // message and takes focus, as Home and End do (#1258). Selected before focused, so the row the
+    // screen reader is told about already reports itself selected.
+    private void SelectOnlyMessageAt(int index)
+    {
+        var item = MessageList.Items[index];
+        ListKeyboardSelection.SelectOnly(MessageList, item);
+        MessageList.ScrollIntoView(item);
+        Dispatcher.InvokeAsync(() =>
+        {
+            // Found by item, not by the index at the key press: a sync can insert above it first.
+            var at = MessageList.Items.IndexOf(item);
+            if (at < 0) return;
+            FocusItemAt(at);
+            ListKeyboardSelection.SetAnchor(MessageList, item);
+        }, DispatcherPriority.Input);
+    }
+
+    // Ctrl+Home / Ctrl+End in the conversation and From/To trees. WPF's TreeView only scrolls on
+    // these, leaving focus and selection where they were; in the message views they go to the first
+    // or last row, as Home and End do (#1258). Focusing a TreeViewItem selects it.
+    private static bool TryMoveTreeToEdge(TreeView tree, KeyEventArgs e, Func<List<object>> visibleRows)
+    {
+        if (!ListKeyboardSelection.IsCtrlHomeOrEnd(e.Key, Keyboard.Modifiers)) return false;
+        e.Handled = true;
+
+        var rows = visibleRows();
+        if (rows.Count == 0) return true;
+
+        // Scrolled first so a virtualized tree has realized the row FocusTreeItem looks for.
+        if (FindVisualDescendant<ScrollViewer>(tree) is { } scroller)
+        {
+            if (e.Key == Key.Home) scroller.ScrollToTop();
+            else scroller.ScrollToBottom();
+        }
+        FocusTreeItem(tree, e.Key == Key.Home ? rows[0] : rows[^1]);
+        return true;
     }
 
     private void ConversationTree_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -5852,6 +5898,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         LogService.Debug($"[FOCUS] ConvTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={ConversationTree.Items.Count} selected={ConversationTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(ConversationTree, GetVisibleConversationItems(_vm.Conversations).ToList(), Keyboard.FocusedElement));
+        if (TryMoveTreeToEdge(ConversationTree, e, () => GetVisibleConversationItems(_vm.Conversations).ToList())) return;
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
             e.Handled = true;
@@ -6486,6 +6533,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         LogService.Debug($"[FOCUS] SenderTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={SenderGroupTree.Items.Count} selected={SenderGroupTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(SenderGroupTree, GetVisibleSenderItems(_vm.SenderGroups).ToList(), Keyboard.FocusedElement));
+        if (TryMoveTreeToEdge(SenderGroupTree, e, () => GetVisibleSenderItems(_vm.SenderGroups).ToList())) return;
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
             e.Handled = true;
@@ -6660,6 +6708,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         LogService.Debug($"[FOCUS] ToTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={ToGroupTree.Items.Count} selected={ToGroupTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(ToGroupTree, GetVisibleSenderItems(_vm.ToGroups).ToList(), Keyboard.FocusedElement));
+        if (TryMoveTreeToEdge(ToGroupTree, e, () => GetVisibleSenderItems(_vm.ToGroups).ToList())) return;
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
             e.Handled = true;

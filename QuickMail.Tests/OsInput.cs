@@ -69,6 +69,14 @@ internal static class OsInput
 
     public const ushort VK_MENU = 0x12;   // Alt
     public const ushort VK_UP = 0x26;
+    public const ushort VK_CONTROL = 0x11;
+    public const ushort VK_HOME = 0x24;
+    public const ushort VK_END = 0x23;
+    public const ushort VK_A = 0x41;
+
+    /// <summary>Presses and releases <paramref name="vk"/> with Ctrl held around it.</summary>
+    public static void PressCtrlKey(ushort vk) =>
+        Send(Key(VK_CONTROL, false), Key(vk, false), Key(vk, true), Key(VK_CONTROL, true));
 
     /// <summary>Presses and releases <paramref name="vk"/>, holding Shift around it if asked.</summary>
     public static void PressKey(ushort vk, bool shift = false)
