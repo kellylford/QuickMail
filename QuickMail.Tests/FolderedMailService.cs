@@ -178,26 +178,55 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>When set, deleting a folder waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldFolderDelete { get; set; }
 
-    public async Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+    /// <summary>Folders deleted with the caller's agreement to delete their mail for good (#1263).</summary>
+    public List<(Guid AccountId, string Folder)> DeletedForGood { get; } = new();
+
+    /// <summary>
+    /// Accounts whose backend finds no Trash when it deletes a folder, whatever the lookup before the
+    /// question said, as when that lookup timed out (#1263). Every <see cref="NoTrashAccounts"/> one too.
+    /// </summary>
+    public HashSet<Guid> BackendFindsNoTrash { get; } = new();
+
+    public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
+        => DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash: false, ct);
+
+    /// <summary>
+    /// As ImapMailService does: with no Trash, a folder's mail is deleted only with the caller's
+    /// agreement; without it nothing changes and <see cref="TrashFolderNotFoundException"/> is thrown.
+    /// An empty folder has nothing to lose, so it is deleted either way.
+    /// </summary>
+    public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         if (HoldFolderDelete is { } hold) await hold.Task;
+        var noTrash = NoTrashAccounts.Contains(accountId) || BackendFindsNoTrash.Contains(accountId);
+        var holdsMail = _messages.TryGetValue((accountId, folderName), out var mail) && mail.Count > 0;
+        if (noTrash && holdsMail && !deleteMailIfNoTrash) throw new TrashFolderNotFoundException();
         DeletedFolders.Add((accountId, folderName));
+        if (noTrash && holdsMail) DeletedForGood.Add((accountId, folderName));
     }
 
-    /// <summary>Each account's Trash, as <see cref="FindTrashFolderAsync"/> reports it; none by default (#1211).</summary>
+    /// <summary>
+    /// Each account's Trash, as <see cref="FindTrashFolderAsync"/> reports it (#1211). An account in
+    /// neither this nor <see cref="NoTrashAccounts"/> gets <see cref="TrashLookup.Unknown"/>, as a
+    /// backend with no folder to name does.
+    /// </summary>
     public Dictionary<Guid, TrashFolderInfo> TrashFolders { get; } = new();
 
-    /// <summary>Accounts whose Trash lookup fails, as a server that won't list its folders does.</summary>
+    /// <summary>Accounts whose folders were listed and hold no Trash (#1263).</summary>
+    public HashSet<Guid> NoTrashAccounts { get; } = new();
+
+    /// <summary>Accounts whose Trash lookup throws, as a dropped connection does.</summary>
     public HashSet<Guid> TrashLookupFails { get; } = new();
 
     /// <summary>When set, every Trash lookup waits for it, as a slow server keeps the user waiting.</summary>
     public TaskCompletionSource? HoldTrashLookup { get; set; }
 
-    public async Task<TrashFolderInfo?> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
+    public async Task<TrashLookup> FindTrashFolderAsync(Guid accountId, CancellationToken ct = default)
     {
         if (HoldTrashLookup is { } hold) await hold.Task;
-        if (TrashLookupFails.Contains(accountId)) throw new InvalidOperationException("list refused");
-        return TrashFolders.TryGetValue(accountId, out var t) ? t : null;
+        if (TrashLookupFails.Contains(accountId)) throw new InvalidOperationException("connection lost");
+        if (TrashFolders.TryGetValue(accountId, out var t)) return TrashLookup.Found(t);
+        return NoTrashAccounts.Contains(accountId) ? TrashLookup.None : TrashLookup.Unknown;
     }
     /// <summary>Folder renames asked for, as (account, folder, new name) (#1083).</summary>
     public List<(Guid AccountId, string Folder, string NewName)> Renames { get; } = new();

@@ -142,6 +142,9 @@ public partial class ImapDraftReplaceOrderTests
         /// <summary>Answer UID COPY with NO [TRYCREATE], as for a folder deleted elsewhere.</summary>
         public bool RefuseCopy { get; set; }
 
+        /// <summary>The UIDs a UID SEARCH answers with, space-separated; none when null.</summary>
+        public string? SearchUids { get; set; }
+
         /// <summary>Answer a LIST of every folder with NO, as a server under strain might.</summary>
         public bool RefuseFullList { get; set; }
 
@@ -239,6 +242,10 @@ public partial class ImapDraftReplaceOrderTests
                                 if (wildcard || name == pattern)
                                     await Send($"* LIST {folder[..(close + 1)]} \"/\" {Quoted(name)}");
                             }
+                            await Send($"{tag} OK done");
+                            break;
+                        case "UID" when SearchUids != null && command.StartsWith("UID SEARCH", StringComparison.Ordinal):
+                            await Send($"* SEARCH {SearchUids}");
                             await Send($"{tag} OK done");
                             break;
                         case "UID" when RefuseCopy && command.StartsWith("UID COPY", StringComparison.Ordinal):
