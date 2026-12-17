@@ -22,6 +22,8 @@ public partial class AccountManagerDialog : Window
         _vm = vm;
         AskToSaveChanges = prompt => SafeModal.MessageBox(this, prompt, "Save Changes?",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        ShowSaveRefused = reason => SafeModal.MessageBox(this, reason, "Account Not Saved",
+            MessageBoxButton.OK, MessageBoxImage.Warning);
         InitializeComponent();
         DataContext = vm;
         vm.PropertyChanged += (_, e) =>
@@ -108,10 +110,17 @@ public partial class AccountManagerDialog : Window
     /// A refused save names the Login username box under Advanced settings, so open it — otherwise
     /// the instruction points at a control that is not in the visual tree, and there is no keyboard
     /// route to it. Focus goes to the address box, which is the field that has to change.
+    ///
+    /// <para>The reason is shown in an OK box first, from Save and from Yes to "Save Changes?" alike.
+    /// It used to be a status announcement followed by the focus move, and with JAWS the speech for
+    /// the field (and, after "Save Changes?", for the dialog too) came straight after and could cut
+    /// it off (#1132 acceptance, step 8). A message box is read in full by the screen reader as it
+    /// opens, and the focus move waits until it is dismissed. It is not also announced.</para>
     /// </summary>
-    private void OnEmailAddressRejected()
+    private void OnEmailAddressRejected(string reason)
     {
         _vm.IsAdvancedExpanded = true;
+        ShowSaveRefused(reason);
         // Let the expander realize its content before moving focus, or Focus() lands on an element
         // that does not exist yet — the same ordering AddAccountDialog uses after expanding.
         Dispatcher.BeginInvoke(new Action(() =>
@@ -331,6 +340,12 @@ public partial class AccountManagerDialog : Window
     internal Func<string, MessageBoxResult> AskToSaveChanges { get; set; }
 
     /// <summary>
+    /// Shows why a save was refused, in an OK box owned by this dialog. A seam so a window test can
+    /// record it without a real message box.
+    /// </summary>
+    internal Action<string> ShowSaveRefused { get; set; }
+
+    /// <summary>
     /// True while QuickMail is exiting: File, Exit or the tray's Exit, or Windows signing out or
     /// shutting down. Application.Shutdown closes this window ignoring a cancel, so the question would
     /// be shown and its Cancel thrown away, and at sign-out it would hold Windows up. The main window
@@ -343,7 +358,8 @@ public partial class AccountManagerDialog : Window
 
     /// <summary>
     /// True when the dialog may close. With unsaved changes it asks: Yes saves (and stays open if the
-    /// save is refused, so the user hears why and can fix it), No closes and discards, Cancel stays.
+    /// save is refused: an OK box says why and focus goes to the field to fix), No closes and
+    /// discards, Cancel stays.
     /// </summary>
     private bool ConfirmLeavingUnsavedChanges()
     {
@@ -353,7 +369,7 @@ public partial class AccountManagerDialog : Window
         {
             case MessageBoxResult.Yes:
                 _vm.SaveAccountCommand.Execute(null);
-                if (_vm.HasUnsavedChanges) return false;   // refused; the status line says why
+                if (_vm.HasUnsavedChanges) return false;   // refused; OnEmailAddressRejected said why
                 break;
             case MessageBoxResult.No:
                 break;

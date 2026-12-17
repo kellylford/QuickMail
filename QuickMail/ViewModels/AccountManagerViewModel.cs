@@ -458,8 +458,13 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
     /// where the message says the login name belongs — and puts focus on the address box, because a
     /// refusal that names a field the user cannot see and has no keyboard route to is not a
     /// refusal they can act on. Mirrors what AddAccountDialog does on the same refusal.
+    ///
+    /// <para>The argument is the reason. A View that handles this reports it (Manage Accounts shows it
+    /// in an OK box before moving focus, so a screen reader cannot cut it off with the field's own
+    /// speech); with no handler the reason goes to the status line as a Result instead, so the
+    /// refusal is never silent.</para>
     /// </summary>
-    public event Action? EmailAddressRejected;
+    public event Action<string>? EmailAddressRejected;
 
     [RelayCommand]
     private void SaveAccount()
@@ -472,8 +477,17 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         // corrected — the message says where the login name belongs instead (#396).
         if (!IsEmailAddressUsable(out var addressProblem, out var address))
         {
-            SetStatusOutcome(addressProblem);
-            EmailAddressRejected?.Invoke();
+            if (EmailAddressRejected is { } reportRefusal)
+            {
+                // The View reports the reason itself; also announcing it from the status line would
+                // say it twice. Clear the line so an earlier "Account saved." is not left showing.
+                StatusText = string.Empty;
+                reportRefusal(addressProblem);
+            }
+            else
+            {
+                SetStatusOutcome(addressProblem);
+            }
             return;
         }
 

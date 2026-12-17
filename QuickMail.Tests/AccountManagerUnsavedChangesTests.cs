@@ -191,7 +191,7 @@ public class AccountManagerUnsavedChangesTests
 public class AccountManagerUnsavedChangesDialogTests
 {
     private static AccountManagerDialog Show(AccountManagerViewModel vm, List<string> asked,
-        MessageBoxResult answer)
+        MessageBoxResult answer, List<string>? refused = null)
     {
         var window = new AccountManagerDialog(vm)
         {
@@ -200,6 +200,8 @@ public class AccountManagerUnsavedChangesDialogTests
             ShowActivated = false,
         };
         window.AskToSaveChanges = prompt => { asked.Add(prompt); return answer; };
+        // Never a real box: a refused save in a test that did not ask to see it is recorded and dropped.
+        window.ShowSaveRefused = reason => refused?.Add(reason);
         window.Show();
         window.UpdateLayout();
         TabOrderWalker.Drain();
@@ -347,6 +349,90 @@ public class AccountManagerUnsavedChangesDialogTests
             PressEscape(window, SignatureBox(window, vm));
             Assert.Single(asked);
             Assert.True(IsOpen(window));
+        }
+        finally { CloseWithoutAsking(window); }
+    }
+
+    /// <summary>
+    /// Records what is announced, and stops recording when disposed. The observer is global, so only
+    /// the refusal's own words are asserted on, never that nothing at all was said.
+    /// </summary>
+    private sealed class Heard : IDisposable
+    {
+        public List<string> Texts { get; } = [];
+        public Heard() => AccessibilityHelper.AnnouncementObserver = (text, _) => Texts.Add(text);
+        public void Dispose() => AccessibilityHelper.AnnouncementObserver = null;
+    }
+
+    /// <summary>
+    /// Focus is on the address box: keyboard focus where the window can take it, else the window's
+    /// logical focus (a test window that is not active cannot hold keyboard focus).
+    /// </summary>
+    private static void AssertFocusOnTheAddress(Window window)
+    {
+        var box = window.FindName("UsernameBox") as TextBox;
+        Assert.NotNull(box);
+        Assert.True(box!.IsKeyboardFocused || ReferenceEquals(FocusManager.GetFocusedElement(window), box),
+            $"focus is on {Keyboard.FocusedElement} (logical: {FocusManager.GetFocusedElement(window)}), not the address box");
+    }
+
+    /// <summary>
+    /// After "Save Changes?" and Yes, a refused save is reported in an OK box, not announced: with JAWS
+    /// the announcement was cut off by the speech for the dialog and the field (#1132 acceptance,
+    /// step 8). Then focus goes to the address box, the field to fix.
+    /// </summary>
+    [StaFact]
+    public void Yes_WhenTheSaveIsRefused_ShowsWhyInABox_ThenPutsFocusOnTheAddress()
+    {
+        var vm = AccountManagerUnsavedChangesTests.NewVm();
+        AccountManagerUnsavedChangesTests.Select(vm);
+        var asked = new List<string>();
+        var refused = new List<string>();
+        var window = Show(vm, asked, MessageBoxResult.Yes, refused);
+        using var heard = new Heard();
+        try
+        {
+            vm.Username = "abc";
+            PressEscape(window, SignatureBox(window, vm));
+
+            Assert.Single(asked);
+            Assert.Contains("\"abc\" is not an email address", Assert.Single(refused));
+            Assert.DoesNotContain(heard.Texts, t => t.Contains("not an email address", StringComparison.Ordinal));
+            Assert.Equal(string.Empty, vm.StatusText);
+            Assert.True(IsOpen(window));
+            Assert.True(vm.IsAdvancedExpanded);
+            AssertFocusOnTheAddress(window);
+        }
+        finally { CloseWithoutAsking(window); }
+    }
+
+    /// <summary>The Save button's refusal behaves the same way: the box, no announcement, then the field.</summary>
+    [StaFact]
+    public void Save_WhenRefused_ShowsWhyInABox_ThenPutsFocusOnTheAddress()
+    {
+        var vm = AccountManagerUnsavedChangesTests.NewVm();
+        AccountManagerUnsavedChangesTests.Select(vm);
+        var asked = new List<string>();
+        var refused = new List<string>();
+        var window = Show(vm, asked, MessageBoxResult.No, refused);
+        using var heard = new Heard();
+        try
+        {
+            var save = window.FindName("SaveButton") as Button;
+            Assert.NotNull(save);
+            Keyboard.ClearFocus();
+            save!.Focus();
+            vm.Username = "abc";
+            // The button runs its bound command; this is what activating it does.
+            Assert.Same(vm.SaveAccountCommand, save.Command);
+            save.Command.Execute(null);
+            TabOrderWalker.Drain();
+
+            Assert.Empty(asked);
+            Assert.Contains("\"abc\" is not an email address", Assert.Single(refused));
+            Assert.DoesNotContain(heard.Texts, t => t.Contains("not an email address", StringComparison.Ordinal));
+            Assert.True(vm.IsAdvancedExpanded);
+            AssertFocusOnTheAddress(window);
         }
         finally { CloseWithoutAsking(window); }
     }
