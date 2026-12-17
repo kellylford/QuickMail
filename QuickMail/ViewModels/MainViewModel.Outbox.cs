@@ -194,18 +194,21 @@ public partial class MainViewModel
 
     /// <summary>
     /// Delete on Outbox rows. Unlike an ordinary delete this asks first: there is no Trash to get
-    /// the message back from, and it has never been anywhere but this computer.
+    /// the message back from, and it has never been anywhere but this computer. False when nothing
+    /// was removed because the user answered No; <paramref name="beforeRemoval"/> runs only after Yes,
+    /// before the first await, as <see cref="DeleteMessagesAsync"/> promises its callers (#1282).
     /// </summary>
-    private async Task RemoveOutboxItemsAsync(IReadOnlyList<MailMessageSummary> rows)
+    private async Task<bool> RemoveOutboxItemsAsync(IReadOnlyList<MailMessageSummary> rows, Action? beforeRemoval = null)
     {
-        if (_outbox == null || rows.Count == 0) return;
+        if (_outbox == null || rows.Count == 0) return false;
 
         var n = rows.Count;
         var prompt = n == 1
             ? "Remove this message from the Outbox? It has not been sent and will be discarded."
             : $"Remove these {n} messages from the Outbox? They have not been sent and will be discarded.";
         if (ConfirmationRequested != null && !ConfirmationRequested(prompt, "Remove from Outbox"))
-            return;
+            return false;
+        beforeRemoval?.Invoke();
 
         var minIdx = rows.Min(m => Messages.IndexOf(m));
         _suppressOutboxRelist = true;
@@ -239,6 +242,7 @@ public partial class MainViewModel
         await RefreshOutboxCountAsync();
         _sounds?.Play(SoundEvent.MessageDeleted);
         SetStatus(n == 1 ? "1 Outbox item removed." : $"{n} Outbox items removed.", AnnouncementCategory.MessageAction);
+        return true;
     }
 
     /// <summary>Send Outbox Now: a drain that ignores backoff, retries failed rows, and does not wait for a connectivity signal.</summary>

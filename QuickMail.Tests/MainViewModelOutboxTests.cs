@@ -227,6 +227,32 @@ public class MainViewModelOutboxTests
         Assert.Empty(sounds.Played);
     }
 
+    /// <summary>
+    /// No to the Outbox question reports that nothing was done and skips the caller's focus landing,
+    /// as No to the Delete-from-Trash question does (#1282); Yes runs it and reports the delete.
+    /// </summary>
+    [Fact]
+    public async Task OutboxAnswerDecidesTheReturnAndTheLanding()
+    {
+        var f = new Fixture();
+        f.Outbox.Items.Add(Row(Work, OutboxKind.Send, "One", 3));
+        await f.ConnectAsync();
+        await f.SelectOutboxAsync();
+        var landed = 0;
+
+        f.Vm.ConfirmationRequested = (_, _) => false;
+        var declined = await f.Vm.DeleteMessagesAsync([.. f.Vm.Messages], beforeRemoval: () => landed++);
+        Assert.False(declined);
+        Assert.Equal(0, landed);
+        Assert.Single(f.Vm.Messages);
+
+        f.Vm.ConfirmationRequested = (_, _) => true;
+        var went = await f.Vm.DeleteMessagesAsync([.. f.Vm.Messages], beforeRemoval: () => landed++);
+        Assert.True(went);
+        Assert.Equal(1, landed);
+        Assert.Empty(f.Vm.Messages);
+    }
+
     [Fact]
     public async Task DeleteRemovesFromTheQueueAfterAsking()
     {
