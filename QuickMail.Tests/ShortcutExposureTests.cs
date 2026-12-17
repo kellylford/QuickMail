@@ -213,7 +213,7 @@ public class ShortcutExposureTests
         },
         ["ComposeWindow.xaml"] = new()
         {
-            ["Cancel and close compose window"] = "Escape", ["Message body"] = "Alt+Y",
+            ["_Cancel"] = "Escape", ["Message body"] = "Alt+Y",
             ["_Send"] = "Alt+S",
             ["Save _Draft"] = "Ctrl+S",
             ["_Add Attachments…"] = "Ctrl+Shift+A",
@@ -256,9 +256,9 @@ public class ShortcutExposureTests
             ["Insert link"] = "Ctrl+K",
             ["Insert image"] = "Ctrl+Shift+I",
             ["Clear formatting"] = "Ctrl+Space",
-            ["Send message"] = "Alt+S",
-            ["Save as draft"] = "Ctrl+S",
-            ["Add file attachments"] = "Ctrl+Shift+A",
+            ["Send"] = "Alt+S",
+            ["Save Draft"] = "Ctrl+S",
+            ["Add Files…"] = "Ctrl+Shift+A",
         },
     };
 
