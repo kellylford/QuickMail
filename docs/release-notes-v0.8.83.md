@@ -16,6 +16,7 @@
 - Delete Folder on an account with no Trash folder now says any messages in the folder will be deleted permanently. It used to say they would be moved to Trash, and then delete them for good. (#1263)
 - A new message on an account with a signature now starts with two empty lines, then a "-- " line and the signature, with the cursor on the first empty line. What you typed used to run straight into the signature. This works in Plain Text, Markdown and HTML, and after switching between them before you type. (#1173)
 - Closing Manage Accounts with unsaved changes now asks whether to save them. Before, pressing Escape or Close after typing a signature or changing an account's settings closed the window and lost the change. Yes saves and closes, No closes without saving, and Cancel goes back to the window. (#1132)
+- When Manage Accounts can't save an account because the email address isn't one, a message box now says why. After you press OK, focus moves to the field to fix. This happens after Save and after Yes to the save question. The reason used to be spoken just before focus moved, so screen readers could cut it off. (#1132)
 
 ## Thank You to Contributors
 
