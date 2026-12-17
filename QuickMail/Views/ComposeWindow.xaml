@@ -198,15 +198,12 @@
                         sc:CommandShortcut.ToolTip="Numbered List" Click="ToolbarNumberedList_Click"/>
                 <Separator/>
                 <Button Content="Link" MinWidth="40"
-                        AutomationProperties.Name="Insert link"
                         sc:CommandShortcut.Id="compose.insertLinkFromBody"
                         sc:CommandShortcut.ToolTip="Insert Link" Click="ToolbarInsertLink_Click"/>
                 <Button Content="Image" MinWidth="40"
-                        AutomationProperties.Name="Insert image"
                         sc:CommandShortcut.Id="compose.insertImage"
                         sc:CommandShortcut.ToolTip="Insert Image" Click="MenuInsertImage_Click"/>
                 <Button Content="Clear" MinWidth="40"
-                        AutomationProperties.Name="Clear formatting"
                         sc:CommandShortcut.Id="compose.clearFormatting"
                         sc:CommandShortcut.ToolTip="Clear Formatting" Click="ToolbarClearFormatting_Click"/>
             </ToolBar>
@@ -237,30 +234,25 @@
                 <Button x:Name="SendButton"
                         Content="Send"
                         Command="{Binding SendCommand}"
-                        AutomationProperties.Name="Send message"
                         sc:CommandShortcut.Id="compose.send"
                         MinWidth="80" Margin="6,2,0,0"
                         TabIndex="8"/>
                 <Button Content="Insert Template…"
                         Command="{Binding InsertTemplateCommand}"
-                        AutomationProperties.Name="Insert a saved template"
                         MinWidth="120" Margin="6,2,0,0"
                         TabIndex="9"/>
                 <Button Content="Save as Template"
                         Command="{Binding SaveAsTemplateCommand}"
-                        AutomationProperties.Name="Save current message as template"
                         MinWidth="120" Margin="6,2,0,0"
                         TabIndex="10"/>
                 <Button Content="Save Draft"
                         Command="{Binding SaveDraftCommand}"
-                        AutomationProperties.Name="Save as draft"
                         sc:CommandShortcut.Id="compose.saveDraft"
                         MinWidth="100" Margin="6,2,0,0"
                         TabIndex="11"/>
                 <Button Content="_Cancel"
                         Command="{Binding CancelCommand}"
                         sc:CommandShortcut.Id="compose.cancel"
-                        AutomationProperties.Name="Cancel and close compose window"
                         IsCancel="True"
                         MinWidth="80" Margin="6,2,0,0"
                         TabIndex="12"/>
@@ -410,7 +402,6 @@
             <Button Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
                     Content="Add Files…"
                     Command="{Binding AddAttachmentsCommand}"
-                    AutomationProperties.Name="Add file attachments"
                     sc:CommandShortcut.Id="compose.addAttachments"
                     HorizontalAlignment="Left"
                     Margin="0,2" TabIndex="5"/>
