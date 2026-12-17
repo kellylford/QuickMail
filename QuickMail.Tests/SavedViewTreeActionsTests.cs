@@ -144,13 +144,20 @@ public sealed class SavedViewTreeActionsTests
         var asked = false;
         vm.ConfirmationRequested = (_, _) => { asked = true; return true; };
         vm.DestructiveConfirmationRequested = (_, _) => { asked = true; return true; };
+        var shown = new List<(string Message, string Title)>();
+        vm.InformationRequested = (message, title) => shown.Add((message, title));
+        var announced = StatusAnnouncementRecorder.Watch(vm);
 
         var deleted = await vm.DeleteFolderAsync(ViewNode(vm, "Work inbox"));
 
         Assert.False(deleted);
         Assert.False(asked);                    // no confirmation for something that cannot happen
         Assert.Empty(mail.Deletes);             // and no "Account 00000000-… is not connected"
-        Assert.Contains("saved view", vm.StatusText, StringComparison.Ordinal);
+        // Said in Delete Folder's OK box, like its other refusals, and not also spoken.
+        const string refusal = "'Work inbox' is a saved view, not a folder. To delete a view, use Manage Views on the View menu.";
+        Assert.Equal([(refusal, "Delete Folder")], shown);
+        Assert.Equal(refusal, vm.StatusText);
+        Assert.DoesNotContain(announced.Announced, a => a.Text == refusal && a.Category != AnnouncementCategory.Silent);
     }
 
     [Fact]

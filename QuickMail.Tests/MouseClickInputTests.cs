@@ -276,6 +276,64 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// Delete Folder on the Inbox is refused in an OK box titled Delete Folder (#1274), not in an
+    /// announcement the speech for focus coming back can cut off. The box is the app's own, answered
+    /// with a real Enter, and focus stays on Inbox (#1273), which the user arrowed to without opening:
+    /// Projects is the open folder, so focus sent to the open folder would land somewhere else. The
+    /// last step proves where focus is by what the next Shift+F10 opens on.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeleteFolderOnTheInboxShowsAnOkBox_AndFocusStaysOnTheInbox()
+    {
+        Run(app =>
+        {
+            // The click brings the window to the foreground and opens Projects; Up then moves to
+            // Inbox without opening it.
+            app.ClickFolderLabel(app.Subfolder);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Subfolder), "the first click did not open Projects");
+            app.Settle();
+            app.FocusFolder(app.Subfolder);
+            app.Settle();
+            Assert.True(app.FocusedTreeItemLabel == "Projects", "setup: focus is not on Projects; it is on " + app.FocusedTreeItemLabel);
+
+            OsInput.PressKey(OsInput.VK_UP);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Inbox",
+                          "Up did not move to Inbox; focus is on " + app.FocusedTreeItemLabel);
+            Assert.Equal("Inbox", app.TreeSelection);
+            Assert.True(app.SelectedFolderIs(app.Subfolder), "setup: arrowing to Inbox opened it.");
+            app.WatchInformationBoxes();
+            // A menu that opens under the pointer focuses the item there (#864).
+            OsInput.ParkPointer();
+
+            // Shift+F10, Delete Folder, and Enter on the box.
+            OsInput.PressKey(OsInput.VK_F10, shift: true);
+            app.WaitUntil(() => app.IsFolderMenuOpen, "Shift+F10 did not open the folder's context menu");
+            OsInput.PressKey(OsInput.VK_D);
+            app.WaitUntil(() => app.InfoBoxesShown == 1, "Delete Folder on Inbox did not show its box");
+            // The box has the main window's activation, and so its keyboard focus.
+            app.WaitUntil(() => !app.IsMainWindowActive, "the box never took activation from the main window");
+            Thread.Sleep(300);   // the box is drawn and listening for its keys
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.WaitUntil(() => app.InfoBoxesClosed == 1, "Enter did not close the box");
+            app.WaitUntil(() => app.IsMainWindowActive, "the main window did not get activation back after the box");
+            app.Settle();
+
+            Assert.Equal(("'Inbox' is this account's Inbox, so it cannot be deleted.", "Delete Folder"), app.LastInfoBox);
+            Assert.Equal(0, app.DeleteQuestionsWhileWatchingBoxes);
+            Assert.Equal("Inbox", app.FocusedTreeItemLabel);
+            Assert.Equal("Inbox", app.TreeSelection);
+            Assert.True(app.SelectedFolderIs(app.Subfolder), "the refusal changed the open folder.");
+
+            // What the user does next: Shift+F10 opens the menu on Inbox, not on the open folder.
+            OsInput.PressKey(OsInput.VK_F10, shift: true);
+            app.WaitUntil(() => app.IsFolderMenuOpen, "Shift+F10 did not open the context menu after the box");
+            Assert.Equal("Inbox", app.FolderMenuTarget);
+            app.CloseFolderMenu();
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -1040,6 +1098,40 @@ public class MouseClickInputTests
                 return answer;
             };
         });
+
+        private int _infoBoxesShown;
+        private int _infoBoxesClosed;
+        private int _deleteQuestionsWhileWatchingBoxes;
+        private (string Message, string Title)? _lastInfoBox;
+
+        public int InfoBoxesShown => Volatile.Read(ref _infoBoxesShown);
+        public int InfoBoxesClosed => Volatile.Read(ref _infoBoxesClosed);
+        public (string Message, string Title)? LastInfoBox => On(() => _lastInfoBox);
+
+        /// <summary>
+        /// Counts the OK boxes the view model asks for (Delete Folder's refusals) around the window's
+        /// own handler, which shows the real Win32 message box through SafeModal, and counts any Delete
+        /// Folder question too, which a refusal must never reach.
+        /// </summary>
+        public void WatchInformationBoxes() => On(() =>
+        {
+            var real = _vm.InformationRequested
+                       ?? throw new InvalidOperationException("MainWindow set no handler for the view model's OK boxes.");
+            _vm.InformationRequested = (message, title) =>
+            {
+                _lastInfoBox = (message, title);
+                Interlocked.Increment(ref _infoBoxesShown);
+                real(message, title);
+                Interlocked.Increment(ref _infoBoxesClosed);
+            };
+            _vm.DestructiveConfirmationRequested = (_, _) =>
+            {
+                Interlocked.Increment(ref _deleteQuestionsWhileWatchingBoxes);
+                return false;
+            };
+        });
+
+        public int DeleteQuestionsWhileWatchingBoxes => Volatile.Read(ref _deleteQuestionsWhileWatchingBoxes);
 
         /// <summary>The folder the folder tree's context menu was opened on, or what it was opened on instead.</summary>
         public string FolderMenuTarget => On(() =>

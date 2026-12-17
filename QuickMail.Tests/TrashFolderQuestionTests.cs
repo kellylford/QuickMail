@@ -30,6 +30,12 @@ public class TrashFolderQuestionTests
         public required FolderedMailService Mail { get; init; }
         public required StatusAnnouncementRecorder Announced { get; init; }
         public List<(string Message, string Title)> Asked { get; } = new();
+        /// <summary>The OK boxes asked for: Delete Folder's refusals.</summary>
+        public List<(string Message, string Title)> Shown { get; } = new();
+
+        /// <summary>Whether the text was spoken: announced, or set as status text that is not silent.</summary>
+        public bool WasSpoken(string text) =>
+            Announced.Announced.Any(a => a.Text == text && a.Category != AnnouncementCategory.Silent);
 
         public static async Task<Fixture> CreateAsync(params Guid[] accounts)
         {
@@ -63,6 +69,7 @@ public class TrashFolderQuestionTests
             // No-by-default box (#999); the plain one must not be asked at all.
             vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return false; };
             vm.ConfirmationRequested = (message, title) => throw new InvalidOperationException($"asked through the Yes-default box: {title}");
+            vm.InformationRequested = (message, title) => f.Shown.Add((message, title));
             return f;
         }
     }
@@ -118,18 +125,20 @@ public class TrashFolderQuestionTests
 
         var deleted = await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
 
+        const string refusal = "'Deleted' is this account's Trash folder, so it cannot be deleted.";
         Assert.False(deleted);
         Assert.Empty(f.Asked);
         Assert.Empty(f.Mail.DeletedFolders);
-        Assert.Equal("'Deleted' is this account's Trash folder, so it cannot be deleted.", f.Vm.StatusText);
-        Assert.Equal(("'Deleted' is this account's Trash folder, so it cannot be deleted.", AnnouncementCategory.Result),
-            f.Announced.Last);
+        // In an OK box titled Delete Folder, and in the status bar, but not also spoken: the box is
+        // read as it opens.
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.Equal(refusal, f.Vm.StatusText);
+        Assert.False(f.WasSpoken(refusal));
     }
 
     [Fact]
-    public async Task TheTrashRefusalIsSpokenEveryTime()
+    public async Task TheTrashRefusalIsShownEveryTime()
     {
-        // The same text twice raises no StatusText change, so it has to be announced directly.
         var f = await Fixture.CreateAsync(Work);
         f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
         const string refusal = "'Deleted' is this account's Trash folder, so it cannot be deleted.";
@@ -137,7 +146,36 @@ public class TrashFolderQuestionTests
         await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
         await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
 
-        Assert.Equal(2, f.Announced.Announced.Count(a => a.Text == refusal && a.Category == AnnouncementCategory.Result));
+        Assert.Equal([(refusal, "Delete Folder"), (refusal, "Delete Folder")], f.Shown);
+        Assert.False(f.WasSpoken(refusal));
+    }
+
+    [Fact]
+    public async Task ATrashRefusalBoxThatFailsIsNotTakenForAFailedLookup()
+    {
+        // The refusal is outside the lookup's catch: a fault in showing it must not fall through to
+        // the question, which would offer to delete Trash.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Vm.InformationRequested = (_, _) => throw new InvalidOperationException("the box failed");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted")));
+
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+    }
+
+    [Fact]
+    public async Task WithNoViewToShowTheBoxTheRefusalIsSpokenAsAResult()
+    {
+        // Never silent: with nothing to show the box, the status bar says it.
+        var f = await Fixture.CreateAsync(Work);
+        f.Vm.InformationRequested = null;
+        const string refusal = "'Inbox' is this account's Inbox, so it cannot be deleted.";
+
+        await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
+
+        Assert.Equal((refusal, AnnouncementCategory.Result), f.Announced.Last);
     }
 
     [Theory]
@@ -162,13 +200,14 @@ public class TrashFolderQuestionTests
         Assert.Empty(f.Asked);
         Assert.Empty(f.Mail.DeletedFolders);
         Assert.Empty(f.Mail.DeletedForGood);
-        Assert.Equal("'Inbox' is this account's Inbox, so it cannot be deleted.", f.Vm.StatusText);
-        Assert.Equal(("'Inbox' is this account's Inbox, so it cannot be deleted.", AnnouncementCategory.Result),
-            f.Announced.Last);
+        const string refusal = "'Inbox' is this account's Inbox, so it cannot be deleted.";
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.Equal(refusal, f.Vm.StatusText);
+        Assert.False(f.WasSpoken(refusal));
     }
 
     [Fact]
-    public async Task TheInboxRefusalIsSpokenEveryTime()
+    public async Task TheInboxRefusalIsShownEveryTime()
     {
         var f = await Fixture.CreateAsync(Work);
         const string refusal = "'Inbox' is this account's Inbox, so it cannot be deleted.";
@@ -176,12 +215,13 @@ public class TrashFolderQuestionTests
         await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
         await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
 
-        Assert.Equal(2, f.Announced.Announced.Count(a => a.Text == refusal && a.Category == AnnouncementCategory.Result));
+        Assert.Equal([(refusal, "Delete Folder"), (refusal, "Delete Folder")], f.Shown);
+        Assert.False(f.WasSpoken(refusal));
         Assert.Empty(f.Asked);
     }
 
     [Fact]
-    public async Task TheInboxRefusalIsSaidWhileAnotherDeleteIsAsking()
+    public async Task TheInboxRefusalIsShownWhileAnotherDeleteIsAsking()
     {
         // The one-at-a-time guard returns quietly; the refusal comes before it.
         var f = await Fixture.CreateAsync(Work);
@@ -193,8 +233,58 @@ public class TrashFolderQuestionTests
         await projects;
 
         Assert.False(inbox);
-        Assert.Contains(f.Announced.Announced,
-            a => a.Text == "'Inbox' is this account's Inbox, so it cannot be deleted." && a.Category == AnnouncementCategory.Result);
+        Assert.Equal([("'Inbox' is this account's Inbox, so it cannot be deleted.", "Delete Folder")], f.Shown);
+    }
+
+    [Theory]
+    [InlineData("account", "'Work' is an account, not a folder. To remove an account, use Manage Accounts.")]
+    [InlineData("heading", "'Favorites' is a heading, not a folder, so it cannot be deleted.")]
+    [InlineData("path", "'Lists' is part of a folder path on the server, not a folder, so it cannot be deleted.")]
+    [InlineData("allinboxes", "'All Inboxes' is a view, not a folder, so it cannot be deleted.")]
+    [InlineData("savedview", "'Mine' is a saved view, not a folder. To delete a view, use Manage Views on the View menu.")]
+    [InlineData("calendar", "'Calendar' is a calendar, not a mail folder, so it cannot be deleted.")]
+    public async Task EveryOtherRefusalIsShownTheSameWay(string kind, string refusal)
+    {
+        // Every refusal Delete Folder has goes through the same box, not only Inbox and Trash.
+        var f = await Fixture.CreateAsync(Work);
+        var node = kind switch
+        {
+            "account" => new FolderTreeNode { IsHeader = true, AccountId = Work, Label = "Work" },
+            "heading" => new FolderTreeNode { IsHeader = true, Label = "Favorites" },
+            "path" => new FolderTreeNode { Label = "Lists" },
+            "allinboxes" => new FolderTreeNode
+            {
+                Folder = new MailFolderModel { FullName = "\u0000AllInboxes", DisplayName = "All Inboxes" },
+                Label = "All Inboxes",
+            },
+            "savedview" => new FolderTreeNode
+            {
+                Folder = new MailFolderModel { FullName = MainViewModel.ViewPrefix + Guid.NewGuid(), DisplayName = "Mine" },
+                Label = "Mine",
+            },
+            _ => new FolderTreeNode { IsCalendarNode = true, Label = "Calendar" },
+        };
+
+        var deleted = await f.Vm.DeleteFolderAsync(node);
+
+        Assert.False(deleted);
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.Equal(refusal, f.Vm.StatusText);
+        Assert.False(f.WasSpoken(refusal));
+    }
+
+    [Fact]
+    public async Task NothingSelectedIsShownTheSameWay()
+    {
+        // The View's entry point refuses a null selection through the same method.
+        var f = await Fixture.CreateAsync(Work);
+
+        f.Vm.RefuseFolderDelete(f.Vm.DeleteFolderRefusal(null)!);
+
+        Assert.Equal([("Select a folder in the folder tree first.", "Delete Folder")], f.Shown);
+        Assert.False(f.WasSpoken("Select a folder in the folder tree first."));
     }
 
     [Fact]

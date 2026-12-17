@@ -10791,22 +10791,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task<bool> DeleteFolderAsync(FolderTreeNode node)
     {
-        if (node.Folder == null || node.IsHeader) return false;
         // Never hand the backend a view, an aggregate or a heading: a saved view has no account, and
         // its empty id came back from the server as "Account 00000000-… is not connected" (#1102).
+        // Asked first, so a heading or a path segment is refused in words rather than ignored.
         if (DeleteFolderRefusal(node) is { } refusal)
         {
-            SetStatus(refusal, AnnouncementCategory.Result);
+            RefuseFolderDelete(refusal);
             return false;
         }
+        if (node.Folder == null || node.IsHeader) return false;
 
         // No server lets the Inbox be deleted (#1274), and the backend would only find that out after
-        // moving every message in it to Trash. Refused before the question, like Trash, spoken every
-        // time, and ahead of the one-at-a-time guard below, so it is said even while another Delete
+        // moving every message in it to Trash. Refused before the question, like Trash, every time,
+        // and ahead of the one-at-a-time guard below, so it is refused even while another Delete
         // Folder is asking.
         if (IsInboxFolder(node.Folder))
         {
-            SetStatusAndAnnounce($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
+            RefuseFolderDelete($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
             return false;
         }
 
@@ -10824,6 +10825,36 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Set while a Delete Folder request is looking up Trash or asking; null otherwise.
     private object? _folderDeleteQuestion;
 
+    /// <summary>The title of Delete Folder's questions and of the box that refuses it.</summary>
+    internal const string DeleteFolderTitle = "Delete Folder";
+
+    /// <summary>
+    /// Set by the View to show a message in an owned box with an OK button. Parameters: message,
+    /// title. Delete Folder's refusals come this way, so a screen reader reads them as the box opens,
+    /// as for any Windows message box, rather than as an announcement the speech for focus coming
+    /// back can cut off, and whatever the user's announcement settings are.
+    /// </summary>
+    public Action<string, string>? InformationRequested { get; set; }
+
+    /// <summary>
+    /// Says why Delete Folder can't delete what it was given (a heading, a view, Trash, the Inbox and
+    /// the rest): in an OK box titled Delete Folder, and in the status bar without speaking it, which
+    /// the box already does. With no View to show the box (tests, say), the status bar says it as a
+    /// Result instead, so the refusal is never silent.
+    /// </summary>
+    public void RefuseFolderDelete(string refusal)
+    {
+        if (InformationRequested is { } show)
+        {
+            SetStatusSilently(refusal);
+            show(refusal, DeleteFolderTitle);
+        }
+        else
+        {
+            SetStatusAndAnnounce(refusal);
+        }
+    }
+
     /// <summary>
     /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
     /// folder's mail deleted for good, and is told so (#1263); otherwise the mail goes to Trash. A
@@ -10839,27 +10870,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (node.Folder == null) return false;
 
         // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
-        // than as a failure after it (#1211), and spoken every time, even when it was just said. A
-        // lookup that fails keeps the Trash wording: the backend refuses Trash itself too, stops if it
-        // can't tell where Trash is, and refuses to delete mail for good without agreement, which
-        // asks again below with the no-Trash wording (#1263).
+        // than as a failure after it (#1211), in the refusal box, every time. A lookup that fails
+        // keeps the Trash wording: the backend refuses Trash itself too, stops if it can't tell where
+        // Trash is, and refuses to delete mail for good without agreement, which asks again below
+        // with the no-Trash wording (#1263). The refusal is outside the try, so nothing the box does
+        // is taken for a failed lookup that goes on to ask.
         var trash = TrashLookup.Unknown;
         try
         {
             using var lookupCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             trash = await _imap.FindTrashFolderAsync(node.Folder.AccountId, lookupCts.Token);
-            if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
-            {
-                SetStatusAndAnnounce($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
-                return false;
-            }
         }
         catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
+        if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
+        {
+            RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
+            return false;
+        }
 
         // Owned, with No the default: the question comes a server round trip after the key press (#999).
         var confirmed = DestructiveConfirmationRequested?.Invoke(
             DeleteFolderQuestion(node.Label, trash),
-            "Delete Folder") == true;
+            DeleteFolderTitle) == true;
         // The guard covers the lookup and the questions only; once answered, another folder can be
         // deleted while this one still is, as before. This request holds it here (DeleteFolderAsync
         // took it), so releasing it releases no one else's.
@@ -10896,7 +10928,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         try
                         {
                             permanent = DestructiveConfirmationRequested?.Invoke(
-                                DeleteFolderQuestion(node.Label, TrashLookup.None), "Delete Folder") == true;
+                                DeleteFolderQuestion(node.Label, TrashLookup.None), DeleteFolderTitle) == true;
                         }
                         finally { if (ReferenceEquals(_folderDeleteQuestion, again)) _folderDeleteQuestion = null; }
                     }
