@@ -410,6 +410,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                             MessageBoxResult.No)
             == MessageBoxResult.Yes;
+        // Delete Folder's refusals (#1274): an OK box, with the Warning icon the Manage Accounts refusal
+        // uses (#1132). Owned like the question above: the Trash refusal comes a server round trip
+        // after the key press, by when the user may be in a message window. Otherwise that is this
+        // window, the one whose folder tree the command came from; when the box closes, Windows
+        // reactivates it and WPF gives focus back to the tree item it was on, which keeps it
+        // (FolderList_GotKeyboardFocus, #1273).
+        vm.InformationRequested = (message, title) =>
+            SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
         // path and the View owns the dialog.
         vm.SaveFilePathRequested = suggestedName =>
@@ -7910,8 +7918,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>
     /// Every way into Delete from the folder tree comes through here (#1102). A saved view is deleted
     /// as a view; anything else that is not a real folder (a heading, an account, All Inboxes, a POP3
-    /// account's built-in folder) is refused with the reason, before a confirmation is asked and
-    /// before anything reaches the mail backend.
+    /// account's built-in folder) is refused with the reason, in the same OK box as the view model's
+    /// own refusals (Inbox, Trash), before a confirmation is asked and before anything reaches the
+    /// mail backend.
     /// </summary>
     private async Task DeleteTreeItemAsync(FolderTreeNode? node)
     {
@@ -7922,7 +7931,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         if (_vm.DeleteFolderRefusal(node) is { } refusal)
         {
-            ReportResult(refusal);
+            _vm.RefuseFolderDelete(refusal);
             return;
         }
         await DeleteFolderWithFocusAsync(node!);
