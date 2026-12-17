@@ -119,15 +119,18 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// The standard folders, as Outlook has it: Inbox, Sent, Drafts, Trash, Junk, Archive and the
-    /// rest the folder tree shows as a kind. The server, other mail programs and QuickMail's own
-    /// virtual folders all find them by what they are, and a renamed or deleted Sent folder is one
-    /// every other program would go on looking for. POP3's four built-in folders carry a Kind too.
-    /// Neither Rename nor Delete Folder acts on one (#1281).
+    /// The account's own standard folders, as Outlook has it: its Inbox, and the folder it uses as
+    /// Sent, Drafts, Trash, Junk and Archive, Gmail's All Mail, Important and Starred, and POP3's
+    /// four built-in folders. The server, other mail programs and QuickMail's own virtual folders
+    /// all find them by what they are, and a renamed or deleted Sent folder is one every other
+    /// program would go on looking for. Neither Rename nor Delete Folder acts on one (#1281). A
+    /// folder that only shares a standard folder's name ("Clients/Archive", a second "Deleted
+    /// Messages") is the user's: the backend marks it <see cref="MailFolderModel.IsOwnStandard"/>
+    /// false, and both act on it. Unmarked counts as the account's own.
     /// </summary>
     internal static bool IsStandardFolder(MailFolderModel folder) =>
-        folder.Kind != SpecialFolderKind.None ||
-        folder.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase);
+        folder.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase) ||
+        (folder.Kind != SpecialFolderKind.None && folder.IsOwnStandard != false);
 
     /// <summary>
     /// Renames <paramref name="folder"/> to <paramref name="proposedName"/> on the server and carries

@@ -259,7 +259,7 @@ public class TrashFolderQuestionTests
         f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var node = new FolderTreeNode
         {
-            Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = label, Kind = kind },
+            Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = label, Kind = kind, IsOwnStandard = true },
             Label = label,
         };
 
@@ -278,44 +278,98 @@ public class TrashFolderQuestionTests
     }
 
     [Theory]
-    [MemberData(nameof(EveryKind))]
-    public async Task RenameAndDeleteFolderRefuseTheSameFolders(SpecialFolderKind kind)
+    [MemberData(nameof(EveryKindAndOwnership))]
+    public async Task RenameAndDeleteFolderRefuseTheSameFolders(SpecialFolderKind kind, bool? isOwn)
     {
         // One rule for both (#1281): Rename refuses a folder exactly when Delete Folder does, and
-        // Delete Folder then asks nothing. Trash is refused after its lookup, the rest before it.
+        // Delete Folder then asks nothing. The account's own folder of a kind is refused (unmarked
+        // counts as its own); one that only shares the name is the user's, and both act on it.
         var f = await Fixture.CreateAsync(Work);
         f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
-        var folder = new MailFolderModel { AccountId = Work, FullName = "Folder", DisplayName = "Folder", Kind = kind };
-        var standard = kind != SpecialFolderKind.None;
+        var folder = new MailFolderModel { AccountId = Work, FullName = "Folder", DisplayName = "Folder", Kind = kind, IsOwnStandard = isOwn };
+        var standard = kind != SpecialFolderKind.None && isOwn != false;
 
         Assert.Equal(standard, f.Vm.RenameFolderRefusal(folder) is not null);
         Assert.False(await f.Vm.DeleteFolderAsync(new FolderTreeNode { Folder = folder, Label = "Folder" }));
 
         Assert.Equal(standard, f.Shown.Count == 1);
-        Assert.Equal(standard, f.Asked.Count == 0);
+        // Not refused: asked, and answered No by the fixture.
+        Assert.Equal(standard ? 0 : 1, f.Asked.Count);
         Assert.Empty(f.Mail.DeletedFolders);
     }
 
-    public static TheoryData<SpecialFolderKind> EveryKind() => new(Enum.GetValues<SpecialFolderKind>());
+    public static TheoryData<SpecialFolderKind, bool?> EveryKindAndOwnership()
+    {
+        var data = new TheoryData<SpecialFolderKind, bool?>();
+        foreach (var kind in Enum.GetValues<SpecialFolderKind>())
+            foreach (var isOwn in new bool?[] { null, true, false })
+                data.Add(kind, isOwn);
+        return data;
+    }
 
     [Fact]
-    public async Task ASecondFolderTheTreeShowsAsTrashIsRefusedAsAStandardFolder()
+    public async Task ASecondTrashOfTheAccountsOwnIsRefusedAsAStandardFolder()
     {
-        // "Deleted Items" beside the account's Trash, "Deleted": not this account's Trash, but a
-        // standard folder all the same. Said after the lookup, which tells the two apart.
+        // A second folder the server tags as Trash, beside the Trash the account uses: not this
+        // account's Trash, but one of its standard folders all the same. Said after the lookup,
+        // which tells the two apart.
         var f = await Fixture.CreateAsync(Work);
         f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
         var node = new FolderTreeNode
         {
-            Folder = new MailFolderModel { AccountId = Work, FullName = "Deleted Items", DisplayName = "Deleted Items", Kind = SpecialFolderKind.Trash },
-            Label = "Deleted Items",
+            Folder = new MailFolderModel { AccountId = Work, FullName = "Bin", DisplayName = "Bin", Kind = SpecialFolderKind.Trash, IsOwnStandard = true },
+            Label = "Bin",
         };
 
         Assert.False(await f.Vm.DeleteFolderAsync(node));
 
         Assert.Empty(f.Asked);
         Assert.Empty(f.Mail.DeletedFolders);
-        Assert.Equal([("'Deleted Items' is a standard folder, so it cannot be deleted.", "Delete Folder")], f.Shown);
+        Assert.Equal([("'Bin' is a standard folder, so it cannot be deleted.", "Delete Folder")], f.Shown);
+    }
+
+    [Fact]
+    public async Task AStrayFolderNamedAsTrashIsDeletedLikeAnyOther()
+    {
+        // A second "Deleted Messages" the account doesn't use: the user's folder, deleted after the
+        // usual question, its mail going to the account's Trash (#1281).
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = "Projects", DisplayName = "Deleted Messages", Kind = SpecialFolderKind.Trash, IsOwnStandard = false },
+            Label = "Deleted Messages",
+        };
+
+        Assert.True(await f.Vm.DeleteFolderAsync(node));
+
+        Assert.Empty(f.Shown);
+        Assert.Equal([("Delete the folder 'Deleted Messages' and move all its messages to Trash?", "Delete Folder")], f.Asked);
+        Assert.Equal([(Work, "Projects")], f.Mail.DeletedFolders);
+        Assert.Empty(f.Mail.DeletedForGood);
+    }
+
+    [Theory]
+    [InlineData("Clients/Archive", "Archive", SpecialFolderKind.Archive)]
+    [InlineData("[Gmail]/Spam-label", "Spam", SpecialFolderKind.Junk)]
+    [InlineData("Old/Sent", "Sent", SpecialFolderKind.Sent)]
+    public async Task AUserFolderThatOnlySharesAStandardNameIsDeleted(string fullName, string label, SpecialFolderKind kind)
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = label, Kind = kind, IsOwnStandard = false },
+            Label = label,
+        };
+
+        Assert.True(await f.Vm.DeleteFolderAsync(node));
+
+        Assert.Empty(f.Shown);
+        Assert.Single(f.Asked);
+        Assert.Equal([(Work, fullName)], f.Mail.DeletedFolders);
     }
 
     [Fact]

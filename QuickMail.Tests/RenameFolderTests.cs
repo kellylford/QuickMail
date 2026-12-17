@@ -150,6 +150,28 @@ public class RenameFolderTests
         Assert.Empty(rig.Mail.Renames);
     }
 
+    [Theory]
+    [InlineData(SpecialFolderKind.Sent)]
+    [InlineData(SpecialFolderKind.Drafts)]
+    [InlineData(SpecialFolderKind.Trash)]
+    [InlineData(SpecialFolderKind.Junk)]
+    [InlineData(SpecialFolderKind.Archive)]
+    public async Task OnlyTheAccountsOwnStandardFolderIsRefused(SpecialFolderKind kind)
+    {
+        // #1281: "Clients/Archive" beside the account's own Archive is the user's folder. Unmarked,
+        // as in a folder list cached before the backend said, counts as the account's own.
+        var rig = await MakeAsync();
+        var own = F("Std", "Std", Work, kind);
+        own.IsOwnStandard = true;
+        var unmarked = F("Std2", "Std2", Work, kind);
+        var users = F("Clients/Std", "Std", Work, kind);
+        users.IsOwnStandard = false;
+
+        Assert.Equal("Std is a standard folder, so it cannot be renamed.", rig.Vm.RenameFolderRefusal(own));
+        Assert.NotNull(rig.Vm.RenameFolderRefusal(unmarked));
+        Assert.Null(rig.Vm.RenameFolderRefusal(users));
+    }
+
     [Fact]
     public async Task AnIncomingFolderNamedInbox_IsRefusedEvenWithoutAKind()
     {

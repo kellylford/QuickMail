@@ -88,6 +88,24 @@ public class FolderStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveThenLoadKeepsWhetherAFolderIsTheAccountsOwnStandardFolder()
+    {
+        // #1281: Delete Folder and Rename refuse by it before the account connects. Unknown stays
+        // unknown, which counts as the account's own, never as the user's.
+        var account = Guid.NewGuid();
+        var own = Folder(account, "Archive", "Archive", SpecialFolderKind.Archive);
+        own.IsOwnStandard = true;
+        var users = Folder(account, "Clients/Archive", "Archive", SpecialFolderKind.Archive);
+        users.IsOwnStandard = false;
+        var unknown = Folder(account, "Sent", "Sent", SpecialFolderKind.Sent);
+        await _store.SaveFoldersAsync(account, [own, users, unknown]);
+
+        var folders = Assert.Contains(account, await _store.LoadFoldersAsync());
+
+        Assert.Equal(new bool?[] { true, false, null }, folders.Select(f => f.IsOwnStandard));
+    }
+
+    [Fact]
     public async Task Load_PreservesSaveOrder()
     {
         // The tree and the All Mail aggregate both present folders in the order the backend listed

@@ -435,6 +435,57 @@ public partial class ImapDraftReplaceOrderTests
     }
 
     [Fact]
+    public void TheAccountsOwnStandardFoldersAreTheTaggedOnesThenTheNamedChoice()
+    {
+        // #1281: one folder per kind by name when nothing is tagged that kind; every tagged folder.
+        static ImapMailService.ListedFolder L(string fullName, FolderAttributes attrs = FolderAttributes.None) =>
+            new(fullName, fullName[(fullName.LastIndexOf('/') + 1)..], attrs, '/');
+
+        var own = ImapMailService.OwnStandardFolders(
+        [
+            L("Deleted", FolderAttributes.Trash),
+            L("Trash"),                                  // named, but Trash is tagged: the user's
+            L("Bin", FolderAttributes.Trash),            // a second tagged Trash: the account's
+            L("Sent Items", FolderAttributes.Sent),
+            L("Sent Messages"),                          // named, but Sent is tagged: the user's
+            L("Clients/Drafts"),                         // deeper than the top-level Drafts
+            L("Drafts"),
+            L("Projects/Spam"),
+            L("Clients/Spam"),                           // same depth: the first listed wins
+            L("Clients/Archive"),
+            L("Archive"),
+            L("[Gmail]/All Mail", FolderAttributes.All),
+            L("Projects"),
+        ]);
+
+        Assert.Equal(
+            new[] { "Deleted", "Bin", "Sent Items", "Drafts", "Projects/Spam", "Archive", "[Gmail]/All Mail" }.Order(),
+            own.Order());
+    }
+
+    [Fact]
+    public async Task TheFolderListMarksWhichFoldersAreTheAccountsOwn()
+    {
+        // What the view model refuses by (#1281): a folder with a kind it only has by its name,
+        // beside the account's own folder of that kind, is marked not the account's own.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren \\Archive) Archive",
+             "(\\HasChildren) Clients", "(\\HasNoChildren) Clients/Archive", "(\\HasNoChildren) Trash",
+             "(\\HasNoChildren) Drafts", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+
+        var folders = await service.GetFoldersAsync(account.Id, TestContext.Current.CancellationToken);
+
+        bool? Own(string name) => Assert.Single(folders, f => f.FullName == name).IsOwnStandard;
+        Assert.True(Own("Deleted"));
+        Assert.True(Own("Archive"));
+        Assert.True(Own("Drafts"));
+        Assert.False(Own("Clients/Archive"));
+        Assert.False(Own("Trash"));
+        Assert.False(Own("Projects"));
+    }
+
+    [Fact]
     public async Task DeleteFolderStopsWhenItCannotTellWhetherTheFolderIsStandard()
     {
         // A SPECIAL-USE server that tags Trash but not Drafts: whether "Drafts" is the account's

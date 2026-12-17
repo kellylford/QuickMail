@@ -208,6 +208,13 @@ public class GraphMailService : IMailService, IConnectionProbe
             // Prefer the well-known folder ID resolved at connect (locale- and rename-proof);
             // fall back to display-name matching for anything not resolved.
             var kind = wellKnown.TryGetValue(f.Id, out var k) ? k : MapWellKnownFolder(f.DisplayName);
+            // The account's own folder of its kind is the well-known one (#1281). One that only has
+            // the name, such as an "Archive" inside another folder, is the user's once the
+            // well-known folder of that kind is known; before then nothing can tell, and it counts
+            // as the account's own.
+            bool? isOwn = wellKnown.ContainsKey(f.Id) ? true
+                        : kind != SpecialFolderKind.None && wellKnown.ContainsValue(kind) ? false
+                        : null;
             return new MailFolderModel
             {
                 AccountId = accountId,
@@ -217,6 +224,7 @@ public class GraphMailService : IMailService, IConnectionProbe
                 UnreadCount = f.UnreadItemCount,
                 MessageCount = f.TotalItemCount,
                 Kind = kind,
+                IsOwnStandard = isOwn,
                 ExcludeFromAllMail = IsExcludedKind(kind),
             };
         }).ToList();

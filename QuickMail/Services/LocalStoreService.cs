@@ -200,6 +200,7 @@ public partial class LocalStoreService : ILocalStoreService
                 unread_count          INTEGER NOT NULL DEFAULT 0,
                 message_count         INTEGER NOT NULL DEFAULT 0,
                 sort_order            INTEGER NOT NULL DEFAULT 0,
+                own_standard          INTEGER DEFAULT NULL,
                 PRIMARY KEY (account_id, full_name)
             );
 
@@ -222,6 +223,10 @@ public partial class LocalStoreService : ILocalStoreService
             );
             """;
         cmd.ExecuteNonQuery();
+
+        // Whether a folder with a kind is the account's own of that kind, or a user folder that only
+        // shares the name (#1281). NULL, as on rows cached before it, counts as the account's own.
+        RunMigration(conn, "ALTER TABLE Folder ADD COLUMN own_standard INTEGER DEFAULT NULL;");
 
         // Outbox (#637): mail written on this computer while the server could not be reached — drafts
         // waiting to upload and messages waiting to send. The compose model is kept as JSON so a row
@@ -842,8 +847,8 @@ public partial class LocalStoreService : ILocalStoreService
             ins.CommandText = """
                 INSERT OR REPLACE INTO Folder
                     (account_id, full_name, display_name, parent_id, kind,
-                     exclude_from_all_mail, unread_count, message_count, sort_order)
-                VALUES ($aid, $fn, $dn, $pid, $kind, $excl, $unread, $total, $ord);
+                     exclude_from_all_mail, unread_count, message_count, sort_order, own_standard)
+                VALUES ($aid, $fn, $dn, $pid, $kind, $excl, $unread, $total, $ord, $own);
                 """;
             var pFn    = ins.Parameters.Add("$fn",     Microsoft.Data.Sqlite.SqliteType.Text);
             var pDn    = ins.Parameters.Add("$dn",     Microsoft.Data.Sqlite.SqliteType.Text);
@@ -853,6 +858,7 @@ public partial class LocalStoreService : ILocalStoreService
             var pUnr   = ins.Parameters.Add("$unread", Microsoft.Data.Sqlite.SqliteType.Integer);
             var pTot   = ins.Parameters.Add("$total",  Microsoft.Data.Sqlite.SqliteType.Integer);
             var pOrd   = ins.Parameters.Add("$ord",    Microsoft.Data.Sqlite.SqliteType.Integer);
+            var pOwn   = ins.Parameters.Add("$own",    Microsoft.Data.Sqlite.SqliteType.Integer);
             ins.Parameters.AddWithValue("$aid", accountId.ToString());
 
             var order = 0;
@@ -869,6 +875,7 @@ public partial class LocalStoreService : ILocalStoreService
                 pUnr.Value  = f.UnreadCount;
                 pTot.Value  = f.MessageCount;
                 pOrd.Value  = order++;
+                pOwn.Value  = f.IsOwnStandard is { } isOwn ? (isOwn ? 1 : 0) : DBNull.Value;
                 await ins.ExecuteNonQueryAsync();
             }
         }
@@ -883,7 +890,7 @@ public partial class LocalStoreService : ILocalStoreService
         await using var cmd  = conn.CreateCommand();
         cmd.CommandText = """
             SELECT account_id, full_name, display_name, parent_id, kind,
-                   exclude_from_all_mail, unread_count, message_count
+                   exclude_from_all_mail, unread_count, message_count, own_standard
             FROM Folder
             ORDER BY account_id, sort_order;
             """;
@@ -907,6 +914,7 @@ public partial class LocalStoreService : ILocalStoreService
                 ExcludeFromAllMail = r.GetInt32(5) != 0,
                 UnreadCount        = r.GetInt32(6),
                 MessageCount       = r.GetInt32(7),
+                IsOwnStandard      = r.IsDBNull(8) ? null : r.GetInt32(8) != 0,
             });
         }
         return result;

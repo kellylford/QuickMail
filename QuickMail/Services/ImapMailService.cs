@@ -180,6 +180,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // leaves them out). Some housekeeping folders are hidden too; see ExchangeNonMailFolders.
         var isMicrosoft = _accounts.TryGetValue(accountId, out var folderAccount) && IsMicrosoftImapAccount(folderAccount);
 
+        // Which folder of each kind is the account's own, so Delete Folder and Rename refuse only
+        // those (#1281); Kind alone also marks a user folder that only shares the name.
+        var own = OwnStandardFolders(folders
+            .Where(f => (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0)
+            .Select(Describe).ToList());
+
         foreach (var folder in folders)
         {
             if ((folder.Attributes & FolderAttributes.NonExistent) != 0) continue;
@@ -204,7 +210,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     MessageCount       = folder.Count,
                     AccountId          = accountId,
                     ExcludeFromAllMail = IsExcludedFromAllMail(folder.Attributes, folder.Name),
-                    Kind               = GetSpecialFolderKind(folder.Attributes, folder.Name)
+                    Kind               = GetSpecialFolderKind(folder.Attributes, folder.Name),
+                    IsOwnStandard      = own.Contains(folder.FullName),
                 });
             }
             catch (Exception ex)
@@ -218,7 +225,8 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     UnreadCount        = 0,
                     AccountId          = accountId,
                     ExcludeFromAllMail = IsExcludedFromAllMail(folder.Attributes, folder.Name),
-                    Kind               = GetSpecialFolderKind(folder.Attributes, folder.Name)
+                    Kind               = GetSpecialFolderKind(folder.Attributes, folder.Name),
+                    IsOwnStandard      = own.Contains(folder.FullName),
                 });
             }
         }
@@ -1010,28 +1018,6 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     internal const string InboxCannotBeDeleted = "This is the account's Inbox, so it can't be deleted.";
     internal const string StandardFolderCannotBeDeleted = "This is one of the account's standard folders, so it can't be deleted.";
 
-    /// <summary>
-    /// Whether <paramref name="folder"/> is the folder the account's actions use as its Sent, Drafts
-    /// or Junk when the server tags none (<see cref="FindSpecialFolderOrSayAsync"/>, the rule Delete,
-    /// draft save and the Sent copy go by). Not every folder whose name matches: "Projects/Drafts"
-    /// beside the account's own Drafts is the user's folder, and can be deleted. Archive is not
-    /// here: the Archive action uses the folder the user set, else one the tree shows as Archive, so
-    /// only a tagged Archive is the account's own to the server. Throws when the folders could not
-    /// be listed, as the Trash lookup does, rather than take that for "not standard".
-    /// </summary>
-    private static async Task<bool> IsChosenStandardFolderAsync(ImapClient client, IMailFolder folder, CancellationToken ct)
-    {
-        foreach (var sf in new[] { SpecialFolder.Sent, SpecialFolder.Drafts, SpecialFolder.Junk })
-        {
-            var (chosen, known) = await FindSpecialFolderOrSayAsync(client, ct, sf);
-            if (!known)
-                throw new InvalidOperationException("Couldn't check this account's folders, so the folder wasn't deleted.");
-            if (chosen != null && string.Equals(chosen.FullName, folder.FullName, StringComparison.Ordinal))
-                return true;
-        }
-        return false;
-    }
-
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         // The server refuses to delete INBOX, but only once every message in it has been moved to
@@ -1047,11 +1033,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             string.Equals(folder.FullName, "INBOX", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(InboxCannotBeDeleted);
 
-        // A folder the server tags as Sent, Drafts, Junk or Archive, or as one of Gmail's virtual
-        // folders, which Delete Folder refuses before asking (#1281). Refused here too, before any
-        // mail is moved: Gmail's All Mail would otherwise send every message to Trash. MailKit has
-        // the tags from its login LIST of every folder on a SPECIAL-USE server, and from the LIST
-        // of this one folder otherwise.
+        // A folder the server tags for a use, which Delete Folder refuses before asking (#1281).
+        // Refused here too, before any mail is moved: Gmail's All Mail would otherwise send every
+        // message to Trash. MailKit has the tags from its login LIST of every folder on a
+        // SPECIAL-USE server, and from the LIST of this one folder otherwise. Trash is left to the
+        // lookup below, which says so in its own words.
         var tagged = KindFromAttributes(folder.Attributes);
         if (tagged is not SpecialFolderKind.None and not SpecialFolderKind.Trash)
             throw new InvalidOperationException(StandardFolderCannotBeDeleted);
@@ -1063,16 +1049,19 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
             throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
-        // A second folder the server tags as Trash, beside the one chosen above.
-        if (tagged == SpecialFolderKind.Trash)
-            throw new InvalidOperationException(StandardFolderCannotBeDeleted);
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
         // list that was read and had no Trash, never from one the server would not give.
         if (trash == null && !known)
             throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
-        // On a server that tags none, the folder used as Sent, Drafts or Junk by its name. From the
-        // folder list the Trash lookup just read, so no second LIST.
-        if (await IsChosenStandardFolderAsync(client, folder, ct))
+
+        // The rest of the account's own standard folders, by the rule the folder tree marks them by
+        // (OwnStandardFolders): a second tagged Trash, and on a server that tags nothing, the folder
+        // the account uses as Sent, Drafts, Junk or Archive by its name. A folder that only shares
+        // the name is the user's, and is deleted like any other. The list is the one the Trash lookup
+        // just read, if it needed one; a list the server refuses stops the delete.
+        var listed = await ListFoldersForSpecialUseAsync(client, ct)
+            ?? throw new InvalidOperationException("Couldn't check this account's folders, so the folder wasn't deleted.");
+        if (OwnStandardFolders(listed.Select(Describe).ToList()).Contains(folder.FullName))
             throw new InvalidOperationException(StandardFolderCannotBeDeleted);
 
         // Move all messages to Trash first. With no Trash they are deleted with the folder, but only
@@ -2477,18 +2466,63 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             var byTag = listed.FirstOrDefault(f => KindFromAttributes(f.Attributes) == kind);
             if (byTag != null) return (byTag, true);
 
-            // Named, for a folder with no tag of its own, by MailKit's own leaf name, never a split of
-            // the full name: "Projects.Trash" on a "/" server is not Trash. Nearest the top first, so a
-            // top-level "Trash" wins over one inside another folder; then in the order the names are
-            // listed in KindFromName, so the choice never depends on the order the server lists them.
-            var byName = listed
-                .Where(f => KindFromAttributes(f.Attributes) == SpecialFolderKind.None && KindFromName(f.Name) == kind)
-                .OrderBy(f => f.DirectorySeparator == '\0' ? 0 : f.FullName.Count(c => c == f.DirectorySeparator))
-                .ThenBy(f => NamePreference(f.Name))
-                .FirstOrDefault();
-            if (byName != null) return (byName, true);
+            // Named, for a folder with no tag of its own.
+            if (TryNearestByName(listed, kind, Describe, out var byName)) return (byName, true);
         }
         return (null, true);
+    }
+
+    /// <summary>What <see cref="OwnStandardFolders"/> and the name rule need to know of a listed folder.</summary>
+    internal readonly record struct ListedFolder(string FullName, string Name, FolderAttributes Attributes, char Separator);
+
+    private static ListedFolder Describe(IMailFolder f) => new(f.FullName, f.Name, f.Attributes, f.DirectorySeparator);
+
+    /// <summary>
+    /// The untagged folder named as <paramref name="kind"/> that the account uses when nothing is
+    /// tagged that kind: by its own leaf name, never a split of the full name ("Projects.Trash" on a
+    /// "/" server is not Trash); nearest the top first, so a top-level "Trash" wins over one inside
+    /// another folder; then in the order the names are listed in KindFromName, so the choice never
+    /// depends on the order the server lists them.
+    /// </summary>
+    private static bool TryNearestByName<T>(IEnumerable<T> folders, SpecialFolderKind kind, Func<T, ListedFolder> describe, out T chosen)
+    {
+        var ordered = folders
+            .Select(f => (Folder: f, D: describe(f)))
+            .Where(x => KindFromAttributes(x.D.Attributes) == SpecialFolderKind.None && KindFromName(x.D.Name) == kind)
+            .OrderBy(x => x.D.Separator == '\0' ? 0 : x.D.FullName.Count(c => c == x.D.Separator))
+            .ThenBy(x => NamePreference(x.D.Name));
+        foreach (var x in ordered)
+        {
+            chosen = x.Folder;
+            return true;
+        }
+        chosen = default!;
+        return false;
+    }
+
+    /// <summary>
+    /// The account's own standard folders among <paramref name="folders"/>, by full name: every
+    /// folder the server tags for a use (Sent, Drafts, Trash, Junk, Archive, Gmail's All Mail,
+    /// Important and Starred), and, for a kind no folder is tagged as, the one folder the account
+    /// uses as that kind by its name (<see cref="TryNearestByName"/>, the rule Delete, draft save and
+    /// the Sent copy go by). A folder that only shares a standard folder's name, such as
+    /// "Clients/Archive" or a second "Deleted Messages", is not one of them (#1281): Delete Folder
+    /// and Rename act on it like any folder of the user's. MailKit carries a SPECIAL-USE server's
+    /// tags on every folder from its login LIST.
+    /// </summary>
+    internal static HashSet<string> OwnStandardFolders(IReadOnlyCollection<ListedFolder> folders)
+    {
+        var own = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in folders)
+            if (KindFromAttributes(f.Attributes) != SpecialFolderKind.None) own.Add(f.FullName);
+
+        foreach (var kind in new[] { SpecialFolderKind.Trash, SpecialFolderKind.Junk, SpecialFolderKind.Sent,
+                                     SpecialFolderKind.Drafts, SpecialFolderKind.Archive })
+        {
+            if (folders.Any(f => KindFromAttributes(f.Attributes) == kind)) continue;
+            if (TryNearestByName(folders, kind, f => f, out var chosen)) own.Add(chosen.FullName);
+        }
+        return own;
     }
 
     private static SpecialFolderKind ToKind(SpecialFolder sf) => sf switch

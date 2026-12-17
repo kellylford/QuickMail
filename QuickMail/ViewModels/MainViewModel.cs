@@ -376,6 +376,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     l.MessageCount       = f.MessageCount;
                     l.ExcludeFromAllMail = f.ExcludeFromAllMail;
                     l.Kind               = f.Kind;
+                    l.IsOwnStandard      = f.IsOwnStandard;
                 }
                 merged.Add(l);
             }
@@ -8715,7 +8716,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // The override points at a folder that no longer exists — fall through to auto-detect.
         }
 
-        return folders.FirstOrDefault(f => f.Kind == SpecialFolderKind.Archive);
+        // The account's own Archive before one that only shares the name ("Clients/Archive"), so
+        // Archive files into the folder Delete Folder and Rename refuse as standard (#1281).
+        return folders.FirstOrDefault(f => f.Kind == SpecialFolderKind.Archive && f.IsOwnStandard != false)
+            ?? folders.FirstOrDefault(f => f.Kind == SpecialFolderKind.Archive);
     }
 
     /// <summary>True when the given account currently has a resolvable Archive folder.</summary>
@@ -10807,16 +10811,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // moving every message in it to Trash. Refused before the question, like Trash, every time,
         // and ahead of the one-at-a-time guard below, so it is refused even while another Delete
         // Folder is asking (said then, rather than shown: see RefuseFolderDelete).
-        if (IsInboxFolder(node.Folder))
+        if (IsInboxFolder(node.Folder) && IsStandardFolder(node.Folder))
         {
             RefuseFolderDelete($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
             return false;
         }
 
-        // Sent, Drafts, Junk, Archive and the rest: the standard folders Rename refuses too (#1281).
-        // Saving drafts and filing sent copies rely on them. Refused before the lookup and the
-        // question, like the Inbox. A folder the tree shows as Trash goes on to the lookup, which
-        // says it is this account's Trash, or refuses it as a standard folder if it is another.
+        // The account's own Sent, Drafts, Junk, Archive and the rest: the standard folders Rename
+        // refuses too (#1281). Saving drafts and filing sent copies rely on them. Refused before the
+        // lookup and the question, like the Inbox. A folder the tree shows as Trash goes on to the
+        // lookup, which says it is this account's Trash, or refuses it as a standard folder if it is
+        // another of the account's own.
         if (IsStandardFolder(node.Folder) && node.Folder.Kind != SpecialFolderKind.Trash)
         {
             RefuseFolderDelete(StandardFolderCannotBeDeleted(node.Label));
@@ -10919,9 +10924,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.", holdsQuestion: true);
             return false;
         }
-        // A second folder the tree shows as Trash ("Deleted Items" beside a tagged "Trash", say) is
-        // still a standard folder (#1281).
-        if (node.Folder.Kind == SpecialFolderKind.Trash)
+        // Another folder the account has as Trash (a second one the server tags, say), or its Trash
+        // when the lookup failed, is still a standard folder (#1281). A folder that only shares the
+        // name, such as a stray "Deleted Messages", is the user's, and is asked about as any other.
+        if (IsStandardFolder(node.Folder))
         {
             RefuseFolderDelete(StandardFolderCannotBeDeleted(node.Label), holdsQuestion: true);
             return false;
