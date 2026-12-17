@@ -350,6 +350,56 @@ public class TrashFolderQuestionTests
         Assert.Empty(f.Mail.DeletedForGood);
     }
 
+    [Fact]
+    public async Task WhenTheServerSaysTheFolderIsTheAccountsOwnItIsRefusedInTheBox()
+    {
+        // The tree's list said the folder was the user's, but it has since become the account's own
+        // (its Archive was deleted in webmail, say). The backend refuses before moving anything; the
+        // refusal comes in the Delete Folder box, and the next try is refused before the question.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Mail.DeleteFolderRefusal = new InvalidOperationException(ImapMailService.StandardFolderCannotBeDeleted);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        var folder = new MailFolderModel { AccountId = Work, FullName = "Clients/Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = false };
+        var node = new FolderTreeNode { Folder = folder, Label = "Archive" };
+        const string refusal = "'Archive' is a standard folder, so it cannot be deleted.";
+
+        Assert.False(await f.Vm.DeleteFolderAsync(node));
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.False(f.Vm.IsBusy);
+        Assert.True(folder.IsOwnStandard);
+
+        Assert.False(await f.Vm.DeleteFolderAsync(node));
+        Assert.Single(f.Asked);   // only the first try asked
+        Assert.Equal(2, f.Shown.Count);
+    }
+
+    [Fact]
+    public async Task ArchiveUsesTheAccountsOwnArchiveBeforeOneThatOnlyHasTheName()
+    {
+        // "Clients/Archive" listed first must not win over the account's own Archive (#1281).
+        var mail = new FolderedMailService(
+            new Dictionary<Guid, List<MailFolderModel>>
+            {
+                [Work] =
+                [
+                    new() { AccountId = Work, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+                    new() { AccountId = Work, FullName = "Clients/Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = false },
+                    new() { AccountId = Work, FullName = "Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = true },
+                ],
+            },
+            []);
+        var vm = new MainViewModel(mail,
+            new StubAccountService(), new StubCredentialService(), new StubLocalStoreService(),
+            new StubOAuthService(), new StubSyncService(), new StubConfigService(),
+            new StubCommandRegistry(), new StubViewService(), new StubRuleService(),
+            new StubSmtpService());
+        vm.Accounts.Add(new AccountModel { Id = Work, AccountName = "Work", Username = "me@example.com", AuthType = AuthType.OAuth2Microsoft });
+        await vm.ConnectAllAccountsAsync();
+
+        Assert.Equal("Archive", vm.ResolveArchiveFolder(Work)?.FullName);
+    }
+
     [Theory]
     [InlineData("Clients/Archive", "Archive", SpecialFolderKind.Archive)]
     [InlineData("[Gmail]/Spam-label", "Spam", SpecialFolderKind.Junk)]

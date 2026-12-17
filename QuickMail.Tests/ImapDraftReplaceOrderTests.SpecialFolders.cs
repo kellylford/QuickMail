@@ -458,10 +458,11 @@ public partial class ImapDraftReplaceOrderTests
             L("Projects"),
         ]);
 
-        Assert.Equal(
-            new[] { "Deleted", "Bin", "Sent Items", "Drafts", "Projects/Spam", "Archive", "[Gmail]/All Mail" }.Order(),
-            own.Order());
+        Assert.Equal(ExpectedOwn.Order(), own.Order());
     }
+
+    private static readonly string[] ExpectedOwn =
+        ["Deleted", "Bin", "Sent Items", "Drafts", "Projects/Spam", "Archive", "[Gmail]/All Mail"];
 
     [Fact]
     public async Task TheFolderListMarksWhichFoldersAreTheAccountsOwn()
@@ -483,6 +484,33 @@ public partial class ImapDraftReplaceOrderTests
         Assert.False(Own("Clients/Archive"));
         Assert.False(Own("Trash"));
         Assert.False(Own("Projects"));
+    }
+
+    [Theory]
+    [InlineData("Sent", false)]              // tagged
+    [InlineData("Drafts", false)]            // the account's Drafts by name
+    [InlineData("Clients/Drafts", true)]     // only the name
+    public async Task RenameRefusesOnlyTheAccountsOwnStandardFolders(string asked, bool renamed)
+    {
+        // #1281: the server's own answer, in case the view model's folder list is out of date.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren \\Sent) Sent", "(\\HasNoChildren) Drafts",
+             "(\\HasChildren) Clients", "(\\HasNoChildren) Clients/Drafts"]);
+        using var _s = server; using var _v = service;
+        var ct = TestContext.Current.CancellationToken;
+
+        if (renamed)
+        {
+            await service.RenameFolderAsync(account.Id, asked, "Old drafts", null, ct);
+            Assert.Contains(server.Commands, c => c.StartsWith("RENAME", StringComparison.Ordinal));
+        }
+        else
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.RenameFolderAsync(account.Id, asked, "Other", null, ct));
+            Assert.Equal(ImapMailService.StandardFolderCannotBeRenamed, ex.Message);
+            Assert.DoesNotContain(server.Commands, c => c.StartsWith("RENAME", StringComparison.Ordinal));
+        }
     }
 
     [Fact]

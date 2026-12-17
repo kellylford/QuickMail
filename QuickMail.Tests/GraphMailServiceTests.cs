@@ -141,6 +141,60 @@ public class GraphMailServiceTests
     }
 
     [Fact]
+    public async Task GetFoldersMarksTheAccountsOwnStandardFolders()
+    {
+        // #1281: the well-known Sent is the account's own; a "Sent Items" inside another folder is the
+        // user's. With no well-known Archive, the "Archive" nearest the top is the account's own and
+        // one inside another folder is the user's. A folder with no kind is not marked.
+        const string listJson = """
+            {"value":[
+              {"id":"F-INBOX","displayName":"Inbox","parentFolderId":"ROOT"},
+              {"id":"F-SENT","displayName":"Sent Items","parentFolderId":"ROOT"},
+              {"id":"F-OTHER","displayName":"Clients","parentFolderId":"ROOT"},
+              {"id":"F-ARCH2","displayName":"Archive","parentFolderId":"F-OTHER"},
+              {"id":"F-SENT2","displayName":"Sent Items","parentFolderId":"F-OTHER"},
+              {"id":"F-ARCH","displayName":"Archive","parentFolderId":"ROOT"}
+            ]}
+            """;
+        var (svc, _) = Make(url =>
+              url.Contains("/mailFolders/inbox")     ? (HttpStatusCode.OK, """{"id":"F-INBOX"}""")
+            : url.Contains("/mailFolders/sentitems") ? (HttpStatusCode.OK, """{"id":"F-SENT"}""")
+            : url.Contains("/mailFolders/archive")   ? (HttpStatusCode.NotFound, """{"error":{"code":"ErrorFolderNotFound"}}""")
+            : url.Contains("/me/mailFolders?")       ? (HttpStatusCode.OK, listJson)
+            : (HttpStatusCode.OK, MeJson));
+
+        var account = GraphAccount();
+        await svc.ConnectAsync(account, ct: TestContext.Current.CancellationToken);
+        var folders = await svc.GetFoldersAsync(account.Id, TestContext.Current.CancellationToken);
+
+        bool? Own(string id) => folders.Single(f => f.FullName == id).IsOwnStandard;
+        Assert.True(Own("F-SENT"));
+        Assert.False(Own("F-SENT2"));
+        Assert.True(Own("F-ARCH"));
+        Assert.False(Own("F-ARCH2"));
+        Assert.Null(Own("F-OTHER"));
+    }
+
+    [Fact]
+    public void WithNoWellKnownFoldersTheFolderNearestTheTopIsTheAccountsOwn()
+    {
+        // A shared mailbox, whose well-known folders are not resolved: one folder per kind by name.
+        var own = GraphMailService.OwnStandardFolderIds(
+        [
+            ("deep", "mid", SpecialFolderKind.Sent),
+            ("mid", "top", SpecialFolderKind.None),
+            ("top", "ROOT", SpecialFolderKind.None),
+            ("shallow", "top", SpecialFolderKind.Sent),
+            ("first", "ROOT", SpecialFolderKind.Junk),
+            ("second", "ROOT", SpecialFolderKind.Junk),
+        ], new Dictionary<string, SpecialFolderKind>());
+
+        Assert.Equal(NearestTheTop, own.Order());
+    }
+
+    private static readonly string[] NearestTheTop = ["first", "shallow"];
+
+    [Fact]
     public async Task GetFoldersAsync_DetectsSpecialFoldersById_EvenWithLocalizedNames()
     {
         // German display names; detection must come from the well-known folder IDs resolved at connect.

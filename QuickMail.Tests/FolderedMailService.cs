@@ -178,6 +178,9 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>When set, deleting a folder waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldFolderDelete { get; set; }
 
+    /// <summary>Thrown by DeleteFolderAsync, before anything changes, as a backend's refusal is.</summary>
+    public Exception? DeleteFolderRefusal { get; set; }
+
     /// <summary>Folders deleted with the caller's agreement to delete their mail for good (#1263).</summary>
     public List<(Guid AccountId, string Folder)> DeletedForGood { get; } = new();
 
@@ -198,6 +201,7 @@ internal sealed class FolderedMailService : IMailService
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
         if (HoldFolderDelete is { } hold) await hold.Task;
+        if (DeleteFolderRefusal is { } refusal) throw refusal;
         var noTrash = NoTrashAccounts.Contains(accountId) || BackendFindsNoTrash.Contains(accountId);
         var holdsMail = _messages.TryGetValue((accountId, folderName), out var mail) && mail.Count > 0;
         if (noTrash && holdsMail && !deleteMailIfNoTrash) throw new TrashFolderNotFoundException();

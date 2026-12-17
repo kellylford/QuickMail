@@ -203,18 +203,15 @@ public class GraphMailService : IMailService, IConnectionProbe
                 pending.Enqueue(c);
         }
 
-        return all.Select(f =>
+        // Prefer the well-known folder ID resolved at connect (locale- and rename-proof);
+        // fall back to display-name matching for anything not resolved.
+        var kinds = all.Select(f => wellKnown.TryGetValue(f.Id, out var k) ? k : MapWellKnownFolder(f.DisplayName)).ToList();
+        var own = OwnStandardFolderIds(
+            all.Select((f, i) => (f.Id, f.ParentFolderId, kinds[i])).ToList(), wellKnown);
+
+        return all.Select((f, i) =>
         {
-            // Prefer the well-known folder ID resolved at connect (locale- and rename-proof);
-            // fall back to display-name matching for anything not resolved.
-            var kind = wellKnown.TryGetValue(f.Id, out var k) ? k : MapWellKnownFolder(f.DisplayName);
-            // The account's own folder of its kind is the well-known one (#1281). One that only has
-            // the name, such as an "Archive" inside another folder, is the user's once the
-            // well-known folder of that kind is known; before then nothing can tell, and it counts
-            // as the account's own.
-            bool? isOwn = wellKnown.ContainsKey(f.Id) ? true
-                        : kind != SpecialFolderKind.None && wellKnown.ContainsValue(kind) ? false
-                        : null;
+            var kind = kinds[i];
             return new MailFolderModel
             {
                 AccountId = accountId,
@@ -224,7 +221,7 @@ public class GraphMailService : IMailService, IConnectionProbe
                 UnreadCount = f.UnreadItemCount,
                 MessageCount = f.TotalItemCount,
                 Kind = kind,
-                IsOwnStandard = isOwn,
+                IsOwnStandard = kind == SpecialFolderKind.None ? null : own.Contains(f.Id),
                 ExcludeFromAllMail = IsExcludedKind(kind),
             };
         }).ToList();
@@ -660,6 +657,39 @@ public class GraphMailService : IMailService, IConnectionProbe
         "archive" => SpecialFolderKind.Archive,
         _ => SpecialFolderKind.None,
     };
+
+    /// <summary>
+    /// The ids of the account's own standard folders (#1281): each well-known folder resolved at
+    /// connect, and, for a kind with no well-known folder known (a mailbox with no Archive, or a
+    /// shared mailbox, where none are resolved), the one folder named as that kind nearest the top
+    /// of the mailbox, the first listed among equals, as IMAP chooses one by name. A folder that only
+    /// shares a standard folder's name, such as an "Archive" inside another folder, is the user's.
+    /// </summary>
+    internal static HashSet<string> OwnStandardFolderIds(
+        IReadOnlyList<(string Id, string? ParentId, SpecialFolderKind Kind)> folders,
+        IReadOnlyDictionary<string, SpecialFolderKind> wellKnown)
+    {
+        var own = new HashSet<string>(wellKnown.Keys, StringComparer.Ordinal);
+        var parents = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var f in folders) parents.TryAdd(f.Id, f.ParentId);
+        // How many of the listed folders it sits inside; the mailbox root is not listed. Bounded, so
+        // a parent loop in a bad reply cannot spin.
+        int Depth(string id)
+        {
+            var depth = 0;
+            for (var p = parents[id]; p != null && parents.TryGetValue(p, out var next) && depth < folders.Count; p = next)
+                depth++;
+            return depth;
+        }
+
+        foreach (var group in folders.Where(f => f.Kind != SpecialFolderKind.None).GroupBy(f => f.Kind))
+        {
+            // Only a well-known folder that is in the list stands for its kind.
+            if (wellKnown.Any(kv => kv.Value == group.Key && parents.ContainsKey(kv.Key))) continue;
+            own.Add(group.OrderBy(f => Depth(f.Id)).First().Id);
+        }
+        return own;
+    }
 
     private static bool IsExcludedKind(SpecialFolderKind kind)
         => kind is SpecialFolderKind.Sent or SpecialFolderKind.Drafts

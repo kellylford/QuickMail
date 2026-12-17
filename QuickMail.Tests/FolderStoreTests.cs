@@ -106,6 +106,44 @@ public class FolderStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task UpgradingAStoreLoadsItsFoldersAsUndecided()
+    {
+        // A store from before the column: its rows load with no mark, which counts as the
+        // account's own, and the column is added so the next save keeps the mark.
+        var dir = Path.Combine(Path.GetTempPath(), $"qm-folder-upgrade-{Guid.NewGuid():N}");
+        var account = Guid.NewGuid();
+        try
+        {
+            new LocalStoreService(new ProfileContext(dir)).Initialize();
+            var dbPath = Path.Combine(dir, "mail.db");
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}"))
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = $"""
+                    ALTER TABLE Folder DROP COLUMN own_standard;
+                    INSERT INTO Folder(account_id, full_name, display_name, kind) VALUES('{account}', 'Sent', 'Sent', {(int)SpecialFolderKind.Sent});
+                    """;
+                cmd.ExecuteNonQuery();
+            }
+
+            var store = new LocalStoreService(new ProfileContext(dir));
+            store.Initialize();
+            var sent = Assert.Single(Assert.Contains(account, await store.LoadFoldersAsync()));
+            Assert.Null(sent.IsOwnStandard);
+
+            sent.IsOwnStandard = false;
+            await store.SaveFoldersAsync(account, [sent]);
+            Assert.False(Assert.Single(Assert.Contains(account, await store.LoadFoldersAsync())).IsOwnStandard);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
     public async Task Load_PreservesSaveOrder()
     {
         // The tree and the All Mail aggregate both present folders in the order the backend listed

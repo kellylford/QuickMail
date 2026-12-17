@@ -182,9 +182,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
         // Which folder of each kind is the account's own, so Delete Folder and Rename refuse only
         // those (#1281); Kind alone also marks a user folder that only shares the name.
-        var own = OwnStandardFolders(folders
-            .Where(f => (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0)
-            .Select(Describe).ToList());
+        var own = OwnStandardFolders(client, folders);
 
         foreach (var folder in folders)
         {
@@ -1017,6 +1015,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
 
     internal const string InboxCannotBeDeleted = "This is the account's Inbox, so it can't be deleted.";
     internal const string StandardFolderCannotBeDeleted = "This is one of the account's standard folders, so it can't be deleted.";
+    internal const string StandardFolderCannotBeRenamed = "This is one of the account's standard folders, so it can't be renamed.";
 
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
@@ -1061,7 +1060,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // just read, if it needed one; a list the server refuses stops the delete.
         var listed = await ListFoldersForSpecialUseAsync(client, ct)
             ?? throw new InvalidOperationException("Couldn't check this account's folders, so the folder wasn't deleted.");
-        if (OwnStandardFolders(listed.Select(Describe).ToList()).Contains(folder.FullName))
+        if (OwnStandardFolders(client, listed).Contains(folder.FullName))
             throw new InvalidOperationException(StandardFolderCannotBeDeleted);
 
         // Move all messages to Trash first. With no Trash they are deleted with the folder, but only
@@ -1095,6 +1094,16 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
         var folder = await client.GetFolderAsync(folderName, ct);
+        // The account's own standard folders are not renamed (#1281). The view model refuses them
+        // from the folder list it has; this is the server's answer now, in case that list is out of
+        // date. A list the server would not give is no reason to refuse a rename, which loses nothing.
+        if ((folder.Attributes & FolderAttributes.Inbox) != 0 ||
+            string.Equals(folder.FullName, "INBOX", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(StandardFolderCannotBeRenamed);
+        ForgetListedSpecialFolders(client);
+        if (await ListFoldersForSpecialUseAsync(client, ct) is { } listed &&
+            OwnStandardFolders(client, listed).Contains(folder.FullName))
+            throw new InvalidOperationException(StandardFolderCannotBeRenamed);
         // Rename Folder (#1083) renames in place: a null parent keeps the folder under the parent it
         // already has, as Microsoft 365 and POP3 do. That is the folder's own parent rather than the
         // namespace root, so a folder inside INBOX on a prefix-namespace server ("INBOX.Lists") stays
@@ -2481,8 +2490,9 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// The untagged folder named as <paramref name="kind"/> that the account uses when nothing is
     /// tagged that kind: by its own leaf name, never a split of the full name ("Projects.Trash" on a
     /// "/" server is not Trash); nearest the top first, so a top-level "Trash" wins over one inside
-    /// another folder; then in the order the names are listed in KindFromName, so the choice never
-    /// depends on the order the server lists them.
+    /// another folder; then in the order the names are listed in KindFromName, so "Trash" wins over
+    /// "Deleted Messages" whatever order the server lists them in. Between two folders of the same
+    /// name at the same depth ("Projects/Spam", "Clients/Spam"), the first listed wins.
     /// </summary>
     private static bool TryNearestByName<T>(IEnumerable<T> folders, SpecialFolderKind kind, Func<T, ListedFolder> describe, out T chosen)
     {
@@ -2510,9 +2520,34 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// and Rename act on it like any folder of the user's. MailKit carries a SPECIAL-USE server's
     /// tags on every folder from its login LIST.
     /// </summary>
-    internal static HashSet<string> OwnStandardFolders(IReadOnlyCollection<ListedFolder> folders)
+    internal static HashSet<string> OwnStandardFolders(IReadOnlyCollection<ListedFolder> folders) =>
+        OwnStandardFolders(folders, specialUse: []);
+
+    /// <summary>
+    /// <see cref="OwnStandardFolders(IReadOnlyCollection{ListedFolder})"/> on a connection: the
+    /// listed folders, plus the folders a SPECIAL-USE server named for each use at login, which
+    /// <see cref="FindSpecialFolderOrSayAsync"/> asks first, in case a plain LIST left the tags out.
+    /// </summary>
+    private static HashSet<string> OwnStandardFolders(ImapClient client, IEnumerable<IMailFolder> listed)
     {
-        var own = new HashSet<string>(StringComparer.Ordinal);
+        var specialUse = new List<string>();
+        if (client.Capabilities.Contains(ImapCapability.SpecialUse) || client.Capabilities.Contains(ImapCapability.XList))
+        {
+            foreach (var sf in new[] { SpecialFolder.Trash, SpecialFolder.Sent, SpecialFolder.Drafts, SpecialFolder.Junk,
+                                       SpecialFolder.Archive, SpecialFolder.All, SpecialFolder.Important, SpecialFolder.Flagged })
+            {
+                if (client.GetFolder(sf) is { } tagged) specialUse.Add(tagged.FullName);
+            }
+        }
+        return OwnStandardFolders(
+            listed.Where(f => (f.Attributes & (FolderAttributes.NonExistent | FolderAttributes.NoSelect)) == 0)
+                  .Select(Describe).ToList(),
+            specialUse);
+    }
+
+    private static HashSet<string> OwnStandardFolders(IReadOnlyCollection<ListedFolder> folders, IEnumerable<string> specialUse)
+    {
+        var own = new HashSet<string>(specialUse, StringComparer.Ordinal);
         foreach (var f in folders)
             if (KindFromAttributes(f.Attributes) != SpecialFolderKind.None) own.Add(f.FullName);
 

@@ -310,6 +310,23 @@ public sealed class FolderCacheIdentityTests
     }
 
     [Fact]
+    public void MergeTakesWhetherTheFolderIsTheAccountsOwn()
+    {
+        // #1281: a list cached before the mark (null), or one the server has since changed, must not
+        // outlive the fresh list that Delete Folder and Rename refuse by.
+        var archive = Folder("Archive");
+        archive.Kind = SpecialFolderKind.Archive;
+        var fresh = Folder("Archive");
+        fresh.Kind = SpecialFolderKind.Archive;
+        fresh.IsOwnStandard = false;
+
+        var (merged, _) = MainViewModel.MergeFolderList([archive], [fresh]);
+
+        Assert.Same(archive, merged[0]);
+        Assert.False(archive.IsOwnStandard);
+    }
+
+    [Fact]
     public void Merge_ARenameMoveOrNewKind_UnderTheSameName_IsStructural()
     {
         Assert.True(MainViewModel.MergeFolderList([Folder("a")], [new MailFolderModel { AccountId = Account, FullName = "a", DisplayName = "b" }]).Structural);

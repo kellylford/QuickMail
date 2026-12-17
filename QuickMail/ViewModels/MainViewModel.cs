@@ -8703,7 +8703,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// server flags as <see cref="SpecialFolderKind.Archive"/>. Returns null when neither exists —
     /// the caller then guides the user to pick one rather than silently doing nothing.
     /// </summary>
-    private MailFolderModel? ResolveArchiveFolder(Guid accountId)
+    internal MailFolderModel? ResolveArchiveFolder(Guid accountId)
     {
         if (!_cachedFolders.TryGetValue(accountId, out var folders)) return null;
 
@@ -11020,6 +11020,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ScheduleFolderCountRefresh(node.Folder.AccountId);
             StatusText = $"Folder '{node.Label}' deleted.";
             return true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == ImapMailService.StandardFolderCannotBeDeleted)
+        {
+            // The server's folder list says this is one of the account's own standard folders,
+            // though the one the tree was built from did not (it changed since, #1281). Nothing was
+            // moved. Said in the refusal box like the rest, and marked, so asking again is refused
+            // before the question.
+            IsBusy = false;
+            node.Folder.IsOwnStandard = true;
+            RefuseFolderDelete(StandardFolderCannotBeDeleted(node.Label));
+            return false;
         }
         catch (Exception ex)
         {
