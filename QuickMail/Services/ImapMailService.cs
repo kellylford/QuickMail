@@ -708,7 +708,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         if (trash == null)
             return known ? TrashLookup.None : TrashLookup.Unknown;
         var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
-        return TrashLookup.Found(new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
+        // A folder the server itself marks as Trash is the account's own, wherever it sits: Gmail's
+        // is "[Gmail]/Trash", and naming that path in a question only confuses. Only a Trash found by
+        // its name inside another folder, such as "Clients/Trash", is worth naming.
+        var tagged = (trash.Attributes & FolderAttributes.Trash) != 0;
+        return TrashLookup.Found(new TrashFolderInfo(trash.FullName,
+            !tagged && IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
     }
 
     /// <summary>

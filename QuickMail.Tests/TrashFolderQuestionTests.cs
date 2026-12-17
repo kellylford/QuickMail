@@ -779,7 +779,7 @@ public class TrashFolderQuestionTests
 
         var (message, _) = Assert.Single(f.Asked);
         Assert.Equal(
-            "This will permanently delete all messages in your trash. This cannot be undone.\n\nYou can turn off this confirmation in Settings.",
+            "This will permanently delete all messages in the Trash of Work. This cannot be undone.\n\nYou can turn off this confirmation in Settings.",
             message);
     }
 
@@ -866,5 +866,56 @@ public class TrashFolderQuestionTests
         var note = await f.Vm.NestedTrashNoteAsync(f.Vm.Accounts.ToList());
 
         Assert.Equal("\n\nThe Trash folder for Work is Clients/Trash.", note);
+    }
+
+    [Fact]
+    public async Task ANestedTrashOnAnAccountWithNoNameIsNamedByItsAddress()
+    {
+        // Seen in a 0.8.83 test build: "The Trash folder for  is [Gmail]/Trash." with the name blank.
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Vm.Accounts.Single(a => a.Id == Work).AccountName = "";
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Clients/Trash", IsNested: true);
+
+        var note = await f.Vm.NestedTrashNoteAsync(f.Vm.Accounts.ToList());
+
+        Assert.Equal("\n\nThe Trash folder for me@example.com is Clients/Trash.", note);
+    }
+
+    [Fact]
+    public void EmptyTrashFromOneAccountNamesIt()
+    {
+        Assert.Equal("This will permanently delete 7 messages from the Trash of Gmail. This cannot be undone.",
+            MainViewModel.EmptyTrashQuestion([("Gmail", 7)]));
+        Assert.Equal("This will permanently delete 1 message from the Trash of Gmail. This cannot be undone.",
+            MainViewModel.EmptyTrashQuestion([("Gmail", 1)]));
+        Assert.Equal("This will permanently delete all messages in the Trash of Gmail. This cannot be undone.",
+            MainViewModel.EmptyTrashQuestion([("Gmail", 0)]));
+    }
+
+    [Fact]
+    public void EmptyTrashFromACombinedFolderNamesEveryAccountAndItsCount()
+    {
+        // From All Inboxes, Empty Trash empties every account's Trash. The question used to say only
+        // "10 messages from your trash".
+        Assert.Equal(
+            "This will permanently delete the messages in the Trash of all 3 accounts. This cannot be undone.\n\n" +
+            "Gmail: 7 messages\nWork: 1 message\nHome: all messages",
+            MainViewModel.EmptyTrashQuestion([("Gmail", 7), ("Work", 1), ("Home", 0)]));
+    }
+
+    [Fact]
+    public async Task EmptyTrashFromAllInboxesAsksAboutEveryAccount()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, title) = Assert.Single(f.Asked);
+        Assert.Equal("Empty Trash", title);
+        Assert.StartsWith(
+            "This will permanently delete the messages in the Trash of all 2 accounts. This cannot be undone.\n\nWork: ",
+            message, StringComparison.Ordinal);
+        Assert.Contains("\nHome: ", message, StringComparison.Ordinal);
     }
 }

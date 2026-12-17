@@ -10022,7 +10022,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (nested.Count == 0) return string.Empty;
         if (accounts.Count == 1)
             return $"\n\nThe Trash folder is {nested[0].Trash!.FullName}.";
-        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountName} is {r.Trash!.FullName}."));
+        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountLabel} is {r.Trash!.FullName}."));
+    }
+
+    /// <summary>
+    /// The Empty Trash question's first part: whose Trash will be emptied, and how many messages in
+    /// each. Every account is named, so emptying from All Inboxes says it empties every account's
+    /// Trash. A count of 0 is one not known (the cache counts at connection time), so it reads as
+    /// "all messages" rather than claiming the Trash is empty.
+    /// </summary>
+    internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int Count)> accounts)
+    {
+        static string Messages(int n) => n > 0 ? $"{n:N0} {(n == 1 ? "message" : "messages")}" : "all messages";
+        if (accounts.Count == 1)
+        {
+            var (name, count) = accounts[0];
+            return count > 0
+                ? $"This will permanently delete {Messages(count)} from the Trash of {name}. This cannot be undone."
+                : $"This will permanently delete all messages in the Trash of {name}. This cannot be undone.";
+        }
+        return $"This will permanently delete the messages in the Trash of all {accounts.Count} accounts. This cannot be undone.\n\n"
+            + string.Join("\n", accounts.Select(a => $"{a.Account}: {Messages(a.Count)}"));
     }
 
     [RelayCommand]
@@ -10059,18 +10079,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             // When the user is already viewing a trash folder, _rawMessages contains exactly
             // what is displayed — use that count.  Otherwise fall back to the cached
-            // MessageCount from each account's trash folder model (zero IMAP cost).
-            int trashCount = viewingTrash
-                ? _rawMessages.Count
-                : accountsToEmpty
-                    .Where(a => _cachedFolders.TryGetValue(a.Id, out _))
-                    .Sum(a => _cachedFolders[a.Id]
-                        .Where(f => f.Kind == SpecialFolderKind.Trash)
-                        .Sum(f => f.MessageCount));
-
-            string countText = trashCount > 0
-                ? $"This will permanently delete {trashCount:N0} {(trashCount == 1 ? "message" : "messages")} from your trash. This cannot be undone."
-                : "This will permanently delete all messages in your trash. This cannot be undone.";
+            // MessageCount from each account's trash folder model (zero IMAP cost). Counted per
+            // account, so the question can name every account it empties: from a combined folder such
+            // as All Inboxes that is all of them, and the question used to say only "your trash".
+            var perAccount = accountsToEmpty
+                .Select(a => (a.AccountLabel, Count: viewingTrash
+                    ? _rawMessages.Count(m => m.AccountId == a.Id)
+                    : _cachedFolders.TryGetValue(a.Id, out var folders)
+                        ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
+                        : 0))
+                .ToList();
+            string countText = EmptyTrashQuestion(perAccount);
 
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999).

@@ -1336,7 +1336,7 @@ Press `Ctrl+Q` to mark the selected message or messages as read. Messages are al
 
 ### Deleting Messages
 
-Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash for the account of the folder you have open. With All Inboxes, a saved view or another combined folder open, it empties the Trash of every account.
+Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash for the account of the folder you have open. With All Inboxes, a saved view or another combined folder open, it empties the Trash of every account. The question before it names each account whose Trash it empties, with how many messages each holds.
 
 Deleting a message that is already in Trash, or in All Trash, deletes it permanently. QuickMail asks first: "Permanently delete this message? It can't be recovered." For several messages, it says how many. **No** is the default answer, so pressing Enter keeps the messages, and focus stays where it was. Press **Y** to delete them. If you select messages from several folders, such as in search results, and some are in Trash, **No** keeps all of them.
 

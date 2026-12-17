@@ -993,8 +993,9 @@ public class SoundEventsTests
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        Assert.Contains("10 messages", prompts[0], StringComparison.Ordinal);
-        Assert.Contains("5 messages", prompts[1], StringComparison.Ordinal);
+        // Each account's count is its own: Work was emptied, so its count is no longer known.
+        Assert.Contains("Work: 5 messages\nHome: 5 messages", prompts[0], StringComparison.Ordinal);
+        Assert.Contains("Work: all messages\nHome: 5 messages", prompts[1], StringComparison.Ordinal);
     }
 
     [Fact]

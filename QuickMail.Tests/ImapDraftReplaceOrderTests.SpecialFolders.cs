@@ -566,6 +566,7 @@ public partial class ImapDraftReplaceOrderTests
     [Theory]
     [InlineData("(\\HasNoChildren) Clients/Trash", "Clients/Trash", true)]
     [InlineData("(\\HasNoChildren \\Trash) Deleted", "Deleted", false)]
+    [InlineData("(\\HasNoChildren \\Trash) [Gmail]/Trash", "[Gmail]/Trash", false)]  // Gmail's own, tagged: not named
     public async Task FindTrashFolderSaysWhereTrashIs(string folder, string expectedName, bool expectedNested)
     {
         var (server, service, account) = await ConnectedAsync(specialUse: false, [folder]);
