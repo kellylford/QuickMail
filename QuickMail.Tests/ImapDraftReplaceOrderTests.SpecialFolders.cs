@@ -378,6 +378,36 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false, "(\\HasNoChildren \\Sent) Sent", "Sent")]
+    [InlineData(true, "(\\HasNoChildren \\Sent) Sent", "Sent")]
+    [InlineData(false, "(\\HasNoChildren \\Sent) Outbound", "Outbound")]       // by its tag, whatever it is called
+    [InlineData(false, "(\\HasNoChildren) Sent Messages", "Sent Messages")]    // by its name, on a server that tags nothing
+    [InlineData(false, "(\\HasNoChildren \\Drafts) Drafts", "Drafts")]
+    [InlineData(false, "(\\HasNoChildren \\Junk) Spam", "Spam")]
+    [InlineData(false, "(\\HasNoChildren \\Archive) Archive", "Archive")]
+    [InlineData(false, "(\\HasNoChildren \\All) All Mail", "All Mail")]
+    [InlineData(false, "(\\HasNoChildren) Trash", "Trash")]                     // a second Trash beside the tagged one
+    public async Task AStandardFolderIsNeverDeletedAndNoMailIsMoved(bool specialUse, string listed, string asked)
+    {
+        // #1281: Delete Folder moved a standard folder's mail to Trash and deleted it. Refused before
+        // anything is selected, moved, flagged or deleted, whatever the caller was told.
+        var (server, service, account) = await ConnectedAsync(specialUse,
+            ["(\\HasNoChildren \\Trash) Deleted", listed, "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, asked, deleteMailIfNoTrash: true, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ImapMailService.StandardFolderCannotBeDeleted, ex.Message);
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.StartsWith("SELECT", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task DeleteFolderStopsWhenTheFoldersCouldNotBeListed()
     {

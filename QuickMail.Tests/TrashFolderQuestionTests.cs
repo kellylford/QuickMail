@@ -241,6 +241,93 @@ public class TrashFolderQuestionTests
         Assert.Single(f.Asked);   // Projects' own question, asked once the lookup came back
     }
 
+    [Theory]
+    [InlineData("Sent", "Sent", SpecialFolderKind.Sent)]
+    [InlineData("Drafts", "Drafts", SpecialFolderKind.Drafts)]
+    [InlineData("Junk", "Junk E-mail", SpecialFolderKind.Junk)]
+    [InlineData("Archive", "Archive", SpecialFolderKind.Archive)]
+    [InlineData("[Gmail]/All Mail", "All Mail", SpecialFolderKind.AllMail)]
+    [InlineData("[Gmail]/Important", "Important", SpecialFolderKind.Important)]
+    [InlineData("[Gmail]/Starred", "Starred", SpecialFolderKind.Starred)]
+    [InlineData("AAMkAGI2-sent-id", "Sent Items", SpecialFolderKind.Sent)]   // a Graph folder: an opaque id, known by its kind
+    public async Task DeletingAStandardFolderIsRefusedBeforeTheLookupAndTheQuestion(string fullName, string label, SpecialFolderKind kind)
+    {
+        // #1281: Delete Folder offered to delete Sent, Drafts, Junk and Archive, which Rename refuses.
+        // Refused before the Trash lookup: held here, so a request that waited on it would not finish.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = label, Kind = kind },
+            Label = label,
+        };
+
+        var request = f.Vm.DeleteFolderAsync(node);
+
+        Assert.True(request.IsCompleted, "the refusal waited on the Trash lookup");
+        Assert.False(await request);
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Empty(f.Mail.DeletedForGood);
+        var refusal = $"'{label}' is a standard folder, so it cannot be deleted.";
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.Equal(refusal, f.Vm.StatusText);
+        Assert.False(f.WasSpoken(refusal));
+        f.Mail.HoldTrashLookup.SetResult();
+    }
+
+    [Fact]
+    public async Task RenameAndDeleteFolderRefuseTheSameFolders()
+    {
+        // One test for both (#1281): every kind the tree shows, and a bare INBOX.
+        var f = await Fixture.CreateAsync(Work);
+        foreach (var kind in Enum.GetValues<SpecialFolderKind>())
+        {
+            var folder = new MailFolderModel { AccountId = Work, FullName = "Folder", DisplayName = "Folder", Kind = kind };
+            Assert.Equal(kind != SpecialFolderKind.None, MainViewModel.IsStandardFolder(folder));
+            Assert.Equal(kind != SpecialFolderKind.None, f.Vm.RenameFolderRefusal(folder) is not null);
+        }
+        Assert.True(MainViewModel.IsStandardFolder(new MailFolderModel { AccountId = Work, FullName = "inbox", DisplayName = "inbox" }));
+    }
+
+    [Fact]
+    public async Task ASecondFolderTheTreeShowsAsTrashIsRefusedAsAStandardFolder()
+    {
+        // "Deleted Items" beside the account's Trash, "Deleted": not this account's Trash, but a
+        // standard folder all the same. Said after the lookup, which tells the two apart.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = "Deleted Items", DisplayName = "Deleted Items", Kind = SpecialFolderKind.Trash },
+            Label = "Deleted Items",
+        };
+
+        Assert.False(await f.Vm.DeleteFolderAsync(node));
+
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Equal([("'Deleted Items' is a standard folder, so it cannot be deleted.", "Delete Folder")], f.Shown);
+    }
+
+    [Fact]
+    public async Task TheTrashFolderKeepsItsOwnRefusalWhenTheTreeShowsItAsTrash()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = "Deleted", DisplayName = "Deleted", Kind = SpecialFolderKind.Trash },
+            Label = "Deleted",
+        };
+
+        Assert.False(await f.Vm.DeleteFolderAsync(node));
+
+        Assert.Empty(f.Asked);
+        Assert.Equal([("'Deleted' is this account's Trash folder, so it cannot be deleted.", "Delete Folder")], f.Shown);
+    }
+
     [Fact]
     public async Task NoDeleteFolderQuestionOpensWhileARefusalBoxIsOpen()
     {

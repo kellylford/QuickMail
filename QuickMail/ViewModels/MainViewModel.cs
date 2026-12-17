@@ -10813,6 +10813,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        // Sent, Drafts, Junk, Archive and the rest: the standard folders Rename refuses too (#1281).
+        // Saving drafts and filing sent copies rely on them. Refused before the lookup and the
+        // question, like the Inbox. A folder the tree shows as Trash goes on to the lookup, which
+        // says it is this account's Trash, or refuses it as a standard folder if it is another.
+        if (IsStandardFolder(node.Folder) && node.Folder.Kind != SpecialFolderKind.Trash)
+        {
+            RefuseFolderDelete(StandardFolderCannotBeDeleted(node.Label));
+            return false;
+        }
+
         // One at a time. The Trash lookup below is a server round trip before the question, and a
         // second Delete pressed meanwhile would otherwise ask a second question over the first (#1211).
         // Released once the question is answered, so the delete itself blocks nothing. Each request
@@ -10873,6 +10883,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally { if (ReferenceEquals(_folderDeleteQuestion, mine)) _folderDeleteQuestion = null; }
     }
 
+    /// <summary>Delete Folder's refusal of a standard folder other than Inbox and Trash (#1281).</summary>
+    internal static string StandardFolderCannotBeDeleted(string label) =>
+        $"'{label}' is a standard folder, so it cannot be deleted.";
+
     /// <summary>
     /// The Delete Folder question. An account whose folders were listed and hold no Trash has its
     /// folder's mail deleted for good, and is told so (#1263); otherwise the mail goes to Trash. A
@@ -10903,6 +10917,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
         {
             RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.", holdsQuestion: true);
+            return false;
+        }
+        // A second folder the tree shows as Trash ("Deleted Items" beside a tagged "Trash", say) is
+        // still a standard folder (#1281).
+        if (node.Folder.Kind == SpecialFolderKind.Trash)
+        {
+            RefuseFolderDelete(StandardFolderCannotBeDeleted(node.Label), holdsQuestion: true);
             return false;
         }
 
