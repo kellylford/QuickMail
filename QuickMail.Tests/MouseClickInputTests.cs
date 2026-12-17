@@ -285,7 +285,7 @@ public class MouseClickInputTests
     /// </summary>
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void DeleteFolderOnTheInboxShowsAnOkBox_AndFocusStaysOnTheInbox()
+    public void DeleteFolderOnTheInboxShowsAnOkBoxAndFocusStaysOnTheInbox()
     {
         Run(app =>
         {
@@ -331,6 +331,52 @@ public class MouseClickInputTests
             app.WaitUntil(() => app.IsFolderMenuOpen, "Shift+F10 did not open the context menu after the box");
             Assert.Equal("Inbox", app.FolderMenuTarget);
             app.CloseFolderMenu();
+        });
+    }
+
+    /// <summary>
+    /// The Delete key on an account in the folder tree: the window's own entry point refuses it,
+    /// before the view model is asked to delete anything, in the same OK box. Enter closes it and
+    /// focus stays on the account.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void DeleteKeyOnAnAccountShowsAnOkBoxAndFocusStaysOnTheAccount()
+    {
+        Run(app =>
+        {
+            // A click first brings the window to the foreground, so the keystrokes go to it.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+
+            app.UseTheRealFolderTree();
+            Assert.Equal(["All Mail", "Work"], app.RootLabels);
+            // Focus arriving from outside the tree is sent to the open folder or the first item
+            // (FolderList_GotKeyboardFocus), so enter the tree first and then move within it.
+            app.FocusRoot("All Mail");
+            app.Settle();
+            app.FocusRoot("Work");
+            app.Settle();
+            Assert.True(app.FocusedTreeItemLabel == "Work", "setup: focus did not stay on Work; it is on " + app.FocusedTreeItemLabel);
+            app.WatchInformationBoxes();
+            var open = app.OpenFolder;
+
+            OsInput.PressKey(OsInput.VK_DELETE);
+            app.WaitUntil(() => app.InfoBoxesShown == 1, "Delete on the account did not show the box");
+            app.WaitUntil(() => !app.IsMainWindowActive, "the box never took activation from the main window");
+            Thread.Sleep(300);   // the box is drawn and listening for its keys
+            OsInput.PressKey(OsInput.VK_RETURN);
+            app.WaitUntil(() => app.InfoBoxesClosed == 1, "Enter did not close the box");
+            app.WaitUntil(() => app.IsMainWindowActive, "the main window did not get activation back after the box");
+            app.Settle();
+
+            Assert.Equal(("'Work' is an account, not a folder. To remove an account, use Manage Accounts.", "Delete Folder"),
+                app.LastInfoBox);
+            Assert.Equal(0, app.DeleteQuestionsWhileWatchingBoxes);
+            Assert.Equal("Work", app.FocusedTreeItemLabel);
+            Assert.Equal("Work", app.TreeSelection);
+            Assert.Equal(open, app.OpenFolder);
         });
     }
 

@@ -221,11 +221,14 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
-    public async Task TheInboxRefusalIsShownWhileAnotherDeleteIsAsking()
+    public async Task TheInboxRefusalIsSaidWhileAnotherDeleteIsAsking()
     {
-        // The one-at-a-time guard returns quietly; the refusal comes before it.
+        // The one-at-a-time guard returns quietly; the refusal comes before it. It is said rather
+        // than shown: the other request's question would otherwise open inside the box's loop, on
+        // top of it, once its Trash lookup came back.
         var f = await Fixture.CreateAsync(Work);
         f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        const string refusal = "'Inbox' is this account's Inbox, so it cannot be deleted.";
 
         var projects = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
         var inbox = await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
@@ -233,7 +236,77 @@ public class TrashFolderQuestionTests
         await projects;
 
         Assert.False(inbox);
-        Assert.Equal([("'Inbox' is this account's Inbox, so it cannot be deleted.", "Delete Folder")], f.Shown);
+        Assert.Empty(f.Shown);
+        Assert.Contains(f.Announced.Announced, a => a.Text == refusal && a.Category == AnnouncementCategory.Result);
+        Assert.Single(f.Asked);   // Projects' own question, asked once the lookup came back
+    }
+
+    [Fact]
+    public async Task NoDeleteFolderQuestionOpensWhileARefusalBoxIsOpen()
+    {
+        // A Delete Folder pressed while the box is up asks nothing: the box holds the one-at-a-time
+        // guard, as a question does.
+        var f = await Fixture.CreateAsync(Work);
+        Task<bool>? duringBox = null;
+        f.Vm.InformationRequested = (message, title) =>
+        {
+            f.Shown.Add((message, title));
+            duringBox = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+            Assert.True(duringBox.IsCompleted, "a Delete Folder during the box waited on the guard rather than bowing out.");
+        };
+
+        await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
+        var afterwards = await f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+
+        Assert.NotNull(duringBox);
+        Assert.False(await duringBox);
+        Assert.Single(f.Shown);
+        // Only the Delete Folder pressed after the box closed asked; the guard was released.
+        Assert.Single(f.Asked);
+        Assert.False(afterwards);   // answered No
+    }
+
+    [Fact]
+    public async Task TheTrashRefusalBoxKeepsTheGuardUntilItCloses()
+    {
+        // The Trash refusal comes after the lookup, under its own request's guard: another Delete
+        // Folder pressed while its box is up asks nothing.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        Task<bool>? duringBox = null;
+        f.Vm.InformationRequested = (message, title) =>
+        {
+            f.Shown.Add((message, title));
+            duringBox = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+            Assert.True(duringBox.IsCompleted, "a Delete Folder during the box waited on the guard rather than bowing out.");
+        };
+
+        await f.Vm.DeleteFolderAsync(Node("Deleted", "Deleted"));
+
+        Assert.NotNull(duringBox);
+        Assert.False(await duringBox);
+        Assert.Equal([("'Deleted' is this account's Trash folder, so it cannot be deleted.", "Delete Folder")], f.Shown);
+        Assert.Empty(f.Asked);
+    }
+
+    [Fact]
+    public async Task APop3BuiltInFolderIsShownTheSameWay()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        var pop = Guid.NewGuid();
+        f.Vm.Accounts.Add(new AccountModel { Id = pop, AccountName = "Pop", Username = "me@example.com", BackendKind = BackendKind.Pop3Smtp });
+        const string refusal = "Trash is one of the four built-in folders of a POP3 account, so it cannot be deleted.";
+
+        var deleted = await f.Vm.DeleteFolderAsync(new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = pop, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash },
+            Label = "Trash",
+        });
+
+        Assert.False(deleted);
+        Assert.Empty(f.Asked);
+        Assert.Equal([(refusal, "Delete Folder")], f.Shown);
+        Assert.False(f.WasSpoken(refusal));
     }
 
     [Theory]

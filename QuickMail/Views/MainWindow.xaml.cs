@@ -410,11 +410,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                             MessageBoxResult.No)
             == MessageBoxResult.Yes;
-        // Delete Folder's refusals (#1274): an OK box owned by this window, the one whose folder tree
-        // the command came from. When it closes, Windows reactivates this window and WPF gives focus
-        // back to the tree item it was on, which keeps it (FolderList_GotKeyboardFocus, #1273).
+        // Delete Folder's refusals (#1274): an OK box, with the Warning icon the Manage Accounts refusal
+        // uses (#1132). Owned like the question above: the Trash refusal comes a server round trip
+        // after the key press, by when the user may be in a message window. Otherwise that is this
+        // window, the one whose folder tree the command came from; when the box closes, Windows
+        // reactivates it and WPF gives focus back to the tree item it was on, which keeps it
+        // (FolderList_GotKeyboardFocus, #1273).
         vm.InformationRequested = (message, title) =>
-            SafeModal.MessageBox(this, message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+            SafeModal.MessageBox(SafeModal.OwnerFor(this), message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         // Win32 file dialogs are View-layer (CLAUDE.md MVVM rules); the VM requests a
         // path and the View owns the dialog.
         vm.SaveFilePathRequested = suggestedName =>

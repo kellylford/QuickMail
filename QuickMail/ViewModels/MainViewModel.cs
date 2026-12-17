@@ -10799,12 +10799,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RefuseFolderDelete(refusal);
             return false;
         }
+        // Never true once the refusal above has passed (it refuses every heading and every item with
+        // no folder); kept so the compiler knows node.Folder is set from here on.
         if (node.Folder == null || node.IsHeader) return false;
 
         // No server lets the Inbox be deleted (#1274), and the backend would only find that out after
         // moving every message in it to Trash. Refused before the question, like Trash, every time,
         // and ahead of the one-at-a-time guard below, so it is refused even while another Delete
-        // Folder is asking.
+        // Folder is asking (said then, rather than shown: see RefuseFolderDelete).
         if (IsInboxFolder(node.Folder))
         {
             RefuseFolderDelete($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
@@ -10841,18 +10843,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// the rest): in an OK box titled Delete Folder, and in the status bar without speaking it, which
     /// the box already does. With no View to show the box (tests, say), the status bar says it as a
     /// Result instead, so the refusal is never silent.
+    /// <para>The box takes part in Delete Folder's one-at-a-time guard (#1211), so one box never
+    /// opens over another. While another Delete Folder request is looking up Trash or asking, the
+    /// refusal is said as a Result rather than shown: its question would otherwise open inside this
+    /// box's message loop, on top of it. While the box is open, the guard is held, so a request that
+    /// gets to its question meanwhile asks nothing, as it does while another question is open.</para>
     /// </summary>
-    public void RefuseFolderDelete(string refusal)
+    public void RefuseFolderDelete(string refusal) => RefuseFolderDelete(refusal, holdsQuestion: false);
+
+    /// <param name="refusal">What to say.</param>
+    /// <param name="holdsQuestion">True when the caller already holds the guard: Delete Folder's own
+    /// Trash refusal, between its lookup and its question.</param>
+    private void RefuseFolderDelete(string refusal, bool holdsQuestion)
     {
-        if (InformationRequested is { } show)
-        {
-            SetStatusSilently(refusal);
-            show(refusal, DeleteFolderTitle);
-        }
-        else
+        if (InformationRequested is not { } show || (!holdsQuestion && _folderDeleteQuestion != null))
         {
             SetStatusAndAnnounce(refusal);
+            return;
         }
+        SetStatusSilently(refusal);
+        if (holdsQuestion)
+        {
+            show(refusal, DeleteFolderTitle);
+            return;
+        }
+        var mine = new object();
+        _folderDeleteQuestion = mine;
+        try { show(refusal, DeleteFolderTitle); }
+        finally { if (ReferenceEquals(_folderDeleteQuestion, mine)) _folderDeleteQuestion = null; }
     }
 
     /// <summary>
@@ -10884,7 +10902,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) { LogService.Log("DeleteFolder: Trash lookup before asking failed", ex); }
         if (trash.Folder is { } t && string.Equals(t.FullName, node.Folder.FullName, StringComparison.Ordinal))
         {
-            RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.");
+            RefuseFolderDelete($"'{node.Label}' is this account's Trash folder, so it cannot be deleted.", holdsQuestion: true);
             return false;
         }
 
