@@ -10800,6 +10800,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        // No server lets the Inbox be deleted (#1274), and the backend would only find that out after
+        // moving every message in it to Trash. Refused before the question, like Trash, spoken every
+        // time, and ahead of the one-at-a-time guard below, so it is said even while another Delete
+        // Folder is asking.
+        if (IsInboxFolder(node.Folder))
+        {
+            SetStatusAndAnnounce($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
+            return false;
+        }
+
         // One at a time. The Trash lookup below is a server round trip before the question, and a
         // second Delete pressed meanwhile would otherwise ask a second question over the first (#1211).
         // Released once the question is answered, so the delete itself blocks nothing. Each request
@@ -10827,15 +10837,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task<bool> DeleteFolderAfterRefusalsAsync(FolderTreeNode node)
     {
         if (node.Folder == null) return false;
-
-        // No server lets the Inbox be deleted, and the backend would only find that out after moving
-        // every message in it to Trash. Refused before the question, like Trash below, and spoken
-        // every time.
-        if (IsInboxFolder(node.Folder))
-        {
-            SetStatusAndAnnounce($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
-            return false;
-        }
 
         // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
         // than as a failure after it (#1211), and spoken every time, even when it was just said. A

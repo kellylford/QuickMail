@@ -181,6 +181,23 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
+    public async Task TheInboxRefusalIsSaidWhileAnotherDeleteIsAsking()
+    {
+        // The one-at-a-time guard returns quietly; the refusal comes before it.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.HoldTrashLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var projects = f.Vm.DeleteFolderAsync(Node("Projects", "Projects"));
+        var inbox = await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
+        f.Mail.HoldTrashLookup.SetResult();
+        await projects;
+
+        Assert.False(inbox);
+        Assert.Contains(f.Announced.Announced,
+            a => a.Text == "'Inbox' is this account's Inbox, so it cannot be deleted." && a.Category == AnnouncementCategory.Result);
+    }
+
+    [Fact]
     public async Task AFolderInsideTheInboxStillAsks()
     {
         // Only the Inbox itself: on a server that keeps every folder under INBOX, those are ordinary folders.

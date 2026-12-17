@@ -3115,15 +3115,20 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private bool IsFocusReturning(IInputElement? oldFocus) => IsFocusReturning(oldFocus, this);
 
-    /// <summary>A menu, or an element inside one, a submenu's items included.</summary>
+    /// <summary>
+    /// A menu, or an element inside one, a submenu's items included. A menu item only ever lives in a
+    /// menu, so it answers on its own: a shown submenu's items sit in a popup whose visual tree ends
+    /// at the popup's root, short of the menu. Otherwise the logical parent is tried first, since a
+    /// popup's content has the popup as its logical parent but no visual one past the popup root.
+    /// </summary>
     internal static bool IsInMenu(DependencyObject element)
     {
         for (DependencyObject? current = element; current != null;
-             current = (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
-                           ? System.Windows.Media.VisualTreeHelper.GetParent(current) : null)
-                       ?? LogicalTreeHelper.GetParent(current))
+             current = LogicalTreeHelper.GetParent(current)
+                       ?? (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                              ? System.Windows.Media.VisualTreeHelper.GetParent(current) : null))
         {
-            if (current is System.Windows.Controls.Primitives.MenuBase) return true;
+            if (current is MenuItem or System.Windows.Controls.Primitives.MenuBase) return true;
         }
         return false;
     }
