@@ -198,15 +198,12 @@
                         sc:CommandShortcut.ToolTip="Numbered List" Click="ToolbarNumberedList_Click"/>
                 <Separator/>
                 <Button Content="Link" MinWidth="40"
-                        AutomationProperties.Name="Insert link"
                         sc:CommandShortcut.Id="compose.insertLinkFromBody"
                         sc:CommandShortcut.ToolTip="Insert Link" Click="ToolbarInsertLink_Click"/>
                 <Button Content="Image" MinWidth="40"
-                        AutomationProperties.Name="Insert image"
                         sc:CommandShortcut.Id="compose.insertImage"
                         sc:CommandShortcut.ToolTip="Insert Image" Click="MenuInsertImage_Click"/>
                 <Button Content="Clear" MinWidth="40"
-                        AutomationProperties.Name="Clear formatting"
                         sc:CommandShortcut.Id="compose.clearFormatting"
                         sc:CommandShortcut.ToolTip="Clear Formatting" Click="ToolbarClearFormatting_Click"/>
             </ToolBar>
