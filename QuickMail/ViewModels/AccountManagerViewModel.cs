@@ -454,17 +454,17 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
     }
 
     /// <summary>
-    /// A save was refused because the email address is not one. The View opens Advanced settings —
-    /// where the message says the login name belongs — and puts focus on the address box, because a
-    /// refusal that names a field the user cannot see and has no keyboard route to is not a
-    /// refusal they can act on. Mirrors what AddAccountDialog does on the same refusal.
+    /// Reports a save refused because the email address is not one; the argument is the reason. The
+    /// View shows the reason in an OK box, so a screen reader cannot cut it off with the speech for
+    /// the field that gets focus next; then it opens Advanced settings, where the message says the
+    /// login name belongs, and puts focus on the address box. A refusal that names a field the user
+    /// cannot see, with no keyboard route to it, is not one they can act on.
     ///
-    /// <para>The argument is the reason. A View that handles this reports it (Manage Accounts shows it
-    /// in an OK box before moving focus, so a screen reader cannot cut it off with the field's own
-    /// speech); with no handler the reason goes to the status line as a Result instead, so the
+    /// <para>A callback, not an event, like <see cref="ConfirmAccountRemoval"/>: exactly one party
+    /// reports the refusal. Unset, the reason goes to the status line as a Result instead, so the
     /// refusal is never silent.</para>
     /// </summary>
-    public event Action<string>? EmailAddressRejected;
+    public Action<string>? ReportEmailAddressRejected { get; set; }
 
     [RelayCommand]
     private void SaveAccount()
@@ -477,7 +477,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         // corrected — the message says where the login name belongs instead (#396).
         if (!IsEmailAddressUsable(out var addressProblem, out var address))
         {
-            if (EmailAddressRejected is { } reportRefusal)
+            if (ReportEmailAddressRejected is { } reportRefusal)
             {
                 // The View reports the reason itself; also announcing it from the status line would
                 // say it twice. Clear the line so an earlier "Account saved." is not left showing.

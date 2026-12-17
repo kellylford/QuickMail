@@ -45,7 +45,7 @@ public partial class AccountManagerDialog : Window
         // A PasswordBox cannot be data-bound, so the View has to be told when the VM drops the
         // password itself — otherwise the box keeps showing dots for a password that is gone.
         vm.PasswordCleared += OnPasswordCleared;
-        vm.EmailAddressRejected += OnEmailAddressRejected;
+        vm.ReportEmailAddressRejected = OnEmailAddressRejected;
         vm.Accounts.CollectionChanged += OnAccountsChanged;
         // Every account removal is confirmed (#834); a parent's prompt names the shared mailboxes it
         // takes with it (#31). No is the default: the prompt can be reached by a stray Alt+D or "d",
@@ -114,18 +114,23 @@ public partial class AccountManagerDialog : Window
     /// <para>The reason is shown in an OK box first, from Save and from Yes to "Save Changes?" alike.
     /// It used to be a status announcement followed by the focus move, and with JAWS the speech for
     /// the field (and, after "Save Changes?", for the dialog too) came straight after and could cut
-    /// it off (#1132 acceptance, step 8). A message box is read in full by the screen reader as it
-    /// opens, and the focus move waits until it is dismissed. It is not also announced.</para>
+    /// it off (#1132 acceptance, step 8). The box's text is the screen reader's to read as it opens,
+    /// as for any Windows message box, and the focus move waits until it is dismissed. It is not
+    /// also announced.</para>
     /// </summary>
     private void OnEmailAddressRejected(string reason)
     {
         _vm.IsAdvancedExpanded = true;
         ShowSaveRefused(reason);
-        // Let the expander realize its content before moving focus, or Focus() lands on an element
-        // that does not exist yet — the same ordering AddAccountDialog uses after expanding.
+        // Queued, not done here: when the box closes, Windows reactivates this dialog and WPF puts
+        // focus back where it was before the box (Save, or the field Escape was pressed in). This runs
+        // after that, so the address box is where focus ends up.
         Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!UsernameBox.IsVisible) return;
+            // The window's remembered focus too, so the address box is where focus returns when the
+            // dialog is next activated, and so it holds even when the window cannot take keyboard focus.
+            FocusManager.SetFocusedElement(this, UsernameBox);
             UsernameBox.Focus();
             Keyboard.Focus(UsernameBox);
         }), System.Windows.Threading.DispatcherPriority.Input);
@@ -136,7 +141,7 @@ public partial class AccountManagerDialog : Window
         // OnClosed, not OnClosing: the window can still cancel a close and stay open.
         _vm.SignInIdentityMismatch -= WarnIdentityMismatch;
         _vm.PasswordCleared -= OnPasswordCleared;
-        _vm.EmailAddressRejected -= OnEmailAddressRejected;
+        _vm.ReportEmailAddressRejected = null;
         _vm.Accounts.CollectionChanged -= OnAccountsChanged;
         base.OnClosed(e);
     }
@@ -369,7 +374,7 @@ public partial class AccountManagerDialog : Window
         {
             case MessageBoxResult.Yes:
                 _vm.SaveAccountCommand.Execute(null);
-                if (_vm.HasUnsavedChanges) return false;   // refused; OnEmailAddressRejected said why
+                if (_vm.HasUnsavedChanges) return false;   // refused; OnEmailAddressRejected showed why
                 break;
             case MessageBoxResult.No:
                 break;

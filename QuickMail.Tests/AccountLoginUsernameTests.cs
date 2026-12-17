@@ -261,7 +261,7 @@ public class AccountLoginUsernameTests
         var vm = NewManagerVm(account);
         var status = StatusAnnouncementRecorder.Watch(vm);
         var reasons = new List<string>();
-        vm.EmailAddressRejected += reasons.Add;
+        vm.ReportEmailAddressRejected = reasons.Add;
 
         vm.Username = "fastfinge";
         vm.SaveAccountCommand.Execute(null);
