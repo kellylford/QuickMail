@@ -712,8 +712,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     // the open folder here pulled focus off the folder being arrowed onto and onto
                     // the open one ("All Mail") whenever a sync raised SelectedFolder. The tree
                     // follows the open folder again the next time focus comes into it
-                    // (FolderList_GotKeyboardFocus).
-                    if (sameFolder && FolderList.IsKeyboardFocusWithin && FolderList.SelectedItem is FolderTreeNode)
+                    // (FolderList_GotKeyboardFocus). The same while a question or a menu opened from
+                    // the tree has focus for a moment: the window's logical focus is still on the
+                    // item, and focus goes back to it when that closes.
+                    if (sameFolder && IsFolderTreeLogicallyFocused() && FolderList.SelectedItem is FolderTreeNode)
                     {
                         LogService.Debug($"[FOCUS] folder tree sync skipped ({changed}) — focus is in the tree");
                         return;
@@ -3001,6 +3003,18 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.OldFocus is DependencyObject oldFocus && IsDescendantOf(FolderList, oldFocus))
             return;
 
+        // Focus handed back to the item the user was on, by a menu or a window closing, stays there.
+        // A context menu, the Folder menu or the command palette, a question or a refusal opened from
+        // the tree: when it closes, WPF puts focus back on the tree item that had it, as a native tree
+        // does, and that item is where the next Shift+F10 acts. Following the open folder here moved
+        // focus and selection off it the moment the menu closed, so a second Delete Folder acted on
+        // another folder. Only arriving from another pane of this window goes to the open folder.
+        if (e.NewFocus is TreeViewItem && IsFocusReturning(e.OldFocus))
+        {
+            LogService.Debug("[FOCUS] folder tree: focus returned from a menu or another window; the item keeps it");
+            return;
+        }
+
         if (SyncFolderTreeSelection(true))
             return;
 
@@ -3085,6 +3099,34 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private static bool FolderMatches(MailFolderModel left, MailFolderModel right) =>
         left.AccountId == right.AccountId &&
         string.Equals(left.FullName, right.FullName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether keyboard focus is coming back rather than being moved: from nowhere WPF can see (a
+    /// message box or another window was active), from an element of another window (a dialog, the
+    /// command palette), or from a menu (a context menu or the menu bar), each of which returns focus
+    /// to the element that had it when it closes.
+    /// </summary>
+    internal static bool IsFocusReturning(IInputElement? oldFocus, Window owner)
+    {
+        if (oldFocus is not DependencyObject old) return true;
+        if (IsInMenu(old)) return true;
+        return Window.GetWindow(old) is { } window && !ReferenceEquals(window, owner);
+    }
+
+    private bool IsFocusReturning(IInputElement? oldFocus) => IsFocusReturning(oldFocus, this);
+
+    /// <summary>A menu, or an element inside one, a submenu's items included.</summary>
+    internal static bool IsInMenu(DependencyObject element)
+    {
+        for (DependencyObject? current = element; current != null;
+             current = (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                           ? System.Windows.Media.VisualTreeHelper.GetParent(current) : null)
+                       ?? LogicalTreeHelper.GetParent(current))
+        {
+            if (current is System.Windows.Controls.Primitives.MenuBase) return true;
+        }
+        return false;
+    }
 
     private static bool IsDescendantOf(DependencyObject ancestor, DependencyObject descendant)
     {

@@ -356,6 +356,28 @@ public partial class ImapDraftReplaceOrderTests
         Assert.DoesNotContain(server.Commands, c => c.Contains("COPY", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("INBOX")]
+    [InlineData("Inbox")]
+    public async Task TheInboxIsNeverDeletedAndNoMailIsMoved(string asked)
+    {
+        // #1274: the server refuses to delete INBOX, but only after its mail had been moved to Trash.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8";
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DeleteFolderAsync(account.Id, asked, deleteMailIfNoTrash: true, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ImapMailService.InboxCannotBeDeleted, ex.Message);
+        var commands = server.Commands;
+        Assert.DoesNotContain(commands, c => c.StartsWith("SELECT", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("COPY", StringComparison.Ordinal) || c.Contains("MOVE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.Contains("STORE", StringComparison.Ordinal));
+        Assert.DoesNotContain(commands, c => c.StartsWith("DELETE", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task DeleteFolderStopsWhenTheFoldersCouldNotBeListed()
     {

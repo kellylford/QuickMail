@@ -197,6 +197,61 @@ public class MouseClickInputTests
         });
     }
 
+    /// <summary>
+    /// #1273: a folder the user has arrowed to, but not opened, keeps focus and selection when the
+    /// context menu opened on it closes: on Escape, and after Delete Folder's question is answered
+    /// No. Focus arriving from outside the tree used to be sent to the open folder, and a menu's popup
+    /// and a question's window both counted as outside, so the next Shift+F10 acted on the open
+    /// folder. The question here is a real modal window, so focus really leaves the main window and
+    /// comes back to it, as it does with the message box.
+    /// </summary>
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void FolderTreeFocusStaysOnTheFolderAfterItsContextMenuAndDeleteQuestionClose()
+    {
+        Run(app =>
+        {
+            // The click brings the window to the foreground and opens Inbox, so Projects, below it,
+            // is a folder that is not open.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            Assert.True(app.FocusedTreeItemLabel == "Inbox", "setup: focus is not on Inbox; it is on " + app.FocusedTreeItemLabel);
+
+            OsInput.PressKey(OsInput.VK_DOWN);
+            app.WaitUntil(() => app.FocusedTreeItemLabel == "Projects",
+                          "Down did not move to Projects; focus is on " + app.FocusedTreeItemLabel);
+            Assert.Equal("Projects", app.TreeSelection);
+            Assert.True(app.SelectedFolderIs(app.Inbox), "setup: arrowing to Projects opened it.");
+            app.AnswerDeleteFolderQuestionsNo();
+            // A menu that opens under the pointer focuses the item there (#864).
+            OsInput.ParkPointer();
+
+            // Shift+F10, then Escape.
+            OsInput.PressKey(OsInput.VK_F10, shift: true);
+            app.WaitUntil(() => app.IsFolderMenuOpen, "Shift+F10 did not open the folder's context menu");
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            app.WaitUntil(() => !app.IsFolderMenuOpen, "Escape did not close the context menu");
+            app.Settle();
+            Assert.Equal("Projects", app.FocusedTreeItemLabel);
+            Assert.Equal("Projects", app.TreeSelection);
+
+            // Shift+F10, Delete Folder, and No to the question.
+            OsInput.PressKey(OsInput.VK_F10, shift: true);
+            app.WaitUntil(() => app.IsFolderMenuOpen, "Shift+F10 did not open the context menu a second time");
+            OsInput.PressKey(OsInput.VK_D);
+            app.WaitUntil(() => app.DeleteQuestionsAnswered == 1, "Delete Folder did not ask its question");
+            app.WaitUntil(() => app.IsMainWindowActive, "the main window did not get activation back after the question");
+            app.Settle();
+            Assert.Equal("Delete the folder 'Projects' and move all its messages to Trash?", app.LastDeleteQuestion);
+            Assert.Equal("Projects", app.FocusedTreeItemLabel);
+            Assert.Equal("Projects", app.TreeSelection);
+            Assert.True(app.SelectedFolderIs(app.Inbox), "answering No changed the open folder.");
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -913,6 +968,56 @@ public class MouseClickInputTests
             Assert.True(row is not null, $"no row was realized for '{label}'.");
             row!.IsSelected = true;
             row.Focus();
+        });
+
+        // -- The folder tree's context menu and Delete Folder's question (#1273) --
+
+        /// <summary>Puts keyboard focus and the tree's selection on a seeded folder's row.</summary>
+        public void FocusFolder(FolderTreeNode node) => On(() =>
+        {
+            var row = RowFor(node);
+            row.IsSelected = true;
+            row.Focus();
+        });
+
+        public bool IsFolderMenuOpen => On(() => ((ContextMenu)_window.FindResource("FolderContextMenu")).IsOpen);
+
+        public bool IsMainWindowActive => On(() => _window.IsActive);
+
+        private int _deleteQuestions;
+        private string? _lastDeleteQuestion;
+
+        public int DeleteQuestionsAnswered => Volatile.Read(ref _deleteQuestions);
+        public string? LastDeleteQuestion => On(() => _lastDeleteQuestion);
+
+        /// <summary>
+        /// Answers Delete Folder's question No, after showing a real modal window owned by the main
+        /// window, through SafeModal as the message box is. It takes activation and keyboard focus from
+        /// the main window and closes itself once drawn, so focus leaves the window and is handed back
+        /// the way it is when the user answers the real box.
+        /// </summary>
+        public void AnswerDeleteFolderQuestionsNo() => On(() =>
+        {
+            _vm.DestructiveConfirmationRequested = (message, title) =>
+            {
+                _lastDeleteQuestion = message;
+                var box = new Window
+                {
+                    Owner = _window,
+                    Title = title,
+                    Width = 240,
+                    Height = 120,
+                    ShowInTaskbar = false,
+                    Topmost = true,
+                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Content = new Button { Content = "No", IsCancel = true },
+                };
+                box.ContentRendered += (_, _) =>
+                    box.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(box.Close));
+                SafeModal.ShowDialog(box);
+                Interlocked.Increment(ref _deleteQuestions);
+                return false;
+            };
         });
 
         /// <summary>The label of the tree item with keyboard focus, or what has focus instead.</summary>

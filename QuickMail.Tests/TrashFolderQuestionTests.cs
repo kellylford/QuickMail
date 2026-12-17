@@ -140,6 +140,58 @@ public class TrashFolderQuestionTests
         Assert.Equal(2, f.Announced.Announced.Count(a => a.Text == refusal && a.Category == AnnouncementCategory.Result));
     }
 
+    [Theory]
+    [InlineData("INBOX", SpecialFolderKind.None)]
+    [InlineData("inbox", SpecialFolderKind.None)]
+    [InlineData("AAMkAGI2-inbox-id", SpecialFolderKind.Inbox)]   // a Graph Inbox: an opaque id, known by its kind
+    public async Task DeletingTheInboxIsRefusedBeforeAsking(string fullName, SpecialFolderKind kind)
+    {
+        // #1274: the server refuses to delete INBOX only after every message in it has been moved
+        // to Trash, which emptied the Inbox. Refused before the question, and nothing reaches the backend.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+        var node = new FolderTreeNode
+        {
+            Folder = new MailFolderModel { AccountId = Work, FullName = fullName, DisplayName = "Inbox", Kind = kind },
+            Label = "Inbox",
+        };
+
+        var deleted = await f.Vm.DeleteFolderAsync(node);
+
+        Assert.False(deleted);
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.DeletedFolders);
+        Assert.Empty(f.Mail.DeletedForGood);
+        Assert.Equal("'Inbox' is this account's Inbox, so it cannot be deleted.", f.Vm.StatusText);
+        Assert.Equal(("'Inbox' is this account's Inbox, so it cannot be deleted.", AnnouncementCategory.Result),
+            f.Announced.Last);
+    }
+
+    [Fact]
+    public async Task TheInboxRefusalIsSpokenEveryTime()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        const string refusal = "'Inbox' is this account's Inbox, so it cannot be deleted.";
+
+        await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
+        await f.Vm.DeleteFolderAsync(Node("INBOX", "Inbox"));
+
+        Assert.Equal(2, f.Announced.Announced.Count(a => a.Text == refusal && a.Category == AnnouncementCategory.Result));
+        Assert.Empty(f.Asked);
+    }
+
+    [Fact]
+    public async Task AFolderInsideTheInboxStillAsks()
+    {
+        // Only the Inbox itself: on a server that keeps every folder under INBOX, those are ordinary folders.
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
+
+        await f.Vm.DeleteFolderAsync(Node("INBOX.Projects", "Projects"));
+
+        Assert.Single(f.Asked);
+    }
+
     [Fact]
     public async Task ASecondDeleteDuringTheLookupAsksNothing()
     {

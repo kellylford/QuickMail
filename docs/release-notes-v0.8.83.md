@@ -5,6 +5,8 @@
 - Delete moves messages to the Trash folder on Outlook.com and Hotmail accounts that use IMAP. QuickMail used to say these accounts had no Trash folder and offer to delete permanently, even though the folder tree showed their "Deleted" folder as Trash. Empty Trash and Delete Folder use that folder now too. (#1211)
 - Delete, Empty Trash, Delete Folder and saving a draft now use the folder the folder tree shows as Trash or Drafts. For example, a Drafts folder in another language is used for drafts when the mail server marks it as Drafts. (#1211)
 - Delete Folder no longer deletes the Trash folder itself, which lost its messages for good. It says the folder is the account's Trash, before asking anything. (#1211)
+- Delete Folder no longer moves all of an account's Inbox to Trash and then fails. It says "'Inbox' is this account's Inbox, so it cannot be deleted." before asking anything, and nothing is moved. (#1274)
+- In the folder tree, focus and selection stay on the folder you opened the context menu on when the menu, or a question or message from it, closes. They used to jump back to the open folder, so choosing Delete Folder a second time acted on a different folder. The same goes for the Folder menu and the Command Palette. (#1273)
 - When an account's Trash folder is inside another folder, such as "Clients/Trash", the Empty Trash question names it. (#1211)
 - The Delete Folder and Empty Trash questions now have No as the default button, like the question Delete asks on an account with no Trash. Press Y, or move to Yes, to confirm. (#1211)
 - A folder whose name only contains a word like Trash, such as "Projects.Trash", is no longer shown as Trash in the folder tree. (#1211)

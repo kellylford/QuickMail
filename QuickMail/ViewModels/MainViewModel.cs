@@ -10828,6 +10828,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (node.Folder == null) return false;
 
+        // No server lets the Inbox be deleted, and the backend would only find that out after moving
+        // every message in it to Trash. Refused before the question, like Trash below, and spoken
+        // every time.
+        if (IsInboxFolder(node.Folder))
+        {
+            SetStatusAndAnnounce($"'{node.Label}' is this account's Inbox, so it cannot be deleted.");
+            return false;
+        }
+
         // Its mail goes to Trash, so Trash itself can't be deleted. Said before the question rather
         // than as a failure after it (#1211), and spoken every time, even when it was just said. A
         // lookup that fails keeps the Trash wording: the backend refuses Trash itself too, stops if it
