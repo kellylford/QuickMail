@@ -1007,11 +1007,22 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash: false, ct);
 
+    internal const string InboxCannotBeDeleted = "This is the account's Inbox, so it can't be deleted.";
+
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
+        // The server refuses to delete INBOX, but only once every message in it has been moved to
+        // Trash below. Refused here first, before anything is moved.
+        if (string.Equals(folderName, "INBOX", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(InboxCannotBeDeleted);
+
         using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
         var folder = await client.GetFolderAsync(folderName, ct);
+        // The same folder by what the server says it is, whatever it was asked for by.
+        if ((folder.Attributes & FolderAttributes.Inbox) != 0 ||
+            string.Equals(folder.FullName, "INBOX", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(InboxCannotBeDeleted);
 
         // Its mail goes to Trash, so Trash itself cannot be deleted this way: its mail would be
         // moved into itself and then deleted with it (#1211). Looked up afresh, as Empty Trash does,

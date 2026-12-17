@@ -991,7 +991,9 @@ out is never mistaken for a key that did not register. (That is a **Result** ann
 ### Reaching the Top or Bottom of the List
 
 **Up** and **Down** move one message at a time, and **Home** and **End** go to the first and last
-message, in every view. When you are already on the first message, **Up** and **Home** have nowhere
+message, in every view. **Ctrl+Home** and **Ctrl+End** do the same: they select the first or last
+message, so **Enter** opens the one you reached. In **Conversations**, **From** and **To** they go to
+the first and last row. When you are already on the first message, **Up** and **Home** have nowhere
 to go, and on the last, neither do **Down** and **End**. QuickMail then plays the **Reached the end
 of a list** sound, or, when sounds are off, your sound scheme has none for it, or another sound is
 still playing, says "Top of list" or "Bottom of list" (a **Result** announcement). In **Conversations**, **From** and **To**, the bottom is the last row you can
@@ -1338,7 +1340,7 @@ Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty th
 
 Some mail servers give an account no Trash folder. When you delete in an account like that, QuickMail asks whether to delete the messages permanently, since there is nowhere to recover them from. Choose **Yes** to delete them for good, or **No** to keep them; they go back in the list where they were.
 
-Deleting a folder works the same way. Its messages normally go to Trash. In an account with no Trash folder, QuickMail says any messages in the folder will be deleted permanently and can't be recovered, and asks before deleting it. **No** is the default answer. If QuickMail couldn't check for a Trash folder before asking, and finds there is none only when it starts deleting, it stops and asks again with that warning. Nothing is deleted until you answer **Yes** to it.
+Deleting a folder works the same way. Its messages normally go to Trash. In an account with no Trash folder, QuickMail says any messages in the folder will be deleted permanently and can't be recovered, and asks before deleting it. **No** is the default answer. If QuickMail couldn't check for a Trash folder before asking, and finds there is none only when it starts deleting, it stops and asks again with that warning. Nothing is deleted until you answer **Yes** to it. An account's Inbox and its Trash folder can't be deleted: **Delete Folder** says so, without asking, and nothing is moved.
 
 Before emptying, QuickMail tells you how many messages will be permanently deleted and asks you to confirm, since this cannot be undone. When the account's Trash folder is inside another folder, such as "Clients/Trash", the question names it. **No** is the default answer, so pressing Enter keeps your messages; press **Y** to empty the Trash. To skip the question, clear **Confirm before emptying trash** under **Mail Actions** in **Settings → General**.
 
