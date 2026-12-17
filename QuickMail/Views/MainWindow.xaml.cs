@@ -3964,8 +3964,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 .OfType<MailMessageSummary>()
                 .ToList();
             LogService.Debug($"Delete key: SelectedItems.Count={MessageList.SelectedItems.Count} toDelete={toDelete.Count}");
-            await _vm.DeleteMessagesAsync(toDelete);
-            FocusMessageListFirstItem();
+            // A No to the Delete-from-Trash question (#1282) leaves focus on the row it was on.
+            if (await _vm.DeleteMessagesAsync(toDelete))
+                FocusMessageListFirstItem();
         }
         else if (IsArchiveGesture(e) && MessageList.SelectedItems.Count > 0)
         {
@@ -6013,22 +6014,26 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var parentGroup = _vm.Conversations.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.Conversations.IndexOf(parentGroup) : 0;
                 _vm.SelectedMessage = toDelete;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
+                // Where focus lands is registered only once the delete is going ahead: a No to the
+                // Delete-from-Trash question (#1282) must leave no landing to fire on a later rebuild.
+                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
                 {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                    LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
-                }
-                else
-                    LandOnConversationAfterRebuild(groupIdx);
-                await _vm.DeleteMessageCommand.ExecuteAsync(null);
+                    if (parentGroup != null && parentGroup.Messages.Count > 1)
+                    {
+                        int msgIdx = 0;
+                        for (int i = 0; i < parentGroup.Messages.Count; i++)
+                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
+                        LandOnConversationMessageAfterRebuild(parentGroup.NormalizedSubject, msgIdx, groupIdx);
+                    }
+                    else
+                        LandOnConversationAfterRebuild(groupIdx);
+                });
             }
             else if (ConversationTree.SelectedItem is ConversationGroup group)
             {
                 var targetIdx = _vm.Conversations.IndexOf(group);
-                LandOnConversationAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.DeleteMessagesAsync(group.Messages);
+                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
+                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnConversationAfterRebuild(targetIdx));
             }
         }
         else if (IsArchiveGesture(e))
@@ -6647,22 +6652,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var parentGroup = _vm.SenderGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.SenderGroups.IndexOf(parentGroup) : 0;
                 _vm.SelectedMessage = toDelete;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
+                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
+                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
                 {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                    LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnSenderGroupAfterRebuild(groupIdx);
-                await _vm.DeleteMessageCommand.ExecuteAsync(null);
+                    if (parentGroup != null && parentGroup.Messages.Count > 1)
+                    {
+                        int msgIdx = 0;
+                        for (int i = 0; i < parentGroup.Messages.Count; i++)
+                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
+                        LandOnSenderMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
+                    }
+                    else
+                        LandOnSenderGroupAfterRebuild(groupIdx);
+                });
             }
-            else if (SenderGroupTree.SelectedItem is SenderGroup group)
+            else if (SenderGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
             {
                 var targetIdx = _vm.SenderGroups.IndexOf(group);
-                LandOnSenderGroupAfterRebuild(targetIdx);   // register before the rebuild fires
-                await _vm.DeleteSenderGroupCommand.ExecuteAsync(group);
+                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
+                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnSenderGroupAfterRebuild(targetIdx));
             }
         }
         else if (IsArchiveGesture(e))
@@ -6822,22 +6830,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 var parentGroup = _vm.ToGroups.FirstOrDefault(g => g.Messages.Contains(toDelete));
                 var groupIdx    = parentGroup != null ? _vm.ToGroups.IndexOf(parentGroup) : 0;
                 _vm.SelectedMessage = toDelete;
-                if (parentGroup != null && parentGroup.Messages.Count > 1)
+                // Landing registered only once the delete is going ahead (#1282), as in the conversations tree.
+                await _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () =>
                 {
-                    int msgIdx = 0;
-                    for (int i = 0; i < parentGroup.Messages.Count; i++)
-                        if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
-                    LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
-                }
-                else
-                    LandOnToGroupAfterRebuild(groupIdx);
-                await _vm.DeleteMessageCommand.ExecuteAsync(null);
+                    if (parentGroup != null && parentGroup.Messages.Count > 1)
+                    {
+                        int msgIdx = 0;
+                        for (int i = 0; i < parentGroup.Messages.Count; i++)
+                            if (parentGroup.Messages[i] == toDelete) { msgIdx = i; break; }
+                        LandOnToMessageAfterRebuild(parentGroup.SenderKey, msgIdx, groupIdx);
+                    }
+                    else
+                        LandOnToGroupAfterRebuild(groupIdx);
+                });
             }
-            else if (ToGroupTree.SelectedItem is SenderGroup group)
+            else if (ToGroupTree.SelectedItem is SenderGroup group && group.Messages.Count > 0)
             {
                 var targetIdx = _vm.ToGroups.IndexOf(group);
-                LandOnToGroupAfterRebuild(targetIdx);
-                await _vm.DeleteToGroupCommand.ExecuteAsync(group);
+                // Registered before the rebuild fires, and only once the delete is going ahead (#1282).
+                await _vm.DeleteMessagesAsync(group.Messages, beforeRemoval: () => LandOnToGroupAfterRebuild(targetIdx));
             }
         }
         else if (IsArchiveGesture(e))
@@ -7449,8 +7460,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // The window's own message, directly: not through the main selection, which is what the
             // Message menu's Delete acts on and which must stay clear while the calendar shows (#1014).
+            // A message in Trash is asked about first (#1282), in a box owned by this window. The
+            // question comes before the delete's first await, so a No is known here at once: the
+            // window then stays open on the message, which is where the user was.
             if (winVm.SelectedMessage is { } toDelete)
-                _ = _vm.DeleteMessagesAsync([toDelete]);
+            {
+                var going = false;
+                _vm.DeleteMessagesAsync([toDelete], beforeRemoval: () => going = true)
+                   .LogFaults("MessageWindow delete");
+                if (!going) return;
+            }
             win.Close();
         };
         winVm.MarkReadAction = () =>
@@ -9419,7 +9438,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var messages = GetSelectedMessages();
         if (messages.Count == 0) return;
 
-        await _vm.DeleteMessagesAsync(messages);
+        // A No to the Delete-from-Trash question (#1282) leaves focus where it was.
+        if (!await _vm.DeleteMessagesAsync(messages)) return;
 
         // Land focus the same way the Move context-menu handler does.
         if (_vm.IsConversationsView)
