@@ -158,14 +158,15 @@ public class ComposeWindowCloseTests
         var box = Box(window, "ToBox");
         var subject = window.FindName("SubjectBox") as System.Windows.Controls.TextBox;
         Assert.NotNull(subject);
+        bool? focusLeft = null;
         window.ConfirmSaveOnClose = () =>
         {
             var question = new Window { Width = 200, Height = 100, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
             question.Show();
             question.Activate();
             DoEvents();   // the question's own message loop runs queued work
-            // Otherwise focus never left the box and the test proves nothing.
-            Assert.False(window.IsKeyboardFocusWithin);
+            // Checked after the close: an assert thrown here would escape the async void close handler.
+            focusLeft = !window.IsKeyboardFocusWithin;
             question.Close();
             return Task.FromResult<bool?>(null);   // Cancel
         };
@@ -180,6 +181,8 @@ public class ComposeWindowCloseTests
             window.Close();
             DoEvents();
 
+            // Otherwise focus never left the box and the test proves nothing.
+            Assert.True(focusLeft);
             Assert.True(window.IsVisible);
             Assert.Equal("dana@example.com", box.InputBox.Text);
             Assert.Empty(box.GetChips());
@@ -196,8 +199,23 @@ public class ComposeWindowCloseTests
         finally { Discard(window); }
     }
 
+    /// <summary>
+    /// Runs an async view-model call to the end while pumping the dispatcher: the window's tests run
+    /// under a DispatcherSynchronizationContext, so awaiting it directly would deadlock, its
+    /// continuations queued to a dispatcher nothing is pumping. Fails rather than hangs.
+    /// </summary>
+    private static void RunPumped(System.Func<Task> work)
+    {
+        var task = work();
+        var deadline = System.DateTime.UtcNow.AddSeconds(15);
+        while (!task.IsCompleted && System.DateTime.UtcNow < deadline)
+            DoEvents();
+        Assert.True(task.IsCompleted, "the call did not finish within 15 seconds");
+        task.GetAwaiter().GetResult();
+    }
+
     [StaFact]
-    public async Task SaveDraftSavesTheAddressThatWasBeingTyped()
+    public void SaveDraftSavesTheAddressThatWasBeingTyped()
     {
         // #1314: Ctrl+S, the button, the menu and the palette all run SaveDraftCommand, which used to
         // save without an address still being typed.
@@ -206,8 +224,7 @@ public class ComposeWindowCloseTests
         {
             Box(window, "ToBox").InputBox.Text = "dana@example.com";
 
-            await vm.SaveDraftCommand.ExecuteAsync(null);
-            DoEvents();
+            RunPumped(() => vm.SaveDraftCommand.ExecuteAsync(null));
 
             Assert.Contains("dana@example.com", vm.To);
             Assert.Contains("dana@example.com", Assert.Single(outbox.Enqueued).Compose.To);
@@ -217,7 +234,7 @@ public class ComposeWindowCloseTests
     }
 
     [StaFact]
-    public async Task AutoSaveLeavesTheTypingAlone()
+    public void AutoSaveLeavesTheTypingAlone()
     {
         // Committing under the caret while the user types would rewrite the box; only explicit saves do.
         var (window, vm, _, _) = UntouchedWindow(answer: false);
@@ -229,8 +246,7 @@ public class ComposeWindowCloseTests
             Box(window, "ToBox").InputBox.Text = "dana@exa";
             var before = vm.AutoSaveText;
 
-            await vm.AutoSaveAsync();
-            DoEvents();
+            RunPumped(vm.AutoSaveAsync);
 
             Assert.NotEqual(before, vm.AutoSaveText);   // it ran
             Assert.Equal(0, raised);
