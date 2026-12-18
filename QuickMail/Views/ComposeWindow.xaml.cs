@@ -554,12 +554,13 @@ public partial class ComposeWindow : Window
 
         // An address still being typed reaches the message only when it is committed (comma,
         // semicolon, or focus leaving the box). Escape closes without focus leaving, so an address
-        // typed in To and nothing else was lost without the Save Draft question. Commit it first, as
-        // Tab would, so it counts as an edit.
-        if (!_vm.IsSent) CommitAllAddressInputs();
+        // typed in To and nothing else was lost without the Save Draft question (#1305). Typed text
+        // counts as unsaved; it is committed only once the user chooses to save, so Cancel leaves the
+        // box exactly as it was.
+        var typing = ToBox.HasPendingInput || CcBox.HasPendingInput || BccBox.HasPendingInput;
 
-        // If the message was sent, or nothing was edited, let the window close freely.
-        if (_vm.IsSent || !_vm.IsDirty)
+        // If the message was sent, or nothing was edited or typed, let the window close freely.
+        if (_vm.IsSent || (!_vm.IsDirty && !typing))
             return;
 
         // Prevent the window from closing until the user decides.
@@ -579,7 +580,8 @@ public partial class ComposeWindow : Window
             return;
         }
 
-        // decision == true: save the draft first
+        // decision == true: save the draft first, with what was being typed in the address boxes.
+        CommitAllAddressInputs();
         await _vm.SaveDraftCommand.ExecuteAsync(null);
         // Only when neither the server nor the local Outbox took the draft does the window stay open
         // (--online mode, or SQLite itself is broken). Deciding this by string-matching "failed" in

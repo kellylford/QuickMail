@@ -84,14 +84,9 @@ public class ComposeWindowCloseTests
         Assert.Equal(1, closed);
     }
 
-    [StaTheory]
-    [InlineData("ToBox")]
-    [InlineData("CcBox")]
-    [InlineData("BccBox")]
-    public void AnAddressStillBeingTypedIsAskedAboutOnClose(string boxName)
+    /// <summary>An untouched new message, shown, whose close question is counted and answered with <paramref name="answer"/>.</summary>
+    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked) UntouchedWindow(bool? answer)
     {
-        // An address typed in To and nothing else, then Escape: the window closed without asking and
-        // the address was lost, because it is committed only on comma, semicolon or leaving the box.
         System.Threading.SynchronizationContext.SetSynchronizationContext(
             new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
         var vm = new ComposeViewModel(new StubSmtpService(), new StubAccountService(), new StubCredentialService(),
@@ -103,57 +98,90 @@ public class ComposeWindowCloseTests
             WindowStyle = WindowStyle.None,
             ShowInTaskbar = false,
             ShowActivated = false,
-            ConfirmSaveOnClose = () => { asked++; return Task.FromResult<bool?>(null); },   // Cancel: stay open
+            ConfirmSaveOnClose = () => { asked++; return Task.FromResult(answer); },
         };
+        window.Show();
+        DoEvents();
+        return (window, vm, () => asked);
+    }
+
+    private static void Discard(ComposeWindow window)
+    {
+        window.ConfirmSaveOnClose = () => Task.FromResult<bool?>(false);
+        window.Close();
+        DoEvents();
+    }
+
+    private static QuickMail.Controls.TokenizedAddressBox Box(ComposeWindow window, string name)
+    {
+        var box = window.FindName(name) as QuickMail.Controls.TokenizedAddressBox;
+        Assert.NotNull(box);
+        return box;
+    }
+
+    [StaTheory]
+    [InlineData("ToBox", "dana@example.com")]
+    [InlineData("CcBox", "dana@example.com")]
+    [InlineData("BccBox", "dana@example.com")]
+    [InlineData("ToBox", "Dana")]            // a name, which never becomes an address on its own
+    public void TextStillBeingTypedIsAskedAboutOnClose(string boxName, string typed)
+    {
+        // #1305: an address typed in To and nothing else, then Escape: the window closed without asking
+        // and the address was lost, because it is committed only on comma, semicolon or leaving the box.
+        var (window, vm, asked) = UntouchedWindow(answer: null);   // Cancel: stay open
         try
         {
-            window.Show();
-            DoEvents();
             Assert.False(vm.IsDirty);
-            var box = window.FindName(boxName) as QuickMail.Controls.TokenizedAddressBox;
-            Assert.NotNull(box);
-            box.InputBox.Text = "dana@example.com";
+            var box = Box(window, boxName);
+            box.InputBox.Text = typed;
 
             window.Close();
             DoEvents();
 
-            Assert.Equal(1, asked);
+            Assert.Equal(1, asked());
             Assert.True(window.IsVisible);
-            Assert.Contains("dana@example.com", boxName switch { "ToBox" => vm.To, "CcBox" => vm.Cc, _ => vm.Bcc });
+            // Cancel leaves the box as it was: nothing was made an address behind the question.
+            Assert.Equal(typed, box.InputBox.Text);
         }
-        finally
+        finally { Discard(window); }
+    }
+
+    [StaFact]
+    public void YesSavesTheAddressThatWasBeingTyped()
+    {
+        var (window, vm, asked) = UntouchedWindow(answer: true);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
         {
-            window.ConfirmSaveOnClose = () => Task.FromResult<bool?>(false);
+            Box(window, "ToBox").InputBox.Text = "dana@example.com";
+
             window.Close();
             DoEvents();
+
+            Assert.Equal(1, asked());
+            Assert.Contains("dana@example.com", vm.To);
+            Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+            Assert.Equal(1, closed);
         }
+        finally { if (closed == 0) Discard(window); }
     }
 
     [StaFact]
     public void ANewMessageWithNothingTypedClosesWithoutAsking()
     {
-        System.Threading.SynchronizationContext.SetSynchronizationContext(
-            new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-        var vm = new ComposeViewModel(new StubSmtpService(), new StubAccountService(), new StubCredentialService(),
-            new YieldingUnreachableMail(), new StubTemplateService(), outbox: new StubOutboxService());
-        var asked = 0;
-        var window = new ComposeWindow(vm, new StubContactService(), new StubTemplateService(), new StubConfigService())
-        {
-            WindowStyle = WindowStyle.None,
-            ShowInTaskbar = false,
-            ShowActivated = false,
-            ConfirmSaveOnClose = () => { asked++; return Task.FromResult<bool?>(false); },
-        };
+        var (window, _, asked) = UntouchedWindow(answer: false);
         var closed = 0;
         window.Closed += (_, _) => closed++;
-        window.Show();
-        DoEvents();
+        try
+        {
+            window.Close();
+            DoEvents();
 
-        window.Close();
-        DoEvents();
-
-        Assert.Equal(0, asked);
-        Assert.Equal(1, closed);
+            Assert.Equal(0, asked());
+            Assert.Equal(1, closed);
+        }
+        finally { if (closed == 0) Discard(window); }
     }
 
     [StaFact]

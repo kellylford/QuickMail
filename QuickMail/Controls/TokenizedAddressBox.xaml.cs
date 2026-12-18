@@ -135,6 +135,9 @@ public partial class TokenizedAddressBox : UserControl
     /// <summary>Text currently being typed — the search token for autocomplete.</summary>
     public string CurrentInputText => InputBox.Text;
 
+    /// <summary>True while text is typed in the box and not yet made an address.</summary>
+    public bool HasPendingInput => !string.IsNullOrWhiteSpace(InputBox.Text);
+
     /// <summary>Moves keyboard focus to the inner text input.</summary>
     public void FocusInput() => InputBox.Focus();
 
@@ -218,12 +221,22 @@ public partial class TokenizedAddressBox : UserControl
             var raw = InputBox.Text.Trim().TrimEnd(',', ';').Trim();
             if (string.IsNullOrEmpty(raw)) { InputBox.Text = string.Empty; return; }
 
-            // Clear first so UpdateAddressText called from AddChip excludes this raw text
-            InputBox.Text = string.Empty;
-
             // One chip per address, whether the list was separated by commas, semicolons
             // (Outlook's separator and our own copy format, #979) or line breaks (#980).
             var parsed = AddressInput.Parse(raw);
+
+            // No address in it, such as a name: leave the text alone rather than clearing and
+            // restoring it, which reran the suggestion search and reopened its list. Only a
+            // separator the user typed is taken off.
+            if (parsed.Mailboxes.Count == 0)
+            {
+                if (!string.Equals(InputBox.Text, parsed.Leftover, StringComparison.Ordinal))
+                    SetLeftover(parsed.Leftover);
+                return;
+            }
+
+            // Clear first so UpdateAddressText called from AddChip excludes this raw text
+            InputBox.Text = string.Empty;
             foreach (var mb in parsed.Mailboxes)
                 AddChip(new AddressChipModel { DisplayName = mb.Name, EmailAddress = mb.Address });
 

@@ -1398,7 +1398,7 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 
 ### Compose Panes
 
-Press **Tab** and **Shift+Tab** to move between the address fields (To, Cc, Bcc), the subject, the message body and the buttons. You can also jump directly to a field:
+Press **Tab** to move through From, To, Cc, Bcc, Subject, Add Files and the attachments to the message body. In the body, Tab types a tab; press **Shift+Tab** to move back out of it to the buttons and fields. Send with **Alt+S** or **Ctrl+Enter**. You can also jump directly to a field:
 
 | Shortcut | Destination |
 |----------|-------------|
