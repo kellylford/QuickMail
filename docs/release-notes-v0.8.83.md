@@ -23,6 +23,8 @@
 - Closing Manage Accounts with unsaved changes now asks whether to save them. Before, pressing Escape or Close after typing a signature or changing an account's settings closed the window and lost the change. Yes saves and closes, No closes without saving, and Cancel goes back to the window. (#1132)
 - When Manage Accounts can't save an account because the email address isn't one, a message box now says why. After you press OK, focus moves to the field to fix. This happens after Save and after Yes to the save question. The reason used to be spoken just before focus moved, so screen readers could cut it off. (#1132)
 - Buttons in the new message window are now named by the text they show, so screen readers say what's on the button: Send, Insert Template…, Save as Template, Save Draft, Cancel, Add Files…, and Link, Image and Clear on the formatting toolbar. Some names used to be different phrases, such as "Save as draft" and "Add file attachments", so voice control didn't match what the button shows. (#1284)
+- On the new message window's formatting toolbar, Left and Right now move past the **Paragraph style** box to the next or previous item. They used to stop on the box and change its style instead, so Bullet list, Numbered list, Link, Image and Clear couldn't be reached with the arrow keys. Up and Down still choose a style, and Alt+Down opens the list. (#1293)
+- The Rename Folder window is now read as a dialog, like New Folder and Move to Folder. Screen readers used to call it a window. (#1294)
 
 ## Thank You to Contributors
 

@@ -387,6 +387,10 @@ public abstract class XamlParseTestBase
         Assert.Same(label, System.Windows.Automation.AutomationProperties.GetLabeledBy(
             (System.Windows.Controls.TextBox)window.FindName("NameBox")));
         Assert.Contains("Projects", label.Content as string, StringComparison.Ordinal);
+        // Modeless, so ShowDialog never marks it a dialog the way it does New Folder; IsDialog does,
+        // and the window's automation peer reports it to screen readers.
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(window);
+        Assert.True(peer.IsDialog());
         window.Close();
     }
 
