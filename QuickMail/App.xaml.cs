@@ -409,6 +409,15 @@ public partial class App : Application
             var accountService    = new AccountService(profile);
             var credentialService = new CredentialService();
             var configService     = new ConfigService(profile);
+            var startupCfg = configService.Load();
+            // #1313: the UI language, before any window, view model or service reads a string. The
+            // provider catalog below reads its names when it is built, so this comes first. Following
+            // Windows (the default) leaves the culture untouched.
+            UiLanguage.Apply(startupCfg.UILanguage);
+            // The pseudo-language, for finding text still hard-coded in English. This run only;
+            // never saved. Findings go to their own file in the profile, not quickmail.log.
+            if (e.Args.Contains(UiLanguage.PseudoLocaleArg, StringComparer.OrdinalIgnoreCase))
+                UiLanguage.ApplyPseudo(profile.ProfileDir);
             // Provider presets + settings discovery for the Add Account dialog. The catalog is a
             // pure lookup table; the discovery service owns an HttpClient, so it is disposed in OnExit.
             var providerCatalog   = new ProviderCatalog();
@@ -640,14 +649,6 @@ public partial class App : Application
             var iCloudContactSource = new ICloudContactSource(_cardDavContactClient, credentialService);
             var contactSyncService  = new ContactSyncService(accountService, contactService, graphContactSource, googleContactSource, iCloudContactSource);
 
-            var startupCfg = configService.Load();
-            // #1313: the UI language, before any window or view model reads a string. Following
-            // Windows (the default) leaves the culture untouched.
-            UiLanguage.Apply(startupCfg.UILanguage);
-            // The pseudo-language, for finding text still hard-coded in English. This run only;
-            // never saved. Findings go to their own file in the profile, not quickmail.log.
-            if (e.Args.Contains(UiLanguage.PseudoLocaleArg, StringComparer.OrdinalIgnoreCase))
-                UiLanguage.ApplyPseudo(profile.ProfileDir);
             // #300: before any window with a text field exists, so every editor that loads from
             // here on sends Space to screen readers as a typed character.
             TypedSpaceFix.Register();

@@ -248,4 +248,66 @@ public class LocalizationTests
         foreach (var one in names.Where(n => n.EndsWith("_One", StringComparison.Ordinal)))
             Assert.Contains(one[..^"_One".Length] + "_Other", names);
     }
+
+    // Windows whose text has all moved to Strings.resx (#1313, phase 2). Add each window here as it
+    // is done, so English typed straight into its XAML later fails the build instead of shipping.
+    public static TheoryData<string> LocalizedXaml => new()
+    {
+        "Views/AddAccountDialog.xaml",
+    };
+
+    private static readonly string[] TextAttributes =
+    [
+        "Title", "Content", "Header", "Text", "ToolTip",
+        "AutomationProperties.Name", "AutomationProperties.HelpText", "AutomationProperties.ItemStatus",
+    ];
+
+    [Theory]
+    [MemberData(nameof(LocalizedXaml))]
+    public void ALocalizedWindowHasNoEnglishTypedIntoItsXaml(string relativePath)
+    {
+        var path = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", relativePath);
+        var xaml = XDocument.Load(path);
+        var found = new System.Collections.Generic.List<string>();
+
+        foreach (var element in xaml.Descendants())
+        {
+            foreach (var attribute in element.Attributes())
+            {
+                if (!TextAttributes.Contains(attribute.Name.LocalName)) continue;
+                // A binding or {x:Static res:Strings.…} is fine; anything else with a letter in it is
+                // text that no translation can reach.
+                if (attribute.Value.StartsWith('{') || !attribute.Value.Any(char.IsLetter)) continue;
+                found.Add($"{element.Name.LocalName} {attribute.Name.LocalName}=\"{attribute.Value}\"");
+            }
+
+            // Element content, as in <ComboBoxItem>Password</ComboBoxItem>.
+            foreach (var text in element.Nodes().OfType<XText>())
+                if (text.Value.Any(char.IsLetter))
+                    found.Add($"{element.Name.LocalName} content \"{text.Value.Trim()}\"");
+        }
+
+        Assert.True(found.Count == 0, $"{relativePath} has English outside Strings.resx:\n" + string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AccountHintsAndMessagesAreReadInTheUiLanguage()
+    {
+        // Constants would have been fixed at compile time in English. Read under the pseudo-language,
+        // each must come back wrapped.
+        var texts = WithUiCulture(UiLanguage.PseudoLocale, () => new[]
+        {
+            AccountFieldHints.AccountName,
+            AccountFieldHints.Password,
+            AccountFieldHints.LoginUsername,
+            AccountFieldHints.SyncCalendar,
+            AccountFieldHints.SmtpImplicitSsl,
+            AccountFieldHints.Pop3LeaveOnServer,
+            AccountFieldHints.Signature,
+            AccountSignInMessages.IdentityMismatchPrompt("a@example.com", "b@example.com", isMicrosoftSignIn: true),
+        });
+
+        foreach (var text in texts)
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
 }

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -37,12 +38,12 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
 
         var backends = new List<BackendKindOption>
         {
-            new(BackendKind.ImapSmtp, "Standard IMAP/SMTP"),
+            new(BackendKind.ImapSmtp, Strings.AddAccount_BackendImapSmtp),
         };
         if (gate.IsEnabled(FeatureFlag.GraphBackend))
-            backends.Add(new(BackendKind.MicrosoftGraph, "Microsoft 365 (Graph)"));
+            backends.Add(new(BackendKind.MicrosoftGraph, Strings.AddAccount_BackendGraph));
         if (gate.IsEnabled(FeatureFlag.Pop3Backend))
-            backends.Add(new(BackendKind.Pop3Smtp, "POP3/SMTP"));
+            backends.Add(new(BackendKind.Pop3Smtp, Strings.AddAccount_BackendPop3));
 
         _allBackends = backends;
         _selectedBackend = backends[0];
@@ -81,7 +82,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
     /// <summary>Moves the dialog to its "added" step for the account just committed.</summary>
     public void MarkAdded(string accountLabel)
     {
-        AddedMessage = $"{accountLabel} added.";
+        AddedMessage = StringsHelper.Format(Strings.AddAccount_Added, accountLabel);
         IsAdded = true;
     }
 
@@ -420,7 +421,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
         }
 
         IsBusy = true;
-        var lookingUpMessage = $"Looking up settings for {domain}…";
+        var lookingUpMessage = StringsHelper.Format(Strings.AddAccount_LookingUp, domain);
         StatusText = lookingUpMessage;
         try
         {
@@ -444,17 +445,14 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Never a silent empty state: say what happened, name the routes that need no server
                 // settings at all, and open the fields to be filled in.
                 IsAdvancedExpanded = true;
-                SetStatusOutcome($"No settings found for {domain}. If this is a work or school Microsoft 365 "
-                               + "account, choose Outlook.com / Microsoft 365 as the provider and sign in. "
-                               + "Otherwise enter your IMAP host under Advanced settings.");
+                SetStatusOutcome(StringsHelper.Format(Strings.AddAccount_NoSettingsFound, domain));
             }
             else if (found.Source == DiscoverySource.DnsMailHost && ApplyDiscovered(found))
             {
                 // Name the provider its DNS points at, and say what the evidence was — this came from
                 // where the domain delivers its mail, not from anything the user typed.
                 var provider = SelectedProvider?.DisplayName ?? found.DisplayName ?? domain;
-                StatusText = $"{domain} delivers its mail to {provider}, according to its DNS records. "
-                           + "Open Advanced settings if you would rather enter your own servers.";
+                StatusText = StringsHelper.Format(Strings.AddAccount_DnsProvider, domain, provider);
             }
             else if (found.Source != DiscoverySource.DnsMailHost && ApplyDiscovered(found))
             {
@@ -462,13 +460,13 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
                 // Name the hosts, not just the provider. These servers are about to receive the
                 // user's password and they arrived over the network, so they should not be applied
                 // behind a collapsed expander without ever being stated.
-                StatusText = $"Settings found for {label}: {found.ImapHost} and {found.SmtpHost}.";
+                StatusText = StringsHelper.Format(Strings.AddAccount_SettingsFound, label, found.ImapHost, found.SmtpHost);
             }
             else
             {
                 // Settings WERE found, but the user typed their own hosts while the lookup ran and
                 // those win. Saying "no settings found" here would be a lie.
-                StatusText = $"Settings found for {domain}, but your own server settings were kept.";
+                StatusText = StringsHelper.Format(Strings.AddAccount_SettingsFoundKept, domain);
             }
         }
         catch (Exception ex)
@@ -476,7 +474,7 @@ public partial class AddAccountViewModel : AccountEditorViewModel, IDisposable
             // DiscoverAsync already absorbs network failures, so reaching here is unexpected — still
             // surface it rather than leaving the dialog looking like nothing happened.
             IsAdvancedExpanded = true;
-            SetStatusOutcome($"Couldn't look up settings for {domain}: {ex.Message}");
+            SetStatusOutcome(StringsHelper.Format(Strings.AddAccount_LookupFailed, domain, ex.Message));
         }
         finally
         {

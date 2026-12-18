@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Navigation;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -118,7 +119,7 @@ public partial class AddAccountDialog : Window
         // sign-in call unwinds first (no re-entrancy).
         var answer = MessageBox.Show(this,
             Helpers.AccountSignInMessages.IdentityMismatchPrompt(entered, actual, _vm.IsOAuth2),
-            "Different account signed in",
+            Strings.AddAccount_IdentityMismatchTitle,
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (answer != MessageBoxResult.Yes) return;
@@ -136,14 +137,14 @@ public partial class AddAccountDialog : Window
         if (provider.IsOther)
         {
             AccessibilityHelper.Announce(this,
-                "Enter your server settings under Advanced settings.",
+                Strings.AddAccount_EnterServerSettingsHint,
                 category: AnnouncementCategory.Hint);
             return;
         }
 
         var message = provider.RequiresAppPassword
             ? provider.AppPasswordHint
-            : $"{provider.DisplayName} settings applied.";
+            : StringsHelper.Format(Strings.AddAccount_ProviderAppliedHint, provider.DisplayName);
         AccessibilityHelper.Announce(this, message ?? string.Empty, category: AnnouncementCategory.Hint);
     }
 
@@ -192,13 +193,13 @@ public partial class AddAccountDialog : Window
         if (ReferenceEquals(focused, AccountNameBox))
             return AccountFieldHints.AccountName;
         if (ReferenceEquals(focused, DisplayNameBox))
-            return "The name recipients see on messages you send.";
+            return Strings.AddAccount_DisplayNameHint;
         if (ReferenceEquals(focused, PasswordBox))
             return AccountFieldHints.Password;
         if (ReferenceEquals(focused, LoginUsernameBox))
             return AccountFieldHints.LoginUsername;
         if (ReferenceEquals(focused, SyncContactsCheckBox))
-            return "Check this before signing in, so reading your contacts is part of the same permission.";
+            return Strings.AddAccount_SyncContactsHint;
         if (ReferenceEquals(focused, SyncCalendarCheckBox))
             return AccountFieldHints.SyncCalendar;
         if (ReferenceEquals(focused, SmtpImplicitSslCheckBox))
@@ -222,7 +223,7 @@ public partial class AddAccountDialog : Window
         // for a user who has turned hints off.
         if (_vm.OfferImportSettings)
             Dispatcher.BeginInvoke(new Action(() => AccessibilityHelper.Announce(this,
-                    "Already use QuickMail on another computer? Import Settings, Alt+I, brings your accounts across.",
+                    Strings.AddAccount_ImportSettingsHint,
                     category: AnnouncementCategory.Hint)),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
@@ -292,8 +293,8 @@ public partial class AddAccountDialog : Window
         AccessibilityHelper.Announce(
             this,
             _vm.IsGraphBackend
-                ? $"{label}. IMAP and SMTP settings are not required."
-                : $"{label}.",
+                ? StringsHelper.Format(Strings.AddAccount_BackendGraphHint, label)
+                : StringsHelper.Format(Strings.AddAccount_BackendHint, label),
             category: AnnouncementCategory.Hint);
     }
 

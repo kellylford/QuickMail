@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -698,7 +699,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
     private async Task SignInMicrosoftAsync()
     {
         IsBusy = true;
-        StatusText = "Opening browser for Microsoft sign-in…";
+        StatusText = Strings.AccountEditor_OpeningMicrosoft;
         try
         {
             // #203: no app-imposed timeout. Sign-in renders in the embedded window the user can close
@@ -732,7 +733,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             // and loses the intended user. Keep the entered username and warn instead of overwriting.
             if (IsSignInIdentityMismatch(entered, result.Username))
             {
-                StatusText = $"Signed in as {result.Username}, not {entered}. Account unchanged — please sign in as {entered}.";
+                StatusText = StringsHelper.Format(Strings.AccountEditor_SignedInAsOther, result.Username, entered);
                 return;
             }
 
@@ -740,11 +741,11 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             IsPersonalMicrosoftAccount = result.IsPersonalMicrosoftAccount;
             // AFTER Username, because assigning it re-runs the derived VM's address handling.
             OnMicrosoftSignInCompleted(result.IsPersonalMicrosoftAccount);
-            StatusText = $"Signed in as {result.Username}";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_SignedInAs, result.Username);
         }
         catch (Exception ex)
         {
-            StatusText = $"Sign-in failed: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_SignInFailed, ex.Message);
         }
         finally
         {
@@ -756,7 +757,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
     private async Task SignInGoogleAsync()
     {
         IsBusy = true;
-        StatusText = "Opening browser for Google sign-in…";
+        StatusText = Strings.AccountEditor_OpeningGoogle;
         try
         {
             // #203: no app-imposed timeout — the user cancels by closing the sign-in window.
@@ -771,16 +772,16 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             // account than the one entered.
             if (IsSignInIdentityMismatch(entered, result.Username))
             {
-                StatusText = $"Signed in as {result.Username}, not {entered}. Account unchanged — please sign in as {entered}.";
+                StatusText = StringsHelper.Format(Strings.AccountEditor_SignedInAsOther, result.Username, entered);
                 return;
             }
 
             Username = result.Username;
-            StatusText = $"Signed in as {result.Username}";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_SignedInAs, result.Username);
         }
         catch (Exception ex)
         {
-            StatusText = $"Sign-in failed: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_SignInFailed, ex.Message);
         }
         finally
         {
@@ -815,9 +816,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             return true;
         }
 
-        error = $"\"{Username}\" is not an email address. Enter the full address, including the "
-              + "domain. If your mail server logs in under a different name, put that in "
-              + "Advanced settings, Login username.";
+        error = StringsHelper.Format(Strings.AccountEditor_NotAnAddress, Username);
         return false;
     }
 
@@ -834,7 +833,7 @@ public abstract partial class AccountEditorViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(Username))
         {
-            error = "Enter your email address.";
+            error = Strings.AccountEditor_EnterAddress;
             return false;
         }
 
@@ -847,21 +846,21 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(Pop3Host) || string.IsNullOrWhiteSpace(SmtpHost))
             {
-                error = "No server settings for this address. Enter the POP3 and SMTP hosts under Advanced settings.";
+                error = Strings.AccountEditor_NoServerSettingsPop3;
                 return false;
             }
         }
         else if (string.IsNullOrWhiteSpace(ImapHost) || string.IsNullOrWhiteSpace(SmtpHost))
         {
-            error = "No server settings for this address. Enter the IMAP and SMTP hosts under Advanced settings.";
+            error = Strings.AccountEditor_NoServerSettingsImap;
             return false;
         }
 
         if (IsPasswordAuth && string.IsNullOrEmpty(Password))
         {
             error = SelectedProvider?.RequiresAppPassword == true
-                ? $"Enter your {SelectedProvider.DisplayName} app password."
-                : "Enter your password.";
+                ? StringsHelper.Format(Strings.AccountEditor_EnterAppPassword, SelectedProvider.DisplayName)
+                : Strings.AccountEditor_EnterPassword;
             return false;
         }
 
@@ -905,22 +904,22 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(Username))
             {
-                StatusText = "Sign in with Microsoft first, so there is an account to test.";
+                StatusText = Strings.AccountEditor_SignInMicrosoftFirst;
                 return;
             }
 
             IsBusy = true;
-            StatusText = "Testing connection…";
+            StatusText = Strings.AccountEditor_Testing;
             var graphAccount = BuildProbeAccount();
             try
             {
                 using var graphCts = new CancellationTokenSource(ProbeTimeout);
                 await MailService.ConnectAsync(graphAccount, null, graphCts.Token);
-                StatusText = "Microsoft 365 connection successful.";
+                StatusText = Strings.AccountEditor_GraphSuccess;
             }
             catch (Exception ex)
             {
-                StatusText = $"Microsoft 365 connection failed: {ex.Message}";
+                StatusText = StringsHelper.Format(Strings.AccountEditor_GraphFailed, ex.Message);
             }
             finally
             {
@@ -935,12 +934,12 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         var incomingHost = IsPop3Backend ? Pop3Host : ImapHost;
         if (string.IsNullOrWhiteSpace(incomingHost) || string.IsNullOrWhiteSpace(Username))
         {
-            StatusText = $"Fill in {IncomingHostLabel} host and username first.";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_FillInHost, IncomingHostLabel);
             return;
         }
 
         IsBusy = true;
-        StatusText = "Testing connection…";
+        StatusText = Strings.AccountEditor_Testing;
         var account = BuildProbeAccount();
         var pwd = IsPasswordAuth ? Password : null;
         try
@@ -951,12 +950,12 @@ public abstract partial class AccountEditorViewModel : ObservableObject
             var incomingResult = await ProbeAsync(ct => MailService.ConnectAsync(account, pwd, ct));
 
             var smtpResult = string.IsNullOrWhiteSpace(SmtpHost)
-                ? "SMTP not configured."
+                ? Strings.AccountEditor_SmtpNotConfigured
                 : SendMailService is null
-                    ? "SMTP not checked."
+                    ? Strings.AccountEditor_SmtpNotChecked
                     : await ProbeAsync(ct => SendMailService.VerifyAsync(account, pwd, ct));
 
-            StatusText = $"{IncomingHostLabel}: {incomingResult} SMTP: {smtpResult}";
+            StatusText = StringsHelper.Format(Strings.AccountEditor_TestResult, IncomingHostLabel, incomingResult, smtpResult);
         }
         finally
         {
@@ -1001,15 +1000,15 @@ public abstract partial class AccountEditorViewModel : ObservableObject
         {
             using var cts = new CancellationTokenSource(ProbeTimeout);
             await probe(cts.Token);
-            return "OK.";
+            return Strings.AccountEditor_ProbeOk;
         }
         catch (OperationCanceledException)
         {
-            return "timed out.";
+            return Strings.AccountEditor_ProbeTimedOut;
         }
         catch (Exception ex)
         {
-            return $"failed — {ex.Message}";
+            return StringsHelper.Format(Strings.AccountEditor_ProbeFailed, ex.Message);
         }
     }
 }
