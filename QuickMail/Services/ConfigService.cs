@@ -342,6 +342,7 @@ public class ConfigService : IConfigService
                         if (int.TryParse(value, out var rfc))
                             config.RecentFolderCount = Math.Clamp(rfc, 0, ConfigModel.RecentFolderLimit);
                         break;
+                    case "uilanguage":           config.UILanguage           = UiLanguage.Normalize(value, UiLanguage.Available); break;
                     case "savemessageformat":    config.SaveMessageFormat    = MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(value)); break;
                     case "savemessagefolder":    config.SaveMessageFolder    = value; break;
                     case "lastsaveasfolder":     config.LastSaveAsFolder     = value; break;
@@ -852,6 +853,11 @@ public class ConfigService : IConfigService
         sb.AppendLine($"RecentFolderCount = {config.RecentFolderCount}");
         sb.AppendLine("# How many recently used folders the Move to Folder and Copy to Folder submenus");
         sb.AppendLine($"# offer, 0 to {ConfigModel.RecentFolderLimit}. 0 turns the submenus off. Default {ConfigModel.DefaultRecentFolderCount}.");
+        sb.AppendLine();
+
+        sb.AppendLine($"UILanguage = {UiLanguage.Normalize(config.UILanguage, UiLanguage.Available)}");
+        sb.AppendLine("# The language QuickMail is shown in. Empty follows the Windows display language.");
+        sb.AppendLine($"# Values: empty, {string.Join(", ", UiLanguage.Available)}. Takes effect at the next start.");
         sb.AppendLine();
 
         sb.AppendLine($"SaveMessageFormat = {MessageSaveFormats.ToConfigValue(MessageSaveFormats.FromConfigValue(config.SaveMessageFormat))}");

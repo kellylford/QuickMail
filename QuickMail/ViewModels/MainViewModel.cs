@@ -15,6 +15,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -1784,7 +1785,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ActiveTab = tab;
         OnPropertyChanged(nameof(ShowTabStrip));
         var msgTabCount = OpenTabs.OfType<MessageTabViewModel>().Count();
-        Announce($"Opened tab: {tab.Title}. {msgTabCount} tab{(msgTabCount == 1 ? "" : "s")} open.");
+        Announce(StringsHelper.Format(Strings.Tabs_Opened, tab.Title,
+            StringsHelper.Count(msgTabCount, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other)));
     }
 
     public void CloseTab(TabSessionViewModel tab)

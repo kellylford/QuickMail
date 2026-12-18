@@ -22,6 +22,11 @@
          initializes (install/update/uninstall hooks run and may exit the process). App.xaml
          therefore compiles as Page (no generated Main) and the entry point is declared here. -->
     <StartupObject>QuickMail.App</StartupObject>
+    <!-- Localization (#1313). The English strings in Resources/Strings.resx live in the main
+         assembly; a translation (Strings.nl.resx and so on) builds into a satellite assembly that
+         single-file publish packs into the exe. NeutralLanguage tells ResourceManager that the
+         main assembly IS English, so an English UI culture never goes looking for a satellite. -->
+    <NeutralLanguage>en</NeutralLanguage>
     <!-- Drop the "+<git commit sha>" suffix the SDK appends by default to
          AssemblyInformationalVersion, which is what File Explorer's Product version and screen
          readers report programmatically. This removes only the suffix: the informational version
@@ -91,6 +96,29 @@
     <!-- Built-in sounds ship inside the assembly too, so the single-file exe needs nothing beside it. -->
     <EmbeddedResource Include="Sounds\BuiltIn\**\*.wav" />
   </ItemGroup>
+
+  <!-- The Strings class (#1313). Resources/Strings.Designer.cs is generated from
+       Resources/Strings.resx by this target and checked in. It can't be generated into obj/ the
+       way the SDK's StronglyTypedFileName metadata does it: WPF's markup pass compiles a temporary
+       copy of this project (the _wpftmp project) that runs only CoreCompile, so a class generated
+       during the main build is missing there and every reference to it fails with CS0103.
+       A file in the source tree is in both projects' Compile glob. The target runs before the
+       markup pass and again before CoreCompile, and is incremental, so the file is rewritten only
+       when the .resx is newer; a string added to the .resx is in the class on the next build.
+       Public because XAML reaches it through {x:Static res:Strings.Key}. -->
+  <Target Name="GenerateStringsClass"
+          BeforeTargets="MarkupCompilePass1;CoreCompile"
+          Inputs="Resources\Strings.resx"
+          Outputs="Resources\Strings.Designer.cs">
+    <GenerateResource Sources="Resources\Strings.resx"
+                      OutputResources="$(IntermediateOutputPath)StringsClassGeneration.resources"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="QuickMail.Resources"
+                      StronglyTypedClassName="Strings"
+                      StronglyTypedFileName="Resources\Strings.Designer.cs"
+                      PublicClass="true"
+                      ExecuteAsTool="false" />
+  </Target>
 
   <ItemGroup>
     <!-- Keep WinForms/Drawing OUT of the implicit global usings (see UseWindowsForms note above) so

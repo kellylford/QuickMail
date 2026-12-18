@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  QuickMail's English strings: the neutral resources every translation is made from (#1313).
+
+  Keys: Area_Thing, for example Settings_LanguageLabel. A count that a translation may need to
+  word differently for one and for several has two entries, Key_One and Key_Other, read with
+  StringsHelper.Count. Placeholders are numbered ({0}, {1}) so a translation can reorder them.
+  Access keys stay inside the string ("Lan_guage:"), so a translator picks a letter that suits
+  the language; it must be unique in its window.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Settings_LanguageGroup" xml:space="preserve">
+    <value>Language</value>
+    <comment>Settings, General tab: heading of the group holding the language choice.</comment>
+  </data>
+  <data name="Settings_LanguageLabel" xml:space="preserve">
+    <value>Lan_guage:</value>
+    <comment>Settings, General tab: label of the language box. The underscore marks the access key.</comment>
+  </data>
+  <data name="Settings_LanguageFollowWindows" xml:space="preserve">
+    <value>Same as Windows</value>
+    <comment>Settings, General tab: the language choice that follows the Windows display language.</comment>
+  </data>
+  <data name="Settings_LanguageRestartNote" xml:space="preserve">
+    <value>QuickMail uses the new language the next time it starts.</value>
+    <comment>Settings, General tab: note under the language box.</comment>
+  </data>
+
+  <data name="Tabs_Opened" xml:space="preserve">
+    <value>Opened tab: {0}. {1}</value>
+    <comment>Spoken when a message opens in a tab. {0} is the tab's title; {1} is Tabs_OpenCount_One or Tabs_OpenCount_Other.</comment>
+  </data>
+  <data name="Tabs_OpenCount_One" xml:space="preserve">
+    <value>{0} tab open.</value>
+    <comment>{0} is the number of message tabs open (1).</comment>
+  </data>
+  <data name="Tabs_OpenCount_Other" xml:space="preserve">
+    <value>{0} tabs open.</value>
+    <comment>{0} is the number of message tabs open.</comment>
+  </data>
+</root>

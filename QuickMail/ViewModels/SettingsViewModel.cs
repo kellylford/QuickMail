@@ -440,6 +440,26 @@ public partial class SettingsViewModel : ObservableObject
         StartupFolderLabel   = string.Empty;
     }
 
+    // ── Language (#1313) ──────────────────────────────────────────────────────
+
+    /// <summary>"Same as Windows", then each available language by its own name.</summary>
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } = BuildLanguageOptions(UiLanguage.Available);
+
+    /// <summary>
+    /// The Language group shows only once there is a language to choose besides English. Until a
+    /// translation is reviewed, a box offering only "Same as Windows" and "English" would be a
+    /// choice with nothing behind it.
+    /// </summary>
+    public bool ShowLanguageSetting => LanguageOptions.Count > 2;
+
+    /// <summary>The chosen language tag, or <see cref="UiLanguage.FollowWindows"/>.</summary>
+    [ObservableProperty]
+    private string _selectedLanguage = UiLanguage.FollowWindows;
+
+    internal static IReadOnlyList<LanguageOption> BuildLanguageOptions(IReadOnlyList<string> available) =>
+        [new LanguageOption(UiLanguage.FollowWindows, Resources.Strings.Settings_LanguageFollowWindows),
+         .. available.Select(tag => new LanguageOption(tag, UiLanguage.NativeName(tag)))];
+
     // ── Saving messages (#728) ────────────────────────────────────────────────
 
     /// <summary>The formats Save (Ctrl+S) can write, for the Save format combo box.</summary>
@@ -576,6 +596,7 @@ public partial class SettingsViewModel : ObservableObject
         CalendarReminderMinutes          = cfg.CalendarReminderMinutes;
         ConfirmEmptyTrash                = cfg.ConfirmEmptyTrash;
         RecentFolderCount                = cfg.RecentFolderCount;
+        SelectedLanguage                 = UiLanguage.Normalize(cfg.UILanguage, UiLanguage.Available);
         SaveMessageFormat                = MessageSaveFormats.FromConfigValue(cfg.SaveMessageFormat);
         SaveMessageFolder                = cfg.SaveMessageFolder;
         NotifyOnNewMail                  = cfg.NotifyOnNewMail;
@@ -680,6 +701,7 @@ public partial class SettingsViewModel : ObservableObject
         cfg.CalendarReminderMinutes          = Math.Clamp(CalendarReminderMinutes, 1, 1440);
         cfg.ConfirmEmptyTrash                = ConfirmEmptyTrash;
         cfg.RecentFolderCount                = Math.Clamp(RecentFolderCount, 0, ConfigModel.RecentFolderLimit);
+        cfg.UILanguage                       = UiLanguage.Normalize(SelectedLanguage, UiLanguage.Available);
         cfg.SaveMessageFormat                = MessageSaveFormats.ToConfigValue(SaveMessageFormat);
         cfg.SaveMessageFolder                = SaveMessageFolder.Trim();
         cfg.NotifyOnNewMail                  = NotifyOnNewMail;
