@@ -164,6 +164,8 @@ public class ComposeWindowCloseTests
             question.Show();
             question.Activate();
             DoEvents();   // the question's own message loop runs queued work
+            // Otherwise focus never left the box and the test proves nothing.
+            Assert.False(window.IsKeyboardFocusWithin);
             question.Close();
             return Task.FromResult<bool?>(null);   // Cancel
         };
@@ -190,6 +192,46 @@ public class ComposeWindowCloseTests
             subject.Focus();
             DoEvents();
             Assert.Equal(["dana@example.com"], box.GetChips().Select(c => c.EmailAddress));
+        }
+        finally { Discard(window); }
+    }
+
+    [StaFact]
+    public async Task SaveDraftSavesTheAddressThatWasBeingTyped()
+    {
+        // #1314: Ctrl+S, the button, the menu and the palette all run SaveDraftCommand, which used to
+        // save without an address still being typed.
+        var (window, vm, _, outbox) = UntouchedWindow(answer: false);
+        try
+        {
+            Box(window, "ToBox").InputBox.Text = "dana@example.com";
+
+            await vm.SaveDraftCommand.ExecuteAsync(null);
+            DoEvents();
+
+            Assert.Contains("dana@example.com", vm.To);
+            Assert.Contains("dana@example.com", Assert.Single(outbox.Enqueued).Compose.To);
+            Assert.Empty(Box(window, "ToBox").InputBox.Text);
+        }
+        finally { Discard(window); }
+    }
+
+    [StaFact]
+    public async Task AutoSaveLeavesTheTypingAlone()
+    {
+        // Committing under the caret while the user types would rewrite the box; only explicit saves do.
+        var (window, vm, _, _) = UntouchedWindow(answer: false);
+        try
+        {
+            var raised = 0;
+            vm.CommitTypedAddressesRequested += () => raised++;
+            Box(window, "ToBox").InputBox.Text = "dana@exa";
+
+            await vm.AutoSaveAsync();
+            DoEvents();
+
+            Assert.Equal(0, raised);
+            Assert.Equal("dana@exa", Box(window, "ToBox").InputBox.Text);
         }
         finally { Discard(window); }
     }

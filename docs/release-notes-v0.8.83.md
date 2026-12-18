@@ -26,6 +26,7 @@
 - On the new message window's formatting toolbar, Left and Right now move past the **Paragraph style** box to the next or previous item. They used to stop on the box and change its style instead, so Bullet list, Numbered list, Link, Image and Clear couldn't be reached with the arrow keys. Up and Down still choose a style, and Alt+Down opens the list. (#1293)
 - The Rename Folder window is now read as a dialog, like New Folder and Move to Folder. Screen readers used to call it a window. (#1294)
 - Closing a new message with an email address still being typed in To, Cc or Bcc now asks whether to save it as a draft. Pressing Escape used to close the window without asking, and the address was lost. (#1305)
+- Save Draft (Ctrl+S, the button, the menu and the Command Palette) and Check Names (Ctrl+K) now include an email address still being typed in To, Cc or Bcc. Save Draft used to save the draft without it, and Check Names skipped it. Auto-save still leaves what you are typing alone. (#1314)
 
 ## Thank You to Contributors
 
