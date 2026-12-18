@@ -75,7 +75,7 @@ public class MenuBarAccessTests
     /// <summary>The top-level menu headers of a window's main menu, read from its XAML.</summary>
     private static List<string> TopLevelMenus(string xamlFile)
     {
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
         var start = xaml.IndexOf("IsMainMenu=\"True\"", StringComparison.Ordinal);
         if (start < 0) start = xaml.IndexOf("x:Name=\"MainMenuBar\"", StringComparison.Ordinal);
         Assert.True(start >= 0, $"{xamlFile}: no main menu found.");

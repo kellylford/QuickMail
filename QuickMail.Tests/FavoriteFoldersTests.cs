@@ -426,7 +426,7 @@ public class FavoriteFoldersTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             var path = Path.Combine(dir.FullName, relative);
-            if (File.Exists(path)) return File.ReadAllText(path);
+            if (File.Exists(path)) return XamlSource.ReadAllText(path);
         }
         throw new InvalidOperationException(relative + " not found.");
     }

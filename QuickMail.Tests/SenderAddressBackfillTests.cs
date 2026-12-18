@@ -800,7 +800,7 @@ public class SenderAddressBackfillStatusTests
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(root.FullName, "QuickMail", "Views"))) root = root.Parent!;
-        var xaml = File.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "MainWindow.xaml"));
         var code = File.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "MainWindow.xaml.cs"));
 
         Assert.Contains("Visibility=\"{Binding SenderAddressStatusText, Converter={StaticResource StringToVisibilityConverter}}\"",

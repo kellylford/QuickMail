@@ -194,7 +194,7 @@ public class MessageBodyFocusReturnTests
     }
 
     private static string View(string file) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
 
     private static string RepoRoot()
     {

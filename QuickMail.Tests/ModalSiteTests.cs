@@ -108,7 +108,7 @@ public class ModalSiteTests
     [InlineData("Views/MessageWindow.xaml")]
     [InlineData("Views/MarkdownPreviewWindow.xaml")]
     public void TheWebView2HostCheckFindsTheMessageWindows(string relative) =>
-        Assert.Matches(WebView2Host, File.ReadAllText(SourcePath(relative)));
+        Assert.Matches(WebView2Host, XamlSource.ReadAllText(SourcePath(relative)));
 
     [Fact]
     public void TheAllowlist_IsCurrentAndKeepsOutWebView2Hosts()
@@ -122,7 +122,7 @@ public class ModalSiteTests
 
             var xaml = path.EndsWith(".xaml.cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : null;
             var hostsWebView2 = xaml is not null && File.Exists(xaml)
-                                && Regex.IsMatch(File.ReadAllText(xaml), WebView2Host);
+                                && Regex.IsMatch(XamlSource.ReadAllText(xaml), WebView2Host);
             Assert.False(hostsWebView2,
                 $"{relative} hosts a WebView2, so its modals must go through SafeModal, not the allowlist.");
         }

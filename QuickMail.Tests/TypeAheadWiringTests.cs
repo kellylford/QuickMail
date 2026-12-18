@@ -248,7 +248,7 @@ public class TypeAheadWiringTests
         // described attribute cannot read as a live declaration in either direction. It also handles
         // single-quoted attributes, whitespace around '=', and entity escapes — all of which a
         // hand-rolled text scan gets wrong, and wrongly reported as a confusing failure.
-        return XDocument.Load(path)
+        return XamlSource.Load(path)
             .Descendants()
             .FirstOrDefault(e => (string?)e.Attribute(X + "Name") == site.ElementName);
     }
@@ -272,7 +272,7 @@ public class TypeAheadWiringTests
             {
                 var relative = Path.GetRelativePath(projectDir, file)
                                    .Replace(Path.DirectorySeparatorChar, '/');
-                yield return (relative, XDocument.Load(file));
+                yield return (relative, XamlSource.Load(file));
             }
         }
     }

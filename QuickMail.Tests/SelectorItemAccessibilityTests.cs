@@ -638,7 +638,7 @@ public class SelectorItemAccessibilityTests
         while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml")))
             dir = System.IO.Path.GetDirectoryName(dir);
         Assert.NotNull(dir);
-        var xaml = System.Xml.Linq.XDocument.Load(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.Load(System.IO.Path.Combine(dir, "QuickMail", "Views", "MainWindow.xaml"));
         System.Xml.Linq.XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var list = xaml.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "MessageList");
         Assert.Equal("False", (string?)list.Attribute("IsTextSearchEnabled"));

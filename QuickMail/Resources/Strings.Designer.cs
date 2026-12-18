@@ -1039,6 +1039,3030 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _About QuickMail.
+        /// </summary>
+        public static string MainWindow_AboutQuickMail {
+            get {
+                return ResourceManager.GetString("MainWindow_AboutQuickMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About QuickMail.
+        /// </summary>
+        public static string MainWindow_AboutQuickMailName {
+            get {
+                return ResourceManager.GetString("MainWindow_AboutQuickMailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account actions.
+        /// </summary>
+        public static string MainWindow_AccountActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_AccountActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string MainWindow_Accounts {
+            get {
+                return ResourceManager.GetString("MainWindow_Accounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account _Settings….
+        /// </summary>
+        public static string MainWindow_AccountSettings {
+            get {
+                return ResourceManager.GetString("MainWindow_AccountSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account Settings.
+        /// </summary>
+        public static string MainWindow_AccountSettingsName {
+            get {
+                return ResourceManager.GetString("MainWindow_AccountSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address _Book….
+        /// </summary>
+        public static string MainWindow_AddressBook {
+            get {
+                return ResourceManager.GetString("MainWindow_AddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Advanced Search….
+        /// </summary>
+        public static string MainWindow_AdvancedSearch {
+            get {
+                return ResourceManager.GetString("MainWindow_AdvancedSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Agenda.
+        /// </summary>
+        public static string MainWindow_Agenda {
+            get {
+                return ResourceManager.GetString("MainWindow_Agenda", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agenda view.
+        /// </summary>
+        public static string MainWindow_AgendaViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_AgendaViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Fla_gged.
+        /// </summary>
+        public static string MainWindow_AllFlagged {
+            get {
+                return ResourceManager.GetString("MainWindow_AllFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _All Mail.
+        /// </summary>
+        public static string MainWindow_AllMail {
+            get {
+                return ResourceManager.GetString("MainWindow_AllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment details.
+        /// </summary>
+        public static string MainWindow_AppointmentDetailsName {
+            get {
+                return ResourceManager.GetString("MainWindow_AppointmentDetailsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arc_hive All from Sender.
+        /// </summary>
+        public static string MainWindow_ArchiveAllFromSender {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveAllFromSender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive All from Sender.
+        /// </summary>
+        public static string MainWindow_ArchiveAllFromSenderName {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveAllFromSenderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arc_hive All to Recipient.
+        /// </summary>
+        public static string MainWindow_ArchiveAllToRecipient {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveAllToRecipient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive All to Recipient.
+        /// </summary>
+        public static string MainWindow_ArchiveAllToRecipientName {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveAllToRecipientName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arc_hive Conversation.
+        /// </summary>
+        public static string MainWindow_ArchiveConversation {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive Conversation.
+        /// </summary>
+        public static string MainWindow_ArchiveConversationName {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveConversationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ask the mail servers too, for mail not on this computer.
+        /// </summary>
+        public static string MainWindow_AskTheMailServersTooForTip {
+            get {
+                return ResourceManager.GetString("MainWindow_AskTheMailServersTooForTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachments.
+        /// </summary>
+        public static string MainWindow_AttachmentsName {
+            get {
+                return ResourceManager.GetString("MainWindow_AttachmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _A → Z.
+        /// </summary>
+        public static string MainWindow_AZ {
+            get {
+                return ResourceManager.GetString("MainWindow_AZ", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string MainWindow_Calendar {
+            get {
+                return ResourceManager.GetString("MainWindow_Calendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar actions.
+        /// </summary>
+        public static string MainWindow_CalendarActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar events.
+        /// </summary>
+        public static string MainWindow_CalendarEventsName {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarEventsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cc.
+        /// </summary>
+        public static string MainWindow_CcName {
+            get {
+                return ResourceManager.GetString("MainWindow_CcName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change Search.
+        /// </summary>
+        public static string MainWindow_ChangeSearch {
+            get {
+                return ResourceManager.GetString("MainWindow_ChangeSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose how many days of mail to sync.
+        /// </summary>
+        public static string MainWindow_ChooseHowManyDaysOfMailTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ChooseHowManyDaysOfMailTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear.
+        /// </summary>
+        public static string MainWindow_Clear {
+            get {
+                return ResourceManager.GetString("MainWindow_Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Clear Default Calendar.
+        /// </summary>
+        public static string MainWindow_ClearDefaultCalendar {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearDefaultCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Default Calendar.
+        /// </summary>
+        public static string MainWindow_ClearDefaultCalendarName {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearDefaultCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear search (Escape).
+        /// </summary>
+        public static string MainWindow_ClearSearchEscapeTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearSearchEscapeTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear search.
+        /// </summary>
+        public static string MainWindow_ClearSearchName {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearSearchName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Startup _Folder.
+        /// </summary>
+        public static string MainWindow_ClearStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Startup Folder.
+        /// </summary>
+        public static string MainWindow_ClearStartupFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearStartupFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Clear View.
+        /// </summary>
+        public static string MainWindow_ClearView {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear View.
+        /// </summary>
+        public static string MainWindow_ClearViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string MainWindow_Close {
+            get {
+                return ResourceManager.GetString("MainWindow_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close search results.
+        /// </summary>
+        public static string MainWindow_CloseSearchResultsName {
+            get {
+                return ResourceManager.GetString("MainWindow_CloseSearchResultsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close these results and go back.
+        /// </summary>
+        public static string MainWindow_CloseTheseResultsAndGoBackHelp {
+            get {
+                return ResourceManager.GetString("MainWindow_CloseTheseResultsAndGoBackHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close these results and go back.
+        /// </summary>
+        public static string MainWindow_CloseTheseResultsAndGoBackTip {
+            get {
+                return ResourceManager.GetString("MainWindow_CloseTheseResultsAndGoBackTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close this tab.
+        /// </summary>
+        public static string MainWindow_CloseThisTabName {
+            get {
+                return ResourceManager.GetString("MainWindow_CloseThisTabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse A_ll Conversations.
+        /// </summary>
+        public static string MainWindow_CollapseAllConversations {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse All Conversations.
+        /// </summary>
+        public static string MainWindow_CollapseAllConversationsName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllConversationsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse A_ll Folders.
+        /// </summary>
+        public static string MainWindow_CollapseAllFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse All Folders.
+        /// </summary>
+        public static string MainWindow_CollapseAllFoldersName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllFoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse A_ll Groups.
+        /// </summary>
+        public static string MainWindow_CollapseAllGroups {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllGroups", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse All Groups.
+        /// </summary>
+        public static string MainWindow_CollapseAllGroupsName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseAllGroupsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Colla_pse Calendar.
+        /// </summary>
+        public static string MainWindow_CollapseCalendar {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse Calendar.
+        /// </summary>
+        public static string MainWindow_CollapseCalendarName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Colla_pse Conversation.
+        /// </summary>
+        public static string MainWindow_CollapseConversation {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse Conversation.
+        /// </summary>
+        public static string MainWindow_CollapseConversationName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseConversationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Colla_pse Folder.
+        /// </summary>
+        public static string MainWindow_CollapseFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse Folder.
+        /// </summary>
+        public static string MainWindow_CollapseFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Colla_pse Group.
+        /// </summary>
+        public static string MainWindow_CollapseGroup {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse Group.
+        /// </summary>
+        public static string MainWindow_CollapseGroupName {
+            get {
+                return ResourceManager.GetString("MainWindow_CollapseGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Comfortable.
+        /// </summary>
+        public static string MainWindow_Comfortable {
+            get {
+                return ResourceManager.GetString("MainWindow_Comfortable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Command _Palette….
+        /// </summary>
+        public static string MainWindow_CommandPalette {
+            get {
+                return ResourceManager.GetString("MainWindow_CommandPalette", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Co_mpact.
+        /// </summary>
+        public static string MainWindow_Compact {
+            get {
+                return ResourceManager.GetString("MainWindow_Compact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection _Diagnostics.
+        /// </summary>
+        public static string MainWindow_ConnectionDiagnostics {
+            get {
+                return ResourceManager.GetString("MainWindow_ConnectionDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection Diagnostics.
+        /// </summary>
+        public static string MainWindow_ConnectionDiagnosticsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ConnectionDiagnosticsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversation actions.
+        /// </summary>
+        public static string MainWindow_ConversationActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ConversationActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy.
+        /// </summary>
+        public static string MainWindow_Copy {
+            get {
+                return ResourceManager.GetString("MainWindow_Copy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy A_ll.
+        /// </summary>
+        public static string MainWindow_CopyAll {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Conversation to Folder.
+        /// </summary>
+        public static string MainWindow_CopyConversationToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyConversationToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy Folder….
+        /// </summary>
+        public static string MainWindow_CopyFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Folder.
+        /// </summary>
+        public static string MainWindow_CopyFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cop_y Messages.
+        /// </summary>
+        public static string MainWindow_CopyMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Messages.
+        /// </summary>
+        public static string MainWindow_CopyMessagesName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Recipient Group to Folder.
+        /// </summary>
+        public static string MainWindow_CopyRecipientGroupToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyRecipientGroupToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Sender Group to Folder.
+        /// </summary>
+        public static string MainWindow_CopySenderGroupToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopySenderGroupToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy to Folder….
+        /// </summary>
+        public static string MainWindow_CopyToFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy to Folder.
+        /// </summary>
+        public static string MainWindow_CopyToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CopyToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Crea_te Rule from Message….
+        /// </summary>
+        public static string MainWindow_CreateRuleFromMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_CreateRuleFromMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create R_ule from Message….
+        /// </summary>
+        public static string MainWindow_CreateRuleFromMessage2 {
+            get {
+                return ResourceManager.GetString("MainWindow_CreateRuleFromMessage2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create Rule from Message.
+        /// </summary>
+        public static string MainWindow_CreateRuleFromMessageName {
+            get {
+                return ResourceManager.GetString("MainWindow_CreateRuleFromMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+P.
+        /// </summary>
+        public static string MainWindow_CtrlShiftPKeys {
+            get {
+                return ResourceManager.GetString("MainWindow_CtrlShiftPKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current folder.
+        /// </summary>
+        public static string MainWindow_CurrentFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_CurrentFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C_ut Messages.
+        /// </summary>
+        public static string MainWindow_CutMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CutMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cut Messag_es.
+        /// </summary>
+        public static string MainWindow_CutMessages2 {
+            get {
+                return ResourceManager.GetString("MainWindow_CutMessages2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cut Messages.
+        /// </summary>
+        public static string MainWindow_CutMessagesName {
+            get {
+                return ResourceManager.GetString("MainWindow_CutMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date.
+        /// </summary>
+        public static string MainWindow_Date {
+            get {
+                return ResourceManager.GetString("MainWindow_Date", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date.
+        /// </summary>
+        public static string MainWindow_DateName {
+            get {
+                return ResourceManager.GetString("MainWindow_DateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Day.
+        /// </summary>
+        public static string MainWindow_Day {
+            get {
+                return ResourceManager.GetString("MainWindow_Day", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day view.
+        /// </summary>
+        public static string MainWindow_DayViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_DayViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string MainWindow_Delete {
+            get {
+                return ResourceManager.GetString("MainWindow_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainWindow_Delete2 {
+            get {
+                return ResourceManager.GetString("MainWindow_Delete2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to De_lete.
+        /// </summary>
+        public static string MainWindow_Delete3 {
+            get {
+                return ResourceManager.GetString("MainWindow_Delete3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete Account.
+        /// </summary>
+        public static string MainWindow_DeleteAccount {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Account.
+        /// </summary>
+        public static string MainWindow_DeleteAccountName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete All from Sender.
+        /// </summary>
+        public static string MainWindow_DeleteAllFromSender {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAllFromSender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete All from Sender.
+        /// </summary>
+        public static string MainWindow_DeleteAllFromSenderName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAllFromSenderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete All to Recipient.
+        /// </summary>
+        public static string MainWindow_DeleteAllToRecipient {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAllToRecipient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete All to Recipient.
+        /// </summary>
+        public static string MainWindow_DeleteAllToRecipientName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAllToRecipientName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete appointment.
+        /// </summary>
+        public static string MainWindow_DeleteAppointmentName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAppointmentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete Conversation.
+        /// </summary>
+        public static string MainWindow_DeleteConversation {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Conversation.
+        /// </summary>
+        public static string MainWindow_DeleteConversationName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteConversationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete Folder.
+        /// </summary>
+        public static string MainWindow_DeleteFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Folder.
+        /// </summary>
+        public static string MainWindow_DeleteFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete message.
+        /// </summary>
+        public static string MainWindow_DeleteMessageName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainWindow_DeleteName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainWindow_DeleteTip {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Density.
+        /// </summary>
+        public static string MainWindow_Density {
+            get {
+                return ResourceManager.GetString("MainWindow_Density", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Edit.
+        /// </summary>
+        public static string MainWindow_Edit {
+            get {
+                return ResourceManager.GetString("MainWindow_Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit appointment.
+        /// </summary>
+        public static string MainWindow_EditAppointmentName {
+            get {
+                return ResourceManager.GetString("MainWindow_EditAppointmentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit a_s New Message.
+        /// </summary>
+        public static string MainWindow_EditAsNewMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_EditAsNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email accounts.
+        /// </summary>
+        public static string MainWindow_EmailAccountsName {
+            get {
+                return ResourceManager.GetString("MainWindow_EmailAccountsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty _Trash.
+        /// </summary>
+        public static string MainWindow_EmptyTrash {
+            get {
+                return ResourceManager.GetString("MainWindow_EmptyTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty Trash.
+        /// </summary>
+        public static string MainWindow_EmptyTrash2 {
+            get {
+                return ResourceManager.GetString("MainWindow_EmptyTrash2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty Trash.
+        /// </summary>
+        public static string MainWindow_EmptyTrashName {
+            get {
+                return ResourceManager.GetString("MainWindow_EmptyTrashName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty Trash.
+        /// </summary>
+        public static string MainWindow_EmptyTrashTip {
+            get {
+                return ResourceManager.GetString("MainWindow_EmptyTrashTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xit.
+        /// </summary>
+        public static string MainWindow_Exit {
+            get {
+                return ResourceManager.GetString("MainWindow_Exit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Expand All Conversations.
+        /// </summary>
+        public static string MainWindow_ExpandAllConversations {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand All Conversations.
+        /// </summary>
+        public static string MainWindow_ExpandAllConversationsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllConversationsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Expand All Folders.
+        /// </summary>
+        public static string MainWindow_ExpandAllFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand All Folders.
+        /// </summary>
+        public static string MainWindow_ExpandAllFoldersName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllFoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Expand All Groups.
+        /// </summary>
+        public static string MainWindow_ExpandAllGroups {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllGroups", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand All Groups.
+        /// </summary>
+        public static string MainWindow_ExpandAllGroupsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandAllGroupsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xpand Calendar.
+        /// </summary>
+        public static string MainWindow_ExpandCalendar {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand Calendar.
+        /// </summary>
+        public static string MainWindow_ExpandCalendarName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xpand Conversation.
+        /// </summary>
+        public static string MainWindow_ExpandConversation {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand Conversation.
+        /// </summary>
+        public static string MainWindow_ExpandConversationName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandConversationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xpand Folder.
+        /// </summary>
+        public static string MainWindow_ExpandFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand Folder.
+        /// </summary>
+        public static string MainWindow_ExpandFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xpand Group.
+        /// </summary>
+        public static string MainWindow_ExpandGroup {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand Group.
+        /// </summary>
+        public static string MainWindow_ExpandGroupName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExpandGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expo_rt Settings….
+        /// </summary>
+        public static string MainWindow_ExportSettings {
+            get {
+                return ResourceManager.GetString("MainWindow_ExportSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export Settings.
+        /// </summary>
+        public static string MainWindow_ExportSettingsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ExportSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fa_vorite Folder.
+        /// </summary>
+        public static string MainWindow_FavoriteFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_FavoriteFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorite Folder.
+        /// </summary>
+        public static string MainWindow_FavoriteFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_FavoriteFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fe_west Messages.
+        /// </summary>
+        public static string MainWindow_FewestMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_FewestMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _File.
+        /// </summary>
+        public static string MainWindow_File {
+            get {
+                return ResourceManager.GetString("MainWindow_File", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to F_ilter.
+        /// </summary>
+        public static string MainWindow_Filter {
+            get {
+                return ResourceManager.GetString("MainWindow_Filter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fla_gged.
+        /// </summary>
+        public static string MainWindow_Flagged {
+            get {
+                return ResourceManager.GetString("MainWindow_Flagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fla_gged First.
+        /// </summary>
+        public static string MainWindow_FlaggedFirst {
+            get {
+                return ResourceManager.GetString("MainWindow_FlaggedFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flag_s.
+        /// </summary>
+        public static string MainWindow_Flags {
+            get {
+                return ResourceManager.GetString("MainWindow_Flags", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flags.
+        /// </summary>
+        public static string MainWindow_FlagsName {
+            get {
+                return ResourceManager.GetString("MainWindow_FlagsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fol_der.
+        /// </summary>
+        public static string MainWindow_Folder {
+            get {
+                return ResourceManager.GetString("MainWindow_Folder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder actions.
+        /// </summary>
+        public static string MainWindow_FolderActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_FolderActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder list.
+        /// </summary>
+        public static string MainWindow_FolderListName {
+            get {
+                return ResourceManager.GetString("MainWindow_FolderListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folders.
+        /// </summary>
+        public static string MainWindow_Folders {
+            get {
+                return ResourceManager.GetString("MainWindow_Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Forward.
+        /// </summary>
+        public static string MainWindow_Forward {
+            get {
+                return ResourceManager.GetString("MainWindow_Forward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MainWindow_Forward2 {
+            get {
+                return ResourceManager.GetString("MainWindow_Forward2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Forwarded.
+        /// </summary>
+        public static string MainWindow_Forwarded {
+            get {
+                return ResourceManager.GetString("MainWindow_Forwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MainWindow_ForwardName {
+            get {
+                return ResourceManager.GetString("MainWindow_ForwardName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MainWindow_ForwardTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ForwardTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} found.
+        /// </summary>
+        public static string MainWindow_FoundCount {
+            get {
+                return ResourceManager.GetString("MainWindow_FoundCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} found for {1}.
+        /// </summary>
+        public static string MainWindow_FoundForQuery {
+            get {
+                return ResourceManager.GetString("MainWindow_FoundForQuery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string MainWindow_From {
+            get {
+                return ResourceManager.GetString("MainWindow_From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string MainWindow_FromName {
+            get {
+                return ResourceManager.GetString("MainWindow_FromName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Get the ARM _Version.
+        /// </summary>
+        public static string MainWindow_GetTheARMVersion {
+            get {
+                return ResourceManager.GetString("MainWindow_GetTheARMVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Get the ARM Version.
+        /// </summary>
+        public static string MainWindow_GetTheARMVersionName {
+            get {
+                return ResourceManager.GetString("MainWindow_GetTheARMVersionName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Go To Date….
+        /// </summary>
+        public static string MainWindow_GoToDate {
+            get {
+                return ResourceManager.GetString("MainWindow_GoToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to date.
+        /// </summary>
+        public static string MainWindow_GoToDateName {
+            get {
+                return ResourceManager.GetString("MainWindow_GoToDateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to _Folder….
+        /// </summary>
+        public static string MainWindow_GoToFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_GoToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Start_up Folder.
+        /// </summary>
+        public static string MainWindow_GoToStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_GoToStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to today.
+        /// </summary>
+        public static string MainWindow_GoToTodayName {
+            get {
+                return ResourceManager.GetString("MainWindow_GoToTodayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Grab Addresses from Message.
+        /// </summary>
+        public static string MainWindow_GrabAddressesFromMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_GrabAddressesFromMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grant Admin _Consent for Your Organization….
+        /// </summary>
+        public static string MainWindow_GrantAdminConsentForYourOrganization {
+            get {
+                return ResourceManager.GetString("MainWindow_GrantAdminConsentForYourOrganization", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grant Admin Consent for Your Organization.
+        /// </summary>
+        public static string MainWindow_GrantAdminConsentForYourOrganizationName {
+            get {
+                return ResourceManager.GetString("MainWindow_GrantAdminConsentForYourOrganizationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Has attachments.
+        /// </summary>
+        public static string MainWindow_HasAttachmentsTip {
+            get {
+                return ResourceManager.GetString("MainWindow_HasAttachmentsTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Help.
+        /// </summary>
+        public static string MainWindow_Help {
+            get {
+                return ResourceManager.GetString("MainWindow_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Hide Folder.
+        /// </summary>
+        public static string MainWindow_HideFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_HideFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide Folder.
+        /// </summary>
+        public static string MainWindow_HideFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_HideFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Import Calendar File (.ics)….
+        /// </summary>
+        public static string MainWindow_ImportCalendarFileIcs {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportCalendarFileIcs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Calendar File.
+        /// </summary>
+        public static string MainWindow_ImportCalendarFileName {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportCalendarFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Impor_t Settings….
+        /// </summary>
+        public static string MainWindow_ImportSettings {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Settings.
+        /// </summary>
+        public static string MainWindow_ImportSettingsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Keyboard Tutorial.
+        /// </summary>
+        public static string MainWindow_KeyboardTutorial {
+            get {
+                return ResourceManager.GetString("MainWindow_KeyboardTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard Tutorial.
+        /// </summary>
+        public static string MainWindow_KeyboardTutorialName {
+            get {
+                return ResourceManager.GetString("MainWindow_KeyboardTutorialName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _1 Year.
+        /// </summary>
+        public static string MainWindow_Last1Year {
+            get {
+                return ResourceManager.GetString("MainWindow_Last1Year", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _1 Year (365 Days).
+        /// </summary>
+        public static string MainWindow_Last1Year365Days {
+            get {
+                return ResourceManager.GetString("MainWindow_Last1Year365Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _30 Days.
+        /// </summary>
+        public static string MainWindow_Last30Days {
+            get {
+                return ResourceManager.GetString("MainWindow_Last30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _6 Months.
+        /// </summary>
+        public static string MainWindow_Last6Months {
+            get {
+                return ResourceManager.GetString("MainWindow_Last6Months", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _6 Months (180 Days).
+        /// </summary>
+        public static string MainWindow_Last6Months180Days {
+            get {
+                return ResourceManager.GetString("MainWindow_Last6Months180Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last _7 Days.
+        /// </summary>
+        public static string MainWindow_Last7Days {
+            get {
+                return ResourceManager.GetString("MainWindow_Last7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Load Pictures.
+        /// </summary>
+        public static string MainWindow_LoadPictures {
+            get {
+                return ResourceManager.GetString("MainWindow_LoadPictures", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Main menu.
+        /// </summary>
+        public static string MainWindow_MainMenuName {
+            get {
+                return ResourceManager.GetString("MainWindow_MainMenuName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Main.
+        /// </summary>
+        public static string MainWindow_MainName {
+            get {
+                return ResourceManager.GetString("MainWindow_MainName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Manage Accounts….
+        /// </summary>
+        public static string MainWindow_ManageAccounts {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage email accounts.
+        /// </summary>
+        public static string MainWindow_ManageEmailAccountsName {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageEmailAccountsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage email accounts.
+        /// </summary>
+        public static string MainWindow_ManageEmailAccountsTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageEmailAccountsTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Rules.
+        /// </summary>
+        public static string MainWindow_ManageRulesName {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageRulesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage _Themes….
+        /// </summary>
+        public static string MainWindow_ManageThemes {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageThemes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Themes.
+        /// </summary>
+        public static string MainWindow_ManageThemesName {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageThemesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Manage Views….
+        /// </summary>
+        public static string MainWindow_ManageViews {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageViews", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Message.
+        /// </summary>
+        public static string MainWindow_Message {
+            get {
+                return ResourceManager.GetString("MainWindow_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message actions.
+        /// </summary>
+        public static string MainWindow_MessageActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message body.
+        /// </summary>
+        public static string MainWindow_MessageBodyName {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageBodyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message List Fi_elds….
+        /// </summary>
+        public static string MainWindow_MessageListFields {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageListFields", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages.
+        /// </summary>
+        public static string MainWindow_MessagesName {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Month.
+        /// </summary>
+        public static string MainWindow_Month {
+            get {
+                return ResourceManager.GetString("MainWindow_Month", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Month grid.
+        /// </summary>
+        public static string MainWindow_MonthGridName {
+            get {
+                return ResourceManager.GetString("MainWindow_MonthGridName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Month view.
+        /// </summary>
+        public static string MainWindow_MonthViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_MonthViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Most Messages.
+        /// </summary>
+        public static string MainWindow_MostMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_MostMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Conversation to Folder.
+        /// </summary>
+        public static string MainWindow_MoveConversationToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveConversationToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Do_wn.
+        /// </summary>
+        public static string MainWindow_MoveDown {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Down.
+        /// </summary>
+        public static string MainWindow_MoveDownName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveDownName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Move Folder….
+        /// </summary>
+        public static string MainWindow_MoveFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Folder.
+        /// </summary>
+        public static string MainWindow_MoveFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Recipient Group to Folder.
+        /// </summary>
+        public static string MainWindow_MoveRecipientGroupToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveRecipientGroupToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Sender Group to Folder.
+        /// </summary>
+        public static string MainWindow_MoveSenderGroupToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveSenderGroupToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Arc_hive.
+        /// </summary>
+        public static string MainWindow_MoveToArchive {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Archive.
+        /// </summary>
+        public static string MainWindow_MoveToArchiveName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToArchiveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to E_nd.
+        /// </summary>
+        public static string MainWindow_MoveToEnd {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to End.
+        /// </summary>
+        public static string MainWindow_MoveToEndName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToEndName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Move to Folder….
+        /// </summary>
+        public static string MainWindow_MoveToFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Folder.
+        /// </summary>
+        public static string MainWindow_MoveToFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Sta_rt.
+        /// </summary>
+        public static string MainWindow_MoveToStart {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Start.
+        /// </summary>
+        public static string MainWindow_MoveToStartName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveToStartName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move _Up.
+        /// </summary>
+        public static string MainWindow_MoveUp {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Up.
+        /// </summary>
+        public static string MainWindow_MoveUpName {
+            get {
+                return ResourceManager.GetString("MainWindow_MoveUpName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Mute All Sounds.
+        /// </summary>
+        public static string MainWindow_MuteAllSounds {
+            get {
+                return ResourceManager.GetString("MainWindow_MuteAllSounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New.
+        /// </summary>
+        public static string MainWindow_New {
+            get {
+                return ResourceManager.GetString("MainWindow_New", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New.
+        /// </summary>
+        public static string MainWindow_New2 {
+            get {
+                return ResourceManager.GetString("MainWindow_New2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New appointment.
+        /// </summary>
+        public static string MainWindow_NewAppointmentName {
+            get {
+                return ResourceManager.GetString("MainWindow_NewAppointmentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newest _First.
+        /// </summary>
+        public static string MainWindow_NewestFirst {
+            get {
+                return ResourceManager.GetString("MainWindow_NewestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New Folder….
+        /// </summary>
+        public static string MainWindow_NewFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_NewFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Folder.
+        /// </summary>
+        public static string MainWindow_NewFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_NewFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New Message.
+        /// </summary>
+        public static string MainWindow_NewMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_NewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message.
+        /// </summary>
+        public static string MainWindow_NewMessageName {
+            get {
+                return ResourceManager.GetString("MainWindow_NewMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message.
+        /// </summary>
+        public static string MainWindow_NewMessageTip {
+            get {
+                return ResourceManager.GetString("MainWindow_NewMessageTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next period.
+        /// </summary>
+        public static string MainWindow_NextPeriodName {
+            get {
+                return ResourceManager.GetString("MainWindow_NextPeriodName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No folder selected.
+        /// </summary>
+        public static string MainWindow_NoFolderSelected {
+            get {
+                return ResourceManager.GetString("MainWindow_NoFolderSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages.
+        /// </summary>
+        public static string MainWindow_NoMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Oldest First.
+        /// </summary>
+        public static string MainWindow_OldestFirst {
+            get {
+                return ResourceManager.GetString("MainWindow_OldestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Open.
+        /// </summary>
+        public static string MainWindow_Open {
+            get {
+                return ResourceManager.GetString("MainWindow_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Advanced Search with this search.
+        /// </summary>
+        public static string MainWindow_OpenAdvancedSearchWithThisSearchHelp {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenAdvancedSearchWithThisSearchHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Advanced Search with this search.
+        /// </summary>
+        public static string MainWindow_OpenAdvancedSearchWithThisSearchTip {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenAdvancedSearchWithThisSearchTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open in New Ta_b.
+        /// </summary>
+        public static string MainWindow_OpenInNewTab {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenInNewTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open _in New Window.
+        /// </summary>
+        public static string MainWindow_OpenInNewWindow {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenInNewWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open message tabs.
+        /// </summary>
+        public static string MainWindow_OpenMessageTabsName {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenMessageTabsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Rules Manager.
+        /// </summary>
+        public static string MainWindow_OpenRulesManagerHelp {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenRulesManagerHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Rules Manager.
+        /// </summary>
+        public static string MainWindow_OpenRulesManagerTip {
+            get {
+                return ResourceManager.GetString("MainWindow_OpenRulesManagerTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste Messa_ges.
+        /// </summary>
+        public static string MainWindow_PasteMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_PasteMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Paste Messages.
+        /// </summary>
+        public static string MainWindow_PasteMessages2 {
+            get {
+                return ResourceManager.GetString("MainWindow_PasteMessages2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste Messages.
+        /// </summary>
+        public static string MainWindow_PasteMessagesName {
+            get {
+                return ResourceManager.GetString("MainWindow_PasteMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Plain Text View.
+        /// </summary>
+        public static string MainWindow_PlainTextView {
+            get {
+                return ResourceManager.GetString("MainWindow_PlainTextView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Enter to open the release page in your browser.
+        /// </summary>
+        public static string MainWindow_PressEnterToOpenTheReleaseTip {
+            get {
+                return ResourceManager.GetString("MainWindow_PressEnterToOpenTheReleaseTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous period.
+        /// </summary>
+        public static string MainWindow_PreviousPeriodName {
+            get {
+                return ResourceManager.GetString("MainWindow_PreviousPeriodName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Print….
+        /// </summary>
+        public static string MainWindow_Print {
+            get {
+                return ResourceManager.GetString("MainWindow_Print", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Print.
+        /// </summary>
+        public static string MainWindow_PrintName {
+            get {
+                return ResourceManager.GetString("MainWindow_PrintName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Read.
+        /// </summary>
+        public static string MainWindow_Read {
+            get {
+                return ResourceManager.GetString("MainWindow_Read", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recipient group actions.
+        /// </summary>
+        public static string MainWindow_RecipientGroupActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_RecipientGroupActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Re_connect.
+        /// </summary>
+        public static string MainWindow_Reconnect {
+            get {
+                return ResourceManager.GetString("MainWindow_Reconnect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reconnect.
+        /// </summary>
+        public static string MainWindow_ReconnectName {
+            get {
+                return ResourceManager.GetString("MainWindow_ReconnectName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Refresh.
+        /// </summary>
+        public static string MainWindow_Refresh {
+            get {
+                return ResourceManager.GetString("MainWindow_Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string MainWindow_Refresh2 {
+            get {
+                return ResourceManager.GetString("MainWindow_Refresh2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string MainWindow_RefreshName {
+            get {
+                return ResourceManager.GetString("MainWindow_RefreshName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string MainWindow_RefreshTip {
+            get {
+                return ResourceManager.GetString("MainWindow_RefreshTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rename Folder….
+        /// </summary>
+        public static string MainWindow_RenameFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_RenameFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Folder.
+        /// </summary>
+        public static string MainWindow_RenameFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_RenameFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Re_order.
+        /// </summary>
+        public static string MainWindow_Reorder {
+            get {
+                return ResourceManager.GetString("MainWindow_Reorder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reorder.
+        /// </summary>
+        public static string MainWindow_ReorderName {
+            get {
+                return ResourceManager.GetString("MainWindow_ReorderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Re_plied.
+        /// </summary>
+        public static string MainWindow_Replied {
+            get {
+                return ResourceManager.GetString("MainWindow_Replied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Reply.
+        /// </summary>
+        public static string MainWindow_Reply {
+            get {
+                return ResourceManager.GetString("MainWindow_Reply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MainWindow_Reply2 {
+            get {
+                return ResourceManager.GetString("MainWindow_Reply2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply _All.
+        /// </summary>
+        public static string MainWindow_ReplyAll {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MainWindow_ReplyAll2 {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyAll2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MainWindow_ReplyAllName {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyAllName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MainWindow_ReplyAllTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyAllTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MainWindow_ReplyName {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MainWindow_ReplyTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ReplyTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Report a Bug.
+        /// </summary>
+        public static string MainWindow_ReportABug {
+            get {
+                return ResourceManager.GetString("MainWindow_ReportABug", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report a Bug.
+        /// </summary>
+        public static string MainWindow_ReportABugName {
+            get {
+                return ResourceManager.GetString("MainWindow_ReportABugName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Reset Folder View.
+        /// </summary>
+        public static string MainWindow_ResetFolderView {
+            get {
+                return ResourceManager.GetString("MainWindow_ResetFolderView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset Folder View.
+        /// </summary>
+        public static string MainWindow_ResetFolderViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_ResetFolderViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resize left and right panes.
+        /// </summary>
+        public static string MainWindow_ResizeLeftAndRightPanesName {
+            get {
+                return ResourceManager.GetString("MainWindow_ResizeLeftAndRightPanesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rules….
+        /// </summary>
+        public static string MainWindow_Rules {
+            get {
+                return ResourceManager.GetString("MainWindow_Rules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string MainWindow_Save {
+            get {
+                return ResourceManager.GetString("MainWindow_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save….
+        /// </summary>
+        public static string MainWindow_Save2 {
+            get {
+                return ResourceManager.GetString("MainWindow_Save2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _All….
+        /// </summary>
+        public static string MainWindow_SaveAll {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save All Attachme_nts….
+        /// </summary>
+        public static string MainWindow_SaveAllAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAllAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save All Attachments.
+        /// </summary>
+        public static string MainWindow_SaveAllAttachmentsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAllAttachmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sa_ve As….
+        /// </summary>
+        public static string MainWindow_SaveAs {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _As….
+        /// </summary>
+        public static string MainWindow_SaveAs2 {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAs2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save As.
+        /// </summary>
+        public static string MainWindow_SaveAsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sa_ve Conversation As….
+        /// </summary>
+        public static string MainWindow_SaveConversationAs {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveConversationAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Conversation As.
+        /// </summary>
+        public static string MainWindow_SaveConversationAsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveConversationAsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sa_ve Messages As….
+        /// </summary>
+        public static string MainWindow_SaveMessagesAs {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveMessagesAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Messages from Sender As.
+        /// </summary>
+        public static string MainWindow_SaveMessagesFromSenderAsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveMessagesFromSenderAsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Messages to Recipient As.
+        /// </summary>
+        public static string MainWindow_SaveMessagesToRecipientAsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveMessagesToRecipientAsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save View….
+        /// </summary>
+        public static string MainWindow_SaveView {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search appointments.
+        /// </summary>
+        public static string MainWindow_SearchAppointmentsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchAppointmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Search Folders….
+        /// </summary>
+        public static string MainWindow_SearchFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search messages.
+        /// </summary>
+        public static string MainWindow_SearchMessagesName {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search the messages in this folder. Escape to clear..
+        /// </summary>
+        public static string MainWindow_SearchTheMessagesInThisFolderTip {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchTheMessagesInThisFolderTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search the Server.
+        /// </summary>
+        public static string MainWindow_SearchTheServer {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchTheServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select message view mode.
+        /// </summary>
+        public static string MainWindow_SelectMessageViewModeHelp {
+            get {
+                return ResourceManager.GetString("MainWindow_SelectMessageViewModeHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select message view mode.
+        /// </summary>
+        public static string MainWindow_SelectMessageViewModeTip {
+            get {
+                return ResourceManager.GetString("MainWindow_SelectMessageViewModeTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Se_nd and Receive.
+        /// </summary>
+        public static string MainWindow_SendAndReceive {
+            get {
+                return ResourceManager.GetString("MainWindow_SendAndReceive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sender group actions.
+        /// </summary>
+        public static string MainWindow_SenderGroupActionsName {
+            get {
+                return ResourceManager.GetString("MainWindow_SenderGroupActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send _Outbox Now.
+        /// </summary>
+        public static string MainWindow_SendOutboxNow {
+            get {
+                return ResourceManager.GetString("MainWindow_SendOutboxNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as _Archive Folder.
+        /// </summary>
+        public static string MainWindow_SetAsArchiveFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_SetAsArchiveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as Archive Folder.
+        /// </summary>
+        public static string MainWindow_SetAsArchiveFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_SetAsArchiveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as _Startup Folder.
+        /// </summary>
+        public static string MainWindow_SetAsStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_SetAsStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as Startup Folder.
+        /// </summary>
+        public static string MainWindow_SetAsStartupFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_SetAsStartupFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_ettings….
+        /// </summary>
+        public static string MainWindow_Settings {
+            get {
+                return ResourceManager.GetString("MainWindow_Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_how All.
+        /// </summary>
+        public static string MainWindow_ShowAll {
+            get {
+                return ResourceManager.GetString("MainWindow_ShowAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show All H_idden Folders.
+        /// </summary>
+        public static string MainWindow_ShowAllHiddenFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_ShowAllHiddenFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show All Hidden Folders.
+        /// </summary>
+        public static string MainWindow_ShowAllHiddenFoldersName {
+            get {
+                return ResourceManager.GetString("MainWindow_ShowAllHiddenFoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_ort.
+        /// </summary>
+        public static string MainWindow_Sort {
+            get {
+                return ResourceManager.GetString("MainWindow_Sort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Sound Tutorial.
+        /// </summary>
+        public static string MainWindow_SoundTutorial {
+            get {
+                return ResourceManager.GetString("MainWindow_SoundTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound Tutorial.
+        /// </summary>
+        public static string MainWindow_SoundTutorialName {
+            get {
+                return ResourceManager.GetString("MainWindow_SoundTutorialName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
+        public static string MainWindow_Status {
+            get {
+                return ResourceManager.GetString("MainWindow_Status", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject.
+        /// </summary>
+        public static string MainWindow_Subject {
+            get {
+                return ResourceManager.GetString("MainWindow_Subject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject.
+        /// </summary>
+        public static string MainWindow_SubjectName {
+            get {
+                return ResourceManager.GetString("MainWindow_SubjectName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncing — {0}.
+        /// </summary>
+        public static string MainWindow_SyncingName {
+            get {
+                return ResourceManager.GetString("MainWindow_SyncingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_ync Range.
+        /// </summary>
+        public static string MainWindow_SyncRange {
+            get {
+                return ResourceManager.GetString("MainWindow_SyncRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync range.
+        /// </summary>
+        public static string MainWindow_SyncRangeName {
+            get {
+                return ResourceManager.GetString("MainWindow_SyncRangeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        public static string MainWindow_Today {
+            get {
+                return ResourceManager.GetString("MainWindow_Today", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To _Me.
+        /// </summary>
+        public static string MainWindow_ToMe {
+            get {
+                return ResourceManager.GetString("MainWindow_ToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string MainWindow_ToName {
+            get {
+                return ResourceManager.GetString("MainWindow_ToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Tools.
+        /// </summary>
+        public static string MainWindow_Tools {
+            get {
+                return ResourceManager.GetString("MainWindow_Tools", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Unread.
+        /// </summary>
+        public static string MainWindow_Unread {
+            get {
+                return ResourceManager.GetString("MainWindow_Unread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use as _Default Calendar for New Appointments.
+        /// </summary>
+        public static string MainWindow_UseAsDefaultCalendarForNew {
+            get {
+                return ResourceManager.GetString("MainWindow_UseAsDefaultCalendarForNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use as Default Calendar for New Appointments.
+        /// </summary>
+        public static string MainWindow_UseAsDefaultCalendarForNewName {
+            get {
+                return ResourceManager.GetString("MainWindow_UseAsDefaultCalendarForNewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use A_utomatic Archive Folder.
+        /// </summary>
+        public static string MainWindow_UseAutomaticArchiveFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_UseAutomaticArchiveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use Automatic Archive Folder.
+        /// </summary>
+        public static string MainWindow_UseAutomaticArchiveFolderName {
+            get {
+                return ResourceManager.GetString("MainWindow_UseAutomaticArchiveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User _Guide.
+        /// </summary>
+        public static string MainWindow_UserGuide {
+            get {
+                return ResourceManager.GetString("MainWindow_UserGuide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to User Guide.
+        /// </summary>
+        public static string MainWindow_UserGuide2 {
+            get {
+                return ResourceManager.GetString("MainWindow_UserGuide2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _View.
+        /// </summary>
+        public static string MainWindow_View {
+            get {
+                return ResourceManager.GetString("MainWindow_View", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View _Mode.
+        /// </summary>
+        public static string MainWindow_ViewMode {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View mode.
+        /// </summary>
+        public static string MainWindow_ViewModeName {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewModeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Views.
+        /// </summary>
+        public static string MainWindow_Views {
+            get {
+                return ResourceManager.GetString("MainWindow_Views", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View User Guide.
+        /// </summary>
+        public static string MainWindow_ViewUserGuideName {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewUserGuideName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View User Guide.
+        /// </summary>
+        public static string MainWindow_ViewUserGuideTip {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewUserGuideTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Watch Conversation.
+        /// </summary>
+        public static string MainWindow_WatchConversation {
+            get {
+                return ResourceManager.GetString("MainWindow_WatchConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Watched.
+        /// </summary>
+        public static string MainWindow_Watched {
+            get {
+                return ResourceManager.GetString("MainWindow_Watched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Watched Conversations….
+        /// </summary>
+        public static string MainWindow_WatchedConversations {
+            get {
+                return ResourceManager.GetString("MainWindow_WatchedConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched Conversations.
+        /// </summary>
+        public static string MainWindow_WatchedConversationsName {
+            get {
+                return ResourceManager.GetString("MainWindow_WatchedConversationsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Week.
+        /// </summary>
+        public static string MainWindow_Week {
+            get {
+                return ResourceManager.GetString("MainWindow_Week", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Week view.
+        /// </summary>
+        public static string MainWindow_WeekViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_WeekViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When.
+        /// </summary>
+        public static string MainWindow_When {
+            get {
+                return ResourceManager.GetString("MainWindow_When", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to With _Attachments.
+        /// </summary>
+        public static string MainWindow_WithAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_WithAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Z → A.
+        /// </summary>
+        public static string MainWindow_ZA {
+            get {
+                return ResourceManager.GetString("MainWindow_ZA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Gmail.
         /// </summary>
         public static string Providers_Gmail {

@@ -95,7 +95,7 @@ public class MessageDetailAttachmentTests
         // attachment list must actually be true for a message that has attachments. Binding it to
         // a flag nobody set (with FallbackValue=Collapsed hiding the mistake) is what made the
         // list unreachable in Window mode.
-        var xaml = XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MessageWindow.xaml"));
+        var xaml = XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MessageWindow.xaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
         var list = xaml.Descendants()

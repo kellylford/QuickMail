@@ -195,7 +195,7 @@ public class MessageBodyKeyRelayTests
                 .ToHashSet(StringComparer.Ordinal);
 
     private static string Source(string file)
-        => File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        => XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
 
     private static string RepoRoot()
     {

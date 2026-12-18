@@ -400,7 +400,7 @@ public class ShortcutExposureTests
         var titles = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"new CommandDefinition\((.*?)\)\);", RegexOptions.Singleline))
             {
                 var id = Regex.Match(m.Groups[1].Value, @"id:\s*""([^""]+)""");
@@ -427,7 +427,7 @@ public class ShortcutExposureTests
         var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"new CommandDefinition\((.*?)\)\);", RegexOptions.Singleline))
             {
                 var args = m.Groups[1].Value;
@@ -455,14 +455,14 @@ public class ShortcutExposureTests
     }
 
     private static IEnumerable<XElement> Elements(string xamlFile) =>
-        XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile)).Descendants();
+        XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile)).Descendants();
 
     private static HashSet<string> RegisteredIds(IEnumerable<string> sources)
     {
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources)
         {
-            var text = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
+            var text = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", source));
             foreach (Match m in Regex.Matches(text, @"id:\s*""([^""]+)"""))
                 ids.Add(m.Groups[1].Value);
             // Compose registers its six heading commands in a loop: id: $"compose.heading{level}".

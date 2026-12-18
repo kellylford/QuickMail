@@ -393,17 +393,19 @@ public class SharedMailboxRuleCommandTests
     public void TheRulesStatusButton_IsNamedByItsTextAlone()
     {
         // Every status string says what it is about; a "Rules — " prefix made the name say "Rules" twice.
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
 
         Assert.Contains("AutomationProperties.Name=\"{Binding RulesStatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("StringFormat='Rules", xaml, StringComparison.Ordinal);
+        // The same prefix coming back through Strings.resx reads here, resolved, without the quote.
+        Assert.DoesNotContain("StringFormat=Rules", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheRulesManagersTitle_IsBoundToTheViewModel()
     {
         // Opened from a shared mailbox the title names the account shown; a fixed title would lose that.
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "UnifiedRulesWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "UnifiedRulesWindow.xaml"));
 
         Assert.Contains("Title=\"{Binding WindowTitle, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
     }
@@ -413,7 +415,7 @@ public class SharedMailboxRuleCommandTests
     {
         // The helper above acts on the items the window finds by these tags, and only if the window calls it.
         var root = RepoRoot();
-        var xaml = File.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml"));
         var code = File.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml.cs"));
 
         Assert.Contains("<Separator Tag=\"CreateRuleSeparator\"/>", xaml, StringComparison.Ordinal);

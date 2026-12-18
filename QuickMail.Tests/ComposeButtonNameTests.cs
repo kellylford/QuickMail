@@ -66,7 +66,7 @@ public class ComposeButtonNameTests
     public void TheButtonHasNoNameOverride(string content)
     {
         var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "ComposeWindow.xaml");
-        var button = XDocument.Load(path).Descendants()
+        var button = XamlSource.Load(path).Descendants()
             .SingleOrDefault(e => e.Name.LocalName == "Button" && e.Attribute("Content")?.Value == content);
         Assert.NotNull(button);
         Assert.Null(button.Attribute("AutomationProperties.Name"));
@@ -77,7 +77,7 @@ public class ComposeButtonNameTests
     private static List<(string Text, string? Name)> Buttons()
     {
         var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "ComposeWindow.xaml");
-        return XDocument.Load(path).Descendants()
+        return XamlSource.Load(path).Descendants()
             .Where(e => e.Name.LocalName == "Button")
             .Select(e => (Text: e.Attribute("Content")?.Value
                                 ?? e.Elements().FirstOrDefault(c => c.Name.LocalName == "TextBlock")?.Attribute("Text")?.Value,

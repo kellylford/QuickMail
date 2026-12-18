@@ -85,7 +85,7 @@ public class KeyboardBasicsXamlTests
     }
 
     private static IEnumerable<XElement> Elements(string relativeFile, string localName) =>
-        XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", relativeFile), LoadOptions.SetLineInfo)
+        XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", relativeFile), LoadOptions.SetLineInfo)
             .Descendants(XName.Get(localName, Presentation));
 
     private static string Describe(XElement e)

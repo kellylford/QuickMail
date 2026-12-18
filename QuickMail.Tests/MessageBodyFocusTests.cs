@@ -75,7 +75,7 @@ public class MessageBodyFocusTests
     }
 
     private static string View(string file) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
 
     /// <summary>
     /// #959 review: the open loop's own first step (focus to the host) raises the host's

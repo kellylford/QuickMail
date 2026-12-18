@@ -46,7 +46,7 @@ public class ContextMenuFallbackTests
     }
 
     private static string Source(string file) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
 
     /// <summary>
     /// The guard statement itself, not the whole handler. Scoped this tightly on purpose: the handler

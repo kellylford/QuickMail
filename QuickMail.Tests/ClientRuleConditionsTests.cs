@@ -785,7 +785,7 @@ public class ClientRuleConditionsTests
         // Subject, all ahead of the Advanced section (review of #806). The address lists' labels say what they mean.
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(root.FullName, "QuickMail", "Views"))) root = root.Parent!;
-        var xaml = File.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
 
         var sender = xaml.IndexOf("Content=\"Sender contains\"", StringComparison.Ordinal);
         var from = xaml.IndexOf("Content=\"From any of these addresses (comma-separated)\"", StringComparison.Ordinal);
