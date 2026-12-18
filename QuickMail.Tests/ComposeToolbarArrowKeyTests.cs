@@ -64,24 +64,27 @@ public class ComposeToolbarArrowKeyTests
     }
 
     // The handler's decision, without real input: on the closed box Left and Right are taken and
-    // move logical focus along the toolbar, leaving the style alone; Up and Down are left to the box.
+    // move logical focus along the toolbar, leaving the style alone; Up and Down are left to the
+    // box. A ToolBar is its own focus scope, so its logical focus is read from it, not the window.
     [StaFact]
-    public void ClosedBox_LeftAndRight_MoveAlongTheToolbar_UpAndDownAreLeftToTheBox()
+    public void ClosedBoxTakesLeftAndRightLeavesUpAndDownToTheBox()
     {
         var window = HtmlWindow(activated: false);
         try
         {
             var combo = Combo(window);
+            var toolbar = window.FindName("FormattingToolbar") as ToolBar;
+            Assert.NotNull(toolbar);
             var index = combo.SelectedIndex;
-            combo.Focus();
 
+            combo.Focus();
             Assert.True(RaiseKey(combo, Key.Right));
-            Assert.Same(ToolbarButton(window, "Bullet list"), FocusManager.GetFocusedElement(window));
+            Assert.Same(ToolbarButton(window, "Bullet list"), FocusManager.GetFocusedElement(toolbar!));
             Assert.Equal(index, combo.SelectedIndex);
 
             combo.Focus();
             Assert.True(RaiseKey(combo, Key.Left));
-            Assert.Same(ToolbarButton(window, "Strikethrough"), FocusManager.GetFocusedElement(window));
+            Assert.Same(ToolbarButton(window, "Strikethrough"), FocusManager.GetFocusedElement(toolbar!));
             Assert.Equal(index, combo.SelectedIndex);
 
             Assert.False(RaiseKey(combo, Key.Down));
@@ -94,7 +97,7 @@ public class ComposeToolbarArrowKeyTests
     // and nothing applied by arrowing past the box.
     [StaFact(Skip = InputTests.SkipReason,
              SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
-    public void RealArrowKeys_ReachEveryToolbarItem_BothWays()
+    public void RealArrowKeysReachEveryToolbarItemBothWays()
     {
         const ushort VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28;
         var window = HtmlWindow(activated: true);
@@ -140,6 +143,26 @@ public class ComposeToolbarArrowKeyTests
             OsInput.PressKey(VK_UP);
             Assert.True(PumpUntil(() => combo.SelectedIndex == start), $"Up: style index {combo.SelectedIndex}");
             Assert.Equal("Paragraph style", Focused());
+
+            // A style chosen with Down but not committed is put back when Right or Left leaves the
+            // box, and nothing is applied to the text.
+            var editor = window.FindName("RichBodyBox") as RichTextBox;
+            Assert.NotNull(editor);
+            var htmlBefore = QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor!.Document);
+            foreach (var (vk, lands) in new[] { (VK_RIGHT, "Bullet list"), (VK_LEFT, "Strikethrough") })
+            {
+                if (Focused() != "Paragraph style")
+                {
+                    OsInput.PressKey(vk == VK_RIGHT ? VK_LEFT : VK_RIGHT);
+                    Assert.True(PumpUntil(() => Focused() == "Paragraph style"), $"back to the box: focus on {Focused()}");
+                }
+                OsInput.PressKey(VK_DOWN);
+                Assert.True(PumpUntil(() => combo.SelectedIndex == start + 1), $"Down: style index {combo.SelectedIndex}");
+                OsInput.PressKey(vk);
+                Assert.True(PumpUntil(() => Focused() == lands), $"leaving the box: focus on {Focused()}, expected {lands}");
+                Assert.True(PumpUntil(() => combo.SelectedIndex == start), $"after leaving: style index {combo.SelectedIndex}");
+                Assert.Equal(htmlBefore, QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor.Document));
+            }
         }
         finally { window.Close(); }
     }
