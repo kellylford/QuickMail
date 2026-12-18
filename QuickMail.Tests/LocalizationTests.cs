@@ -1,0 +1,213 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using QuickMail.Helpers;
+using QuickMail.Models;
+using QuickMail.Resources;
+using QuickMail.Services;
+using QuickMail.ViewModels;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// Localization groundwork (#1313, phase 1): the UILanguage setting, how it resolves at startup,
+/// the Strings resources and StringsHelper. Nothing here may change what an English user sees or
+/// hears.
+/// </summary>
+public class LocalizationTests
+{
+    private static ProfileContext TempProfile() =>
+        new(Path.Combine(Path.GetTempPath(), $"QM-Localization-{Guid.NewGuid():N}"));
+
+    // Runs code with this thread's UI culture set, then puts it back. CurrentUICulture is per
+    // thread (async-local), so parallel tests are unaffected.
+    private static T WithUiCulture<T>(string name, Func<T> body)
+    {
+        var saved = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+        try { return body(); }
+        finally { CultureInfo.CurrentUICulture = saved; }
+    }
+
+    // ── The setting ──────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("   ", "")]
+    [InlineData("en", "en")]
+    [InlineData(" EN ", "en")]
+    [InlineData("nl", "")]      // not offered until a Dutch translation is reviewed
+    [InlineData("xx-bogus", "")]
+    public void NormalizeKeepsOnlyOfferedLanguages(string? value, string expected) =>
+        Assert.Equal(expected, UiLanguage.Normalize(value, ["en"]));
+
+    [Fact]
+    public void NormalizeStoresTheTagAsListed()
+    {
+        Assert.Equal("nl", UiLanguage.Normalize("NL", ["en", "nl"]));
+        Assert.Equal("pt-BR", UiLanguage.Normalize("pt-br", ["en", "pt-BR"]));
+    }
+
+    [Fact]
+    public void ResolveFollowingWindowsLeavesTheCultureAlone()
+    {
+        Assert.Null(UiLanguage.Resolve(UiLanguage.FollowWindows, UiLanguage.Available));
+        Assert.Null(UiLanguage.Resolve(null, UiLanguage.Available));
+        // A language that is no longer offered also follows Windows, rather than failing startup.
+        Assert.Null(UiLanguage.Resolve("nl", ["en"]));
+    }
+
+    [Fact]
+    public void ResolveAChosenLanguageGivesItsCulture()
+    {
+        Assert.Equal("en", UiLanguage.Resolve("en", ["en"])!.Name);
+        Assert.Equal("nl", UiLanguage.Resolve("nl", ["en", "nl"])!.Name);
+    }
+
+    [Fact]
+    public void ApplyFollowingWindowsChangesNothing()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        var beforeDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        UiLanguage.Apply(UiLanguage.FollowWindows);
+        Assert.Same(before, CultureInfo.CurrentUICulture);
+        Assert.Same(beforeDefault, CultureInfo.DefaultThreadCurrentUICulture);
+    }
+
+    [Fact]
+    public void EnglishIsOfferedAndListedFirst()
+    {
+        Assert.Equal("en", UiLanguage.Available[0]);
+        Assert.Equal("English", UiLanguage.NativeName("en"));
+        Assert.Equal("Nederlands", UiLanguage.NativeName("nl"));
+    }
+
+    [Fact]
+    public void ConfigIniRoundTripsTheLanguageAndDropsAnUnknownOne()
+    {
+        var profile = TempProfile();
+        var service = new ConfigService(profile);
+        var config = service.Load();
+        Assert.Equal(UiLanguage.FollowWindows, config.UILanguage);   // the default follows Windows
+
+        config.UILanguage = "en";
+        service.Save(config);
+        Assert.Equal("en", new ConfigService(profile).Load().UILanguage);
+
+        File.WriteAllText(Path.Combine(profile.ProfileDir, "config.ini"), "[global]\r\nUILanguage = klingon\r\n");
+        Assert.Equal(UiLanguage.FollowWindows, new ConfigService(profile).Load().UILanguage);
+    }
+
+    // ── Settings ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void SettingsOffersSameAsWindowsThenEachLanguageByItsOwnName()
+    {
+        var options = SettingsViewModel.BuildLanguageOptions(["en", "nl"]);
+        Assert.Equal(["Same as Windows", "English", "Nederlands"], options.Select(o => o.Name));
+        Assert.Equal(["", "en", "nl"], options.Select(o => o.Tag));
+        // A screen reader reads a bound item's name from ToString().
+        Assert.Equal("Nederlands", options[2].ToString());
+    }
+
+    [Fact]
+    public void SettingsHidesTheLanguageBoxUntilThereIsALanguageBesidesEnglish()
+    {
+        var vm = new SettingsViewModel(new StubConfigService(), new StubCommandRegistry());
+        Assert.Equal(["Same as Windows", "English"], vm.LanguageOptions.Select(o => o.Name));
+        Assert.False(vm.ShowLanguageSetting);
+    }
+
+    [Fact]
+    public void SettingsRoundTripsTheLanguage()
+    {
+        var config = new StubConfigService();
+        config.Save(new ConfigModel { UILanguage = "en" });
+        var vm = new SettingsViewModel(config, new StubCommandRegistry());
+        Assert.Equal("en", vm.SelectedLanguage);
+
+        vm.SelectedLanguage = UiLanguage.FollowWindows;
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(UiLanguage.FollowWindows, config.Load().UILanguage);
+    }
+
+    // ── Strings and StringsHelper ────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("en", 0, false)]
+    [InlineData("en", 1, true)]
+    [InlineData("en", 2, false)]
+    [InlineData("nl", 1, true)]
+    [InlineData("nl", 0, false)]
+    [InlineData("fr", 0, true)]
+    [InlineData("fr", 1, true)]
+    [InlineData("fr", 2, false)]
+    public void IsOneFollowsTheLanguagesPluralRule(string language, long count, bool one) =>
+        Assert.Equal(one, StringsHelper.IsOne(count, language));
+
+    [Theory]
+    [InlineData("en-US", "en")]
+    [InlineData("fr-FR", "en")]     // no French translation: the text shown is English
+    [InlineData("nl-NL", "nl")]     // nl is offered: its parent matches
+    [InlineData("nl-BE", "nl")]
+    [InlineData("de-DE", "en")]
+    public void ShownLanguageIsTheClosestOfferedTranslation(string uiCulture, string expected) =>
+        Assert.Equal(expected, StringsHelper.ShownLanguage(CultureInfo.GetCultureInfo(uiCulture), ["en", "nl"]));
+
+    [Fact]
+    public void ZeroOnFrenchWindowsWithNoFrenchTranslationUsesTheEnglishPlural()
+    {
+        // The plural rule follows the language on screen, not the Windows language (review of #1316).
+        var text = WithUiCulture("fr-FR", () =>
+            StringsHelper.Count(0, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other));
+        Assert.Equal("0 tabs open.", text);
+    }
+
+    [Fact]
+    public void TheOpenedTabAnnouncementIsWordForWordWhatItWas()
+    {
+        // Before #1313: $"Opened tab: {title}. {n} tab{(n == 1 ? "" : "s")} open."
+        string Say(int n) => StringsHelper.Format(Strings.Tabs_Opened, "Lunch on Friday",
+            StringsHelper.Count(n, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other));
+
+        WithUiCulture("en-US", () =>
+        {
+            Assert.Equal("Opened tab: Lunch on Friday. 1 tab open.", Say(1));
+            Assert.Equal("Opened tab: Lunch on Friday. 2 tabs open.", Say(2));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void CountPutsTheCountFirstAndFurtherValuesAfterIt()
+    {
+        var text = WithUiCulture("en-US", () => StringsHelper.Count(3, "{0} of {1}", "{0} in {1}", "Inbox"));
+        Assert.Equal("3 in Inbox", text);
+    }
+
+    [Fact]
+    public void ALanguageWithNoTranslationFallsBackToEnglish()
+    {
+        // No Strings.nl.resx yet: Dutch must read the English text, not a blank or a key name.
+        var dutch = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), CultureInfo.GetCultureInfo("nl"));
+        Assert.Equal("Same as Windows", dutch);
+    }
+
+    [Fact]
+    public void EveryStringInTheResxIsInTheStringsClassAndPluralsComeInPairs()
+    {
+        // Strings.Designer.cs is generated from the .resx on every build; a stale copy checked in
+        // without building would miss a key here.
+        var resx = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources", "Strings.resx"));
+        var names = resx.Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToList();
+        Assert.NotEmpty(names);
+        foreach (var name in names)
+            Assert.True(typeof(Strings).GetProperty(name) != null, $"Strings has no property {name}; build QuickMail to regenerate Strings.Designer.cs.");
+        foreach (var one in names.Where(n => n.EndsWith("_One", StringComparison.Ordinal)))
+            Assert.Contains(one[..^"_One".Length] + "_Other", names);
+    }
+}

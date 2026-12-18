@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:helpers="clr-namespace:QuickMail.Helpers"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
         Title="Settings"
         Height="560" Width="520"
@@ -31,6 +32,32 @@
             <TabItem Header="_General" AutomationProperties.Name="General settings">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
+                        <!-- Language Group (#1313). Collapsed until a reviewed translation gives a
+                             real choice (ShowLanguageSetting). Its access key is checked for
+                             uniqueness in this tab when it first shows. -->
+                        <GroupBox x:Name="LanguageGroup"
+                                  Header="{x:Static res:Strings.Settings_LanguageGroup}"
+                                  Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_LanguageGroup}"
+                                  Visibility="{Binding ShowLanguageSetting, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel>
+                                <Label x:Name="LanguageLabel"
+                                       Content="{x:Static res:Strings.Settings_LanguageLabel}"
+                                       Target="{Binding ElementName=LanguageCombo}"
+                                       FontWeight="SemiBold"/>
+                                <ComboBox x:Name="LanguageCombo"
+                                          ItemsSource="{Binding LanguageOptions}"
+                                          DisplayMemberPath="Name"
+                                          SelectedValuePath="Tag"
+                                          SelectedValue="{Binding SelectedLanguage, Mode=TwoWay}"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_LanguageRestartNote}"/>
+                                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
+                                           Text="{x:Static res:Strings.Settings_LanguageRestartNote}"/>
+                            </StackPanel>
+                        </GroupBox>
+
                         <!-- Message List Group -->
                         <GroupBox Header="Message _List" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="Message list settings">
                             <StackPanel>

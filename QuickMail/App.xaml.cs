@@ -637,6 +637,9 @@ public partial class App : Application
             var contactSyncService  = new ContactSyncService(accountService, contactService, graphContactSource, googleContactSource, iCloudContactSource);
 
             var startupCfg = configService.Load();
+            // #1313: the UI language, before any window or view model reads a string. Following
+            // Windows (the default) leaves the culture untouched.
+            UiLanguage.Apply(startupCfg.UILanguage);
             // #300: before any window with a text field exists, so every editor that loads from
             // here on sends Space to screen readers as a typed character.
             TypedSpaceFix.Register();
