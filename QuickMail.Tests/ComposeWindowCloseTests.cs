@@ -225,11 +225,14 @@ public class ComposeWindowCloseTests
         {
             var raised = 0;
             vm.CommitTypedAddressesRequested += () => raised++;
+            vm.Subject = "Lunch";   // an edit, so auto-save really saves rather than skipping
             Box(window, "ToBox").InputBox.Text = "dana@exa";
+            var before = vm.AutoSaveText;
 
             await vm.AutoSaveAsync();
             DoEvents();
 
+            Assert.NotEqual(before, vm.AutoSaveText);   // it ran
             Assert.Equal(0, raised);
             Assert.Equal("dana@exa", Box(window, "ToBox").InputBox.Text);
         }
