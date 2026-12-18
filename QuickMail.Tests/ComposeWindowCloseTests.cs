@@ -147,6 +147,47 @@ public class ComposeWindowCloseTests
         finally { Discard(window); }
     }
 
+    private static void LoseFocus(UIElement element) =>
+        element.RaiseEvent(new System.Windows.Input.KeyboardFocusChangedEventArgs(
+            System.Windows.Input.Keyboard.PrimaryDevice, 0, element, null)
+        {
+            RoutedEvent = UIElement.LostKeyboardFocusEvent,
+        });
+
+    [StaFact]
+    public void TheQuestionTakingFocusDoesNotMakeTheTypedTextAnAddress()
+    {
+        // Seen in acceptance testing of a 0.8.83 build: the "Save Draft?" box takes focus from the To
+        // box, whose focus-loss commit then ran inside the box's message loop, so Cancel came back to
+        // an address rather than the text as typed. Modelled here: focus leaves during the question.
+        var (window, vm, _, _) = UntouchedWindow(answer: null);
+        var box = Box(window, "ToBox");
+        window.ConfirmSaveOnClose = () =>
+        {
+            LoseFocus(box.InputBox);
+            DoEvents();   // the question's own message loop runs queued work
+            return Task.FromResult<bool?>(null);   // Cancel
+        };
+        try
+        {
+            box.InputBox.Text = "dana@example.com";
+
+            window.Close();
+            DoEvents();
+
+            Assert.True(window.IsVisible);
+            Assert.Equal("dana@example.com", box.InputBox.Text);
+            Assert.Empty(box.GetChips());
+            Assert.Equal(string.Empty, vm.To ?? string.Empty);
+
+            // Held only while the question is open: leaving the box afterwards commits as usual.
+            LoseFocus(box.InputBox);
+            DoEvents();
+            Assert.Equal(["dana@example.com"], box.GetChips().Select(c => c.EmailAddress));
+        }
+        finally { Discard(window); }
+    }
+
     [StaFact]
     public void YesSavesTheAddressThatWasBeingTyped()
     {
