@@ -422,12 +422,6 @@ public partial class ComposeWindow : Window
 
     // ── Address helpers ───────────────────────────────────────────────────────
 
-    private void SetHoldTypedText(bool hold)
-    {
-        foreach (var box in new[] { ToBox, CcBox, BccBox })
-            box.HoldTypedText = hold;
-    }
-
     private void CommitAllAddressInputs()
     {
         foreach (var box in new[] { ToBox, CcBox, BccBox })
@@ -573,20 +567,10 @@ public partial class ComposeWindow : Window
         e.Cancel = true;
 
         // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
-        // The question takes focus from an address box, which would otherwise make its typed text an
-        // address before the user answers; Cancel must leave it as typed (#1305). The focus-loss commit
-        // is queued while the question's own message loop runs, so it is held until the answer is in.
+        // The question takes focus out of this window, which leaves an address box's typed text as
+        // it is, so Cancel comes back to it as typed (#1305).
         var confirm = ConfirmSaveOnClose;
-        bool? decision;
-        SetHoldTypedText(true);
-        try
-        {
-            decision = confirm != null ? await confirm() : false;
-        }
-        finally
-        {
-            SetHoldTypedText(false);
-        }
+        var decision = confirm != null ? await confirm() : false;
 
         if (decision == null)
             return; // cancelled — keep window open

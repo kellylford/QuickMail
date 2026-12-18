@@ -147,29 +147,32 @@ public class ComposeWindowCloseTests
         finally { Discard(window); }
     }
 
-    private static void LoseFocus(UIElement element) =>
-        element.RaiseEvent(new System.Windows.Input.KeyboardFocusChangedEventArgs(
-            System.Windows.Input.Keyboard.PrimaryDevice, 0, element, null)
-        {
-            RoutedEvent = UIElement.LostKeyboardFocusEvent,
-        });
-
     [StaFact]
     public void TheQuestionTakingFocusDoesNotMakeTheTypedTextAnAddress()
     {
         // Seen in acceptance testing of a 0.8.83 build: the "Save Draft?" box takes focus from the To
-        // box, whose focus-loss commit then ran inside the box's message loop, so Cancel came back to
-        // an address rather than the text as typed. Modelled here: focus leaves during the question.
+        // box, whose focus-loss commit then made the typed text an address, so Cancel came back to an
+        // address rather than the text as typed. Modelled with real focus: another window is
+        // activated while the question is open, as the question box is.
         var (window, vm, _, _) = UntouchedWindow(answer: null);
         var box = Box(window, "ToBox");
+        var subject = window.FindName("SubjectBox") as System.Windows.Controls.TextBox;
+        Assert.NotNull(subject);
         window.ConfirmSaveOnClose = () =>
         {
-            LoseFocus(box.InputBox);
+            var question = new Window { Width = 200, Height = 100, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            question.Show();
+            question.Activate();
             DoEvents();   // the question's own message loop runs queued work
+            question.Close();
             return Task.FromResult<bool?>(null);   // Cancel
         };
         try
         {
+            window.Activate();
+            box.InputBox.Focus();
+            DoEvents();
+            Assert.True(box.InputBox.IsKeyboardFocused);
             box.InputBox.Text = "dana@example.com";
 
             window.Close();
@@ -180,8 +183,11 @@ public class ComposeWindowCloseTests
             Assert.Empty(box.GetChips());
             Assert.Equal(string.Empty, vm.To ?? string.Empty);
 
-            // Held only while the question is open: leaving the box afterwards commits as usual.
-            LoseFocus(box.InputBox);
+            // Moving to another field in the window still commits it, as Tab does.
+            window.Activate();
+            box.InputBox.Focus();
+            DoEvents();
+            subject.Focus();
             DoEvents();
             Assert.Equal(["dana@example.com"], box.GetChips().Select(c => c.EmailAddress));
         }
