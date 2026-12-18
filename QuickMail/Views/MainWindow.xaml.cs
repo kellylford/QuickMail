@@ -8942,7 +8942,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var returnFocus = Keyboard.FocusedElement as UIElement;
         var openedIn = _vm.SelectedFolder?.FullName;
         var previous = _vm.CurrentSearchResultsRequest
-            ?? (_vm.IsSearchActive && !string.IsNullOrWhiteSpace(_vm.SearchText)
+            ?? (_vm.IsSearchFiltering
                 ? new AdvancedSearchRequest(_vm.SearchText, InCurrentFolder: true, [])
                 : null);
         var folder = _vm.SelectedFolder is { IsHeader: false } f && !_vm.IsSearchResultsView ? f.DisplayName : null;

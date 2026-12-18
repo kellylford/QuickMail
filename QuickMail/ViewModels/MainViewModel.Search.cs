@@ -199,6 +199,9 @@ public partial class MainViewModel
         return true;
     }
 
+    /// <summary>True while text in the search box is filtering the message list on screen.</summary>
+    public bool IsSearchFiltering => IsSearchActive && !string.IsNullOrWhiteSpace(SearchText);
+
     /// <summary>True while the message list is showing Advanced Search's results.</summary>
     public bool IsSearchResultsView =>
         SelectedFolder != null && TryGetSearchResultsFromSentinel(SelectedFolder.FullName, out _, out _);
