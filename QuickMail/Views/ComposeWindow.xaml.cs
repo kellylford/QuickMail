@@ -2447,6 +2447,21 @@ public partial class ComposeWindow : Window
 
     private void ParagraphStyleCombo_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Left and Right on the closed box move along the toolbar, as they do from every button
+        // and as in a native toolbar with a combo box; Up, Down and Alt+Down still choose a style
+        // or open the list. A closed ComboBox would otherwise take them as selection changes and
+        // the buttons after it could not be reached with the arrows. In the open list they are
+        // left to the ComboBox.
+        if (!ParagraphStyleCombo.IsDropDownOpen
+            && (e.Key == Key.Left || e.Key == Key.Right)
+            && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            ParagraphStyleCombo.MoveFocus(new TraversalRequest(
+                e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+            return;
+        }
+
         if (e.Key == Key.Escape && ParagraphStyleCombo.IsDropDownOpen)
             _paragraphStyleCancelled = true;
         else if (e.Key == Key.Return && !ParagraphStyleCombo.IsDropDownOpen && Keyboard.Modifiers == ModifierKeys.None)
