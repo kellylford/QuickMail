@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
+using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Services;
 
@@ -62,6 +63,12 @@ internal static class AccessibilityHelper
     public static void Announce(UIElement element, string text, bool interrupt = false,
         AnnouncementCategory category = AnnouncementCategory.Result, bool force = false)
     {
+        // Pseudo-language run (#1313): speech that didn't come through Strings is English left
+        // in the code. Log it before the settings filter it out, so a run turns up every spoken
+        // string still to move, whichever announcements are turned on.
+        if (UiLanguage.IsPseudo && !string.IsNullOrEmpty(text) && UiLanguage.HasEnglishOutsideStrings(text))
+            UiLanguage.ReportEnglish($"Speech, {category}", text);
+
         if (!force && !_masterEnabled) return;
         if (!force && !IsCategoryEnabled(category)) return;
         if (string.IsNullOrEmpty(text)) return;

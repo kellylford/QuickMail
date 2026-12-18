@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 
 namespace QuickMail.Helpers;
 
@@ -56,6 +57,85 @@ public static class UiLanguage
         if (culture == null) return;
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
+    }
+
+    // ── The pseudo-language: finding English that never went through Strings ──────────────
+
+    /// <summary>The startup flag that shows QuickMail in the pseudo-language.</summary>
+    public const string PseudoLocaleArg = "--pseudoLocale";
+
+    /// <summary>The pseudo-language's culture: Windows' own pseudo-locale tag.</summary>
+    public const string PseudoLocale = "qps-ploc";
+
+    /// <summary>The marks every pseudo-language string is wrapped in.</summary>
+    public const char PseudoOpen = '⟦', PseudoClose = '⟧';
+
+    /// <summary>True when QuickMail was started in the pseudo-language.</summary>
+    public static bool IsPseudo { get; private set; }
+
+    /// <summary>
+    /// The Windows display language as it was before <see cref="ApplyPseudo"/>. Whatever reads
+    /// the UI culture for something that leaves the app, such as the <c>lang</c> of sent mail,
+    /// uses this in a pseudo-language run rather than tagging real mail "qps".
+    /// </summary>
+    public static CultureInfo WindowsUiCulture { get; private set; } = CultureInfo.CurrentUICulture;
+
+    /// <summary>The file a pseudo-language run writes its findings to, in the profile folder.</summary>
+    public const string FindingsFileName = "l10n-english.log";
+
+    private static string? _findingsPath;
+    private static readonly object FindingsLock = new();
+
+    /// <summary>
+    /// Shows QuickMail in the pseudo-language for this run, whatever the setting says. Never
+    /// saved and never offered in Settings: it's a tool for finding untranslated text. Findings
+    /// go to <see cref="FindingsFileName"/> in <paramref name="profileDir"/>, a file of their own,
+    /// so the run needs neither quickmail.log nor the logging setting. Spoken text can include
+    /// subjects and names, so run it with a test profile (--profileDir).
+    /// </summary>
+    public static void ApplyPseudo(string profileDir)
+    {
+        WindowsUiCulture = CultureInfo.CurrentUICulture;
+        var culture = CultureInfo.GetCultureInfo(PseudoLocale);
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        _findingsPath = Path.Combine(profileDir, FindingsFileName);
+        IsPseudo = true;
+        ReportEnglish("Start", $"Pseudo-language run ({PseudoLocale}) {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+    }
+
+    /// <summary>
+    /// True when <paramref name="text"/> has words outside every ⟦ ⟧ pair: English typed into the
+    /// code, even when part of the sentence did come through Strings ("⟦Opened tab⟧ 3 messages").
+    /// User data inside a sentence (a subject, a folder name) also counts, so a finding is for a
+    /// person to read, not an error.
+    /// </summary>
+    public static bool HasEnglishOutsideStrings(string text)
+    {
+        // Peel off innermost pairs until none are left; nested values come from Format.
+        var rest = text;
+        while (true)
+        {
+            var close = rest.IndexOf(PseudoClose, StringComparison.Ordinal);
+            if (close < 0) break;
+            var open = rest.LastIndexOf(PseudoOpen, close);
+            if (open < 0) break;
+            rest = string.Concat(rest.AsSpan(0, open), " ", rest.AsSpan(close + 1));
+        }
+        return rest.Any(char.IsLetter);
+    }
+
+    /// <summary>Appends a finding to the run's findings file. Never throws: it's a test aid.</summary>
+    public static void ReportEnglish(string kind, string text)
+    {
+        if (_findingsPath is null) return;
+        try
+        {
+            lock (FindingsLock)
+                File.AppendAllText(_findingsPath, $"[{kind}] {text.ReplaceLineEndings(" ")}{Environment.NewLine}");
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>A language's name in that language, as language pickers show it ("English", "Nederlands").</summary>

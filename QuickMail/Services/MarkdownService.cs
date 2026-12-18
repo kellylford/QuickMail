@@ -105,7 +105,8 @@ public sealed class MarkdownService : IMarkdownService
     {
         // A complete, valid HTML5 document: doctype, lang (WCAG 3.1.1), charset,
         // and a title (WCAG 2.4.2) taken from the message subject when available.
-        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        // Never the pseudo-language's "qps" (#1313): mail leaves the app.
+        var lang = (UiLanguage.IsPseudo ? UiLanguage.WindowsUiCulture : CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
         if (string.IsNullOrWhiteSpace(lang)) lang = "en";
         var docTitle = string.IsNullOrWhiteSpace(title) ? "Email message" : title;
 
