@@ -41,6 +41,14 @@ public partial class TokenizedAddressBox : UserControl
     /// </summary>
     internal bool SuppressLostFocusCommit { get; set; }
 
+    /// <summary>
+    /// When true, losing focus leaves typed text as it is. Set by ComposeWindow while its "Save Draft?"
+    /// question is open: the question takes focus, and the text must stay text if the user chooses
+    /// Cancel (#1305). Kept apart from <see cref="SuppressLostFocusCommit"/>, which the suggestion
+    /// list sets and clears on its own.
+    /// </summary>
+    internal bool HoldTypedText { get; set; }
+
     public static readonly DependencyProperty AddressTextProperty =
         DependencyProperty.Register(nameof(AddressText), typeof(string), typeof(TokenizedAddressBox),
             new FrameworkPropertyMetadata(string.Empty,
@@ -106,7 +114,7 @@ public partial class TokenizedAddressBox : UserControl
         InputBox.LostKeyboardFocus += (_, _) =>
             Dispatcher.InvokeAsync(() =>
             {
-                if (!IsKeyboardFocusWithin && !SuppressLostFocusCommit)
+                if (!IsKeyboardFocusWithin && !SuppressLostFocusCommit && !HoldTypedText)
                     CommitPendingInput();
             }, System.Windows.Threading.DispatcherPriority.Background);
 
