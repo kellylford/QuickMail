@@ -397,6 +397,8 @@ public class SharedMailboxRuleCommandTests
 
         Assert.Contains("AutomationProperties.Name=\"{Binding RulesStatusText, Mode=OneWay}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("StringFormat='Rules", xaml, StringComparison.Ordinal);
+        // The same prefix coming back through Strings.resx reads here, resolved, without the quote.
+        Assert.DoesNotContain("StringFormat=Rules", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -414,7 +416,7 @@ public class SharedMailboxRuleCommandTests
         // The helper above acts on the items the window finds by these tags, and only if the window calls it.
         var root = RepoRoot();
         var xaml = XamlSource.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml"));
-        var code = XamlSource.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var code = File.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml.cs"));
 
         Assert.Contains("<Separator Tag=\"CreateRuleSeparator\"/>", xaml, StringComparison.Ordinal);
         Assert.Contains("Tag=\"CreateRuleItem\"", xaml, StringComparison.Ordinal);

@@ -342,9 +342,9 @@ public class RuleSoundTests
     {
         // These lines make the feature work and nothing else would notice them gone.
         var source = RepoDir("QuickMail");
-        Assert.Contains("ruleService.Sounds = _soundService", XamlSource.ReadAllText(Path.Combine(source, "App.xaml.cs")), StringComparison.Ordinal);
-        Assert.Contains("sounds: _vm.Sounds);", XamlSource.ReadAllText(Path.Combine(source, "Views", "MainWindow.xaml.cs")), StringComparison.Ordinal);
-        var rulesVm = XamlSource.ReadAllText(Path.Combine(source, "ViewModels", "UnifiedRulesViewModel.cs"));
+        Assert.Contains("ruleService.Sounds = _soundService", File.ReadAllText(Path.Combine(source, "App.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("sounds: _vm.Sounds);", File.ReadAllText(Path.Combine(source, "Views", "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        var rulesVm = File.ReadAllText(Path.Combine(source, "ViewModels", "UnifiedRulesViewModel.cs"));
         Assert.Equal(2, rulesVm.Split("editor.AttachSounds(_sounds)").Length - 1);   // The new-rule path and the edit path.
 
         var xaml = XamlSource.ReadAllText(Path.Combine(source, "Views", "ServerRuleEditorWindow.xaml"));

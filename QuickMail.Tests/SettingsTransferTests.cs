@@ -42,7 +42,7 @@ public sealed class SettingsTransferTests : IDisposable
         File.WriteAllText(Path.Combine(dir, name), JsonSerializer.Serialize(value, Indented));
 
     private static List<T> ReadJson<T>(string dir, string name) =>
-        JsonSerializer.Deserialize<List<T>>(XamlSource.ReadAllText(Path.Combine(dir, name))) ?? [];
+        JsonSerializer.Deserialize<List<T>>(File.ReadAllText(Path.Combine(dir, name))) ?? [];
 
     private static AccountModel Imap(Guid id, string user = "kelly@example.com") => new()
     {
@@ -325,7 +325,7 @@ public sealed class SettingsTransferTests : IDisposable
         Import(Export(desktop), laptop);
 
         Assert.Single(ReadJson<MessageTemplate>(laptop, "templates.json"));
-        Assert.Equal(XamlSource.ReadAllText(Path.Combine(desktop, "hotkeys.json")), XamlSource.ReadAllText(Path.Combine(laptop, "hotkeys.json")));
+        Assert.Equal(File.ReadAllText(Path.Combine(desktop, "hotkeys.json")), File.ReadAllText(Path.Combine(laptop, "hotkeys.json")));
         Assert.Equal(File.ReadAllBytes(Path.Combine(desktop, "custom.lex")), File.ReadAllBytes(Path.Combine(laptop, "custom.lex")));
         Assert.True(File.Exists(Path.Combine(laptop, "themes", "mine.json")));
         var cfg = ConfigService.ParseFile(File.ReadAllLines(Path.Combine(laptop, "config.ini")));
@@ -437,12 +437,12 @@ public sealed class SettingsTransferTests : IDisposable
         var laptop = SeedLaptop();
         Import(bundle, laptop);
         var first = new[] { "accounts.json", "rules.json", "views.json", "contacts.json", "groups.json", "config.ini", "templates.json" }
-            .ToDictionary(f => f, f => XamlSource.ReadAllText(Path.Combine(laptop, f)));
+            .ToDictionary(f => f, f => File.ReadAllText(Path.Combine(laptop, f)));
 
         Import(bundle, laptop);
 
         foreach (var (file, text) in first)
-            Assert.Equal(text, XamlSource.ReadAllText(Path.Combine(laptop, file)));
+            Assert.Equal(text, File.ReadAllText(Path.Combine(laptop, file)));
     }
 
     [Fact]
@@ -593,13 +593,13 @@ public sealed class SettingsTransferTests : IDisposable
     {
         var bundle = Export(SeedDesktop(), [SettingsCategory.Templates]);
         var laptop = SeedLaptop();
-        var rulesBefore = XamlSource.ReadAllText(Path.Combine(laptop, "rules.json"));
-        var accountsBefore = XamlSource.ReadAllText(Path.Combine(laptop, "accounts.json"));
+        var rulesBefore = File.ReadAllText(Path.Combine(laptop, "rules.json"));
+        var accountsBefore = File.ReadAllText(Path.Combine(laptop, "accounts.json"));
 
         Import(bundle, laptop);
 
-        Assert.Equal(rulesBefore, XamlSource.ReadAllText(Path.Combine(laptop, "rules.json")));
-        Assert.Equal(accountsBefore, XamlSource.ReadAllText(Path.Combine(laptop, "accounts.json")));
+        Assert.Equal(rulesBefore, File.ReadAllText(Path.Combine(laptop, "rules.json")));
+        Assert.Equal(accountsBefore, File.ReadAllText(Path.Combine(laptop, "accounts.json")));
     }
 
     // ── Rollback ───────────────────────────────────────────────────────────────
@@ -676,7 +676,7 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.False(File.Exists(Path.Combine(laptop, SettingsImporter.PendingFileName)));
         Assert.Empty(Directory.GetDirectories(laptop, "backup-*"));
         foreach (var (name, text) in before)
-            Assert.Equal(text, XamlSource.ReadAllText(Path.Combine(laptop, name!)));
+            Assert.Equal(text, File.ReadAllText(Path.Combine(laptop, name!)));
     }
 
     [Fact]
@@ -791,7 +791,7 @@ public sealed class SettingsTransferTests : IDisposable
             failed = SettingsImporter.Restore(dir, backup);
 
         Assert.Equal(["rules.json"], failed);
-        Assert.Equal(XamlSource.ReadAllText(Path.Combine(backup, "templates.json")), XamlSource.ReadAllText(Path.Combine(dir, "templates.json")));
+        Assert.Equal(File.ReadAllText(Path.Combine(backup, "templates.json")), File.ReadAllText(Path.Combine(dir, "templates.json")));
         var ex = new SettingsImportFailedException("backup-x", failed, new IOException("boom"));
         Assert.StartsWith("The import failed, and these could not be put back: rules.json.", ex.Message, StringComparison.Ordinal);
     }
@@ -1355,7 +1355,7 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Equal("softbell", imported.SoundSchemeId);
         Assert.Equal("none", imported.SoundSchemes["softbell"].Events["NewMail"]);
         Assert.False(imported.SoundSchemes.ContainsKey("glass"));
-        Assert.DoesNotContain("[sounds]", XamlSource.ReadAllText(Path.Combine(laptop, "config.ini")), StringComparison.Ordinal);
+        Assert.DoesNotContain("[sounds]", File.ReadAllText(Path.Combine(laptop, "config.ini")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1514,7 +1514,7 @@ public sealed class SettingsTransferTests : IDisposable
         var pattern = new System.Text.RegularExpressions.Regex(@"Path\.Combine\((?:profile\.ProfileDir|profileDir|ProfileDir)\s*,\s*""([^""]+)""");
         var written = Directory.GetFiles(Path.Combine(source, "Services"), "*.cs")
             .Append(Path.Combine(source, "App.xaml.cs"))
-            .SelectMany(f => pattern.Matches(XamlSource.ReadAllText(f)).Select(m => m.Groups[1].Value))
+            .SelectMany(f => pattern.Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         Assert.NotEmpty(written);

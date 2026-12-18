@@ -73,7 +73,7 @@ public class ModalSiteTests
     [InlineData("App.xaml.cs")]
     public void TheMessageBodyWindowsAndApp_RouteEveryModalThroughSafeModal(string relativePath)
     {
-        var unrouted = UnroutedModals(XamlSource.ReadAllText(SourcePath(relativePath)));
+        var unrouted = UnroutedModals(File.ReadAllText(SourcePath(relativePath)));
         Assert.True(unrouted.Count == 0,
             $"{relativePath} shows a modal without SafeModal at line(s) {string.Join(", ", unrouted)}.");
     }
@@ -87,7 +87,7 @@ public class ModalSiteTests
         {
             var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
             if (relative.Equals("Views/SafeModal.cs", StringComparison.OrdinalIgnoreCase)) continue;
-            var unrouted = UnroutedModals(XamlSource.ReadAllText(path));
+            var unrouted = UnroutedModals(File.ReadAllText(path));
             if (unrouted.Count == 0) continue;
             if (!Allowlist.TryGetValue(relative, out var entry))
                 failures.Add($"{relative}: line(s) {string.Join(", ", unrouted)} (not allowlisted)");

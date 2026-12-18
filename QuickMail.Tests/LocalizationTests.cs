@@ -271,29 +271,42 @@ public class LocalizationTests
     private static readonly System.Text.RegularExpressions.Regex Placeholder =
         new(@"\{\d+[^{}]*\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    // English inside a markup extension: a StringFormat with words in it, as in
-    // {Binding N, StringFormat={}{0} messages}.
-    private static bool HasEnglishStringFormat(string value)
+    // Binding properties that can carry text inside a markup extension.
+    internal static readonly string[] TextBindingProperties = ["StringFormat=", "FallbackValue=", "TargetNullValue="];
+
+    // English inside a markup extension, as in {Binding N, StringFormat={}{0} messages} or
+    // {Binding Name, FallbackValue='No folder selected'}.
+    private static bool HasEnglishBindingText(string value)
     {
-        var at = value.IndexOf("StringFormat=", StringComparison.Ordinal);
-        if (at < 0) return false;
-        var format = value[(at + "StringFormat=".Length)..].TrimStart('\'');
-        if (format.StartsWith("{x:Static res:Strings.", StringComparison.Ordinal)) return false;
-        if (format.StartsWith("{}", StringComparison.Ordinal)) format = format[2..];
-        format = Placeholder.Replace(format, string.Empty);
-        var end = format.IndexOfAny([',', '}', '\'']);
-        if (end >= 0) format = format[..end];
-        return format.Any(char.IsLetter);
+        foreach (var property in TextBindingProperties)
+        {
+            var at = value.IndexOf(property, StringComparison.Ordinal);
+            if (at < 0) continue;
+            var rest = value[(at + property.Length)..];
+            var quoted = rest.StartsWith('\'');
+            var text = quoted ? rest[1..] : rest;
+            if (text.StartsWith("{x:Static res:Strings.", StringComparison.Ordinal)) continue;
+            var escaped = text.StartsWith("{}", StringComparison.Ordinal);
+            if (escaped) text = text[2..];
+            if (property == "StringFormat=") text = Placeholder.Replace(text, string.Empty);
+            var end = text.IndexOfAny(quoted ? ['\''] : [',', '}']);
+            if (end >= 0) text = text[..end];
+            if (!text.Any(char.IsLetter)) continue;
+            // A fallback that is one bare word (FallbackValue=Collapsed) is an enum value, not text.
+            if (property != "StringFormat=" && !quoted && !escaped && !text.Contains(' ')) continue;
+            return true;
+        }
+        return false;
     }
 
     // A value no translation can reach: plain text, or text escaped with {} so it is not read as
-    // markup. Bindings and {x:Static res:Strings.…} are fine unless they carry an English format.
+    // markup. Bindings and {x:Static res:Strings.…} are fine unless they carry English text.
     internal static bool IsEnglishXamlValue(string value)
     {
         if (!value.Any(char.IsLetter)) return false;
         if (value.StartsWith("{}", StringComparison.Ordinal)) return true;
         if (!value.StartsWith('{')) return true;
-        return HasEnglishStringFormat(value);
+        return HasEnglishBindingText(value);
     }
 
     [Theory]
@@ -305,6 +318,11 @@ public class LocalizationTests
     [InlineData("{Binding StatusText}", false)]
     [InlineData("{Binding Count, StringFormat={x:Static res:Strings.MainWindow_FoundCount}}", false)]
     [InlineData("{Binding Count, StringFormat={}{0:N0}}", false)]
+    [InlineData("{Binding Folder.Name, FallbackValue='No folder selected'}", true)]
+    [InlineData("{Binding Folder.Name, TargetNullValue='None'}", true)]
+    [InlineData("{Binding Folder.Name, FallbackValue={x:Static res:Strings.MainWindow_NoFolderSelected}}", false)]
+    [InlineData("{Binding Subject, FallbackValue='', Mode=OneWay}", false)]
+    [InlineData("{Binding IsBusy, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}", false)]
     [InlineData("12", false)]
     public void TheXamlScanKnowsEnglishFromAReference(string value, bool english) =>
         Assert.Equal(english, IsEnglishXamlValue(value));
@@ -321,8 +339,11 @@ public class LocalizationTests
         {
             foreach (var attribute in element.Attributes())
             {
-                if (!TextAttributes.Contains(attribute.Name.LocalName)
-                    && !attribute.Value.Contains("StringFormat=", StringComparison.Ordinal)) continue;
+                var isText = TextAttributes.Contains(attribute.Name.LocalName)
+                    // A style's <Setter Property="Header" Value="…"/> sets text too.
+                    || (element.Name.LocalName == "Setter" && attribute.Name.LocalName == "Value"
+                        && TextAttributes.Contains((string?)element.Attribute("Property") ?? ""));
+                if (!isText && !TextBindingProperties.Any(p => attribute.Value.Contains(p, StringComparison.Ordinal))) continue;
                 if (!IsEnglishXamlValue(attribute.Value)) continue;
                 found.Add($"{element.Name.LocalName} {attribute.Name.LocalName}=\"{attribute.Value}\"");
             }

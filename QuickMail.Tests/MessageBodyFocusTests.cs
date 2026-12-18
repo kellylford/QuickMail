@@ -40,7 +40,7 @@ public class MessageBodyFocusTests
     [InlineData("MarkdownPreviewWindow.xaml.cs")]
     public void EveryBodyWindow_UsesTheSharedScript(string file)
     {
-        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MessageBodyFocus.FocusScript", code);
     }
 
@@ -54,7 +54,7 @@ public class MessageBodyFocusTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageWindow_UsesTheRenderTokenScript(string file)
     {
-        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MessageBodyFocus.FocusScriptFor(", code);
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(", code);
         Assert.Contains("MessageBodyHtmlBuilder.WithRenderToken(", code);
@@ -213,7 +213,7 @@ public class MessageBodyFocusTests
     {
         foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot(), "QuickMail", "Views"), "*.cs"))
         {
-            var code = XamlSource.ReadAllText(file);
+            var code = File.ReadAllText(file);
             Assert.DoesNotContain("'role','document'", code);
             Assert.DoesNotContain("body.setAttribute('aria-label'", code);
         }

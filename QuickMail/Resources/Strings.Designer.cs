@@ -3046,6 +3046,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No folder selected.
+        /// </summary>
+        public static string MainWindow_NoFolderSelected {
+            get {
+                return ResourceManager.GetString("MainWindow_NoFolderSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to No messages.
         /// </summary>
         public static string MainWindow_NoMessages {

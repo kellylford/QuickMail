@@ -337,7 +337,7 @@ public class LastMessageDestinationCallSiteTests
         // Every entry point files through FileMessagesAsync, which either goes straight to a recent
         // folder or builds the picker with the intent and title it was given; so the intent is
         // checked at those calls, and FileMessagesAsync is checked to pass it on unchanged.
-        var source = XamlSource.ReadAllText(SourcePath("Views/MainWindow.xaml.cs"));
+        var source = File.ReadAllText(SourcePath("Views/MainWindow.xaml.cs"));
         var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?""(?<title>[^""]*)""[^;]*?\)");
 
         // Update deliberately when an entry point is added or removed. It was 10 until the two
@@ -364,7 +364,7 @@ public class LastMessageDestinationCallSiteTests
 
     private static string MethodBody(string relativePath, string methodName)
     {
-        var source = XamlSource.ReadAllText(SourcePath(relativePath));
+        var source = File.ReadAllText(SourcePath(relativePath));
         // The declaration, not the first call: unlike the handlers FolderMoveCopyCallSiteTests
         // reads, this method's name appears at ten call sites before it is defined, and matching
         // one of those would silently measure a single line and pass or fail for the wrong reason.

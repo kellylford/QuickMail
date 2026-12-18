@@ -16,7 +16,7 @@ public class FocusLandingGuardTests
         // Unwatching from a message window or the Watched Conversations manager, or a slow move the user has
         // left, lands focus in the main window while another window is active. Focusing a row then would take
         // the user out of the window they are in, so the check has to come before any row is focused.
-        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var start = code.IndexOf("private bool FocusSelectedMessageRowNow()", StringComparison.Ordinal);
         Assert.True(start >= 0, "FocusSelectedMessageRowNow is gone.");
         var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];
@@ -33,7 +33,7 @@ public class FocusLandingGuardTests
         // Moving or unwatching the last row leaves nothing selected. Focus goes to the list, which is about to be
         // empty, instead of staying on a row that has gone or in a message the reading pane has just cleared. The
         // active-window check still comes first, so this never pulls focus out of another window either.
-        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var start = code.IndexOf("private bool FocusSelectedMessageRowNow()", StringComparison.Ordinal);
         Assert.True(start >= 0, "FocusSelectedMessageRowNow is gone.");
         var body = code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];

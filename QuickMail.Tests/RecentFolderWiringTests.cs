@@ -63,7 +63,7 @@ public class RecentFolderWiringTests
 
     private static string MethodBody(string relativePath, string methodName)
     {
-        var source = XamlSource.ReadAllText(SourcePath(relativePath));
+        var source = File.ReadAllText(SourcePath(relativePath));
         var start = Regex.Match(
             source,
             $@"^(?<indent>[ \t]*)(private|internal|public|protected)[^\r\n]*\b{Regex.Escape(methodName)}\s*\(",

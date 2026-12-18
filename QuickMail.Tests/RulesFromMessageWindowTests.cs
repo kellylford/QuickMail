@@ -205,8 +205,8 @@ public class RulesFromMessageWindowTests
         // window's commands are registered in two files (MainViewModel and MainWindow), and standing
         // up MainWindow in a test is not practical, so this reads the registrations from source.
         var root = RepoRoot();
-        var source = XamlSource.ReadAllText(Path.Combine(root, "QuickMail", "ViewModels", "MainViewModel.cs"))
-                   + XamlSource.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var source = File.ReadAllText(Path.Combine(root, "QuickMail", "ViewModels", "MainViewModel.cs"))
+                   + File.ReadAllText(Path.Combine(root, "QuickMail", "Views", "MainWindow.xaml.cs"));
 
         foreach (var (localId, mainId) in MessageWindow.MainCommandIds)
             Assert.True(source.Contains($"id: \"{mainId}\"", StringComparison.Ordinal),

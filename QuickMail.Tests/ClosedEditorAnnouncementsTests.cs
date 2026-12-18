@@ -62,7 +62,7 @@ public class ClosedEditorAnnouncementsTests
     {
         // Pinned from the source: doing it for real means opening the editor window, which activates it and takes
         // focus from whatever the person running the tests is doing.
-        var source = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "UnifiedRulesWindow.xaml.cs"));
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "UnifiedRulesWindow.xaml.cs"));
 
         Assert.Contains("new ClosedEditorAnnouncements(OnAnnouncement)", source, StringComparison.Ordinal);
         Assert.Contains("editor.Closed += (_, _) => _closedEditors.EditorClosed(editorVm);", source, StringComparison.Ordinal);

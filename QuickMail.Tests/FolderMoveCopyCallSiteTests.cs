@@ -46,7 +46,7 @@ public class FolderMoveCopyCallSiteTests
         var path = Path.Combine(RepoRoot(), "QuickMail", relativePath.Replace('/', Path.DirectorySeparatorChar));
         Assert.True(File.Exists(path), $"{path} not found.");
 
-        var source = XamlSource.ReadAllText(path);
+        var source = File.ReadAllText(path);
         var start  = Regex.Match(
             source, $@"^(?<indent>[ \t]*)\S[^\r\n]*\b{Regex.Escape(methodName)}\s*\(", RegexOptions.Multiline);
         Assert.True(start.Success, $"{methodName} not found in {relativePath} — renamed or removed?");

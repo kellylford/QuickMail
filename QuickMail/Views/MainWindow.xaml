@@ -1534,7 +1534,7 @@
                 <DockPanel Grid.Row="0"
                            Visibility="{Binding IsMessageListAreaVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock DockPanel.Dock="Top"
-                               Text="{Binding SelectedFolder.DisplayName, FallbackValue='No folder selected'}"
+                               Text="{Binding SelectedFolder.DisplayName, FallbackValue={x:Static res:Strings.MainWindow_NoFolderSelected}}"
                                FontWeight="SemiBold" Padding="6,4"
                                Focusable="False"
                                Background="{DynamicResource Theme.ChromeBackground}"

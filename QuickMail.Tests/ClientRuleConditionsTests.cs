@@ -870,7 +870,7 @@ public class ClientRuleConditionsTests
 
             // What a QuickMail from before #682 reads from the same file: one of the addresses, and
             // the subject half of subject-or-body. Both match less mail than the rule covers.
-            var json = XamlSource.ReadAllText(Path.Combine(dir, "rules.json"));
+            var json = File.ReadAllText(Path.Combine(dir, "rules.json"));
             Assert.Contains("\"FromContains\": \"billing@acme.com\"", json, StringComparison.Ordinal);
             Assert.Contains("\"ToContains\": \"me@work.com\"", json, StringComparison.Ordinal);
             Assert.Contains("\"SubjectContains\": \"invoice\"", json, StringComparison.Ordinal);

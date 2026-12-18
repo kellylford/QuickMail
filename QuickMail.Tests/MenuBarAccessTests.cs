@@ -112,7 +112,7 @@ public class MenuBarAccessTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file)
     {
-        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MenuBarAccess.AltKeyRelayScript", code);
         Assert.Contains("MenuBarAccess.AltKeyMessagePrefix", code);
         Assert.Contains("OnAltKeyFromBody", code);

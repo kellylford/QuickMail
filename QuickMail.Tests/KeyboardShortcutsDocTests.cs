@@ -181,7 +181,7 @@ public class KeyboardShortcutsDocTests
 
         foreach (var source in Sources())
         {
-            var text = XamlSource.ReadAllText(source);
+            var text = File.ReadAllText(source);
             foreach (Match family in RunTimeIdFamily.Matches(text))
                 families.Add(family.Groups[1].Value);
 
@@ -291,7 +291,7 @@ public class KeyboardShortcutsDocTests
     /// <summary>The table's rows that name an id in the Command ID column.</summary>
     private static List<TableRow> TableRows()
     {
-        var doc = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "docs", "KEYBOARD-SHORTCUTS.md"));
+        var doc = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "KEYBOARD-SHORTCUTS.md"));
         var start = doc.IndexOf(TableHeading, StringComparison.Ordinal);
         Assert.True(start >= 0, $"docs/KEYBOARD-SHORTCUTS.md has no '{TableHeading}' section.");
         var end = doc.IndexOf("\n## ", start + TableHeading.Length, StringComparison.Ordinal);

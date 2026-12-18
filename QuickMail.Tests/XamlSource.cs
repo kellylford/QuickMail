@@ -36,9 +36,24 @@ internal static partial class XamlSource
         {
             var english = Strings.ResourceManager.GetString(m.Groups[1].Value, CultureInfo.InvariantCulture)
                 ?? throw new InvalidDataException($"Strings.resx has no {m.Groups[1].Value}.");
-            // Only what a double-quoted attribute needs, so the text reads as it was typed in the XAML.
-            return english.Replace("&", "&amp;").Replace("<", "&lt;").Replace("\"", "&quot;");
+            // What an attribute value needs, quoted either way, plus the characters XML would otherwise
+            // turn into spaces. Apostrophes in ordinary English stay as typed unless they must change.
+            var escaped = english.Replace("&", "&amp;").Replace("<", "&lt;").Replace("\"", "&quot;")
+                .Replace("\n", "&#10;").Replace("\r", "&#13;").Replace("\t", "&#9;");
+            return IsInSingleQuotes(xaml, m.Index) ? escaped.Replace("'", "&apos;") : escaped;
         });
+
+    // Whether the reference at index sits in a single-quoted attribute value: the nearest quote
+    // character before it on its line is an apostrophe that opened a value.
+    private static bool IsInSingleQuotes(string xaml, int index)
+    {
+        for (var i = index - 1; i >= 0 && xaml[i] != '\n'; i--)
+        {
+            if (xaml[i] == '"') return false;
+            if (xaml[i] == '\'' && i > 0 && xaml[i - 1] == '=') return true;
+        }
+        return false;
+    }
 
     private static string Resolve(string path, string text) =>
         path.EndsWith(".xaml", System.StringComparison.OrdinalIgnoreCase) ? ResolveXaml(text) : text;
