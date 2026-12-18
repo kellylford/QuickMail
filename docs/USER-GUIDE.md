@@ -1398,7 +1398,7 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 
 ### Compose Panes
 
-Press **Tab** to move through From, To, Cc, Bcc, Subject, Add Files and the attachments to the message body. In the body, Tab types a tab; press **Shift+Tab** to move back out of it to the buttons and fields. Send with **Alt+S** or **Ctrl+Enter**. You can also jump directly to a field:
+Press **Tab** to move through From, To, Cc, Bcc, Subject and Add Files (and the attachments, when there are any) to the message body. In the body, Tab types a tab. **Shift+Tab** moves back out of the body through those fields to From, then on to the **Compose mode** box and the buttons: Cancel, Save Draft, Save as Template, Insert Template and Send. In HTML mode the formatting toolbar comes between From and the Compose mode box. Send with **Alt+S** or **Ctrl+Enter**. You can also jump directly to a field:
 
 | Shortcut | Destination |
 |----------|-------------|

@@ -85,12 +85,13 @@ public class ComposeWindowCloseTests
     }
 
     /// <summary>An untouched new message, shown, whose close question is counted and answered with <paramref name="answer"/>.</summary>
-    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked) UntouchedWindow(bool? answer)
+    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked, StubOutboxService Outbox) UntouchedWindow(bool? answer)
     {
         System.Threading.SynchronizationContext.SetSynchronizationContext(
             new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+        var outbox = new StubOutboxService();
         var vm = new ComposeViewModel(new StubSmtpService(), new StubAccountService(), new StubCredentialService(),
-            new YieldingUnreachableMail(), new StubTemplateService(), outbox: new StubOutboxService());
+            new YieldingUnreachableMail(), new StubTemplateService(), outbox: outbox);
         vm.SenderAccount = new AccountModel { Username = "kelly@example.com", AuthType = AuthType.OAuth2Google };
         var asked = 0;
         var window = new ComposeWindow(vm, new StubContactService(), new StubTemplateService(), new StubConfigService())
@@ -102,7 +103,7 @@ public class ComposeWindowCloseTests
         };
         window.Show();
         DoEvents();
-        return (window, vm, () => asked);
+        return (window, vm, () => asked, outbox);
     }
 
     private static void Discard(ComposeWindow window)
@@ -123,12 +124,12 @@ public class ComposeWindowCloseTests
     [InlineData("ToBox", "dana@example.com")]
     [InlineData("CcBox", "dana@example.com")]
     [InlineData("BccBox", "dana@example.com")]
-    [InlineData("ToBox", "Dana")]            // a name, which never becomes an address on its own
-    public void TextStillBeingTypedIsAskedAboutOnClose(string boxName, string typed)
+    [InlineData("ToBox", "dana@exa")]        // half typed
+    public void AnAddressStillBeingTypedIsAskedAboutOnClose(string boxName, string typed)
     {
         // #1305: an address typed in To and nothing else, then Escape: the window closed without asking
         // and the address was lost, because it is committed only on comma, semicolon or leaving the box.
-        var (window, vm, asked) = UntouchedWindow(answer: null);   // Cancel: stay open
+        var (window, vm, asked, _) = UntouchedWindow(answer: null);   // Cancel: stay open
         try
         {
             Assert.False(vm.IsDirty);
@@ -149,7 +150,7 @@ public class ComposeWindowCloseTests
     [StaFact]
     public void YesSavesTheAddressThatWasBeingTyped()
     {
-        var (window, vm, asked) = UntouchedWindow(answer: true);
+        var (window, vm, asked, outbox) = UntouchedWindow(answer: true);
         var closed = 0;
         window.Closed += (_, _) => closed++;
         try
@@ -162,24 +163,29 @@ public class ComposeWindowCloseTests
             Assert.Equal(1, asked());
             Assert.Contains("dana@example.com", vm.To);
             Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+            Assert.Contains("dana@example.com", Assert.Single(outbox.Enqueued).Compose.To);
             Assert.Equal(1, closed);
         }
         finally { if (closed == 0) Discard(window); }
     }
 
-    [StaFact]
-    public void ANewMessageWithNothingTypedClosesWithoutAsking()
+    [StaTheory]
+    [InlineData("")]
+    [InlineData("Dana")]   // a bare name: a draft can't keep it, so it isn't asked about, as before
+    public void ANewMessageWithNoAddressTypedClosesWithoutAsking(string typed)
     {
-        var (window, _, asked) = UntouchedWindow(answer: false);
+        var (window, _, asked, outbox) = UntouchedWindow(answer: true);
         var closed = 0;
         window.Closed += (_, _) => closed++;
         try
         {
+            Box(window, "ToBox").InputBox.Text = typed;
             window.Close();
             DoEvents();
 
             Assert.Equal(0, asked());
             Assert.Equal(1, closed);
+            Assert.Empty(outbox.Enqueued);
         }
         finally { if (closed == 0) Discard(window); }
     }

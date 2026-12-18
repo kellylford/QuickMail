@@ -554,10 +554,10 @@ public partial class ComposeWindow : Window
 
         // An address still being typed reaches the message only when it is committed (comma,
         // semicolon, or focus leaving the box). Escape closes without focus leaving, so an address
-        // typed in To and nothing else was lost without the Save Draft question (#1305). Typed text
-        // counts as unsaved; it is committed only once the user chooses to save, so Cancel leaves the
-        // box exactly as it was.
-        var typing = ToBox.HasPendingInput || CcBox.HasPendingInput || BccBox.HasPendingInput;
+        // typed in To and nothing else was lost without the Save Draft question (#1305). A typed
+        // address counts as unsaved; it is committed only once the user chooses to save, so Cancel
+        // leaves the box exactly as it was. A bare name isn't counted: a draft can't keep it.
+        var typing = ToBox.HasPendingAddress || CcBox.HasPendingAddress || BccBox.HasPendingAddress;
 
         // If the message was sent, or nothing was edited or typed, let the window close freely.
         if (_vm.IsSent || (!_vm.IsDirty && !typing))
