@@ -552,6 +552,12 @@ public partial class ComposeWindow : Window
         _previewWindow?.Close();
         CloseSpellCheckDialogSilently();
 
+        // An address still being typed reaches the message only when it is committed (comma,
+        // semicolon, or focus leaving the box). Escape closes without focus leaving, so an address
+        // typed in To and nothing else was lost without the Save Draft question. Commit it first, as
+        // Tab would, so it counts as an edit.
+        if (!_vm.IsSent) CommitAllAddressInputs();
+
         // If the message was sent, or nothing was edited, let the window close freely.
         if (_vm.IsSent || !_vm.IsDirty)
             return;

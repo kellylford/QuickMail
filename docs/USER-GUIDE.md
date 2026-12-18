@@ -1398,7 +1398,7 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 
 ### Compose Panes
 
-Press **F6** to cycle between the address fields (To, Cc, Bcc), the subject, and the message body. You can also jump directly to a field:
+Press **Tab** and **Shift+Tab** to move between the address fields (To, Cc, Bcc), the subject, the message body and the buttons. You can also jump directly to a field:
 
 | Shortcut | Destination |
 |----------|-------------|
@@ -3250,7 +3250,6 @@ Every announcement is optional and controlled by the settings above. No custom s
 
 | Shortcut | Action |
 |----------|--------|
-| `F6` / `Shift+F6` | Cycle between address fields, subject, and body |
 | `Alt+U` | Focus Subject field |
 | `Alt+M` | Focus From account |
 | `Alt+Y` | Focus message body |
