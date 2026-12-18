@@ -68,6 +68,41 @@ public class EmptyTrashScopeTests
     }
 
     [Fact]
+    public void ASavedViewOverSeveralAccountsLeavesASharedMailboxAlone()
+    {
+        var view = new SavedView { Folders = [new ViewFolder { AccountId = Work, FolderFullName = "INBOX" }, new ViewFolder { AccountId = Shared, FolderFullName = "INBOX" }] };
+        Assert.Equal([Work], Scope(new MailFolderModel { FullName = MainViewModel.ViewPrefix + view.Id }, views: [view]));
+    }
+
+    [Fact]
+    public void ASavedViewOfOnlyASharedMailboxEmptiesItsTrash()
+    {
+        var view = new SavedView { Folders = [new ViewFolder { AccountId = Shared, FolderFullName = "INBOX" }] };
+        Assert.Equal([Shared], Scope(new MailFolderModel { FullName = MainViewModel.ViewPrefix + view.Id }, views: [view]));
+    }
+
+    [Fact]
+    public void ACalendarFolderEmptiesNothingEvenWithAnAccount()
+    {
+        Assert.Null(Scope(new MailFolderModel { AccountId = Work, FullName = MainViewModel.CalendarSourcePrefix + "Work" }));
+        Assert.Null(Scope(MainViewModel.CalendarFolder, selected: Work));
+    }
+
+    [Fact]
+    public void AContactsMailEmptiesNothing() =>
+        Assert.Null(Scope(new MailFolderModel { FullName = MainViewModel.ContactMailPrefix + "from|bob%40example.com" }, selected: Work));
+
+    [Fact]
+    public void ASavedViewOfARemovedAccountNamesNoAccountThatExists()
+    {
+        var gone = Guid.NewGuid();
+        var view = new SavedView { Folders = [new ViewFolder { AccountId = gone, FolderFullName = "INBOX" }] };
+        var scope = Scope(new MailFolderModel { FullName = MainViewModel.ViewPrefix + view.Id }, views: [view]);
+        // The command finds no account to empty from this and refuses, as for search results.
+        Assert.DoesNotContain(scope!, id => Accounts.Any(a => a.Id == id));
+    }
+
+    [Fact]
     public void ASavedViewThatNoLongerExistsEmptiesNothing() =>
         Assert.Null(Scope(new MailFolderModel { FullName = MainViewModel.ViewPrefix + Guid.NewGuid() }));
 

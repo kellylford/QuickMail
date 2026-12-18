@@ -584,8 +584,8 @@ public partial class ImapDraftReplaceOrderTests
     [Fact]
     public async Task ATrashTheServerTagsIsNeverNamedAsNested()
     {
-        // Gmail announces SPECIAL-USE and tags "[Gmail]/Trash". How the folder was found decides, not
-        // its attributes, which a later plain LIST on the connection can refresh without the tag.
+        // Gmail announces SPECIAL-USE and tags "[Gmail]/Trash": that folder is the account's own Trash,
+        // found by its tag, and is not named as nested, even with an untagged "Clients/Trash" beside it.
         var (server, service, account) = await ConnectedAsync(specialUse: true,
             ["(\\HasNoChildren \\Trash) [Gmail]/Trash", "(\\HasNoChildren) Clients/Trash"]);
         using var _s = server; using var _v = service;

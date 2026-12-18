@@ -936,6 +936,21 @@ public class TrashFolderQuestionTests
     }
 
     [Fact]
+    public async Task TwoAccountsWithOneNameAreToldApartByAddress()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        foreach (var a in f.Vm.Accounts) a.AccountName = "Gmail";
+        f.Vm.Accounts.Single(a => a.Id == Home).Username = "home@example.com";
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains("Gmail (me@example.com): ", message, StringComparison.Ordinal);
+        Assert.Contains("Gmail (home@example.com): ", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task EmptyTrashFromSearchResultsSaysWhyAndEmptiesNothing()
     {
         var f = await Fixture.CreateAsync(Work, Home);

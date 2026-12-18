@@ -10065,7 +10065,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private object? _emptyTrashQuestion;
 
     internal const string EmptyTrashNoScope =
-        "Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of every account.";
+        "Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts.";
 
     /// <summary>
     /// Whose Trash Empty Trash empties from <paramref name="folder"/> (#1289), or null when that can't
@@ -10074,10 +10074,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <item>A folder or view of one account (its own folders, its "All Mail", a saved view whose
     /// folders are all in it) empties that account only, as the Rules Manager decides which account
     /// a view is (<see cref="AccountContextForRules"/>).</item>
-    /// <item>A saved view over several accounts empties those accounts.</item>
+    /// <item>A saved view over several accounts empties those accounts, leaving out shared mailboxes.</item>
     /// <item>All Inboxes, All Trash and the other All folders empty every account they show, which
     /// leaves out shared mailboxes, as those folders do.</item>
-    /// <item>Search results, a contact's mail, the Outbox and the calendar give null.</item>
+    /// <item>Search results, a contact's mail, the Outbox and the Calendar give null.</item>
     /// <item>With nothing selected, the selected account, else the first of the user's own.</item>
     /// </list>
     /// </summary>
@@ -10093,7 +10093,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             var inView = savedViews.FirstOrDefault(v => v.Id == viewId)?.Folders
                 .Select(f => f.AccountId).Distinct().ToList();
-            return inView is { Count: > 0 } ? inView : null;
+            if (inView is not { Count: > 0 }) return null;
+            // A view of one mailbox's folders is that mailbox's own, shared or not. Over several, a
+            // shared mailbox's Trash is left alone, as the All folders leave it: it is emptied only
+            // from one of its own folders.
+            if (inView.Count == 1) return inView;
+            var shared = accounts.Where(a => a.IsShared).Select(a => a.Id).ToHashSet();
+            var mine = inView.Where(id => !shared.Contains(id)).ToList();
+            return mine.Count > 0 ? mine : null;
         }
 
         if (TryGetSearchResultsFromSentinel(folder.FullName, out _, out _) ||
@@ -10113,7 +10120,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task EmptyTrashOnceAsync()
     {
         var scope = EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
-        if (scope is null)
+        var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
+        // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
+        if (accountsToEmpty.Count == 0)
         {
             // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
             // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
@@ -10129,9 +10138,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             return;
         }
-        var accountsToEmpty = Accounts.Where(a => scope.Contains(a.Id)).ToList();
-
-        if (accountsToEmpty.Count == 0) return;
 
         bool viewingTrash = SelectedFolder?.Kind == SpecialFolderKind.Trash
                          || SelectedFolder?.FullName == AllTrashFolder.FullName;
