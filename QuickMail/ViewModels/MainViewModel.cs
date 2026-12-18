@@ -10023,7 +10023,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// For the Empty Trash question: which folder will be emptied, for each account whose Trash sits
     /// inside another folder, such as "Clients/Trash" on a server that marks no Trash folder (#1211).
     /// Empty when every Trash is at the top level, so the usual question is unchanged. A lookup that
-    /// fails or is slow adds nothing rather than holding up the question.
+    /// fails or is slow adds nothing rather than holding up the question. Empty Trash itself uses
+    /// TrashLookupsAsync and NestedTrashNote, as it needs the lookups too; this is their composition.
     /// </summary>
     internal async Task<string> NestedTrashNoteAsync(IReadOnlyList<AccountModel> accounts) =>
         NestedTrashNote(await TrashLookupsAsync(accounts));
@@ -10083,7 +10084,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task EmptyTrashAsync()
     {
         // One question at a time: it can come a server round trip after the key (the Trash lookup in
-        // NestedTrashNoteAsync), and a second press meanwhile would ask a second one over it (#1211).
+        // TrashLookupsAsync), and a second press meanwhile would ask a second one over it (#1211).
         // Released once the question is answered, so the shortcut can start another empty while one
         // runs; the menu item and toolbar button stay unavailable while the command runs, as before.
         // Each request holds its own token, so one finishing later never releases a newer one's question.
@@ -10152,7 +10153,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task EmptyTrashOnceAsync()
     {
-        var scope = EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        // Search results never empty anything, whatever the search covered: a search within All Inboxes
+        // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
+        var searching = IsSearchActive && !string.IsNullOrWhiteSpace(SearchText);
+        var scope = searching ? null : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
         var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
         if (accountsToEmpty.Count == 0)
@@ -10174,6 +10178,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         bool viewingTrash = SelectedFolder?.Kind == SpecialFolderKind.Trash
                          || SelectedFolder?.FullName == AllTrashFolder.FullName;
+        // Accounts the question left out because their lookup found no Trash. They are never emptied
+        // after it: the emptying looks again, and a Trash made meanwhile would go without being named.
+        var leftOut = new HashSet<Guid>();
 
         // Confirmation dialog (if enabled in settings).
         if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
@@ -10187,6 +10194,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // messages" read as if all its mail would go. The result still says it has no Trash folder.
             var lookups = await TrashLookupsAsync(accountsToEmpty);
             var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
+            leftOut.UnionWith(lookups.Where(r => r.Lookup?.AccountHasNoTrash == true).Select(r => r.Account.Id));
             // Two accounts with one name are told apart by their address, even when only one is listed.
             var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -10200,14 +10208,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 .ToList();
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999). With no account that has a Trash
-            // there is nothing to ask about; the result says so.
-            if (perAccount.Count > 0)
+            // there is nothing to ask about: that is said in a box, as the other refusal is, so the key
+            // is never silent for someone who has turned result announcements off.
+            if (perAccount.Count == 0)
             {
-                var confirmed = DestructiveConfirmationRequested?.Invoke(
-                        EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\nYou can turn off this confirmation in Settings.",
-                        "Empty Trash") == true;
-                if (!confirmed) return;
+                var none = DescribeEmptyTrash(accountsToEmpty.Count, [], accountsToEmpty, [], 0, false);
+                if (InformationRequested is { } tell)
+                {
+                    SetStatusSilently(none);
+                    tell(none, "Empty Trash");
+                }
+                else
+                {
+                    SetStatusAndAnnounce(none);
+                }
+                return;
             }
+            var confirmed = DestructiveConfirmationRequested?.Invoke(
+                    EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\nYou can turn off this confirmation in Settings.",
+                    "Empty Trash") == true;
+            if (!confirmed) return;
         }
 
         // The guard covers the lookup and the question only, as Delete Folder's does. Only this
@@ -10230,6 +10250,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // can't be reached doesn't stop the others, and one that worked can't stand in for one that didn't.
             foreach (var account in accountsToEmpty)
             {
+                if (leftOut.Contains(account.Id))
+                {
+                    noTrashFolder.Add(account);
+                    continue;
+                }
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 try
                 {

@@ -106,12 +106,22 @@ internal sealed class FolderedMailService : IMailService
     /// <summary>Accounts whose Trash was emptied, in order.</summary>
     public List<Guid> EmptiedTrash { get; } = new();
 
+    /// <summary>
+    /// Accounts whose Trash lookup finds none but whose Trash exists by the time it is emptied, as when
+    /// one is made in webmail while the question is open.
+    /// </summary>
+    public HashSet<Guid> TrashAppearsBeforeEmptying { get; } = new();
+
     /// <summary>When set, emptying Trash waits for it, as a slow server would.</summary>
     public TaskCompletionSource? HoldEmptyTrash { get; set; }
 
     public async Task<int> EmptyTrashAsync(Guid accountId, CancellationToken ct = default)
     {
         if (HoldEmptyTrash is { } hold) await hold.Task;
+        // As ImapMailService does, which looks the Trash up again when it empties it.
+        if ((NoTrashAccounts.Contains(accountId) || BackendFindsNoTrash.Contains(accountId))
+            && !TrashAppearsBeforeEmptying.Contains(accountId))
+            throw new TrashFolderNotFoundException();
         EmptiedTrash.Add(accountId);
         return 0;
     }
