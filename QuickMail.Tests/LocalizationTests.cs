@@ -248,4 +248,108 @@ public class LocalizationTests
         foreach (var one in names.Where(n => n.EndsWith("_One", StringComparison.Ordinal)))
             Assert.Contains(one[..^"_One".Length] + "_Other", names);
     }
+
+    // Windows whose text has all moved to Strings.resx (#1313, phase 2). Add each window here as it
+    // is done, so English typed straight into its XAML later fails the build instead of shipping.
+    public static TheoryData<string> LocalizedXaml => new()
+    {
+        "Views/AddAccountDialog.xaml",
+    };
+
+    private static readonly string[] TextAttributes =
+    [
+        "Title", "Content", "Header", "Text", "ToolTip", "ToolTipService.ToolTip",
+        "ContentStringFormat", "HeaderStringFormat", "StringFormat",
+        "AutomationProperties.Name", "AutomationProperties.HelpText", "AutomationProperties.ItemStatus",
+        "AutomationProperties.AcceleratorKey", "AutomationProperties.AccessKey",
+        "AutomationProperties.ItemType", "AutomationProperties.LocalizedControlType",
+    ];
+
+    // Format placeholders such as {0} or {0:N0}; their letters are format codes, not words.
+    private static readonly System.Text.RegularExpressions.Regex Placeholder =
+        new(@"\{\d+[^{}]*\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // English inside a markup extension: a StringFormat with words in it, as in
+    // {Binding N, StringFormat={}{0} messages}.
+    private static bool HasEnglishStringFormat(string value)
+    {
+        var at = value.IndexOf("StringFormat=", StringComparison.Ordinal);
+        if (at < 0) return false;
+        var format = value[(at + "StringFormat=".Length)..].TrimStart('\'');
+        if (format.StartsWith("{}", StringComparison.Ordinal)) format = format[2..];
+        format = Placeholder.Replace(format, string.Empty);
+        var end = format.IndexOfAny([',', '}', '\'']);
+        if (end >= 0) format = format[..end];
+        return format.Any(char.IsLetter);
+    }
+
+    // A value no translation can reach: plain text, or text escaped with {} so it is not read as
+    // markup. Bindings and {x:Static res:Strings.…} are fine unless they carry an English format.
+    internal static bool IsEnglishXamlValue(string value)
+    {
+        if (!value.Any(char.IsLetter)) return false;
+        if (value.StartsWith("{}", StringComparison.Ordinal)) return true;
+        if (!value.StartsWith('{')) return true;
+        return HasEnglishStringFormat(value);
+    }
+
+    [Theory]
+    [InlineData("Cancel", true)]
+    [InlineData("{}Cancel", true)]
+    [InlineData("{Binding Count, StringFormat={}{0} messages}", true)]
+    [InlineData("{Binding Count, StringFormat='{}{0} messages'}", true)]
+    [InlineData("{x:Static res:Strings.Common_Cancel}", false)]
+    [InlineData("{Binding StatusText}", false)]
+    [InlineData("{Binding Count, StringFormat={}{0:N0}}", false)]
+    [InlineData("12", false)]
+    public void TheXamlScanKnowsEnglishFromAReference(string value, bool english) =>
+        Assert.Equal(english, IsEnglishXamlValue(value));
+
+    [Theory]
+    [MemberData(nameof(LocalizedXaml))]
+    public void ALocalizedWindowHasNoEnglishTypedIntoItsXaml(string relativePath)
+    {
+        var path = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", relativePath);
+        var xaml = XDocument.Load(path);
+        var found = new System.Collections.Generic.List<string>();
+
+        foreach (var element in xaml.Descendants())
+        {
+            foreach (var attribute in element.Attributes())
+            {
+                if (!TextAttributes.Contains(attribute.Name.LocalName)
+                    && !attribute.Value.Contains("StringFormat=", StringComparison.Ordinal)) continue;
+                if (!IsEnglishXamlValue(attribute.Value)) continue;
+                found.Add($"{element.Name.LocalName} {attribute.Name.LocalName}=\"{attribute.Value}\"");
+            }
+
+            // Element content, as in <ComboBoxItem>Password</ComboBoxItem>.
+            foreach (var text in element.Nodes().OfType<XText>())
+                if (text.Value.Any(char.IsLetter))
+                    found.Add($"{element.Name.LocalName} content \"{text.Value.Trim()}\"");
+        }
+
+        Assert.True(found.Count == 0, $"{relativePath} has English outside Strings.resx:\n" + string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AccountHintsAndMessagesAreReadInTheUiLanguage()
+    {
+        // Constants would have been fixed at compile time in English. Read under the pseudo-language,
+        // each must come back wrapped.
+        var texts = WithUiCulture(UiLanguage.PseudoLocale, () => new[]
+        {
+            AccountFieldHints.AccountName,
+            AccountFieldHints.Password,
+            AccountFieldHints.LoginUsername,
+            AccountFieldHints.SyncCalendar,
+            AccountFieldHints.SmtpImplicitSsl,
+            AccountFieldHints.Pop3LeaveOnServer,
+            AccountFieldHints.Signature,
+            AccountSignInMessages.IdentityMismatchPrompt("a@example.com", "b@example.com", isMicrosoftSignIn: true),
+        });
+
+        foreach (var text in texts)
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
 }

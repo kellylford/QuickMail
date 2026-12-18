@@ -58,6 +58,1068 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enter your email address..
+        /// </summary>
+        public static string AccountEditor_EnterAddress {
+            get {
+                return ResourceManager.GetString("AccountEditor_EnterAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your {0} app password..
+        /// </summary>
+        public static string AccountEditor_EnterAppPassword {
+            get {
+                return ResourceManager.GetString("AccountEditor_EnterAppPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your password..
+        /// </summary>
+        public static string AccountEditor_EnterPassword {
+            get {
+                return ResourceManager.GetString("AccountEditor_EnterPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fill in {0} host and username first..
+        /// </summary>
+        public static string AccountEditor_FillInHost {
+            get {
+                return ResourceManager.GetString("AccountEditor_FillInHost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft 365 connection failed: {0}.
+        /// </summary>
+        public static string AccountEditor_GraphFailed {
+            get {
+                return ResourceManager.GetString("AccountEditor_GraphFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft 365 connection successful..
+        /// </summary>
+        public static string AccountEditor_GraphSuccess {
+            get {
+                return ResourceManager.GetString("AccountEditor_GraphSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No server settings for this address. Enter the IMAP and SMTP hosts under Advanced settings..
+        /// </summary>
+        public static string AccountEditor_NoServerSettingsImap {
+            get {
+                return ResourceManager.GetString("AccountEditor_NoServerSettingsImap", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No server settings for this address. Enter the POP3 and SMTP hosts under Advanced settings..
+        /// </summary>
+        public static string AccountEditor_NoServerSettingsPop3 {
+            get {
+                return ResourceManager.GetString("AccountEditor_NoServerSettingsPop3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; is not an email address. Enter the full address, including the domain. If your mail server logs in under a different name, put that in Advanced settings, Login username..
+        /// </summary>
+        public static string AccountEditor_NotAnAddress {
+            get {
+                return ResourceManager.GetString("AccountEditor_NotAnAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening browser for Google sign-in….
+        /// </summary>
+        public static string AccountEditor_OpeningGoogle {
+            get {
+                return ResourceManager.GetString("AccountEditor_OpeningGoogle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening browser for Microsoft sign-in….
+        /// </summary>
+        public static string AccountEditor_OpeningMicrosoft {
+            get {
+                return ResourceManager.GetString("AccountEditor_OpeningMicrosoft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to failed — {0}.
+        /// </summary>
+        public static string AccountEditor_ProbeFailed {
+            get {
+                return ResourceManager.GetString("AccountEditor_ProbeFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OK..
+        /// </summary>
+        public static string AccountEditor_ProbeOk {
+            get {
+                return ResourceManager.GetString("AccountEditor_ProbeOk", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to timed out..
+        /// </summary>
+        public static string AccountEditor_ProbeTimedOut {
+            get {
+                return ResourceManager.GetString("AccountEditor_ProbeTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signed in as {0}.
+        /// </summary>
+        public static string AccountEditor_SignedInAs {
+            get {
+                return ResourceManager.GetString("AccountEditor_SignedInAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signed in as {0}, not {1}. Account unchanged — please sign in as {1}..
+        /// </summary>
+        public static string AccountEditor_SignedInAsOther {
+            get {
+                return ResourceManager.GetString("AccountEditor_SignedInAsOther", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign-in failed: {0}.
+        /// </summary>
+        public static string AccountEditor_SignInFailed {
+            get {
+                return ResourceManager.GetString("AccountEditor_SignInFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in with Microsoft first, so there is an account to test..
+        /// </summary>
+        public static string AccountEditor_SignInMicrosoftFirst {
+            get {
+                return ResourceManager.GetString("AccountEditor_SignInMicrosoftFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP not checked..
+        /// </summary>
+        public static string AccountEditor_SmtpNotChecked {
+            get {
+                return ResourceManager.GetString("AccountEditor_SmtpNotChecked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP not configured..
+        /// </summary>
+        public static string AccountEditor_SmtpNotConfigured {
+            get {
+                return ResourceManager.GetString("AccountEditor_SmtpNotConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Testing connection….
+        /// </summary>
+        public static string AccountEditor_Testing {
+            get {
+                return ResourceManager.GetString("AccountEditor_Testing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} SMTP: {2}.
+        /// </summary>
+        public static string AccountEditor_TestResult {
+            get {
+                return ResourceManager.GetString("AccountEditor_TestResult", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Leave blank to use your email address..
+        /// </summary>
+        public static string AccountHints_AccountName {
+            get {
+                return ResourceManager.GetString("AccountHints_AccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Leave blank unless your mail server logs in under a different name than your email address..
+        /// </summary>
+        public static string AccountHints_LoginUsername {
+            get {
+                return ResourceManager.GetString("AccountHints_LoginUsername", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored in Windows Credential Manager..
+        /// </summary>
+        public static string AccountHints_Password {
+            get {
+                return ResourceManager.GetString("AccountHints_Password", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cleared, mail is removed from the server once QuickMail has downloaded it, so this computer holds the only copy..
+        /// </summary>
+        public static string AccountHints_Pop3LeaveOnServer {
+            get {
+                return ResourceManager.GetString("AccountHints_Pop3LeaveOnServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added to the end of new messages, replies, and forwards..
+        /// </summary>
+        public static string AccountHints_Signature {
+            get {
+                return ResourceManager.GetString("AccountHints_Signature", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checked uses port 465. Cleared uses STARTTLS on port 587..
+        /// </summary>
+        public static string AccountHints_SmtpImplicitSsl {
+            get {
+                return ResourceManager.GetString("AccountHints_SmtpImplicitSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shows this account&apos;s calendar in the Calendar view..
+        /// </summary>
+        public static string AccountHints_SyncCalendar {
+            get {
+                return ResourceManager.GetString("AccountHints_SyncCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept invalid certificates.
+        /// </summary>
+        public static string AddAccount_AcceptInvalidCerts {
+            get {
+                return ResourceManager.GetString("AddAccount_AcceptInvalidCerts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account _name:.
+        /// </summary>
+        public static string AddAccount_AccountNameLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_AccountNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a_nother account.
+        /// </summary>
+        public static string AddAccount_AddAnother {
+            get {
+                return ResourceManager.GetString("AddAccount_AddAnother", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add another account.
+        /// </summary>
+        public static string AddAccount_AddAnotherName {
+            get {
+                return ResourceManager.GetString("AddAccount_AddAnotherName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add another account, or choose Done to go to your mail..
+        /// </summary>
+        public static string AddAccount_AddAnotherPrompt {
+            get {
+                return ResourceManager.GetString("AddAccount_AddAnotherPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Add Account.
+        /// </summary>
+        public static string AddAccount_AddButton {
+            get {
+                return ResourceManager.GetString("AddAccount_AddButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add account.
+        /// </summary>
+        public static string AddAccount_AddButtonName {
+            get {
+                return ResourceManager.GetString("AddAccount_AddButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} added..
+        /// </summary>
+        public static string AddAccount_Added {
+            get {
+                return ResourceManager.GetString("AddAccount_Added", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ad_vanced settings.
+        /// </summary>
+        public static string AddAccount_Advanced {
+            get {
+                return ResourceManager.GetString("AddAccount_Advanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced settings.
+        /// </summary>
+        public static string AddAccount_AdvancedName {
+            get {
+                return ResourceManager.GetString("AddAccount_AdvancedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create an app password.
+        /// </summary>
+        public static string AddAccount_AppPasswordLinkName {
+            get {
+                return ResourceManager.GetString("AddAccount_AppPasswordLinkName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Authentication:.
+        /// </summary>
+        public static string AddAccount_AuthenticationLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_AuthenticationLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Authentication.
+        /// </summary>
+        public static string AddAccount_AuthenticationName {
+            get {
+                return ResourceManager.GetString("AddAccount_AuthenticationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google OAuth (Gmail).
+        /// </summary>
+        public static string AddAccount_AuthGoogle {
+            get {
+                return ResourceManager.GetString("AddAccount_AuthGoogle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft OAuth2 (Outlook.com).
+        /// </summary>
+        public static string AddAccount_AuthMicrosoft {
+            get {
+                return ResourceManager.GetString("AddAccount_AuthMicrosoft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password.
+        /// </summary>
+        public static string AddAccount_AuthPassword {
+            get {
+                return ResourceManager.GetString("AddAccount_AuthPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft 365 (Graph).
+        /// </summary>
+        public static string AddAccount_BackendGraph {
+            get {
+                return ResourceManager.GetString("AddAccount_BackendGraph", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}. IMAP and SMTP settings are not required..
+        /// </summary>
+        public static string AddAccount_BackendGraphHint {
+            get {
+                return ResourceManager.GetString("AddAccount_BackendGraphHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}..
+        /// </summary>
+        public static string AddAccount_BackendHint {
+            get {
+                return ResourceManager.GetString("AddAccount_BackendHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Standard IMAP/SMTP.
+        /// </summary>
+        public static string AddAccount_BackendImapSmtp {
+            get {
+                return ResourceManager.GetString("AddAccount_BackendImapSmtp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3/SMTP.
+        /// </summary>
+        public static string AddAccount_BackendPop3 {
+            get {
+                return ResourceManager.GetString("AddAccount_BackendPop3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection _method:.
+        /// </summary>
+        public static string AddAccount_ConnectionMethodLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_ConnectionMethodLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection method.
+        /// </summary>
+        public static string AddAccount_ConnectionMethodName {
+            get {
+                return ResourceManager.GetString("AddAccount_ConnectionMethodName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The name recipients see on messages you send..
+        /// </summary>
+        public static string AddAccount_DisplayNameHint {
+            get {
+                return ResourceManager.GetString("AddAccount_DisplayNameHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sender _display name:.
+        /// </summary>
+        public static string AddAccount_DisplayNameLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_DisplayNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} delivers its mail to {1}, according to its DNS records. Open Advanced settings if you would rather enter your own servers..
+        /// </summary>
+        public static string AddAccount_DnsProvider {
+            get {
+                return ResourceManager.GetString("AddAccount_DnsProvider", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Done.
+        /// </summary>
+        public static string AddAccount_Done {
+            get {
+                return ResourceManager.GetString("AddAccount_Done", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Done.
+        /// </summary>
+        public static string AddAccount_DoneName {
+            get {
+                return ResourceManager.GetString("AddAccount_DoneName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Email address:.
+        /// </summary>
+        public static string AddAccount_EmailLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_EmailLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your server settings under Advanced settings..
+        /// </summary>
+        public static string AddAccount_EnterServerSettingsHint {
+            get {
+                return ResourceManager.GetString("AddAccount_EnterServerSettingsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Different account signed in.
+        /// </summary>
+        public static string AddAccount_IdentityMismatchTitle {
+            get {
+                return ResourceManager.GetString("AddAccount_IdentityMismatchTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IMAP accept invalid SSL certificates.
+        /// </summary>
+        public static string AddAccount_ImapAcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AddAccount_ImapAcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IMAP _host:.
+        /// </summary>
+        public static string AddAccount_ImapHostLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_ImapHostLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IMAP port:.
+        /// </summary>
+        public static string AddAccount_ImapPortLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_ImapPortLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use _SSL (port 993).
+        /// </summary>
+        public static string AddAccount_ImapUseSsl {
+            get {
+                return ResourceManager.GetString("AddAccount_ImapUseSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IMAP use SSL.
+        /// </summary>
+        public static string AddAccount_ImapUseSslName {
+            get {
+                return ResourceManager.GetString("AddAccount_ImapUseSslName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Import Settings….
+        /// </summary>
+        public static string AddAccount_ImportSettings {
+            get {
+                return ResourceManager.GetString("AddAccount_ImportSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already use QuickMail on another computer? Import Settings, Alt+I, brings your accounts across..
+        /// </summary>
+        public static string AddAccount_ImportSettingsHint {
+            get {
+                return ResourceManager.GetString("AddAccount_ImportSettingsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import settings.
+        /// </summary>
+        public static string AddAccount_ImportSettingsName {
+            get {
+                return ResourceManager.GetString("AddAccount_ImportSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incoming Mail (IMAP).
+        /// </summary>
+        public static string AddAccount_IncomingImapHeading {
+            get {
+                return ResourceManager.GetString("AddAccount_IncomingImapHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Incoming Mail (POP3).
+        /// </summary>
+        public static string AddAccount_IncomingPop3Heading {
+            get {
+                return ResourceManager.GetString("AddAccount_IncomingPop3Heading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Login _username:.
+        /// </summary>
+        public static string AddAccount_LoginUsernameLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_LoginUsernameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looking up settings for {0}….
+        /// </summary>
+        public static string AddAccount_LookingUp {
+            get {
+                return ResourceManager.GetString("AddAccount_LookingUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t look up settings for {0}: {1}.
+        /// </summary>
+        public static string AddAccount_LookupFailed {
+            get {
+                return ResourceManager.GetString("AddAccount_LookupFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No settings found for {0}. If this is a work or school Microsoft 365 account, choose Outlook.com / Microsoft 365 as the provider and sign in. Otherwise enter your IMAP host under Advanced settings..
+        /// </summary>
+        public static string AddAccount_NoSettingsFound {
+            get {
+                return ResourceManager.GetString("AddAccount_NoSettingsFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Outgoing Mail (SMTP).
+        /// </summary>
+        public static string AddAccount_OutgoingSmtpHeading {
+            get {
+                return ResourceManager.GetString("AddAccount_OutgoingSmtpHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pass_word:.
+        /// </summary>
+        public static string AddAccount_PasswordLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_PasswordLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 accept invalid SSL certificates.
+        /// </summary>
+        public static string AddAccount_Pop3AcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3AcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 _host:.
+        /// </summary>
+        public static string AddAccount_Pop3HostLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3HostLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Keep mail on the server after downloading.
+        /// </summary>
+        public static string AddAccount_Pop3KeepOnServer {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3KeepOnServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 port:.
+        /// </summary>
+        public static string AddAccount_Pop3PortLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3PortLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use _SSL (port 995).
+        /// </summary>
+        public static string AddAccount_Pop3UseSsl {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3UseSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 use SSL.
+        /// </summary>
+        public static string AddAccount_Pop3UseSslName {
+            get {
+                return ResourceManager.GetString("AddAccount_Pop3UseSslName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} settings applied..
+        /// </summary>
+        public static string AddAccount_ProviderAppliedHint {
+            get {
+                return ResourceManager.GetString("AddAccount_ProviderAppliedHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Provider:.
+        /// </summary>
+        public static string AddAccount_ProviderLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_ProviderLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Provider.
+        /// </summary>
+        public static string AddAccount_ProviderName {
+            get {
+                return ResourceManager.GetString("AddAccount_ProviderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings found for {0}: {1} and {2}..
+        /// </summary>
+        public static string AddAccount_SettingsFound {
+            get {
+                return ResourceManager.GetString("AddAccount_SettingsFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings found for {0}, but your own server settings were kept..
+        /// </summary>
+        public static string AddAccount_SettingsFoundKept {
+            get {
+                return ResourceManager.GetString("AddAccount_SettingsFoundKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email Signature.
+        /// </summary>
+        public static string AddAccount_SignatureHeading {
+            get {
+                return ResourceManager.GetString("AddAccount_SignatureHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Si_gnature (plain text, appended to new messages):.
+        /// </summary>
+        public static string AddAccount_SignatureLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_SignatureLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in _with Google….
+        /// </summary>
+        public static string AddAccount_SignInGoogle {
+            get {
+                return ResourceManager.GetString("AddAccount_SignInGoogle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in with Google.
+        /// </summary>
+        public static string AddAccount_SignInGoogleName {
+            get {
+                return ResourceManager.GetString("AddAccount_SignInGoogleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in _with Microsoft….
+        /// </summary>
+        public static string AddAccount_SignInMicrosoft {
+            get {
+                return ResourceManager.GetString("AddAccount_SignInMicrosoft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in with Microsoft.
+        /// </summary>
+        public static string AddAccount_SignInMicrosoftName {
+            get {
+                return ResourceManager.GetString("AddAccount_SignInMicrosoftName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept invalid certi_ficates.
+        /// </summary>
+        public static string AddAccount_SmtpAcceptInvalid {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpAcceptInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP accept invalid SSL certificates.
+        /// </summary>
+        public static string AddAccount_SmtpAcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpAcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP h_ost:.
+        /// </summary>
+        public static string AddAccount_SmtpHostLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpHostLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Implicit SSL on connect (port _465; uncheck for STARTTLS on port 587).
+        /// </summary>
+        public static string AddAccount_SmtpImplicitSsl {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpImplicitSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP implicit SSL on connect.
+        /// </summary>
+        public static string AddAccount_SmtpImplicitSslName {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpImplicitSslName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP po_rt:.
+        /// </summary>
+        public static string AddAccount_SmtpPortLabel {
+            get {
+                return ResourceManager.GetString("AddAccount_SmtpPortLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
+        public static string AddAccount_StatusName {
+            get {
+                return ResourceManager.GetString("AddAccount_StatusName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync ca_lendar from this account.
+        /// </summary>
+        public static string AddAccount_SyncCalendar {
+            get {
+                return ResourceManager.GetString("AddAccount_SyncCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync calendar from this account.
+        /// </summary>
+        public static string AddAccount_SyncCalendarName {
+            get {
+                return ResourceManager.GetString("AddAccount_SyncCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync _contacts from this account.
+        /// </summary>
+        public static string AddAccount_SyncContacts {
+            get {
+                return ResourceManager.GetString("AddAccount_SyncContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check this before signing in, so reading your contacts is part of the same permission..
+        /// </summary>
+        public static string AddAccount_SyncContactsHint {
+            get {
+                return ResourceManager.GetString("AddAccount_SyncContactsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync contacts from this account.
+        /// </summary>
+        public static string AddAccount_SyncContactsName {
+            get {
+                return ResourceManager.GetString("AddAccount_SyncContactsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Test Connection.
+        /// </summary>
+        public static string AddAccount_TestConnection {
+            get {
+                return ResourceManager.GetString("AddAccount_TestConnection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test connection.
+        /// </summary>
+        public static string AddAccount_TestConnectionName {
+            get {
+                return ResourceManager.GetString("AddAccount_TestConnectionName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Account.
+        /// </summary>
+        public static string AddAccount_Title {
+            get {
+                return ResourceManager.GetString("AddAccount_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string Common_Cancel {
+            get {
+                return ResourceManager.GetString("Common_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gmail.
+        /// </summary>
+        public static string Providers_Gmail {
+            get {
+                return ResourceManager.GetString("Providers_Gmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gmail requires an app password, not your Google account password. Turn on 2-Step Verification first, then create a 16-character app password..
+        /// </summary>
+        public static string Providers_GmailAppPasswordHint {
+            get {
+                return ResourceManager.GetString("Providers_GmailAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gmail (sign in with Google).
+        /// </summary>
+        public static string Providers_GmailGoogleSignIn {
+            get {
+                return ResourceManager.GetString("Providers_GmailGoogleSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to iCloud Mail.
+        /// </summary>
+        public static string Providers_ICloud {
+            get {
+                return ResourceManager.GetString("Providers_ICloud", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to iCloud requires an app-specific password, not your Apple ID password. Generate one under Sign-In &amp; Security, App-Specific Passwords..
+        /// </summary>
+        public static string Providers_ICloudAppPasswordHint {
+            get {
+                return ResourceManager.GetString("Providers_ICloudAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Outlook.com / Microsoft 365.
+        /// </summary>
+        public static string Providers_Microsoft {
+            get {
+                return ResourceManager.GetString("Providers_Microsoft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other (enter settings manually).
+        /// </summary>
+        public static string Providers_Other {
+            get {
+                return ResourceManager.GetString("Providers_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yahoo Mail.
+        /// </summary>
+        public static string Providers_Yahoo {
+            get {
+                return ResourceManager.GetString("Providers_Yahoo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yahoo requires an app password, not your Yahoo account password. Generate one under Account Security, App passwords..
+        /// </summary>
+        public static string Providers_YahooAppPasswordHint {
+            get {
+                return ResourceManager.GetString("Providers_YahooAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Same as Windows.
         /// </summary>
         public static string Settings_LanguageFollowWindows {
@@ -90,6 +1152,33 @@ namespace QuickMail.Resources {
         public static string Settings_LanguageRestartNote {
             get {
                 return ResourceManager.GetString("Settings_LanguageRestartNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If an administrator just approved QuickMail for your organization here, that approval is saved..
+        /// </summary>
+        public static string SignIn_IdentityMismatchAdmin {
+            get {
+                return ResourceManager.GetString("SignIn_IdentityMismatchAdmin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You signed in as {0}, but this account is {1} — so it was left as {1}..
+        /// </summary>
+        public static string SignIn_IdentityMismatchLead {
+            get {
+                return ResourceManager.GetString("SignIn_IdentityMismatchLead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in again as {0} to finish?.
+        /// </summary>
+        public static string SignIn_IdentityMismatchRetry {
+            get {
+                return ResourceManager.GetString("SignIn_IdentityMismatchRetry", resourceCulture);
             }
         }
         

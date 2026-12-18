@@ -366,11 +366,23 @@ public class AccountDialogHintTests
 
         var offenders = System.Text.RegularExpressions.Regex
             .Matches(xaml, @"AutomationProperties\.Name=""([^""]*)""")
-            .Select(m => m.Groups[1].Value)
+            .Select(m => ResolveStaticString(m.Groups[1].Value))
             .Where(v => v.Contains(". ", StringComparison.Ordinal) || v.EndsWith('.'))
             .ToList();
 
         Assert.True(offenders.Count == 0,
             "AutomationProperties.Name must be a short label, not a sentence: " + string.Join(" | ", offenders));
+    }
+
+    // A name moved into Strings.resx (#1313) is checked by its English text, not by the
+    // {x:Static res:Strings.Key} reference, which would pass whatever the name said.
+    private static string ResolveStaticString(string value)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(value, @"^\{x:Static res:Strings\.(\w+)\}$");
+        if (!match.Success) return value;
+        var text = QuickMail.Resources.Strings.ResourceManager.GetString(
+            match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(text is not null, $"Strings.resx has no {match.Groups[1].Value}");
+        return text!;
     }
 }

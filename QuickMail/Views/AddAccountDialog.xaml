@@ -4,8 +4,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:QuickMail.Controls"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Add Account"
+        Title="{x:Static res:Strings.AddAccount_Title}"
         Height="640" Width="440"
         MinHeight="540" MinWidth="380"
         WindowStartupLocation="CenterOwner"
@@ -38,15 +39,15 @@
 
                 <!-- Provider first: choosing it fills in every server setting below, which is what
                      keeps the Advanced expander closed for the common cases. -->
-                <Label x:Name="LblProvider" Content="_Provider:" Target="{Binding ElementName=ProviderComboBox}" Padding="0" Margin="0,0,0,2"/>
+                <Label x:Name="LblProvider" Content="{x:Static res:Strings.AddAccount_ProviderLabel}" Target="{Binding ElementName=ProviderComboBox}" Padding="0" Margin="0,0,0,2"/>
                 <ComboBox x:Name="ProviderComboBox"
                           ItemsSource="{Binding Providers}"
                           SelectedItem="{Binding SelectedProvider, Mode=TwoWay}"
                           AutomationProperties.LabeledBy="{Binding ElementName=LblProvider}"
-                          AutomationProperties.Name="Provider"
+                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_ProviderName}"
                           TabIndex="0"/>
 
-                <Label x:Name="LblUsername" Content="_Email address:" Target="{Binding ElementName=UsernameBox}" Padding="0" Margin="0,10,0,2"/>
+                <Label x:Name="LblUsername" Content="{x:Static res:Strings.AddAccount_EmailLabel}" Target="{Binding ElementName=UsernameBox}" Padding="0" Margin="0,10,0,2"/>
                 <TextBox x:Name="UsernameBox"
                          Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.LabeledBy="{Binding ElementName=LblUsername}"
@@ -55,7 +56,7 @@
 
                 <!-- Password (hidden for OAuth2) -->
                 <StackPanel Visibility="{Binding IsPasswordAuth, Converter={StaticResource BoolToVisibility}}">
-                    <Label x:Name="LblPassword" Content="Pass_word:" Target="{Binding ElementName=PasswordBox}" Padding="0" Margin="0,10,0,2"/>
+                    <Label x:Name="LblPassword" Content="{x:Static res:Strings.AddAccount_PasswordLabel}" Target="{Binding ElementName=PasswordBox}" Padding="0" Margin="0,10,0,2"/>
                     <PasswordBox x:Name="PasswordBox"
                                  AutomationProperties.LabeledBy="{Binding ElementName=LblPassword}"
                                  TabIndex="2"
@@ -83,7 +84,7 @@
                             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap">
                                 <Hyperlink NavigateUri="{Binding AppPasswordUrl}" KeyboardNavigation.TabIndex="3"
                                            RequestNavigate="AppPasswordLink_RequestNavigate"
-                                           AutomationProperties.Name="Create an app password">
+                                           AutomationProperties.Name="{x:Static res:Strings.AddAccount_AppPasswordLinkName}">
                                     <Run Text="{Binding AppPasswordUrl, Mode=OneWay}"/>
                                 </Hyperlink>
                             </TextBlock>
@@ -91,13 +92,13 @@
                     </Border>
                 </StackPanel>
 
-                <Label x:Name="LblAccountName" Content="Account _name:" Target="{Binding ElementName=AccountNameBox}" Padding="0" Margin="0,10,0,2"/>
+                <Label x:Name="LblAccountName" Content="{x:Static res:Strings.AddAccount_AccountNameLabel}" Target="{Binding ElementName=AccountNameBox}" Padding="0" Margin="0,10,0,2"/>
                 <TextBox x:Name="AccountNameBox"
                          Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.LabeledBy="{Binding ElementName=LblAccountName}"
                          TabIndex="4"/>
 
-                <Label x:Name="LblDisplayName" Content="Sender _display name:" Target="{Binding ElementName=DisplayNameBox}" Padding="0" Margin="0,8,0,2"/>
+                <Label x:Name="LblDisplayName" Content="{x:Static res:Strings.AddAccount_DisplayNameLabel}" Target="{Binding ElementName=DisplayNameBox}" Padding="0" Margin="0,8,0,2"/>
                 <TextBox x:Name="DisplayNameBox"
                          Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.LabeledBy="{Binding ElementName=LblDisplayName}"
@@ -106,53 +107,54 @@
                 <!-- Sync opt-ins stay on the main surface: they must be checked BEFORE sign-in so the
                      permission is part of the same consent (#256, #282). -->
                 <CheckBox x:Name="SyncContactsCheckBox"
-                          Content="Sync _contacts from this account"
+                          Content="{x:Static res:Strings.AddAccount_SyncContacts}"
                           Visibility="{Binding ShowContactSyncOption, Converter={StaticResource BoolToVisibility}}"
                           IsChecked="{Binding SyncContacts, Mode=TwoWay}"
-                          AutomationProperties.Name="Sync contacts from this account"
+                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_SyncContactsName}"
                           Margin="0,12,0,0" TabIndex="6"/>
 
                 <CheckBox x:Name="SyncCalendarCheckBox"
-                          Content="Sync ca_lendar from this account"
+                          Content="{x:Static res:Strings.AddAccount_SyncCalendar}"
                           Visibility="{Binding ShowCalendarSyncOption, Converter={StaticResource BoolToVisibility}}"
                           IsChecked="{Binding SyncCalendar, Mode=TwoWay}"
-                          AutomationProperties.Name="Sync calendar from this account"
+                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_SyncCalendarName}"
                           Margin="0,6,0,0" TabIndex="7"/>
 
                 <!-- Everything a recognized provider already answers for the user. Collapsed unless
                      the provider is "Other" or discovery came back empty (VM.IsAdvancedExpanded). -->
                 <Expander x:Name="AdvancedExpander"
-                          Header="Ad_vanced settings"
+                          Header="{x:Static res:Strings.AddAccount_Advanced}"
                           IsExpanded="{Binding IsAdvancedExpanded, Mode=TwoWay}"
-                          AutomationProperties.Name="Advanced settings"
+                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_AdvancedName}"
                           Margin="0,14,0,0">
                     <StackPanel Margin="0,8,0,0">
 
                         <!-- Connection method: only Microsoft has more than one, so only Microsoft is
                              asked. Hidden entirely when the Graph feature gate is off. -->
                         <StackPanel Visibility="{Binding ShowConnectionMethod, Converter={StaticResource BoolToVisibility}}">
-                            <Label x:Name="LblBackend" Content="Connection _method:" Target="{Binding ElementName=BackendComboBox}" Padding="0" Margin="0,0,0,2"/>
+                            <Label x:Name="LblBackend" Content="{x:Static res:Strings.AddAccount_ConnectionMethodLabel}" Target="{Binding ElementName=BackendComboBox}" Padding="0" Margin="0,0,0,2"/>
                             <ComboBox x:Name="BackendComboBox"
                                       ItemsSource="{Binding AvailableBackends}"
                                       SelectedItem="{Binding SelectedBackend, Mode=TwoWay}"
                                       SelectionChanged="BackendComboBox_SelectionChanged"
                                       AutomationProperties.LabeledBy="{Binding ElementName=LblBackend}"
-                                      AutomationProperties.Name="Connection method"
+                                      AutomationProperties.Name="{x:Static res:Strings.AddAccount_ConnectionMethodName}"
                                       Margin="0,0,0,8"
                                      />
                         </StackPanel>
 
                         <!-- Authentication — hidden for Microsoft 365 (Graph), which is always OAuth. -->
                         <StackPanel Visibility="{Binding IsImapBackend, Converter={StaticResource BoolToVisibility}}">
-                            <Label x:Name="LblAuthType" Content="Authentication:" Target="{Binding ElementName=AuthTypeCombo}" Padding="0" Margin="0,0,0,2"/>
+                            <Label x:Name="LblAuthType" Content="{x:Static res:Strings.AddAccount_AuthenticationLabel}" Target="{Binding ElementName=AuthTypeCombo}" Padding="0" Margin="0,0,0,2"/>
                             <ComboBox x:Name="AuthTypeCombo"
                                       SelectedIndex="{Binding AuthTypeIndex, Mode=TwoWay}"
                                       AutomationProperties.LabeledBy="{Binding ElementName=LblAuthType}"
-                                      AutomationProperties.Name="Authentication"
+                                      AutomationProperties.Name="{x:Static res:Strings.AddAccount_AuthenticationName}"
                                      >
-                                <ComboBoxItem>Password</ComboBoxItem>
-                                <ComboBoxItem>Microsoft OAuth2 (Outlook.com)</ComboBoxItem>
-                                <ComboBoxItem Visibility="{Binding ShowGoogleAuthOption, Converter={StaticResource BoolToVisibility}}">Google OAuth (Gmail)</ComboBoxItem>
+                                <ComboBoxItem Content="{x:Static res:Strings.AddAccount_AuthPassword}"/>
+                                <ComboBoxItem Content="{x:Static res:Strings.AddAccount_AuthMicrosoft}"/>
+                                <ComboBoxItem Visibility="{Binding ShowGoogleAuthOption, Converter={StaticResource BoolToVisibility}}"
+                                              Content="{x:Static res:Strings.AddAccount_AuthGoogle}"/>
                             </ComboBox>
                         </StackPanel>
 
@@ -171,7 +173,7 @@
                                  different from…" guidance belongs in the focus Hint (see HintFor),
                                  where it also respects the user's hint preference.
                                  Access key is u, not l — Alt+L is already "Sync ca_lendar". -->
-                            <Label x:Name="LblLoginUsername" Content="Login _username:" Target="{Binding ElementName=LoginUsernameBox}" Padding="0" Margin="0,0,0,2"/>
+                            <Label x:Name="LblLoginUsername" Content="{x:Static res:Strings.AddAccount_LoginUsernameLabel}" Target="{Binding ElementName=LoginUsernameBox}" Padding="0" Margin="0,0,0,2"/>
                             <TextBox x:Name="LoginUsernameBox"
                                      Text="{Binding LoginUsername, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding ElementName=LblLoginUsername}"
@@ -183,75 +185,75 @@
                                  use the same access keys — the access-key manager only considers
                                  visible elements, and h/p/S/i stay where the user learned them. -->
                             <StackPanel Visibility="{Binding IsImapBackend, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="Incoming Mail (IMAP)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="{x:Static res:Strings.AddAccount_IncomingImapHeading}" FontWeight="SemiBold" Margin="0,0,0,6"/>
 
-                                <Label x:Name="LblImapHost" Content="IMAP _host:" Target="{Binding ElementName=ImapHostBox}" Padding="0" Margin="0,4,0,2"/>
+                                <Label x:Name="LblImapHost" Content="{x:Static res:Strings.AddAccount_ImapHostLabel}" Target="{Binding ElementName=ImapHostBox}" Padding="0" Margin="0,4,0,2"/>
                                 <TextBox x:Name="ImapHostBox"
                                          Text="{Binding ImapHost, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.LabeledBy="{Binding ElementName=LblImapHost}"
                                         />
 
-                                <Label x:Name="LblImapPort" Content="IMAP port:" Target="{Binding ElementName=ImapPortBox}" Padding="0" Margin="0,6,0,2"/>
+                                <Label x:Name="LblImapPort" Content="{x:Static res:Strings.AddAccount_ImapPortLabel}" Target="{Binding ElementName=ImapPortBox}" Padding="0" Margin="0,6,0,2"/>
                                 <TextBox x:Name="ImapPortBox"
                                          Text="{Binding ImapPort, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.LabeledBy="{Binding ElementName=LblImapPort}"
                                         />
 
-                                <CheckBox Content="Use _SSL (port 993)"
+                                <CheckBox Content="{x:Static res:Strings.AddAccount_ImapUseSsl}"
                                           IsChecked="{Binding ImapUseSsl}"
-                                          AutomationProperties.Name="IMAP use SSL"
+                                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_ImapUseSslName}"
                                           Margin="0,6"/>
 
-                                <CheckBox Content="Accept invalid certificates"
+                                <CheckBox Content="{x:Static res:Strings.AddAccount_AcceptInvalidCerts}"
                                           IsChecked="{Binding ImapAcceptInvalidCert}"
-                                          AutomationProperties.Name="IMAP accept invalid SSL certificates"
+                                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_ImapAcceptInvalidName}"
                                           Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsPop3Backend, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="Incoming Mail (POP3)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="{x:Static res:Strings.AddAccount_IncomingPop3Heading}" FontWeight="SemiBold" Margin="0,0,0,6"/>
 
-                                <Label x:Name="LblPop3Host" Content="POP3 _host:" Target="{Binding ElementName=Pop3HostBox}" Padding="0" Margin="0,4,0,2"/>
+                                <Label x:Name="LblPop3Host" Content="{x:Static res:Strings.AddAccount_Pop3HostLabel}" Target="{Binding ElementName=Pop3HostBox}" Padding="0" Margin="0,4,0,2"/>
                                 <TextBox x:Name="Pop3HostBox"
                                          Text="{Binding Pop3Host, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.LabeledBy="{Binding ElementName=LblPop3Host}"
                                         />
 
-                                <Label x:Name="LblPop3Port" Content="POP3 port:" Target="{Binding ElementName=Pop3PortBox}" Padding="0" Margin="0,6,0,2"/>
+                                <Label x:Name="LblPop3Port" Content="{x:Static res:Strings.AddAccount_Pop3PortLabel}" Target="{Binding ElementName=Pop3PortBox}" Padding="0" Margin="0,6,0,2"/>
                                 <TextBox x:Name="Pop3PortBox"
                                          Text="{Binding Pop3Port, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.LabeledBy="{Binding ElementName=LblPop3Port}"
                                         />
 
-                                <CheckBox Content="Use _SSL (port 995)"
+                                <CheckBox Content="{x:Static res:Strings.AddAccount_Pop3UseSsl}"
                                           IsChecked="{Binding Pop3UseSsl}"
-                                          AutomationProperties.Name="POP3 use SSL"
+                                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_Pop3UseSslName}"
                                           Margin="0,6"/>
 
-                                <CheckBox Content="Accept invalid certificates"
+                                <CheckBox Content="{x:Static res:Strings.AddAccount_AcceptInvalidCerts}"
                                           IsChecked="{Binding Pop3AcceptInvalidCert}"
-                                          AutomationProperties.Name="POP3 accept invalid SSL certificates"
+                                          AutomationProperties.Name="{x:Static res:Strings.AddAccount_Pop3AcceptInvalidName}"
                                           Margin="0,0,0,6"/>
 
                                 <!-- The consequence of clearing this is spelled out in a focus hint
                                      (see HintFor) rather than in the label, which stays a short label. -->
                                 <CheckBox x:Name="Pop3LeaveOnServerCheckBox"
-                                          Content="_Keep mail on the server after downloading"
+                                          Content="{x:Static res:Strings.AddAccount_Pop3KeepOnServer}"
                                           IsChecked="{Binding Pop3LeaveMailOnServer}"
                                           Margin="0,0,0,6"/>
                             </StackPanel>
 
                             <Separator Margin="0,6"/>
 
-                            <TextBlock Text="Outgoing Mail (SMTP)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock Text="{x:Static res:Strings.AddAccount_OutgoingSmtpHeading}" FontWeight="SemiBold" Margin="0,0,0,6"/>
 
-                            <Label x:Name="LblSmtpHost" Content="SMTP h_ost:" Target="{Binding ElementName=SmtpHostBox}" Padding="0" Margin="0,4,0,2"/>
+                            <Label x:Name="LblSmtpHost" Content="{x:Static res:Strings.AddAccount_SmtpHostLabel}" Target="{Binding ElementName=SmtpHostBox}" Padding="0" Margin="0,4,0,2"/>
                             <TextBox x:Name="SmtpHostBox"
                                      Text="{Binding SmtpHost, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding ElementName=LblSmtpHost}"
                                     />
 
-                            <Label x:Name="LblSmtpPort" Content="SMTP po_rt:" Target="{Binding ElementName=SmtpPortBox}" Padding="0" Margin="0,6,0,2"/>
+                            <Label x:Name="LblSmtpPort" Content="{x:Static res:Strings.AddAccount_SmtpPortLabel}" Target="{Binding ElementName=SmtpPortBox}" Padding="0" Margin="0,6,0,2"/>
                             <TextBox x:Name="SmtpPortBox"
                                      Text="{Binding SmtpPort, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding ElementName=LblSmtpPort}"
@@ -262,21 +264,21 @@
                                  overrides the Content, so they cannot be in the Name too — it has to
                                  stay a short label. -->
                             <CheckBox x:Name="SmtpImplicitSslCheckBox"
-                                      Content="Implicit SSL on connect (port _465; uncheck for STARTTLS on port 587)"
+                                      Content="{x:Static res:Strings.AddAccount_SmtpImplicitSsl}"
                                       IsChecked="{Binding SmtpUseSsl}"
-                                      AutomationProperties.Name="SMTP implicit SSL on connect"
+                                      AutomationProperties.Name="{x:Static res:Strings.AddAccount_SmtpImplicitSslName}"
                                       Margin="0,6"/>
 
-                            <CheckBox Content="Accept invalid certi_ficates"
+                            <CheckBox Content="{x:Static res:Strings.AddAccount_SmtpAcceptInvalid}"
                                       IsChecked="{Binding SmtpAcceptInvalidCert}"
-                                      AutomationProperties.Name="SMTP accept invalid SSL certificates"
+                                      AutomationProperties.Name="{x:Static res:Strings.AddAccount_SmtpAcceptInvalidName}"
                                       Margin="0,0,0,6"/>
                         </StackPanel>
 
                         <Separator Margin="0,6"/>
 
-                        <TextBlock Text="Email Signature" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                        <Label x:Name="LblSignature" Content="Si_gnature (plain text, appended to new messages):" Target="{Binding ElementName=SignatureBox}" Padding="0" Margin="0,4,0,2"/>
+                        <TextBlock Text="{x:Static res:Strings.AddAccount_SignatureHeading}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <Label x:Name="LblSignature" Content="{x:Static res:Strings.AddAccount_SignatureLabel}" Target="{Binding ElementName=SignatureBox}" Padding="0" Margin="0,4,0,2"/>
                         <!-- An EditorTextBox for its paragraphs and blank lines (#891, #1077). -->
                         <controls:EditorTextBox x:Name="SignatureBox"
                                  Style="{DynamicResource {x:Type TextBox}}"
@@ -299,16 +301,16 @@
                      expander's contents. Still a main-surface primary action (it sits below the
                      expander, not inside it), and still after the sync opt-ins above, so the
                      same-consent ordering (#256, #282) is unchanged. -->
-                <Button Content="Sign in _with Microsoft…"
+                <Button Content="{x:Static res:Strings.AddAccount_SignInMicrosoft}"
                         Visibility="{Binding IsOAuth2, Converter={StaticResource BoolToVisibility}}"
                         Command="{Binding SignInMicrosoftCommand}"
-                        AutomationProperties.Name="Sign in with Microsoft"
+                        AutomationProperties.Name="{x:Static res:Strings.AddAccount_SignInMicrosoftName}"
                         HorizontalAlignment="Left" MinWidth="200" Margin="0,14,0,0"/>
 
-                <Button Content="Sign in _with Google…"
+                <Button Content="{x:Static res:Strings.AddAccount_SignInGoogle}"
                         Visibility="{Binding IsGoogleOAuth, Converter={StaticResource BoolToVisibility}}"
                         Command="{Binding SignInGoogleCommand}"
-                        AutomationProperties.Name="Sign in with Google"
+                        AutomationProperties.Name="{x:Static res:Strings.AddAccount_SignInGoogleName}"
                         HorizontalAlignment="Left" MinWidth="200" Margin="0,8,0,0"/>
 
             </StackPanel>
@@ -317,7 +319,7 @@
         <!-- Status text -->
         <TextBlock Grid.Row="1"
                    Text="{Binding StatusText}"
-                   AutomationProperties.Name="Status"
+                   AutomationProperties.Name="{x:Static res:Strings.AddAccount_StatusName}"
                    Foreground="{DynamicResource Theme.Accent}"
                    Margin="0,8,0,4"
                    TextWrapping="Wrap"/>
@@ -334,29 +336,29 @@
              below has no room for a fourth. Declared before them, so Tab meets it after the form and
              before Add Account. The invalid-certificate boxes gave up Alt+I for it. -->
         <Button x:Name="ImportSettingsButton" Grid.Row="2"
-                Content="_Import Settings…"
+                Content="{x:Static res:Strings.AddAccount_ImportSettings}"
                 Click="ImportSettingsButton_Click"
-                AutomationProperties.Name="Import settings"
+                AutomationProperties.Name="{x:Static res:Strings.AddAccount_ImportSettingsName}"
                 Visibility="{Binding OfferImportSettings, Converter={StaticResource BoolToVisibility}}"
                 HorizontalAlignment="Left" MinWidth="110" Margin="0,0,0,8"/>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="AddButton"
-                    Content="_Add Account"
+                    Content="{x:Static res:Strings.AddAccount_AddButton}"
                     IsDefault="True"
                     Click="AddButton_Click"
-                    AutomationProperties.Name="Add account"
+                    AutomationProperties.Name="{x:Static res:Strings.AddAccount_AddButtonName}"
                     MinWidth="100"/>
             <Button x:Name="TestConnectionButton"
-                    Content="_Test Connection"
+                    Content="{x:Static res:Strings.AddAccount_TestConnection}"
                     Command="{Binding TestConnectionCommand}"
-                    AutomationProperties.Name="Test connection"
+                    AutomationProperties.Name="{x:Static res:Strings.AddAccount_TestConnectionName}"
                     MinWidth="120" Margin="6,0,0,0"/>
             <Button x:Name="CancelButton"
-                    Content="Cancel"
+                    Content="{x:Static res:Strings.Common_Cancel}"
                     IsCancel="True"
                     Click="CancelButton_Click"
-                    AutomationProperties.Name="Cancel"
+                    AutomationProperties.Name="{x:Static res:Strings.Common_Cancel}"
                     MinWidth="80" Margin="6,0,0,0"/>
         </StackPanel>
     </Grid>
@@ -371,19 +373,19 @@
                    Text="{Binding AddedMessage}"
                    TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,16"
-                   Text="Add another account, or choose Done to go to your mail."/>
+                   Text="{x:Static res:Strings.AddAccount_AddAnotherPrompt}"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="AddAnotherButton"
-                    Content="Add a_nother account"
+                    Content="{x:Static res:Strings.AddAccount_AddAnother}"
                     Click="AddAnotherButton_Click"
-                    AutomationProperties.Name="Add another account"
+                    AutomationProperties.Name="{x:Static res:Strings.AddAccount_AddAnotherName}"
                     MinWidth="140"/>
             <Button x:Name="DoneButton"
-                    Content="_Done"
+                    Content="{x:Static res:Strings.AddAccount_Done}"
                     IsDefault="True"
                     IsCancel="True"
                     Click="DoneButton_Click"
-                    AutomationProperties.Name="Done"
+                    AutomationProperties.Name="{x:Static res:Strings.AddAccount_DoneName}"
                     MinWidth="80" Margin="6,0,0,0"/>
         </StackPanel>
     </StackPanel>

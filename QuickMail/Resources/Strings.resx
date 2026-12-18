@@ -43,4 +43,500 @@
     <value>{0} tabs open.</value>
     <comment>{0} is the number of message tabs open.</comment>
   </data>
+
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs.</comment>
+  </data>
+
+  <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
+       unique among the controls visible at once. Keys ending in Name are the screen reader name of a
+       control whose visible text says more, or has punctuation: a short label, no underscore. -->
+  <data name="AddAccount_Title" xml:space="preserve">
+    <value>Add Account</value>
+    <comment>Add Account: window title.</comment>
+  </data>
+  <data name="AddAccount_ProviderLabel" xml:space="preserve">
+    <value>_Provider:</value>
+    <comment>Add Account: label of the mail provider box (Gmail, Outlook.com and so on).</comment>
+  </data>
+  <data name="AddAccount_ProviderName" xml:space="preserve">
+    <value>Provider</value>
+    <comment>Add Account: screen reader name of the mail provider box.</comment>
+  </data>
+  <data name="AddAccount_EmailLabel" xml:space="preserve">
+    <value>_Email address:</value>
+    <comment>Add Account: label of the email address box.</comment>
+  </data>
+  <data name="AddAccount_PasswordLabel" xml:space="preserve">
+    <value>Pass_word:</value>
+    <comment>Add Account: label of the password box.</comment>
+  </data>
+  <data name="AddAccount_AppPasswordLinkName" xml:space="preserve">
+    <value>Create an app password</value>
+    <comment>Add Account: screen reader name of the link to the provider's app password page. The link shows the web address.</comment>
+  </data>
+  <data name="AddAccount_AccountNameLabel" xml:space="preserve">
+    <value>Account _name:</value>
+    <comment>Add Account: label of the box for the account's name in QuickMail's folder list.</comment>
+  </data>
+  <data name="AddAccount_DisplayNameLabel" xml:space="preserve">
+    <value>Sender _display name:</value>
+    <comment>Add Account: label of the box for the name recipients see.</comment>
+  </data>
+  <data name="AddAccount_SyncContacts" xml:space="preserve">
+    <value>Sync _contacts from this account</value>
+    <comment>Add Account: check box.</comment>
+  </data>
+  <data name="AddAccount_SyncContactsName" xml:space="preserve">
+    <value>Sync contacts from this account</value>
+    <comment>Add Account: screen reader name of the Sync contacts check box.</comment>
+  </data>
+  <data name="AddAccount_SyncCalendar" xml:space="preserve">
+    <value>Sync ca_lendar from this account</value>
+    <comment>Add Account: check box.</comment>
+  </data>
+  <data name="AddAccount_SyncCalendarName" xml:space="preserve">
+    <value>Sync calendar from this account</value>
+    <comment>Add Account: screen reader name of the Sync calendar check box.</comment>
+  </data>
+  <data name="AddAccount_Advanced" xml:space="preserve">
+    <value>Ad_vanced settings</value>
+    <comment>Add Account: heading of the section that opens to show server settings.</comment>
+  </data>
+  <data name="AddAccount_AdvancedName" xml:space="preserve">
+    <value>Advanced settings</value>
+    <comment>Add Account: screen reader name of the Advanced settings section.</comment>
+  </data>
+  <data name="AddAccount_ConnectionMethodLabel" xml:space="preserve">
+    <value>Connection _method:</value>
+    <comment>Add Account, Advanced settings: label of the box choosing IMAP, Microsoft 365 (Graph) or POP3.</comment>
+  </data>
+  <data name="AddAccount_ConnectionMethodName" xml:space="preserve">
+    <value>Connection method</value>
+    <comment>Add Account: screen reader name of the Connection method box.</comment>
+  </data>
+  <data name="AddAccount_AuthenticationLabel" xml:space="preserve">
+    <value>Authentication:</value>
+    <comment>Add Account, Advanced settings: label of the sign-in method box. No access key.</comment>
+  </data>
+  <data name="AddAccount_AuthenticationName" xml:space="preserve">
+    <value>Authentication</value>
+    <comment>Add Account: screen reader name of the Authentication box.</comment>
+  </data>
+  <data name="AddAccount_AuthPassword" xml:space="preserve">
+    <value>Password</value>
+    <comment>Add Account, Authentication box: sign in with a password.</comment>
+  </data>
+  <data name="AddAccount_AuthMicrosoft" xml:space="preserve">
+    <value>Microsoft OAuth2 (Outlook.com)</value>
+    <comment>Add Account, Authentication box: sign in through Microsoft's sign-in page.</comment>
+  </data>
+  <data name="AddAccount_AuthGoogle" xml:space="preserve">
+    <value>Google OAuth (Gmail)</value>
+    <comment>Add Account, Authentication box: sign in through Google's sign-in page.</comment>
+  </data>
+  <data name="AddAccount_LoginUsernameLabel" xml:space="preserve">
+    <value>Login _username:</value>
+    <comment>Add Account, Advanced settings: label of the box for a server login that is not the email address.</comment>
+  </data>
+  <data name="AddAccount_IncomingImapHeading" xml:space="preserve">
+    <value>Incoming Mail (IMAP)</value>
+    <comment>Add Account, Advanced settings: section heading.</comment>
+  </data>
+  <data name="AddAccount_ImapHostLabel" xml:space="preserve">
+    <value>IMAP _host:</value>
+    <comment>Add Account: label of the incoming server name box. Same access key as POP3 host: only one is shown at a time.</comment>
+  </data>
+  <data name="AddAccount_ImapPortLabel" xml:space="preserve">
+    <value>IMAP port:</value>
+    <comment>Add Account: label of the incoming port box.</comment>
+  </data>
+  <data name="AddAccount_ImapUseSsl" xml:space="preserve">
+    <value>Use _SSL (port 993)</value>
+    <comment>Add Account: check box. Same access key as the POP3 one: only one is shown at a time.</comment>
+  </data>
+  <data name="AddAccount_ImapUseSslName" xml:space="preserve">
+    <value>IMAP use SSL</value>
+    <comment>Add Account: screen reader name of the IMAP SSL check box.</comment>
+  </data>
+  <data name="AddAccount_AcceptInvalidCerts" xml:space="preserve">
+    <value>Accept invalid certificates</value>
+    <comment>Add Account: check box for the incoming server, IMAP or POP3. No access key.</comment>
+  </data>
+  <data name="AddAccount_ImapAcceptInvalidName" xml:space="preserve">
+    <value>IMAP accept invalid SSL certificates</value>
+    <comment>Add Account: screen reader name of the IMAP certificate check box.</comment>
+  </data>
+  <data name="AddAccount_IncomingPop3Heading" xml:space="preserve">
+    <value>Incoming Mail (POP3)</value>
+    <comment>Add Account, Advanced settings: section heading.</comment>
+  </data>
+  <data name="AddAccount_Pop3HostLabel" xml:space="preserve">
+    <value>POP3 _host:</value>
+    <comment>Add Account: label of the incoming server name box.</comment>
+  </data>
+  <data name="AddAccount_Pop3PortLabel" xml:space="preserve">
+    <value>POP3 port:</value>
+    <comment>Add Account: label of the incoming port box.</comment>
+  </data>
+  <data name="AddAccount_Pop3UseSsl" xml:space="preserve">
+    <value>Use _SSL (port 995)</value>
+    <comment>Add Account: check box.</comment>
+  </data>
+  <data name="AddAccount_Pop3UseSslName" xml:space="preserve">
+    <value>POP3 use SSL</value>
+    <comment>Add Account: screen reader name of the POP3 SSL check box.</comment>
+  </data>
+  <data name="AddAccount_Pop3AcceptInvalidName" xml:space="preserve">
+    <value>POP3 accept invalid SSL certificates</value>
+    <comment>Add Account: screen reader name of the POP3 certificate check box.</comment>
+  </data>
+  <data name="AddAccount_Pop3KeepOnServer" xml:space="preserve">
+    <value>_Keep mail on the server after downloading</value>
+    <comment>Add Account: POP3 check box.</comment>
+  </data>
+  <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
+    <value>Outgoing Mail (SMTP)</value>
+    <comment>Add Account, Advanced settings: section heading.</comment>
+  </data>
+  <data name="AddAccount_SmtpHostLabel" xml:space="preserve">
+    <value>SMTP h_ost:</value>
+    <comment>Add Account: label of the outgoing server name box.</comment>
+  </data>
+  <data name="AddAccount_SmtpPortLabel" xml:space="preserve">
+    <value>SMTP po_rt:</value>
+    <comment>Add Account: label of the outgoing port box.</comment>
+  </data>
+  <data name="AddAccount_SmtpImplicitSsl" xml:space="preserve">
+    <value>Implicit SSL on connect (port _465; uncheck for STARTTLS on port 587)</value>
+    <comment>Add Account: check box. The access key is on the 4 of 465.</comment>
+  </data>
+  <data name="AddAccount_SmtpImplicitSslName" xml:space="preserve">
+    <value>SMTP implicit SSL on connect</value>
+    <comment>Add Account: screen reader name of the SMTP SSL check box. The ports are spoken as a hint.</comment>
+  </data>
+  <data name="AddAccount_SmtpAcceptInvalid" xml:space="preserve">
+    <value>Accept invalid certi_ficates</value>
+    <comment>Add Account: check box for the outgoing server.</comment>
+  </data>
+  <data name="AddAccount_SmtpAcceptInvalidName" xml:space="preserve">
+    <value>SMTP accept invalid SSL certificates</value>
+    <comment>Add Account: screen reader name of the SMTP certificate check box.</comment>
+  </data>
+  <data name="AddAccount_SignatureHeading" xml:space="preserve">
+    <value>Email Signature</value>
+    <comment>Add Account, Advanced settings: section heading.</comment>
+  </data>
+  <data name="AddAccount_SignatureLabel" xml:space="preserve">
+    <value>Si_gnature (plain text, appended to new messages):</value>
+    <comment>Add Account: label of the signature box.</comment>
+  </data>
+  <data name="AddAccount_SignInMicrosoft" xml:space="preserve">
+    <value>Sign in _with Microsoft…</value>
+    <comment>Add Account: button. Same access key as the Google one: only one is shown at a time.</comment>
+  </data>
+  <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
+    <value>Sign in with Microsoft</value>
+    <comment>Add Account: screen reader name of the Microsoft sign-in button.</comment>
+  </data>
+  <data name="AddAccount_SignInGoogle" xml:space="preserve">
+    <value>Sign in _with Google…</value>
+    <comment>Add Account: button.</comment>
+  </data>
+  <data name="AddAccount_SignInGoogleName" xml:space="preserve">
+    <value>Sign in with Google</value>
+    <comment>Add Account: screen reader name of the Google sign-in button.</comment>
+  </data>
+  <data name="AddAccount_StatusName" xml:space="preserve">
+    <value>Status</value>
+    <comment>Add Account: screen reader name of the status line.</comment>
+  </data>
+  <data name="AddAccount_ImportSettings" xml:space="preserve">
+    <value>_Import Settings…</value>
+    <comment>Add Account, first run only: button. Its access key is named in AddAccount_ImportSettingsHint.</comment>
+  </data>
+  <data name="AddAccount_ImportSettingsName" xml:space="preserve">
+    <value>Import settings</value>
+    <comment>Add Account: screen reader name of the Import Settings button.</comment>
+  </data>
+  <data name="AddAccount_AddButton" xml:space="preserve">
+    <value>_Add Account</value>
+    <comment>Add Account: the button that saves the account.</comment>
+  </data>
+  <data name="AddAccount_AddButtonName" xml:space="preserve">
+    <value>Add account</value>
+    <comment>Add Account: screen reader name of the Add Account button.</comment>
+  </data>
+  <data name="AddAccount_TestConnection" xml:space="preserve">
+    <value>_Test Connection</value>
+    <comment>Add Account: button.</comment>
+  </data>
+  <data name="AddAccount_TestConnectionName" xml:space="preserve">
+    <value>Test connection</value>
+    <comment>Add Account: screen reader name of the Test Connection button.</comment>
+  </data>
+  <data name="AddAccount_AddAnotherPrompt" xml:space="preserve">
+    <value>Add another account, or choose Done to go to your mail.</value>
+    <comment>Add Account, after an account is added. "Done" names the AddAccount_Done button.</comment>
+  </data>
+  <data name="AddAccount_AddAnother" xml:space="preserve">
+    <value>Add a_nother account</value>
+    <comment>Add Account, after an account is added: button.</comment>
+  </data>
+  <data name="AddAccount_AddAnotherName" xml:space="preserve">
+    <value>Add another account</value>
+    <comment>Add Account: screen reader name of the Add another account button.</comment>
+  </data>
+  <data name="AddAccount_Done" xml:space="preserve">
+    <value>_Done</value>
+    <comment>Add Account, after an account is added: button.</comment>
+  </data>
+  <data name="AddAccount_DoneName" xml:space="preserve">
+    <value>Done</value>
+    <comment>Add Account: screen reader name of the Done button.</comment>
+  </data>
+  <data name="AddAccount_IdentityMismatchTitle" xml:space="preserve">
+    <value>Different account signed in</value>
+    <comment>Add Account: title of the message box shown when sign-in completed as someone else.</comment>
+  </data>
+  <data name="AddAccount_EnterServerSettingsHint" xml:space="preserve">
+    <value>Enter your server settings under Advanced settings.</value>
+    <comment>Spoken when the provider "Other" is chosen. "Advanced settings" names AddAccount_Advanced.</comment>
+  </data>
+  <data name="AddAccount_ProviderAppliedHint" xml:space="preserve">
+    <value>{0} settings applied.</value>
+    <comment>Spoken when a provider is chosen. {0} is the provider's name, for example Gmail.</comment>
+  </data>
+  <data name="AddAccount_DisplayNameHint" xml:space="preserve">
+    <value>The name recipients see on messages you send.</value>
+    <comment>Spoken when the Sender display name box gets focus.</comment>
+  </data>
+  <data name="AddAccount_SyncContactsHint" xml:space="preserve">
+    <value>Check this before signing in, so reading your contacts is part of the same permission.</value>
+    <comment>Spoken when the Sync contacts check box gets focus.</comment>
+  </data>
+  <data name="AddAccount_ImportSettingsHint" xml:space="preserve">
+    <value>Already use QuickMail on another computer? Import Settings, Alt+I, brings your accounts across.</value>
+    <comment>Spoken once on first run. Name the button and its access key as they are in AddAccount_ImportSettings.</comment>
+  </data>
+  <data name="AddAccount_BackendHint" xml:space="preserve">
+    <value>{0}.</value>
+    <comment>Spoken when the connection method changes. {0} is the method, for example AddAccount_BackendImapSmtp.</comment>
+  </data>
+  <data name="AddAccount_BackendGraphHint" xml:space="preserve">
+    <value>{0}. IMAP and SMTP settings are not required.</value>
+    <comment>Spoken when the connection method changes to Microsoft 365 (Graph). {0} is the method's name.</comment>
+  </data>
+  <data name="AddAccount_BackendImapSmtp" xml:space="preserve">
+    <value>Standard IMAP/SMTP</value>
+    <comment>Add Account, Connection method box.</comment>
+  </data>
+  <data name="AddAccount_BackendGraph" xml:space="preserve">
+    <value>Microsoft 365 (Graph)</value>
+    <comment>Add Account, Connection method box.</comment>
+  </data>
+  <data name="AddAccount_BackendPop3" xml:space="preserve">
+    <value>POP3/SMTP</value>
+    <comment>Add Account, Connection method box.</comment>
+  </data>
+  <data name="AddAccount_Added" xml:space="preserve">
+    <value>{0} added.</value>
+    <comment>Add Account, after an account is added. {0} is the account's name or email address.</comment>
+  </data>
+  <data name="AddAccount_LookingUp" xml:space="preserve">
+    <value>Looking up settings for {0}…</value>
+    <comment>Add Account status. {0} is the domain of the email address, for example example.com.</comment>
+  </data>
+  <data name="AddAccount_NoSettingsFound" xml:space="preserve">
+    <value>No settings found for {0}. If this is a work or school Microsoft 365 account, choose Outlook.com / Microsoft 365 as the provider and sign in. Otherwise enter your IMAP host under Advanced settings.</value>
+    <comment>Add Account status. {0} is the domain. "Outlook.com / Microsoft 365" names Providers_Microsoft.</comment>
+  </data>
+  <data name="AddAccount_DnsProvider" xml:space="preserve">
+    <value>{0} delivers its mail to {1}, according to its DNS records. Open Advanced settings if you would rather enter your own servers.</value>
+    <comment>Add Account status. {0} is the domain; {1} is the mail provider's name.</comment>
+  </data>
+  <data name="AddAccount_SettingsFound" xml:space="preserve">
+    <value>Settings found for {0}: {1} and {2}.</value>
+    <comment>Add Account status. {0} is the provider or domain; {1} is the incoming server; {2} is the outgoing server.</comment>
+  </data>
+  <data name="AddAccount_SettingsFoundKept" xml:space="preserve">
+    <value>Settings found for {0}, but your own server settings were kept.</value>
+    <comment>Add Account status. {0} is the domain.</comment>
+  </data>
+  <data name="AddAccount_LookupFailed" xml:space="preserve">
+    <value>Couldn't look up settings for {0}: {1}</value>
+    <comment>Add Account status. {0} is the domain; {1} is the error.</comment>
+  </data>
+
+  <!-- Shared by Add Account and Manage Accounts. -->
+  <data name="AccountEditor_OpeningMicrosoft" xml:space="preserve">
+    <value>Opening browser for Microsoft sign-in…</value>
+    <comment>Account status.</comment>
+  </data>
+  <data name="AccountEditor_OpeningGoogle" xml:space="preserve">
+    <value>Opening browser for Google sign-in…</value>
+    <comment>Account status.</comment>
+  </data>
+  <data name="AccountEditor_SignedInAsOther" xml:space="preserve">
+    <value>Signed in as {0}, not {1}. Account unchanged — please sign in as {1}.</value>
+    <comment>Account status. {0} is the address that signed in; {1} is the account's address.</comment>
+  </data>
+  <data name="AccountEditor_SignedInAs" xml:space="preserve">
+    <value>Signed in as {0}</value>
+    <comment>Account status. {0} is the address that signed in.</comment>
+  </data>
+  <data name="AccountEditor_SignInFailed" xml:space="preserve">
+    <value>Sign-in failed: {0}</value>
+    <comment>Account status. {0} is the error.</comment>
+  </data>
+  <data name="AccountEditor_NotAnAddress" xml:space="preserve">
+    <value>"{0}" is not an email address. Enter the full address, including the domain. If your mail server logs in under a different name, put that in Advanced settings, Login username.</value>
+    <comment>Shown when an account is saved. {0} is what was typed. "Login username" names AddAccount_LoginUsernameLabel.</comment>
+  </data>
+  <data name="AccountEditor_EnterAddress" xml:space="preserve">
+    <value>Enter your email address.</value>
+    <comment>Shown when an account is saved without an address.</comment>
+  </data>
+  <data name="AccountEditor_NoServerSettingsPop3" xml:space="preserve">
+    <value>No server settings for this address. Enter the POP3 and SMTP hosts under Advanced settings.</value>
+    <comment>Shown when an account is saved without servers.</comment>
+  </data>
+  <data name="AccountEditor_NoServerSettingsImap" xml:space="preserve">
+    <value>No server settings for this address. Enter the IMAP and SMTP hosts under Advanced settings.</value>
+    <comment>Shown when an account is saved without servers.</comment>
+  </data>
+  <data name="AccountEditor_EnterAppPassword" xml:space="preserve">
+    <value>Enter your {0} app password.</value>
+    <comment>Shown when an account is saved without a password. {0} is the provider's name, for example Gmail.</comment>
+  </data>
+  <data name="AccountEditor_EnterPassword" xml:space="preserve">
+    <value>Enter your password.</value>
+    <comment>Shown when an account is saved without a password.</comment>
+  </data>
+  <data name="AccountEditor_SignInMicrosoftFirst" xml:space="preserve">
+    <value>Sign in with Microsoft first, so there is an account to test.</value>
+    <comment>Test Connection status for a Microsoft 365 (Graph) account with no address yet.</comment>
+  </data>
+  <data name="AccountEditor_Testing" xml:space="preserve">
+    <value>Testing connection…</value>
+    <comment>Test Connection status.</comment>
+  </data>
+  <data name="AccountEditor_GraphSuccess" xml:space="preserve">
+    <value>Microsoft 365 connection successful.</value>
+    <comment>Test Connection status.</comment>
+  </data>
+  <data name="AccountEditor_GraphFailed" xml:space="preserve">
+    <value>Microsoft 365 connection failed: {0}</value>
+    <comment>Test Connection status. {0} is the error.</comment>
+  </data>
+  <data name="AccountEditor_FillInHost" xml:space="preserve">
+    <value>Fill in {0} host and username first.</value>
+    <comment>Test Connection status. {0} is IMAP or POP3.</comment>
+  </data>
+  <data name="AccountEditor_TestResult" xml:space="preserve">
+    <value>{0}: {1} SMTP: {2}</value>
+    <comment>Test Connection result. {0} is IMAP or POP3; {1} and {2} are each one of AccountEditor_Probe*, AccountEditor_SmtpNotConfigured or AccountEditor_SmtpNotChecked.</comment>
+  </data>
+  <data name="AccountEditor_SmtpNotConfigured" xml:space="preserve">
+    <value>SMTP not configured.</value>
+    <comment>Part of AccountEditor_TestResult.</comment>
+  </data>
+  <data name="AccountEditor_SmtpNotChecked" xml:space="preserve">
+    <value>SMTP not checked.</value>
+    <comment>Part of AccountEditor_TestResult.</comment>
+  </data>
+  <data name="AccountEditor_ProbeOk" xml:space="preserve">
+    <value>OK.</value>
+    <comment>Part of AccountEditor_TestResult: the server answered.</comment>
+  </data>
+  <data name="AccountEditor_ProbeTimedOut" xml:space="preserve">
+    <value>timed out.</value>
+    <comment>Part of AccountEditor_TestResult, after "IMAP:" or "SMTP:".</comment>
+  </data>
+  <data name="AccountEditor_ProbeFailed" xml:space="preserve">
+    <value>failed — {0}</value>
+    <comment>Part of AccountEditor_TestResult, after "IMAP:" or "SMTP:". {0} is the error.</comment>
+  </data>
+
+  <!-- Hints spoken when an account field gets focus, in Add Account and Manage Accounts. -->
+  <data name="AccountHints_AccountName" xml:space="preserve">
+    <value>Leave blank to use your email address.</value>
+    <comment>Spoken when the Account name box gets focus.</comment>
+  </data>
+  <data name="AccountHints_Password" xml:space="preserve">
+    <value>Stored in Windows Credential Manager.</value>
+    <comment>Spoken when the password box gets focus. Use the Windows name for Credential Manager.</comment>
+  </data>
+  <data name="AccountHints_LoginUsername" xml:space="preserve">
+    <value>Leave blank unless your mail server logs in under a different name than your email address.</value>
+    <comment>Spoken when the Login username box gets focus.</comment>
+  </data>
+  <data name="AccountHints_SyncCalendar" xml:space="preserve">
+    <value>Shows this account's calendar in the Calendar view.</value>
+    <comment>Spoken when the Sync calendar check box gets focus.</comment>
+  </data>
+  <data name="AccountHints_SmtpImplicitSsl" xml:space="preserve">
+    <value>Checked uses port 465. Cleared uses STARTTLS on port 587.</value>
+    <comment>Spoken when the SMTP SSL check box gets focus.</comment>
+  </data>
+  <data name="AccountHints_Pop3LeaveOnServer" xml:space="preserve">
+    <value>Cleared, mail is removed from the server once QuickMail has downloaded it, so this computer holds the only copy.</value>
+    <comment>Spoken when the POP3 Keep mail on the server check box gets focus.</comment>
+  </data>
+  <data name="AccountHints_Signature" xml:space="preserve">
+    <value>Added to the end of new messages, replies, and forwards.</value>
+    <comment>Spoken when the signature box gets focus.</comment>
+  </data>
+
+  <data name="SignIn_IdentityMismatchLead" xml:space="preserve">
+    <value>You signed in as {0}, but this account is {1} — so it was left as {1}.</value>
+    <comment>Message box when sign-in completed as someone else. {0} is the address that signed in; {1} is the account's address.</comment>
+  </data>
+  <data name="SignIn_IdentityMismatchAdmin" xml:space="preserve">
+    <value>If an administrator just approved QuickMail for your organization here, that approval is saved.</value>
+    <comment>Middle paragraph of the same message box, for Microsoft sign-in only.</comment>
+  </data>
+  <data name="SignIn_IdentityMismatchRetry" xml:space="preserve">
+    <value>Sign in again as {0} to finish?</value>
+    <comment>Last paragraph of the same message box, a Yes or No question. {0} is the account's address.</comment>
+  </data>
+
+  <!-- Mail providers, in the Provider box. Product names are usually left as they are. -->
+  <data name="Providers_Other" xml:space="preserve">
+    <value>Other (enter settings manually)</value>
+    <comment>Provider box: the choice for any other mail service.</comment>
+  </data>
+  <data name="Providers_Gmail" xml:space="preserve">
+    <value>Gmail</value>
+    <comment>Provider box. Product name.</comment>
+  </data>
+  <data name="Providers_GmailGoogleSignIn" xml:space="preserve">
+    <value>Gmail (sign in with Google)</value>
+    <comment>Provider box: Gmail through Google's sign-in page instead of an app password.</comment>
+  </data>
+  <data name="Providers_Microsoft" xml:space="preserve">
+    <value>Outlook.com / Microsoft 365</value>
+    <comment>Provider box. Product names.</comment>
+  </data>
+  <data name="Providers_Yahoo" xml:space="preserve">
+    <value>Yahoo Mail</value>
+    <comment>Provider box. Product name.</comment>
+  </data>
+  <data name="Providers_ICloud" xml:space="preserve">
+    <value>iCloud Mail</value>
+    <comment>Provider box. Product name.</comment>
+  </data>
+  <data name="Providers_GmailAppPasswordHint" xml:space="preserve">
+    <value>Gmail requires an app password, not your Google account password. Turn on 2-Step Verification first, then create a 16-character app password.</value>
+    <comment>Shown above the password box and spoken when Gmail is chosen. Use Google's own names for its settings in your language.</comment>
+  </data>
+  <data name="Providers_YahooAppPasswordHint" xml:space="preserve">
+    <value>Yahoo requires an app password, not your Yahoo account password. Generate one under Account Security, App passwords.</value>
+    <comment>Shown above the password box and spoken when Yahoo Mail is chosen. Use Yahoo's own names for its settings in your language.</comment>
+  </data>
+  <data name="Providers_ICloudAppPasswordHint" xml:space="preserve">
+    <value>iCloud requires an app-specific password, not your Apple ID password. Generate one under Sign-In &amp; Security, App-Specific Passwords.</value>
+    <comment>Shown above the password box and spoken when iCloud Mail is chosen. Use Apple's own names for its settings in your language.</comment>
+  </data>
 </root>
