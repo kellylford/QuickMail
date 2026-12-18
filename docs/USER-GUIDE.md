@@ -513,7 +513,7 @@ moving an account there, and moving to the previous or next unread message here.
 
 ### Removing an account
 
-Select the account and press **Delete**. For an ordinary account there is no confirmation step, and the removal happens at once: QuickMail forgets the account's password from Windows Credential Manager, deletes the mail it had cached, removes any contacts synced from it, and for Microsoft and Google accounts signs out as well. You hear "Account deleted. Cleaning up…", then "Account deleted." when the tidying has finished. (Deleting an account that a shared mailbox reads through does ask first, because it removes the shared mailbox too — see [Shared mailboxes](#shared-mailboxes).)
+Select the account and press **Delete**. QuickMail always asks first: "Remove the account '…'? This only removes it from QuickMail — your mail on the server is not affected." Choose **Yes** to remove it. QuickMail then forgets the account's password from Windows Credential Manager, deletes the mail it had cached, removes any contacts synced from it, and for Microsoft and Google accounts signs out as well. You hear "Account deleted. Cleaning up…", then "Account deleted." when the tidying has finished. Deleting an account that a shared mailbox reads through removes the shared mailbox too, and the question names it. See [Shared mailboxes](#shared-mailboxes).
 
 **Nothing is deleted from the mail server.** Removing an account removes it from QuickMail only — add it again and your mail is still there.
 
@@ -523,7 +523,7 @@ A shared mailbox is a mailbox several people read and send from — a `support@`
 
 Shared mailboxes are a **Microsoft 365 work or school** feature. You add one through an account you already have: QuickMail reads and sends the shared mailbox using your existing sign-in, so there is no separate password and no separate sign-in for it. Personal Outlook.com accounts and non-Microsoft (IMAP) accounts do not have shared mailboxes, so the option is offered only when you have a work or school Microsoft 365 account to read it through.
 
-**To add a shared mailbox:** open **Account Manager** (Tools menu), activate **Add shared mailbox**, choose the work or school account that has access to it if you are asked, and type the shared mailbox's email address. Press **Add**. The mailbox connects using that account and its folders load. You do not need access to a password — access comes from your own account's permission to the mailbox, which your organization grants.
+**To add a shared mailbox:** open **Account Manager** (**File → Manage Accounts…**), activate **Add shared mailbox**, choose the work or school account that has access to it if you are asked, and type the shared mailbox's email address. Press **Add**. The mailbox connects using that account and its folders load. You do not need access to a password — access comes from your own account's permission to the mailbox, which your organization grants.
 
 **Reading and sending.** A shared mailbox reads like any other: select it in the folder tree and open its folders. To send from it, choose the shared address in the **From** list when composing — the message goes out as the shared mailbox, not as you.
 
@@ -942,7 +942,7 @@ Anything you do next acts on all of them: **Delete**, **Move to Archive**, **Mov
 | **Watched** | Messages in conversations you are watching |
 | **Flagged** | **All Flagged**, or just the messages carrying one of your named flags |
 
-Every filter except **Flagged** is also in the command palette (for example **Show Unread Only** or **Show Messages Addressed to Me**), and you can give any of them a key in **File → Settings → Keyboard Shortcuts**. While a filter is on, the window title names it, for example "Inbox - Work — Unread". **Show All**, or **Show All Messages** in the palette, turns it off. A folder remembers its filter along with its other view settings.
+Every filter is also in the command palette (for example **Show Unread Only**, **Show Flagged Only** or **Show Messages Addressed to Me**), and you can give any of them a key in **File → Settings → Keyboard Shortcuts**. While a filter is on, the window title names it, for example "Inbox - Work — Unread". **Show All**, or **Show All Messages** in the palette, turns it off. A folder remembers its filter along with its other view settings.
 
 ### Sorting the List
 
@@ -1208,7 +1208,7 @@ Press **F6** or **Shift+F6** to move between the reading pane and other panes.
 
 Toggle a sticky preference to read all messages as plain text instead of HTML. When on, QuickMail renders each message from its original plain-text part (or from text extracted from the HTML if the sender included no plain-text part). This gives a cleaner, low-noise read — useful when you want a simpler layout, or when you want to inspect a suspicious message's raw text.
 
-Toggle plain text view three ways:
+Toggle plain text view four ways:
 
 | Method | How |
 |--------|-----|
@@ -1290,7 +1290,7 @@ All three are on the **File** menu, and Save As and Print are also on a message'
 
 The text, web page and PDF formats all start with the same details, in words rather than raw headers: subject, sender, reply-to address if it is different, recipients, date, the account and folder the message is in, whether it has been read, flagged, replied to or forwarded, and its attachments by name and size. Meeting invitations also list the meeting, its time and place, and the organizer.
 
-**Pictures.** A saved web page, a PDF and a printout show the same pictures the reading pane does. Pictures included in the message are written into the file itself, unless **Show pictures included in messages** is off. Pictures from the web are included only if QuickMail already loaded them this session, with **Load Pictures** or the setting; saving never fetches one. Any picture left out shows its description in its place. Nothing in a saved web page runs or loads from the internet when you open it: its pictures are part of the file. The Original format keeps the message exactly as it was sent, pictures and all, and Text keeps descriptions only. See [Pictures](#pictures).
+**Pictures.** A saved web page, a PDF and a printout show the same pictures the reading pane does. Pictures included in the message are written into the file itself, unless **Show pictures included in messages** is off. Pictures from the web are included only if QuickMail already loaded them this session, with **Load Pictures** or the setting; saving never fetches one. Any picture left out shows its description in its place. Nothing in a saved web page runs or loads from the internet when you open it: its pictures are part of the file. The Email message format keeps the message exactly as it was sent, pictures and all, and Text keeps descriptions only. See [Pictures](#pictures).
 
 **Where Save puts files.** Save uses the format and folder set in **Settings → General → Saving Messages**. The default is **Email message** in your **Documents** folder. Each file is named from the subject, sender and date, for example *Your order has shipped - Jane Smith - 2026-09-17 1432.eml*. Save never replaces or duplicates a file without asking. If you have saved the message there before, Save opens the Save As dialog on that name, so you can pick another name or folder; choose the same name and Windows asks whether to replace it. If you save several messages and some were saved there before, QuickMail asks once: **Yes** replaces those copies, **No** keeps both and saves new copies beside them, and **Cancel** saves nothing. The status bar says what was saved and where.
 
@@ -1336,7 +1336,7 @@ Press `Ctrl+Q` to mark the selected message or messages as read. Messages are al
 
 ### Deleting Messages
 
-Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash of the account whose folder you have open, including that account's own All Mail. A saved view empties the Trash of the accounts its folders are in, leaving out shared mailboxes unless the view holds only that mailbox's folders. All Inboxes, All Trash and the other All folders empty the Trash of every account they show, which doesn't include shared mailboxes. From search results, a contact's mail, the Outbox or the Calendar, Empty Trash says to open a folder of the account first. The question before it names each account whose Trash it empties, with the number of messages in each when it's known.
+Press **Delete**. Deleted messages go to Trash. Press `Ctrl+Shift+E` to empty the Trash of the account whose folder you have open, including that account's own All Mail. A saved view empties the Trash of the accounts its folders are in, leaving out shared mailboxes unless the view holds only that mailbox's folders. All Inboxes, All Trash and the other All folders empty the Trash of every account they show, which doesn't include shared mailboxes. From search results, a contact's mail, the Outbox or the Calendar, Empty Trash says to open a folder of the account first. With a search typed in the folder you have open, it says to clear the search first. The question before it names each account whose Trash it empties, with the number of messages in each when it's known. An account with no Trash folder isn't listed.
 
 Deleting a message that is already in Trash, or in All Trash, deletes it permanently. QuickMail asks first: "Permanently delete this message? It can't be recovered." For several messages, it says how many. **No** is the default answer, so pressing Enter keeps the messages, and focus stays where it was. Press **Y** to delete them. If you select messages from several folders, such as in search results, and only some are in Trash, the question says so, for example: "1 of these 6 messages is in Trash and will be deleted permanently. It can't be recovered. The other 5 will be moved to Trash." **Y** deletes the Trash messages permanently and moves the others to Trash. **No** keeps all of them.
 
@@ -1695,7 +1695,7 @@ Loading a picture from the web tells its server that the message was opened, whe
 
 | Format | Pictures included in the message | Pictures from the web |
 |---|---|---|
-| Original (.eml) | Kept, as sent | Kept as links; nothing is fetched |
+| Email message (.eml) | Kept, as sent | Kept as links; nothing is fetched |
 | Text | Descriptions only | Descriptions only |
 | Web page, PDF, and Print | Written into the file, unless **Show pictures included in messages** is off | Written into the file only if QuickMail already loaded them this session |
 
@@ -1889,9 +1889,9 @@ In the Flag Manager, **Add Flag** creates one, **Rename** and the **Color** sect
 
 **View → Filter → Flagged** offers **All Flagged** and each of your named flags, so you can show just "Urgent". They are in the Command Palette too, as **Show Flagged Only** and **Show Flagged: Urgent** and so on, and you can give any of them a key in **Settings → Keyboard Shortcuts**. With a flag filter on, unflagging a message takes it out of the list right away. On a Microsoft 365 account the built-in flag is Outlook's "Flag for follow-up".
 
-### All Flagged Mail
+### All Flagged
 
-The **All Flagged Mail** virtual folder in the folder tree aggregates flagged messages across all accounts.
+The **All Flagged** folder in the folder tree, under **All Mail**, aggregates flagged messages across all accounts.
 
 ### Flag Accessibility
 
@@ -1917,7 +1917,7 @@ The editor has the same parts whichever kind of rule you are writing.
 
 - **Rule name** — how you recognize it in the list. A rule must have one.
 - **Enabled** — turn a rule off without deleting it.
-- **Apply when a message matches** has three conditions:
+- **Apply when a message matches** has four conditions:
   - **Sender contains**
   - **From any of these addresses**
   - **Sent to any of these addresses, in To or Cc**
@@ -2069,7 +2069,7 @@ By default QuickMail opens to **All Mail**. You can tell it to open anywhere you
 
 The quickest way is from the folder tree itself:
 
-1. Move to the folder you want (**Ctrl+1** puts you in the folder tree).
+1. Move to the folder you want (**Ctrl+Y** puts you in the folder tree).
 2. Press the **Applications** key, or **Shift+F10**, to open the folder's context menu.
 3. Choose **Set as Startup Folder**.
 
@@ -2985,11 +2985,11 @@ Control which categories of announcements QuickMail makes:
 | Setting | What it controls |
 |---------|-----------------|
 | Custom Announcements | Master on/off for all programmatic announcements |
-| Announce hints | Instructional tips ("Press Escape to return") |
-| Announce status | Background progress (sync, loading, connection state) |
-| Announce results | Action outcomes (messages copied, addresses saved, flag changes) |
+| Announce hints and instructions | Instructional tips ("Press Escape to return") |
+| Announce loading and sync status | Background progress (sync, loading, connection state) |
+| Announce action results | Action outcomes (messages copied, addresses saved, flag changes) |
 | Announce delete, archive and move actions | Delete, archive and move outcomes that are worth saying: a count when you acted on several at once ("3 messages deleted"), and "Folder is now empty". Deleting, archiving or moving a single message says nothing either way — the row is gone and the next one is read, so there is nothing left to tell you. Failures are announced as results, so they are heard even with this turned off, as long as **Announce action results** is on |
-| Announce formatting while navigating | Block type announced when caret enters a new paragraph type in HTML compose |
+| Announce formatting while navigating in HTML compose | Block type announced when caret enters a new paragraph type in HTML compose |
 | Announce spelling errors when typing | Misspellings called out as you type them |
 | Announce spelling errors while navigating | Misspellings called out as you move the cursor through the message |
 | Announce spelling suggestions | Suggestions included when a misspelling is announced |
