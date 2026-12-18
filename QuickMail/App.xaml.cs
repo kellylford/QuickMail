@@ -283,6 +283,10 @@ public partial class App : Application
                 "  --updateFeed <path>   Check for updates in <path> (a folder or URL of\n" +
                 "                        Velopack packages) instead of GitHub Releases.\n" +
                 "                        For testing update delivery.\n\n" +
+                "  --pseudoLocale        Show and speak every translatable string in brackets,\n" +
+                "                        to find text that is still hard-coded in English.\n" +
+                "                        Findings go to l10n-english.log in the profile. Use a\n" +
+                "                        test profile, and don't send real mail.\n\n" +
                 "  --startup             Passed by Windows when it starts QuickMail as you\n" +
                 "                        sign in (Settings > Startup). Starts minimized if\n" +
                 "                        that option is on.\n\n" +
@@ -641,9 +645,9 @@ public partial class App : Application
             // Windows (the default) leaves the culture untouched.
             UiLanguage.Apply(startupCfg.UILanguage);
             // The pseudo-language, for finding text still hard-coded in English. This run only;
-            // never saved. Logging is forced on below so its findings reach quickmail.log.
-            var pseudoLocale = e.Args.Contains(UiLanguage.PseudoLocaleArg, StringComparer.OrdinalIgnoreCase);
-            if (pseudoLocale) UiLanguage.ApplyPseudo();
+            // never saved. Findings go to their own file in the profile, not quickmail.log.
+            if (e.Args.Contains(UiLanguage.PseudoLocaleArg, StringComparer.OrdinalIgnoreCase))
+                UiLanguage.ApplyPseudo(profile.ProfileDir);
             // #300: before any window with a text field exists, so every editor that loads from
             // here on sends Space to screen readers as a typed character.
             TypedSpaceFix.Register();
@@ -658,8 +662,7 @@ public partial class App : Application
             }
             Views.AccessibilityHelper.Configure(startupCfg);
             LogService.Format  = startupCfg.LogFormat;
-            LogService.Enabled = startupCfg.EnableLogging || pseudoLocale;
-            if (pseudoLocale) LogService.Log($"Pseudo-language run ({UiLanguage.PseudoLocale}): untranslated speech is logged as [l10n].");
+            LogService.Enabled = startupCfg.EnableLogging;
             // Which runtime will show messages (#1213), written only now that the logging setting
             // is known: with logging off, a launch must not create or grow the log.
             LogService.Log(_webView2Status!.LogLine);

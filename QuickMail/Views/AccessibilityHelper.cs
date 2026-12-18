@@ -66,8 +66,8 @@ internal static class AccessibilityHelper
         // Pseudo-language run (#1313): speech that didn't come through Strings is English left
         // in the code. Log it before the settings filter it out, so a run turns up every spoken
         // string still to move, whichever announcements are turned on.
-        if (UiLanguage.IsPseudo && !string.IsNullOrEmpty(text) && !UiLanguage.LooksTranslated(text))
-            LogService.Log($"[l10n] English in speech ({category}): {text}");
+        if (UiLanguage.IsPseudo && !string.IsNullOrEmpty(text) && UiLanguage.HasEnglishOutsideStrings(text))
+            UiLanguage.ReportEnglish($"Speech, {category}", text);
 
         if (!force && !_masterEnabled) return;
         if (!force && !IsCategoryEnabled(category)) return;

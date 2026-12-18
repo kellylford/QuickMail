@@ -211,11 +211,21 @@ public class LocalizationTests
     }
 
     [Theory]
-    [InlineData("⟦Opened tab: Lunch. ⟦2 tabs open.⟧⟧", true)]
-    [InlineData("Opened tab: Lunch. 2 tabs open.", false)]
-    [InlineData("⟦Opened tab: {0}.⟧ 3 messages", true)]   // partly moved still counts as moved; the UIA walk finds the rest
-    public void LooksTranslatedTellsStringsTextFromEnglishInTheCode(string text, bool expected) =>
-        Assert.Equal(expected, UiLanguage.LooksTranslated(text));
+    [InlineData("⟦Opened tab: Lunch. ⟦2 tabs open.⟧⟧", false)]  // all through Strings, data formatted in
+    [InlineData("Opened tab: Lunch. 2 tabs open.", true)]
+    [InlineData("⟦Opened tab: Lunch.⟧ 3 messages", true)]      // half moved: the rest is still English
+    [InlineData("⟦3 messages⟧ 42", false)]                      // a bare number is no language
+    [InlineData("", false)]
+    public void HasEnglishOutsideStringsFindsWordsOutsideEveryBracketPair(string text, bool expected) =>
+        Assert.Equal(expected, UiLanguage.HasEnglishOutsideStrings(text));
+
+    [Fact]
+    public void ReportEnglishWithoutAPseudoRunWritesNothing()
+    {
+        // Outside a pseudo-language run there is no findings file to write to; it must not throw.
+        if (UiLanguage.IsPseudo) return;
+        UiLanguage.ReportEnglish("Speech, Result", "anything");
+    }
 
     [Fact]
     public void ALanguageWithNoTranslationFallsBackToEnglish()

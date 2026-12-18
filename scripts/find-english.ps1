@@ -3,17 +3,19 @@
   Lists the text in QuickMail's open windows that is still hard-coded English (#1313).
 
 .DESCRIPTION
-  Start QuickMail with --pseudoLocale. Every string that comes from Resources/Strings.resx then
-  reads ⟦like this⟧. This script walks the UI Automation tree of every QuickMail window and
-  reports each element whose Name, HelpText or ItemStatus has text but no ⟦: that text never
-  went through Strings.
+  Start QuickMail with --pseudoLocale (and a test --profileDir). Every string that comes from
+  Resources/Strings.resx then reads inside white square brackets (U+27E6 and U+27E7). This
+  script walks the UI Automation tree of every QuickMail window and reports each element whose
+  Name, HelpText or ItemStatus has text but no opening bracket: that text never went through
+  Strings. (This file is kept ASCII so Windows PowerShell 5.1 reads it correctly.)
 
   Rows inside lists, trees, grids and documents are marked IsData. They are mostly the user's
   own mail, folders and contacts, which are never translated, but their column text and status
   can still be English from the code, so they're listed rather than dropped.
 
-  Speech is covered separately: in a pseudo-language run, every announcement without ⟦ is
-  written to quickmail.log as "[l10n] English in speech".
+  Speech is covered separately: in a pseudo-language run, every announcement with words outside
+  the brackets is written to l10n-english.log in the profile folder. Text written straight into
+  a reading pane's live region doesn't go through announcements and isn't logged.
 
   Opens no windows itself, but needs QuickMail running, so run it in the vmtest VM.
 
@@ -55,7 +57,8 @@ foreach ($proc in $procs) {
     $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
 
     foreach ($window in $windows) {
-        $title = $window.Current.Name
+        try { $title = $window.Current.Name }
+        catch [System.Windows.Automation.ElementNotAvailableException] { continue }   # closed meanwhile
         $count = 0
         # Depth-first, carrying whether an ancestor is a data container.
         $stack = [System.Collections.Generic.Stack[object]]::new()
@@ -83,8 +86,10 @@ foreach ($proc in $procs) {
                     }
                 }
                 $child = $walker.GetFirstChild($item)
-                $children = @()
-                while ($child) { $children += $child; $child = $walker.GetNextSibling($child) }
+                # Collect at most what MaxNodes still allows, so a huge list can't run away.
+                $room = $MaxNodes - $count - $stack.Count
+                $children = [System.Collections.Generic.List[object]]::new()
+                while ($child -and $children.Count -lt $room) { $children.Add($child); $child = $walker.GetNextSibling($child) }
                 for ($i = $children.Count - 1; $i -ge 0; $i--) { $stack.Push(@($children[$i], $isData)) }
             }
             catch [System.Windows.Automation.ElementNotAvailableException] {

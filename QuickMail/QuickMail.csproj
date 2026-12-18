@@ -123,8 +123,9 @@
   <!-- The pseudo-language (#1313): every string from Strings.resx wrapped in ⟦ ⟧, generated into
        obj/ by Resources/PseudoLocale.xslt and built as the qps-ploc satellite. Started with
        pseudoLocale (two dashes), QuickMail shows and speaks it, and anything without the brackets
-       is English that never went through Strings. It ships inside the exe like any translation
-       and is chosen only by that flag. -->
+       is English that never went through Strings. It ships inside the exe like any translation.
+       The flag is the way to choose it; the only other way is a Windows display language set to
+       the qps-ploc pseudo-locale itself, which exists only on developer machines. -->
   <Target Name="GeneratePseudoLocale"
           BeforeTargets="BeforeBuild"
           Inputs="Resources/Strings.resx;Resources/PseudoLocale.xslt"
@@ -134,6 +135,10 @@
                        XslInputPath="Resources/PseudoLocale.xslt"
                        OutputPaths="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx" />
   </Target>
+  <ItemGroup>
+    <!-- So dotnet clean removes the generated pseudo-language file too. -->
+    <FileWrites Include="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx" />
+  </ItemGroup>
   <Target Name="AddPseudoLocale" AfterTargets="GeneratePseudoLocale">
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx"
