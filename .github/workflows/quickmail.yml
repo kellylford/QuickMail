@@ -5,7 +5,8 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    branches: [main]
+    # l10n/main: the localization branch (#1313), so its PRs get the same checks.
+    branches: [main, l10n/main]
   workflow_dispatch:
 
 # Read-only by default; each job asks for exactly what it needs below.
