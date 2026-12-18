@@ -26,18 +26,36 @@ public static class StringsHelper
         var all = new object?[args.Length + 1];
         all[0] = count;
         args.CopyTo(all, 1);
-        return string.Format(CultureInfo.CurrentCulture, IsOne(count, CultureInfo.CurrentUICulture) ? one : other, all);
+        var shown = ShownLanguage(CultureInfo.CurrentUICulture, Helpers.UiLanguage.Available);
+        return string.Format(CultureInfo.CurrentCulture, IsOne(count, shown) ? one : other, all);
     }
 
     /// <summary>
-    /// True when <paramref name="count"/> takes the "one" form in <paramref name="culture"/>'s
-    /// language. English, Dutch and most European languages use it for exactly 1; French and
-    /// Portuguese for 0 as well (CLDR). A language with more than two forms needs this, and the
-    /// key pairs, extended when one is added.
+    /// The language whose strings are actually on screen for <paramref name="uiCulture"/>: the
+    /// closest offered translation (the culture itself, then its parents), otherwise English,
+    /// which is what ResourceManager falls back to. The plural rule has to be this language's,
+    /// not the UI culture's: on French Windows with no French translation the text is English,
+    /// and "0 tab open." would be wrong.
     /// </summary>
-    public static bool IsOne(long count, CultureInfo culture) => culture.TwoLetterISOLanguageName switch
+    public static string ShownLanguage(CultureInfo uiCulture, IReadOnlyList<string> available)
     {
-        "fr" or "pt" => count is 0 or 1,
-        _            => count == 1,
-    };
+        for (var c = uiCulture; !string.IsNullOrEmpty(c.Name); c = c.Parent)
+            foreach (var tag in available)
+                if (string.Equals(tag, c.Name, StringComparison.OrdinalIgnoreCase))
+                    return tag;
+        return "en";
+    }
+
+    /// <summary>
+    /// True when <paramref name="count"/> takes the "one" form in <paramref name="language"/>
+    /// (a tag from <see cref="ShownLanguage"/>). English, Dutch and most European languages use
+    /// it for exactly 1; French for 0 as well (CLDR). A language with other rules, or more than
+    /// two forms, is added here, with its key suffixes, when its translation is.
+    /// </summary>
+    public static bool IsOne(long count, string language) =>
+        CultureInfo.GetCultureInfo(language).TwoLetterISOLanguageName switch
+        {
+            "fr" => count is 0 or 1,
+            _    => count == 1,
+        };
 }

@@ -147,7 +147,25 @@ public class LocalizationTests
     [InlineData("fr", 1, true)]
     [InlineData("fr", 2, false)]
     public void IsOneFollowsTheLanguagesPluralRule(string language, long count, bool one) =>
-        Assert.Equal(one, StringsHelper.IsOne(count, CultureInfo.GetCultureInfo(language)));
+        Assert.Equal(one, StringsHelper.IsOne(count, language));
+
+    [Theory]
+    [InlineData("en-US", "en")]
+    [InlineData("fr-FR", "en")]     // no French translation: the text shown is English
+    [InlineData("nl-NL", "nl")]     // nl is offered: its parent matches
+    [InlineData("nl-BE", "nl")]
+    [InlineData("de-DE", "en")]
+    public void ShownLanguageIsTheClosestOfferedTranslation(string uiCulture, string expected) =>
+        Assert.Equal(expected, StringsHelper.ShownLanguage(CultureInfo.GetCultureInfo(uiCulture), ["en", "nl"]));
+
+    [Fact]
+    public void ZeroOnFrenchWindowsWithNoFrenchTranslationUsesTheEnglishPlural()
+    {
+        // The plural rule follows the language on screen, not the Windows language (review of #1316).
+        var text = WithUiCulture("fr-FR", () =>
+            StringsHelper.Count(0, Strings.Tabs_OpenCount_One, Strings.Tabs_OpenCount_Other));
+        Assert.Equal("0 tabs open.", text);
+    }
 
     [Fact]
     public void TheOpenedTabAnnouncementIsWordForWordWhatItWas()

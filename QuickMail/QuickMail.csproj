@@ -108,14 +108,14 @@
        Public because XAML reaches it through {x:Static res:Strings.Key}. -->
   <Target Name="GenerateStringsClass"
           BeforeTargets="MarkupCompilePass1;CoreCompile"
-          Inputs="Resources\Strings.resx"
-          Outputs="Resources\Strings.Designer.cs">
-    <GenerateResource Sources="Resources\Strings.resx"
+          Inputs="Resources/Strings.resx"
+          Outputs="Resources/Strings.Designer.cs">
+    <GenerateResource Sources="Resources/Strings.resx"
                       OutputResources="$(IntermediateOutputPath)StringsClassGeneration.resources"
                       StronglyTypedLanguage="CSharp"
                       StronglyTypedNamespace="QuickMail.Resources"
                       StronglyTypedClassName="Strings"
-                      StronglyTypedFileName="Resources\Strings.Designer.cs"
+                      StronglyTypedFileName="Resources/Strings.Designer.cs"
                       PublicClass="true"
                       ExecuteAsTool="false" />
   </Target>

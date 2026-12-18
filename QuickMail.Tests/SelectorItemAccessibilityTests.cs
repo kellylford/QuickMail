@@ -206,6 +206,7 @@ public class SelectorItemAccessibilityTests
         Assert.Equal("New mail: None", new SoundEventRow(SoundCatalog.Info(SoundEvent.NewMail), new SoundChoice("none", "None")).ToString());
         // Save format combo in Settings (#728).
         Assert.Equal("Web page (.html)", new MessageSaveFormatOption(MessageSaveFormat.Html, "Web page (.html)").ToString());
+        Assert.Equal("Nederlands", new LanguageOption("nl", "Nederlands").ToString());
 
         // Unified rules manager: the account picker (AccountCombo) and the merged rules list
         // (RulesListBox) — neither has a DisplayMemberPath/ItemTemplate, so ToString() drives the name.
