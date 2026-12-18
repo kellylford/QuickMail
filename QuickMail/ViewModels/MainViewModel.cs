@@ -8671,10 +8671,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ? "Permanently delete this message? It can't be recovered."
                 : $"Permanently delete these {inTrash} messages? They can't be recovered.";
 
+        // "Moved to Trash" is what Delete does with the others. Two edge cases it does not cover: an
+        // account with no Trash folder asks its own question about them afterwards (#999), and a Trash
+        // folder whose folder list is not cached yet is not counted as Trash here, nor deleted for good.
         var others = total - inTrash;
+        var rest = others == 1 ? "The other message will be moved to Trash." : $"The other {others} will be moved to Trash.";
         return inTrash == 1
-            ? $"1 of these {total} messages is in Trash and will be deleted permanently. It can't be recovered. The other {others} will be moved to Trash."
-            : $"{inTrash} of these {total} messages are in Trash and will be deleted permanently. They can't be recovered. The other {others} will be moved to Trash.";
+            ? $"1 of these {total} messages is in Trash and will be deleted permanently. It can't be recovered. {rest}"
+            : $"{inTrash} of these {total} messages are in Trash and will be deleted permanently. They can't be recovered. {rest}";
     }
 
     /// <summary>

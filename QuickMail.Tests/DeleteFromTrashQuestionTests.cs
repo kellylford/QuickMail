@@ -109,10 +109,10 @@ public class DeleteFromTrashQuestionTests
             "1 of these 6 messages is in Trash and will be deleted permanently. It can't be recovered. The other 5 will be moved to Trash.",
             MainViewModel.TrashDeleteQuestion(1, 6));
         Assert.Equal(
-            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other 1 will be moved to Trash.",
+            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other message will be moved to Trash.",
             MainViewModel.TrashDeleteQuestion(2, 3));
         Assert.Equal(
-            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other 1 will be moved to Trash.",
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
             MainViewModel.TrashDeleteQuestion(1, 2));
     }
 
@@ -313,7 +313,7 @@ public class DeleteFromTrashQuestionTests
         var (message, title) = Assert.Single(f.Asked);
         Assert.Equal("Delete", title);
         Assert.Equal(
-            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other 1 will be moved to Trash.",
+            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other message will be moved to Trash.",
             message);
         Assert.Empty(f.Mail.Trashed);
         Assert.Empty(f.Mail.PermanentlyDeleted);
@@ -332,7 +332,7 @@ public class DeleteFromTrashQuestionTests
         Assert.True(went);
         var (message, _) = Assert.Single(f.Asked);
         Assert.Equal(
-            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other 1 will be moved to Trash.",
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
             message);
         Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
         Assert.Equal((Work, "INBOX", "i"), Assert.Single(f.Mail.Trashed));
@@ -361,7 +361,7 @@ public class DeleteFromTrashQuestionTests
 
         var (asked, _) = Assert.Single(f.Asked);
         Assert.Equal(
-            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other 1 will be moved to Trash.",
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
             asked);
         Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
         Assert.Equal((Home, "Trash", "h"), Assert.Single(f.Mail.Trashed));
