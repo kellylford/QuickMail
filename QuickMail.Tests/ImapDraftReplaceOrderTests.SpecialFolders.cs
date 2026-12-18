@@ -566,6 +566,7 @@ public partial class ImapDraftReplaceOrderTests
     [Theory]
     [InlineData("(\\HasNoChildren) Clients/Trash", "Clients/Trash", true)]
     [InlineData("(\\HasNoChildren \\Trash) Deleted", "Deleted", false)]
+    [InlineData("(\\HasNoChildren \\Trash) [Gmail]/Trash", "[Gmail]/Trash", false)]  // Gmail's own, tagged: not named
     public async Task FindTrashFolderSaysWhereTrashIs(string folder, string expectedName, bool expectedNested)
     {
         var (server, service, account) = await ConnectedAsync(specialUse: false, [folder]);
@@ -578,6 +579,21 @@ public partial class ImapDraftReplaceOrderTests
         Assert.Equal(expectedName, trash.FullName);
         Assert.Equal(expectedNested, trash.IsNested);
         Assert.False(lookup.AccountHasNoTrash);
+    }
+
+    [Fact]
+    public async Task ATrashTheServerTagsIsNeverNamedAsNested()
+    {
+        // Gmail announces SPECIAL-USE and tags "[Gmail]/Trash": that folder is the account's own Trash,
+        // found by its tag, and is not named as nested, even with an untagged "Clients/Trash" beside it.
+        var (server, service, account) = await ConnectedAsync(specialUse: true,
+            ["(\\HasNoChildren \\Trash) [Gmail]/Trash", "(\\HasNoChildren) Clients/Trash"]);
+        using var _s = server; using var _v = service;
+
+        var lookup = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal("[Gmail]/Trash", lookup.Folder?.FullName);
+        Assert.False(lookup.Folder!.IsNested);
     }
 
     [Theory]

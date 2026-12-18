@@ -704,11 +704,15 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var client = lease.Client;
         // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
         ForgetListedSpecialFolders(client);
-        var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
+        var (trash, known, byName) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash == null)
             return known ? TrashLookup.None : TrashLookup.Unknown;
         var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
-        return TrashLookup.Found(new TrashFolderInfo(trash.FullName, IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
+        // A folder the server itself marks as Trash is the account's own, wherever it sits: Gmail's
+        // is "[Gmail]/Trash", and naming that path in a question only confuses. Only a Trash found by
+        // its name inside another folder, such as "Clients/Trash", is worth naming.
+        return TrashLookup.Found(new TrashFolderInfo(trash.FullName,
+            byName && IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
     }
 
     /// <summary>
@@ -1045,7 +1049,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // moved into itself and then deleted with it (#1211). Looked up afresh, as Empty Trash does,
         // since what is decided here cannot be undone.
         ForgetListedSpecialFolders(client);
-        var (trash, known) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
+        var (trash, known, _) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
             throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
@@ -2429,7 +2433,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     /// server would not list them (#1263). Said here rather than read back from the remembered list,
     /// which another connection's folder change can clear at any moment.
     /// </summary>
-    private static async Task<(IMailFolder? Folder, bool Known)> FindSpecialFolderOrSayAsync(
+    private static async Task<(IMailFolder? Folder, bool Known, bool ByName)> FindSpecialFolderOrSayAsync(
         ImapClient client, CancellationToken ct, params SpecialFolder[] candidates)
     {
         var announcesSpecialUse = client.Capabilities.Contains(ImapCapability.SpecialUse)
@@ -2443,12 +2447,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             foreach (var sf in candidates)
             {
                 var tagged = client.GetFolder(sf);
-                if (tagged != null) return (tagged, true);
+                if (tagged != null) return (tagged, true, false);
             }
         }
 
         var listed = await ListFoldersForSpecialUseAsync(client, ct);
-        if (listed == null) return (null, false);
+        if (listed == null) return (null, false, false);
 
         foreach (var sf in candidates)
         {
@@ -2467,18 +2471,18 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             {
                 var tagged = listed.FirstOrDefault(f =>
                     KindFromAttributes(f.Attributes) == SpecialFolderKind.Sent && KindFromName(f.Name) == SpecialFolderKind.Sent);
-                if (tagged != null) return (tagged, true);
+                if (tagged != null) return (tagged, true, false);
                 continue;
             }
 
             // Tagged in the LIST reply.
             var byTag = listed.FirstOrDefault(f => KindFromAttributes(f.Attributes) == kind);
-            if (byTag != null) return (byTag, true);
+            if (byTag != null) return (byTag, true, false);
 
             // Named, for a folder with no tag of its own.
-            if (TryNearestByName(listed, kind, Describe, out var byName)) return (byName, true);
+            if (TryNearestByName(listed, kind, Describe, out var byName)) return (byName, true, true);
         }
-        return (null, true);
+        return (null, true, false);
     }
 
     /// <summary>What <see cref="OwnStandardFolders"/> and the name rule need to know of a listed folder.</summary>
