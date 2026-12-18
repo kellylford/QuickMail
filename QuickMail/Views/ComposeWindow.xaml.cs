@@ -177,6 +177,8 @@ public partial class ComposeWindow : Window
 
         // Commit any typing left in address boxes before the VM's Send check runs.
         SendButton.Click += (_, _) => CommitAllAddressInputs();
+        // And before every explicit Save Draft, whichever way it was asked for (#1314).
+        _vm.CommitTypedAddressesRequested += CommitAllAddressInputs;
 
 
         // Reply / Reply-All: To is already filled in, so land in the body at the top.
@@ -458,6 +460,9 @@ public partial class ComposeWindow : Window
 
     private async void CheckAddresses()
     {
+        // Check what is typed too, as Outlook's Check Names does: text left in a box would otherwise
+        // be skipped or reported as "No addresses to check."
+        CommitAllAddressInputs();
         int total = ToBox.GetChips().Count + CcBox.GetChips().Count + BccBox.GetChips().Count;
         if (total == 0)
         {
@@ -534,6 +539,7 @@ public partial class ComposeWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _vm.CommitTypedAddressesRequested -= CommitAllAddressInputs;
         // Belt-and-suspenders: OnWindowClosing already closed the Spelling
         // dialog silently, but close paths that bypass it must not leave the
         // owned dialog to fire its completion UI against this dead window.
@@ -567,6 +573,8 @@ public partial class ComposeWindow : Window
         e.Cancel = true;
 
         // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
+        // The question takes focus out of this window, which leaves an address box's typed text as
+        // it is, so Cancel comes back to it as typed (#1305).
         var confirm = ConfirmSaveOnClose;
         var decision = confirm != null ? await confirm() : false;
 

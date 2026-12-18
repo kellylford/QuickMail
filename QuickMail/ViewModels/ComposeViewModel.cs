@@ -493,9 +493,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         + WebUtility.HtmlEncode(signature.Replace("\r\n", "\n").TrimEnd('\n')).Replace("\n", "<br />")
         + "</p>";
 
+    /// <summary>
+    /// Raised as an explicit Save Draft starts (Ctrl+S, the button, the menu, the palette), so the
+    /// window can make addresses still being typed into addresses first, as Send does (#1314).
+    /// Auto-save doesn't raise it: that would rewrite the box under the caret while the user types.
+    /// </summary>
+    public event Action? CommitTypedAddressesRequested;
+
     [RelayCommand]
     private async Task SaveDraftAsync()
     {
+        CommitTypedAddressesRequested?.Invoke();
         // Every exit sets an outcome: the window's close prompt reads it, and a stale success from
         // an earlier save would otherwise let a refused save close the window and lose the message.
         LastSaveOutcome = DraftSaveOutcome.None;
