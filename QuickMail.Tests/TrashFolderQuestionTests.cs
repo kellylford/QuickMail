@@ -765,14 +765,12 @@ public class TrashFolderQuestionTests
     }
 
     [Theory]
-    [InlineData(false, false)]  // a top-level Trash
-    [InlineData(true, false)]   // no Trash found
-    [InlineData(false, true)]   // the lookup failed
-    public async Task EmptyTrashQuestionIsUnchangedOtherwise(bool noTrash, bool lookupFails)
+    [InlineData(false)]  // a top-level Trash
+    [InlineData(true)]   // the lookup failed
+    public async Task EmptyTrashQuestionIsUnchangedOtherwise(bool lookupFails)
     {
         var f = await Fixture.CreateAsync(Work);
-        if (noTrash) f.Mail.NoTrashAccounts.Add(Work);
-        else f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
         if (lookupFails) f.Mail.TrashLookupFails.Add(Work);
 
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
@@ -933,6 +931,47 @@ public class TrashFolderQuestionTests
         Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Work", message, StringComparison.Ordinal);
         Assert.Equal([Home], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task AnAccountWithNoTrashIsNotListed()
+    {
+        // Seen in acceptance testing of a 0.8.83 build: "NoTrash: all messages" read as if all that
+        // account's mail would go, though it has no Trash to empty.
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Mail.NoTrashAccounts.Add(Home);
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.StartsWith("This will permanently delete all messages in the Trash of Work.", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Home", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithNoAccountThatHasATrashNothingIsAsked()
+    {
+        var f = await Fixture.CreateAsync(Work);
+        f.Mail.NoTrashAccounts.Add(Work);
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Asked);
+    }
+
+    [Fact]
+    public async Task AnAccountSharingItsNameIsToldApartEvenWhenOnlyItIsEmptied()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        foreach (var a in f.Vm.Accounts) a.AccountName = "Home";
+        f.Vm.Accounts.Single(a => a.Id == Home).Username = "home@example.com";
+        f.Vm.SelectedFolder = MainViewModel.CreateAccountMailVirtualFolder(f.Vm.Accounts.Single(a => a.Id == Home));
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains("the Trash of Home (home@example.com).", message, StringComparison.Ordinal);
     }
 
     [Fact]

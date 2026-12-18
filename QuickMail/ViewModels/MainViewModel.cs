@@ -10025,23 +10025,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Empty when every Trash is at the top level, so the usual question is unchanged. A lookup that
     /// fails or is slow adds nothing rather than holding up the question.
     /// </summary>
-    internal async Task<string> NestedTrashNoteAsync(IReadOnlyList<AccountModel> accounts)
+    internal async Task<string> NestedTrashNoteAsync(IReadOnlyList<AccountModel> accounts) =>
+        NestedTrashNote(await TrashLookupsAsync(accounts));
+
+    /// <summary>
+    /// Each account's Trash, looked up afresh for the Empty Trash question: which accounts have none
+    /// (left out of the question, #1289) and which keep it inside another folder (named). A lookup that
+    /// fails or is slow gives null for that account rather than holding up the question.
+    /// </summary>
+    internal async Task<List<(AccountModel Account, TrashLookup? Lookup)>> TrashLookupsAsync(IReadOnlyList<AccountModel> accounts)
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var lookups = accounts.Select(async a =>
         {
-            try { return (Account: a, Trash: (await _imap.FindTrashFolderAsync(a.Id, cts.Token)).Folder); }
+            try { return (Account: a, Lookup: (TrashLookup?)await _imap.FindTrashFolderAsync(a.Id, cts.Token)); }
             catch (Exception ex)
             {
                 LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
-                return (Account: a, Trash: (TrashFolderInfo?)null);
+                return (Account: a, Lookup: (TrashLookup?)null);
             }
         }).ToList();
-        var nested = (await Task.WhenAll(lookups)).Where(r => r.Trash is { IsNested: true }).ToList();
+        return [.. await Task.WhenAll(lookups)];
+    }
+
+    private static string NestedTrashNote(IReadOnlyList<(AccountModel Account, TrashLookup? Lookup)> lookups)
+    {
+        var withTrash = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).ToList();
+        var nested = withTrash.Where(r => r.Lookup?.Folder is { IsNested: true }).ToList();
         if (nested.Count == 0) return string.Empty;
-        if (accounts.Count == 1)
-            return $"\n\nThe Trash folder is {nested[0].Trash!.FullName}.";
-        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountLabel} is {r.Trash!.FullName}."));
+        if (withTrash.Count == 1)
+            return $"\n\nThe Trash folder is {nested[0].Lookup!.Folder!.FullName}.";
+        return "\n\n" + string.Join("\n", nested.Select(r => $"The Trash folder for {r.Account.AccountLabel} is {r.Lookup!.Folder!.FullName}."));
     }
 
     /// <summary>
@@ -10169,10 +10183,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // MessageCount from each account's trash folder model (zero IMAP cost). Counted per
             // account, so the question can name every account it empties: from a combined folder such
             // as All Inboxes that is all of them, and the question used to say only "your trash".
-            // Two accounts with one name are told apart by their address.
-            var labels = accountsToEmpty.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
+            // An account with no Trash folder has nothing to empty, so it isn't listed: "NoTrash: all
+            // messages" read as if all its mail would go. The result still says it has no Trash folder.
+            var lookups = await TrashLookupsAsync(accountsToEmpty);
+            var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
+            // Two accounts with one name are told apart by their address, even when only one is listed.
+            var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var perAccount = accountsToEmpty
+            var perAccount = listed
                 .Select(a => (labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
                     Count: viewingTrash
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
@@ -10180,15 +10198,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
                         : 0))
                 .ToList();
-            string countText = EmptyTrashQuestion(perAccount);
-
             // Owned, with No the default: the question can come a server round trip after the key
-            // press, and what it confirms cannot be undone (#999).
-            var note = await NestedTrashNoteAsync(accountsToEmpty);
-            var confirmed = DestructiveConfirmationRequested?.Invoke(
-                    countText + note + "\n\nYou can turn off this confirmation in Settings.",
-                    "Empty Trash") == true;
-            if (!confirmed) return;
+            // press, and what it confirms cannot be undone (#999). With no account that has a Trash
+            // there is nothing to ask about; the result says so.
+            if (perAccount.Count > 0)
+            {
+                var confirmed = DestructiveConfirmationRequested?.Invoke(
+                        EmptyTrashQuestion(perAccount) + NestedTrashNote(lookups) + "\n\nYou can turn off this confirmation in Settings.",
+                        "Empty Trash") == true;
+                if (!confirmed) return;
+            }
         }
 
         // The guard covers the lookup and the question only, as Delete Folder's does. Only this
