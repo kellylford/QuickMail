@@ -95,7 +95,7 @@ internal static class AccountStartupRepair
         {
             LogService.Log(
                 $"AccountStartupRepair: {account.AccountLabel} IMAP {account.ImapHost}:{account.ImapPort} " +
-                $"useSsl {account.ImapUseSsl} → {imapProvider.ImapUseSsl} (per {imapProvider.DisplayName} settings)");
+                $"useSsl {account.ImapUseSsl} → {imapProvider.ImapUseSsl} (per {imapProvider.Id} settings)");
             account.ImapUseSsl = imapProvider.ImapUseSsl;
             adoptedStartTls |= !imapProvider.ImapUseSsl;
             changed = true;
@@ -108,7 +108,7 @@ internal static class AccountStartupRepair
         {
             LogService.Log(
                 $"AccountStartupRepair: {account.AccountLabel} SMTP {account.SmtpHost}:{account.SmtpPort} " +
-                $"useSsl {account.SmtpUseSsl} → {smtpProvider.SmtpUseSsl} (per {smtpProvider.DisplayName} settings)");
+                $"useSsl {account.SmtpUseSsl} → {smtpProvider.SmtpUseSsl} (per {smtpProvider.Id} settings)");
             account.SmtpUseSsl = smtpProvider.SmtpUseSsl;
             adoptedStartTls |= !smtpProvider.SmtpUseSsl;
             changed = true;

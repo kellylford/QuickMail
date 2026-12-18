@@ -258,9 +258,52 @@ public class LocalizationTests
 
     private static readonly string[] TextAttributes =
     [
-        "Title", "Content", "Header", "Text", "ToolTip",
+        "Title", "Content", "Header", "Text", "ToolTip", "ToolTipService.ToolTip",
+        "ContentStringFormat", "HeaderStringFormat", "StringFormat",
         "AutomationProperties.Name", "AutomationProperties.HelpText", "AutomationProperties.ItemStatus",
+        "AutomationProperties.AcceleratorKey", "AutomationProperties.AccessKey",
+        "AutomationProperties.ItemType", "AutomationProperties.LocalizedControlType",
     ];
+
+    // Format placeholders such as {0} or {0:N0}; their letters are format codes, not words.
+    private static readonly System.Text.RegularExpressions.Regex Placeholder =
+        new(@"\{\d+[^{}]*\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // English inside a markup extension: a StringFormat with words in it, as in
+    // {Binding N, StringFormat={}{0} messages}.
+    private static bool HasEnglishStringFormat(string value)
+    {
+        var at = value.IndexOf("StringFormat=", StringComparison.Ordinal);
+        if (at < 0) return false;
+        var format = value[(at + "StringFormat=".Length)..].TrimStart('\'');
+        if (format.StartsWith("{}", StringComparison.Ordinal)) format = format[2..];
+        format = Placeholder.Replace(format, string.Empty);
+        var end = format.IndexOfAny([',', '}', '\'']);
+        if (end >= 0) format = format[..end];
+        return format.Any(char.IsLetter);
+    }
+
+    // A value no translation can reach: plain text, or text escaped with {} so it is not read as
+    // markup. Bindings and {x:Static res:Strings.…} are fine unless they carry an English format.
+    internal static bool IsEnglishXamlValue(string value)
+    {
+        if (!value.Any(char.IsLetter)) return false;
+        if (value.StartsWith("{}", StringComparison.Ordinal)) return true;
+        if (!value.StartsWith('{')) return true;
+        return HasEnglishStringFormat(value);
+    }
+
+    [Theory]
+    [InlineData("Cancel", true)]
+    [InlineData("{}Cancel", true)]
+    [InlineData("{Binding Count, StringFormat={}{0} messages}", true)]
+    [InlineData("{Binding Count, StringFormat='{}{0} messages'}", true)]
+    [InlineData("{x:Static res:Strings.Common_Cancel}", false)]
+    [InlineData("{Binding StatusText}", false)]
+    [InlineData("{Binding Count, StringFormat={}{0:N0}}", false)]
+    [InlineData("12", false)]
+    public void TheXamlScanKnowsEnglishFromAReference(string value, bool english) =>
+        Assert.Equal(english, IsEnglishXamlValue(value));
 
     [Theory]
     [MemberData(nameof(LocalizedXaml))]
@@ -274,10 +317,9 @@ public class LocalizationTests
         {
             foreach (var attribute in element.Attributes())
             {
-                if (!TextAttributes.Contains(attribute.Name.LocalName)) continue;
-                // A binding or {x:Static res:Strings.…} is fine; anything else with a letter in it is
-                // text that no translation can reach.
-                if (attribute.Value.StartsWith('{') || !attribute.Value.Any(char.IsLetter)) continue;
+                if (!TextAttributes.Contains(attribute.Name.LocalName)
+                    && !attribute.Value.Contains("StringFormat=", StringComparison.Ordinal)) continue;
+                if (!IsEnglishXamlValue(attribute.Value)) continue;
                 found.Add($"{element.Name.LocalName} {attribute.Name.LocalName}=\"{attribute.Value}\"");
             }
 
