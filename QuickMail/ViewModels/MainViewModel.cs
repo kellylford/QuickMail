@@ -8423,7 +8423,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .Where(m => CachedFolder(m.AccountId, m.FolderName)?.Kind == SpecialFolderKind.Trash)
             .Select(m => (m.AccountId, m.FolderName))
             .ToHashSet();
-        if (inTrash.Count > 0 && !ConfirmDeleteFromTrash(toDelete.Count(m => inTrash.Contains((m.AccountId, m.FolderName)))))
+        if (inTrash.Count > 0
+            && !ConfirmDeleteFromTrash(toDelete.Count(m => inTrash.Contains((m.AccountId, m.FolderName))), toDelete.Count))
             return false;
         beforeRemoval?.Invoke();
 
@@ -8630,14 +8631,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Asks before deleting <paramref name="inTrash"/> messages that are already in Trash, which deletes
-    /// them for good (#1282). True when the user chose Yes. The counterpart of
+    /// Asks before deleting <paramref name="inTrash"/> of <paramref name="total"/> messages that are
+    /// already in Trash, which deletes them for good (#1282). True when the user chose Yes. The counterpart of
     /// <see cref="ConfirmPermanentDeleteWithoutTrash"/>, through the same owned box with No the default.
     /// Asked every time, as Outlook does when deleting from Deleted Items: Settings' "Confirm before
     /// emptying trash" is about Empty Trash and does not turn this off. With nobody to ask (no View
     /// wired, as in tests) the answer is no: deleting for good is never the default.
     /// </summary>
-    private bool ConfirmDeleteFromTrash(int inTrash)
+    private bool ConfirmDeleteFromTrash(int inTrash, int total)
     {
         // One at a time, like Delete Folder's and Empty Trash's questions (#1211). This one is asked at
         // once, with no server round trip first, and its box is owned by the window the user is in;
@@ -8646,7 +8647,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _trashDeleteQuestion = true;
         try
         {
-            return DestructiveConfirmationRequested?.Invoke(TrashDeleteQuestion(inTrash), TrashDeleteTitle) == true;
+            return DestructiveConfirmationRequested?.Invoke(TrashDeleteQuestion(inTrash, total), TrashDeleteTitle) == true;
         }
         finally { _trashDeleteQuestion = false; }
     }
@@ -8657,10 +8658,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>The title of the Delete-from-Trash question.</summary>
     internal const string TrashDeleteTitle = "Delete";
 
-    /// <summary>The Delete-from-Trash question, for <paramref name="count"/> messages in Trash.</summary>
-    internal static string TrashDeleteQuestion(int count) => count == 1
-        ? "Permanently delete this message? It can't be recovered."
-        : $"Permanently delete these {count} messages? They can't be recovered.";
+    /// <summary>
+    /// The Delete-from-Trash question, for <paramref name="inTrash"/> messages in Trash out of the
+    /// <paramref name="total"/> being deleted. When only some are in Trash (search results across
+    /// folders), it says how many go for good and that the rest go to Trash: the all-Trash wording
+    /// there read as if all of them would be lost, or only one when one was in Trash.
+    /// </summary>
+    internal static string TrashDeleteQuestion(int inTrash, int total)
+    {
+        if (inTrash >= total)
+            return inTrash == 1
+                ? "Permanently delete this message? It can't be recovered."
+                : $"Permanently delete these {inTrash} messages? They can't be recovered.";
+
+        // "Moved to Trash" is what Delete does with the others. Two edge cases it does not cover: an
+        // account with no Trash folder asks its own question about them afterwards (#999), and a Trash
+        // folder whose folder list is not cached yet is not counted as Trash here, nor deleted for good.
+        var others = total - inTrash;
+        var rest = others == 1 ? "The other message will be moved to Trash." : $"The other {others} will be moved to Trash.";
+        return inTrash == 1
+            ? $"1 of these {total} messages is in Trash and will be deleted permanently. It can't be recovered. {rest}"
+            : $"{inTrash} of these {total} messages are in Trash and will be deleted permanently. They can't be recovered. {rest}";
+    }
 
     /// <summary>
     /// The cached folder an account knows by this name, or null when the folders are not cached. An

@@ -2,7 +2,7 @@
 
 ## Fixed
 
-- Delete on a message that is already in Trash now asks first: "Permanently delete this message? It can't be recovered." For several messages, it says how many. **No** is the default answer, and it leaves the messages, the selection and focus where they were. Delete in Trash used to delete messages permanently without asking. (#1282)
+- Delete on a message that is already in Trash now asks first: "Permanently delete this message? It can't be recovered." For several messages, it says how many. When only some of the selected messages are in Trash, such as in search results, it says how many will be deleted permanently and that the rest will be moved to Trash. **No** is the default answer, and it leaves the messages, the selection and focus where they were. Delete in Trash used to delete messages permanently without asking. (#1282)
 - Delete moves messages to the Trash folder on Outlook.com and Hotmail accounts that use IMAP. QuickMail used to say these accounts had no Trash folder and offer to delete permanently, even though the folder tree showed their "Deleted" folder as Trash. Empty Trash and Delete Folder use that folder now too. (#1211)
 - Delete, Empty Trash, Delete Folder and saving a draft now use the folder the folder tree shows as Trash or Drafts. For example, a Drafts folder in another language is used for drafts when the mail server marks it as Drafts. (#1211)
 - Delete Folder no longer deletes the Trash folder itself, which lost its messages for good. Before asking anything, a message says the folder is the account's Trash. (#1211)

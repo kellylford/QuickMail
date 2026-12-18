@@ -94,8 +94,26 @@ public class DeleteFromTrashQuestionTests
     public void QuestionWording()
     {
         Assert.Equal("Delete", MainViewModel.TrashDeleteTitle);
-        Assert.Equal("Permanently delete this message? It can't be recovered.", MainViewModel.TrashDeleteQuestion(1));
-        Assert.Equal("Permanently delete these 3 messages? They can't be recovered.", MainViewModel.TrashDeleteQuestion(3));
+        Assert.Equal("Permanently delete this message? It can't be recovered.", MainViewModel.TrashDeleteQuestion(1, 1));
+        Assert.Equal("Permanently delete these 3 messages? They can't be recovered.", MainViewModel.TrashDeleteQuestion(3, 3));
+    }
+
+    /// <summary>
+    /// A selection only partly in Trash says how many go for good and that the rest go to Trash, with
+    /// "is" and "It" for one in Trash and "are" and "They" for more.
+    /// </summary>
+    [Fact]
+    public void MixedSelectionWording()
+    {
+        Assert.Equal(
+            "1 of these 6 messages is in Trash and will be deleted permanently. It can't be recovered. The other 5 will be moved to Trash.",
+            MainViewModel.TrashDeleteQuestion(1, 6));
+        Assert.Equal(
+            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other message will be moved to Trash.",
+            MainViewModel.TrashDeleteQuestion(2, 3));
+        Assert.Equal(
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
+            MainViewModel.TrashDeleteQuestion(1, 2));
     }
 
     [Fact]
@@ -279,8 +297,8 @@ public class DeleteFromTrashQuestionTests
     }
 
     /// <summary>
-    /// A selection only partly in Trash (search results across folders) counts the Trash messages in
-    /// the question, and No deletes none of the selection.
+    /// A selection only partly in Trash (search results across folders) says how many of the selection
+    /// are in Trash and that the rest go to Trash, and No deletes none of the selection.
     /// </summary>
     [Fact]
     public async Task MixedSelectionCountsTheTrashOnesAndNoKeepsAll()
@@ -292,8 +310,11 @@ public class DeleteFromTrashQuestionTests
         var went = await f.Vm.DeleteMessagesAsync([f.Row("a"), f.Row("b"), inbox]);
 
         Assert.False(went);
-        var (message, _) = Assert.Single(f.Asked);
-        Assert.Equal("Permanently delete these 2 messages? They can't be recovered.", message);
+        var (message, title) = Assert.Single(f.Asked);
+        Assert.Equal("Delete", title);
+        Assert.Equal(
+            "2 of these 3 messages are in Trash and will be deleted permanently. They can't be recovered. The other message will be moved to Trash.",
+            message);
         Assert.Empty(f.Mail.Trashed);
         Assert.Empty(f.Mail.PermanentlyDeleted);
     }
@@ -310,7 +331,9 @@ public class DeleteFromTrashQuestionTests
 
         Assert.True(went);
         var (message, _) = Assert.Single(f.Asked);
-        Assert.Equal("Permanently delete this message? It can't be recovered.", message);
+        Assert.Equal(
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
+            message);
         Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
         Assert.Equal((Work, "INBOX", "i"), Assert.Single(f.Mail.Trashed));
     }
@@ -337,7 +360,9 @@ public class DeleteFromTrashQuestionTests
         await f.Vm.DeleteMessagesAsync([f.Row("a"), f.Row("h")]);
 
         var (asked, _) = Assert.Single(f.Asked);
-        Assert.Equal("Permanently delete this message? It can't be recovered.", asked);
+        Assert.Equal(
+            "1 of these 2 messages is in Trash and will be deleted permanently. It can't be recovered. The other message will be moved to Trash.",
+            asked);
         Assert.Equal((Work, "Trash", "a"), Assert.Single(f.Mail.PermanentlyDeleted));
         Assert.Equal((Home, "Trash", "h"), Assert.Single(f.Mail.Trashed));
     }
