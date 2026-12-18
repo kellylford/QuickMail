@@ -923,7 +923,7 @@ public class MailtoLinkTests
     [InlineData("QuickMail/Views/MessageWindow.xaml.cs", 3)]
     public void EveryBodyNavigation_RecordsWhichMessageItsPageShows(string file, int navigations)
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), file));
+        var source = XamlSource.ReadAllText(Path.Combine(RepoRoot(), file));
 
         // Each whole call, up to its closing ");", however it is split across lines.
         var calls = Regex.Matches(source, @"MessageBodyNavigation\.Navigate\((?<args>[^;]*)\);")

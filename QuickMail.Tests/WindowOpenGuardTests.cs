@@ -829,7 +829,7 @@ public class ComposeOpenCallSiteTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             var path = Path.Combine(dir.FullName, "QuickMail", "Views", file);
-            if (File.Exists(path)) return File.ReadAllText(path);
+            if (File.Exists(path)) return XamlSource.ReadAllText(path);
         }
         throw new InvalidOperationException($"{file} not found from {AppContext.BaseDirectory}.");
     }

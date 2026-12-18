@@ -557,7 +557,7 @@ public class UnifiedRulesViewModelTests
         while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "QuickMail", "Views")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        var code = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "QuickMail", "Views", "UnifiedRulesWindow.xaml.cs"));
+        var code = XamlSource.ReadAllText(System.IO.Path.Combine(dir!.FullName, "QuickMail", "Views", "UnifiedRulesWindow.xaml.cs"));
 
         Assert.Contains("var accountId = editorVm.AccountId ?? _vm.SelectedAccount?.Id;", code, StringComparison.Ordinal);
         Assert.Contains("_cachedFolders, () => accountId, _folderCreation", code, StringComparison.Ordinal);
@@ -626,7 +626,7 @@ public class UnifiedRulesViewModelTests
         while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "QuickMail", "Views")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        var xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(dir!.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(System.IO.Path.Combine(dir!.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
         Assert.Matches(@"Content=""Mark as unread \(client-side only\)""[^>]*IsEnabled=""\{Binding CanMarkAsUnread\}""", xaml);
     }
 

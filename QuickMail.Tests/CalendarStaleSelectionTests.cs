@@ -215,7 +215,7 @@ public class CalendarStaleSelectionTests
 
     private static string RegistrationOf(string commandId)
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var source = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var idAt   = source.IndexOf($"id: \"{commandId}\"", StringComparison.Ordinal);
         Assert.True(idAt >= 0, $"{commandId} is not registered in MainWindow.xaml.cs — renamed or removed?");
         var end = source.IndexOf("));", idAt, StringComparison.Ordinal);

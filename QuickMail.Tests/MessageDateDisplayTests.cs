@@ -183,7 +183,7 @@ public class MessageDateDisplayTests
     private static string DateFieldTextAttribute(string file)
     {
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var root = XDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file))).Root!;
+        var root = XDocument.Parse(XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file))).Root!;
         var field = root.Descendants()
             .FirstOrDefault(e => e.Name.LocalName == "TextBox" && (string?)e.Attribute(x + "Name") == "DateField");
         Assert.NotNull(field);

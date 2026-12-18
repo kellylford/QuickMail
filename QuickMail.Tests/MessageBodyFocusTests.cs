@@ -40,7 +40,7 @@ public class MessageBodyFocusTests
     [InlineData("MarkdownPreviewWindow.xaml.cs")]
     public void EveryBodyWindow_UsesTheSharedScript(string file)
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MessageBodyFocus.FocusScript", code);
     }
 
@@ -54,7 +54,7 @@ public class MessageBodyFocusTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageWindow_UsesTheRenderTokenScript(string file)
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MessageBodyFocus.FocusScriptFor(", code);
         Assert.Contains("MessageBodyFocus.FocusUntilReadyAsync(", code);
         Assert.Contains("MessageBodyHtmlBuilder.WithRenderToken(", code);
@@ -75,7 +75,7 @@ public class MessageBodyFocusTests
     }
 
     private static string View(string file) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
 
     /// <summary>
     /// #959 review: the open loop's own first step (focus to the host) raises the host's
@@ -213,7 +213,7 @@ public class MessageBodyFocusTests
     {
         foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot(), "QuickMail", "Views"), "*.cs"))
         {
-            var code = File.ReadAllText(file);
+            var code = XamlSource.ReadAllText(file);
             Assert.DoesNotContain("'role','document'", code);
             Assert.DoesNotContain("body.setAttribute('aria-label'", code);
         }

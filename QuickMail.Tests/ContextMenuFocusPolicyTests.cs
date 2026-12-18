@@ -243,7 +243,7 @@ public class ContextMenuFocusPolicyTests
     }
 
     private static string MainWindowSource() =>
-        File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
 
     private static string RepoRoot()
     {

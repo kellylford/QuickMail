@@ -539,4 +539,1346 @@
     <value>iCloud requires an app-specific password, not your Apple ID password. Generate one under Sign-In &amp; Security, App-Specific Passwords.</value>
     <comment>Shown above the password box and spoken when iCloud Mail is chosen. Use Apple's own names for its settings in your language.</comment>
   </data>
+
+  <!-- Main window. -->
+  <data name="MainWindow_SenderGroupActionsName" xml:space="preserve">
+    <value>Sender group actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_Reply" xml:space="preserve">
+    <value>_Reply</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReplyName" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReplyAll" xml:space="preserve">
+    <value>Reply _All</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReplyAllName" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Forward" xml:space="preserve">
+    <value>_Forward</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ForwardName" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToFolder" xml:space="preserve">
+    <value>_Move to Folder…</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveSenderGroupToFolderName" xml:space="preserve">
+    <value>Move Sender Group to Folder</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyToFolder" xml:space="preserve">
+    <value>_Copy to Folder…</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopySenderGroupToFolderName" xml:space="preserve">
+    <value>Copy Sender Group to Folder</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyMessages" xml:space="preserve">
+    <value>Cop_y Messages</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyMessagesName" xml:space="preserve">
+    <value>Copy Messages</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CutMessages" xml:space="preserve">
+    <value>C_ut Messages</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CutMessagesName" xml:space="preserve">
+    <value>Cut Messages</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveMessagesAs" xml:space="preserve">
+    <value>Sa_ve Messages As…</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveMessagesFromSenderAsName" xml:space="preserve">
+    <value>Save Messages from Sender As</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAllAttachments" xml:space="preserve">
+    <value>Save All Attachme_nts…</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAllAttachmentsName" xml:space="preserve">
+    <value>Save All Attachments</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAllFromSender" xml:space="preserve">
+    <value>_Delete All from Sender</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAllFromSenderName" xml:space="preserve">
+    <value>Delete All from Sender</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveAllFromSender" xml:space="preserve">
+    <value>Arc_hive All from Sender</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveAllFromSenderName" xml:space="preserve">
+    <value>Archive All from Sender</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Flags" xml:space="preserve">
+    <value>Flag_s</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FlagsName" xml:space="preserve">
+    <value>Flags</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandGroup" xml:space="preserve">
+    <value>E_xpand Group</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandGroupName" xml:space="preserve">
+    <value>Expand Group</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseGroup" xml:space="preserve">
+    <value>Colla_pse Group</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseGroupName" xml:space="preserve">
+    <value>Collapse Group</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllGroups" xml:space="preserve">
+    <value>_Expand All Groups</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllGroupsName" xml:space="preserve">
+    <value>Expand All Groups</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllGroups" xml:space="preserve">
+    <value>Collapse A_ll Groups</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllGroupsName" xml:space="preserve">
+    <value>Collapse All Groups</value>
+    <comment>Main window, Sender group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_RecipientGroupActionsName" xml:space="preserve">
+    <value>Recipient group actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_MoveRecipientGroupToFolderName" xml:space="preserve">
+    <value>Move Recipient Group to Folder</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyRecipientGroupToFolderName" xml:space="preserve">
+    <value>Copy Recipient Group to Folder</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveMessagesToRecipientAsName" xml:space="preserve">
+    <value>Save Messages to Recipient As</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAllToRecipient" xml:space="preserve">
+    <value>_Delete All to Recipient</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAllToRecipientName" xml:space="preserve">
+    <value>Delete All to Recipient</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveAllToRecipient" xml:space="preserve">
+    <value>Arc_hive All to Recipient</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveAllToRecipientName" xml:space="preserve">
+    <value>Archive All to Recipient</value>
+    <comment>Main window, Recipient group actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ConversationActionsName" xml:space="preserve">
+    <value>Conversation actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_MoveConversationToFolderName" xml:space="preserve">
+    <value>Move Conversation to Folder</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyConversationToFolderName" xml:space="preserve">
+    <value>Copy Conversation to Folder</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveConversationAs" xml:space="preserve">
+    <value>Sa_ve Conversation As…</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveConversationAsName" xml:space="preserve">
+    <value>Save Conversation As</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteConversation" xml:space="preserve">
+    <value>_Delete Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteConversationName" xml:space="preserve">
+    <value>Delete Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveConversation" xml:space="preserve">
+    <value>Arc_hive Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ArchiveConversationName" xml:space="preserve">
+    <value>Archive Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandConversation" xml:space="preserve">
+    <value>E_xpand Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandConversationName" xml:space="preserve">
+    <value>Expand Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseConversation" xml:space="preserve">
+    <value>Colla_pse Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseConversationName" xml:space="preserve">
+    <value>Collapse Conversation</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllConversations" xml:space="preserve">
+    <value>_Expand All Conversations</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllConversationsName" xml:space="preserve">
+    <value>Expand All Conversations</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllConversations" xml:space="preserve">
+    <value>Collapse A_ll Conversations</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllConversationsName" xml:space="preserve">
+    <value>Collapse All Conversations</value>
+    <comment>Main window, Conversation actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MessageActionsName" xml:space="preserve">
+    <value>Message actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_MoveToFolderName" xml:space="preserve">
+    <value>Move to Folder</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyToFolderName" xml:space="preserve">
+    <value>Copy to Folder</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAs" xml:space="preserve">
+    <value>Sa_ve As…</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAsName" xml:space="preserve">
+    <value>Save As</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Print" xml:space="preserve">
+    <value>_Print…</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_PrintName" xml:space="preserve">
+    <value>Print</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToArchive" xml:space="preserve">
+    <value>Move to Arc_hive</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToArchiveName" xml:space="preserve">
+    <value>Move to Archive</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage" xml:space="preserve">
+    <value>Crea_te Rule from Message…</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessageName" xml:space="preserve">
+    <value>Create Rule from Message</value>
+    <comment>Main window, Message actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FolderActionsName" xml:space="preserve">
+    <value>Folder actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_NewFolder" xml:space="preserve">
+    <value>_New Folder…</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_NewFolderName" xml:space="preserve">
+    <value>New Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveFolder" xml:space="preserve">
+    <value>_Move Folder…</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveFolderName" xml:space="preserve">
+    <value>Move Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyFolder" xml:space="preserve">
+    <value>_Copy Folder…</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyFolderName" xml:space="preserve">
+    <value>Copy Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_RenameFolder" xml:space="preserve">
+    <value>_Rename Folder…</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_RenameFolderName" xml:space="preserve">
+    <value>Rename Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_PasteMessages" xml:space="preserve">
+    <value>Paste Messa_ges</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_PasteMessagesName" xml:space="preserve">
+    <value>Paste Messages</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SetAsArchiveFolder" xml:space="preserve">
+    <value>Set as _Archive Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SetAsArchiveFolderName" xml:space="preserve">
+    <value>Set as Archive Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_UseAutomaticArchiveFolder" xml:space="preserve">
+    <value>Use A_utomatic Archive Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_UseAutomaticArchiveFolderName" xml:space="preserve">
+    <value>Use Automatic Archive Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SetAsStartupFolder" xml:space="preserve">
+    <value>Set as _Startup Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SetAsStartupFolderName" xml:space="preserve">
+    <value>Set as Startup Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearStartupFolder" xml:space="preserve">
+    <value>Clear Startup _Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearStartupFolderName" xml:space="preserve">
+    <value>Clear Startup Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FavoriteFolder" xml:space="preserve">
+    <value>Fa_vorite Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FavoriteFolderName" xml:space="preserve">
+    <value>Favorite Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_HideFolder" xml:space="preserve">
+    <value>_Hide Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_HideFolderName" xml:space="preserve">
+    <value>Hide Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ShowAllHiddenFolders" xml:space="preserve">
+    <value>Show All H_idden Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ShowAllHiddenFoldersName" xml:space="preserve">
+    <value>Show All Hidden Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteFolder" xml:space="preserve">
+    <value>_Delete Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteFolderName" xml:space="preserve">
+    <value>Delete Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandFolder" xml:space="preserve">
+    <value>E_xpand Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandFolderName" xml:space="preserve">
+    <value>Expand Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseFolder" xml:space="preserve">
+    <value>Colla_pse Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseFolderName" xml:space="preserve">
+    <value>Collapse Folder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllFolders" xml:space="preserve">
+    <value>_Expand All Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandAllFoldersName" xml:space="preserve">
+    <value>Expand All Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllFolders" xml:space="preserve">
+    <value>Collapse A_ll Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseAllFoldersName" xml:space="preserve">
+    <value>Collapse All Folders</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Reorder" xml:space="preserve">
+    <value>Re_order</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReorderName" xml:space="preserve">
+    <value>Reorder</value>
+    <comment>Main window, Folder actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveUp" xml:space="preserve">
+    <value>Move _Up</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveUpName" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveDown" xml:space="preserve">
+    <value>Move Do_wn</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveDownName" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToStart" xml:space="preserve">
+    <value>Move to Sta_rt</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToStartName" xml:space="preserve">
+    <value>Move to Start</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToEnd" xml:space="preserve">
+    <value>Move to E_nd</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MoveToEndName" xml:space="preserve">
+    <value>Move to End</value>
+    <comment>Main window, Folder actions &gt; Reorder, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CalendarActionsName" xml:space="preserve">
+    <value>Calendar actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_UseAsDefaultCalendarForNew" xml:space="preserve">
+    <value>Use as _Default Calendar for New Appointments</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_UseAsDefaultCalendarForNewName" xml:space="preserve">
+    <value>Use as Default Calendar for New Appointments</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearDefaultCalendar" xml:space="preserve">
+    <value>_Clear Default Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearDefaultCalendarName" xml:space="preserve">
+    <value>Clear Default Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ImportCalendarFileIcs" xml:space="preserve">
+    <value>_Import Calendar File (.ics)…</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ImportCalendarFileName" xml:space="preserve">
+    <value>Import Calendar File</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandCalendar" xml:space="preserve">
+    <value>E_xpand Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExpandCalendarName" xml:space="preserve">
+    <value>Expand Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseCalendar" xml:space="preserve">
+    <value>Colla_pse Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CollapseCalendarName" xml:space="preserve">
+    <value>Collapse Calendar</value>
+    <comment>Main window, Calendar actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MainMenuName" xml:space="preserve">
+    <value>Main menu</value>
+    <comment>Main window, Menu MainMenuBar.</comment>
+  </data>
+  <data name="MainWindow_File" xml:space="preserve">
+    <value>_File</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_NewMessage" xml:space="preserve">
+    <value>_New Message</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAs2" xml:space="preserve">
+    <value>Save _As…</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExportSettings" xml:space="preserve">
+    <value>Expo_rt Settings…</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ExportSettingsName" xml:space="preserve">
+    <value>Export Settings</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ImportSettings" xml:space="preserve">
+    <value>Impor_t Settings…</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ImportSettingsName" xml:space="preserve">
+    <value>Import Settings</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ManageAccounts" xml:space="preserve">
+    <value>_Manage Accounts…</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Settings" xml:space="preserve">
+    <value>S_ettings…</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Exit" xml:space="preserve">
+    <value>E_xit</value>
+    <comment>Main window, Main menu &gt; File, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Message" xml:space="preserve">
+    <value>_Message</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_EditAsNewMessage" xml:space="preserve">
+    <value>Edit a_s New Message</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_OpenInNewWindow" xml:space="preserve">
+    <value>Open _in New Window</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_OpenInNewTab" xml:space="preserve">
+    <value>Open in New Ta_b</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_EmptyTrash" xml:space="preserve">
+    <value>Empty _Trash</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SendAndReceive" xml:space="preserve">
+    <value>Se_nd and Receive</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SendOutboxNow" xml:space="preserve">
+    <value>Send _Outbox Now</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_WatchConversation" xml:space="preserve">
+    <value>_Watch Conversation</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CutMessages2" xml:space="preserve">
+    <value>Cut Messag_es</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_PasteMessages2" xml:space="preserve">
+    <value>_Paste Messages</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GrabAddressesFromMessage" xml:space="preserve">
+    <value>_Grab Addresses from Message</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage2" xml:space="preserve">
+    <value>Create R_ule from Message…</value>
+    <comment>Main window, Main menu &gt; Message, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Folder" xml:space="preserve">
+    <value>Fol_der</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_View" xml:space="preserve">
+    <value>_View</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Refresh" xml:space="preserve">
+    <value>_Refresh</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_PlainTextView" xml:space="preserve">
+    <value>_Plain Text View</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_LoadPictures" xml:space="preserve">
+    <value>_Load Pictures</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ViewMode" xml:space="preserve">
+    <value>View _Mode</value>
+    <comment>Main window, Main menu &gt; View, MenuItem ViewModeMenuItem.</comment>
+  </data>
+  <data name="MainWindow_Density" xml:space="preserve">
+    <value>_Density</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Comfortable" xml:space="preserve">
+    <value>_Comfortable</value>
+    <comment>Main window, Main menu &gt; View &gt; Density, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Compact" xml:space="preserve">
+    <value>Co_mpact</value>
+    <comment>Main window, Main menu &gt; View &gt; Density, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MessageListFields" xml:space="preserve">
+    <value>Message List Fi_elds…</value>
+    <comment>Main window, Main menu &gt; View, MenuItem RowFieldsMenuItem.</comment>
+  </data>
+  <data name="MainWindow_Filter" xml:space="preserve">
+    <value>F_ilter</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ShowAll" xml:space="preserve">
+    <value>S_how All</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Unread" xml:space="preserve">
+    <value>_Unread</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Read" xml:space="preserve">
+    <value>_Read</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_WithAttachments" xml:space="preserve">
+    <value>With _Attachments</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Replied" xml:space="preserve">
+    <value>Re_plied</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Forwarded" xml:space="preserve">
+    <value>_Forwarded</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ToMe" xml:space="preserve">
+    <value>To _Me</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Watched" xml:space="preserve">
+    <value>_Watched</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Flagged" xml:space="preserve">
+    <value>Fla_gged</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter, MenuItem FilterFlaggedItem.</comment>
+  </data>
+  <data name="MainWindow_AllFlagged" xml:space="preserve">
+    <value>All Fla_gged</value>
+    <comment>Main window, Main menu &gt; View &gt; Filter &gt; Flagged, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Sort" xml:space="preserve">
+    <value>S_ort</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_NewestFirst" xml:space="preserve">
+    <value>Newest _First</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_OldestFirst" xml:space="preserve">
+    <value>_Oldest First</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AZ" xml:space="preserve">
+    <value>_A → Z</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ZA" xml:space="preserve">
+    <value>_Z → A</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FlaggedFirst" xml:space="preserve">
+    <value>Fla_gged First</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MostMessages" xml:space="preserve">
+    <value>_Most Messages</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_FewestMessages" xml:space="preserve">
+    <value>Fe_west Messages</value>
+    <comment>Main window, Main menu &gt; View &gt; Sort, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Views" xml:space="preserve">
+    <value>_Views</value>
+    <comment>Main window, Main menu &gt; View, MenuItem ViewsMenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveView" xml:space="preserve">
+    <value>_Save View…</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ManageViews" xml:space="preserve">
+    <value>_Manage Views…</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearView" xml:space="preserve">
+    <value>_Clear View</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ClearViewName" xml:space="preserve">
+    <value>Clear View</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ResetFolderView" xml:space="preserve">
+    <value>_Reset Folder View</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ResetFolderViewName" xml:space="preserve">
+    <value>Reset Folder View</value>
+    <comment>Main window, Main menu &gt; View &gt; Views, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SyncRange" xml:space="preserve">
+    <value>S_ync Range</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Last7Days" xml:space="preserve">
+    <value>Last _7 Days</value>
+    <comment>Main window, Main menu &gt; View &gt; Sync Range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Last30Days" xml:space="preserve">
+    <value>Last _30 Days</value>
+    <comment>Main window, Main menu &gt; View &gt; Sync Range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Last6Months" xml:space="preserve">
+    <value>Last _6 Months</value>
+    <comment>Main window, Main menu &gt; View &gt; Sync Range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Last1Year" xml:space="preserve">
+    <value>Last _1 Year</value>
+    <comment>Main window, Main menu &gt; View &gt; Sync Range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AllMail" xml:space="preserve">
+    <value>_All Mail</value>
+    <comment>Main window, Main menu &gt; View &gt; Sync Range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ManageThemes" xml:space="preserve">
+    <value>Manage _Themes…</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ManageThemesName" xml:space="preserve">
+    <value>Manage Themes</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GoToStartupFolder" xml:space="preserve">
+    <value>Go to Start_up Folder</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GoToFolder" xml:space="preserve">
+    <value>Go to _Folder…</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SearchFolders" xml:space="preserve">
+    <value>_Search Folders…</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AdvancedSearch" xml:space="preserve">
+    <value>_Advanced Search…</value>
+    <comment>Main window, Main menu &gt; View, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Tools" xml:space="preserve">
+    <value>_Tools</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AddressBook" xml:space="preserve">
+    <value>Address _Book…</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Rules" xml:space="preserve">
+    <value>_Rules…</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ManageRulesName" xml:space="preserve">
+    <value>Manage Rules</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_WatchedConversations" xml:space="preserve">
+    <value>_Watched Conversations…</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_WatchedConversationsName" xml:space="preserve">
+    <value>Watched Conversations</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MuteAllSounds" xml:space="preserve">
+    <value>_Mute All Sounds</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CommandPalette" xml:space="preserve">
+    <value>Command _Palette…</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CtrlShiftPKeys" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+    <comment>Main window, Main menu &gt; Tools, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Help" xml:space="preserve">
+    <value>_Help</value>
+    <comment>Main window, Main menu, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GetTheARMVersion" xml:space="preserve">
+    <value>Get the ARM _Version</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GetTheARMVersionName" xml:space="preserve">
+    <value>Get the ARM Version</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_UserGuide" xml:space="preserve">
+    <value>User _Guide</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_KeyboardTutorial" xml:space="preserve">
+    <value>_Keyboard Tutorial</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_KeyboardTutorialName" xml:space="preserve">
+    <value>Keyboard Tutorial</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SoundTutorial" xml:space="preserve">
+    <value>_Sound Tutorial</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SoundTutorialName" xml:space="preserve">
+    <value>Sound Tutorial</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReportABug" xml:space="preserve">
+    <value>_Report a Bug</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReportABugName" xml:space="preserve">
+    <value>Report a Bug</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ConnectionDiagnostics" xml:space="preserve">
+    <value>Connection _Diagnostics</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ConnectionDiagnosticsName" xml:space="preserve">
+    <value>Connection Diagnostics</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GrantAdminConsentForYourOrganization" xml:space="preserve">
+    <value>Grant Admin _Consent for Your Organization…</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_GrantAdminConsentForYourOrganizationName" xml:space="preserve">
+    <value>Grant Admin Consent for Your Organization</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AboutQuickMail" xml:space="preserve">
+    <value>_About QuickMail</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AboutQuickMailName" xml:space="preserve">
+    <value>About QuickMail</value>
+    <comment>Main window, Main menu &gt; Help, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MainName" xml:space="preserve">
+    <value>Main</value>
+    <comment>Main window, ToolBar MainToolbar.</comment>
+  </data>
+  <data name="MainWindow_New" xml:space="preserve">
+    <value>New</value>
+    <comment>Main window, Main, Button ToolbarFirstButton.</comment>
+  </data>
+  <data name="MainWindow_NewMessageName" xml:space="preserve">
+    <value>New Message</value>
+    <comment>Main window, Main, Button ToolbarFirstButton.</comment>
+  </data>
+  <data name="MainWindow_NewMessageTip" xml:space="preserve">
+    <value>New Message</value>
+    <comment>Main window, Main, Button ToolbarFirstButton.</comment>
+  </data>
+  <data name="MainWindow_Reply2" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ReplyTip" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ReplyAll2" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ReplyAllTip" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_Forward2" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ForwardTip" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_Delete2" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_DeleteMessageName" xml:space="preserve">
+    <value>Delete message</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_DeleteTip" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_Refresh2" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_RefreshName" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_RefreshTip" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ChooseHowManyDaysOfMailTip" xml:space="preserve">
+    <value>Choose how many days of mail to sync</value>
+    <comment>Main window, Main, Button SyncRangeButton.</comment>
+  </data>
+  <data name="MainWindow_SyncRangeName" xml:space="preserve">
+    <value>Sync range</value>
+    <comment>Main window, Main, Button SyncRangeButton.</comment>
+  </data>
+  <data name="MainWindow_Last6Months180Days" xml:space="preserve">
+    <value>Last _6 Months (180 Days)</value>
+    <comment>Main window, Main &gt; Sync range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Last1Year365Days" xml:space="preserve">
+    <value>Last _1 Year (365 Days)</value>
+    <comment>Main window, Main &gt; Sync range, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ViewModeName" xml:space="preserve">
+    <value>View mode</value>
+    <comment>Main window, Main, Button ViewModeButton.</comment>
+  </data>
+  <data name="MainWindow_SelectMessageViewModeHelp" xml:space="preserve">
+    <value>Select message view mode</value>
+    <comment>Main window, Main, Button ViewModeButton.</comment>
+  </data>
+  <data name="MainWindow_SelectMessageViewModeTip" xml:space="preserve">
+    <value>Select message view mode</value>
+    <comment>Main window, Main, Button ViewModeButton.</comment>
+  </data>
+  <data name="MainWindow_EmptyTrash2" xml:space="preserve">
+    <value>Empty Trash</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_EmptyTrashName" xml:space="preserve">
+    <value>Empty Trash</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_EmptyTrashTip" xml:space="preserve">
+    <value>Empty Trash</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_Accounts" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Main window, Main, Button ManageAccountsToolbarButton.</comment>
+  </data>
+  <data name="MainWindow_ManageEmailAccountsTip" xml:space="preserve">
+    <value>Manage email accounts</value>
+    <comment>Main window, Main, Button ManageAccountsToolbarButton.</comment>
+  </data>
+  <data name="MainWindow_ManageEmailAccountsName" xml:space="preserve">
+    <value>Manage email accounts</value>
+    <comment>Main window, Main, Button ManageAccountsToolbarButton.</comment>
+  </data>
+  <data name="MainWindow_UserGuide2" xml:space="preserve">
+    <value>User Guide</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ViewUserGuideName" xml:space="preserve">
+    <value>View User Guide</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_ViewUserGuideTip" xml:space="preserve">
+    <value>View User Guide</value>
+    <comment>Main window, Main, Button.</comment>
+  </data>
+  <data name="MainWindow_EmailAccountsName" xml:space="preserve">
+    <value>Email accounts</value>
+    <comment>Main window, ListBox AccountList.</comment>
+  </data>
+  <data name="MainWindow_AccountActionsName" xml:space="preserve">
+    <value>Account actions</value>
+    <comment>Main window, ContextMenu.</comment>
+  </data>
+  <data name="MainWindow_Reconnect" xml:space="preserve">
+    <value>Re_connect</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_ReconnectName" xml:space="preserve">
+    <value>Reconnect</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAccount" xml:space="preserve">
+    <value>_Delete Account</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_DeleteAccountName" xml:space="preserve">
+    <value>Delete Account</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AccountSettings" xml:space="preserve">
+    <value>Account _Settings…</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_AccountSettingsName" xml:space="preserve">
+    <value>Account Settings</value>
+    <comment>Main window, Account actions, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Folders" xml:space="preserve">
+    <value>Folders</value>
+    <comment>Main window, TextBlock.</comment>
+  </data>
+  <data name="MainWindow_FolderListName" xml:space="preserve">
+    <value>Folder list</value>
+    <comment>Main window, TreeView FolderList.</comment>
+  </data>
+  <data name="MainWindow_ResizeLeftAndRightPanesName" xml:space="preserve">
+    <value>Resize left and right panes</value>
+    <comment>Main window, GridSplitter.</comment>
+  </data>
+  <data name="MainWindow_OpenMessageTabsName" xml:space="preserve">
+    <value>Open message tabs</value>
+    <comment>Main window, ListBox TabStrip.</comment>
+  </data>
+  <data name="MainWindow_CloseThisTabName" xml:space="preserve">
+    <value>Close this tab</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_SubjectName" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Main window, TextBox SubjectField.</comment>
+  </data>
+  <data name="MainWindow_FromName" xml:space="preserve">
+    <value>From</value>
+    <comment>Main window, TextBox FromField.</comment>
+  </data>
+  <data name="MainWindow_ToName" xml:space="preserve">
+    <value>To</value>
+    <comment>Main window, TextBox ToField.</comment>
+  </data>
+  <data name="MainWindow_CcName" xml:space="preserve">
+    <value>Cc</value>
+    <comment>Main window, TextBox CcField.</comment>
+  </data>
+  <data name="MainWindow_DateName" xml:space="preserve">
+    <value>Date</value>
+    <comment>Main window, TextBox DateField.</comment>
+  </data>
+  <data name="MainWindow_AttachmentsName" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Main window, ListBox ReadingPaneAttachmentList.</comment>
+  </data>
+  <data name="MainWindow_Save2" xml:space="preserve">
+    <value>_Save…</value>
+    <comment>Main window, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_SaveAll" xml:space="preserve">
+    <value>Save _All…</value>
+    <comment>Main window, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Open" xml:space="preserve">
+    <value>_Open</value>
+    <comment>Main window, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_Copy" xml:space="preserve">
+    <value>_Copy</value>
+    <comment>Main window, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_CopyAll" xml:space="preserve">
+    <value>Copy A_ll</value>
+    <comment>Main window, MenuItem.</comment>
+  </data>
+  <data name="MainWindow_MessageBodyName" xml:space="preserve">
+    <value>Message body</value>
+    <comment>Main window, MessageBodyWebView MessageBody.</comment>
+  </data>
+  <data name="MainWindow_CurrentFolderName" xml:space="preserve">
+    <value>Current folder</value>
+    <comment>Main window, TextBlock.</comment>
+  </data>
+  <data name="MainWindow_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_CloseSearchResultsName" xml:space="preserve">
+    <value>Close search results</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_CloseTheseResultsAndGoBackHelp" xml:space="preserve">
+    <value>Close these results and go back</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_CloseTheseResultsAndGoBackTip" xml:space="preserve">
+    <value>Close these results and go back</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_ChangeSearch" xml:space="preserve">
+    <value>Change Search</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_OpenAdvancedSearchWithThisSearchHelp" xml:space="preserve">
+    <value>Open Advanced Search with this search</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_OpenAdvancedSearchWithThisSearchTip" xml:space="preserve">
+    <value>Open Advanced Search with this search</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_SearchTheServer" xml:space="preserve">
+    <value>Search the Server</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_AskTheMailServersTooForTip" xml:space="preserve">
+    <value>Ask the mail servers too, for mail not on this computer</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_ClearSearchEscapeTip" xml:space="preserve">
+    <value>Clear search (Escape)</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_ClearSearchName" xml:space="preserve">
+    <value>Clear search</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_SearchTheMessagesInThisFolderTip" xml:space="preserve">
+    <value>Search the messages in this folder. Escape to clear.</value>
+    <comment>Main window, TextBox SearchBox.</comment>
+  </data>
+  <data name="MainWindow_SearchMessagesName" xml:space="preserve">
+    <value>Search messages</value>
+    <comment>Main window, TextBox SearchBox.</comment>
+  </data>
+  <data name="MainWindow_NoMessages" xml:space="preserve">
+    <value>No messages</value>
+    <comment>Main window, TextBlock.</comment>
+  </data>
+  <data name="MainWindow_Agenda" xml:space="preserve">
+    <value>_Agenda</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_AgendaViewName" xml:space="preserve">
+    <value>Agenda view</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Day" xml:space="preserve">
+    <value>_Day</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_DayViewName" xml:space="preserve">
+    <value>Day view</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Week" xml:space="preserve">
+    <value>_Week</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_WeekViewName" xml:space="preserve">
+    <value>Week view</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Month" xml:space="preserve">
+    <value>_Month</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_MonthViewName" xml:space="preserve">
+    <value>Month view</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_PreviousPeriodName" xml:space="preserve">
+    <value>Previous period</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Today" xml:space="preserve">
+    <value>Today</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_GoToTodayName" xml:space="preserve">
+    <value>Go to today</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_NextPeriodName" xml:space="preserve">
+    <value>Next period</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_GoToDate" xml:space="preserve">
+    <value>_Go To Date…</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_GoToDateName" xml:space="preserve">
+    <value>Go to date</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_SearchAppointmentsName" xml:space="preserve">
+    <value>Search appointments</value>
+    <comment>Main window, TextBox CalendarSearchBox.</comment>
+  </data>
+  <data name="MainWindow_New2" xml:space="preserve">
+    <value>_New</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_NewAppointmentName" xml:space="preserve">
+    <value>New appointment</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Edit" xml:space="preserve">
+    <value>_Edit</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_EditAppointmentName" xml:space="preserve">
+    <value>Edit appointment</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_Delete3" xml:space="preserve">
+    <value>De_lete</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_DeleteAppointmentName" xml:space="preserve">
+    <value>Delete appointment</value>
+    <comment>Main window, Button.</comment>
+  </data>
+  <data name="MainWindow_MonthGridName" xml:space="preserve">
+    <value>Month grid</value>
+    <comment>Main window, ListBox MonthGrid.</comment>
+  </data>
+  <data name="MainWindow_CalendarEventsName" xml:space="preserve">
+    <value>Calendar events</value>
+    <comment>Main window, ListView CalendarList.</comment>
+  </data>
+  <data name="MainWindow_Subject" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Main window, GridViewColumn.</comment>
+  </data>
+  <data name="MainWindow_When" xml:space="preserve">
+    <value>When</value>
+    <comment>Main window, GridViewColumn.</comment>
+  </data>
+  <data name="MainWindow_Status" xml:space="preserve">
+    <value>Status</value>
+    <comment>Main window, GridViewColumn.</comment>
+  </data>
+  <data name="MainWindow_Calendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Main window, GridViewColumn.</comment>
+  </data>
+  <data name="MainWindow_AppointmentDetailsName" xml:space="preserve">
+    <value>Appointment details</value>
+    <comment>Main window, TextBox CalendarDetails.</comment>
+  </data>
+  <data name="MainWindow_MessagesName" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Main window, ListView MessageList.</comment>
+  </data>
+  <data name="MainWindow_From" xml:space="preserve">
+    <value>From</value>
+    <comment>Main window, GridViewColumnHeader.</comment>
+  </data>
+  <data name="MainWindow_Date" xml:space="preserve">
+    <value>Date</value>
+    <comment>Main window, GridViewColumnHeader.</comment>
+  </data>
+  <data name="MainWindow_HasAttachmentsTip" xml:space="preserve">
+    <value>Has attachments</value>
+    <comment>Main window, TextBlock.</comment>
+  </data>
+  <data name="MainWindow_PressEnterToOpenTheReleaseTip" xml:space="preserve">
+    <value>Press Enter to open the release page in your browser</value>
+    <comment>Main window, Button UpdateStatusButton.</comment>
+  </data>
+  <data name="MainWindow_OpenRulesManagerHelp" xml:space="preserve">
+    <value>Open Rules Manager</value>
+    <comment>Main window, Button RulesStatusButton.</comment>
+  </data>
+  <data name="MainWindow_OpenRulesManagerTip" xml:space="preserve">
+    <value>Open Rules Manager</value>
+    <comment>Main window, Button RulesStatusButton.</comment>
+  </data>
+  <data name="MainWindow_FoundCount" xml:space="preserve">
+    <value>{0} found</value>
+    <comment>Main window, search and contact results bar. {0} is the number of messages found. Word it so it reads for any number.</comment>
+  </data>
+  <data name="MainWindow_FoundForQuery" xml:space="preserve">
+    <value>{0} found for {1}</value>
+    <comment>Main window, search results bar. {0} is the number of messages found; {1} is what was searched for. Word it so it reads for any number.</comment>
+  </data>
+  <data name="MainWindow_SyncingName" xml:space="preserve">
+    <value>Syncing — {0}</value>
+    <comment>Main window, status bar: screen reader name of the progress bar shown while mail syncs. {0} is the status text.</comment>
+  </data>
 </root>

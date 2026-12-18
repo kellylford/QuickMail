@@ -124,10 +124,10 @@ public class SoundTutorialTests
     [Fact]
     public void TheHelpCommandIsRegistered()
     {
-        var source = System.IO.File.ReadAllText(RepoFile("QuickMail/ViewModels/MainViewModel.cs"));
+        var source = XamlSource.ReadAllText(RepoFile("QuickMail/ViewModels/MainViewModel.cs"));
         Assert.Contains("id: \"help.soundTutorial\"", source);
         Assert.Contains("sc:CommandShortcut.Id=\"help.soundTutorial\"",
-            System.IO.File.ReadAllText(RepoFile("QuickMail/Views/MainWindow.xaml")));
+            XamlSource.ReadAllText(RepoFile("QuickMail/Views/MainWindow.xaml")));
     }
 
     private static string RepoFile(string relative)

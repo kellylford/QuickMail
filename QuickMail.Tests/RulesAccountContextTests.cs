@@ -100,7 +100,7 @@ public class RulesAccountContextTests
     [Fact]
     public void MainWindow_HandsTheRulesWindowTheRulesAccountContext()
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var source = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var construction = Regex.Match(
             source, @"new\s+UnifiedRulesViewModel\s*\((?<args>[^;]*?)\)\s*;", RegexOptions.Singleline);
         Assert.True(construction.Success, "MainWindow no longer constructs a UnifiedRulesViewModel.");
@@ -118,7 +118,7 @@ public class RulesAccountContextTests
     [Fact]
     public void RulesAccountContext_PassesTheSavedViews()
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "ViewModels", "MainViewModel.cs"));
+        var source = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "ViewModels", "MainViewModel.cs"));
 
         Assert.Contains("AccountContextForRules(SelectedFolder, SelectedAccount?.Id, SavedViews)", source,
                         StringComparison.Ordinal);

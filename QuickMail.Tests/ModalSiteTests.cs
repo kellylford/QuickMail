@@ -73,7 +73,7 @@ public class ModalSiteTests
     [InlineData("App.xaml.cs")]
     public void TheMessageBodyWindowsAndApp_RouteEveryModalThroughSafeModal(string relativePath)
     {
-        var unrouted = UnroutedModals(File.ReadAllText(SourcePath(relativePath)));
+        var unrouted = UnroutedModals(XamlSource.ReadAllText(SourcePath(relativePath)));
         Assert.True(unrouted.Count == 0,
             $"{relativePath} shows a modal without SafeModal at line(s) {string.Join(", ", unrouted)}.");
     }
@@ -87,7 +87,7 @@ public class ModalSiteTests
         {
             var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
             if (relative.Equals("Views/SafeModal.cs", StringComparison.OrdinalIgnoreCase)) continue;
-            var unrouted = UnroutedModals(File.ReadAllText(path));
+            var unrouted = UnroutedModals(XamlSource.ReadAllText(path));
             if (unrouted.Count == 0) continue;
             if (!Allowlist.TryGetValue(relative, out var entry))
                 failures.Add($"{relative}: line(s) {string.Join(", ", unrouted)} (not allowlisted)");
@@ -108,7 +108,7 @@ public class ModalSiteTests
     [InlineData("Views/MessageWindow.xaml")]
     [InlineData("Views/MarkdownPreviewWindow.xaml")]
     public void TheWebView2HostCheckFindsTheMessageWindows(string relative) =>
-        Assert.Matches(WebView2Host, File.ReadAllText(SourcePath(relative)));
+        Assert.Matches(WebView2Host, XamlSource.ReadAllText(SourcePath(relative)));
 
     [Fact]
     public void TheAllowlist_IsCurrentAndKeepsOutWebView2Hosts()
@@ -122,7 +122,7 @@ public class ModalSiteTests
 
             var xaml = path.EndsWith(".xaml.cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : null;
             var hostsWebView2 = xaml is not null && File.Exists(xaml)
-                                && Regex.IsMatch(File.ReadAllText(xaml), WebView2Host);
+                                && Regex.IsMatch(XamlSource.ReadAllText(xaml), WebView2Host);
             Assert.False(hostsWebView2,
                 $"{relative} hosts a WebView2, so its modals must go through SafeModal, not the allowlist.");
         }

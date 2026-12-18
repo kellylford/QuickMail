@@ -254,6 +254,7 @@ public class LocalizationTests
     public static TheoryData<string> LocalizedXaml => new()
     {
         "Views/AddAccountDialog.xaml",
+        "Views/MainWindow.xaml",
     };
 
     private static readonly string[] TextAttributes =
@@ -263,6 +264,7 @@ public class LocalizationTests
         "AutomationProperties.Name", "AutomationProperties.HelpText", "AutomationProperties.ItemStatus",
         "AutomationProperties.AcceleratorKey", "AutomationProperties.AccessKey",
         "AutomationProperties.ItemType", "AutomationProperties.LocalizedControlType",
+        "CommandShortcut.ToolTip", "InputGestureText",
     ];
 
     // Format placeholders such as {0} or {0:N0}; their letters are format codes, not words.
@@ -276,6 +278,7 @@ public class LocalizationTests
         var at = value.IndexOf("StringFormat=", StringComparison.Ordinal);
         if (at < 0) return false;
         var format = value[(at + "StringFormat=".Length)..].TrimStart('\'');
+        if (format.StartsWith("{x:Static res:Strings.", StringComparison.Ordinal)) return false;
         if (format.StartsWith("{}", StringComparison.Ordinal)) format = format[2..];
         format = Placeholder.Replace(format, string.Empty);
         var end = format.IndexOfAny([',', '}', '\'']);
@@ -300,6 +303,7 @@ public class LocalizationTests
     [InlineData("{Binding Count, StringFormat='{}{0} messages'}", true)]
     [InlineData("{x:Static res:Strings.Common_Cancel}", false)]
     [InlineData("{Binding StatusText}", false)]
+    [InlineData("{Binding Count, StringFormat={x:Static res:Strings.MainWindow_FoundCount}}", false)]
     [InlineData("{Binding Count, StringFormat={}{0:N0}}", false)]
     [InlineData("12", false)]
     public void TheXamlScanKnowsEnglishFromAReference(string value, bool english) =>

@@ -75,7 +75,7 @@ public class MenuBarAccessTests
     /// <summary>The top-level menu headers of a window's main menu, read from its XAML.</summary>
     private static List<string> TopLevelMenus(string xamlFile)
     {
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
+        var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", xamlFile));
         var start = xaml.IndexOf("IsMainMenu=\"True\"", StringComparison.Ordinal);
         if (start < 0) start = xaml.IndexOf("x:Name=\"MainMenuBar\"", StringComparison.Ordinal);
         Assert.True(start >= 0, $"{xamlFile}: no main menu found.");
@@ -112,7 +112,7 @@ public class MenuBarAccessTests
     [InlineData("MessageWindow.xaml.cs")]
     public void EveryMessageBody_RelaysAltAndALetter_AndHandlesIt(string file)
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("MenuBarAccess.AltKeyRelayScript", code);
         Assert.Contains("MenuBarAccess.AltKeyMessagePrefix", code);
         Assert.Contains("OnAltKeyFromBody", code);

@@ -32,7 +32,7 @@ public class ReadingPaneTabOrderTests
     [Fact]
     public void TheAccountListAsksTheTabOrderAndEntersTheBodyAsWpfWould()
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var keys = Method(code, "private async void AccountList_PreviewKeyDown(");
         Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady)", keys, StringComparison.Ordinal);
         Assert.Contains("EnterMessageBodyFromEnd();", keys, StringComparison.Ordinal);

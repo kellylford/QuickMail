@@ -51,7 +51,7 @@ public class ExternalLinkWiringTests
         var viewsDir = Path.Combine(RepoRoot().FullName, "QuickMail", "Views");
         var element  = new System.Text.RegularExpressions.Regex(@"<[A-Za-z0-9_.]*:?(?:WebView2|MessageBodyWebView)\b");
         return Directory.EnumerateFiles(viewsDir, "*.xaml")
-                        .Where(xaml => element.IsMatch(File.ReadAllText(xaml)))
+                        .Where(xaml => element.IsMatch(XamlSource.ReadAllText(xaml)))
                         .Select(xaml => Path.GetFileName(xaml))
                         .ToArray();
     }
@@ -83,7 +83,7 @@ public class ExternalLinkWiringTests
     public void EveryHostThatWritesLinkOutcomesCreatesTheirRegion(string xamlFileName)
     {
         var codeBehind = Path.Combine(RepoRoot().FullName, "QuickMail", "Views", xamlFileName + ".cs");
-        var source = File.ReadAllText(codeBehind);
+        var source = XamlSource.ReadAllText(codeBehind);
         if (!source.Contains("LinkContextMenuSupport.TextScript(", StringComparison.Ordinal)) return;
 
         Assert.True(
@@ -98,7 +98,7 @@ public class ExternalLinkWiringTests
     {
         var codeBehind = Path.Combine(RepoRoot().FullName, "QuickMail", "Views", xamlFileName + ".cs");
         Assert.True(File.Exists(codeBehind), $"missing code-behind for {xamlFileName}");
-        var source = File.ReadAllText(codeBehind);
+        var source = XamlSource.ReadAllText(codeBehind);
 
         Assert.True(
             source.Contains("NewWindowRequested", StringComparison.Ordinal),
@@ -112,7 +112,7 @@ public class ExternalLinkWiringTests
     public void EveryWebViewHost_RoutesExternalLinksThroughThePolicy(string xamlFileName)
     {
         var codeBehind = Path.Combine(RepoRoot().FullName, "QuickMail", "Views", xamlFileName + ".cs");
-        var source = File.ReadAllText(codeBehind);
+        var source = XamlSource.ReadAllText(codeBehind);
 
         // Message content is untrusted, so the URI must go through ExternalUriPolicy's
         // scheme allow-list rather than straight to ShellExecute. The reading pane and the message

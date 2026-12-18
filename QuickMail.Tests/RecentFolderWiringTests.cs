@@ -44,7 +44,7 @@ public class RecentFolderWiringTests
     [InlineData("MessageContextMenu")]
     public void EachContextMenuFillsItsItemsWhenItOpens(string key)
     {
-        var xaml = File.ReadAllText(SourcePath("Views/MainWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(SourcePath("Views/MainWindow.xaml"));
         Assert.Matches($@"<ContextMenu x:Key=""{key}"" Opened=""{key}_Opened""", xaml);
     }
 
@@ -63,7 +63,7 @@ public class RecentFolderWiringTests
 
     private static string MethodBody(string relativePath, string methodName)
     {
-        var source = File.ReadAllText(SourcePath(relativePath));
+        var source = XamlSource.ReadAllText(SourcePath(relativePath));
         var start = Regex.Match(
             source,
             $@"^(?<indent>[ \t]*)(private|internal|public|protected)[^\r\n]*\b{Regex.Escape(methodName)}\s*\(",

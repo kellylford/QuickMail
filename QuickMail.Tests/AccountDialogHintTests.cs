@@ -340,7 +340,7 @@ public class AccountDialogHintTests
         Assert.NotNull(dir);
         var path = Path.Combine(dir!.FullName, "QuickMail", "Views", fileName);
         Assert.True(File.Exists(path), $"could not locate {fileName} (looked at {path})");
-        return File.ReadAllText(path);
+        return XamlSource.ReadAllText(path);
     }
 
     // A negative assertion, so unlike the behaviour tests above it cannot be satisfied by deleting

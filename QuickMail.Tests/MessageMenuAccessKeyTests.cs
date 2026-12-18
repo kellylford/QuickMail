@@ -142,7 +142,7 @@ public class MessageMenuAccessKeyTests
             .ToList();
 
     private static XDocument MainWindow()
-        => XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"), LoadOptions.SetLineInfo);
+        => XamlSource.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"), LoadOptions.SetLineInfo);
 
     private static string RepoRoot()
     {

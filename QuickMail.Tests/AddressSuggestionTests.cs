@@ -963,7 +963,7 @@ public class AddressSuggestionTests
         }
 
         // Compose's list: read from the XAML, since the window needs far more to construct.
-        var compose = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "QuickMail", "Views", "ComposeWindow.xaml"));
+        var compose = XamlSource.ReadAllText(System.IO.Path.Combine(RepoRoot(), "QuickMail", "Views", "ComposeWindow.xaml"));
         Assert.Matches(@"x:Name=""SuggestionList""[^>]*AutomationProperties\.AutomationId=""SuggestionsList""", compose);
     }
 

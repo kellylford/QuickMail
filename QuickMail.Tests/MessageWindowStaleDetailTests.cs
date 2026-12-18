@@ -232,7 +232,7 @@ public class MessageWindowStaleDetailTests
 
     private static string OpenMessageInNewWindowSource()
     {
-        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var code = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var start = code.IndexOf("private void OpenMessageInNewWindow(", StringComparison.Ordinal);
         Assert.True(start >= 0, "OpenMessageInNewWindow is gone.");
         return code[start..code.IndexOf("\n    }", start, StringComparison.Ordinal)];

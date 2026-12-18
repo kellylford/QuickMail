@@ -181,7 +181,7 @@ public class AccountOrderCommandRegistrationTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             var path = Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
-            if (File.Exists(path)) return File.ReadAllText(path);
+            if (File.Exists(path)) return XamlSource.ReadAllText(path);
         }
         throw new InvalidOperationException("MainWindow.xaml.cs not found from " + AppContext.BaseDirectory + ".");
     }

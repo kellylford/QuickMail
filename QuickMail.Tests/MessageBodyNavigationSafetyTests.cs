@@ -132,7 +132,7 @@ public class MessageBodyNavigationSafetyTests
     public void EveryMessageHost_RefusesDownloads(string file)
     {
         // A download link raises DownloadStarting alone, bypassing every navigation check.
-        var code = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "QuickMail", "Views", file));
+        var code = XamlSource.ReadAllText(System.IO.Path.Combine(RepoRoot(), "QuickMail", "Views", file));
         Assert.Contains("DownloadStarting", code);
         Assert.Matches(new Regex(@"DownloadStarting\s*\+=[^;]*?Cancel\s*=\s*true", RegexOptions.Singleline), code);
     }

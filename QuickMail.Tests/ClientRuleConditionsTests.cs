@@ -785,7 +785,7 @@ public class ClientRuleConditionsTests
         // Subject, all ahead of the Advanced section (review of #806). The address lists' labels say what they mean.
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(root.FullName, "QuickMail", "Views"))) root = root.Parent!;
-        var xaml = File.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
+        var xaml = XamlSource.ReadAllText(Path.Combine(root.FullName, "QuickMail", "Views", "ServerRuleEditorWindow.xaml"));
 
         var sender = xaml.IndexOf("Content=\"Sender contains\"", StringComparison.Ordinal);
         var from = xaml.IndexOf("Content=\"From any of these addresses (comma-separated)\"", StringComparison.Ordinal);
@@ -870,7 +870,7 @@ public class ClientRuleConditionsTests
 
             // What a QuickMail from before #682 reads from the same file: one of the addresses, and
             // the subject half of subject-or-body. Both match less mail than the rule covers.
-            var json = File.ReadAllText(Path.Combine(dir, "rules.json"));
+            var json = XamlSource.ReadAllText(Path.Combine(dir, "rules.json"));
             Assert.Contains("\"FromContains\": \"billing@acme.com\"", json, StringComparison.Ordinal);
             Assert.Contains("\"ToContains\": \"me@work.com\"", json, StringComparison.Ordinal);
             Assert.Contains("\"SubjectContains\": \"invoice\"", json, StringComparison.Ordinal);
