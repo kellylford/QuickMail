@@ -153,7 +153,8 @@ public class ComposeToolbarArrowKeyTests
             {
                 if (Focused() != "Paragraph style")
                 {
-                    OsInput.PressKey(vk == VK_RIGHT ? VK_LEFT : VK_RIGHT);
+                    // Bullet list is right of the box, Strikethrough left of it.
+                    OsInput.PressKey(Focused() == "Bullet list" ? VK_LEFT : VK_RIGHT);
                     Assert.True(PumpUntil(() => Focused() == "Paragraph style"), $"back to the box: focus on {Focused()}");
                 }
                 OsInput.PressKey(VK_DOWN);
