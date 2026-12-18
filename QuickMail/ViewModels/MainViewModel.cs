@@ -1683,7 +1683,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return $"{MessageDetail.Subject} - QuickMail";
             if (ActiveView != null)
             {
-                var suffix = IsSearchActive && !string.IsNullOrWhiteSpace(SearchText)
+                var suffix = IsSearchFiltering
                     ? $" — Search: {SearchText}"
                     : IsFilterActive
                     ? $" — {FilterLabel}"
@@ -1698,7 +1698,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 var folderPart = string.IsNullOrWhiteSpace(accountLabel)
                     ? SelectedFolder.DisplayName
                     : $"{SelectedFolder.DisplayName} - {accountLabel}";
-                var suffix = IsSearchActive && !string.IsNullOrWhiteSpace(SearchText)
+                var suffix = IsSearchFiltering
                     ? $" — Search: {SearchText}"
                     : IsFilterActive
                     ? $" — {FilterLabel}"
@@ -5156,7 +5156,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var n = Messages.Count;
         StatusText = n == 0 ? "No messages" : $"{n} {(n == 1 ? "message" : "messages")}";
 
-        if (IsSearchActive && !string.IsNullOrWhiteSpace(SearchText))
+        if (IsSearchFiltering)
         {
             SearchAnnouncement = n == 0
                 ? "No messages found"
@@ -10101,6 +10101,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal const string EmptyTrashNoScope =
         "Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts.";
 
+    internal const string EmptyTrashWhileSearching =
+        "Clear the search first, then empty Trash again. To clear it, press Ctrl+Shift+S to go to the search box, then Escape.";
+
     /// <summary>
     /// Whose Trash Empty Trash empties from <paramref name="folder"/> (#1289), or null when that can't
     /// be told and nothing is emptied.
@@ -10155,7 +10158,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // Search results never empty anything, whatever the search covered: a search within All Inboxes
         // shows a few messages, and emptying every account's Trash from them was a surprise (#1289).
-        var searching = IsSearchActive && !string.IsNullOrWhiteSpace(SearchText);
+        var searching = IsSearchFiltering;
         var scope = searching ? null : EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
         var accountsToEmpty = scope is null ? [] : Accounts.Where(a => scope.Contains(a.Id)).ToList();
         // A scope whose accounts are all gone (a saved view of a removed account) is refused the same way.
@@ -10164,14 +10167,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
             // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
             // are; this request already holds the one-at-a-time guard.
+            // A search names its own way out: the folder is already open, so "open a folder" would
+            // leave them nowhere to go.
+            var why = searching ? EmptyTrashWhileSearching : EmptyTrashNoScope;
             if (InformationRequested is { } show)
             {
-                SetStatusSilently(EmptyTrashNoScope);
-                show(EmptyTrashNoScope, "Empty Trash");
+                SetStatusSilently(why);
+                show(why, "Empty Trash");
             }
             else
             {
-                SetStatusAndAnnounce(EmptyTrashNoScope);
+                SetStatusAndAnnounce(why);
             }
             return;
         }

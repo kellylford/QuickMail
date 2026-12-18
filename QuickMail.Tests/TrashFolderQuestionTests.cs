@@ -1053,8 +1053,22 @@ public class TrashFolderQuestionTests
 
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        Assert.Equal([(MainViewModel.EmptyTrashNoScope, "Empty Trash")], f.Shown);
+        Assert.Equal([(MainViewModel.EmptyTrashWhileSearching, "Empty Trash")], f.Shown);
         Assert.Empty(f.Asked);
         Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task OnceTheSearchIsClearedEmptyTrashAsksAgain()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+        await f.Vm.ApplySearchTextAsync("invoice");
+        f.Vm.ClearSearchCommand.Execute(null);
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Shown);
+        Assert.Single(f.Asked);
     }
 }
