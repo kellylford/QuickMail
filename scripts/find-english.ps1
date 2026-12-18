@@ -1,0 +1,102 @@
+<#
+.SYNOPSIS
+  Lists the text in QuickMail's open windows that is still hard-coded English (#1313).
+
+.DESCRIPTION
+  Start QuickMail with --pseudoLocale. Every string that comes from Resources/Strings.resx then
+  reads ⟦like this⟧. This script walks the UI Automation tree of every QuickMail window and
+  reports each element whose Name, HelpText or ItemStatus has text but no ⟦: that text never
+  went through Strings.
+
+  Rows inside lists, trees, grids and documents are marked IsData. They are mostly the user's
+  own mail, folders and contacts, which are never translated, but their column text and status
+  can still be English from the code, so they're listed rather than dropped.
+
+  Speech is covered separately: in a pseudo-language run, every announcement without ⟦ is
+  written to quickmail.log as "[l10n] English in speech".
+
+  Opens no windows itself, but needs QuickMail running, so run it in the vmtest VM.
+
+.PARAMETER OutFile
+  CSV to write. Defaults to find-english.csv in the current folder.
+
+.PARAMETER MaxNodes
+  Stop after this many elements per window, in case a list is very long.
+
+.EXAMPLE
+  .\scripts\find-english.ps1 -OutFile C:\temp\english-main-window.csv
+#>
+[CmdletBinding()]
+param(
+    [string]$OutFile = (Join-Path (Get-Location) 'find-english.csv'),
+    [int]$MaxNodes = 20000
+)
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+$open = [char]0x27E6
+$dataTypes = @('ListItem', 'TreeItem', 'DataItem', 'Document', 'Table', 'DataGrid')
+
+$procs = Get-Process -Name QuickMail -ErrorAction SilentlyContinue
+if (-not $procs) { throw 'QuickMail is not running. Start it with --pseudoLocale first.' }
+
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+$rows = [System.Collections.Generic.List[object]]::new()
+
+function Test-Text([string]$text) {
+    # Text worth reporting: has a letter, and none of it came through Strings.
+    -not [string]::IsNullOrWhiteSpace($text) -and $text -match '\p{L}' -and -not $text.Contains($open)
+}
+
+foreach ($proc in $procs) {
+    $cond = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
+    $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+
+    foreach ($window in $windows) {
+        $title = $window.Current.Name
+        $count = 0
+        # Depth-first, carrying whether an ancestor is a data container.
+        $stack = [System.Collections.Generic.Stack[object]]::new()
+        $stack.Push(@($window, $false))
+        while ($stack.Count -gt 0 -and $count -lt $MaxNodes) {
+            $item, $inData = $stack.Pop()
+            $count++
+            try {
+                $info = $item.Current
+                $type = $info.ControlType.ProgrammaticName -replace '^ControlType\.', ''
+                $isData = $inData -or ($dataTypes -contains $type)
+                foreach ($prop in @(
+                        @{ Name = 'Name'; Text = $info.Name },
+                        @{ Name = 'HelpText'; Text = $info.HelpText },
+                        @{ Name = 'ItemStatus'; Text = $info.ItemStatus })) {
+                    if (Test-Text $prop.Text) {
+                        $rows.Add([pscustomobject]@{
+                                Window       = $title
+                                ControlType  = $type
+                                AutomationId = $info.AutomationId
+                                Property     = $prop.Name
+                                IsData       = $isData
+                                Text         = $prop.Text
+                            })
+                    }
+                }
+                $child = $walker.GetFirstChild($item)
+                $children = @()
+                while ($child) { $children += $child; $child = $walker.GetNextSibling($child) }
+                for ($i = $children.Count - 1; $i -ge 0; $i--) { $stack.Push(@($children[$i], $isData)) }
+            }
+            catch [System.Windows.Automation.ElementNotAvailableException] {
+                # The element went away while we walked; nothing to report.
+            }
+        }
+        if ($count -ge $MaxNodes) { Write-Warning "Stopped after $MaxNodes elements in '$title'." }
+    }
+}
+
+$rows | Export-Csv -Path $OutFile -NoTypeInformation -Encoding utf8
+$ui = @($rows | Where-Object { -not $_.IsData })
+Write-Host "English outside data rows: $($ui.Count). In data rows: $($rows.Count - $ui.Count). Written to $OutFile"
+$ui | Group-Object Window | Sort-Object Count -Descending |
+    ForEach-Object { Write-Host ("  {0,5}  {1}" -f $_.Count, $_.Name) }

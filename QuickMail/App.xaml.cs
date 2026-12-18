@@ -640,6 +640,10 @@ public partial class App : Application
             // #1313: the UI language, before any window or view model reads a string. Following
             // Windows (the default) leaves the culture untouched.
             UiLanguage.Apply(startupCfg.UILanguage);
+            // The pseudo-language, for finding text still hard-coded in English. This run only;
+            // never saved. Logging is forced on below so its findings reach quickmail.log.
+            var pseudoLocale = e.Args.Contains(UiLanguage.PseudoLocaleArg, StringComparer.OrdinalIgnoreCase);
+            if (pseudoLocale) UiLanguage.ApplyPseudo();
             // #300: before any window with a text field exists, so every editor that loads from
             // here on sends Space to screen readers as a typed character.
             TypedSpaceFix.Register();
@@ -654,7 +658,8 @@ public partial class App : Application
             }
             Views.AccessibilityHelper.Configure(startupCfg);
             LogService.Format  = startupCfg.LogFormat;
-            LogService.Enabled = startupCfg.EnableLogging;
+            LogService.Enabled = startupCfg.EnableLogging || pseudoLocale;
+            if (pseudoLocale) LogService.Log($"Pseudo-language run ({UiLanguage.PseudoLocale}): untranslated speech is logged as [l10n].");
             // Which runtime will show messages (#1213), written only now that the logging setting
             // is known: with logging off, a launch must not create or grow the log.
             LogService.Log(_webView2Status!.LogLine);

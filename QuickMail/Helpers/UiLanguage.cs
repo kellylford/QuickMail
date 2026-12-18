@@ -58,6 +58,38 @@ public static class UiLanguage
         CultureInfo.DefaultThreadCurrentUICulture = culture;
     }
 
+    // ── The pseudo-language: finding English that never went through Strings ──────────────
+
+    /// <summary>The startup flag that shows QuickMail in the pseudo-language.</summary>
+    public const string PseudoLocaleArg = "--pseudoLocale";
+
+    /// <summary>The pseudo-language's culture: Windows' own pseudo-locale tag.</summary>
+    public const string PseudoLocale = "qps-ploc";
+
+    /// <summary>The marks every pseudo-language string is wrapped in.</summary>
+    public const char PseudoOpen = '⟦', PseudoClose = '⟧';
+
+    /// <summary>True when QuickMail was started in the pseudo-language.</summary>
+    public static bool IsPseudo { get; private set; }
+
+    /// <summary>
+    /// Shows QuickMail in the pseudo-language for this run, whatever the setting says. Never
+    /// saved and never offered in Settings: it's a tool for finding untranslated text.
+    /// </summary>
+    public static void ApplyPseudo()
+    {
+        var culture = CultureInfo.GetCultureInfo(PseudoLocale);
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        IsPseudo = true;
+    }
+
+    /// <summary>
+    /// True when <paramref name="text"/> came, at least in part, through Strings in the
+    /// pseudo-language. Text without the marks is English typed into the code.
+    /// </summary>
+    public static bool LooksTranslated(string text) => text.Contains(PseudoOpen, StringComparison.Ordinal);
+
     /// <summary>A language's name in that language, as language pickers show it ("English", "Nederlands").</summary>
     public static string NativeName(string tag)
     {

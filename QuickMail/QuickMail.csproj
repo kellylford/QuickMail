@@ -120,6 +120,29 @@
                       ExecuteAsTool="false" />
   </Target>
 
+  <!-- The pseudo-language (#1313): every string from Strings.resx wrapped in ⟦ ⟧, generated into
+       obj/ by Resources/PseudoLocale.xslt and built as the qps-ploc satellite. Started with
+       pseudoLocale (two dashes), QuickMail shows and speaks it, and anything without the brackets
+       is English that never went through Strings. It ships inside the exe like any translation
+       and is chosen only by that flag. -->
+  <Target Name="GeneratePseudoLocale"
+          BeforeTargets="BeforeBuild"
+          Inputs="Resources/Strings.resx;Resources/PseudoLocale.xslt"
+          Outputs="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx">
+    <MakeDir Directories="$(IntermediateOutputPath)pseudo" />
+    <XslTransformation XmlInputPaths="Resources/Strings.resx"
+                       XslInputPath="Resources/PseudoLocale.xslt"
+                       OutputPaths="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx" />
+  </Target>
+  <Target Name="AddPseudoLocale" AfterTargets="GeneratePseudoLocale">
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)pseudo/Strings.qps-ploc.resx"
+                        Culture="qps-ploc" WithCulture="true"
+                        ManifestResourceName="QuickMail.Resources.Strings.qps-ploc"
+                        Link="Resources/Strings.qps-ploc.resx" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <!-- Keep WinForms/Drawing OUT of the implicit global usings (see UseWindowsForms note above) so
          their type names never collide with the WPF types used unqualified across the codebase. -->

@@ -189,6 +189,34 @@ public class LocalizationTests
         Assert.Equal("3 in Inbox", text);
     }
 
+    // ── The pseudo-language ──────────────────────────────────────────────────
+
+    [Fact]
+    public void ThePseudoLanguageWrapsEveryStringKeepingPlaceholdersAndAccessKeys()
+    {
+        var pseudo = CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale);
+        var resx = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources", "Strings.resx"));
+        foreach (var data in resx.Root!.Elements("data"))
+        {
+            var name = (string)data.Attribute("name")!;
+            var english = (string)data.Element("value")!;
+            Assert.Equal($"⟦{english}⟧", Strings.ResourceManager.GetString(name, pseudo));
+        }
+
+        // A placeholder still fills in, and the access key underscore is still there.
+        var label = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageLabel), pseudo)!;
+        Assert.Contains("_g", label, StringComparison.Ordinal);
+        var count = string.Format(CultureInfo.InvariantCulture, Strings.ResourceManager.GetString(nameof(Strings.Tabs_OpenCount_Other), pseudo)!, 3);
+        Assert.Equal("⟦3 tabs open.⟧", count);
+    }
+
+    [Theory]
+    [InlineData("⟦Opened tab: Lunch. ⟦2 tabs open.⟧⟧", true)]
+    [InlineData("Opened tab: Lunch. 2 tabs open.", false)]
+    [InlineData("⟦Opened tab: {0}.⟧ 3 messages", true)]   // partly moved still counts as moved; the UIA walk finds the rest
+    public void LooksTranslatedTellsStringsTextFromEnglishInTheCode(string text, bool expected) =>
+        Assert.Equal(expected, UiLanguage.LooksTranslated(text));
+
     [Fact]
     public void ALanguageWithNoTranslationFallsBackToEnglish()
     {
