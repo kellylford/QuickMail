@@ -10041,7 +10041,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 ? $"This will permanently delete {Messages(count)} from the Trash of {name}. This cannot be undone."
                 : $"This will permanently delete all messages in the Trash of {name}. This cannot be undone.";
         }
-        return $"This will permanently delete the messages in the Trash of all {accounts.Count} accounts. This cannot be undone.\n\n"
+        var which = accounts.Count == 2 ? "both accounts" : $"all {accounts.Count} accounts";
+        return $"This will permanently delete the messages in the Trash of {which}. This cannot be undone.\n\n"
             + string.Join("\n", accounts.Select(a => $"{a.Account}: {Messages(a.Count)}"));
     }
 
@@ -10063,11 +10064,72 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Set while an Empty Trash request is looking up Trash or asking; null otherwise.
     private object? _emptyTrashQuestion;
 
+    internal const string EmptyTrashNoScope =
+        "Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of every account.";
+
+    /// <summary>
+    /// Whose Trash Empty Trash empties from <paramref name="folder"/> (#1289), or null when that can't
+    /// be told and nothing is emptied.
+    /// <list type="bullet">
+    /// <item>A folder or view of one account (its own folders, its "All Mail", a saved view whose
+    /// folders are all in it) empties that account only, as the Rules Manager decides which account
+    /// a view is (<see cref="AccountContextForRules"/>).</item>
+    /// <item>A saved view over several accounts empties those accounts.</item>
+    /// <item>All Inboxes, All Trash and the other All folders empty every account they show, which
+    /// leaves out shared mailboxes, as those folders do.</item>
+    /// <item>Search results, a contact's mail, the Outbox and the calendar give null.</item>
+    /// <item>With nothing selected, the selected account, else the first of the user's own.</item>
+    /// </list>
+    /// </summary>
+    internal static IReadOnlyList<Guid>? EmptyTrashScope(
+        MailFolderModel? folder, Guid? selectedAccountId, IEnumerable<SavedView> savedViews, IEnumerable<AccountModel> accounts)
+    {
+        var own = accounts.Where(a => !a.IsShared).Select(a => a.Id).ToList();
+        if (folder is null)
+            return selectedAccountId is { } sel ? [sel] : own.Take(1).ToList();
+
+        if (TryGetViewIdFromSentinel(folder.FullName, out var viewId) ||
+            TryGetViewAllIdFromSentinel(folder.FullName, out viewId))
+        {
+            var inView = savedViews.FirstOrDefault(v => v.Id == viewId)?.Folders
+                .Select(f => f.AccountId).Distinct().ToList();
+            return inView is { Count: > 0 } ? inView : null;
+        }
+
+        if (TryGetSearchResultsFromSentinel(folder.FullName, out _, out _) ||
+            TryGetContactMailFromSentinel(folder.FullName, out _, out _) ||
+            string.Equals(folder.FullName, OutboxFolder.FullName, StringComparison.Ordinal) ||
+            IsCalendarFolderName(folder.FullName))
+            return null;
+
+        if (TryGetAccountIdFromSentinel(folder.FullName, out var ownAccount)) return [ownAccount];
+        if (folder.AccountId != Guid.Empty) return [folder.AccountId];
+
+        // All Inboxes, All Mail, All Trash and the rest: every account they show.
+        if (IsVirtualFolder(folder)) return own;
+        return selectedAccountId is { } id ? [id] : own.Take(1).ToList();
+    }
+
     private async Task EmptyTrashOnceAsync()
     {
-        var accountsToEmpty = IsVirtualFolder(SelectedFolder)
-            ? Accounts.ToList()
-            : (SelectedAccount != null ? [SelectedAccount] : Accounts.Take(1).ToList());
+        var scope = EmptyTrashScope(SelectedFolder, SelectedAccount?.Id, SavedViews, Accounts);
+        if (scope is null)
+        {
+            // Search results, a contact's mail, the Outbox: none of them is an account's mail or all
+            // of it, so which Trash is meant can't be told. Said in a box, as Delete Folder's refusals
+            // are; this request already holds the one-at-a-time guard.
+            if (InformationRequested is { } show)
+            {
+                SetStatusSilently(EmptyTrashNoScope);
+                show(EmptyTrashNoScope, "Empty Trash");
+            }
+            else
+            {
+                SetStatusAndAnnounce(EmptyTrashNoScope);
+            }
+            return;
+        }
+        var accountsToEmpty = Accounts.Where(a => scope.Contains(a.Id)).ToList();
 
         if (accountsToEmpty.Count == 0) return;
 
@@ -10082,8 +10144,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // MessageCount from each account's trash folder model (zero IMAP cost). Counted per
             // account, so the question can name every account it empties: from a combined folder such
             // as All Inboxes that is all of them, and the question used to say only "your trash".
+            // Two accounts with one name are told apart by their address.
+            var labels = accountsToEmpty.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var perAccount = accountsToEmpty
-                .Select(a => (a.AccountLabel, Count: viewingTrash
+                .Select(a => (labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
+                    Count: viewingTrash
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
@@ -10159,8 +10225,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             .ToList();
 
         // Zero out the cached trash MessageCount for each emptied account so that if the user runs Empty
-        // Trash again in this session, the confirmation dialog shows 0 rather than the stale count
-        // recorded at connection time.
+        // Trash again in this session, the question doesn't repeat the count recorded at connection
+        // time; a 0 reads as "all messages", since the count is then not known.
         foreach (var account in emptied)
         {
             if (_cachedFolders.TryGetValue(account.Id, out var folders))

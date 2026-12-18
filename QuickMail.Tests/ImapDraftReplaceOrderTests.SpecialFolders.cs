@@ -581,6 +581,21 @@ public partial class ImapDraftReplaceOrderTests
         Assert.False(lookup.AccountHasNoTrash);
     }
 
+    [Fact]
+    public async Task ATrashTheServerTagsIsNeverNamedAsNested()
+    {
+        // Gmail announces SPECIAL-USE and tags "[Gmail]/Trash". How the folder was found decides, not
+        // its attributes, which a later plain LIST on the connection can refresh without the tag.
+        var (server, service, account) = await ConnectedAsync(specialUse: true,
+            ["(\\HasNoChildren \\Trash) [Gmail]/Trash", "(\\HasNoChildren) Clients/Trash"]);
+        using var _s = server; using var _v = service;
+
+        var lookup = await service.FindTrashFolderAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal("[Gmail]/Trash", lookup.Folder?.FullName);
+        Assert.False(lookup.Folder!.IsNested);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]   // a SPECIAL-USE server that tags no Trash still has its folders listed

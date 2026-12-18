@@ -914,8 +914,39 @@ public class TrashFolderQuestionTests
         var (message, title) = Assert.Single(f.Asked);
         Assert.Equal("Empty Trash", title);
         Assert.StartsWith(
-            "This will permanently delete the messages in the Trash of all 2 accounts. This cannot be undone.\n\nWork: ",
+            "This will permanently delete the messages in the Trash of both accounts. This cannot be undone.\n\nWork: ",
             message, StringComparison.Ordinal);
         Assert.Contains("\nHome: ", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EmptyTrashFromAnAccountsAllMailEmptiesOnlyThatAccount()
+    {
+        // Seen in acceptance testing of a 0.8.83 build: "All Mail – Nested" emptied every account.
+        var f = await Fixture.CreateAsync(Work, Home);
+        f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
+        f.Vm.SelectedFolder = MainViewModel.CreateAccountMailVirtualFolder(f.Vm.Accounts.Single(a => a.Id == Home));
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains(" the Trash of Home.", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Work", message, StringComparison.Ordinal);
+        Assert.Equal([Home], f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task EmptyTrashFromSearchResultsSaysWhyAndEmptiesNothing()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        var shown = new List<(string Message, string Title)>();
+        f.Vm.InformationRequested = (message, title) => shown.Add((message, title));
+        f.Vm.SelectedFolder = new MailFolderModel { FullName = MainViewModel.SearchResultsPrefix + Work + "|invoice" };
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal([(MainViewModel.EmptyTrashNoScope, "Empty Trash")], shown);
+        Assert.Empty(f.Asked);
+        Assert.Empty(f.Mail.EmptiedTrash);
     }
 }
