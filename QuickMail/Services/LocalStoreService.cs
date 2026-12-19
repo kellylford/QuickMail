@@ -825,6 +825,74 @@ public partial class LocalStoreService : ILocalStoreService
         await tx.CommitAsync();
     }
 
+    public async Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds)
+    {
+        var ids = accountIds?.ToList() ?? [];
+        if (ids.Count == 0) return 0;
+
+        await using var conn = await OpenAsync();
+        int dropped = 0;
+        foreach (var id in ids)
+        {
+            // Read first and test each body once in C#: SQL pattern matching over every cached body was
+            // measured at about 1.4 ms a body. Only the keys are kept.
+            var bodies = new List<(string Uid, string Folder)>();
+            await using (var read = conn.CreateCommand())
+            {
+                read.CommandText =
+                    "SELECT unique_id, folder_name, plain_body, html_body FROM MessageDetail " +
+                    "WHERE account_id = $aid AND (calendar_ics IS NULL OR calendar_ics = '');";
+                read.Parameters.AddWithValue("$aid", id.ToString());
+                await using var r = await read.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    var plain = r.IsDBNull(2) ? string.Empty : r.GetString(2);
+                    var html  = r.IsDBNull(3) ? string.Empty : r.GetString(3);
+                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html))
+                        bodies.Add((r.GetString(0), r.GetString(1)));
+                }
+            }
+
+            // A preview with the C1 mark is cleared even when its body is kept (a plain-text body in a
+            // charset the body test can't recognise, or no cached body at all).
+            var previews = new List<(string Uid, string Folder)>(bodies);
+            await using (var read = conn.CreateCommand())
+            {
+                read.CommandText = "SELECT unique_id, folder_name, preview_text FROM MessageSummary WHERE account_id = $aid;";
+                read.Parameters.AddWithValue("$aid", id.ToString());
+                await using var r = await read.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                    if (!r.IsDBNull(2) && LegacyCharsetCacheRepair.HasC1(r.GetString(2)))
+                        previews.Add((r.GetString(0), r.GetString(1)));
+            }
+            if (previews.Count == 0) continue;
+
+            // One short transaction per account, so sync isn't held off for long. An empty preview is
+            // rebuilt the next time the message is opened. The search index's delete trigger follows the rows.
+            await using var tx = await conn.BeginTransactionAsync();
+            await using (var clear = conn.CreateCommand())
+            {
+                clear.Transaction = (SqliteTransaction)tx;
+                clear.CommandText = "UPDATE MessageSummary SET preview_text = '' WHERE account_id = $aid AND unique_id = $uid AND folder_name = $fn;";
+                var aid = clear.Parameters.AddWithValue("$aid", id.ToString());
+                var uid = clear.Parameters.Add("$uid", SqliteType.Text);
+                var fn  = clear.Parameters.Add("$fn", SqliteType.Text);
+                foreach (var (u, f) in previews) { uid.Value = u; fn.Value = f; await clear.ExecuteNonQueryAsync(); }
+            }
+            await using (var drop = conn.CreateCommand())
+            {
+                drop.Transaction = (SqliteTransaction)tx;
+                drop.CommandText = "DELETE FROM MessageDetail WHERE account_id = $aid AND unique_id = $uid AND folder_name = $fn;";
+                drop.Parameters.AddWithValue("$aid", id.ToString());
+                var uid = drop.Parameters.Add("$uid", SqliteType.Text);
+                var fn  = drop.Parameters.Add("$fn", SqliteType.Text);
+                foreach (var (u, f) in bodies) { uid.Value = u; fn.Value = f; dropped += await drop.ExecuteNonQueryAsync(); }
+            }
+            await tx.CommitAsync();
+        }
+        return dropped;
+    }
+
     // ── Folders (#516) ───────────────────────────────────────────────────────────
 
     public async Task SaveFoldersAsync(Guid accountId, IReadOnlyList<MailFolderModel> folders)
