@@ -27,10 +27,17 @@
 - The Rename Folder window is now read as a dialog, like New Folder and Move to Folder. Screen readers used to call it a window. (#1294)
 - Closing a new message with an email address still being typed in To, Cc or Bcc now asks whether to save it as a draft. Pressing Escape used to close the window without asking, and the address was lost. If you choose Cancel, what you typed is still there as you typed it. Switching to another window no longer turns what you are typing into an address; moving to another field does. (#1305)
 - Save Draft (Ctrl+S, the button, the menu and the Command Palette) and Check Addresses (Ctrl+K) now include an email address still being typed in To, Cc or Bcc. Save Draft used to save the draft without it, and Check Addresses skipped it. Auto-save still leaves what you are typing alone. (#1314)
+- Mail written in an older character set now reads correctly:
+  - In ordinary English mail from Outlook and other Windows programs (windows-1252), curly quotes, apostrophes, dashes and the euro sign used to be dropped or replaced by invisible characters.
+  - In Arabic, Hebrew, Russian, Central European, Thai, Japanese, Chinese and Korean mail in those older character sets, every letter used to come out as the wrong letter.
+  - On IMAP accounts, a message QuickMail already downloaded with the wrong letters is downloaded again the next time you open it, or the next time offline reading downloads it, and its preview line is rebuilt. Until then, it isn't available offline.
+  - A plain-text message in one of these character sets, other than windows-1252, may still show the wrong letters.
+  - The subject and sender of a message QuickMail listed before this version can still show the wrong letters.
+  - Mail already collected on POP3 accounts keeps the wrong letters. (#1280)
 
 ## Thank You to Contributors
 
-Thanks to @sandersmale1-glitch for finding why Delete couldn't find the Trash folder on Outlook.com and Hotmail accounts, and for the fix (#1211). Thank you, too, to everyone who reports bugs and suggests features.
+Thanks to @sandersmale1-glitch for finding why Delete couldn't find the Trash folder on Outlook.com and Hotmail accounts, and for the fix (#1211). Thanks to @Shaima-Almarzooqi for a report on Arabic mail that found the cause and came with a test message (#1280). Thank you, too, to everyone who reports bugs and suggests features.
 
 ## Reporting Issues
 

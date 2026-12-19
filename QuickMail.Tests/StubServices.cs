@@ -297,6 +297,7 @@ class StubLocalStoreService : ILocalStoreService
         ClearedMailAccountIds.AddRange(accountIds);
         return Task.CompletedTask;
     }
+    public virtual Task<int> ForgetLegacyCharsetBodiesAsync(System.Collections.Generic.IEnumerable<System.Guid> accountIds) => Task.FromResult(0);
     public virtual Task PurgeCalendarEventsForUnknownAccountsAsync(IReadOnlyCollection<Guid> knownAccountIds) => Task.CompletedTask;
 
     /// <summary>Folders the stub hands back from <see cref="LoadFoldersAsync"/> — seed this to stand in
