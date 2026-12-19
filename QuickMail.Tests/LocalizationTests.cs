@@ -279,6 +279,7 @@ public class LocalizationTests
     {
         "Views/AddAccountDialog.xaml",
         "Views/MainWindow.xaml",
+        "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",
     };
 
