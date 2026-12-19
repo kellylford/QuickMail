@@ -837,6 +837,7 @@ public partial class LocalStoreService : ILocalStoreService
             // Read first and test each body once in C#: SQL pattern matching over every cached body was
             // measured at about 1.4 ms a body. Only the keys are kept.
             var bodies = new List<(string Uid, string Folder)>();
+            var kept = new HashSet<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
             {
                 read.CommandText =
@@ -848,24 +849,29 @@ public partial class LocalStoreService : ILocalStoreService
                 {
                     var plain = r.IsDBNull(2) ? string.Empty : r.GetString(2);
                     var html  = r.IsDBNull(3) ? string.Empty : r.GetString(3);
-                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html))
-                        bodies.Add((r.GetString(0), r.GetString(1)));
+                    var key = (r.GetString(0), r.GetString(1));
+                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html)) bodies.Add(key);
+                    else kept.Add(key);
                 }
             }
 
-            // A preview with the C1 mark is cleared even when its body is kept (a plain-text body in a
-            // charset the body test can't recognise, or no cached body at all).
-            var previews = new List<(string Uid, string Folder)>(bodies);
+            // A preview came from the same decode as its body, or from sync when no body is cached. It is
+            // cleared when it may be Latin-1-decoded and its message has no body that passed the test; an
+            // ASCII preview is right whatever happened, so the list keeps it.
+            var previews = new List<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
             {
                 read.CommandText = "SELECT unique_id, folder_name, preview_text FROM MessageSummary WHERE account_id = $aid;";
                 read.Parameters.AddWithValue("$aid", id.ToString());
                 await using var r = await read.ExecuteReaderAsync();
                 while (await r.ReadAsync())
-                    if (!r.IsDBNull(2) && LegacyCharsetCacheRepair.HasC1(r.GetString(2)))
-                        previews.Add((r.GetString(0), r.GetString(1)));
+                {
+                    var key = (r.GetString(0), r.GetString(1));
+                    if (!r.IsDBNull(2) && !kept.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(r.GetString(2)))
+                        previews.Add(key);
+                }
             }
-            if (previews.Count == 0) continue;
+            if (previews.Count == 0 && bodies.Count == 0) continue;
 
             // One short transaction per account, so sync isn't held off for long. An empty preview is
             // rebuilt the next time the message is opened. The search index's delete trigger follows the rows.
