@@ -28,7 +28,7 @@
         <!-- Tabs -->
         <TabControl Grid.Row="0" Margin="0,0,0,10">
             <!-- General Settings Tab -->
-            <TabItem Header="_General" AutomationProperties.Name="General settings">
+            <TabItem Header="General" AutomationProperties.Name="General settings">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
                         <!-- Message List Group -->
@@ -528,7 +528,7 @@
             </TabItem>
 
             <!-- Advanced Tab -->
-            <TabItem Header="_Advanced" AutomationProperties.Name="Advanced settings">
+            <TabItem Header="Advanced" AutomationProperties.Name="Advanced settings">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Updates Group -->
@@ -673,7 +673,7 @@
             </TabItem>
 
             <!-- Keyboard Shortcuts Tab -->
-            <TabItem Header="_Keyboard Shortcuts" AutomationProperties.Name="Keyboard shortcuts">
+            <TabItem Header="Keyboard Shortcuts" AutomationProperties.Name="Keyboard shortcuts">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -737,7 +737,7 @@
             </TabItem>
 
             <!-- Startup Tab (#516) -->
-            <TabItem Header="Start_up" AutomationProperties.Name="Startup settings">
+            <TabItem Header="Startup" AutomationProperties.Name="Startup settings">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Startup folder -->
@@ -838,7 +838,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="_Windowing" AutomationProperties.Name="Windowing settings">
+            <TabItem Header="Windowing" AutomationProperties.Name="Windowing settings">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Message open mode -->
@@ -985,7 +985,7 @@
             </TabItem>
 
             <!-- Appearance Tab -->
-            <TabItem Header="A_ppearance" AutomationProperties.Name="Appearance">
+            <TabItem Header="Appearance" AutomationProperties.Name="Appearance">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- High Contrast notice — visible only while Windows HC is active. -->
