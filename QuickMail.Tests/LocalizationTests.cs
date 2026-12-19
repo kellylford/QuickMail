@@ -97,6 +97,29 @@ public class LocalizationTests
     }
 
     [Fact]
+    public void ContentFollowsWindowsWhenTheUiWasPinnedToEnglish()
+    {
+        // German Windows, no German offered: the UI is English, but sent HTML is still tagged German.
+        var german = CultureInfo.GetCultureInfo("de-DE");
+        Assert.Equal(german, UiLanguage.ContentCultureFor(isPseudo: false, pinned: true, german, CultureInfo.GetCultureInfo("en")));
+    }
+
+    [Fact]
+    public void ContentFollowsWindowsUnderThePseudoLanguage()
+    {
+        var english = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal(english, UiLanguage.ContentCultureFor(isPseudo: true, pinned: false, english, CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale)));
+    }
+
+    [Fact]
+    public void ContentFollowsALanguageChosenInSettings()
+    {
+        // Dutch chosen on English Windows: sent HTML is tagged Dutch, the language shown.
+        var dutch = CultureInfo.GetCultureInfo("nl");
+        Assert.Equal(dutch, UiLanguage.ContentCultureFor(isPseudo: false, pinned: false, CultureInfo.GetCultureInfo("en-US"), dutch));
+    }
+
+    [Fact]
     public void ApplyFollowingWindowsChangesNothing()
     {
         // On a Windows language QuickMail offers (English on the test machines). Another language
@@ -293,19 +316,25 @@ public class LocalizationTests
     [Fact]
     public void EveryTranslationTranslatesAControlsLabelAndNameTogether()
     {
-        // A key whose comment says "same words as X" or "visible text is X" is the screen reader
-        // name of a control labeled X. One translated without the other gives a control whose
-        // visible label and name are in different languages.
-        var twin = new System.Text.RegularExpressions.Regex(@"(?:same words as|visible text is) (\w+)");
+        // A key whose comment says "same words as X" or "visible text is X" (or "X and Y") is the
+        // screen reader name of a control labeled X. The localized XAML pairs them too, whatever
+        // the comments say. One translated without the other gives a control whose visible label
+        // and name are in different languages.
+        var twin = new System.Text.RegularExpressions.Regex(@"(?:same words as|visible text is) (\w+)(?: and (\w+))?");
         var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
         var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
             .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("comment") ?? "");
-        var pairs = english
+        var fromComments = english
             .Select(kv => (Name: kv.Key, Match: twin.Match(kv.Value)))
-            .Where(p => p.Match.Success && english.ContainsKey(p.Match.Groups[1].Value) && p.Match.Groups[1].Value != p.Name)
-            .Select(p => (p.Name, Label: p.Match.Groups[1].Value))
+            .Where(p => p.Match.Success)
+            .SelectMany(p => p.Match.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1)
+                .Where(g => g.Success && english.ContainsKey(g.Value) && g.Value != p.Name)
+                .Select(g => (p.Name, Label: g.Value)))
             .ToList();
-        Assert.True(pairs.Count > 50, $"Only {pairs.Count} label/name pairs were found in the comments.");
+        Assert.True(fromComments.Count > 50, $"Only {fromComments.Count} label/name pairs were found in the comments.");
+        var fromXaml = LocalizedXamlPaths.SelectMany(XamlLabelNamePairs).ToList();
+        Assert.True(fromXaml.Count > 100, $"Only {fromXaml.Count} label/name pairs were found in the localized XAML.");
+        var pairs = fromComments.Concat(fromXaml).Distinct().ToList();
 
         var files = Directory.GetFiles(dir, "Strings.*.resx");
         Assert.NotEmpty(files);
@@ -403,13 +432,57 @@ public class LocalizationTests
 
     // Windows whose text has all moved to Strings.resx (#1313, phase 2). Add each window here as it
     // is done, so English typed straight into its XAML later fails the build instead of shipping.
-    public static TheoryData<string> LocalizedXaml => new()
-    {
+    internal static readonly string[] LocalizedXamlPaths =
+    [
         "Views/AddAccountDialog.xaml",
         "Views/MainWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",
-    };
+    ];
+
+    public static TheoryData<string> LocalizedXaml => new(LocalizedXamlPaths);
+
+    private static readonly System.Text.RegularExpressions.Regex StaticString =
+        new(@"^\{x:Static res:Strings\.(\w+)\}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex ElementNameBinding =
+        new(@"^\{Binding ElementName=(\w+)\}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly string[] VisibleTextAttributes = ["Content", "Header", "Text"];
+
+    private static string? StringKey(XElement element, string attribute)
+    {
+        var value = (string?)element.Attribute(attribute);
+        if (value == null) return null;
+        var match = StaticString.Match(value);
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    // The label/name pairs a localized window shows: an element's Content, Header or Text with its
+    // own AutomationProperties.Name, and a Label's Content with the AutomationProperties.Name of
+    // its Target. Both must be Strings keys, and different ones.
+    internal static System.Collections.Generic.IEnumerable<(string Name, string Label)> XamlLabelNamePairs(string relativePath)
+    {
+        var xaml = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", relativePath));
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var named = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var element in xaml.Descendants())
+        {
+            var name = StringKey(element, "AutomationProperties.Name");
+            if (name == null) continue;
+            if ((string?)element.Attribute(x + "Name") is { } id) named[id] = name;
+            foreach (var visible in VisibleTextAttributes.Select(a => StringKey(element, a)))
+                if (visible != null && visible != name)
+                    yield return (name, visible);
+        }
+        foreach (var label in xaml.Descendants().Where(e => e.Name.LocalName == "Label"))
+        {
+            var target = ElementNameBinding.Match((string?)label.Attribute("Target") ?? "");
+            var visible = StringKey(label, "Content");
+            if (target.Success && visible != null && named.TryGetValue(target.Groups[1].Value, out var name) && name != visible)
+                yield return (name, visible);
+        }
+    }
 
     private static readonly string[] TextAttributes =
     [

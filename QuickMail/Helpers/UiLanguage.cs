@@ -70,10 +70,15 @@ public static class UiLanguage
     /// <summary>
     /// The language of what leaves the app, such as the <c>lang</c> of sent HTML: the Windows
     /// display language when the UI shows the pseudo-language or was pinned to English, and
-    /// otherwise the UI language.
+    /// otherwise the UI language: the Windows language when following an offered one, and the
+    /// chosen language when one is picked in Settings.
     /// </summary>
     public static CultureInfo ContentCulture =>
-        IsPseudo || PinnedToEnglish ? WindowsUiCulture : CultureInfo.CurrentUICulture;
+        ContentCultureFor(IsPseudo, PinnedToEnglish, WindowsUiCulture, CultureInfo.CurrentUICulture);
+
+    /// <summary>The rule behind <see cref="ContentCulture"/>, kept pure so it can be tested.</summary>
+    public static CultureInfo ContentCultureFor(bool isPseudo, bool pinned, CultureInfo windowsCulture, CultureInfo currentUICulture) =>
+        isPseudo || pinned ? windowsCulture : currentUICulture;
 
     /// <summary>
     /// Applies the setting to this thread and every thread started after it. Only the UI culture

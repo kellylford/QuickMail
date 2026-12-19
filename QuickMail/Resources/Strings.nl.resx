@@ -16,23 +16,8 @@
   <data name="AddAccount_Title" xml:space="preserve">
     <value>Account toevoegen</value>
   </data>
-  <data name="AddAccount_ProviderName" xml:space="preserve">
-    <value>Provider</value>
-  </data>
   <data name="AddAccount_AppPasswordLinkName" xml:space="preserve">
     <value>Een app-wachtwoord maken</value>
-  </data>
-  <data name="AddAccount_SyncContactsName" xml:space="preserve">
-    <value>Contactpersonen van dit account synchroniseren</value>
-  </data>
-  <data name="AddAccount_SyncCalendarName" xml:space="preserve">
-    <value>Agenda van dit account synchroniseren</value>
-  </data>
-  <data name="AddAccount_AdvancedName" xml:space="preserve">
-    <value>Geavanceerde instellingen</value>
-  </data>
-  <data name="AddAccount_ConnectionMethodName" xml:space="preserve">
-    <value>Verbindingsmethode</value>
   </data>
   <data name="AddAccount_AuthenticationLabel" xml:space="preserve">
     <value>Verificatie:</value>
@@ -49,9 +34,6 @@
   <data name="AddAccount_ImapPortLabel" xml:space="preserve">
     <value>IMAP-poort:</value>
   </data>
-  <data name="AddAccount_ImapUseSslName" xml:space="preserve">
-    <value>IMAP: SSL gebruiken</value>
-  </data>
   <data name="AddAccount_AcceptInvalidCerts" xml:space="preserve">
     <value>Ongeldige certificaten accepteren</value>
   </data>
@@ -64,29 +46,14 @@
   <data name="AddAccount_Pop3PortLabel" xml:space="preserve">
     <value>POP3-poort:</value>
   </data>
-  <data name="AddAccount_Pop3UseSslName" xml:space="preserve">
-    <value>POP3: SSL gebruiken</value>
-  </data>
   <data name="AddAccount_Pop3AcceptInvalidName" xml:space="preserve">
     <value>POP3: ongeldige SSL-certificaten accepteren</value>
   </data>
   <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
     <value>Uitgaande e-mail (SMTP)</value>
   </data>
-  <data name="AddAccount_SmtpImplicitSslName" xml:space="preserve">
-    <value>SMTP: direct SSL bij verbinden</value>
-  </data>
-  <data name="AddAccount_SmtpAcceptInvalidName" xml:space="preserve">
-    <value>SMTP: ongeldige SSL-certificaten accepteren</value>
-  </data>
   <data name="AddAccount_SignatureHeading" xml:space="preserve">
     <value>Handtekening</value>
-  </data>
-  <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
-    <value>Aanmelden met Microsoft</value>
-  </data>
-  <data name="AddAccount_SignInGoogleName" xml:space="preserve">
-    <value>Aanmelden met Google</value>
   </data>
   <data name="AddAccount_StatusName" xml:space="preserve">
     <value>Status</value>
