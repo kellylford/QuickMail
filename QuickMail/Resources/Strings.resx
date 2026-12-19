@@ -3642,7 +3642,7 @@
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>
-    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar.</comment>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen.</comment>
   </data>
   <data name="MainVm_AllInboxes" xml:space="preserve">
     <value>All Inboxes</value>
@@ -5652,15 +5652,15 @@
   </data>
   <data name="SettingsVm_TitlesAnd" xml:space="preserve">
     <value>{0} and {1}</value>
-    <comment>Settings, Shortcuts: joins the commands a key conflicts with, as in "Reply, Forward and Archive". {0} is all but the last command name, separated by commas; {1} is the last.</comment>
+    <comment>Settings, Shortcuts: joins the commands a key conflicts with, as in "Reply, Forward and Archive". {0} is all but the last command name, separated by commas (the program adds the commas); {1} is the last.</comment>
   </data>
   <data name="SettingsVm_ShortcutTakenAway" xml:space="preserve">
     <value>{0} now has no shortcut</value>
-    <comment>Settings, Shortcuts: spoken (with others, if more than one command changed) when a key given to one command is taken from another that is left with no key. {0} is the other command's name.</comment>
+    <comment>Settings, Shortcuts: spoken (with others, if more than one command changed) when a key given to one command is taken from another that is left with no key. {0} is the other command's name. No full stop at the end: the Settings window joins these sentences with ". " and adds the last one.</comment>
   </data>
   <data name="SettingsVm_ShortcutBackToDefault" xml:space="preserve">
     <value>{0} is back on {1}</value>
-    <comment>Settings, Shortcuts: spoken when a key given to one command is taken from another, which goes back to its default key. {0} is the other command's name; {1} is its key, such as Ctrl+R.</comment>
+    <comment>Settings, Shortcuts: spoken when a key given to one command is taken from another, which goes back to its default key. {0} is the other command's name; {1} is its key, such as Ctrl+R. No full stop at the end: the Settings window joins these sentences with ". " and adds the last one.</comment>
   </data>
   <data name="SettingsVm_NoShortcut" xml:space="preserve">
     <value>no shortcut</value>
