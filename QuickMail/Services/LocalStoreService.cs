@@ -825,6 +825,31 @@ public partial class LocalStoreService : ILocalStoreService
         await tx.CommitAsync();
     }
 
+    public async Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds)
+    {
+        var ids = accountIds?.ToList() ?? [];
+        if (ids.Count == 0) return 0;
+
+        await using var conn = await OpenAsync();
+        await using var tx   = await conn.BeginTransactionAsync();
+        int dropped = 0;
+        foreach (var id in ids)
+        {
+            await using var cmd = conn.CreateCommand();
+            // LIKE is case-insensitive for ASCII, so this matches "Windows-1256" and "windows-1256" in a
+            // meta tag or a style block alike. A body that only mentions the name is re-downloaded too,
+            // which costs one fetch and changes nothing. The search index's delete trigger follows the rows.
+            cmd.CommandText =
+                "DELETE FROM MessageDetail WHERE account_id = $aid " +
+                "AND (calendar_ics IS NULL OR calendar_ics = '') " +
+                "AND html_body LIKE '%windows-125%';";
+            cmd.Parameters.AddWithValue("$aid", id.ToString());
+            dropped += await cmd.ExecuteNonQueryAsync();
+        }
+        await tx.CommitAsync();
+        return dropped;
+    }
+
     // ── Folders (#516) ───────────────────────────────────────────────────────────
 
     public async Task SaveFoldersAsync(Guid accountId, IReadOnlyList<MailFolderModel> folders)

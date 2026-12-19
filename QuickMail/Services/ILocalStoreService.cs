@@ -29,6 +29,15 @@ public interface ILocalStoreService
     Task ClearCachedMailAsync(IEnumerable<Guid> accountIds);
 
     /// <summary>
+    /// Drops the cached body of each message in these accounts whose HTML names a windows-125x charset,
+    /// so it downloads again the next time it is opened. Those bodies were decoded as Latin-1 before
+    /// the legacy code pages were registered (#1280). A message whose body backs a calendar invite is
+    /// left alone. Returns how many bodies were dropped. Never give it a POP3 account: there the cache
+    /// is the only copy.
+    /// </summary>
+    Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds);
+
+    /// <summary>
     /// Deletes calendar events for accounts not in <paramref name="knownAccountIds"/> (orphans from a
     /// removed-and-re-added account or a cache rebuild). Local events (<see cref="Guid.Empty"/>) are kept.
     /// </summary>
