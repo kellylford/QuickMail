@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -91,9 +92,9 @@ public partial class ImportSettingsWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition(id: "importSettings.import", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "importSettings.import", category: Strings.Commands_CategorySettings,
             title: "Import and Restart", execute: () => Import_Click(this, new RoutedEventArgs())));
-        _localRegistry.Register(new CommandDefinition(id: "importSettings.close", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "importSettings.close", category: Strings.Commands_CategorySettings,
             title: "Close Window", execute: Close));
     }
 

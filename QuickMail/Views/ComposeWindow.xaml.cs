@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using QuickMail.Controls;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -1369,45 +1370,45 @@ public partial class ComposeWindow : Window
     private void RegisterComposeCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "compose.send", category: "Compose", title: "Send Message",
+            id: "compose.send", category: Strings.Commands_CategoryCompose, title: "Send Message",
             execute: () => { CommitAllAddressInputs(); _vm.SendCommand.Execute(null); },
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.saveDraft", category: "Compose", title: "Save Draft",
+            id: "compose.saveDraft", category: Strings.Commands_CategoryCompose, title: "Save Draft",
             execute: () => _vm.SaveDraftCommand.Execute(null),
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.addAttachments", category: "Compose", title: "Add Attachments…",
+            id: "compose.addAttachments", category: Strings.Commands_CategoryCompose, title: "Add Attachments…",
             execute: () => _vm.AddAttachmentsCommand.Execute(null),
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.focusAttachments", category: "Compose", title: "Focus Attachment List",
+            id: "compose.focusAttachments", category: Strings.Commands_CategoryCompose, title: "Focus Attachment List",
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertTemplate", category: "Compose", title: "Insert Template…",
+            id: "compose.insertTemplate", category: Strings.Commands_CategoryCompose, title: "Insert Template…",
             execute: () => _vm.InsertTemplateCommand.Execute(null)));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.saveAsTemplate", category: "Compose", title: "Save as Template",
+            id: "compose.saveAsTemplate", category: Strings.Commands_CategoryCompose, title: "Save as Template",
             execute: () => _vm.SaveAsTemplateCommand.Execute(null)));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.cancel", category: "Compose", title: "Cancel / Close",
+            id: "compose.cancel", category: Strings.Commands_CategoryCompose, title: "Cancel / Close",
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.focusBody", category: "Compose", title: "Focus Message Body",
+            id: "compose.focusBody", category: Strings.Commands_CategoryCompose, title: "Focus Message Body",
             execute: FocusActiveEditor,
             defaultKey: Key.Y, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.checkAddresses", category: "Compose", title: "Check Addresses",
+            id: "compose.checkAddresses", category: Strings.Commands_CategoryCompose, title: "Check Addresses",
             execute: CheckAddresses,
             defaultKey: Key.K, defaultModifiers: ModifierKeys.Control,
             // Ctrl+K is Outlook's key for both: Insert Link in the message body (#729), Check
@@ -1418,28 +1419,28 @@ public partial class ComposeWindow : Window
         // inline navigation moved to Ctrl+F7 / Ctrl+Shift+F7. User overrides in
         // hotkeys.json take precedence over these defaults as always.
         _registry.Register(new CommandDefinition(
-            id: "compose.checkSpelling", category: "Compose", title: "Check Spelling…",
+            id: "compose.checkSpelling", category: Strings.Commands_CategoryCompose, title: "Check Spelling…",
             execute: CheckSpelling,
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsSpellNavAvailable));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.nextMisspelling", category: "Compose", title: "Next Misspelling",
+            id: "compose.nextMisspelling", category: Strings.Commands_CategoryCompose, title: "Next Misspelling",
             execute: () => NavigateSpellingError(forward: true),
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.prevMisspelling", category: "Compose", title: "Previous Misspelling",
+            id: "compose.prevMisspelling", category: Strings.Commands_CategoryCompose, title: "Previous Misspelling",
             execute: () => NavigateSpellingError(forward: false),
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleSpellingAnnouncements", category: "Compose",
+            id: "compose.toggleSpellingAnnouncements", category: Strings.Commands_CategoryCompose,
             title: "Toggle Spelling Announcements",
             execute: ToggleSpellingAnnouncements));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.repeatSpelling", category: "Compose",
+            id: "compose.repeatSpelling", category: Strings.Commands_CategoryCompose,
             title: "Repeat Spelling Announcement",
             execute: RepeatSpellingAnnouncement,
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Alt));
@@ -1447,12 +1448,12 @@ public partial class ComposeWindow : Window
         RegisterRichComposeCommands();
 
         _registry.Register(new CommandDefinition(
-            id: "compose.openAddressBook", category: "Compose", title: "Address Book",
+            id: "compose.openAddressBook", category: Strings.Commands_CategoryCompose, title: "Address Book",
             execute: OpenAddressBook,
             defaultKey: Key.B, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.announceAutoSave", category: "Compose", title: "Announce Last Auto-Save",
+            id: "compose.announceAutoSave", category: Strings.Commands_CategoryCompose, title: "Announce Last Auto-Save",
             execute: () => AccessibilityHelper.Announce(this,
                 string.IsNullOrEmpty(_vm.AutoSaveText) ? "Not auto-saved yet." : _vm.AutoSaveText + ".",
                 category: AnnouncementCategory.Result)));
@@ -1993,46 +1994,46 @@ public partial class ComposeWindow : Window
         bool InRichMode() => _vm.CurrentMode != ComposeMode.PlainText;
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModePlain", category: "Compose", title: "Switch to Plain Text Mode",
+            id: "compose.setModePlain", category: Strings.Commands_CategoryCompose, title: "Switch to Plain Text Mode",
             execute: () => _vm.SetMode(ComposeMode.PlainText),
             defaultKey: Key.D1, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModeMarkdown", category: "Compose", title: "Switch to Markdown Mode",
+            id: "compose.setModeMarkdown", category: Strings.Commands_CategoryCompose, title: "Switch to Markdown Mode",
             execute: () => _vm.SetMode(ComposeMode.Markdown),
             defaultKey: Key.D2, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModeHtml", category: "Compose", title: "Switch to HTML Mode",
+            id: "compose.setModeHtml", category: Strings.Commands_CategoryCompose, title: "Switch to HTML Mode",
             execute: () => _vm.SetMode(ComposeMode.Html),
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleBold", category: "Compose", title: "Bold",
+            id: "compose.toggleBold", category: Strings.Commands_CategoryCompose, title: "Bold",
             execute: ToggleBold,
             defaultKey: Key.B, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleItalic", category: "Compose", title: "Italic",
+            id: "compose.toggleItalic", category: Strings.Commands_CategoryCompose, title: "Italic",
             execute: ToggleItalic,
             defaultKey: Key.I, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleUnderline", category: "Compose", title: "Underline",
+            id: "compose.toggleUnderline", category: Strings.Commands_CategoryCompose, title: "Underline",
             execute: ToggleUnderline,
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleStrikethrough", category: "Compose", title: "Strikethrough",
+            id: "compose.toggleStrikethrough", category: Strings.Commands_CategoryCompose, title: "Strikethrough",
             execute: ToggleStrikethrough,
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.normalText", category: "Compose", title: "Normal Text",
+            id: "compose.normalText", category: Strings.Commands_CategoryCompose, title: "Normal Text",
             execute: SetNormalText,
             defaultKey: Key.D0, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt,
             isAvailable: InRichMode));
@@ -2042,7 +2043,7 @@ public partial class ComposeWindow : Window
         {
             int headingLevel = level;
             _registry.Register(new CommandDefinition(
-                id: $"compose.heading{level}", category: "Compose", title: $"Heading {level}",
+                id: $"compose.heading{level}", category: Strings.Commands_CategoryCompose, title: $"Heading {level}",
                 execute: () => ApplyHeading(headingLevel),
                 defaultKey: headingKeys[level - 1], defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt,
                 isAvailable: InRichMode));
@@ -2050,25 +2051,25 @@ public partial class ComposeWindow : Window
 
         // Ctrl+Shift+9 is Gmail's key for Quote.
         _registry.Register(new CommandDefinition(
-            id: "compose.quote", category: "Compose", title: "Quote",
+            id: "compose.quote", category: Strings.Commands_CategoryCompose, title: "Quote",
             execute: ToggleQuote,
             defaultKey: Key.D9, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.bulletList", category: "Compose", title: "Bullet List",
+            id: "compose.bulletList", category: Strings.Commands_CategoryCompose, title: "Bullet List",
             execute: () => ToggleList(ordered: false),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.numberedList", category: "Compose", title: "Numbered List",
+            id: "compose.numberedList", category: Strings.Commands_CategoryCompose, title: "Numbered List",
             execute: () => ToggleList(ordered: true),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertLink", category: "Compose", title: "Insert Link…",
+            id: "compose.insertLink", category: Strings.Commands_CategoryCompose, title: "Insert Link…",
             execute: InsertLink,
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
@@ -2076,18 +2077,18 @@ public partial class ComposeWindow : Window
         // Ctrl+K inserts a link from the message body, as in Outlook (#729); outside the body
         // the same key is Check Addresses. Ctrl+L above keeps working everywhere.
         _registry.Register(new CommandDefinition(
-            id: "compose.insertLinkFromBody", category: "Compose", title: "Insert Link from the Message Body",
+            id: "compose.insertLinkFromBody", category: Strings.Commands_CategoryCompose, title: "Insert Link from the Message Body",
             execute: InsertLink,
             defaultKey: Key.K, defaultModifiers: ModifierKeys.Control,
             isAvailable: IsInRichBody));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertImage", category: "Compose", title: "Insert Image…",
+            id: "compose.insertImage", category: Strings.Commands_CategoryCompose, title: "Insert Image…",
             execute: InsertImage,
             defaultKey: Key.I, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.imageProperties", category: "Compose", title: "Image Properties…",
+            id: "compose.imageProperties", category: Strings.Commands_CategoryCompose, title: "Image Properties…",
             execute: ShowImageProperties,
             defaultKey: Key.Return, defaultModifiers: ModifierKeys.Alt,
             // From the body only: elsewhere the body's caret is out of sight, and a picture there
@@ -2095,25 +2096,25 @@ public partial class ComposeWindow : Window
             isAvailable: IsInRichBody));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.clearFormatting", category: "Compose", title: "Clear Formatting",
+            id: "compose.clearFormatting", category: Strings.Commands_CategoryCompose, title: "Clear Formatting",
             execute: ClearFormatting,
             defaultKey: Key.Space, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.queryFormatting", category: "Compose", title: "Announce Formatting State",
+            id: "compose.queryFormatting", category: Strings.Commands_CategoryCompose, title: "Announce Formatting State",
             execute: AnnounceFormattingState,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.showFormatting", category: "Compose", title: "Show Formatting…",
+            id: "compose.showFormatting", category: Strings.Commands_CategoryCompose, title: "Show Formatting…",
             execute: ShowFormatting,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.openPreview", category: "Compose", title: "Open Preview",
+            id: "compose.openPreview", category: Strings.Commands_CategoryCompose, title: "Open Preview",
             execute: OpenPreview,
             defaultKey: Key.F8, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsPreviewAvailable));

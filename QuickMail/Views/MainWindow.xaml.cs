@@ -1176,38 +1176,38 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // Register commands that require UI access (must run after InitializeComponent).
         _registry.Register(new CommandDefinition(
-            id: "view.focusFolders", category: "View", title: Strings.MainWindow_CmdViewFocusFolders,
+            id: "view.focusFolders", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusFolders,
             execute: FocusFolderTree,
             defaultKey: Key.D2, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "view.folderPicker", category: "View", title: Strings.MainWindow_CmdViewFolderPicker,
+            id: "view.folderPicker", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFolderPicker,
             execute: OpenFolderPicker));
 
         // Outlook's Go to Inbox key. The "inbox" is whatever the user chose to open in.
         _registry.Register(new CommandDefinition(
-            id: "view.goToStartupFolder", category: "View", title: Strings.MainWindow_CmdViewGoToStartupFolder,
+            id: "view.goToStartupFolder", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewGoToStartupFolder,
             execute: GoToStartupFolder,
             defaultKey: Key.I, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             description: Strings.MainWindow_CmdViewGoToStartupFolderDesc));
 
         _registry.Register(new CommandDefinition(
-            id: "view.searchFolders", category: "View", title: Strings.MainWindow_CmdViewSearchFolders,
+            id: "view.searchFolders", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewSearchFolders,
             execute: OpenFolderPicker,
             defaultKey: Key.Y, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "view.openViewMenu", category: "View", title: Strings.MainWindow_CmdViewOpenViewMenu,
+            id: "view.openViewMenu", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewOpenViewMenu,
             execute: OpenViewMenu,
             defaultKey: Key.V, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "view.focusStatusBar", category: "View", title: Strings.MainWindow_CmdViewFocusStatusBar,
+            id: "view.focusStatusBar", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusStatusBar,
             execute: FocusStatusBar,
             defaultKey: Key.D9, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "view.showProperties", category: "View", title: Strings.MainWindow_CmdViewShowProperties,
+            id: "view.showProperties", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewShowProperties,
             execute: () =>
             {
                 // Attachment list: it sits outside MessageBody in the visual tree so
@@ -1266,65 +1266,65 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                             || _vm.SelectedAccount != null));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.grabAddresses", category: "Contacts", title: Strings.MainWindow_CmdContactsGrabAddresses,
+            id: "contacts.grabAddresses", category: Strings.Commands_CategoryContacts, title: Strings.MainWindow_CmdContactsGrabAddresses,
             execute: GrabAddressesFromMessage,
             defaultKey: Key.G, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.IsMessageOpen && _vm.MessageDetail != null));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.openAddressBook", category: "Contacts", title: Strings.MainWindow_CmdContactsOpenAddressBook,
+            id: "contacts.openAddressBook", category: Strings.Commands_CategoryContacts, title: Strings.MainWindow_CmdContactsOpenAddressBook,
             execute: OpenAddressBook,
             defaultKey: Key.B, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.syncNow", category: "Contacts", title: Strings.MainWindow_CmdContactsSyncNow,
+            id: "contacts.syncNow", category: Strings.Commands_CategoryContacts, title: Strings.MainWindow_CmdContactsSyncNow,
             execute: SyncContactsNow,
             isAvailable: () => _contactSyncService != null));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.syncNow", category: "Calendar", title: Strings.MainWindow_CmdCalendarSyncNow,
+            id: "calendar.syncNow", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarSyncNow,
             execute: SyncCalendarsNow,
             isAvailable: () => _graphCalendarSyncService != null));
 
         // File > Settings… has shown Ctrl+, for a long time without anything handling it (#849).
         _registry.Register(new CommandDefinition(
-            id: "settings.open", category: "Settings", title: Strings.MainWindow_CmdSettingsOpen,
+            id: "settings.open", category: Strings.Commands_CategorySettings, title: Strings.MainWindow_CmdSettingsOpen,
             execute: () => MenuSettings_Click(this, new RoutedEventArgs()),
             defaultKey: Key.OemComma, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "settings.toggleCustomAnnouncements", category: "Settings", title: Strings.MainWindow_CmdSettingsToggleCustomAnnouncements,
+            id: "settings.toggleCustomAnnouncements", category: Strings.Commands_CategorySettings, title: Strings.MainWindow_CmdSettingsToggleCustomAnnouncements,
             execute: ToggleCustomAnnouncements));
 
         _registry.Register(new CommandDefinition(
-            id: "settings.toggleMuteSounds", category: "Settings", title: Strings.MainWindow_CmdSettingsToggleMuteSounds,
+            id: "settings.toggleMuteSounds", category: Strings.Commands_CategorySettings, title: Strings.MainWindow_CmdSettingsToggleMuteSounds,
             execute: ToggleMuteSounds));
 
         _registry.Register(new CommandDefinition(
-            id: "view.togglePlainText", category: "View", title: Strings.MainWindow_CmdViewTogglePlainText,
+            id: "view.togglePlainText", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewTogglePlainText,
             execute: TogglePlainTextView,
             defaultKey: Key.H, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "view.loadPictures", category: "View", title: Strings.MainWindow_CmdViewLoadPictures,
+            id: "view.loadPictures", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewLoadPictures,
             execute: LoadWebPictures,
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.markRead", category: "Mail", title: Strings.MainWindow_CmdMailMarkRead,
+            id: "mail.markRead", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMarkRead,
             execute: async () => await MarkReadCommand(),
             defaultKey: Key.Q, defaultModifiers: ModifierKeys.Control,
             // Not from the calendar, where it marked the last-selected email read (#1014).
             isAvailable: () => !CalendarHasFocus));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.jumpToFirstInGroup", category: "Mail", title: Strings.MainWindow_CmdMailJumpToFirstInGroup,
+            id: "mail.jumpToFirstInGroup", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailJumpToFirstInGroup,
             execute: JumpToFirstMessageInGroup,
             defaultKey: Key.OemComma, defaultModifiers: ModifierKeys.Shift,
             isAvailable: IsGroupedViewActive));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.jumpToLastInGroup", category: "Mail", title: Strings.MainWindow_CmdMailJumpToLastInGroup,
+            id: "mail.jumpToLastInGroup", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailJumpToLastInGroup,
             execute: JumpToLastMessageInGroup,
             defaultKey: Key.OemPeriod, defaultModifiers: ModifierKeys.Shift,
             isAvailable: IsGroupedViewActive));
@@ -1334,21 +1334,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // whatever ComboBox the user is actually in. The palette runs commands without consulting
         // IsAvailable, so gating costs nothing there.
         _registry.Register(new CommandDefinition(
-            id: "mail.nextUnread", category: "Mail", title: Strings.MainWindow_CmdMailNextUnread,
+            id: "mail.nextUnread", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailNextUnread,
             execute: GoToNextUnread,
             defaultKey: Key.Down, defaultModifiers: ModifierKeys.Alt,
             description: Strings.MainWindow_CmdMailNextUnreadDesc,
             isAvailable: IsMessageAreaFocused));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.previousUnread", category: "Mail", title: Strings.MainWindow_CmdMailPreviousUnread,
+            id: "mail.previousUnread", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailPreviousUnread,
             execute: GoToPreviousUnread,
             defaultKey: Key.Up, defaultModifiers: ModifierKeys.Alt,
             description: Strings.MainWindow_CmdMailPreviousUnreadDesc,
             isAvailable: IsMessageAreaFocused));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.selectAll", category: "Mail", title: Strings.MainWindow_CmdMailSelectAll,
+            id: "mail.selectAll", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSelectAll,
             execute: SelectAllMessages,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Control,
             isAvailable: IsMessageListFocused));
@@ -1373,31 +1373,31 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // No default gesture: like the Flag, Theme and Row Fields managers, this is reached from its
         // menu item or the palette. A free Ctrl+Shift chord is worth more to a per-message action.
         _registry.Register(new CommandDefinition(
-            id: "mail.watchManager", category: "Mail", title: Strings.MainWindow_CmdMailWatchManager,
+            id: "mail.watchManager", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailWatchManager,
             execute: OpenWatchedConversationsWindow,
             description: Strings.MainWindow_CmdMailWatchManagerDesc));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.toggleFlag", category: "Mail", title: Strings.MainWindow_CmdMailToggleFlag,
+            id: "mail.toggleFlag", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailToggleFlag,
             execute: async () => await ToggleFlagCommandAsync(),
             defaultKey: Key.K, defaultModifiers: ModifierKeys.None,
             isAvailable: () => IsMessageAreaFocused()
                 && (_vm.HasSelectedMessage || IsGroupRowSelected())));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.pickFlag", category: "Mail", title: Strings.MainWindow_CmdMailPickFlag,
+            id: "mail.pickFlag", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailPickFlag,
             execute: async () => await PickFlagCommandAsync(),
             defaultKey: Key.K, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.openFlagManager", category: "Mail", title: Strings.MainWindow_CmdMailOpenFlagManager,
+            id: "mail.openFlagManager", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailOpenFlagManager,
             execute: OpenFlagManager));
 
         // No default gesture: like the Flag and Theme managers, this is reached from its menu item
         // or the palette. Every free Ctrl+Shift chord is worth more to a per-message action.
         _registry.Register(new CommandDefinition(
-            id: "view.rowFields", category: "View", title: Strings.MainWindow_CmdViewRowFields,
+            id: "view.rowFields", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewRowFields,
             execute: OpenRowFieldsWindow,
             description: Strings.MainWindow_CmdViewRowFieldsDesc));
 
@@ -1411,7 +1411,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // And never in the calendar (#1014): this is registered before calendar.deleteEvent, so
         // whenever it is available it takes Delete from the appointment list.
         _registry.Register(new CommandDefinition(
-            id: "mail.delete", category: "Mail", title: Strings.MainWindow_CmdMailDelete,
+            id: "mail.delete", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailDelete,
             execute: () => _vm.DeleteMessageCommand.Execute(null),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CanActOnSelectionOutsideCalendar()
@@ -1424,7 +1424,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // archives the whole selection/group (and lands focus correctly), so this registry command
         // bows out of those contexts. It stays available for single-selection / reading-pane focus.
         _registry.Register(new CommandDefinition(
-            id: "mail.archive", category: "Mail", title: Strings.MainWindow_CmdMailArchive,
+            id: "mail.archive", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailArchive,
             execute: () => _vm.ArchiveMessageCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => CanActOnSelectionOutsideCalendar()
@@ -1438,7 +1438,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // context menu, leaving folder creation undiscoverable (issue #250). No default key —
         // users can bind one via keyboard customizations.
         _registry.Register(new CommandDefinition(
-            id: "folder.new", category: "Mail", title: Strings.MainWindow_CmdFolderNew,
+            id: "folder.new", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderNew,
             execute: () => _ = NewFolderFromSelectionAsync(),
             isAvailable: () => _vm.Accounts.Count > 0));
 
@@ -1448,7 +1448,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // rather than doing nothing. Shares the Delete gesture with mail.delete, which bows out in
         // the folder tree; the registry prefers whichever command is available for the focus.
         _registry.Register(new CommandDefinition(
-            id: "folder.delete", category: "Mail", title: Strings.MainWindow_CmdFolderDelete,
+            id: "folder.delete", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderDelete,
             execute: () => _ = DeleteSelectedFolderAsync(),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: () => FolderList.IsKeyboardFocusWithin && FolderList.SelectedItem is FolderTreeNode));
@@ -1458,22 +1458,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // customizations. Registered so all four also appear in the Command Palette, which is the
         // third entry point the issue asks for alongside the context menu and the Folder menu.
         _registry.Register(new CommandDefinition(
-            id: "folder.expand", category: "Mail", title: Strings.MainWindow_CmdFolderExpand,
+            id: "folder.expand", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderExpand,
             execute: () => ExpandSelectedFolder(true),
             isAvailable: () => CurrentFolderNode() is { Children.Count: > 0 }));
 
         _registry.Register(new CommandDefinition(
-            id: "folder.collapse", category: "Mail", title: Strings.MainWindow_CmdFolderCollapse,
+            id: "folder.collapse", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderCollapse,
             execute: () => ExpandSelectedFolder(false),
             isAvailable: () => CurrentFolderNode() is { Children.Count: > 0 }));
 
         _registry.Register(new CommandDefinition(
-            id: "folder.expandAll", category: "Mail", title: Strings.MainWindow_CmdFolderExpandAll,
+            id: "folder.expandAll", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderExpandAll,
             execute: () => SetAllFoldersExpanded(true, null),
             isAvailable: () => _vm.HasExpandableFolders));
 
         _registry.Register(new CommandDefinition(
-            id: "folder.collapseAll", category: "Mail", title: Strings.MainWindow_CmdFolderCollapseAll,
+            id: "folder.collapseAll", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderCollapseAll,
             execute: () => SetAllFoldersExpanded(false, null),
             isAvailable: () => _vm.HasExpandableFolders));
 
@@ -1481,21 +1481,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Folder menu and the Command Palette. Always available, so the palette never hides the way
         // back: each says why when it cannot act ("No folders are hidden.").
         _registry.Register(new CommandDefinition(
-            id: "folder.hide", category: "Mail", title: Strings.MainWindow_CmdFolderHide,
+            id: "folder.hide", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderHide,
             execute: HideSelectedFolder,
             description: Strings.MainWindow_CmdFolderHideDesc));
 
         // "Unhide" is the word people reach for (it is what the issue's reporter typed into the
         // palette and found nothing); the palette searches descriptions, so it lives here.
         _registry.Register(new CommandDefinition(
-            id: "folder.showHidden", category: "Mail", title: Strings.MainWindow_CmdFolderShowHidden,
+            id: "folder.showHidden", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderShowHidden,
             execute: () => Report(_vm.ShowAllHiddenFolders()),
             description: Strings.MainWindow_CmdFolderShowHiddenDesc));
 
         // Favorite folders (#1056). Ctrl+D toggles: the browsers' "add favorite" key, bound to nothing
         // else in QuickMail. Always available, and says why when it cannot act.
         _registry.Register(new CommandDefinition(
-            id: "folder.toggleFavorite", category: "Mail", title: Strings.MainWindow_CmdFolderToggleFavorite,
+            id: "folder.toggleFavorite", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderToggleFavorite,
             execute: ToggleFavoriteFromSelection,
             defaultKey: Key.D, defaultModifiers: ModifierKeys.Control,
             description: Strings.MainWindow_CmdFolderToggleFavoriteDesc));
@@ -1506,7 +1506,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // item reaches the open folder from anywhere, and every entry point says why when the folder
         // cannot be renamed.
         _registry.Register(new CommandDefinition(
-            id: "folder.rename", category: "Mail", title: Strings.MainWindow_CmdFolderRename,
+            id: "folder.rename", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderRename,
             execute: RenameSelectedFolder,
             defaultKey: Key.F2, defaultModifiers: ModifierKeys.None,
             isAvailable: IsFolderTreeLogicallyFocused,
@@ -1514,12 +1514,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         // ── Pane navigation (Ctrl+Alt+1/2/3 — always work regardless of tab mode) ──
         _registry.Register(new CommandDefinition(
-            id: "view.focusAccounts", category: "View", title: Strings.MainWindow_CmdViewFocusAccounts,
+            id: "view.focusAccounts", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusAccounts,
             execute: () => AccountList.Focus(),
             defaultKey: Key.D1, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "view.focusMessages", category: "View", title: Strings.MainWindow_CmdViewFocusMessages,
+            id: "view.focusMessages", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusMessages,
             execute: () =>
             {
                 if (_vm.IsConversationsView)      ConversationTree.Focus();
@@ -1530,7 +1530,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "view.focusTabs", category: "View", title: Strings.MainWindow_CmdViewFocusTabs,
+            id: "view.focusTabs", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusTabs,
             execute: () => { if (_vm.ShowTabStrip) TabStrip.Focus(); },
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.ShowTabStrip));
@@ -1541,7 +1541,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Available only when the open message actually has attachments; announces otherwise so
         // the keypress is never silently ignored.
         _registry.Register(new CommandDefinition(
-            id: "view.focusAttachments", category: "View", title: Strings.MainWindow_CmdViewFocusAttachments,
+            id: "view.focusAttachments", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewFocusAttachments,
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt,
             isAvailable: () => _vm.IsMessageOpen));
@@ -1554,7 +1554,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Escape keeps its existing meanings and only falls through to this one when nothing
         // else claims it.
         _registry.Register(new CommandDefinition(
-            id: "view.closeContactMail", category: "View", title: Strings.MainWindow_CmdViewCloseContactMail,
+            id: "view.closeContactMail", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewCloseContactMail,
             execute: () => CloseContactMailResultsAsync().LogFaults("close contact mail results"),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsContactMailView && !SearchBox.IsKeyboardFocusWithin));
@@ -1562,77 +1562,77 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Advanced Search (#717). Ctrl+/ is free everywhere: / alone opens the search box from the lists,
         // and those handlers only take it with no modifier.
         _registry.Register(new CommandDefinition(
-            id: "mail.advancedSearch", category: "Mail", title: Strings.MainWindow_CmdMailAdvancedSearch,
+            id: "mail.advancedSearch", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailAdvancedSearch,
             execute: OpenAdvancedSearch,
             defaultKey: Key.Oem2, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => !_vm.IsCalendarView));
 
         // Search Results extras (#717, phase 3): ask the servers too, and keep the search as a saved view.
         _registry.Register(new CommandDefinition(
-            id: "mail.searchServer", category: "Mail", title: Strings.MainWindow_CmdMailSearchServer,
+            id: "mail.searchServer", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSearchServer,
             execute: () => SearchServerTooAsync().LogFaults("search the server"),
             isAvailable: () => _vm.CanSearchServer));
         _registry.Register(new CommandDefinition(
-            id: "mail.saveSearch", category: "Mail", title: Strings.MainWindow_CmdMailSaveSearch,
+            id: "mail.saveSearch", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSaveSearch,
             execute: () => OpenViewManager(createMode: true),
             isAvailable: () => _vm.IsSearchResultsView));
 
         // Close Search Results, the way Escape closes contact mail results above; the two share Escape and
         // the registry picks whichever is available.
         _registry.Register(new CommandDefinition(
-            id: "view.closeSearchResults", category: "View", title: Strings.MainWindow_CmdViewCloseSearchResults,
+            id: "view.closeSearchResults", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdViewCloseSearchResults,
             execute: () => CloseSearchResultsAsync().LogFaults("close search results"),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsSearchResultsView && !SearchBox.IsKeyboardFocusWithin));
 
         // ── Tab & Window Management commands ─────────────────────────────────────
         _registry.Register(new CommandDefinition(
-            id: "tabs.next", category: "View", title: Strings.MainWindow_CmdTabsNext,
+            id: "tabs.next", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsNext,
             execute: () => _vm.ActivateNextTab(),
             defaultKey: Key.Tab, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.previous", category: "View", title: Strings.MainWindow_CmdTabsPrevious,
+            id: "tabs.previous", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsPrevious,
             execute: () => _vm.ActivatePrevTab(),
             defaultKey: Key.Tab, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.close", category: "View", title: Strings.MainWindow_CmdTabsClose,
+            id: "tabs.close", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsClose,
             execute: () => { if (_vm.ActiveTab != null) _vm.CloseTab(_vm.ActiveTab); },
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.ActiveTab is MessageTabViewModel));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.closeMessage", category: "Mail", title: Strings.MainWindow_CmdMailCloseMessage,
+            id: "mail.closeMessage", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCloseMessage,
             execute: CloseReadingPane,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsMessageOpen && _vm.MessageOpenMode == MessageOpenMode.ReadingPane));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.closeOthers", category: "View", title: Strings.MainWindow_CmdTabsCloseOthers,
+            id: "tabs.closeOthers", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsCloseOthers,
             execute: () => _vm.CloseAllOtherTabs(),
             isAvailable: () => _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.list", category: "View", title: Strings.MainWindow_CmdTabsList,
+            id: "tabs.list", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsList,
             execute: OpenTabList,
             defaultKey: Key.OemTilde, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.OpenTabs.Count > 0));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.moveLeft", category: "View", title: Strings.MainWindow_CmdTabsMoveLeft,
+            id: "tabs.moveLeft", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsMoveLeft,
             execute: () => _vm.MoveTabLeft(),
             isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.moveRight", category: "View", title: Strings.MainWindow_CmdTabsMoveRight,
+            id: "tabs.moveRight", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsMoveRight,
             execute: () => _vm.MoveTabRight(),
             isAvailable: () => _vm.ActiveTab != null && _vm.OpenTabs.Count > 1));
 
         _registry.Register(new CommandDefinition(
-            id: "tabs.promote", category: "View", title: Strings.MainWindow_CmdTabsPromote,
+            id: "tabs.promote", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdTabsPromote,
             execute: () => _vm.PromoteActiveTabToWindow(),
             isAvailable: () => _vm.ActiveTab != null));
 
@@ -1640,12 +1640,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // message the user happened to select before arrowing onto the header is never what they
         // asked for (issue #566).
         _registry.Register(new CommandDefinition(
-            id: "mail.openInNewTab", category: "Mail", title: Strings.MainWindow_CmdMailOpenInNewTab,
+            id: "mail.openInNewTab", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailOpenInNewTab,
             execute: () => { if (TargetMessage() is { } msg) _vm.OpenMessageTab(msg); },
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.openInWindow", category: "Mail", title: Strings.MainWindow_CmdMailOpenInWindow,
+            id: "mail.openInWindow", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailOpenInWindow,
             execute: OpenTargetInNewWindow,
             // Ctrl+Enter, which Settings → Windowing has always promised opens a new window in any
             // mode (#1010). The window's PreviewKeyDown dispatches it before the lists' own Enter, so it
@@ -1660,12 +1660,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // HasSelectedMessage alone meant a user's hotkey did nothing at all on a conversation
         // whose messages had never been selected (issue #566).
         _registry.Register(new CommandDefinition(
-            id: "mail.moveToFolder", category: "Mail", title: Strings.MainWindow_CmdMailMoveToFolder,
+            id: "mail.moveToFolder", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailMoveToFolder,
             execute: async () => await MoveMessageToFolderAsync(null),
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.copyToFolder", category: "Mail", title: Strings.MainWindow_CmdMailCopyToFolder,
+            id: "mail.copyToFolder", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyToFolder,
             execute: async () => await CopyMessageToFolderAsync(null),
             isAvailable: CanActOnSelectionOutsideCalendar));
 
@@ -1676,21 +1676,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // a window of its own, so no text box sits inside the folder tree; the text-box check is what
         // would keep one safe if it ever did.
         _registry.Register(new CommandDefinition(
-            id: "mail.copyMessages", category: "Mail", title: Strings.MainWindow_CmdMailCopyMessages,
+            id: "mail.copyMessages", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyMessages,
             description: Strings.MainWindow_CmdMailCopyMessagesDesc,
             execute: async () => await _vm.CopyMessagesToClipboardAsync(MessageClipboardTarget()),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.cutMessages", category: "Mail", title: Strings.MainWindow_CmdMailCutMessages,
+            id: "mail.cutMessages", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCutMessages,
             description: Strings.MainWindow_CmdMailCutMessagesDesc,
             execute: async () => await _vm.CutMessagesToClipboardAsync(MessageClipboardTarget()),
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => IsMessageAreaFocused() && !IsTextEntryFocused() && _vm.CanActOnSelection()));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.pasteMessages", category: "Mail", title: Strings.MainWindow_CmdMailPasteMessages,
+            id: "mail.pasteMessages", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailPasteMessages,
             description: Strings.MainWindow_CmdMailPasteMessagesDesc,
             execute: async () => await PasteMessagesAsync(),
             defaultKey: Key.V, defaultModifiers: ModifierKeys.Control,
@@ -1699,7 +1699,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Copy attachments to the Windows clipboard as files (#929). Ctrl+C shares its default with
         // mail.copyMessages; the scopes never overlap (the attachment list is not the message area).
         _registry.Register(new CommandDefinition(
-            id: "mail.copyAttachment", category: "Mail", title: Strings.MainWindow_CmdMailCopyAttachment,
+            id: "mail.copyAttachment", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyAttachment,
             description: Strings.MainWindow_CmdMailCopyAttachmentDesc,
             execute: async () =>
             {
@@ -1711,7 +1711,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                                && ReadingPaneAttachmentList.SelectedItem is AttachmentModel));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.copyAllAttachments", category: "Mail", title: Strings.MainWindow_CmdMailCopyAllAttachments,
+            id: "mail.copyAllAttachments", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailCopyAllAttachments,
             description: Strings.MainWindow_CmdMailCopyAllAttachmentsDesc,
             execute: async () => await _vm.CopyAllAttachmentsCommand.ExecuteAsync(null),
             isAvailable: () => _vm.IsMessageOpen && _vm.MessageDetail?.Attachments.Count > 0));
@@ -1721,14 +1721,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Move/Copy above. Save writes the default format into the save folder without asking; Save
         // As is the dialog. Both act on the whole selection; Print on one message.
         _registry.Register(new CommandDefinition(
-            id: "mail.save", category: "Mail", title: Strings.MainWindow_CmdMailSave,
+            id: "mail.save", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSave,
             description: Strings.MainWindow_CmdMailSaveDesc,
             execute: async () => await SaveSelectedMessagesAsync(chooseLocation: false),
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control,
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.saveAs", category: "Mail", title: Strings.MainWindow_CmdMailSaveAs,
+            id: "mail.saveAs", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSaveAs,
             description: Strings.MainWindow_CmdMailSaveAsDesc,
             execute: async () => await SaveSelectedMessagesAsync(chooseLocation: true),
             defaultKey: Key.F12, defaultModifiers: ModifierKeys.None,
@@ -1737,13 +1737,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Save All Attachments from the message list, without opening the message (#931). Acts on
         // what Save As acts on. No default key: it is on the message context menus and in the palette.
         _registry.Register(new CommandDefinition(
-            id: "mail.saveAttachments", category: "Mail", title: Strings.MainWindow_CmdMailSaveAttachments,
+            id: "mail.saveAttachments", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailSaveAttachments,
             description: Strings.MainWindow_CmdMailSaveAttachmentsDesc,
             execute: async () => await SaveSelectedAttachmentsAsync(),
             isAvailable: CanActOnSelectionOutsideCalendar));
 
         _registry.Register(new CommandDefinition(
-            id: "mail.print", category: "Mail", title: Strings.MainWindow_CmdMailPrint,
+            id: "mail.print", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdMailPrint,
             execute: async () => await PrintSelectedMessageAsync(),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control,
             isAvailable: CanActOnSelectionOutsideCalendar));
@@ -1756,44 +1756,44 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // plain-key gestures don't hijack type-ahead or other keys if focus is elsewhere
         // (e.g. the folder tree) while the Calendar folder happens to remain selected.
         _registry.Register(new CommandDefinition(
-            id: "calendar.toggleTodayFilter", category: "View", title: Strings.MainWindow_CmdCalendarToggleTodayFilter,
+            id: "calendar.toggleTodayFilter", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdCalendarToggleTodayFilter,
             execute: () => _vm.CalendarVm?.ToggleTodayFilterCommand.Execute(null),
             defaultKey: Key.T, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.openSourceMessage", category: "View", title: Strings.MainWindow_CmdCalendarOpenSourceMessage,
+            id: "calendar.openSourceMessage", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdCalendarOpenSourceMessage,
             execute: ActivateSelectedCalendarEvent,
             defaultKey: Key.Return, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarList.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedEvent != null));
 
         // ── Appointment authoring (Calendar category) ──
         _registry.Register(new CommandDefinition(
-            id: "calendar.newEvent", category: "Calendar", title: Strings.MainWindow_CmdCalendarNewEvent,
+            id: "calendar.newEvent", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarNewEvent,
             execute: () => _vm.CalendarVm?.NewEventCommand.Execute(null),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.editEvent", category: "Calendar", title: Strings.MainWindow_CmdCalendarEditEvent,
+            id: "calendar.editEvent", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarEditEvent,
             execute: () => _vm.CalendarVm?.EditEventCommand.Execute(_vm.CalendarVm.SelectedEvent),
             defaultKey: Key.E, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarList.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedEvent != null));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.deleteEvent", category: "Calendar", title: Strings.MainWindow_CmdCalendarDeleteEvent,
+            id: "calendar.deleteEvent", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarDeleteEvent,
             execute: () => _vm.CalendarVm?.DeleteEventCommand.Execute(_vm.CalendarVm.SelectedEvent),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarList.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedEvent != null));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.exportEvent", category: "Calendar", title: Strings.MainWindow_CmdCalendarExportEvent,
+            id: "calendar.exportEvent", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarExportEvent,
             execute: () => _vm.CalendarVm?.ExportEventCommand.Execute(_vm.CalendarVm.SelectedEvent),
             isAvailable: () => CalendarList.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedEvent != null));
 
         // #762. No default key; the File menu and the Calendar node's context menu carry it too.
         _registry.Register(new CommandDefinition(
-            id: "calendar.importIcs", category: "Calendar", title: Strings.MainWindow_CmdCalendarImportIcs,
+            id: "calendar.importIcs", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarImportIcs,
             execute: () => _vm.CalendarVm?.ImportIcsCommand.Execute(null),
             isAvailable: () => _vm.CalendarVm != null));
 
@@ -1802,14 +1802,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // that node is the primary entry point. Registered so they are also reachable — and
         // rebindable — from the Command Palette.
         _registry.Register(new CommandDefinition(
-            id: "calendar.setDefaultCalendar", category: "Calendar",
+            id: "calendar.setDefaultCalendar", category: Strings.Commands_CategoryCalendar,
             title: Strings.MainWindow_CmdCalendarSetDefaultCalendar,
             execute: SetDefaultCalendarFromSelection,
             isAvailable: () => FolderList.IsKeyboardFocusWithin
                                && (FolderList.SelectedItem as FolderTreeNode)?.IsCalendarNode == true));
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.clearDefaultCalendar", category: "Calendar", title: Strings.MainWindow_CmdCalendarClearDefaultCalendar,
+            id: "calendar.clearDefaultCalendar", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarClearDefaultCalendar,
             execute: () => Report(_vm.ClearDefaultCalendar()),
             isAvailable: () => _vm.CalendarVm != null));
 
@@ -1828,28 +1828,28 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Keep the gates focus-based — a scope that can be true in two panes at once makes which
         // command runs depend on registration order.
         _registry.Register(new CommandDefinition(
-            id: "account.moveUp", category: "View", title: Strings.MainWindow_CmdAccountMoveUp,
+            id: "account.moveUp", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdAccountMoveUp,
             execute: () => MoveSelected(TreeMove.Up, _vm.MoveAccountUp),
             defaultKey: Key.Up, defaultModifiers: ModifierKeys.Alt,
             isAvailable: IsArrangeScope,
             description: Strings.MainWindow_CmdAccountMoveUpDesc));
 
         _registry.Register(new CommandDefinition(
-            id: "account.moveDown", category: "View", title: Strings.MainWindow_CmdAccountMoveDown,
+            id: "account.moveDown", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdAccountMoveDown,
             execute: () => MoveSelected(TreeMove.Down, _vm.MoveAccountDown),
             defaultKey: Key.Down, defaultModifiers: ModifierKeys.Alt,
             isAvailable: IsArrangeScope,
             description: Strings.MainWindow_CmdAccountMoveDownDesc));
 
         _registry.Register(new CommandDefinition(
-            id: "account.moveToStart", category: "View", title: Strings.MainWindow_CmdAccountMoveToStart,
+            id: "account.moveToStart", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdAccountMoveToStart,
             execute: () => MoveSelected(TreeMove.ToStart, _vm.MoveAccountToStart),
             defaultKey: Key.Home, defaultModifiers: ModifierKeys.Alt,
             isAvailable: IsArrangeScope,
             description: Strings.MainWindow_CmdAccountMoveToStartDesc));
 
         _registry.Register(new CommandDefinition(
-            id: "account.moveToEnd", category: "View", title: Strings.MainWindow_CmdAccountMoveToEnd,
+            id: "account.moveToEnd", category: Strings.Commands_CategoryView, title: Strings.MainWindow_CmdAccountMoveToEnd,
             execute: () => MoveSelected(TreeMove.ToEnd, _vm.MoveAccountToEnd),
             defaultKey: Key.End, defaultModifiers: ModifierKeys.Alt,
             isAvailable: IsArrangeScope,
@@ -1859,12 +1859,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // No default key: the folder-tree context menu and Settings > Startup are the primary
         // entry points. Registered so both are reachable — and rebindable — from the palette.
         _registry.Register(new CommandDefinition(
-            id: "folder.setStartupFolder", category: "Mail", title: Strings.MainWindow_CmdFolderSetStartupFolder,
+            id: "folder.setStartupFolder", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderSetStartupFolder,
             execute: SetStartupFolderFromSelection,
             isAvailable: () => FolderList.IsKeyboardFocusWithin && FolderList.SelectedItem != null));
 
         _registry.Register(new CommandDefinition(
-            id: "folder.clearStartupFolder", category: "Mail", title: Strings.MainWindow_CmdFolderClearStartupFolder,
+            id: "folder.clearStartupFolder", category: Strings.Commands_CategoryMail, title: Strings.MainWindow_CmdFolderClearStartupFolder,
             execute: () => Report(_vm.ClearStartupFolder())));
 
         // ── Respond to a pending invitation (Enter opens the menu; these are the palette entries) ──
@@ -1879,63 +1879,63 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
 
         _registry.Register(new CommandDefinition(
-            id: "calendar.acceptInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarAcceptInvite,
+            id: "calendar.acceptInvite", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarAcceptInvite,
             execute: () => RespondSelected("ACCEPTED"),
             isAvailable: PendingInviteFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.tentativeInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarTentativeInvite,
+            id: "calendar.tentativeInvite", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarTentativeInvite,
             execute: () => RespondSelected("TENTATIVE"),
             isAvailable: PendingInviteFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.declineInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarDeclineInvite,
+            id: "calendar.declineInvite", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarDeclineInvite,
             execute: () => RespondSelected("DECLINED"),
             isAvailable: PendingInviteFocused));
 
         // No default key: Ctrl+Shift+S (view.search) routes here while the calendar is open,
         // so search is ONE gesture app-wide. Palette entry + rebindable id kept.
         _registry.Register(new CommandDefinition(
-            id: "calendar.search", category: "Calendar", title: Strings.MainWindow_CmdCalendarSearch,
+            id: "calendar.search", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarSearch,
             execute: OpenCalendarSearch,
             isAvailable: () => _vm.IsCalendarView));
 
         // ── Calendar views + period navigation (Calendar category) ──
         _registry.Register(new CommandDefinition(
-            id: "calendar.viewAgenda", category: "Calendar", title: Strings.MainWindow_CmdCalendarViewAgenda,
+            id: "calendar.viewAgenda", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarViewAgenda,
             execute: () => _vm.CalendarVm?.ShowAgendaCommand.Execute(null),
             defaultKey: Key.A, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.viewDay", category: "Calendar", title: Strings.MainWindow_CmdCalendarViewDay,
+            id: "calendar.viewDay", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarViewDay,
             execute: () => _vm.CalendarVm?.ShowDayCommand.Execute(null),
             defaultKey: Key.D, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.viewWeek", category: "Calendar", title: Strings.MainWindow_CmdCalendarViewWeek,
+            id: "calendar.viewWeek", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarViewWeek,
             execute: () => _vm.CalendarVm?.ShowWeekCommand.Execute(null),
             defaultKey: Key.W, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.drillIntoDay", category: "Calendar", title: Strings.MainWindow_CmdCalendarDrillIntoDay,
+            id: "calendar.drillIntoDay", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarDrillIntoDay,
             execute: DrillIntoSelectedDay,
             defaultKey: Key.Return, defaultModifiers: ModifierKeys.None,
             isAvailable: () => MonthGrid.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedMonthCell != null));
         _registry.Register(new CommandDefinition(
-            id: "calendar.viewMonth", category: "Calendar", title: Strings.MainWindow_CmdCalendarViewMonth,
+            id: "calendar.viewMonth", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarViewMonth,
             execute: () => _vm.CalendarVm?.ShowMonthCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.None,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.prevPeriod", category: "Calendar", title: Strings.MainWindow_CmdCalendarPrevPeriod,
+            id: "calendar.prevPeriod", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarPrevPeriod,
             execute: () => _vm.CalendarVm?.PreviousPeriodCommand.Execute(null),
             defaultKey: Key.Left, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.nextPeriod", category: "Calendar", title: Strings.MainWindow_CmdCalendarNextPeriod,
+            id: "calendar.nextPeriod", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarNextPeriod,
             execute: () => _vm.CalendarVm?.NextPeriodCommand.Execute(null),
             defaultKey: Key.Right, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => CalendarPaneFocused));
         _registry.Register(new CommandDefinition(
-            id: "calendar.goToDate", category: "Calendar", title: Strings.MainWindow_CmdCalendarGoToDate,
+            id: "calendar.goToDate", category: Strings.Commands_CategoryCalendar, title: Strings.MainWindow_CmdCalendarGoToDate,
             execute: () => _vm.CalendarVm?.RequestGoToDateCommand.Execute(null),
             defaultKey: Key.G, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsCalendarView));

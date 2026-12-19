@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -78,32 +79,32 @@ public partial class UnifiedRulesWindow : Window
         void Run(System.Windows.Input.ICommand c) { if (c.CanExecute(null)) c.Execute(null); }
 
         _registry.Register(new CommandDefinition(
-            id: "rules.new", category: "Rules", title: "New Rule",
+            id: "rules.new", category: Strings.Commands_CategoryRules, title: "New Rule",
             execute: () => Run(_vm.NewRuleCommand),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "rules.edit", category: "Rules", title: "Edit Rule",
+            id: "rules.edit", category: Strings.Commands_CategoryRules, title: "Edit Rule",
             execute: () => Run(_vm.EditRuleCommand), isAvailable: () => _vm.CanEditSelected));
         _registry.Register(new CommandDefinition(
-            id: "rules.delete", category: "Rules", title: "Delete Rule",
+            id: "rules.delete", category: Strings.Commands_CategoryRules, title: "Delete Rule",
             execute: () => Run(_vm.DeleteRuleCommand), isAvailable: () => _vm.CanModifySelected));
         _registry.Register(new CommandDefinition(
-            id: "rules.toggle", category: "Rules", title: "Enable or Disable Rule",
+            id: "rules.toggle", category: Strings.Commands_CategoryRules, title: "Enable or Disable Rule",
             execute: () => Run(_vm.ToggleEnabledCommand), isAvailable: () => _vm.CanModifySelected));
         _registry.Register(new CommandDefinition(
-            id: "rules.moveUp", category: "Rules", title: "Move Rule Up",
+            id: "rules.moveUp", category: Strings.Commands_CategoryRules, title: "Move Rule Up",
             execute: () => Run(_vm.MoveUpCommand), isAvailable: () => _vm.CanMoveUp));
         _registry.Register(new CommandDefinition(
-            id: "rules.moveDown", category: "Rules", title: "Move Rule Down",
+            id: "rules.moveDown", category: Strings.Commands_CategoryRules, title: "Move Rule Down",
             execute: () => Run(_vm.MoveDownCommand), isAvailable: () => _vm.CanMoveDown));
         _registry.Register(new CommandDefinition(
-            id: "rules.test", category: "Rules", title: "Test Rule Against the Message List",
+            id: "rules.test", category: Strings.Commands_CategoryRules, title: "Test Rule Against the Message List",
             execute: () => Run(_vm.TestRuleCommand), isAvailable: () => _vm.CanTestSelected));
         _registry.Register(new CommandDefinition(
-            id: "rules.runOnExisting", category: "Rules", title: "Run Rules on Existing Mail",
+            id: "rules.runOnExisting", category: Strings.Commands_CategoryRules, title: "Run Rules on Existing Mail",
             execute: () => Run(_vm.RunOnExistingCommand), isAvailable: () => _vm.CanRunOnExisting));
         _registry.Register(new CommandDefinition(
-            id: "rules.close", category: "Rules", title: "Close",
+            id: "rules.close", category: Strings.Commands_CategoryRules, title: "Close",
             execute: Close, defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }
 

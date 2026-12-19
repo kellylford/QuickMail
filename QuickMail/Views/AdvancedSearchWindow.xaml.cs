@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -47,13 +48,13 @@ public partial class AdvancedSearchWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.search", category: "Mail", title: "Search",
+            id: "advancedSearch.search", category: Strings.Commands_CategoryMail, title: "Search",
             execute: RunSearch));
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.clear", category: "Mail", title: "Clear Fields",
+            id: "advancedSearch.clear", category: Strings.Commands_CategoryMail, title: "Clear Fields",
             execute: ClearFields));
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.close", category: "Mail", title: "Close Advanced Search",
+            id: "advancedSearch.close", category: Strings.Commands_CategoryMail, title: "Close Advanced Search",
             execute: Close,
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

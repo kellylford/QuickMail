@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -71,11 +72,11 @@ public partial class EventEditorWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "editor.save", category: "Calendar", title: "Save appointment",
+            id: "editor.save", category: Strings.Commands_CategoryCalendar, title: "Save appointment",
             execute: () => _vm.SaveCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "editor.cancel", category: "Calendar", title: "Cancel",
+            id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: "Cancel",
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -52,12 +53,12 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
     private void RegisterCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "preview.close", category: "View", title: "Close Preview",
+            id: "preview.close", category: Strings.Commands_CategoryView, title: "Close Preview",
             execute: Close,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "preview.commandPalette", category: "View", title: "Command Palette",
+            id: "preview.commandPalette", category: Strings.Commands_CategoryView, title: "Command Palette",
             execute: OpenCommandPalette));
     }
 

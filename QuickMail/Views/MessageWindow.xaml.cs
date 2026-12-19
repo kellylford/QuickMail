@@ -15,6 +15,7 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -156,100 +157,100 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            id: "message.reply", category: "Mail", title: "Reply",
+            id: "message.reply", category: Strings.Commands_CategoryMail, title: "Reply",
             execute: () => _vm.ReplyCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.replyAll", category: "Mail", title: "Reply All",
+            id: "message.replyAll", category: Strings.Commands_CategoryMail, title: "Reply All",
             execute: () => _vm.ReplyAllCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.forward", category: "Mail", title: "Forward",
+            id: "message.forward", category: Strings.Commands_CategoryMail, title: "Forward",
             execute: () => _vm.ForwardCommand.Execute(null),
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // Edit as New Message (#1151), for any message, an opened .eml file included. No default key,
         // as on the main window; a key assigned there to mail.editAsNew is carried over (MainCommandIds).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.editAsNew", category: "Mail", title: "Edit as New Message",
+            id: "message.editAsNew", category: Strings.Commands_CategoryMail, title: "Edit as New Message",
             description: "Start a new message with this message's recipients, subject, body and attachments",
             execute: () => _vm.EditAsNewMessageCommand.Execute(null)));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.delete", category: "Mail", title: "Delete",
+            id: "message.delete", category: Strings.Commands_CategoryMail, title: "Delete",
             execute: () => _vm.DeleteMessageCommand.Execute(null),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsInMailbox));
 
         // The main window's Move to Archive, on this window's message (#1010).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.archive", category: "Mail", title: "Move to Archive",
+            id: "message.archive", category: Strings.Commands_CategoryMail, title: "Move to Archive",
             execute: () => _vm.ArchiveMessageCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.markRead", category: "Mail", title: "Mark as Read",
+            id: "message.markRead", category: Strings.Commands_CategoryMail, title: "Mark as Read",
             execute: () => _vm.MarkReadCommand.Execute(null),
             defaultKey: Key.Q, defaultModifiers: ModifierKeys.Control,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.grabAddresses", category: "Contacts", title: "Grab Addresses from Message",
+            id: "message.grabAddresses", category: Strings.Commands_CategoryContacts, title: "Grab Addresses from Message",
             execute: () => _vm.GrabAddressesCommand.Execute(null),
             defaultKey: Key.G, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // The main window's gestures for the same two actions. Neither was here, so a message read in
         // its own window could not become a rule, nor could the Rules Manager be reached from it.
         _localRegistry.Register(new CommandDefinition(
-            id: "message.createRule", category: "Mail", title: "Create Rule from Message",
+            id: "message.createRule", category: Strings.Commands_CategoryMail, title: "Create Rule from Message",
             execute: () => _vm.CreateRuleFromMessageCommand.Execute(null),
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => _vm.IsInMailbox));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.manageRules", category: "Mail", title: "Manage Rules",
+            id: "window.manageRules", category: Strings.Commands_CategoryMail, title: "Manage Rules",
             execute: () => _vm.ManageRulesCommand.Execute(null),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.togglePlainText", category: "View", title: "Toggle Plain Text View",
+            id: "window.togglePlainText", category: Strings.Commands_CategoryView, title: "Toggle Plain Text View",
             execute: TogglePlainTextView,
             defaultKey: Key.H, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.loadPictures", category: "View", title: "Load Pictures",
+            id: "window.loadPictures", category: Strings.Commands_CategoryView, title: "Load Pictures",
             execute: LoadWebPictures,
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.previousMessage", category: "Mail", title: "Previous Message",
+            id: "window.previousMessage", category: Strings.Commands_CategoryMail, title: "Previous Message",
             execute: () => _vm.PreviousMessageCommand.Execute(null),
             defaultKey: Key.Left, defaultModifiers: ModifierKeys.Alt,
             isAvailable: () => _vm.CanNavigatePrevious));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.nextMessage", category: "Mail", title: "Next Message",
+            id: "window.nextMessage", category: Strings.Commands_CategoryMail, title: "Next Message",
             execute: () => _vm.NextMessageCommand.Execute(null),
             defaultKey: Key.Right, defaultModifiers: ModifierKeys.Alt,
             isAvailable: () => _vm.CanNavigateNext));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.focusAttachments", category: "View", title: "Focus Attachment List",
+            id: "window.focusAttachments", category: Strings.Commands_CategoryView, title: "Focus Attachment List",
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.moveToMainWindow", category: "View", title: "Move to Main Window",
+            id: "window.moveToMainWindow", category: Strings.Commands_CategoryView, title: "Move to Main Window",
             execute: () => _vm.MoveToMainWindowCommand.Execute(null),
             isAvailable: () => _vm.IsInMailbox));
 
         // Copy attachments to the Windows clipboard as files (#929). Scoped to the attachment list,
         // so Ctrl+C anywhere else in this window keeps copying text.
         _localRegistry.Register(new CommandDefinition(
-            id: "message.copyAttachment", category: "Mail", title: "Copy Attachment",
+            id: "message.copyAttachment", category: Strings.Commands_CategoryMail, title: "Copy Attachment",
             description: "Copy the selected attachment, to paste into Explorer or a message",
             execute: async () =>
             {
@@ -260,7 +261,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             isAvailable: () => AttachmentList.IsKeyboardFocusWithin && AttachmentList.SelectedItem is AttachmentModel));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.copyAllAttachments", category: "Mail", title: "Copy All Attachments",
+            id: "message.copyAllAttachments", category: Strings.Commands_CategoryMail, title: "Copy All Attachments",
             description: "Copy every attachment of this message, to paste into Explorer or a message",
             execute: async () => await _vm.CopyAllAttachmentsCommand.ExecuteAsync(null),
             isAvailable: () => _vm.MessageDetail?.Attachments.Count > 0));
@@ -268,19 +269,19 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Save, Save As and Print (#728) - the same gestures as the main window's. The work is routed
         // back to MainViewModel (SaveAction and friends), with this window's own dialogs (SaveUi).
         _localRegistry.Register(new CommandDefinition(
-            id: "message.save", category: "Mail", title: "Save",
+            id: "message.save", category: Strings.Commands_CategoryMail, title: "Save",
             description: "Save this message in your default format and folder, without asking",
             execute: () => _vm.SaveMessageCommand.Execute(null),
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.saveAs", category: "Mail", title: "Save As…",
+            id: "message.saveAs", category: Strings.Commands_CategoryMail, title: "Save As…",
             description: "Choose where to save this message, and in which format",
             execute: () => _vm.SaveMessageAsCommand.Execute(null),
             defaultKey: Key.F12, defaultModifiers: ModifierKeys.None));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "message.print", category: "Mail", title: "Print…",
+            id: "message.print", category: Strings.Commands_CategoryMail, title: "Print…",
             execute: () => _vm.PrintMessageCommand.Execute(null),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control));
 
@@ -290,7 +291,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // WatchToggleRequested) rather than done here: the watch list is one thing, and the main
         // window has rows and a possibly-open watched folder to keep in step with it.
         _localRegistry.Register(new CommandDefinition(
-            id: "window.toggleWatch", category: "Mail", title: "Watch Conversation",
+            id: "window.toggleWatch", category: Strings.Commands_CategoryMail, title: "Watch Conversation",
             description: "Watch or unwatch this message's conversation",
             execute: RequestWatchToggle,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
@@ -302,22 +303,22 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         // Category "Mail" matches mail.acceptInvite and friends in MainViewModel: the same three
         // actions must not group differently depending on which palette the user opened.
         _localRegistry.Register(new CommandDefinition(
-            id: "window.acceptInvite", category: "Mail", title: "Accept Invitation",
+            id: "window.acceptInvite", category: Strings.Commands_CategoryMail, title: "Accept Invitation",
             execute: () => RespondToInvite(InviteResponse.Accept),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.tentativeInvite", category: "Mail", title: "Tentatively Accept Invitation",
+            id: "window.tentativeInvite", category: Strings.Commands_CategoryMail, title: "Tentatively Accept Invitation",
             execute: () => RespondToInvite(InviteResponse.Tentative),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.declineInvite", category: "Mail", title: "Decline Invitation",
+            id: "window.declineInvite", category: Strings.Commands_CategoryMail, title: "Decline Invitation",
             execute: () => RespondToInvite(InviteResponse.Decline),
             isAvailable: CanRespondToInvite));
 
         _localRegistry.Register(new CommandDefinition(
-            id: "window.close", category: "View", title: "Close Window",
+            id: "window.close", category: Strings.Commands_CategoryView, title: "Close Window",
             execute: Close,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control));
     }

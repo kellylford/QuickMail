@@ -3619,6 +3619,10 @@
     <value>Views</value>
     <comment>Command palette (Ctrl+Shift+P): the category shown for every "Views" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
   </data>
+  <data name="Commands_CategoryFlag" xml:space="preserve">
+    <value>Flag</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Flag" command, in every window (the Manage Flags window's commands). One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
   <data name="MainVmParts_ExportSettingsCommand" xml:space="preserve">
     <value>Export Settings…</value>
     <comment>Command palette: command that exports settings to a file.</comment>
