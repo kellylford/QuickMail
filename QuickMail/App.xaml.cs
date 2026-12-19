@@ -542,6 +542,12 @@ public partial class App : Application
                         }
                     }
                 }
+
+                // One-time drop of IMAP bodies cached with the wrong charset (#1280). It reads every cached
+                // body, so it runs off the UI thread rather than holding the window back; a message opened
+                // before it reaches it shows the old copy that once. RunOnceAsync never throws.
+                var repairAccounts = accounts.ToList();
+                _ = Task.Run(() => LegacyCharsetCacheRepair.RunOnceAsync(profile.ProfileDir, repairAccounts, localStore));
             }
 
             // One-time sender-address backfill (#803): rows cached before from_email existed get it filled in

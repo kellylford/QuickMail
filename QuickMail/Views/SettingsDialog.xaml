@@ -238,7 +238,7 @@
                             <StackPanel>
                                 <CheckBox Content="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrash}"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowAConfirmationDialogBeforePermanentlyName}"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrashName}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_RecommendedEmptyingTrashCannotBeUndone}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every
@@ -295,7 +295,6 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <Button Content="{x:Static res:Strings.Settings_ChooseFolder}"
                                             Command="{Binding ChooseSaveFolderCommand}"
-                                            AutomationProperties.Name="{x:Static res:Strings.Settings_ChooseSaveFolderName}"
                                             MinWidth="90" Margin="0,0,8,0"/>
                                     <Button Content="{x:Static res:Strings.Settings_UseDocuments}"
                                             Command="{Binding UseDocumentsFolderCommand}"
@@ -334,8 +333,7 @@
                                   AutomationProperties.Name="{x:Static res:Strings.Settings_DesktopShortcutSettingsName}">
                             <StackPanel>
                                 <CheckBox Content="{x:Static res:Strings.Settings_KeepAQuickMailShortcutOnThe}"
-                                          IsChecked="{Binding DesktopShortcut, Mode=TwoWay}"
-                                          AutomationProperties.Name="{x:Static res:Strings.Settings_DesktopShortcutName}"/>
+                                          IsChecked="{Binding DesktopShortcut, Mode=TwoWay}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_TheStartMenuEntryIsAlways}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -387,7 +385,7 @@
                                         AutomationProperties.Name="{x:Static res:Strings.Settings_ForgetPeopleIVeSentToName}"/>
                                 <CheckBox Content="{x:Static res:Strings.Settings_AutomaticallySaveDraftsWhileComposing}"
                                           IsChecked="{Binding AutoSaveDrafts, Mode=TwoWay}"
-                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AutomaticallySaveTheMessageAsAName}"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AutomaticallySaveDraftsWhileComposingName}"/>
                                 <TextBlock Text="{x:Static res:Strings.Settings_AutoSaveIsQuietTheTime}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
@@ -511,7 +509,8 @@
                                 <CheckBox Content="{x:Static res:Strings.Settings_AnnounceFormattingWhileNavigatingInHTML}"
                                           IsChecked="{Binding AnnounceFormattingWhileNavigating, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AnnounceBlockTypeSuchAsHeadingName}"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AnnounceFormattingWhileNavigatingName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_AnnounceFormattingWhileNavigatingHelp}"/>
 
                                 <!-- "Announce flag status" used to live here. Flag is now one
                                      orderable field among many, so the checkbox would be a second
@@ -1139,8 +1138,7 @@
                     AutomationProperties.Name="{x:Static res:Strings.Settings_SaveSettingsName}"/>
             <Button Content="{x:Static res:Strings.Settings_Cancel}"
                     IsCancel="True"
-                    MinWidth="75"
-                    AutomationProperties.Name="{x:Static res:Strings.Settings_CancelAndCloseWithoutSavingName}"/>
+                    MinWidth="75"/>
         </StackPanel>
 
     </Grid>
