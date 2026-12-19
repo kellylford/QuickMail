@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -31,12 +32,12 @@ public partial class MainViewModel
         if (toSave.Count == 0)
         {
             if (messages.Count > 0)
-                Report(report, "Messages waiting in the Outbox cannot be saved until they are sent.", AnnouncementCategory.Result);
+                Report(report, Strings.MainVmParts_OutboxCannotSave, AnnouncementCategory.Result);
             return;
         }
 
         if (toSave.Count > 1 && !chooseLocation)
-            Report(report, $"Saving {toSave.Count} messages…", AnnouncementCategory.Status);
+            Report(report, StringsHelper.Format(Strings.MainVmParts_SavingMessages, toSave.Count), AnnouncementCategory.Status);
 
         try
         {
@@ -48,7 +49,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             LogService.Log($"SaveMessages: {ex.GetType().Name} (0x{ex.HResult:X8})");
-            Report(report, $"Could not save: {ex.Message}", AnnouncementCategory.Result);
+            Report(report, StringsHelper.Format(Strings.MainVmParts_SaveFailed, ex.Message), AnnouncementCategory.Result);
         }
     }
 
@@ -58,7 +59,7 @@ public partial class MainViewModel
         if (message is null) return;
         if (IsOutboxRow(message))
         {
-            Report(report, "Messages waiting in the Outbox cannot be printed until they are sent.", AnnouncementCategory.Result);
+            Report(report, Strings.MainVmParts_OutboxCannotPrint, AnnouncementCategory.Result);
             return;
         }
         try
@@ -71,7 +72,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             LogService.Log($"PrintMessage: {ex.GetType().Name} (0x{ex.HResult:X8})");
-            Report(report, $"Could not print: {ex.Message}", AnnouncementCategory.Result);
+            Report(report, StringsHelper.Format(Strings.MainVmParts_PrintFailed, ex.Message), AnnouncementCategory.Result);
         }
     }
 
@@ -98,7 +99,7 @@ public partial class MainViewModel
                  || string.Equals(account.AccountLabel, account.Username, StringComparison.OrdinalIgnoreCase))
             accountLabel = account.AccountLabel;
         else
-            accountLabel = $"{account.AccountLabel} ({account.Username})";
+            accountLabel = StringsHelper.Format(Strings.MainVmParts_AccountWithAddress, account.AccountLabel, account.Username);
 
         CachedFolders.TryGetValue(message.AccountId, out var folders);
         var folderPath = FolderPaths.Describe(message.FolderName, folders, message.FolderDisplayName);

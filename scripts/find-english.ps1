@@ -60,15 +60,20 @@ foreach ($proc in $procs) {
         try { $title = $window.Current.Name }
         catch [System.Windows.Automation.ElementNotAvailableException] { continue }   # closed meanwhile
         $count = 0
-        # Depth-first, carrying whether an ancestor is a data container.
+        # Depth-first, carrying whether an ancestor is a data container and which window the
+        # element is in. An owned dialog sits in the tree as a child Window of its owner, so its
+        # controls are reported under the dialog's own title, not the owner's.
         $stack = [System.Collections.Generic.Stack[object]]::new()
-        $stack.Push(@($window, $false))
+        $stack.Push(@($window, $false, $title))
         while ($stack.Count -gt 0 -and $count -lt $MaxNodes) {
-            $item, $inData = $stack.Pop()
+            $item, $inData, $inWindow = $stack.Pop()
             $count++
             try {
                 $info = $item.Current
                 $type = $info.ControlType.ProgrammaticName -replace '^ControlType\.', ''
+                if ($type -eq 'Window') {
+                    $inWindow = if ([string]::IsNullOrWhiteSpace($info.Name)) { "$inWindow > (untitled window)" } else { $info.Name }
+                }
                 $isData = $inData -or ($dataTypes -contains $type)
                 foreach ($prop in @(
                         @{ Name = 'Name'; Text = $info.Name },
@@ -76,7 +81,7 @@ foreach ($proc in $procs) {
                         @{ Name = 'ItemStatus'; Text = $info.ItemStatus })) {
                     if (Test-Text $prop.Text) {
                         $rows.Add([pscustomobject]@{
-                                Window       = $title
+                                Window       = $inWindow
                                 ControlType  = $type
                                 AutomationId = $info.AutomationId
                                 Property     = $prop.Name
@@ -90,13 +95,22 @@ foreach ($proc in $procs) {
                 $room = $MaxNodes - $count - $stack.Count
                 $children = [System.Collections.Generic.List[object]]::new()
                 while ($child -and $children.Count -lt $room) { $children.Add($child); $child = $walker.GetNextSibling($child) }
-                for ($i = $children.Count - 1; $i -ge 0; $i--) { $stack.Push(@($children[$i], $isData)) }
+                # Owned dialogs go on the stack last so they are walked first: a big message list
+                # in the owner must not use up MaxNodes before the dialog is reached.
+                $windows = [System.Collections.Generic.List[object]]::new()
+                for ($i = $children.Count - 1; $i -ge 0; $i--) {
+                    $isWindow = $false
+                    try { $isWindow = $children[$i].Current.ControlType -eq [System.Windows.Automation.ControlType]::Window }
+                    catch [System.Windows.Automation.ElementNotAvailableException] { }
+                    if ($isWindow) { $windows.Add($children[$i]) } else { $stack.Push(@($children[$i], $isData, $inWindow)) }
+                }
+                foreach ($w in $windows) { $stack.Push(@($w, $isData, $inWindow)) }
             }
             catch [System.Windows.Automation.ElementNotAvailableException] {
                 # The element went away while we walked; nothing to report.
             }
         }
-        if ($count -ge $MaxNodes) { Write-Warning "Stopped after $MaxNodes elements in '$title'." }
+        if ($count -ge $MaxNodes) { Write-Warning "Stopped after $MaxNodes elements in '$title' (last in '$inWindow')." }
     }
 }
 

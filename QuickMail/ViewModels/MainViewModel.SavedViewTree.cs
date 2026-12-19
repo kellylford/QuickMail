@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -39,22 +40,22 @@ public partial class MainViewModel
     public string? DeleteFolderRefusal(FolderTreeNode? node)
     {
         if (node is null)
-            return "Select a folder in the folder tree first.";
+            return Strings.MainVmParts_SelectFolderInTreeFirst;
         if (node.IsCalendarNode || (node.Folder is { } cal && IsCalendarFolderName(cal.FullName)))
-            return $"'{node.Label}' is a calendar, not a mail folder, so it cannot be deleted.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedCalendar, node.Label);
         if (node.IsHeader && node.AccountId is not null)
-            return $"'{node.Label}' is an account, not a folder. To remove an account, use Manage Accounts.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedAccount, node.Label);
         if (node.IsHeader)
-            return $"'{node.Label}' is a heading, not a folder, so it cannot be deleted.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedHeading, node.Label);
         if (node.Folder is not { } folder)
-            return $"'{node.Label}' is part of a folder path on the server, not a folder, so it cannot be deleted.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedPathPart, node.Label);
         if (IsViewSentinel(folder.FullName))
-            return $"'{node.Label}' is a saved view, not a folder. To delete a view, use Manage Views on the View menu.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedSavedView, node.Label);
         // All Inboxes, an account's All Mail and the like: no account, or a sentinel no server has.
         // An account this ViewModel has not heard of is let through, as FolderCrudRefusal does; the
         // backend answers for that one itself.
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0')
-            return $"'{node.Label}' is a view, not a folder, so it cannot be deleted.";
+            return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedView, node.Label);
         return FolderCrudRefusal(folder, "deleted");
     }
 
@@ -83,13 +84,13 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             LogService.Log("DeleteSavedView", ex);
-            SetStatus($"The view '{view.Name}' could not be deleted: {ex.Message}", AnnouncementCategory.Result);
+            SetStatus(StringsHelper.Format(Strings.MainVmParts_ViewDeleteFailed, view.Name, ex.Message), AnnouncementCategory.Result);
             return false;
         }
 
         // An outcome, so said as a Result, and before leaving the view, whose loading can take a
         // round trip to the server.
-        SetStatus($"View '{view.Name}' deleted.", AnnouncementCategory.Result);
+        SetStatus(StringsHelper.Format(Strings.MainVmParts_ViewDeleted, view.Name), AnnouncementCategory.Result);
 
         await ReloadSavedViewsAsync();
         return true;
