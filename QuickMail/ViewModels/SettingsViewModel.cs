@@ -446,7 +446,7 @@ public partial class SettingsViewModel : ObservableObject
     // ── Language (#1313) ──────────────────────────────────────────────────────
 
     /// <summary>"Same as Windows", then each available language by its own name.</summary>
-    public IReadOnlyList<LanguageOption> LanguageOptions { get; } = BuildLanguageOptions(UiLanguage.Available);
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } = BuildLanguageOptions(UiLanguage.Available, System.Globalization.CultureInfo.CurrentUICulture);
 
     /// <summary>
     /// The Language group shows only once there is a language to choose besides English. Until a
@@ -461,9 +461,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _selectedLanguage = UiLanguage.FollowWindows;
 
-    internal static IReadOnlyList<LanguageOption> BuildLanguageOptions(IReadOnlyList<string> available) =>
+    internal static IReadOnlyList<LanguageOption> BuildLanguageOptions(IReadOnlyList<string> available, System.Globalization.CultureInfo ui) =>
         [new LanguageOption(UiLanguage.FollowWindows, Resources.Strings.Settings_LanguageFollowWindows),
-         .. available.Select(tag => new LanguageOption(tag, UiLanguage.NativeName(tag)))];
+         .. available.Select(tag => new LanguageOption(tag, UiLanguage.ListedName(tag, ui)))];
 
     // ── Saving messages (#728) ────────────────────────────────────────────────
 

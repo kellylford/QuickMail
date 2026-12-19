@@ -182,7 +182,40 @@ public static class UiLanguage
     /// <summary>A language's name in that language, as language pickers show it ("English", "Nederlands").</summary>
     public static string NativeName(string tag)
     {
-        var name = CultureInfo.GetCultureInfo(tag).NativeName;
-        return name.Length == 0 ? tag : char.ToUpper(name[0], CultureInfo.GetCultureInfo(tag)) + name[1..];
+        var culture = CultureInfo.GetCultureInfo(tag);
+        return Capitalize(culture.NativeName, culture, tag);
     }
+
+    /// <summary>
+    /// A language as the Settings Language box lists it: its own name, then its name in the
+    /// language QuickMail is shown in, as Windows' language settings do ("Nederlands (Dutch)" in
+    /// English, "English (Engels)" in Dutch). The current language, or one whose two names are
+    /// the same, is just its own name. Someone shown a language they can't read still finds their
+    /// own. The second name comes from ICU, in <paramref name="ui"/>'s language. Windows before
+    /// 10 version 1903 has no ICU, and .NET's NLS fallback names a language in the Windows display
+    /// language instead, so there the second name may be in that language or match the first and
+    /// be left out. The list still works; only that second name differs.
+    /// </summary>
+    public static string ListedName(string tag, CultureInfo ui)
+    {
+        var native = NativeName(tag);
+        var culture = CultureInfo.GetCultureInfo(tag);
+        if (string.Equals(culture.TwoLetterISOLanguageName, ui.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase))
+            return native;
+
+        // CultureInfo.DisplayName is in the current UI language, so read it with ui applied.
+        var before = CultureInfo.CurrentUICulture;
+        string local;
+        try
+        {
+            CultureInfo.CurrentUICulture = ui;
+            local = Capitalize(culture.DisplayName, ui, tag);
+        }
+        finally { CultureInfo.CurrentUICulture = before; }
+
+        return string.Equals(local, native, StringComparison.OrdinalIgnoreCase) ? native : $"{native} ({local})";
+    }
+
+    private static string Capitalize(string name, CultureInfo culture, string fallback) =>
+        name.Length == 0 ? fallback : char.ToUpper(name[0], culture) + name[1..];
 }

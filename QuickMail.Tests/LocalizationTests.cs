@@ -140,6 +140,21 @@ public class LocalizationTests
         Assert.Equal("Nederlands", UiLanguage.NativeName("nl"));
     }
 
+    // The Language box lists a language by its own name and, unless it is the language shown, by
+    // its name in the language shown too, as Windows' language settings do.
+    [Theory]
+    [InlineData("nl", "en-US", "Nederlands (Dutch)")]
+    [InlineData("en", "en-US", "English")]
+    [InlineData("en", "nl-NL", "English (Engels)")]
+    [InlineData("nl", "nl-BE", "Nederlands")]
+    [InlineData("nl", "de-DE", "Nederlands (Niederländisch)")]
+    public void ALanguageIsListedByItsOwnNameAndTheShownLanguagesName(string tag, string ui, string expected)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        Assert.Equal(expected, UiLanguage.ListedName(tag, CultureInfo.GetCultureInfo(ui)));
+        Assert.Same(before, CultureInfo.CurrentUICulture);   // put back as it was
+    }
+
     [Fact]
     public void ConfigIniRoundTripsTheLanguageAndDropsAnUnknownOne()
     {
@@ -159,29 +174,33 @@ public class LocalizationTests
     // ── Settings ─────────────────────────────────────────────────────────────
 
     [Fact]
-    public void SettingsOffersSameAsWindowsThenEachLanguageByItsOwnName()
+    public void SettingsOffersSameAsWindowsThenEachLanguageByItsOwnAndEnglishName()
     {
-        var options = SettingsViewModel.BuildLanguageOptions(["en", "nl"]);
-        Assert.Equal(["Same as Windows", "English", "Nederlands"], options.Select(o => o.Name));
+        var options = SettingsViewModel.BuildLanguageOptions(["en", "nl"], CultureInfo.GetCultureInfo("en"));
+        Assert.Equal(["Same as Windows", "English", "Nederlands (Dutch)"], options.Select(o => o.Name));
         Assert.Equal(["", "en", "nl"], options.Select(o => o.Tag));
         // A screen reader reads a bound item's name from ToString().
-        Assert.Equal("Nederlands", options[2].ToString());
+        Assert.Equal("Nederlands (Dutch)", options[2].ToString());
     }
 
     [Fact]
     public void SettingsHidesTheLanguageBoxUntilThereIsALanguageBesidesEnglish()
     {
         // English alone: a box offering only "Same as Windows" and "English" stays hidden.
-        Assert.False(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en"])));
-        Assert.True(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en", "nl"])));
+        Assert.False(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en"], CultureInfo.GetCultureInfo("en"))));
+        Assert.True(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en", "nl"], CultureInfo.GetCultureInfo("en"))));
     }
 
     [Fact]
     public void SettingsOffersDutchNowThatItHasATranslation()
     {
         var vm = WithUiCulture("en-US", () => new SettingsViewModel(new StubConfigService(), new StubCommandRegistry()));
-        Assert.Equal(["Same as Windows", "English", "Nederlands"], vm.LanguageOptions.Select(o => o.Name));
+        Assert.Equal(["Same as Windows", "English", "Nederlands (Dutch)"], vm.LanguageOptions.Select(o => o.Name));
         Assert.True(vm.ShowLanguageSetting);
+
+        // In Dutch, English is named in Dutch too, and Dutch only by its own name.
+        var dutch = WithUiCulture("nl-NL", () => new SettingsViewModel(new StubConfigService(), new StubCommandRegistry()));
+        Assert.Equal(["English (Engels)", "Nederlands"], dutch.LanguageOptions.Skip(1).Select(o => o.Name));
         Assert.Equal("nl", UiLanguage.Normalize("nl", UiLanguage.Available));
     }
 
@@ -311,6 +330,40 @@ public class LocalizationTests
             .First(d => !translated.Contains((string)d.Attribute("name")!));
         Assert.Equal((string)untranslated.Element("value")!,
             Strings.ResourceManager.GetString((string)untranslated.Attribute("name")!, nl));
+    }
+
+    // Each translated string records the English it was translated from ("Translates: …"). When
+    // the English changes, as a sync from main can do, the translation no longer says what the
+    // app now says, and this fails: drop the string so it shows the new English, or have the
+    // translator redo it and update the comment. The record is the comment's first line; a
+    // translator's own note can follow on later lines. A key removed from the English fails
+    // EveryTranslationKeepsThePlaceholdersAndPluralPairsOfTheEnglish instead.
+    [Fact]
+    public void EveryTranslatedStringStillTranslatesTheCurrentEnglish()
+    {
+        var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+        var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
+        var files = Directory.GetFiles(dir, "Strings.*.resx");
+        Assert.NotEmpty(files);
+
+        var stale = new List<string>();
+        var checkedCount = 0;
+        foreach (var file in files)
+            foreach (var d in XDocument.Load(file).Root!.Elements("data"))
+            {
+                var key = (string)d.Attribute("name")!;
+                var comment = ((string?)d.Element("comment") ?? "").Split('\n')[0].TrimEnd('\r');
+                const string prefix = "Translates: ";
+                if (!comment.StartsWith(prefix, StringComparison.Ordinal))
+                    stale.Add($"{Path.GetFileName(file)} {key}: its comment must start with \"{prefix}\" and the English it translates, on a line of its own");
+                else if (english.TryGetValue(key, out var now) && comment[prefix.Length..] != now)
+                    stale.Add($"{Path.GetFileName(file)} {key}: translated from \"{comment[prefix.Length..]}\", the English is now \"{now}\"");
+                checkedCount++;
+            }
+
+        Assert.True(checkedCount > 500, $"Only {checkedCount} translated strings were found.");
+        Assert.True(stale.Count == 0, string.Join(Environment.NewLine, stale));
     }
 
     [Fact]
