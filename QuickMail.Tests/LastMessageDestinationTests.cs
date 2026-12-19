@@ -338,7 +338,9 @@ public class LastMessageDestinationCallSiteTests
         // folder or builds the picker with the intent and title it was given; so the intent is
         // checked at those calls, and FileMessagesAsync is checked to pass it on unchanged.
         var source = File.ReadAllText(SourcePath("Views/MainWindow.xaml.cs"));
-        var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?""(?<title>[^""]*)""[^;]*?\)");
+        // Titles come from Strings.resx (#1313): Strings.MainWindow_PickerMoveToFolderTitle is "Move to
+        // Folder", so the key's middle part starts with Move or Copy just as the title does.
+        var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?Strings\.MainWindow_Picker(?<title>\w+?)Title[^;]*?\)");
 
         // Update deliberately when an entry point is added or removed. It was 10 until the two
         // menu-bar handlers stopped building their own picker and delegated to the command's
