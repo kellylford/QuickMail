@@ -5,6 +5,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -163,26 +164,26 @@ public partial class SpellCheckDialog : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.change", category: "Spelling", title: "Change",
+            id: "spelling.change", category: Strings.Commands_CategorySpelling, title: "Change",
             execute: () => Advance(_vm.Change())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.changeAll", category: "Spelling", title: "Change All",
+            id: "spelling.changeAll", category: Strings.Commands_CategorySpelling, title: "Change All",
             execute: () => Advance(_vm.ChangeAll())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.ignore", category: "Spelling", title: "Ignore",
+            id: "spelling.ignore", category: Strings.Commands_CategorySpelling, title: "Ignore",
             execute: () => Advance(_vm.Ignore())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.ignoreAll", category: "Spelling", title: "Ignore All",
+            id: "spelling.ignoreAll", category: Strings.Commands_CategorySpelling, title: "Ignore All",
             execute: () => Advance(_vm.IgnoreAll())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.addToDictionary", category: "Spelling", title: "Add to Dictionary",
+            id: "spelling.addToDictionary", category: Strings.Commands_CategorySpelling, title: "Add to Dictionary",
             execute: () => Advance(_vm.AddToDictionary())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.readInContext", category: "Spelling", title: "Read in Context",
+            id: "spelling.readInContext", category: Strings.Commands_CategorySpelling, title: "Read in Context",
             execute: () => AccessibilityHelper.Announce(this, _vm.ContextLine, interrupt: true,
                 category: AnnouncementCategory.Result)));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.close", category: "Spelling", title: "Close",
+            id: "spelling.close", category: Strings.Commands_CategorySpelling, title: "Close",
             execute: Close));
     }
 }

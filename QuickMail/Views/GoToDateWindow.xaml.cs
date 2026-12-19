@@ -3,6 +3,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -43,11 +44,11 @@ public partial class GoToDateWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "gotodate.confirm", category: "Calendar", title: "Go to Date",
+            id: "gotodate.confirm", category: Strings.Commands_CategoryCalendar, title: "Go to Date",
             execute: () => _vm.ConfirmCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "gotodate.cancel", category: "Calendar", title: "Cancel",
+            id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: "Cancel",
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

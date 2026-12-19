@@ -9,6 +9,7 @@ using Microsoft.Win32;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -198,7 +199,7 @@ public partial class ConnectionDiagnosticsWindow : Window
     {
         void Add(string id, string title, Action execute) =>
             _localRegistry.Register(new CommandDefinition(
-                id: id, category: "Diagnostics", title: title, execute: execute));
+                id: id, category: Strings.Commands_CategoryDiagnostics, title: title, execute: execute));
 
         Add("diagnostics.test",    "Test This Account", () => { if (_vm.TestAccountCommand.CanExecute(null)) _vm.TestAccountCommand.Execute(null); });
         Add("diagnostics.copy",    "Copy Report",       () => _vm.CopyReportCommand.Execute(null));

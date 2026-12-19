@@ -6,6 +6,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -102,11 +103,11 @@ public partial class SettingsImportedWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.signIn", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.signIn", category: Strings.Commands_CategorySettings,
             title: "Sign In", execute: () => { if (_vm.SignInCommand.CanExecute(null)) _vm.SignInCommand.Execute(null); }));
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.copy", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.copy", category: Strings.Commands_CategorySettings,
             title: "Copy Report", execute: () => Copy_Click(this, new RoutedEventArgs())));
-        _localRegistry.Register(new CommandDefinition(id: "settingsImported.close", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "settingsImported.close", category: Strings.Commands_CategorySettings,
             title: "Close Window", execute: Close));
     }
 

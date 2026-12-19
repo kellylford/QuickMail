@@ -7,6 +7,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -45,14 +46,14 @@ public partial class FlagPickerWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.apply", "Flag", "Apply Selected Flag",
+            "flagpicker.apply", Strings.Commands_CategoryFlag, "Apply Selected Flag",
             () => _vm.ApplyFlagCommand.Execute(null),
             isAvailable: () => _vm.SelectedFlag != null));
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.clear", "Flag", "Clear Flag",
+            "flagpicker.clear", Strings.Commands_CategoryFlag, "Clear Flag",
             () => _vm.ClearFlagCommand.Execute(null)));
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.cancel", "Flag", "Cancel",
+            "flagpicker.cancel", Strings.Commands_CategoryFlag, "Cancel",
             () => { DialogResult = false; }));
     }
 

@@ -249,6 +249,29 @@ public class LocalizationTests
             Assert.Contains(one[..^"_One".Length] + "_Other", names);
     }
 
+    [Fact]
+    public void EveryCommandPaletteCategoryUsesTheSharedKey()
+    {
+        // One category word in every window's palette, translated once: a literal, or a per-window
+        // key for the same word, would show the palette two groups of the same commands in a
+        // partly translated build.
+        // A string literal only: Announce also takes a "category:" argument, an AnnouncementCategory.
+        var named = new System.Text.RegularExpressions.Regex(@"category:\s*""");
+        var positional = new System.Text.RegularExpressions.Regex(@"new\s+CommandDefinition\(\s*""[^""]+"",\s*(?!Strings\.Commands_Category)\S");
+        var root = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail");
+        var found = 0;
+        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+                     .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                              && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+        {
+            var text = File.ReadAllText(file);
+            found += System.Text.RegularExpressions.Regex.Matches(text, @"Strings\.Commands_Category").Count;
+            Assert.False(named.IsMatch(text), $"{Path.GetFileName(file)} gives a command a category that isn't a Strings.Commands_Category* key.");
+            Assert.False(positional.IsMatch(text), $"{Path.GetFileName(file)} gives a command a category that isn't a Strings.Commands_Category* key.");
+        }
+        Assert.True(found > 200, $"Only {found} uses of the shared category keys were found; the scan is not seeing the registrations.");
+    }
+
     // Windows whose text has all moved to Strings.resx (#1313, phase 2). Add each window here as it
     // is done, so English typed straight into its XAML later fails the build instead of shipping.
     public static TheoryData<string> LocalizedXaml => new()

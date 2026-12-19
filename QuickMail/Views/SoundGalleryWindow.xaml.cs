@@ -8,6 +8,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -120,11 +121,11 @@ public partial class SoundGalleryWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition("gallery.add", "Settings", "Add or Update Sound Scheme",
+        _localRegistry.Register(new CommandDefinition("gallery.add", Strings.Commands_CategorySettings, "Add or Update Sound Scheme",
             () => _ = AddAsync(), isAvailable: () => _vm.CanAdd));
-        _localRegistry.Register(new CommandDefinition("gallery.reload", "Settings", "Reload the Gallery",
+        _localRegistry.Register(new CommandDefinition("gallery.reload", Strings.Commands_CategorySettings, "Reload the Gallery",
             () => _ = LoadAsync(), isAvailable: () => !_vm.IsBusy));
-        _localRegistry.Register(new CommandDefinition("gallery.close", "Settings", "Close Gallery", Close));
+        _localRegistry.Register(new CommandDefinition("gallery.close", Strings.Commands_CategorySettings, "Close Gallery", Close));
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)

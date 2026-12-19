@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -177,28 +178,28 @@ public partial class ThemeManagerWindow : Window
         var previousFocus = Keyboard.FocusedElement as IInputElement;
         var registry = new CommandRegistry();
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.apply", category: "Settings", title: "Apply Selected Theme",
+            id: "thememanager.apply", category: Strings.Commands_CategorySettings, title: "Apply Selected Theme",
             execute: () => _vm.ApplyCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.duplicate", category: "Settings", title: "Duplicate Selected Theme",
+            id: "thememanager.duplicate", category: Strings.Commands_CategorySettings, title: "Duplicate Selected Theme",
             execute: () => _vm.DuplicateCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.rename", category: "Settings", title: "Rename Selected Theme",
+            id: "thememanager.rename", category: Strings.Commands_CategorySettings, title: "Rename Selected Theme",
             execute: () => _vm.RenameCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.delete", category: "Settings", title: "Delete Selected Theme",
+            id: "thememanager.delete", category: Strings.Commands_CategorySettings, title: "Delete Selected Theme",
             execute: () => _vm.DeleteCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.export", category: "Settings", title: "Export Theme…",
+            id: "thememanager.export", category: Strings.Commands_CategorySettings, title: "Export Theme…",
             execute: () => _vm.ExportCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.import", category: "Settings", title: "Import Theme…",
+            id: "thememanager.import", category: Strings.Commands_CategorySettings, title: "Import Theme…",
             execute: () => _vm.ImportCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.openFolder", category: "Settings", title: "Open Themes Folder",
+            id: "thememanager.openFolder", category: Strings.Commands_CategorySettings, title: "Open Themes Folder",
             execute: () => _vm.OpenThemesFolderCommand.Execute(null)));
         registry.Register(new Models.CommandDefinition(
-            id: "thememanager.close", category: "Settings", title: "Close Theme Manager",
+            id: "thememanager.close", category: Strings.Commands_CategorySettings, title: "Close Theme Manager",
             execute: Close));
 
         var palette = new CommandPaletteWindow(registry) { Owner = this };

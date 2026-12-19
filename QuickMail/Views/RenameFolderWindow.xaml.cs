@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -76,11 +77,11 @@ public partial class RenameFolderWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "renameFolder.rename", category: "Mail", title: "Rename",
+            id: "renameFolder.rename", category: Strings.Commands_CategoryMail, title: "Rename",
             execute: () => { if (_vm.RenameCommand.CanExecute(null)) _vm.RenameCommand.Execute(null); },
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "renameFolder.cancel", category: "Mail", title: "Cancel",
+            id: "renameFolder.cancel", category: Strings.Commands_CategoryMail, title: "Cancel",
             execute: () => { if (_vm.CancelCommand.CanExecute(null)) _vm.CancelCommand.Execute(null); },
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

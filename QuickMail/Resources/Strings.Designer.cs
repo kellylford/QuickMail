@@ -1075,6 +1075,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Flag.
+        /// </summary>
+        public static string Commands_CategoryFlag {
+            get {
+                return ResourceManager.GetString("Commands_CategoryFlag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Help.
         /// </summary>
         public static string Commands_CategoryHelp {

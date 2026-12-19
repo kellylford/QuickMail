@@ -6,6 +6,7 @@ using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -95,19 +96,19 @@ public partial class WatchedConversationsWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.goto", "Mail", "Go to Conversation",
+            "watchmgr.goto", Strings.Commands_CategoryMail, "Go to Conversation",
             () => _vm.GoToCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.rename", "Mail", "Rename Watch",
+            "watchmgr.rename", Strings.Commands_CategoryMail, "Rename Watch",
             () => _vm.BeginRenameCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.stop", "Mail", "Stop Watching",
+            "watchmgr.stop", Strings.Commands_CategoryMail, "Stop Watching",
             () => _vm.StopWatchingCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.close", "View", "Close",
+            "watchmgr.close", Strings.Commands_CategoryView, "Close",
             Close));
     }
 

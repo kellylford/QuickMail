@@ -7,6 +7,7 @@ using Microsoft.Win32;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -91,9 +92,9 @@ public partial class ExportSettingsWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition(id: "exportSettings.export", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "exportSettings.export", category: Strings.Commands_CategorySettings,
             title: "Export…", execute: () => Export_Click(this, new RoutedEventArgs())));
-        _localRegistry.Register(new CommandDefinition(id: "exportSettings.close", category: "Settings",
+        _localRegistry.Register(new CommandDefinition(id: "exportSettings.close", category: Strings.Commands_CategorySettings,
             title: "Close Window", execute: Close));
     }
 
