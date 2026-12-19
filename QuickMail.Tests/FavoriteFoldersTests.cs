@@ -15,12 +15,14 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 using QuickMail.Views;
@@ -435,7 +437,8 @@ public class FavoriteFoldersTests
     public void TheCommandIsRegisteredOnCtrlD()
     {
         var source = Source(Path.Combine("QuickMail", "Views", "MainWindow.xaml.cs"));
-        Assert.Contains("id: \"folder.toggleFavorite\", category: \"Mail\", title: \"Toggle Favorite Folder\"", source, StringComparison.Ordinal);
+        Assert.Contains("id: \"folder.toggleFavorite\", category: \"Mail\", title: Strings.MainWindow_CmdFolderToggleFavorite", source, StringComparison.Ordinal);
+        Assert.Equal("Toggle Favorite Folder", Strings.ResourceManager.GetString(nameof(Strings.MainWindow_CmdFolderToggleFavorite), CultureInfo.InvariantCulture));
         Assert.Contains("defaultKey: Key.D, defaultModifiers: ModifierKeys.Control,", source, StringComparison.Ordinal);
     }
 

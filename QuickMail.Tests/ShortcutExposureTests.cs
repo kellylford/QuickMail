@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Input;
 using System.Xml.Linq;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -126,6 +128,10 @@ public class ShortcutExposureTests
             e => e.Attribute(XName.Get("CommandShortcut.Id", HelpersNs))?.Value == "mail.reply");
         Assert.Contains("compose.heading3", RegisteredIds(Windows["ComposeWindow.xaml"]));
         Assert.Contains("settings.open", RegisteredIds(Windows["MainWindow.xaml"]));
+        // Titles read from Strings.resx: without them the by-name check passes on nothing.
+        var mainTitles = RegisteredTitles(Windows["MainWindow.xaml"]);
+        Assert.True(mainTitles.Count > 50, $"Only {mainTitles.Count} main window command titles were found.");
+        Assert.Equal("view.focusFolders", mainTitles.GetValueOrDefault(Normalize(Strings.MainWindow_CmdViewFocusFolders)));
     }
 
     /// <summary>
@@ -404,9 +410,16 @@ public class ShortcutExposureTests
             foreach (Match m in Regex.Matches(text, @"new CommandDefinition\((.*?)\)\);", RegexOptions.Singleline))
             {
                 var id = Regex.Match(m.Groups[1].Value, @"id:\s*""([^""]+)""");
-                var title = Regex.Match(m.Groups[1].Value, @"title:\s*""([^""]+)""");
-                if (id.Success && title.Success)
-                    titles[Normalize(title.Groups[1].Value)] = id.Groups[1].Value;
+                if (!id.Success) continue;
+                // A title is a literal, or (once localized) a Strings key read here in English.
+                var literal = Regex.Match(m.Groups[1].Value, @"title:\s*""([^""]+)""");
+                var key = Regex.Match(m.Groups[1].Value, @"title:\s*Strings\.(\w+)");
+                var title = literal.Success ? literal.Groups[1].Value
+                    : key.Success ? Strings.ResourceManager.GetString(key.Groups[1].Value, CultureInfo.InvariantCulture)
+                        ?? throw new InvalidDataException($"Strings.resx has no {key.Groups[1].Value}.")
+                    : null;
+                if (title is not null)
+                    titles[Normalize(title)] = id.Groups[1].Value;
             }
         }
         return titles;

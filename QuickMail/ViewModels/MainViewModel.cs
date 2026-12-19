@@ -10781,27 +10781,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Why <paramref name="folder"/> cannot be moved or deleted, or null when it can. Asked by the
-    /// folder tree before it opens a confirmation or picker, so the user hears the reason instead of
-    /// confirming something that can only fail. <paramref name="verb"/> only picks the action: "moved"
-    /// is <see cref="FolderCrudAction.Move"/>, "deleted" is <see cref="FolderCrudAction.Delete"/>; the
-    /// sentence itself comes from Strings, so the verb never reaches the text. Kept for callers not
-    /// yet on <see cref="FolderCrudAction"/>.
+    /// Why <paramref name="folder"/> cannot be moved or deleted (<paramref name="action"/>), or null
+    /// when it can. Asked by the folder tree before it opens a confirmation or picker, so the user
+    /// hears the reason instead of confirming something that can only fail. Each action has its own
+    /// whole sentence, so a translation is free to word it.
     ///
     /// <para>Here rather than in <c>MainWindow</c>: which folders can be managed is a state decision,
     /// and code-behind is not where those live (see the MVVM rules). An account this ViewModel has
     /// never heard of is allowed through — a guard is not the place to invent a refusal, and the
     /// backend still answers for itself.</para>
-    /// </summary>
-    public string? FolderCrudRefusal(MailFolderModel folder, string verb)
-    {
-        Debug.Assert(verb is "moved" or "deleted", $"FolderCrudRefusal: unexpected verb '{verb}'.");
-        return FolderCrudRefusal(folder, verb == "moved" ? FolderCrudAction.Move : FolderCrudAction.Delete);
-    }
-
-    /// <summary>
-    /// Why <paramref name="folder"/> cannot be moved or deleted (<paramref name="action"/>), or null
-    /// when it can. Each action has its own whole sentence, so a translation is free to word it.
     /// </summary>
     public string? FolderCrudRefusal(MailFolderModel folder, FolderCrudAction action)
     {
@@ -13076,12 +13064,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public event Action<string>? OpenInviteCardStatus;
 
-    /// <summary>The ICS PARTSTAT and the verb used in the confirmation, for a user's answer.</summary>
-    private static (string PartStat, string ActionLabel) PartsFor(InviteResponse response) => response switch
+    /// <summary>The ICS PARTSTAT for a user's answer; the confirmation's words are chosen by it.</summary>
+    private static string PartStatFor(InviteResponse response) => response switch
     {
-        InviteResponse.Accept    => ("ACCEPTED",  "accepted"),
-        InviteResponse.Tentative => ("TENTATIVE", "tentatively accepted"),
-        InviteResponse.Decline   => ("DECLINED",  "declined"),
+        InviteResponse.Accept    => "ACCEPTED",
+        InviteResponse.Tentative => "TENTATIVE",
+        InviteResponse.Decline   => "DECLINED",
         // No catch-all default: an unmapped value must not silently decline someone's meeting.
         _ => throw new ArgumentOutOfRangeException(nameof(response)),
     };
@@ -13153,8 +13141,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var (partStat, actionLabel) = PartsFor(response);
-        await SendIcsReplyForAsync(invite, account, partStat, actionLabel,
+        await SendIcsReplyForAsync(invite, account, PartStatFor(response),
             detail!.MessageId, detail!.FolderName, cardStatus, hostAnnounce);
     }
 
@@ -13164,8 +13151,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// cache first, IMAP fallback) and routes the reply through the account that RECEIVED the invite
     /// (<paramref name="evt"/>.AccountId) \u2014 never a default account (see issue #296).
     /// </summary>
-    public async Task RespondToCalendarInviteAsync(CalendarEvent evt, string partStat, string actionLabel)
+    /// <param name="partStat">ACCEPTED, TENTATIVE or DECLINED; anything else throws before a reply is sent.</param>
+    public async Task RespondToCalendarInviteAsync(CalendarEvent evt, string partStat)
     {
+        // As PartStatFor: an answer QuickMail has no words for must not go out to the organizer.
+        if (partStat is not ("ACCEPTED" or "TENTATIVE" or "DECLINED"))
+            throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends.");
         if (evt == null) return;
 
         if (string.IsNullOrEmpty(evt.SourceMessageId))
@@ -13205,7 +13196,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await SendIcsReplyForAsync(invite, account, partStat, actionLabel,
+        await SendIcsReplyForAsync(invite, account, partStat,
             evt.SourceMessageId, evt.SourceFolder);
     }
 
@@ -13216,7 +13207,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// response status so the calendar reflects the reply immediately.
     /// </summary>
     private async Task SendIcsReplyForAsync(IcsModel invite, AccountModel account, string partStat,
-        string actionLabel, string sourceMessageId, string sourceFolder,
+        string sourceMessageId, string sourceFolder,
         Action<string>? cardStatus = null, Action<string>? hostAnnounce = null)
     {
         // Announcements follow the card: a reply driven from a standalone window must be announced on
@@ -13259,14 +13250,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _smtp.SendIcsReplyAsync(icsContent, account, password, invite.Organizer ?? "");
 
             var eventTitle = invite.Summary ?? Strings.MainVm_CalendarEventFallback;
-            HostAnnounce(InviteResponseSentText(partStat, actionLabel, eventTitle));
+            HostAnnounce(InviteResponseSentText(partStat, eventTitle));
 
             // Say what actually happened. The event is upserted to the calendar for every response
             // (the block below runs regardless of partStat, so the calendar reflects the reply), but
             // the decline MESSAGE omits the calendar line — telling someone who declined "it's on your
             // calendar" would read oddly. This is the reliable, in-document confirmation the reporter
             // was missing (#329).
-            CardStatus(InviteResponseCardText(partStat, actionLabel));
+            CardStatus(InviteResponseCardText(partStat));
 
             // Update the calendar event's response status so the calendar pane reflects the reply.
             if (_calendarService != null && !string.IsNullOrEmpty(invite.Uid))
@@ -13319,24 +13310,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// What is said once a reply to an invitation is sent, by ICS PARTSTAT. <paramref name="actionLabel"/>
-    /// is used only for a PARTSTAT other than the three QuickMail sends.
+    /// What is said once a reply to an invitation is sent, by ICS PARTSTAT: one of the three QuickMail
+    /// sends (see <see cref="PartStatFor"/>), so any other value is a bug.
     /// </summary>
-    internal static string InviteResponseSentText(string partStat, string actionLabel, string eventTitle) => partStat switch
+    internal static string InviteResponseSentText(string partStat, string eventTitle) => partStat switch
     {
         "ACCEPTED"  => StringsHelper.Format(Strings.MainVm_ResponseSentAccepted, eventTitle),
         "TENTATIVE" => StringsHelper.Format(Strings.MainVm_ResponseSentTentative, eventTitle),
         "DECLINED"  => StringsHelper.Format(Strings.MainVm_ResponseSentDeclined, eventTitle),
-        _           => StringsHelper.Format(Strings.MainVm_ResponseSent, actionLabel, eventTitle),
+        _           => throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends."),
     };
 
     /// <summary>The invitation card's confirmation once a reply is sent, by ICS PARTSTAT.</summary>
-    internal static string InviteResponseCardText(string partStat, string actionLabel) => partStat switch
+    internal static string InviteResponseCardText(string partStat) => partStat switch
     {
         "ACCEPTED"  => Strings.MainVm_YouAccepted,
         "TENTATIVE" => Strings.MainVm_YouTentativelyAccepted,
         "DECLINED"  => Strings.MainVm_YouDeclined,
-        _           => StringsHelper.Format(Strings.MainVm_YouResponded, actionLabel),
+        _           => throw new ArgumentOutOfRangeException(nameof(partStat), partStat, "Not a reply QuickMail sends."),
     };
 
     // ── Calendar folder activation ───────────────────────────────────────────────

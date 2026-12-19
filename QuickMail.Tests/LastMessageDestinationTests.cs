@@ -338,7 +338,9 @@ public class LastMessageDestinationCallSiteTests
         // folder or builds the picker with the intent and title it was given; so the intent is
         // checked at those calls, and FileMessagesAsync is checked to pass it on unchanged.
         var source = File.ReadAllText(SourcePath("Views/MainWindow.xaml.cs"));
-        var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?""(?<title>[^""]*)""[^;]*?\)");
+        // Titles come from Strings.resx (#1313), so each call names a key such as
+        // Strings.MainWindow_PickerMoveToFolderTitle, and the title checked is that key's English.
+        var calls  = Regex.Matches(source, @"await FileMessagesAsync\(\s*[^;]*?Strings\.MainWindow_Picker\w+?Title[^;]*?\)");
 
         // Update deliberately when an entry point is added or removed. It was 10 until the two
         // menu-bar handlers stopped building their own picker and delegated to the command's
@@ -351,14 +353,20 @@ public class LastMessageDestinationCallSiteTests
 
         foreach (Match call in calls)
         {
-            var title    = call.Groups["title"].Value;
-            var isCopy   = title.StartsWith("Copy", StringComparison.Ordinal);
-            var expected = isCopy ? "copy: true" : "copy: false";
+            // Every title the call can pass: a conditional names two, which must agree.
+            foreach (Match key in Regex.Matches(call.Value, @"Strings\.(?<key>MainWindow_Picker\w+?Title)"))
+            {
+                var title = QuickMail.Resources.Strings.ResourceManager.GetString(
+                    key.Groups["key"].Value, System.Globalization.CultureInfo.InvariantCulture);
+                Assert.NotNull(title);
+                var isCopy   = title.StartsWith("Copy", StringComparison.Ordinal);
+                var expected = isCopy ? "copy: true" : "copy: false";
 
-            Assert.True(title.StartsWith("Move", StringComparison.Ordinal) || isCopy,
-                        $"a picker titled \"{title}\" is neither a move nor a copy — which memory should it open from?");
-            Assert.True(call.Value.Contains(expected, StringComparison.Ordinal),
-                        $"the picker titled \"{title}\" does not pass {expected}, so it would open from the other memory.");
+                Assert.True(title.StartsWith("Move", StringComparison.Ordinal) || isCopy,
+                            $"a picker titled \"{title}\" is neither a move nor a copy — which memory should it open from?");
+                Assert.True(call.Value.Contains(expected, StringComparison.Ordinal),
+                            $"the picker titled \"{title}\" does not pass {expected}, so it would open from the other memory.");
+            }
         }
     }
 

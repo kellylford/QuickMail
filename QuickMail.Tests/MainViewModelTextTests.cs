@@ -38,13 +38,18 @@ public class MainViewModelTextTests
                 "You tentatively accepted this meeting. It's been added to your calendar, and your reply was sent to the organizer.")]
     [InlineData("DECLINED", "Calendar response sent: declined — Budget review.",
                 "You declined this meeting. Your reply was sent to the organizer.")]
-    [InlineData("DELEGATED", "Calendar response sent: delegated — Budget review.",
-                "You delegated this meeting. It's been added to your calendar, and your reply was sent to the organizer.")]
     public void InvitationRepliesSayWhatTheyDid(string partStat, string sent, string card)
     {
-        var label = partStat.ToLowerInvariant();
-        Assert.Equal(sent, English(() => MainViewModel.InviteResponseSentText(partStat, label, "Budget review")));
-        Assert.Equal(card, English(() => MainViewModel.InviteResponseCardText(partStat, label)));
+        Assert.Equal(sent, English(() => MainViewModel.InviteResponseSentText(partStat, "Budget review")));
+        Assert.Equal(card, English(() => MainViewModel.InviteResponseCardText(partStat)));
+    }
+
+    [Fact]
+    public void AReplyQuickMailDoesNotSend_HasNoWords()
+    {
+        // The words are chosen by PARTSTAT, and QuickMail sends only the three above.
+        Assert.Throws<ArgumentOutOfRangeException>(() => MainViewModel.InviteResponseSentText("DELEGATED", "Budget review"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MainViewModel.InviteResponseCardText("DELEGATED"));
     }
 
     [Theory]
