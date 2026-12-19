@@ -2626,4 +2626,2002 @@
     <value>{0}, after importing settings: {1}</value>
     <comment>Status line and spoken, once an account's folders load after a settings import. {0} is the account's name; {1} is what was changed or could not be matched.</comment>
   </data>
+  <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
+  <data name="MainVm_AllMail" xml:space="preserve">
+    <value>All Mail</value>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar.</comment>
+  </data>
+  <data name="MainVm_AllInboxes" xml:space="preserve">
+    <value>All Inboxes</value>
+    <comment>Folder tree: name of the virtual folder with every account's Inbox.</comment>
+  </data>
+  <data name="MainVm_AllDrafts" xml:space="preserve">
+    <value>All Drafts</value>
+    <comment>Folder tree: name of the virtual folder with every account's Drafts.</comment>
+  </data>
+  <data name="MainVm_AllSent" xml:space="preserve">
+    <value>All Sent</value>
+    <comment>Folder tree: name of the virtual folder with every account's Sent mail.</comment>
+  </data>
+  <data name="MainVm_AllTrash" xml:space="preserve">
+    <value>All Trash</value>
+    <comment>Folder tree: name of the virtual folder with every account's Trash.</comment>
+  </data>
+  <data name="MainVm_AllArchive" xml:space="preserve">
+    <value>All Archive</value>
+    <comment>Folder tree: name of the virtual folder with every account's Archive.</comment>
+  </data>
+  <data name="MainVm_AllFlagged" xml:space="preserve">
+    <value>All Flagged</value>
+    <comment>Folder tree: name of the virtual folder with every flagged message.</comment>
+  </data>
+  <data name="MainVm_WatchedConversations" xml:space="preserve">
+    <value>Watched Conversations</value>
+    <comment>Folder tree: name of the virtual folder with the conversations the user is watching.</comment>
+  </data>
+  <data name="MainVm_Calendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Folder tree: name of the Calendar node.</comment>
+  </data>
+  <data name="MainVm_SelectCalendarFirst" xml:space="preserve">
+    <value>Select a calendar in the folder tree first.</value>
+    <comment>Status line and spoken, after Set as Default Calendar with no calendar selected.</comment>
+  </data>
+  <data name="MainVm_NotASingleCalendar" xml:space="preserve">
+    <value>'{0}' is not a single calendar, so it cannot be the default. Choose Local Calendar, an account, or one of its calendars.</value>
+    <comment>Status line and spoken, after Set as Default Calendar on a node that is not one calendar. {0} is the node's name. Local Calendar is the name of the local calendar in the folder tree.</comment>
+  </data>
+  <data name="MainVm_DefaultCalendarSet" xml:space="preserve">
+    <value>New appointments will be created on {0}.</value>
+    <comment>Status line and spoken, after Set as Default Calendar. {0} is the calendar's name.</comment>
+  </data>
+  <data name="MainVm_NoDefaultCalendar" xml:space="preserve">
+    <value>No default calendar is set. New appointments already start on Local Calendar.</value>
+    <comment>Status line and spoken, after Clear Default Calendar when none was set.</comment>
+  </data>
+  <data name="MainVm_DefaultCalendarCleared" xml:space="preserve">
+    <value>Default calendar cleared. New appointments will start on Local Calendar.</value>
+    <comment>Status line and spoken, after Clear Default Calendar.</comment>
+  </data>
+  <data name="MainVm_SelectFolderFirst" xml:space="preserve">
+    <value>Select a folder in the folder tree first.</value>
+    <comment>Status line and spoken, after Set as Startup Folder with no folder selected.</comment>
+  </data>
+  <data name="MainVm_StartupIsCalendar" xml:space="preserve">
+    <value>'{0}' is a calendar, not a mail folder, so QuickMail cannot start there.</value>
+    <comment>Status line and spoken, after Set as Startup Folder on a calendar. {0} is the calendar's name.</comment>
+  </data>
+  <data name="MainVm_StartupIsView" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so it cannot be the startup folder.</value>
+    <comment>Status line and spoken, after Set as Startup Folder on a view. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVm_StartupFolderSet" xml:space="preserve">
+    <value>QuickMail will open in {0}.</value>
+    <comment>Status line and spoken, after Set as Startup Folder. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainVm_NoStartupFolder" xml:space="preserve">
+    <value>No startup folder is set. QuickMail already opens in All Mail.</value>
+    <comment>Status line and spoken, after Clear Startup Folder when none was set. All Mail is the name of the virtual folder.</comment>
+  </data>
+  <data name="MainVm_StartupFolderCleared" xml:space="preserve">
+    <value>Startup folder '{0}' cleared. QuickMail will open in All Mail.</value>
+    <comment>Status line and spoken, after Clear Startup Folder. {0} is the folder's name. All Mail is the name of the virtual folder.</comment>
+  </data>
+  <data name="MainVm_FoldersStillLoading" xml:space="preserve">
+    <value>Folders are still loading.</value>
+    <comment>Status line and spoken, when Go to Startup Folder is pressed before the account's folders have loaded.</comment>
+  </data>
+  <data name="MainVm_MailFrom" xml:space="preserve">
+    <value>Mail from {0}</value>
+    <comment>Name of the virtual folder with mail from one contact, shown in the window title and status bar. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainVm_MailTo" xml:space="preserve">
+    <value>Mail to {0}</value>
+    <comment>Name of the virtual folder with mail to one contact, shown in the window title and status bar. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainVm_AccountAllMail" xml:space="preserve">
+    <value>All Mail — {0}</value>
+    <comment>Folder tree and folder pickers: name of one account's All Mail folder. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVm_FilterUnread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterRead" xml:space="preserve">
+    <value>Read</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterWithAttachments" xml:space="preserve">
+    <value>With Attachments</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterReplied" xml:space="preserve">
+    <value>Replied</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterForwarded" xml:space="preserve">
+    <value>Forwarded</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterToMe" xml:space="preserve">
+    <value>To Me</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterFlagged" xml:space="preserve">
+    <value>Flagged</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_FilterWatched" xml:space="preserve">
+    <value>Watched</value>
+    <comment>Window title: name of the active filter, after the folder name.</comment>
+  </data>
+  <data name="MainVm_SortOldestFirst" xml:space="preserve">
+    <value>Oldest First</value>
+    <comment>Main window: label of the active sort order.</comment>
+  </data>
+  <data name="MainVm_SortAToZ" xml:space="preserve">
+    <value>A → Z</value>
+    <comment>Main window: label of the active sort order (alphabetical).</comment>
+  </data>
+  <data name="MainVm_SortZToA" xml:space="preserve">
+    <value>Z → A</value>
+    <comment>Main window: label of the active sort order (reverse alphabetical).</comment>
+  </data>
+  <data name="MainVm_SortMostMessages" xml:space="preserve">
+    <value>Most Messages</value>
+    <comment>Main window: label of the active sort order (groups with the most messages first).</comment>
+  </data>
+  <data name="MainVm_SortFewestMessages" xml:space="preserve">
+    <value>Fewest Messages</value>
+    <comment>Main window: label of the active sort order (groups with the fewest messages first).</comment>
+  </data>
+  <data name="MainVm_SortFlaggedFirst" xml:space="preserve">
+    <value>Flagged First</value>
+    <comment>Main window: label of the active sort order.</comment>
+  </data>
+  <data name="MainVm_Sync7Days" xml:space="preserve">
+    <value>Sync: 7 Days</value>
+    <comment>Main window: label showing how much mail is synced.</comment>
+  </data>
+  <data name="MainVm_Sync30Days" xml:space="preserve">
+    <value>Sync: 30 Days</value>
+    <comment>Main window: label showing how much mail is synced.</comment>
+  </data>
+  <data name="MainVm_Sync6Months" xml:space="preserve">
+    <value>Sync: 6 Months</value>
+    <comment>Main window: label showing how much mail is synced.</comment>
+  </data>
+  <data name="MainVm_Sync1Year" xml:space="preserve">
+    <value>Sync: 1 Year</value>
+    <comment>Main window: label showing how much mail is synced.</comment>
+  </data>
+  <data name="MainVm_SyncAll" xml:space="preserve">
+    <value>Sync: All</value>
+    <comment>Main window: label showing how much mail is synced (all of it).</comment>
+  </data>
+  <data name="MainVm_ViewConversations" xml:space="preserve">
+    <value>View: Conversations</value>
+    <comment>Main window: label of the current view mode.</comment>
+  </data>
+  <data name="MainVm_ViewFrom" xml:space="preserve">
+    <value>View: From</value>
+    <comment>Main window: label of the current view mode (grouped by sender).</comment>
+  </data>
+  <data name="MainVm_ViewTo" xml:space="preserve">
+    <value>View: To</value>
+    <comment>Main window: label of the current view mode (grouped by recipient).</comment>
+  </data>
+  <data name="MainVm_ViewMessages" xml:space="preserve">
+    <value>View: Messages</value>
+    <comment>Main window: label of the current view mode.</comment>
+  </data>
+  <data name="MainVm_Ready" xml:space="preserve">
+    <value>Ready</value>
+    <comment>Status bar text when nothing is happening.</comment>
+  </data>
+  <data name="MainVm_Offline" xml:space="preserve">
+    <value>Offline</value>
+    <comment>Status bar: connection state when no account is connected.</comment>
+  </data>
+  <data name="MainVm_NeverSynced" xml:space="preserve">
+    <value>Never synced</value>
+    <comment>Status bar: last sync time, before the first sync.</comment>
+  </data>
+  <data name="MainVm_NoUpdates" xml:space="preserve">
+    <value>No updates available — running version {0}</value>
+    <comment>Help menu item when no update is available. {0} is the running version number.</comment>
+  </data>
+  <data name="MainVm_WindowTitle" xml:space="preserve">
+    <value>{0} - QuickMail</value>
+    <comment>Main window title. {0} is the open message's subject, or the folder or view name.</comment>
+  </data>
+  <data name="MainVm_WindowTitleSearch" xml:space="preserve">
+    <value>{0} — Search: {1} - QuickMail</value>
+    <comment>Main window title while searching. {0} is the folder or view name; {1} is what was searched for.</comment>
+  </data>
+  <data name="MainVm_WindowTitleFilter" xml:space="preserve">
+    <value>{0} — {1} - QuickMail</value>
+    <comment>Main window title while a filter is on. {0} is the folder or view name; {1} is the filter's name, such as Unread.</comment>
+  </data>
+  <data name="MainVm_WindowTitleFolderAccount" xml:space="preserve">
+    <value>{0} - {1}</value>
+    <comment>Main window title: the folder part. {0} is the folder name; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_ClosedTab_One" xml:space="preserve">
+    <value>Closed tab: {1}. {0} tab remaining.</value>
+    <comment>Spoken after a message tab is closed. {0} is the number of tabs left (1); {1} is the closed tab's title.</comment>
+  </data>
+  <data name="MainVm_ClosedTab_Other" xml:space="preserve">
+    <value>Closed tab: {1}. {0} tabs remaining.</value>
+    <comment>Spoken after a message tab is closed. {0} is the number of tabs left; {1} is the closed tab's title.</comment>
+  </data>
+  <data name="MainVm_TabPosition" xml:space="preserve">
+    <value>Tab {0} of {1}: {2}.</value>
+    <comment>Spoken when moving to another tab. {0} is the tab's position; {1} is the number of tabs; {2} is the tab's title.</comment>
+  </data>
+  <data name="MainVm_TabMoved" xml:space="preserve">
+    <value>Tab moved to position {0}.</value>
+    <comment>Spoken after a tab is moved. {0} is its new position.</comment>
+  </data>
+  <data name="MainVm_ConvertedExceptRules" xml:space="preserve">
+    <value>{0} converted to Microsoft 365, apart from its client-side rules, which can't be read yet. {1}.</value>
+    <comment>Spoken after an account is converted to Microsoft 365. {0} is the account name; {1} is a list of the settings that were updated.</comment>
+  </data>
+  <data name="MainVm_ConversionFinished" xml:space="preserve">
+    <value>{0} finished converting to Microsoft 365.</value>
+    <comment>Spoken when an account's conversion to Microsoft 365 is done. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_ConversionFinishedWithSummary" xml:space="preserve">
+    <value>{0} finished converting to Microsoft 365. {1}</value>
+    <comment>Spoken when an account's conversion to Microsoft 365 is done. {0} is the account name; {1} is a sentence listing the settings that were updated.</comment>
+  </data>
+  <data name="MainVm_SelectAccountFirst" xml:space="preserve">
+    <value>Select an account first.</value>
+    <comment>Status line and spoken, after Move Account Up or Down with no account selected.</comment>
+  </data>
+  <data name="MainVm_OnlyOneAccount" xml:space="preserve">
+    <value>There is only one account, so there is nothing to reorder.</value>
+    <comment>Status line and spoken, after Move Account Up or Down with one account.</comment>
+  </data>
+  <data name="MainVm_AccountAlreadyFirst" xml:space="preserve">
+    <value>Already at the start of the account list.</value>
+    <comment>Status line and spoken, after Move Account Up on the first account.</comment>
+  </data>
+  <data name="MainVm_AccountAlreadyLast" xml:space="preserve">
+    <value>Already at the end of the account list.</value>
+    <comment>Status line and spoken, after Move Account Down on the last account.</comment>
+  </data>
+  <data name="MainVm_AccountMovedAbove" xml:space="preserve">
+    <value>Moved above {0}.</value>
+    <comment>Status line and spoken, after an account is moved up. {0} is the account it is now above.</comment>
+  </data>
+  <data name="MainVm_AccountMovedBelow" xml:space="preserve">
+    <value>Moved below {0}.</value>
+    <comment>Status line and spoken, after an account is moved down. {0} is the account it is now below.</comment>
+  </data>
+  <data name="MainVm_CmdManageThemes" xml:space="preserve">
+    <value>Manage Themes</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdNextTheme" xml:space="preserve">
+    <value>Next Theme</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdPreviousTheme" xml:space="preserve">
+    <value>Previous Theme</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdTheme" xml:space="preserve">
+    <value>Theme: {0}</value>
+    <comment>Command palette and keyboard settings: command that applies one theme. {0} is the theme's name.</comment>
+  </data>
+  <data name="MainVm_ThemeChanged" xml:space="preserve">
+    <value>Theme changed to {0}.</value>
+    <comment>Spoken after the theme changes. {0} is the theme's name.</comment>
+  </data>
+  <data name="MainVm_CmdNewMessage" xml:space="preserve">
+    <value>New Message</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdReply" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdReplyAll" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdForward" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdEditAsNewMessage" xml:space="preserve">
+    <value>Edit as New Message</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdDelete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdMoveToArchive" xml:space="preserve">
+    <value>Move to Archive</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdRefresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSendAndReceive" xml:space="preserve">
+    <value>Send and Receive</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdEmptyTrash" xml:space="preserve">
+    <value>Empty Trash</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSendOutboxNow" xml:space="preserve">
+    <value>Send Outbox Now</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdWatchConversation" xml:space="preserve">
+    <value>Watch Conversation</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdCycleViewMode" xml:space="preserve">
+    <value>Cycle View Mode</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdDensityComfortable" xml:space="preserve">
+    <value>Density: Comfortable</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdDensityCompact" xml:space="preserve">
+    <value>Density: Compact</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdClearView" xml:space="preserve">
+    <value>Clear View</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdResetFolderView" xml:space="preserve">
+    <value>Reset Folder View</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdManageAccounts" xml:space="preserve">
+    <value>Manage Accounts</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdReconnectAccount" xml:space="preserve">
+    <value>Reconnect Account</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdOpenUserGuide" xml:space="preserve">
+    <value>Open User Guide</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdGetTheARMVersion" xml:space="preserve">
+    <value>Get the ARM Version</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSearchMessages" xml:space="preserve">
+    <value>Search Messages…</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowAllMessages" xml:space="preserve">
+    <value>Show All Messages</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowUnreadOnly" xml:space="preserve">
+    <value>Show Unread Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowReadOnly" xml:space="preserve">
+    <value>Show Read Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowMessagesWithAttachments" xml:space="preserve">
+    <value>Show Messages with Attachments</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowRepliedOnly" xml:space="preserve">
+    <value>Show Replied Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowForwardedOnly" xml:space="preserve">
+    <value>Show Forwarded Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowMessagesAddressedToMe" xml:space="preserve">
+    <value>Show Messages Addressed to Me</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowWatchedConversationsOnly" xml:space="preserve">
+    <value>Show Watched Conversations Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdShowFlaggedOnly" xml:space="preserve">
+    <value>Show Flagged Only</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortNewestFirst" xml:space="preserve">
+    <value>Sort: Newest First</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortOldestFirst" xml:space="preserve">
+    <value>Sort: Oldest First</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortAToZ" xml:space="preserve">
+    <value>Sort: A → Z</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortZToA" xml:space="preserve">
+    <value>Sort: Z → A</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortMostMessages" xml:space="preserve">
+    <value>Sort: Most Messages</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortFewestMessages" xml:space="preserve">
+    <value>Sort: Fewest Messages</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSortFlaggedFirst" xml:space="preserve">
+    <value>Sort: Flagged First</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdManageRules" xml:space="preserve">
+    <value>Manage Rules</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdCalendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdCreateRuleFromMessage" xml:space="preserve">
+    <value>Create Rule from Message</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdAcceptInvitation" xml:space="preserve">
+    <value>Accept Invitation</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdDeclineInvitation" xml:space="preserve">
+    <value>Decline Invitation</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdTentativelyAcceptInvitation" xml:space="preserve">
+    <value>Tentatively Accept Invitation</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdKeyboardTutorial" xml:space="preserve">
+    <value>Keyboard Tutorial</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdSoundTutorial" xml:space="preserve">
+    <value>Sound Tutorial</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdAboutQuickMail" xml:space="preserve">
+    <value>About QuickMail</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdReportABug" xml:space="preserve">
+    <value>Report a Bug</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdGrantAdminConsent" xml:space="preserve">
+    <value>Grant Admin Consent for Your Organization</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_CmdEditAsNewMessageDescription" xml:space="preserve">
+    <value>Start a new message with this message's recipients, subject, body and attachments</value>
+    <comment>Command palette: description of the Edit as New Message command, searched as well as its name.</comment>
+  </data>
+  <data name="MainVm_CmdRefreshDescription" xml:space="preserve">
+    <value>Reload the folder or view you are in from the server</value>
+    <comment>Command palette: description of the Refresh command, searched as well as its name.</comment>
+  </data>
+  <data name="MainVm_CmdSendAndReceiveDescription" xml:space="preserve">
+    <value>Send messages waiting in the Outbox and check every account's Inbox for new mail</value>
+    <comment>Command palette: description of the Send and Receive command, searched as well as its name.</comment>
+  </data>
+  <data name="MainVm_CmdSendOutboxNowDescription" xml:space="preserve">
+    <value>Try to send queued messages and upload queued drafts right away</value>
+    <comment>Command palette: description of the Send Outbox Now command, searched as well as its name.</comment>
+  </data>
+  <data name="MainVm_CmdWatchConversationDescription" xml:space="preserve">
+    <value>Watch or unwatch the selected message's conversation</value>
+    <comment>Command palette: description of the Watch Conversation command, searched as well as its name.</comment>
+  </data>
+  <data name="MainVm_ImmutableIdRebuild" xml:space="preserve">
+    <value>Microsoft 365 mail is doing a one-time re-sync — this may take a few minutes.</value>
+    <comment>Status line and spoken at startup while Microsoft 365 mail is fetched again once.</comment>
+  </data>
+  <data name="MainVm_LoadingName" xml:space="preserve">
+    <value>Loading {0}…</value>
+    <comment>Status line while a folder, view or account loads. {0} is its name.</comment>
+  </data>
+  <data name="MainVm_CachedCheckingForNew" xml:space="preserve">
+    <value>{0} cached messages (checking for new…)</value>
+    <comment>Status line while a folder or view loads: cached messages are shown and the server is being checked. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_NoMessagesIn" xml:space="preserve">
+    <value>No messages in {0}.</value>
+    <comment>Status line after a view, account or folder loads empty. {0} is its name.</comment>
+  </data>
+  <data name="MainVm_MessagesIn" xml:space="preserve">
+    <value>{0} messages in {1}.</value>
+    <comment>Status line after a view or account loads. {0} is the number of messages; {1} is its name. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_LoadCancelledName" xml:space="preserve">
+    <value>{0} load cancelled.</value>
+    <comment>Status line when loading a view, account or folder is cancelled. {0} is its name.</comment>
+  </data>
+  <data name="MainVm_FailedToLoadName" xml:space="preserve">
+    <value>Failed to load {0}: {1}</value>
+    <comment>Status line when a view or account fails to load. {0} is its name; {1} is the error message.</comment>
+  </data>
+  <data name="MainVm_StartupAccountGone" xml:space="preserve">
+    <value>The account for startup folder '{0}' is no longer set up — showing All Mail.</value>
+    <comment>Status line and spoken at startup. {0} is the startup folder's name. All Mail is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_StartupFolderNotFound" xml:space="preserve">
+    <value>Startup folder '{0}' was not found — showing All Mail.</value>
+    <comment>Status line and spoken at startup. {0} is the startup folder's name. All Mail is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_StartupViewGone" xml:space="preserve">
+    <value>The startup view '{0}' no longer exists — showing All Mail.</value>
+    <comment>Status line and spoken at startup. {0} is the startup view's name. All Mail is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_StartupFolderUnavailable" xml:space="preserve">
+    <value>Startup folder '{0}' is no longer available — showing All Mail.</value>
+    <comment>Status line and spoken at startup. {0} is the startup folder's name. All Mail is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_OnlineModeOffline" xml:space="preserve">
+    <value>Online mode — offline. Nothing to show until the connection returns.</value>
+    <comment>Status line at startup in online mode (no local cache) with no network.</comment>
+  </data>
+  <data name="MainVm_OnlineModeConnecting" xml:space="preserve">
+    <value>Online mode — connecting…</value>
+    <comment>Status line at startup in online mode (no local cache).</comment>
+  </data>
+  <data name="MainVm_CachedOffline" xml:space="preserve">
+    <value>{0} messages (cached — offline)</value>
+    <comment>Status line at startup with no network. {0} is the number of cached messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_CachedOfflineIn" xml:space="preserve">
+    <value>{0} messages in {1} (cached — offline)</value>
+    <comment>Status line at startup with no network. {0} is the number of cached messages; {1} is the folder or view. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_OfflineNoCached" xml:space="preserve">
+    <value>Offline — no cached messages.</value>
+    <comment>Status line at startup with no network and nothing cached.</comment>
+  </data>
+  <data name="MainVm_CachedSyncing" xml:space="preserve">
+    <value>{0} messages (cached — syncing…)</value>
+    <comment>Status line at startup. {0} is the number of cached messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_CachedSyncingIn" xml:space="preserve">
+    <value>{0} messages in {1} (cached — syncing…)</value>
+    <comment>Status line at startup. {0} is the number of cached messages; {1} is the folder or view. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_ConnectingAndSyncing" xml:space="preserve">
+    <value>Connecting and syncing…</value>
+    <comment>Status line at startup with nothing cached.</comment>
+  </data>
+  <data name="MainVm_SyncedFolders" xml:space="preserve">
+    <value>Synced {0} of {1} folders.</value>
+    <comment>Spoken during the first sync. {0} is the number of folders synced; {1} is the total.</comment>
+  </data>
+  <data name="MainVm_SyncComplete" xml:space="preserve">
+    <value>Sync complete.</value>
+    <comment>Spoken when the first sync finishes.</comment>
+  </data>
+  <data name="MainVm_SyncingMail" xml:space="preserve">
+    <value>Syncing mail…</value>
+    <comment>Status line during the startup sync.</comment>
+  </data>
+  <data name="MainVm_InProgress" xml:space="preserve">
+    <value>In progress</value>
+    <comment>Status bar: last sync time, while the first sync is running.</comment>
+  </data>
+  <data name="MainVm_MessagesCount" xml:space="preserve">
+    <value>{0} messages.</value>
+    <comment>Status line after the startup sync. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_MessagesCountNoPeriod" xml:space="preserve">
+    <value>{0} messages</value>
+    <comment>Status line after new mail arrives. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_SyncedAt" xml:space="preserve">
+    <value>Synced {0:t}</value>
+    <comment>Status bar: when mail last synced. {0:t} is the time (short time format).</comment>
+  </data>
+  <data name="MainVm_MessagesLoaded_One" xml:space="preserve">
+    <value>{0} message loaded.</value>
+    <comment>Spoken after the startup sync. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_MessagesLoaded_Other" xml:space="preserve">
+    <value>{0} messages loaded.</value>
+    <comment>Spoken after the startup sync. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_SyncError" xml:space="preserve">
+    <value>Sync error: {0}</value>
+    <comment>Status line and spoken when the startup sync fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_MessagesLoadedSoFar_One" xml:space="preserve">
+    <value>{0} message loaded so far.</value>
+    <comment>Spoken every 10 seconds during a long sync. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_MessagesLoadedSoFar_Other" xml:space="preserve">
+    <value>{0} messages loaded so far.</value>
+    <comment>Spoken every 10 seconds during a long sync. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_NoMessages" xml:space="preserve">
+    <value>No messages</value>
+    <comment>Status line when the message list is empty.</comment>
+  </data>
+  <data name="MainVm_MessageCount_One" xml:space="preserve">
+    <value>{0} message</value>
+    <comment>Status line: the number of messages in the list. {0} is the number (1).</comment>
+  </data>
+  <data name="MainVm_MessageCount_Other" xml:space="preserve">
+    <value>{0} messages</value>
+    <comment>Status line: the number of messages in the list. {0} is the number.</comment>
+  </data>
+  <data name="MainVm_SharedMailboxRulesStatus" xml:space="preserve">
+    <value>Rules for this shared mailbox are managed in Outlook</value>
+    <comment>Status bar: rules summary in a shared mailbox's folders.</comment>
+  </data>
+  <data name="MainVm_RulesCantBeRead" xml:space="preserve">
+    <value>Client-side rules can't be read</value>
+    <comment>Status bar: rules summary when the rules file can't be read.</comment>
+  </data>
+  <data name="MainVm_NoActiveRules" xml:space="preserve">
+    <value>No active client-side rules</value>
+    <comment>Status bar: rules summary when no rule is turned on.</comment>
+  </data>
+  <data name="MainVm_RulesStatus" xml:space="preserve">
+    <value>Client-side rules: {0} active, {1} disabled — Last run: {2}</value>
+    <comment>Status bar: rules summary. {0} is the number of active rules; {1} the number turned off; {2} the time they last ran.</comment>
+  </data>
+  <data name="MainVm_RulesStatusNotRun" xml:space="preserve">
+    <value>Client-side rules: {0} active, {1} disabled — Last run: not yet run</value>
+    <comment>Status bar: rules summary before the rules have run. {0} is the number of active rules; {1} the number turned off.</comment>
+  </data>
+  <data name="MainVm_RulesStatusMatched" xml:space="preserve">
+    <value>Client-side rules: {0} active, {1} disabled — Last run: {2} matched ({3})</value>
+    <comment>Status bar: rules summary. {0} is the number of active rules; {1} the number turned off; {2} the number of messages the last run matched; {3} the time it ran.</comment>
+  </data>
+  <data name="MainVm_RulesStatusMatchedNotRun" xml:space="preserve">
+    <value>Client-side rules: {0} active, {1} disabled — Last run: {2} matched (not yet run)</value>
+    <comment>Status bar: rules summary. {0} is the number of active rules; {1} the number turned off; {2} the number of messages matched.</comment>
+  </data>
+  <data name="MainVm_FolderInAccount" xml:space="preserve">
+    <value>{0} -- {1}</value>
+    <comment>Message list: the folder a message is in, read with the message in views that span accounts. {0} is the account name; {1} is the folder name.</comment>
+  </data>
+  <data name="MainVm_NoMessagesFound" xml:space="preserve">
+    <value>No messages found</value>
+    <comment>Spoken after a search finds nothing.</comment>
+  </data>
+  <data name="MainVm_MessagesFound_One" xml:space="preserve">
+    <value>{0} message found</value>
+    <comment>Spoken after a search. {0} is the number of messages found (1).</comment>
+  </data>
+  <data name="MainVm_MessagesFound_Other" xml:space="preserve">
+    <value>{0} messages found</value>
+    <comment>Spoken after a search. {0} is the number of messages found.</comment>
+  </data>
+  <data name="MainVm_ConnectingTo" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+    <comment>Status line at startup with one account. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVm_ConnectingToAccounts" xml:space="preserve">
+    <value>Connecting to {0} accounts…</value>
+    <comment>Status line at startup with several accounts. {0} is the number of accounts (always more than 1).</comment>
+  </data>
+  <data name="MainVm_AccountsConnected" xml:space="preserve">
+    <value>{0} of {1} account(s) connected.</value>
+    <comment>Status line after startup connects. {0} is the number of accounts connected; {1} is the number set up.</comment>
+  </data>
+  <data name="MainVm_NoAccountsConnected" xml:space="preserve">
+    <value>No accounts could be connected.</value>
+    <comment>Status line when no account could connect at startup.</comment>
+  </data>
+  <data name="MainVm_AllCalendars" xml:space="preserve">
+    <value>All Calendars</value>
+    <comment>Folder tree: the calendar node that shows every calendar.</comment>
+  </data>
+  <data name="MainVm_LocalCalendar" xml:space="preserve">
+    <value>Local Calendar</value>
+    <comment>Folder tree: the calendar kept on this PC, not on a server.</comment>
+  </data>
+  <data name="MainVm_ViewAll" xml:space="preserve">
+    <value>{0} — All</value>
+    <comment>Folder tree: the node under a saved view that shows all of its folders together. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVm_AlreadyConnecting" xml:space="preserve">
+    <value>Already connecting {0}…</value>
+    <comment>Status line and spoken when Connect is pressed for an account already connecting. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_NoPasswordStored" xml:space="preserve">
+    <value>No password stored for {0}.</value>
+    <comment>Status line when an account can't connect because it has no saved password. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_SettingsChangedWhileConnecting" xml:space="preserve">
+    <value>The settings for {0} changed while it was connecting. Connecting with the new settings.</value>
+    <comment>Status line. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_ConnectedTo" xml:space="preserve">
+    <value>Connected to {0}. Press Enter on a folder to load messages.</value>
+    <comment>Status line after an account connects. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_ConnectionCancelled" xml:space="preserve">
+    <value>Connection cancelled.</value>
+    <comment>Status line when connecting an account is cancelled.</comment>
+  </data>
+  <data name="MainVm_ConnectionFailed" xml:space="preserve">
+    <value>Connection failed: {0}</value>
+    <comment>Status line and spoken when an account fails to connect. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_OfflineNoCachedIn" xml:space="preserve">
+    <value>Offline — no cached messages in {0}.</value>
+    <comment>Status line when a folder is opened with no network and nothing cached. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_CachedCheckingForNewCounted_One" xml:space="preserve">
+    <value>{0} cached message (checking for new…)</value>
+    <comment>Status line while a folder loads: cached messages are shown and the server is being checked. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_CachedCheckingForNewCounted_Other" xml:space="preserve">
+    <value>{0} cached messages (checking for new…)</value>
+    <comment>Status line while a folder loads: cached messages are shown and the server is being checked. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_MessageListLoadCancelled" xml:space="preserve">
+    <value>Message list load cancelled.</value>
+    <comment>Status line when loading a folder is cancelled.</comment>
+  </data>
+  <data name="MainVm_FailedToLoadMessages" xml:space="preserve">
+    <value>Failed to load messages: {0}</value>
+    <comment>Status line when a folder fails to load. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_MessagesLoadedStatus" xml:space="preserve">
+    <value>{0} messages loaded.</value>
+    <comment>Status line after a folder loads from the server. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_ShowingCachedSlow_One" xml:space="preserve">
+    <value>Showing {0} cached message — the server is slow to answer.</value>
+    <comment>Status line when the server is slow. {0} is the number of cached messages shown (1).</comment>
+  </data>
+  <data name="MainVm_ShowingCachedSlow_Other" xml:space="preserve">
+    <value>Showing {0} cached messages — the server is slow to answer.</value>
+    <comment>Status line when the server is slow. {0} is the number of cached messages shown.</comment>
+  </data>
+  <data name="MainVm_FolderSlow" xml:space="preserve">
+    <value>{0} is taking a long time to load. The server is slow to answer.</value>
+    <comment>Status line when the server is slow. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_OfflineCouldNotLoad" xml:space="preserve">
+    <value>Offline — could not load {0}.</value>
+    <comment>Status line when a folder can't load because there is no network. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_LoadingMessage" xml:space="preserve">
+    <value>Loading message…</value>
+    <comment>Status line while a message opens.</comment>
+  </data>
+  <data name="MainVm_MessageLoaded" xml:space="preserve">
+    <value>Message loaded.</value>
+    <comment>Status line after a message opens.</comment>
+  </data>
+  <data name="MainVm_MessageLoadCancelled" xml:space="preserve">
+    <value>Message load cancelled.</value>
+    <comment>Status line when opening a message is cancelled.</comment>
+  </data>
+  <data name="MainVm_MessageNotOffline" xml:space="preserve">
+    <value>This message is not available offline.</value>
+    <comment>Status line when a message can't open because there is no network.</comment>
+  </data>
+  <data name="MainVm_FailedToLoadMessage" xml:space="preserve">
+    <value>Failed to load message: {0}</value>
+    <comment>Status line when a message fails to open. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_FolderViewReset" xml:space="preserve">
+    <value>Folder view reset.</value>
+    <comment>Spoken after Reset Folder View.</comment>
+  </data>
+  <data name="MainVm_LoadingAllMail" xml:space="preserve">
+    <value>Loading All Mail…</value>
+    <comment>Status line while All Mail loads. All Mail is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_MessagesCheckingForNew" xml:space="preserve">
+    <value>{0} messages (checking for new…)</value>
+    <comment>Status line while All Mail or an account loads: cached messages are shown and the server is being checked. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_CheckingForNew" xml:space="preserve">
+    <value>Checking for new messages…</value>
+    <comment>Status line while All Mail or an account loads with nothing cached.</comment>
+  </data>
+  <data name="MainVm_NoMessagesAcrossAccounts" xml:space="preserve">
+    <value>No messages across connected accounts.</value>
+    <comment>Status line after All Mail loads empty.</comment>
+  </data>
+  <data name="MainVm_MessagesAcrossAccounts" xml:space="preserve">
+    <value>{0} messages across all accounts.</value>
+    <comment>Status line after All Mail loads. {0} is the number of messages. English uses this form for every number.</comment>
+  </data>
+  <data name="MainVm_AllMailLoadCancelled" xml:space="preserve">
+    <value>All Mail load cancelled.</value>
+    <comment>Status line when loading All Mail is cancelled.</comment>
+  </data>
+  <data name="MainVm_FailedToLoadAllMail" xml:space="preserve">
+    <value>Failed to load All Mail: {0}</value>
+    <comment>Status line when All Mail fails to load. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_LoadingWatched" xml:space="preserve">
+    <value>Loading watched conversations…</value>
+    <comment>Status line while Watched Conversations loads.</comment>
+  </data>
+  <data name="MainVm_NoWatched" xml:space="preserve">
+    <value>No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation.</value>
+    <comment>Status line when Watched Conversations is empty.</comment>
+  </data>
+  <data name="MainVm_WatchedMessages_One" xml:space="preserve">
+    <value>{0} watched message.</value>
+    <comment>Status line after Watched Conversations loads. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_WatchedMessages_Other" xml:space="preserve">
+    <value>{0} watched messages.</value>
+    <comment>Status line after Watched Conversations loads. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_WatchedLoadCancelled" xml:space="preserve">
+    <value>Watched conversations load cancelled.</value>
+    <comment>Status line when loading Watched Conversations is cancelled.</comment>
+  </data>
+  <data name="MainVm_CouldNotLoadWatched" xml:space="preserve">
+    <value>Could not load watched conversations.</value>
+    <comment>Status line when Watched Conversations fails to load.</comment>
+  </data>
+  <data name="MainVm_LoadingFlagged" xml:space="preserve">
+    <value>Loading flagged messages…</value>
+    <comment>Status line while All Flagged loads.</comment>
+  </data>
+  <data name="MainVm_NoFlagged" xml:space="preserve">
+    <value>No flagged messages.</value>
+    <comment>Status line when All Flagged is empty.</comment>
+  </data>
+  <data name="MainVm_FlaggedMessages_One" xml:space="preserve">
+    <value>{0} flagged message.</value>
+    <comment>Status line after All Flagged loads. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_FlaggedMessages_Other" xml:space="preserve">
+    <value>{0} flagged messages.</value>
+    <comment>Status line after All Flagged loads. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_FlaggedLoadCancelled" xml:space="preserve">
+    <value>Flagged messages load cancelled.</value>
+    <comment>Status line when loading All Flagged is cancelled.</comment>
+  </data>
+  <data name="MainVm_CouldNotLoadFlagged" xml:space="preserve">
+    <value>Could not load flagged messages.</value>
+    <comment>Status line when All Flagged fails to load.</comment>
+  </data>
+  <data name="MainVm_SearchingMailFrom" xml:space="preserve">
+    <value>Searching for mail from {0}…</value>
+    <comment>Status line while mail from a contact is found. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_SearchingMailTo" xml:space="preserve">
+    <value>Searching for mail to {0}…</value>
+    <comment>Status line while mail to a contact is found. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_NoMessagesFrom" xml:space="preserve">
+    <value>No messages from {0}.</value>
+    <comment>Status line when no mail from a contact is found. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_NoMessagesTo" xml:space="preserve">
+    <value>No messages to {0}.</value>
+    <comment>Status line when no mail to a contact is found. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_MessagesFrom_One" xml:space="preserve">
+    <value>{0} message from {1}.</value>
+    <comment>Status line after mail from a contact is found. {0} is the number of messages (1); {1} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_MessagesFrom_Other" xml:space="preserve">
+    <value>{0} messages from {1}.</value>
+    <comment>Status line after mail from a contact is found. {0} is the number of messages; {1} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_MessagesTo_One" xml:space="preserve">
+    <value>{0} message to {1}.</value>
+    <comment>Status line after mail to a contact is found. {0} is the number of messages (1); {1} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_MessagesTo_Other" xml:space="preserve">
+    <value>{0} messages to {1}.</value>
+    <comment>Status line after mail to a contact is found. {0} is the number of messages; {1} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_ContactSearchCancelled" xml:space="preserve">
+    <value>Contact mail search cancelled.</value>
+    <comment>Status line when finding a contact's mail is cancelled.</comment>
+  </data>
+  <data name="MainVm_CouldNotSearchFrom" xml:space="preserve">
+    <value>Could not search for mail from {0}.</value>
+    <comment>Status line when finding mail from a contact fails. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_CouldNotSearchTo" xml:space="preserve">
+    <value>Could not search for mail to {0}.</value>
+    <comment>Status line when finding mail to a contact fails. {0} is the contact's address.</comment>
+  </data>
+  <data name="MainVm_SharedMailboxRules" xml:space="preserve">
+    <value>Rules for the shared mailbox {0} are managed in Outlook.</value>
+    <comment>Status line and spoken, after Create Rule from Message in a shared mailbox. {0} is the shared mailbox's name.</comment>
+  </data>
+  <data name="MainVm_SelectMessageForRule" xml:space="preserve">
+    <value>Select a message to create a rule from.</value>
+    <comment>Status line and spoken, after Create Rule from Message with no message selected.</comment>
+  </data>
+  <data name="MainVm_StoppedWatching" xml:space="preserve">
+    <value>Stopped watching: {0}</value>
+    <comment>Spoken after a conversation is unwatched. {0} is the conversation's subject.</comment>
+  </data>
+  <data name="MainVm_CannotWatchNoSubject" xml:space="preserve">
+    <value>Cannot watch a conversation with no subject.</value>
+    <comment>Status line and spoken when Watch Conversation is used on a message with no subject.</comment>
+  </data>
+  <data name="MainVm_WatchingConversation" xml:space="preserve">
+    <value>Watching conversation: {0}</value>
+    <comment>Spoken after a conversation is watched. {0} is the conversation's subject.</comment>
+  </data>
+  <data name="MainVm_NoSubject" xml:space="preserve">
+    <value>(no subject)</value>
+    <comment>Spoken in place of a conversation's subject when it has none.</comment>
+  </data>
+  <data name="MainVm_Unflagged" xml:space="preserve">
+    <value>Unflagged</value>
+    <comment>Spoken after a message's flag is removed.</comment>
+  </data>
+  <data name="MainVm_Flagged" xml:space="preserve">
+    <value>Flagged</value>
+    <comment>Spoken after a message is flagged, when the flag has no name of its own. Also the default flag name in the flagged-count message.</comment>
+  </data>
+  <data name="MainVm_UnflaggedMessages_One" xml:space="preserve">
+    <value>Unflagged {0} message</value>
+    <comment>Spoken after flags are removed from messages. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_UnflaggedMessages_Other" xml:space="preserve">
+    <value>Unflagged {0} messages</value>
+    <comment>Spoken after flags are removed from messages. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_FlaggedCount_One" xml:space="preserve">
+    <value>Flagged {0} message</value>
+    <comment>Spoken after messages are flagged. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_FlaggedCount_Other" xml:space="preserve">
+    <value>Flagged {0} messages</value>
+    <comment>Spoken after messages are flagged. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_FlaggedCountAs_One" xml:space="preserve">
+    <value>Flagged {0} message: {1}</value>
+    <comment>Spoken after messages are given a named flag. {0} is the number of messages (1); {1} is the flag's name.</comment>
+  </data>
+  <data name="MainVm_FlaggedCountAs_Other" xml:space="preserve">
+    <value>Flagged {0} messages: {1}</value>
+    <comment>Spoken after messages are given a named flag. {0} is the number of messages; {1} is the flag's name.</comment>
+  </data>
+  <data name="MainVm_MessagesInCounted_One" xml:space="preserve">
+    <value>{0} message in {1}.</value>
+    <comment>Status line after an aggregate folder loads. {0} is the number of messages (1); {1} is the folder's name.</comment>
+  </data>
+  <data name="MainVm_MessagesInCounted_Other" xml:space="preserve">
+    <value>{0} messages in {1}.</value>
+    <comment>Status line after an aggregate folder loads. {0} is the number of messages; {1} is the folder's name.</comment>
+  </data>
+  <data name="MainVm_MarkedRead_One" xml:space="preserve">
+    <value>Marked message as read.</value>
+    <comment>Status line after one message is marked read. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_MarkedRead_Other" xml:space="preserve">
+    <value>Marked {0} messages as read.</value>
+    <comment>Status line after messages are marked read. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_NoMessageSelected" xml:space="preserve">
+    <value>No message is selected.</value>
+    <comment>Status line and spoken, when a message command is used with no message selected.</comment>
+  </data>
+  <data name="MainVm_Deleting_One" xml:space="preserve">
+    <value>Deleting message…</value>
+    <comment>Status line while one message is deleted. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_Deleting_Other" xml:space="preserve">
+    <value>Deleting {0} messages…</value>
+    <comment>Status line and spoken while messages are deleted. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_DeletedFolderEmpty_One" xml:space="preserve">
+    <value>{0} message deleted. Folder is now empty.</value>
+    <comment>Spoken after a delete empties the folder. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_DeletedFolderEmpty_Other" xml:space="preserve">
+    <value>{0} messages deleted. Folder is now empty.</value>
+    <comment>Spoken after a delete empties the folder. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_Deleted_One" xml:space="preserve">
+    <value>{0} message deleted.</value>
+    <comment>Status line after a delete. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_Deleted_Other" xml:space="preserve">
+    <value>{0} messages deleted.</value>
+    <comment>Status line and spoken after a delete. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_DeleteCancelled" xml:space="preserve">
+    <value>Delete cancelled.</value>
+    <comment>Spoken when a delete is cancelled.</comment>
+  </data>
+  <data name="MainVm_DeleteMayNotHaveCompleted" xml:space="preserve">
+    <value>Delete may not have completed — refreshing.</value>
+    <comment>Spoken when a delete fails partway; the list is reloaded.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteTitle" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Title of the question asked before messages in Trash are deleted permanently.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteAll_One" xml:space="preserve">
+    <value>Permanently delete this message? It can't be recovered.</value>
+    <comment>Question asked before a message in Trash is deleted. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteAll_Other" xml:space="preserve">
+    <value>Permanently delete these {0} messages? They can't be recovered.</value>
+    <comment>Question asked before messages in Trash are deleted. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteRest_One" xml:space="preserve">
+    <value>The other message will be moved to Trash.</value>
+    <comment>Second sentence of the Delete question when only some messages are in Trash. {0}, the number of the others (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteRest_Other" xml:space="preserve">
+    <value>The other {0} will be moved to Trash.</value>
+    <comment>Second sentence of the Delete question when only some messages are in Trash. {0} is the number of messages not in Trash.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteSome_One" xml:space="preserve">
+    <value>{0} of these {1} messages is in Trash and will be deleted permanently. It can't be recovered. {2}</value>
+    <comment>Delete question when only some of the messages are in Trash. {0} is the number in Trash (1); {1} is the number being deleted; {2} is a sentence saying the rest go to Trash.</comment>
+  </data>
+  <data name="MainVm_TrashDeleteSome_Other" xml:space="preserve">
+    <value>{0} of these {1} messages are in Trash and will be deleted permanently. They can't be recovered. {2}</value>
+    <comment>Delete question when only some of the messages are in Trash. {0} is the number in Trash; {1} is the number being deleted; {2} is a sentence saying the rest go to Trash.</comment>
+  </data>
+  <data name="MainVm_DeletePermanentlyTitle" xml:space="preserve">
+    <value>Delete Permanently</value>
+    <comment>Title of the question asked before deleting messages from an account with no Trash folder.</comment>
+  </data>
+  <data name="MainVm_ThisAccount" xml:space="preserve">
+    <value>This account</value>
+    <comment>Used in place of an account's name when it has none. It starts the sentence in MainVm_NoTrashCannotRecover (This account has no Trash folder, …) and is also put mid-sentence, as {1}, in MainVm_KeptNoTrash and MainVm_KeptNoTrashAccounts (… because This account has no Trash folder.). English keeps the capital T in both.</comment>
+  </data>
+  <data name="MainVm_MessageNotDeleted" xml:space="preserve">
+    <value>The message was not deleted.</value>
+    <comment>Status line after answering No to deleting a message permanently.</comment>
+  </data>
+  <data name="MainVm_MessagesNotDeleted" xml:space="preserve">
+    <value>The messages were not deleted.</value>
+    <comment>Status line after answering No to deleting messages permanently.</comment>
+  </data>
+  <data name="MainVm_KeptNoTrash_One" xml:space="preserve">
+    <value>{0} message was not deleted, because {1} has no Trash folder.</value>
+    <comment>Spoken after a delete where the user kept a message from an account with no Trash folder. {0} is the number kept (1); {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_KeptNoTrash_Other" xml:space="preserve">
+    <value>{0} messages were not deleted, because {1} has no Trash folder.</value>
+    <comment>Spoken after a delete where the user kept messages from an account with no Trash folder. {0} is the number kept; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_KeptNoTrashAccounts_One" xml:space="preserve">
+    <value>{0} message was not deleted, because {1} have no Trash folder.</value>
+    <comment>Spoken after a delete where the user kept a message from accounts with no Trash folder. {0} is the number kept (1); {1} is a comma-separated list of the accounts.</comment>
+  </data>
+  <data name="MainVm_KeptNoTrashAccounts_Other" xml:space="preserve">
+    <value>{0} messages were not deleted, because {1} have no Trash folder.</value>
+    <comment>Spoken after a delete where the user kept messages from accounts with no Trash folder. {0} is the number kept; {1} is a comma-separated list of the accounts.</comment>
+  </data>
+  <data name="MainVm_TwoSentences" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Two sentences said one after the other. {0} is the first; {1} is the second. Change only if your language separates sentences differently.</comment>
+  </data>
+  <data name="MainVm_NoArchiveFolder" xml:space="preserve">
+    <value>No Archive folder for this account. Press Shift+F10 on a folder and choose Set as Archive Folder.</value>
+    <comment>Status line and spoken, after Move to Archive in an account with no Archive folder. Set as Archive Folder is a folder context menu item.</comment>
+  </data>
+  <data name="MainVm_AlreadyArchived" xml:space="preserve">
+    <value>This message is already in the Archive folder.</value>
+    <comment>Status line and spoken, after Move to Archive on a message in Archive.</comment>
+  </data>
+  <data name="MainVm_Archiving_One" xml:space="preserve">
+    <value>Archiving message…</value>
+    <comment>Status line while one message is archived. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_Archiving_Other" xml:space="preserve">
+    <value>Archiving {0} messages…</value>
+    <comment>Status line and spoken while messages are archived. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_Archived_One" xml:space="preserve">
+    <value>{0} message archived.</value>
+    <comment>Status line after an archive. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_Archived_Other" xml:space="preserve">
+    <value>{0} messages archived.</value>
+    <comment>Status line and spoken after an archive. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_ArchiveCancelled" xml:space="preserve">
+    <value>Archive cancelled.</value>
+    <comment>Spoken when an archive is cancelled.</comment>
+  </data>
+  <data name="MainVm_ArchiveMayNotHaveCompleted" xml:space="preserve">
+    <value>Archive may not have completed — refreshing.</value>
+    <comment>Spoken when an archive fails partway; the list is reloaded.</comment>
+  </data>
+  <data name="MainVm_CmdConnectionDiagnostics" xml:space="preserve">
+    <value>Connection Diagnostics</value>
+    <comment>Command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MainVm_DesktopShortcutAdded" xml:space="preserve">
+    <value>Desktop shortcut added.</value>
+    <comment>Spoken after the desktop shortcut is created.</comment>
+  </data>
+  <data name="MainVm_DesktopShortcutFailed" xml:space="preserve">
+    <value>The desktop shortcut could not be created. You can try again from Settings, on the General page.</value>
+    <comment>Spoken when the desktop shortcut can't be created.</comment>
+  </data>
+  <data name="MainVm_TopOfList" xml:space="preserve">
+    <value>Top of list</value>
+    <comment>Spoken when moving up past the first message.</comment>
+  </data>
+  <data name="MainVm_BottomOfList" xml:space="preserve">
+    <value>Bottom of list</value>
+    <comment>Spoken when moving down past the last message.</comment>
+  </data>
+  <data name="MainVm_UnknownAccount" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Properties dialog: the account name when the account can't be found.</comment>
+  </data>
+  <data name="MainVm_SyncWindowAll" xml:space="preserve">
+    <value>All mail</value>
+    <comment>Properties dialog for an account: how much mail is synced (all of it).</comment>
+  </data>
+  <data name="MainVm_SyncWindowDays" xml:space="preserve">
+    <value>Last {0} days</value>
+    <comment>Properties dialog for an account: how much mail is synced. {0} is the number of days (7 or more).</comment>
+  </data>
+  <data name="MainVm_DownloadingAttachment_One" xml:space="preserve">
+    <value>Downloading {1} of {0} attachment…</value>
+    <comment>Status line and spoken while attachments download for Forward. {0} is the number of attachments (1); {1} is the one being downloaded.</comment>
+  </data>
+  <data name="MainVm_DownloadingAttachment_Other" xml:space="preserve">
+    <value>Downloading {1} of {0} attachments…</value>
+    <comment>Status line and spoken while attachments download for Forward. {0} is the number of attachments; {1} is the one being downloaded.</comment>
+  </data>
+  <data name="MainVm_AttachmentsIncludedOffline_One" xml:space="preserve">
+    <value>{1} of {0} attachment included — attachments are not available offline.</value>
+    <comment>Status line and spoken. {0} is the number of attachments (1); {1} is the number included.</comment>
+  </data>
+  <data name="MainVm_AttachmentsIncludedOffline_Other" xml:space="preserve">
+    <value>{1} of {0} attachments included — attachments are not available offline.</value>
+    <comment>Status line and spoken. {0} is the number of attachments; {1} is the number included.</comment>
+  </data>
+  <data name="MainVm_AttachmentsReady_One" xml:space="preserve">
+    <value>{0} attachment ready.</value>
+    <comment>Status line and spoken after attachments download for Forward. {0} is the number (1).</comment>
+  </data>
+  <data name="MainVm_AttachmentsReady_Other" xml:space="preserve">
+    <value>{0} attachments ready.</value>
+    <comment>Status line and spoken after attachments download for Forward. {0} is the number.</comment>
+  </data>
+  <data name="MainVm_MessageTooSlow" xml:space="preserve">
+    <value>The message is taking too long to load. Try again.</value>
+    <comment>Status line when a message takes too long to load.</comment>
+  </data>
+  <data name="MainVm_RuleFor" xml:space="preserve">
+    <value>Rule for {0}</value>
+    <comment>Rule editor: default name of a rule made from a message. {0} is the sender's address.</comment>
+  </data>
+  <data name="MainVm_OpeningDraft" xml:space="preserve">
+    <value>Opening draft…</value>
+    <comment>Status line while a draft opens.</comment>
+  </data>
+  <data name="MainVm_DraftLoadCancelled" xml:space="preserve">
+    <value>Draft load cancelled.</value>
+    <comment>Status line when opening a draft is cancelled.</comment>
+  </data>
+  <data name="MainVm_FailedToOpenDraft" xml:space="preserve">
+    <value>Failed to open draft: {0}</value>
+    <comment>Status line when a draft fails to open. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_PicturesNotDownloaded" xml:space="preserve">
+    <value>The message's pictures could not be downloaded.</value>
+    <comment>Spoken after Edit as New Message when the pictures in the message could not be downloaded.</comment>
+  </data>
+  <data name="MainVm_AttachmentsIncluded_One" xml:space="preserve">
+    <value>{1} of {0} attachment included ({2} could not be downloaded).</value>
+    <comment>Spoken after Forward or Edit as New Message. {0} is the number of attachments (1); {1} is the number included; {2} is the number that could not be downloaded.</comment>
+  </data>
+  <data name="MainVm_AttachmentsIncluded_Other" xml:space="preserve">
+    <value>{1} of {0} attachments included ({2} could not be downloaded).</value>
+    <comment>Spoken after Forward or Edit as New Message. {0} is the number of attachments; {1} is the number included; {2} is the number that could not be downloaded.</comment>
+  </data>
+  <data name="MainVm_TrashFolderIs" xml:space="preserve">
+    <value>The Trash folder is {0}.</value>
+    <comment>Empty Trash question: added when the Trash folder is inside another folder. {0} is the folder's path.</comment>
+  </data>
+  <data name="MainVm_TrashFolderForIs" xml:space="preserve">
+    <value>The Trash folder for {0} is {1}.</value>
+    <comment>Empty Trash question: added when an account's Trash folder is inside another folder. {0} is the account name; {1} is the folder's path.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashOne_One" xml:space="preserve">
+    <value>This will permanently delete {0:N0} message from the Trash of {1}. This cannot be undone.</value>
+    <comment>Empty Trash question for one account. {0} is the number of messages (1); {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashOne_Other" xml:space="preserve">
+    <value>This will permanently delete {0:N0} messages from the Trash of {1}. This cannot be undone.</value>
+    <comment>Empty Trash question for one account. {0} is the number of messages; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashOneAll" xml:space="preserve">
+    <value>This will permanently delete all messages in the Trash of {0}. This cannot be undone.</value>
+    <comment>Empty Trash question for one account when the number of messages isn't known. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashBoth" xml:space="preserve">
+    <value>This will permanently delete the messages in the Trash of both accounts. This cannot be undone.</value>
+    <comment>Empty Trash question for two accounts; a list of the accounts follows.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashAllAccounts" xml:space="preserve">
+    <value>This will permanently delete the messages in the Trash of all {0} accounts. This cannot be undone.</value>
+    <comment>Empty Trash question for several accounts; a list of the accounts follows. {0} is the number of accounts (3 or more).</comment>
+  </data>
+  <data name="MainVm_EmptyTrashLine_One" xml:space="preserve">
+    <value>{1}: {0:N0} message</value>
+    <comment>Empty Trash question: one line of the list of accounts. {0} is the number of messages in its Trash (1); {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashLine_Other" xml:space="preserve">
+    <value>{1}: {0:N0} messages</value>
+    <comment>Empty Trash question: one line of the list of accounts. {0} is the number of messages in its Trash; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashLineAll" xml:space="preserve">
+    <value>{0}: all messages</value>
+    <comment>Empty Trash question: one line of the list of accounts, when the number of messages isn't known. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashNoScope" xml:space="preserve">
+    <value>Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts.</value>
+    <comment>Message box and status line, after Empty Trash where it can't tell which account is meant. All Inboxes is the virtual folder's name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashWhileSearching" xml:space="preserve">
+    <value>Clear the search first, then empty Trash again. To clear it, press Ctrl+Shift+S to go to the search box, then Escape.</value>
+    <comment>Message box and status line, after Empty Trash while searching.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashTitle" xml:space="preserve">
+    <value>Empty Trash</value>
+    <comment>Title of the Empty Trash question and message boxes.</comment>
+  </data>
+  <data name="MainVm_AccountWithAddress" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Empty Trash question: an account told apart from another with the same name. {0} is the account name; {1} is its address.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashTurnOff" xml:space="preserve">
+    <value>You can turn off this confirmation in Settings.</value>
+    <comment>Last sentence of the Empty Trash question.</comment>
+  </data>
+  <data name="MainVm_EmptyingTrash" xml:space="preserve">
+    <value>Emptying trash…</value>
+    <comment>Status line while Trash is emptied.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashReasonTimedOut" xml:space="preserve">
+    <value>it timed out</value>
+    <comment>Why an account's Trash was not emptied, placed after a colon as in: Could not empty Work: it timed out.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashReasonUnreachable" xml:space="preserve">
+    <value>could not reach the server</value>
+    <comment>Why an account's Trash was not emptied, placed after a colon as in: Could not empty Work: could not reach the server.</comment>
+  </data>
+  <data name="MainVm_NoTrashFolderFound" xml:space="preserve">
+    <value>No trash folder found.</value>
+    <comment>Status line and spoken after Empty Trash when no account has a Trash folder.</comment>
+  </data>
+  <data name="MainVm_NoTrashFolderFoundFor" xml:space="preserve">
+    <value>No trash folder found for {0}.</value>
+    <comment>Sentence added to the Empty Trash result. {0} is a comma-separated list of accounts.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashTimedOut" xml:space="preserve">
+    <value>Empty trash timed out.</value>
+    <comment>Status line and spoken when emptying Trash takes too long.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashFailed" xml:space="preserve">
+    <value>Empty trash failed: {0}.</value>
+    <comment>Status line and spoken when emptying Trash fails. {0} is the reason.</comment>
+  </data>
+  <data name="MainVm_EmptiedTrashFor" xml:space="preserve">
+    <value>Emptied trash for {0}.</value>
+    <comment>Empty Trash result when some accounts failed. {0} is a comma-separated list of the accounts that worked.</comment>
+  </data>
+  <data name="MainVm_CouldNotEmpty" xml:space="preserve">
+    <value>Could not empty {0}: {1}.</value>
+    <comment>Empty Trash result. {0} is an account name; {1} is the reason.</comment>
+  </data>
+  <data name="MainVm_TrashEmptied" xml:space="preserve">
+    <value>Trash emptied.</value>
+    <comment>Status line and spoken after Empty Trash.</comment>
+  </data>
+  <data name="MainVm_DeletedFromTrash_One" xml:space="preserve">
+    <value>{0} message deleted from trash.</value>
+    <comment>Status line and spoken after Empty Trash. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_DeletedFromTrash_Other" xml:space="preserve">
+    <value>{0} messages deleted from trash.</value>
+    <comment>Status line and spoken after Empty Trash. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmpty" xml:space="preserve">
+    <value>Trash was already empty.</value>
+    <comment>Status line and spoken after Empty Trash when there was nothing to delete.</comment>
+  </data>
+  <data name="MainVm_RemoveAccountQuestion" xml:space="preserve">
+    <value>Remove the account '{0}'? This only removes it from QuickMail — your mail on the server is not affected.</value>
+    <comment>Question asked before an account is removed. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_RemoveAccountWithShared_One" xml:space="preserve">
+    <value>Removing '{1}' will also remove its shared mailbox: {2}. This only removes them from QuickMail — your mail on the server is not affected.</value>
+    <comment>Question asked before an account with a shared mailbox is removed. {0}, the number of shared mailboxes (1), is not shown; {1} is the account name; {2} is the shared mailbox's name.</comment>
+  </data>
+  <data name="MainVm_RemoveAccountWithShared_Other" xml:space="preserve">
+    <value>Removing '{1}' will also remove its shared mailboxes: {2}. This only removes them from QuickMail — your mail on the server is not affected.</value>
+    <comment>Question asked before an account with shared mailboxes is removed. {0}, the number of shared mailboxes, is not shown; {1} is the account name; {2} is a comma-separated list of the shared mailboxes.</comment>
+  </data>
+  <data name="MainVm_RemoveAccountTitle" xml:space="preserve">
+    <value>Remove Account</value>
+    <comment>Title of the question asked before an account is removed.</comment>
+  </data>
+  <data name="MainVm_AccountRemovedCleaning" xml:space="preserve">
+    <value>Account '{0}' removed. Cleaning up local data…</value>
+    <comment>Status line while a removed account's cached mail is deleted. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_AccountRemoved" xml:space="preserve">
+    <value>Account '{0}' removed.</value>
+    <comment>Status line after an account is removed. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_AccountRemovedWithShared_One" xml:space="preserve">
+    <value>Account '{1}' removed, along with {0} shared mailbox.</value>
+    <comment>Status line after an account and its shared mailbox are removed. {0} is the number of shared mailboxes (1); {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_AccountRemovedWithShared_Other" xml:space="preserve">
+    <value>Account '{1}' removed, along with {0} shared mailboxes.</value>
+    <comment>Status line after an account and its shared mailboxes are removed. {0} is the number of shared mailboxes; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_FailedToRefreshFolders" xml:space="preserve">
+    <value>Failed to refresh folders: {0}</value>
+    <comment>Status line when an account's folder list can't be refreshed. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_Pop3BuiltInCannotMove" xml:space="preserve">
+    <value>{0} is one of the four built-in folders of a POP3 account, so it cannot be moved.</value>
+    <comment>Status line and spoken, after Move Folder on a POP3 account's built-in folder. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_Pop3BuiltInCannotDelete" xml:space="preserve">
+    <value>{0} is one of the four built-in folders of a POP3 account, so it cannot be deleted.</value>
+    <comment>Status line and spoken, after Delete Folder on a POP3 account's built-in folder. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_CreatingFolder" xml:space="preserve">
+    <value>Creating folder '{0}'…</value>
+    <comment>Status line while a folder is created. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderCreated" xml:space="preserve">
+    <value>Folder '{0}' created.</value>
+    <comment>Status line after a folder is created. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FailedToCreateFolder" xml:space="preserve">
+    <value>Failed to create folder: {0}</value>
+    <comment>Status line when a folder can't be created. {0} is the reason.</comment>
+  </data>
+  <data name="MainVm_ServerDidNotAnswer" xml:space="preserve">
+    <value>The mail server did not answer in time.</value>
+    <comment>Why a folder could not be created, after: Failed to create folder:</comment>
+  </data>
+  <data name="MainVm_FolderCreatedNoRefresh" xml:space="preserve">
+    <value>Folder '{0}' created, but the folder list could not be refreshed.</value>
+    <comment>Status line. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderAlreadyIn" xml:space="preserve">
+    <value>'{0}' is already in {1}.</value>
+    <comment>Status line and spoken, after moving or copying a folder to where it already is. {0} is the folder; {1} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_FolderAlreadyTopLevelOf" xml:space="preserve">
+    <value>'{0}' is already at the top level of {1}.</value>
+    <comment>Status line and spoken, after moving a folder to the top level when it is already there. {0} is the folder; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_FolderAlreadyTopLevel" xml:space="preserve">
+    <value>'{0}' is already at the top level.</value>
+    <comment>Status line and spoken, after moving a folder to the top level when it is already there. {0} is the folder.</comment>
+  </data>
+  <data name="MainVm_MovingFolder" xml:space="preserve">
+    <value>Moving folder '{0}'…</value>
+    <comment>Status line while a folder is moved. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderMovedTopLevel" xml:space="preserve">
+    <value>Folder '{0}' moved to the top level.</value>
+    <comment>Status line after a folder is moved. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderMoved" xml:space="preserve">
+    <value>Folder '{0}' moved.</value>
+    <comment>Status line after a folder is moved. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FailedToMoveFolder" xml:space="preserve">
+    <value>Failed to move folder: {0}</value>
+    <comment>Status line when a folder can't be moved. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_CopyingFolder" xml:space="preserve">
+    <value>Copying folder '{0}'…</value>
+    <comment>Status line while a folder is copied. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderCopiedTopLevel" xml:space="preserve">
+    <value>Folder '{0}' copied to the top level.</value>
+    <comment>Status line after a folder is copied. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderCopied" xml:space="preserve">
+    <value>Folder '{0}' copied.</value>
+    <comment>Status line after a folder is copied. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FailedToCopyFolder" xml:space="preserve">
+    <value>Failed to copy folder: {0}</value>
+    <comment>Status line when a folder can't be copied. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_InboxCannotBeDeleted" xml:space="preserve">
+    <value>'{0}' is this account's Inbox, so it cannot be deleted.</value>
+    <comment>Message box after Delete Folder on an Inbox. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_DeleteFolderTitle" xml:space="preserve">
+    <value>Delete Folder</value>
+    <comment>Title of Delete Folder's questions and message boxes.</comment>
+  </data>
+  <data name="MainVm_StandardFolderCannotBeDeleted" xml:space="preserve">
+    <value>'{0}' is a standard folder, so it cannot be deleted.</value>
+    <comment>Message box after Delete Folder on Sent, Drafts, Junk, Archive and the like. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_DeleteFolderNoTrashQuestion" xml:space="preserve">
+    <value>Delete the folder '{0}'? This account has no Trash folder, so any messages in it will be deleted permanently and can't be recovered.</value>
+    <comment>Question asked before a folder is deleted in an account with no Trash. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_DeleteFolderQuestion" xml:space="preserve">
+    <value>Delete the folder '{0}' and move all its messages to Trash?</value>
+    <comment>Question asked before a folder is deleted. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_TrashCannotBeDeleted" xml:space="preserve">
+    <value>'{0}' is this account's Trash folder, so it cannot be deleted.</value>
+    <comment>Message box after Delete Folder on Trash. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_DeletingFolder" xml:space="preserve">
+    <value>Deleting folder '{0}'…</value>
+    <comment>Status line while a folder is deleted. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderNotDeleted" xml:space="preserve">
+    <value>Folder '{0}' was not deleted.</value>
+    <comment>Status line after answering No to deleting a folder. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FolderDeleted" xml:space="preserve">
+    <value>Folder '{0}' deleted.</value>
+    <comment>Status line after a folder is deleted. {0} is the folder name.</comment>
+  </data>
+  <data name="MainVm_FailedToDeleteFolder" xml:space="preserve">
+    <value>Failed to delete folder: {0}</value>
+    <comment>Status line when a folder can't be deleted. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_AlreadyIn_One" xml:space="preserve">
+    <value>That message is already in {1}.</value>
+    <comment>Status line and spoken, after moving, copying or pasting a message into the folder it is in. {0}, the number (1), is not shown; {1} is the folder.</comment>
+  </data>
+  <data name="MainVm_AlreadyIn_Other" xml:space="preserve">
+    <value>Those messages are already in {1}.</value>
+    <comment>Status line and spoken, after moving, copying or pasting messages into the folder they are in. {0}, the number of messages, is not shown; {1} is the folder.</comment>
+  </data>
+  <data name="MainVm_MovingMessages_One" xml:space="preserve">
+    <value>Moving message…</value>
+    <comment>Status line while one message is moved. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_MovingMessages_Other" xml:space="preserve">
+    <value>Moving {0} messages…</value>
+    <comment>Status line and spoken while messages are moved. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_MovedTo_One" xml:space="preserve">
+    <value>{0} message moved to {1}.</value>
+    <comment>Status line after a move. {0} is the number of messages (1); {1} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_MovedTo_Other" xml:space="preserve">
+    <value>{0} messages moved to {1}.</value>
+    <comment>Status line and spoken after a move. {0} is the number of messages; {1} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_FolderNowEmpty" xml:space="preserve">
+    <value>Folder is now empty.</value>
+    <comment>Spoken after a move empties the folder, following the sentence that says what moved.</comment>
+  </data>
+  <data name="MainVm_MoveCancelled" xml:space="preserve">
+    <value>Move cancelled.</value>
+    <comment>Spoken when a move is cancelled.</comment>
+  </data>
+  <data name="MainVm_FailedToMove" xml:space="preserve">
+    <value>Failed to move: {0}</value>
+    <comment>Spoken when a move fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_OriginalsNotRemoved_One" xml:space="preserve">
+    <value>{0} more was copied there, but its original could not be removed: {1}</value>
+    <comment>Spoken after a move that stopped partway. {0} is the number of messages copied but not removed (1); {1} is the error message.</comment>
+  </data>
+  <data name="MainVm_OriginalsNotRemoved_Other" xml:space="preserve">
+    <value>{0} more were copied there, but their originals could not be removed: {1}</value>
+    <comment>Spoken after a move that stopped partway. {0} is the number of messages copied but not removed; {1} is the error message.</comment>
+  </data>
+  <data name="MainVm_RestNotMoved" xml:space="preserve">
+    <value>The rest could not be moved: {0}</value>
+    <comment>Spoken after a move that stopped partway. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_MovedSome" xml:space="preserve">
+    <value>Moved {0} of {1} messages to {2}.</value>
+    <comment>Spoken after a move that stopped partway. {0} is the number moved; {1} is the number chosen; {2} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_CopyingMessages_One" xml:space="preserve">
+    <value>Copying message…</value>
+    <comment>Status line while one message is copied. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_CopyingMessages_Other" xml:space="preserve">
+    <value>Copying {0} messages…</value>
+    <comment>Status line while messages are copied. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_CopiedTo_One" xml:space="preserve">
+    <value>{0} message copied to {1}.</value>
+    <comment>Status line and spoken after a copy. {0} is the number of messages (1); {1} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_CopiedTo_Other" xml:space="preserve">
+    <value>{0} messages copied to {1}.</value>
+    <comment>Status line and spoken after a copy. {0} is the number of messages; {1} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_FailedToCopy" xml:space="preserve">
+    <value>Failed to copy: {0}</value>
+    <comment>Spoken when a copy fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_CopiedSome" xml:space="preserve">
+    <value>Copied {0} of {1} messages to {2}. The rest could not be copied: {3}</value>
+    <comment>Spoken after a copy that stopped partway. {0} is the number copied; {1} is the number chosen; {2} is the destination folder; {3} is the error message.</comment>
+  </data>
+  <data name="MainVm_CannotMoveFromOtherAccount" xml:space="preserve">
+    <value>Messages from another account cannot be moved into {0} yet.</value>
+    <comment>Spoken when messages can't be moved into an account of another kind. {0} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_CannotCopyFromOtherAccount" xml:space="preserve">
+    <value>Messages from another account cannot be copied into {0} yet.</value>
+    <comment>Spoken when messages can't be copied into an account of another kind. {0} is the destination folder.</comment>
+  </data>
+  <data name="MainVm_FolderInAccountName" xml:space="preserve">
+    <value>{0} in {1}</value>
+    <comment>A destination folder in another account, as in: 3 messages moved to Inbox in Work. {0} is the folder; {1} is the account name.</comment>
+  </data>
+  <data name="MainVm_MovingProgress" xml:space="preserve">
+    <value>Moving {0} of {1}…</value>
+    <comment>Status line and spoken while messages are moved to another account. {0} is the message being moved; {1} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_CopyingProgress" xml:space="preserve">
+    <value>Copying {0} of {1}…</value>
+    <comment>Status line and spoken while messages are copied to another account. {0} is the message being copied; {1} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_ServerReturnedEmpty" xml:space="preserve">
+    <value>The server returned an empty message.</value>
+    <comment>Why a message could not be copied or moved to another account, or copied as a file.</comment>
+  </data>
+  <data name="MainVm_CouldNotOpenFile" xml:space="preserve">
+    <value>Could not open {0}: {1}</value>
+    <comment>Status line when an email file can't be opened. {0} is the file name; {1} is the reason.</comment>
+  </data>
+  <data name="MainVm_SelectToCutFirst" xml:space="preserve">
+    <value>Select messages to cut first.</value>
+    <comment>Spoken after Cut with no message selected.</comment>
+  </data>
+  <data name="MainVm_SelectToCopyFirst" xml:space="preserve">
+    <value>Select messages to copy first.</value>
+    <comment>Spoken after Copy with no message selected.</comment>
+  </data>
+  <data name="MainVm_MessagesCut_One" xml:space="preserve">
+    <value>Message cut.</value>
+    <comment>Spoken after one message is cut. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_MessagesCut_Other" xml:space="preserve">
+    <value>{0} messages cut.</value>
+    <comment>Spoken after messages are cut. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_MessagesCopied_One" xml:space="preserve">
+    <value>Message copied.</value>
+    <comment>Spoken after one message is copied. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_MessagesCopied_Other" xml:space="preserve">
+    <value>{0} messages copied.</value>
+    <comment>Spoken after messages are copied. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_CouldNotCut_One" xml:space="preserve">
+    <value>Could not cut the message: the clipboard is in use by another program. Try again.</value>
+    <comment>Spoken when Cut fails. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_CouldNotCut_Other" xml:space="preserve">
+    <value>Could not cut the messages: the clipboard is in use by another program. Try again.</value>
+    <comment>Spoken when Cut fails. {0}, the number of messages, is not shown.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopy_One" xml:space="preserve">
+    <value>Could not copy the message: the clipboard is in use by another program. Try again.</value>
+    <comment>Spoken when Copy fails. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopy_Other" xml:space="preserve">
+    <value>Could not copy the messages: the clipboard is in use by another program. Try again.</value>
+    <comment>Spoken when Copy fails. {0}, the number of messages, is not shown.</comment>
+  </data>
+  <data name="MainVm_TooManyForFiles" xml:space="preserve">
+    <value>Too many to copy as files too; you can paste them into a folder.</value>
+    <comment>Spoken after a large copy or cut, following the sentence that says it happened.</comment>
+  </data>
+  <data name="MainVm_CuttingCount" xml:space="preserve">
+    <value>Cutting {0} messages…</value>
+    <comment>Status line and spoken while messages are cut. {0} is the number of messages (always more than 1).</comment>
+  </data>
+  <data name="MainVm_CopyingCount" xml:space="preserve">
+    <value>Copying {0} messages…</value>
+    <comment>Status line and spoken while messages are copied. {0} is the number of messages (always more than 1).</comment>
+  </data>
+  <data name="MainVm_OriginalNotDownloaded" xml:space="preserve">
+    <value>the original could not be downloaded.</value>
+    <comment>Why copied messages can't be pasted as files, after a colon.</comment>
+  </data>
+  <data name="MainVm_NotAsFiles" xml:space="preserve">
+    <value>They can be pasted into a folder, but not as files: {0}</value>
+    <comment>Spoken after a copy or cut, following the sentence that says it happened. {0} is the reason.</comment>
+  </data>
+  <data name="MainVm_NoAttachments" xml:space="preserve">
+    <value>This message has no attachments.</value>
+    <comment>Spoken after Copy Attachments or Save Attachments on a message with none.</comment>
+  </data>
+  <data name="MainVm_DownloadingAttachments_One" xml:space="preserve">
+    <value>Downloading {1}…</value>
+    <comment>Status line and spoken while an attachment downloads for copying. {0}, the number (1), is not shown; {1} is the file name.</comment>
+  </data>
+  <data name="MainVm_DownloadingAttachments_Other" xml:space="preserve">
+    <value>Downloading {0} attachments…</value>
+    <comment>Status line and spoken while attachments download for copying. {0} is the number of attachments.</comment>
+  </data>
+  <data name="MainVm_CannotBeDownloaded" xml:space="preserve">
+    <value>{0} cannot be downloaded.</value>
+    <comment>Why attachments could not be copied, after a colon. {0} is the file name.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopyAttachmentsClipboard_One" xml:space="preserve">
+    <value>Could not copy {1}: the clipboard is in use by another program.</value>
+    <comment>Spoken when an attachment can't be copied. {0}, the number (1), is not shown; {1} is the file name.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopyAttachmentsClipboard_Other" xml:space="preserve">
+    <value>Could not copy {0} attachments: the clipboard is in use by another program.</value>
+    <comment>Spoken when attachments can't be copied. {0} is the number of attachments.</comment>
+  </data>
+  <data name="MainVm_AttachmentsCopied_One" xml:space="preserve">
+    <value>{1} copied.</value>
+    <comment>Spoken after an attachment is copied. {0}, the number (1), is not shown; {1} is the file name.</comment>
+  </data>
+  <data name="MainVm_AttachmentsCopied_Other" xml:space="preserve">
+    <value>{0} attachments copied.</value>
+    <comment>Spoken after attachments are copied. {0} is the number of attachments.</comment>
+  </data>
+  <data name="MainVm_AttachmentsNotOffline" xml:space="preserve">
+    <value>Attachments are not available offline.</value>
+    <comment>Status line and spoken when attachments can't be downloaded because there is no network.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopyAttachments_One" xml:space="preserve">
+    <value>Could not copy {1}: {2}</value>
+    <comment>Spoken when an attachment can't be copied. {0}, the number (1), is not shown; {1} is the file name; {2} is the error message.</comment>
+  </data>
+  <data name="MainVm_CouldNotCopyAttachments_Other" xml:space="preserve">
+    <value>Could not copy {0} attachments: {2}</value>
+    <comment>Spoken when attachments can't be copied. {0} is the number of attachments; {2} is the error message ({1}, the first file's name, is not shown).</comment>
+  </data>
+  <data name="MainVm_NothingToPaste" xml:space="preserve">
+    <value>Nothing to paste. Copy or cut messages first.</value>
+    <comment>Spoken after Paste with nothing copied.</comment>
+  </data>
+  <data name="MainVm_ChooseFolderToPaste" xml:space="preserve">
+    <value>Choose a folder to paste into.</value>
+    <comment>Spoken after Paste where there is no single folder to paste into.</comment>
+  </data>
+  <data name="MainVm_ModeAgenda" xml:space="preserve">
+    <value>Agenda</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeAgendaHeader" xml:space="preserve">
+    <value>_Agenda</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeDay" xml:space="preserve">
+    <value>Day</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeDayHeader" xml:space="preserve">
+    <value>_Day</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeWeek" xml:space="preserve">
+    <value>Week</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeWeekHeader" xml:space="preserve">
+    <value>_Week</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeMonth" xml:space="preserve">
+    <value>Month</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeMonthHeader" xml:space="preserve">
+    <value>M_onth</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
+  </data>
+  <data name="MainVm_ModeMessages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+  </data>
+  <data name="MainVm_ModeMessagesHeader" xml:space="preserve">
+    <value>_Messages</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To.</comment>
+  </data>
+  <data name="MainVm_ModeConversations" xml:space="preserve">
+    <value>Conversations</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+  </data>
+  <data name="MainVm_ModeConversationsHeader" xml:space="preserve">
+    <value>_Conversations</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To.</comment>
+  </data>
+  <data name="MainVm_ModeFrom" xml:space="preserve">
+    <value>From</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender.</comment>
+  </data>
+  <data name="MainVm_ModeFromHeader" xml:space="preserve">
+    <value>_From</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To. Messages grouped by sender.</comment>
+  </data>
+  <data name="MainVm_ModeTo" xml:space="preserve">
+    <value>To</value>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
+  </data>
+  <data name="MainVm_ModeToHeader" xml:space="preserve">
+    <value>_To</value>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
+  </data>
+  <data name="MainVm_CompactDensity" xml:space="preserve">
+    <value>Compact density.</value>
+    <comment>Spoken after the message list is set to compact density.</comment>
+  </data>
+  <data name="MainVm_ComfortableDensity" xml:space="preserve">
+    <value>Comfortable density.</value>
+    <comment>Spoken after the message list is set to comfortable density.</comment>
+  </data>
+  <data name="MainVm_CmdShowFlaggedName" xml:space="preserve">
+    <value>Show Flagged: {0}</value>
+    <comment>Command palette and keyboard settings: command that shows messages with one named flag. {0} is the flag's name.</comment>
+  </data>
+  <data name="MainVm_DownloadingFile" xml:space="preserve">
+    <value>Downloading {0}…</value>
+    <comment>Status line while an attachment downloads. {0} is the file name.</comment>
+  </data>
+  <data name="MainVm_DownloadFailed" xml:space="preserve">
+    <value>Download failed: {0}</value>
+    <comment>Status line when an attachment fails to download. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_SavedFile" xml:space="preserve">
+    <value>Saved {0}.</value>
+    <comment>Status line after an attachment is saved. {0} is the file name.</comment>
+  </data>
+  <data name="MainVm_ChooseSaveFolder" xml:space="preserve">
+    <value>Choose folder to save attachments</value>
+    <comment>Title of the folder picker for Save Attachments.</comment>
+  </data>
+  <data name="MainVm_OutboxNoAttachments" xml:space="preserve">
+    <value>Messages waiting in the Outbox have no attachments to save until they are sent.</value>
+    <comment>Spoken after Save Attachments on an Outbox message.</comment>
+  </data>
+  <data name="MainVm_CheckingForAttachments" xml:space="preserve">
+    <value>Checking {0} messages for attachments…</value>
+    <comment>Status line and spoken while selected messages are checked for attachments. {0} is the number of messages (always more than 1).</comment>
+  </data>
+  <data name="MainVm_NoneHaveAttachments" xml:space="preserve">
+    <value>None of the selected messages have attachments.</value>
+    <comment>Spoken after Save Attachments when no selected message has any.</comment>
+  </data>
+  <data name="MainVm_CouldNotReadMessage" xml:space="preserve">
+    <value>Could not read the message from the server.</value>
+    <comment>Spoken after Save Attachments when the message could not be read.</comment>
+  </data>
+  <data name="MainVm_CouldNotReadMessages" xml:space="preserve">
+    <value>Could not read the messages from the server.</value>
+    <comment>Spoken after Save Attachments when the messages could not be read.</comment>
+  </data>
+  <data name="MainVm_NoneReadableHaveAttachments" xml:space="preserve">
+    <value>None of the messages that could be read have attachments.</value>
+    <comment>Spoken after Save Attachments; a sentence saying how many could not be read follows.</comment>
+  </data>
+  <data name="MainVm_CouldNotBeRead_One" xml:space="preserve">
+    <value>{0} message could not be read.</value>
+    <comment>Spoken after Save Attachments. {0} is the number of messages (1).</comment>
+  </data>
+  <data name="MainVm_CouldNotBeRead_Other" xml:space="preserve">
+    <value>{0} messages could not be read.</value>
+    <comment>Spoken after Save Attachments. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVm_SavingAttachments" xml:space="preserve">
+    <value>Saving attachments…</value>
+    <comment>Status line and spoken while attachments are saved.</comment>
+  </data>
+  <data name="MainVm_SavedAttachments_One" xml:space="preserve">
+    <value>Saved {0} attachment.</value>
+    <comment>Spoken after Save Attachments. {0} is the number saved (1).</comment>
+  </data>
+  <data name="MainVm_SavedAttachments_Other" xml:space="preserve">
+    <value>Saved {0} attachments.</value>
+    <comment>Spoken after Save Attachments. {0} is the number saved.</comment>
+  </data>
+  <data name="MainVm_NotDownloaded_One" xml:space="preserve">
+    <value>{0} could not be downloaded from the server.</value>
+    <comment>Spoken after Save Attachments. {0} is the number of attachments that could not be downloaded (1).</comment>
+  </data>
+  <data name="MainVm_NotDownloaded_Other" xml:space="preserve">
+    <value>{0} could not be downloaded from the server.</value>
+    <comment>Spoken after Save Attachments. {0} is the number of attachments that could not be downloaded.</comment>
+  </data>
+  <data name="MainVm_NotSaved_One" xml:space="preserve">
+    <value>{0} could not be saved: {1}</value>
+    <comment>Spoken after Save Attachments. {0} is the number of attachments that could not be saved (1); {1} is the reason.</comment>
+  </data>
+  <data name="MainVm_NotSaved_Other" xml:space="preserve">
+    <value>{0} could not be saved: {1}</value>
+    <comment>Spoken after Save Attachments. {0} is the number of attachments that could not be saved; {1} is the reason.</comment>
+  </data>
+  <data name="MainVm_ExecutableWarning" xml:space="preserve">
+    <value>'{0}' is an executable file type. Opening it could be dangerous. Continue?</value>
+    <comment>Question asked before opening an attachment that is a program. {0} is the file name.</comment>
+  </data>
+  <data name="MainVm_SecurityWarningTitle" xml:space="preserve">
+    <value>Security Warning</value>
+    <comment>Title of the question asked before opening an attachment that is a program.</comment>
+  </data>
+  <data name="MainVm_InviteNotReady" xml:space="preserve">
+    <value>This invitation can't be answered right now. Open it again from the message list and try once it has loaded.</value>
+    <comment>Spoken and shown in the invitation card when a reply can't be sent yet.</comment>
+  </data>
+  <data name="MainVm_InviteAccountUnavailable" xml:space="preserve">
+    <value>Cannot send calendar response: the account for this message isn't available.</value>
+    <comment>Spoken and shown in the invitation card when the account is gone.</comment>
+  </data>
+  <data name="MainVm_InviteOriginalGone" xml:space="preserve">
+    <value>The original invitation email is no longer available, so a response can't be sent.</value>
+    <comment>Spoken when replying to an invitation from the calendar and its message is gone.</comment>
+  </data>
+  <data name="MainVm_InviteAccountNotFound" xml:space="preserve">
+    <value>Cannot send calendar response: account not found.</value>
+    <comment>Spoken when replying to an invitation from the calendar and its account is gone.</comment>
+  </data>
+  <data name="MainVm_InviteOriginalNotOpened" xml:space="preserve">
+    <value>The original invitation email couldn't be opened, so a response can't be sent.</value>
+    <comment>Spoken when replying to an invitation from the calendar and its message can't be opened.</comment>
+  </data>
+  <data name="MainVm_SendingReply" xml:space="preserve">
+    <value>Sending your reply…</value>
+    <comment>Shown in the invitation card while the reply is sent.</comment>
+  </data>
+  <data name="MainVm_CalendarEventFallback" xml:space="preserve">
+    <value>calendar event</value>
+    <comment>Used for an invitation's title when it has none, as in: Calendar response sent: accepted — calendar event.</comment>
+  </data>
+  <data name="MainVm_ResponseSentAccepted" xml:space="preserve">
+    <value>Calendar response sent: accepted — {0}.</value>
+    <comment>Spoken after an invitation is accepted. {0} is the event's title.</comment>
+  </data>
+  <data name="MainVm_ResponseSentTentative" xml:space="preserve">
+    <value>Calendar response sent: tentatively accepted — {0}.</value>
+    <comment>Spoken after an invitation is tentatively accepted. {0} is the event's title.</comment>
+  </data>
+  <data name="MainVm_ResponseSentDeclined" xml:space="preserve">
+    <value>Calendar response sent: declined — {0}.</value>
+    <comment>Spoken after an invitation is declined. {0} is the event's title.</comment>
+  </data>
+  <data name="MainVm_ResponseSent" xml:space="preserve">
+    <value>Calendar response sent: {0} — {1}.</value>
+    <comment>Spoken after an invitation is answered in some other way. {0} is the answer; {1} is the event's title.</comment>
+  </data>
+  <data name="MainVm_YouAccepted" xml:space="preserve">
+    <value>You accepted this meeting. It's been added to your calendar, and your reply was sent to the organizer.</value>
+    <comment>Shown in the invitation card after it is accepted.</comment>
+  </data>
+  <data name="MainVm_YouTentativelyAccepted" xml:space="preserve">
+    <value>You tentatively accepted this meeting. It's been added to your calendar, and your reply was sent to the organizer.</value>
+    <comment>Shown in the invitation card after it is tentatively accepted.</comment>
+  </data>
+  <data name="MainVm_YouDeclined" xml:space="preserve">
+    <value>You declined this meeting. Your reply was sent to the organizer.</value>
+    <comment>Shown in the invitation card after it is declined.</comment>
+  </data>
+  <data name="MainVm_YouResponded" xml:space="preserve">
+    <value>You {0} this meeting. It's been added to your calendar, and your reply was sent to the organizer.</value>
+    <comment>Shown in the invitation card after it is answered in some other way. {0} is the answer.</comment>
+  </data>
+  <data name="MainVm_ResponseFailed" xml:space="preserve">
+    <value>Failed to send calendar response: {0}</value>
+    <comment>Spoken when an invitation reply fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainVm_ReplyFailedCard" xml:space="preserve">
+    <value>Couldn't send your reply. You can try again.</value>
+    <comment>Shown in the invitation card when the reply fails.</comment>
+  </data>
+  <data name="MainVm_CalendarInvitation" xml:space="preserve">
+    <value>Calendar invitation</value>
+    <comment>Message subject shown while an invitation's message loads from the calendar.</comment>
+  </data>
+  <data name="MainVm_CalendarSyncComplete_One" xml:space="preserve">
+    <value>Calendar sync complete. {0} event.</value>
+    <comment>Spoken after the first calendar sync. {0} is the number of events (1).</comment>
+  </data>
+  <data name="MainVm_CalendarSyncComplete_Other" xml:space="preserve">
+    <value>Calendar sync complete. {0} events.</value>
+    <comment>Spoken after the first calendar sync. {0} is the number of events.</comment>
+  </data>
+  <data name="MainVm_CalendarUpdated_One" xml:space="preserve">
+    <value>Calendar updated. {0} event.</value>
+    <comment>Spoken when the calendar changes. {0} is the number of events (1).</comment>
+  </data>
+  <data name="MainVm_CalendarUpdated_Other" xml:space="preserve">
+    <value>Calendar updated. {0} events.</value>
+    <comment>Spoken when the calendar changes. {0} is the number of events.</comment>
+  </data>
+  <data name="MainVm_Appointment" xml:space="preserve">
+    <value>Appointment</value>
+    <comment>Reminder notification title when the appointment has no title.</comment>
+  </data>
+  <data name="MainVm_ReminderBody_One" xml:space="preserve">
+    <value>In {0} minute, at {1:t}</value>
+    <comment>Reminder notification text. {0} is the number of minutes (1); {1:t} is the start time.</comment>
+  </data>
+  <data name="MainVm_ReminderBody_Other" xml:space="preserve">
+    <value>In {0} minutes, at {1:t}</value>
+    <comment>Reminder notification text. {0} is the number of minutes; {1:t} is the start time.</comment>
+  </data>
+  <data name="MainVm_ReminderBodyAt_One" xml:space="preserve">
+    <value>In {0} minute, at {1:t}. {2}</value>
+    <comment>Reminder notification text. {0} is the number of minutes (1); {1:t} is the start time; {2} is the location.</comment>
+  </data>
+  <data name="MainVm_ReminderBodyAt_Other" xml:space="preserve">
+    <value>In {0} minutes, at {1:t}. {2}</value>
+    <comment>Reminder notification text. {0} is the number of minutes; {1:t} is the start time; {2} is the location.</comment>
+  </data>
+  <data name="MainVm_Reminder_One" xml:space="preserve">
+    <value>Reminder. {1} in {0} minute, at {2:t}.</value>
+    <comment>Spoken for an appointment reminder. {0} is the number of minutes (1); {1} is the appointment; {2:t} is the start time.</comment>
+  </data>
+  <data name="MainVm_Reminder_Other" xml:space="preserve">
+    <value>Reminder. {1} in {0} minutes, at {2:t}.</value>
+    <comment>Spoken for an appointment reminder. {0} is the number of minutes; {1} is the appointment; {2:t} is the start time.</comment>
+  </data>
+  <data name="MainVm_ArmAvailable" xml:space="preserve">
+    <value>This PC has an ARM processor, and QuickMail has an ARM version that runs faster on it. Switching means uninstalling QuickMail first, then installing the ARM version. See Get the ARM Version in the Help menu.</value>
+    <comment>Spoken once on an ARM PC running the x64 version. Get the ARM Version is a Help menu item.</comment>
+  </data>
+  <data name="MainVm_UpdateNotApplied" xml:space="preserve">
+    <value>The update could not be applied right now. QuickMail will try again the next time it starts.</value>
+    <comment>Spoken when an update can't be installed.</comment>
+  </data>
+  <data name="MainVm_UpdateAvailable" xml:space="preserve">
+    <value>Update available: v{0}</value>
+    <comment>Help menu item and status bar button when an update is available. {0} is the new version number.</comment>
+  </data>
+  <data name="MainVm_UpdateAvailableSpoken" xml:space="preserve">
+    <value>QuickMail update available: version {0}. Check the Help menu.</value>
+    <comment>Spoken when an update is available. {0} is the new version number.</comment>
+  </data>
+  <data name="MainVm_NoTrashCannotRecover" xml:space="preserve">
+    <value>{0} has no Trash folder, so deleted messages cannot be recovered.</value>
+    <comment>First paragraph of the question asked before deleting messages from an account with no Trash folder. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_DeletePermanently_One" xml:space="preserve">
+    <value>Delete this message permanently?</value>
+    <comment>Second paragraph of the question asked before deleting a message from an account with no Trash folder. {0}, the number (1), is not shown.</comment>
+  </data>
+  <data name="MainVm_DeletePermanently_Other" xml:space="preserve">
+    <value>Delete these {0} messages permanently?</value>
+    <comment>Second paragraph of the question asked before deleting messages from an account with no Trash folder. {0} is the number of messages.</comment>
+  </data>
+  <!-- /MainViewModel -->
 </root>
