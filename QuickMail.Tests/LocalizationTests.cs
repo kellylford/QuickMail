@@ -205,7 +205,7 @@ public class LocalizationTests
 
         // A placeholder still fills in, and the access key underscore is still there.
         var label = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageLabel), pseudo)!;
-        Assert.Contains("_g", label, StringComparison.Ordinal);
+        Assert.Contains("_n", label, StringComparison.Ordinal);
         var count = string.Format(CultureInfo.InvariantCulture, Strings.ResourceManager.GetString(nameof(Strings.Tabs_OpenCount_Other), pseudo)!, 3);
         Assert.Equal("⟦3 tabs open.⟧", count);
     }
