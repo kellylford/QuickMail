@@ -14,7 +14,9 @@ namespace QuickMail.Helpers;
 /// <para>
 /// A part decoded as Latin-1 can only hold characters up to U+00FF, so any cached part with a non-ASCII
 /// character and nothing above U+00FF may be one; that is the test (<see cref="MayBeLatin1Decoded"/>).
-/// It finds every affected part, whatever its charset and with or without a declaration, which looking
+/// An escape character marks the ISO-2022 charsets, whose bad decode is otherwise plain ASCII (HZ-GB-2312,
+/// rare, has no mark and is not found). It finds every other affected part, whatever its charset and with
+/// or without a declaration, which looking
 /// for marks of particular charsets did not (build 8 acceptance: undeclared windows-1256 HTML and
 /// plain-text KOI8-R and Big5 stayed garbled). It also catches correct mail that only uses Latin-1's
 /// letters, such as French or German without curly quotes; that downloads once more than it needs to,
@@ -38,7 +40,20 @@ public static class LegacyCharsetCacheRepair
     internal static bool MayBeLatin1Decoded(string text)
     {
         var span = text.AsSpan();
-        return span.IndexOfAnyInRange('\u0080', '\u00FF') >= 0 && span.IndexOfAnyExceptInRange('\0', '\u00FF') < 0;
+        return HasSureMark(text)
+            || (span.IndexOfAnyInRange('\u0080', '\u00FF') >= 0 && span.IndexOfAnyExceptInRange('\0', '\u00FF') < 0);
+    }
+
+    /// <summary>
+    /// A mark only the bad decode leaves: an escape character (U+001B), which ISO-2022-JP and the other
+    /// ISO-2022 charsets keep when read as Latin-1 (their garbled text is otherwise plain ASCII, so the
+    /// range test can't see it), or a C1 control character (U+0080 to U+009F), which windows-1252's
+    /// curly quotes and dashes become. Correct mail text doesn't contain either.
+    /// </summary>
+    internal static bool HasSureMark(string text)
+    {
+        var span = text.AsSpan();
+        return span.IndexOf('\u001B') >= 0 || span.IndexOfAnyInRange('\u0080', '\u009F') >= 0;
     }
 
     /// <summary>True when either part of a cached body may have come from the decode #1280 fixed.</summary>

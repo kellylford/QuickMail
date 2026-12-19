@@ -841,8 +841,8 @@ public partial class LocalStoreService : ILocalStoreService
             await using (var read = conn.CreateCommand())
             {
                 read.CommandText =
-                    "SELECT unique_id, folder_name, plain_body, html_body FROM MessageDetail " +
-                    "WHERE account_id = $aid AND (calendar_ics IS NULL OR calendar_ics = '');";
+                    "SELECT unique_id, folder_name, plain_body, html_body, calendar_ics FROM MessageDetail " +
+                    "WHERE account_id = $aid;";
                 read.Parameters.AddWithValue("$aid", id.ToString());
                 await using var r = await read.ExecuteReaderAsync();
                 while (await r.ReadAsync())
@@ -850,14 +850,19 @@ public partial class LocalStoreService : ILocalStoreService
                     var plain = r.IsDBNull(2) ? string.Empty : r.GetString(2);
                     var html  = r.IsDBNull(3) ? string.Empty : r.GetString(3);
                     var key = (r.GetString(0), r.GetString(1));
-                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html)) bodies.Add(key);
+                    // A body that backs a calendar invite is never dropped (the invite's source link needs it).
+                    var invite = !r.IsDBNull(4) && r.GetString(4).Length > 0;
+                    if (!invite && LegacyCharsetCacheRepair.LooksMisdecoded(plain, html)) bodies.Add(key);
                     else kept.Add(key);
                 }
             }
 
-            // A preview came from the same decode as its body, or from sync when no body is cached. It is
-            // cleared when it may be Latin-1-decoded and its message has no body that passed the test; an
-            // ASCII preview is right whatever happened, so the list keeps it.
+            // A preview is rebuilt only when it is empty and its message is opened, so clearing one costs the
+            // list that line until then. It is cleared when its body is dropped and the preview may come from
+            // the same decode, or when it has a sure mark of the bad decode. The preview of a message with no
+            // cached body is otherwise left alone: most are correct Western text, and blanking them all would
+            // empty much of the list (#1338 covers the rest).
+            var dropping = bodies.ToHashSet();
             var previews = new List<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
             {
@@ -867,7 +872,10 @@ public partial class LocalStoreService : ILocalStoreService
                 while (await r.ReadAsync())
                 {
                     var key = (r.GetString(0), r.GetString(1));
-                    if (!r.IsDBNull(2) && !kept.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(r.GetString(2)))
+                    if (r.IsDBNull(2) || kept.Contains(key)) continue;
+                    var preview = r.GetString(2);
+                    if (LegacyCharsetCacheRepair.HasSureMark(preview)
+                        || (dropping.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(preview)))
                         previews.Add(key);
                 }
             }

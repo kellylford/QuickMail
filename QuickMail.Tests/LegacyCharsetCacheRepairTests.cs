@@ -11,9 +11,10 @@ using Xunit;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// The one-time drop of IMAP bodies cached with the wrong charset (#1280): bodies with windows-1252's C1
-/// marks or whose HTML names a legacy charset, never POP3, never a calendar invite's, and only once per
-/// profile. Their list previews are cleared with them.
+/// The one-time drop of IMAP bodies cached with the wrong charset (#1280): a body that may come from the
+/// Latin-1 decode (characters in U+0080 to U+00FF and none above, or an escape character from ISO-2022)
+/// is dropped; never POP3, never a calendar invite's, and only once per profile. The preview of a dropped
+/// body, and any preview with a sure mark of the bad decode, is cleared; other previews stay.
 /// </summary>
 public sealed class LegacyCharsetCacheRepairTests : IDisposable
 {
@@ -59,6 +60,7 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
     [InlineData("\u00A4\u00A4\u00A4\u00E5", "")]                                                                                    // big5 plain text
     [InlineData("it\u0092s \u0093done\u0094", "")]                                                                                  // windows-1252 plain text
     [InlineData("", "<html><head><meta charset=\"windows-1256\"></head><body>\u00DA\u00D2\u00ED</body></html>")]               // declared, as before
+    [InlineData("\u001B$B$3$s$K$A$O!\"%F%9%H$G$9!#\u001B(B", "")]                                                                // ISO-2022-JP: ASCII plus escapes
     public async Task ABodyFromTheBadDecodeIsDropped(string plain, string html)
     {
         var (store, _) = NewStore();
@@ -134,7 +136,13 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
             new MailMessageSummary { MessageId = "marked", AccountId = imap, FolderName = "Inbox", Subject = "b", Date = DateTimeOffset.UtcNow, Preview = GarbledWesternText },
             new MailMessageSummary { MessageId = "fine", AccountId = imap, FolderName = "Inbox", Subject = "c", Date = DateTimeOffset.UtcNow, Preview = "Hello there" },
             new MailMessageSummary { MessageId = "french", AccountId = imap, FolderName = "Inbox", Subject = "d", Date = DateTimeOffset.UtcNow, Preview = "Caf\u00E9" },
+            // No cached body and no sure mark: most such previews are right, so the list keeps them (#1338).
+            new MailMessageSummary { MessageId = "unopened", AccountId = imap, FolderName = "Inbox", Subject = "e", Date = DateTimeOffset.UtcNow, Preview = "Cr\u00E8me br\u00FBl\u00E9e" },
+            // The body is dropped, but an ASCII preview reads the same in every decode.
+            new MailMessageSummary { MessageId = "ascii", AccountId = imap, FolderName = "Inbox", Subject = "f", Date = DateTimeOffset.UtcNow, Preview = "Order 1234 shipped" },
+            new MailMessageSummary { MessageId = "japanese", AccountId = imap, FolderName = "Inbox", Subject = "g", Date = DateTimeOffset.UtcNow, Preview = "\u001B$B$3$s\u001B(B" },
         ]);
+        await Body(store, imap, "ascii", ArabicHtml);
         // Its body passed the test, so its preview, from the same decode, is right too.
         await Body(store, imap, "french", "<p>Caf\u00E9 \u2014 menu</p>", "Caf\u00E9 \u2014 menu");
         await Body(store, imap, "dropped", ArabicHtml);
@@ -149,6 +157,10 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
         Assert.Equal("", previews["marked"]);
         Assert.Equal("Hello there", previews["fine"]);
         Assert.Equal("Caf\u00E9", previews["french"]);
+        Assert.Equal("Cr\u00E8me br\u00FBl\u00E9e", previews["unopened"]);
+        Assert.Equal("Order 1234 shipped", previews["ascii"]);
+        Assert.Equal("", previews["japanese"]);
+        Assert.Null(await store.LoadDetailAsync(imap, "Inbox", "ascii"));
         Assert.NotNull(await store.LoadDetailAsync(imap, "Inbox", "fine"));
     }
 
