@@ -1731,7 +1731,7 @@
   </data>
   <data name="MainWindow_Agenda" xml:space="preserve">
     <value>_Agenda</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_AgendaViewName" xml:space="preserve">
     <value>Agenda view</value>
@@ -1739,7 +1739,7 @@
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
     <value>_Day</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
     <value>Day view</value>
@@ -1747,7 +1747,7 @@
   </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_WeekViewName" xml:space="preserve">
     <value>Week view</value>
@@ -1755,7 +1755,7 @@
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
     <value>_Month</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
     <value>Month view</value>
@@ -1779,7 +1779,7 @@
   </data>
   <data name="MainWindow_GoToDate" xml:space="preserve">
     <value>_Go To Date…</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_GoToDateName" xml:space="preserve">
     <value>Go to date</value>
@@ -1791,7 +1791,7 @@
   </data>
   <data name="MainWindow_New2" xml:space="preserve">
     <value>_New</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_NewAppointmentName" xml:space="preserve">
     <value>New appointment</value>
@@ -1799,7 +1799,7 @@
   </data>
   <data name="MainWindow_Edit" xml:space="preserve">
     <value>_Edit</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_EditAppointmentName" xml:space="preserve">
     <value>Edit appointment</value>
@@ -1807,7 +1807,7 @@
   </data>
   <data name="MainWindow_Delete3" xml:space="preserve">
     <value>De_lete</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DeleteAppointmentName" xml:space="preserve">
     <value>Delete appointment</value>

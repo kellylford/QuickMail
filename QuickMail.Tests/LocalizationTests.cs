@@ -69,8 +69,39 @@ public class LocalizationTests
     }
 
     [Fact]
+    public void FollowingADutchWindowsShowsDutchWhenDutchIsOffered()
+    {
+        Assert.Null(UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo("nl-NL"), ["en", "nl"]));
+        Assert.Null(UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo("nl-BE"), ["en", "nl"]));
+        Assert.Equal("Annuleren", WithUiCulture("nl-NL", () => Strings.Common_Cancel));
+    }
+
+    [Fact]
+    public void FollowingAWindowsLanguageWithNoTranslationShowsEnglish()
+    {
+        var pinned = UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo("de-DE"), ["en", "nl"]);
+        Assert.Equal("en", pinned!.Name);
+        Assert.Null(UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo("en-GB"), ["en", "nl"]));
+        // The developers' pseudo-locale display language still shows the pseudo-language.
+        Assert.Null(UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo(UiLanguage.PseudoLocale), ["en", "nl"]));
+    }
+
+    [Fact]
+    public void ATranslationBuiltInButNotOfferedIsNotShownWhenFollowingWindows()
+    {
+        // Strings.nl.resx is built into the app; with Dutch not offered, Dutch Windows shows English.
+        Assert.Equal("Annuleren", Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), CultureInfo.GetCultureInfo("nl-NL")));
+        var pinned = UiLanguage.FollowingWindows(CultureInfo.GetCultureInfo("nl-NL"), ["en"]);
+        Assert.Equal("en", pinned!.Name);
+        Assert.Equal("Cancel", Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), pinned));
+    }
+
+    [Fact]
     public void ApplyFollowingWindowsChangesNothing()
     {
+        // On a Windows language QuickMail offers (English on the test machines). Another language
+        // is pinned to English; FollowingAWindowsLanguageWithNoTranslationShowsEnglish covers that.
+        if (UiLanguage.FollowingWindows(CultureInfo.CurrentUICulture, UiLanguage.Available) != null) return;
         var before = CultureInfo.CurrentUICulture;
         var beforeDefault = CultureInfo.DefaultThreadCurrentUICulture;
         UiLanguage.Apply(UiLanguage.FollowWindows);
@@ -249,11 +280,44 @@ public class LocalizationTests
     {
         var nl = CultureInfo.GetCultureInfo("nl");
         Assert.Equal("Annuleren", Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), nl));
-        // Not in Strings.nl.resx: the English, not a blank or a key name.
-        var missing = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources", "Strings.nl.resx"))
+        // A key not in Strings.nl.resx reads the English, not a blank or a key name.
+        var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+        var translated = XDocument.Load(Path.Combine(dir, "Strings.nl.resx"))
             .Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
-        Assert.DoesNotContain(nameof(Strings.Settings_LanguageFollowWindows), missing);
-        Assert.Equal("Same as Windows", Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), nl));
+        var untranslated = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
+            .First(d => !translated.Contains((string)d.Attribute("name")!));
+        Assert.Equal((string)untranslated.Element("value")!,
+            Strings.ResourceManager.GetString((string)untranslated.Attribute("name")!, nl));
+    }
+
+    [Fact]
+    public void EveryTranslationTranslatesAControlsLabelAndNameTogether()
+    {
+        // A key whose comment says "same words as X" or "visible text is X" is the screen reader
+        // name of a control labeled X. One translated without the other gives a control whose
+        // visible label and name are in different languages.
+        var twin = new System.Text.RegularExpressions.Regex(@"(?:same words as|visible text is) (\w+)");
+        var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+        var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("comment") ?? "");
+        var pairs = english
+            .Select(kv => (Name: kv.Key, Match: twin.Match(kv.Value)))
+            .Where(p => p.Match.Success && english.ContainsKey(p.Match.Groups[1].Value) && p.Match.Groups[1].Value != p.Name)
+            .Select(p => (p.Name, Label: p.Match.Groups[1].Value))
+            .ToList();
+        Assert.True(pairs.Count > 50, $"Only {pairs.Count} label/name pairs were found in the comments.");
+
+        var files = Directory.GetFiles(dir, "Strings.*.resx");
+        Assert.NotEmpty(files);
+        var failures = new System.Collections.Generic.List<string>();
+        foreach (var file in files)
+        {
+            var translated = XDocument.Load(file).Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
+            foreach (var (name, label) in pairs)
+                if (translated.Contains(name) != translated.Contains(label))
+                    failures.Add($"{Path.GetFileName(file)}: {(translated.Contains(name) ? name : label)} is translated but {(translated.Contains(name) ? label : name)} is not.");
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
     private static bool Formats(string text, object[] args)

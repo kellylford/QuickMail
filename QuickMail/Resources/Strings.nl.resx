@@ -280,12 +280,6 @@
   <data name="MainWindow_ForwardName" xml:space="preserve">
     <value>Doorsturen</value>
   </data>
-  <data name="MainWindow_MoveToFolder" xml:space="preserve">
-    <value>Naar _map verplaatsen…</value>
-  </data>
-  <data name="MainWindow_CopyToFolder" xml:space="preserve">
-    <value>Naar map _kopiëren…</value>
-  </data>
   <data name="MainWindow_CopyMessages" xml:space="preserve">
     <value>Ber_ichten kopiëren</value>
   </data>
@@ -297,18 +291,6 @@
   </data>
   <data name="MainWindow_CutMessagesName" xml:space="preserve">
     <value>Berichten knippen</value>
-  </data>
-  <data name="MainWindow_SaveAllAttachmentsName" xml:space="preserve">
-    <value>Alle bijlagen opslaan</value>
-  </data>
-  <data name="MainWindow_FlagsName" xml:space="preserve">
-    <value>Vlaggen</value>
-  </data>
-  <data name="MainWindow_MoveToFolderName" xml:space="preserve">
-    <value>Naar map verplaatsen</value>
-  </data>
-  <data name="MainWindow_CopyToFolderName" xml:space="preserve">
-    <value>Naar map kopiëren</value>
   </data>
   <data name="MainWindow_SaveAs" xml:space="preserve">
     <value>Opsl_aan als…</value>
@@ -361,12 +343,6 @@
   <data name="MainWindow_PasteMessagesName" xml:space="preserve">
     <value>Berichten plakken</value>
   </data>
-  <data name="MainWindow_SetAsStartupFolderName" xml:space="preserve">
-    <value>Instellen als startmap</value>
-  </data>
-  <data name="MainWindow_ClearStartupFolderName" xml:space="preserve">
-    <value>Startmap wissen</value>
-  </data>
   <data name="MainWindow_FavoriteFolder" xml:space="preserve">
     <value>_Favoriete map</value>
   </data>
@@ -384,9 +360,6 @@
   </data>
   <data name="MainWindow_ShowAllHiddenFoldersName" xml:space="preserve">
     <value>Alle verborgen mappen tonen</value>
-  </data>
-  <data name="MainWindow_DeleteFolderName" xml:space="preserve">
-    <value>Map verwijderen</value>
   </data>
   <data name="MainWindow_ExpandFolder" xml:space="preserve">
     <value>Map _uitvouwen</value>
@@ -411,24 +384,6 @@
   </data>
   <data name="MainWindow_CollapseAllFoldersName" xml:space="preserve">
     <value>Alle mappen samenvouwen</value>
-  </data>
-  <data name="MainWindow_MoveUpName" xml:space="preserve">
-    <value>Omhoog</value>
-  </data>
-  <data name="MainWindow_MoveDownName" xml:space="preserve">
-    <value>Omlaag</value>
-  </data>
-  <data name="MainWindow_MoveToStartName" xml:space="preserve">
-    <value>Naar begin</value>
-  </data>
-  <data name="MainWindow_MoveToEndName" xml:space="preserve">
-    <value>Naar einde</value>
-  </data>
-  <data name="MainWindow_ClearDefaultCalendarName" xml:space="preserve">
-    <value>Standaardagenda wissen</value>
-  </data>
-  <data name="MainWindow_ImportCalendarFileIcs" xml:space="preserve">
-    <value>Agendabestand _importeren (.ics)…</value>
   </data>
   <data name="MainWindow_File" xml:space="preserve">
     <value>_Bestand</value>
@@ -736,9 +691,6 @@
   <data name="MainWindow_ForwardTip" xml:space="preserve">
     <value>Doorsturen</value>
   </data>
-  <data name="MainWindow_Delete2" xml:space="preserve">
-    <value>Verwijderen</value>
-  </data>
   <data name="MainWindow_DeleteTip" xml:space="preserve">
     <value>Verwijderen</value>
   </data>
@@ -765,18 +717,6 @@
   </data>
   <data name="MainWindow_EmptyTrashTip" xml:space="preserve">
     <value>Prullenbak legen</value>
-  </data>
-  <data name="MainWindow_Accounts" xml:space="preserve">
-    <value>Accounts</value>
-  </data>
-  <data name="MainWindow_UserGuide2" xml:space="preserve">
-    <value>Handleiding</value>
-  </data>
-  <data name="MainWindow_DeleteAccountName" xml:space="preserve">
-    <value>Account verwijderen</value>
-  </data>
-  <data name="MainWindow_AccountSettingsName" xml:space="preserve">
-    <value>Accountinstellingen</value>
   </data>
   <data name="MainWindow_Folders" xml:space="preserve">
     <value>Mappen</value>
@@ -814,9 +754,6 @@
   <data name="MainWindow_CloseSearchResultsName" xml:space="preserve">
     <value>Zoekresultaten sluiten</value>
   </data>
-  <data name="MainWindow_Clear" xml:space="preserve">
-    <value>Wissen</value>
-  </data>
   <data name="MainWindow_SearchMessagesName" xml:space="preserve">
     <value>Berichten zoeken</value>
   </data>
@@ -847,17 +784,8 @@
   <data name="MainWindow_MonthViewName" xml:space="preserve">
     <value>Maandweergave</value>
   </data>
-  <data name="MainWindow_GoToDateName" xml:space="preserve">
-    <value>Naar datum gaan</value>
-  </data>
   <data name="MainWindow_SearchAppointmentsName" xml:space="preserve">
     <value>Afspraken zoeken</value>
-  </data>
-  <data name="MainWindow_NewAppointmentName" xml:space="preserve">
-    <value>Nieuwe afspraak</value>
-  </data>
-  <data name="MainWindow_EditAppointmentName" xml:space="preserve">
-    <value>Afspraak bewerken</value>
   </data>
   <data name="MainWindow_Delete3" xml:space="preserve">
     <value>_Verwijderen</value>
@@ -1371,9 +1299,6 @@
   </data>
   <data name="MainWindow_AutomaticArchiveFolder" xml:space="preserve">
     <value>Dit account gebruikt zijn automatische archiefmap.</value>
-  </data>
-  <data name="MainWindow_DeleteViewName" xml:space="preserve">
-    <value>Weergave verwijderen</value>
   </data>
   <data name="MainWindow_SelectFolderFirst" xml:space="preserve">
     <value>Selecteer eerst een map.</value>
@@ -2701,9 +2626,6 @@
   <data name="Settings_Settings" xml:space="preserve">
     <value>Instellingen</value>
   </data>
-  <data name="Settings_General" xml:space="preserve">
-    <value>_Algemeen</value>
-  </data>
   <data name="Settings_Off" xml:space="preserve">
     <value>Uit</value>
   </data>
@@ -2724,9 +2646,6 @@
   </data>
   <data name="Settings_TakesEffectAfterReopeningAFolder" xml:space="preserve">
     <value>Werkt nadat je een map opnieuw opent.</value>
-  </data>
-  <data name="Settings_ReadMessagesAsPlainTextName" xml:space="preserve">
-    <value>Berichten lezen als platte tekst</value>
   </data>
   <data name="Settings_ShowPicturesIncludedInMessages" xml:space="preserve">
     <value>Afbeeldingen in berichten tonen</value>
@@ -2754,9 +2673,6 @@
   </data>
   <data name="Settings_ToGroupedByRecipient" xml:space="preserve">
     <value>Aan (gegroepeerd op ontvanger)</value>
-  </data>
-  <data name="Settings_RememberViewSettingsForEachFolderName" xml:space="preserve">
-    <value>Weergave per map onthouden</value>
   </data>
   <data name="Settings_EachFolderOpensTheWayYou" xml:space="preserve">
     <value>Elke map opent zoals je hem het laatst hebt achtergelaten. De weergavemodus hierboven geldt voor mappen die je niet hebt aangepast.</value>
@@ -2833,9 +2749,6 @@
   <data name="Settings_AlsoKeepsTheTextOfMessages" xml:space="preserve">
     <value>Bewaart ook de tekst van berichten in Verzonden items, Archief en je andere mappen, zodat zoeken ook daarin woorden vindt. Prullenbak, Ongewenste e-mail en Concepten worden overgeslagen.</value>
   </data>
-  <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
-    <value>Bevestiging vragen voor het legen van de prullenbak</value>
-  </data>
   <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
     <value>Aanbevolen: het legen van de prullenbak kun je niet ongedaan maken.</value>
   </data>
@@ -2881,32 +2794,17 @@
   <data name="Settings_UseDocumentsName" xml:space="preserve">
     <value>Documenten gebruiken</value>
   </data>
-  <data name="Settings_ShowANotificationWhenNewMailName" xml:space="preserve">
-    <value>Melding tonen bij nieuwe e-mail</value>
-  </data>
   <data name="Settings_WindowsShowsANotificationWhenNew" xml:space="preserve">
     <value>Windows toont een melding als er nieuwe e-mail in een Postvak IN binnenkomt terwijl QuickMail draait.</value>
   </data>
-  <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
-    <value>Melding tonen als een gevolgd gesprek een antwoord krijgt</value>
-  </data>
   <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
     <value>Geldt voor gesprekken die je volgt met Ctrl+Shift+W, in elke map en niet alleen in Postvak IN. Staat los van de instelling hierboven.</value>
-  </data>
-  <data name="Settings_KeepRunningInTheNotificationAreaName" xml:space="preserve">
-    <value>In het systeemvak blijven draaien als ik het venster sluit</value>
   </data>
   <data name="Settings_ClosingTheWindowHidesQuickMailTo" xml:space="preserve">
     <value>Als je het venster sluit, gaat QuickMail naar het systeemvak in plaats van af te sluiten, zodat er meldingen blijven komen. Open het weer via het pictogram in het systeemvak of via een melding. Sluit af met Bestand en dan Afsluiten, of met Afsluiten bij het pictogram in het systeemvak.</value>
   </data>
   <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
     <value>QuickMail staat altijd in het Startmenu. Deze optie zet de snelkoppeling op het bureaublad of haalt hem weg. Dit gebeurt als je de instellingen opslaat.</value>
-  </data>
-  <data name="Settings_ComposingSettingsName" xml:space="preserve">
-    <value>Instellingen voor opstellen</value>
-  </data>
-  <data name="Settings_ConfirmBeforeSendingAMessageName" xml:space="preserve">
-    <value>Bevestiging vragen voor het verzenden van een bericht</value>
   </data>
   <data name="Settings_SuggestAddressesAsIType" xml:space="preserve">
     <value>Adressen voorstellen terwijl ik typ</value>
@@ -2956,9 +2854,6 @@
   <data name="Settings_ForgetPeopleIVeSentToName" xml:space="preserve">
     <value>Vergeten naar wie ik heb gemaild</value>
   </data>
-  <data name="Settings_AutomaticallySaveDraftsWhileComposingName" xml:space="preserve">
-    <value>Concepten automatisch opslaan tijdens het schrijven</value>
-  </data>
   <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
     <value>Automatisch opslaan gebeurt stil: het tijdstip van de laatste keer staat in de statusregel van het berichtvenster. Als opslaan mislukt, hoor je dat één keer.</value>
   </data>
@@ -2992,9 +2887,6 @@
   <data name="Settings_TurnOffIfTheMessageStallsHelp" xml:space="preserve">
     <value>Zet dit uit als het bericht hapert of een schermlezer regels verkeerd voorleest nadat je lange tekst hebt geplakt. Spelling controleren (F7) en Volgende spelfout (Ctrl+F7) blijven werken. Geldt voor berichten die je daarna opent.</value>
   </data>
-  <data name="Settings_ScreenReaderAnnouncementSettingsName" xml:space="preserve">
-    <value>Instellingen voor schermlezermeldingen</value>
-  </data>
   <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
     <value>Alle eigen schermlezermeldingen van QuickMail. Als dit uit staat, hoor je alleen wat de schermlezer zelf over de bedieningselementen zegt.</value>
   </data>
@@ -3019,35 +2911,14 @@
   <data name="Settings_SpellingSuggestionsVerbosity" xml:space="preserve">
     <value>Hoeveel er bij spellingsuggesties wordt voorgelezen</value>
   </data>
-  <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
-    <value>Suggesties met nummers</value>
-  </data>
   <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
     <value>Elke suggestie begint met een nummer, bijvoorbeeld: 1: de, 2: den, 3: dan</value>
-  </data>
-  <data name="Settings_JustSuggestionsName" xml:space="preserve">
-    <value>Alleen suggesties</value>
   </data>
   <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
     <value>Suggesties worden zonder nummers voorgelezen, bijvoorbeeld: de, den, dan</value>
   </data>
-  <data name="Settings_AnnounceFormattingWhileNavigatingName" xml:space="preserve">
-    <value>Opmaak melden tijdens het navigeren in een HTML-bericht</value>
-  </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Welke velden een regel in de berichtenlijst voorleest, en in welke volgorde, stel je in via Beeld → Velden in berichtenlijst.</value>
-  </data>
-  <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
-    <value>Veldnamen tonen in de lijst met contactpersonen</value>
-  </data>
-  <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
-    <value>Veldnamen tonen in de lijst met afspraken</value>
-  </data>
-  <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
-    <value>Veldnamen tonen in de lijst met regels</value>
-  </data>
-  <data name="Settings_RemindMeBeforeAppointmentsName" xml:space="preserve">
-    <value>Herinnering voor afspraken</value>
   </data>
   <data name="Settings_MinutesBefore" xml:space="preserve">
     <value>Minuten van tevoren:</value>
@@ -3061,56 +2932,23 @@
   <data name="Settings_AdvancedSettingsName" xml:space="preserve">
     <value>Geavanceerde instellingen</value>
   </data>
-  <data name="Settings_DownloadAndInstallUpdatesAutomaticallyName" xml:space="preserve">
-    <value>Updates automatisch downloaden en installeren</value>
-  </data>
   <data name="Settings_WhenOffTheHelpMenuStill" xml:space="preserve">
     <value>Als dit uit staat, meldt het menu Help nog steeds beschikbare updates, maar wordt er niets gedownload of geïnstalleerd. Werkt vanaf de volgende keer dat QuickMail start. Geldt voor geïnstalleerde versies; de draagbare versie werkt zichzelf nooit bij.</value>
-  </data>
-  <data name="Settings_ShowAMessageAfterAnUpdateName" xml:space="preserve">
-    <value>Bericht tonen nadat een update is geïnstalleerd</value>
   </data>
   <data name="Settings_ShowsTheQuickMailUpdateInstalledDialog" xml:space="preserve">
     <value>Toont het venster QuickMail-update geïnstalleerd één keer, bij de eerste start na een update.</value>
   </data>
-  <data name="Settings_ScreenReaderTyping" xml:space="preserve">
-    <value>Typen met een schermlezer</value>
-  </data>
-  <data name="Settings_NVDATypingFixName" xml:space="preserve">
-    <value>NVDA-typoplossing</value>
-  </data>
-  <data name="Settings_SignInWithGoogleForGmailName" xml:space="preserve">
-    <value>Aanmelden met Google voor Gmail-accounts</value>
-  </data>
   <data name="Settings_GoogleNoLongerAuthorizesQuickMailFor" xml:space="preserve">
     <value>Google geeft QuickMail geen toestemming meer voor nieuwe accounts, dus Gmail gebruikt normaal een app-wachtwoord. Zet dit alleen aan als je toestemming van Google van vóór die wijziging is. Er komen dan een provider Gmail (aanmelden met Google) en een optie Google bij Verificatie bij. Werkt vanaf de volgende keer dat QuickMail start. Gmail-accounts die al met Google aanmelden blijven werken, of dit nu aan of uit staat.</value>
-  </data>
-  <data name="Settings_OfferPOP3WhenAddingAnAccountName" xml:space="preserve">
-    <value>POP3 aanbieden bij het toevoegen van een account</value>
   </data>
   <data name="Settings_AddsPOP3SMTPToTheConnection" xml:space="preserve">
     <value>Zet POP3/SMTP in de lijst Verbindingsmethode onder Geavanceerde instellingen bij Account toevoegen, voor e-maildiensten zonder IMAP. Werkt vanaf de volgende keer dat QuickMail start. POP3 downloadt elk bericht naar deze computer en bewaart het daar, in de eigen mappen Postvak IN, Verzonden items, Concepten en Prullenbak van QuickMail. Zodra een bericht van de server verdwijnt, is de kopie op deze computer dus de enige. Accounts die al POP3 gebruiken blijven werken, of dit nu aan of uit staat.</value>
   </data>
-  <data name="Settings_MovingSettingsBetweenComputersName" xml:space="preserve">
-    <value>Instellingen naar een andere computer</value>
-  </data>
-  <data name="Settings_AllowExportingAndImportingSettingsName" xml:space="preserve">
-    <value>Exporteren en importeren van instellingen toestaan</value>
-  </data>
   <data name="Settings_AddsExportSettingsAndImportSettings" xml:space="preserve">
     <value>Zet Instellingen exporteren en Instellingen importeren in het menu Bestand, om je QuickMail-instellingen naar een andere computer over te zetten. Een geëxporteerd bestand bevat je accountgegevens, handtekeningen en adresboek, maar nooit een wachtwoord. Importeren vervangt de instellingen op deze computer door die uit het bestand; er wordt eerst een kopie van de oude bewaard.</value>
   </data>
-  <data name="Settings_EnableLoggingName" xml:space="preserve">
-    <value>Logboek bijhouden</value>
-  </data>
-  <data name="Settings_DeleteQuickMailLogsName" xml:space="preserve">
-    <value>Logboeken van QuickMail verwijderen</value>
-  </data>
   <data name="Settings_DeletesTheApplicationLogTheConnection" xml:space="preserve">
     <value>Verwijdert het programmalogboek, het logboek van de verbindingsdiagnose en eventueel opgeslagen schermafbeeldingen voor foutopsporing.</value>
-  </data>
-  <data name="Settings_RecordConnectionDiagnosticsName" xml:space="preserve">
-    <value>Verbindingsdiagnose vastleggen</value>
   </data>
   <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">
     <value>Eerst de melding, dan het tijdstip. Makkelijker te doorzoeken, omdat het logboek al op tijd staat.</value>
@@ -3118,23 +2956,14 @@
   <data name="Settings_ExampleSyncCompleted42Messages2024" xml:space="preserve">
     <value>Voorbeeld: Synchronisatie voltooid: 42 berichten [2024-11-15 14:23:45.123]</value>
   </data>
-  <data name="Settings_TimeFirstName" xml:space="preserve">
-    <value>Tijd eerst</value>
-  </data>
   <data name="Settings_TimestampThenMessageTheOriginalLogHelp" xml:space="preserve">
     <value>Eerst het tijdstip, dan de melding. De oorspronkelijke opmaak.</value>
   </data>
   <data name="Settings_Example202411151423" xml:space="preserve">
     <value>Voorbeeld: 2024-11-15 14:23:45.123 Synchronisatie voltooid: 42 berichten</value>
   </data>
-  <data name="Settings_CaptureScreenshotsOfNewWindowsName" xml:space="preserve">
-    <value>Schermafbeeldingen maken van nieuwe vensters</value>
-  </data>
   <data name="Settings_SavesAPictureOfEachWindow" xml:space="preserve">
     <value>Slaat een afbeelding op van elk venster dat je opent, om visueel te controleren. Alleen voor deze sessie: het gaat vanzelf uit als QuickMail sluit, en zolang het aan staat waarschuwt de titelbalk van elk venster. De afbeeldingen blijven op deze computer.</value>
-  </data>
-  <data name="Settings_OpenScreenshotsFolderName" xml:space="preserve">
-    <value>Map met schermafbeeldingen openen</value>
   </data>
   <data name="Settings_KeyboardShortcuts" xml:space="preserve">
     <value>_Sneltoetsen</value>
@@ -3169,17 +2998,8 @@
   <data name="Settings_RestoreDefaultShortcutForSelectedCommandName" xml:space="preserve">
     <value>Standaardsneltoets herstellen voor de geselecteerde opdracht</value>
   </data>
-  <data name="Settings_Startup" xml:space="preserve">
-    <value>O_pstarten</value>
-  </data>
   <data name="Settings_WhereQuickMailOpensEachTimeIt" xml:space="preserve">
     <value>Waar QuickMail opent als het start. Je kunt dit ook instellen in de mappenlijst: selecteer een map, open het snelmenu en kies Instellen als startmap.</value>
-  </data>
-  <data name="Settings_ChooseStartupFolderName" xml:space="preserve">
-    <value>Startmap kiezen</value>
-  </data>
-  <data name="Settings_ClearStartupFolderName" xml:space="preserve">
-    <value>Startmap wissen</value>
   </data>
   <data name="Settings_HowMuchMailToCheckWhen" xml:space="preserve">
     <value>Hoeveel e-mail QuickMail controleert bij het starten. Nieuwe e-mail komt hoe dan ook meteen binnen in je Postvak IN. Andere mappen worden bijgewerkt door de controle op de achtergrond op het tabblad Algemeen. Staat die uit, dan worden ze pas gecontroleerd als je ze opent.</value>
@@ -3187,26 +3007,14 @@
   <data name="Settings_FastestStartChecksOnlyTheFoldersHelp" xml:space="preserve">
     <value>Snelste start. Controleert alleen de mappen die je startmap toont. Is dat Alle e-mail, dan wordt alles gecontroleerd.</value>
   </data>
-  <data name="Settings_EveryAccountSInboxName" xml:space="preserve">
-    <value>Postvak IN van elk account</value>
-  </data>
   <data name="Settings_ChecksEachAccountSInboxAtHelp" xml:space="preserve">
     <value>Controleert bij het starten het Postvak IN van elk account, in welke map je ook opent.</value>
-  </data>
-  <data name="Settings_EveryFolderName" xml:space="preserve">
-    <value>Alle mappen</value>
   </data>
   <data name="Settings_ChecksEveryFolderOnEveryAccountHelp" xml:space="preserve">
     <value>Controleert alle mappen van alle accounts. Langzaamste start; zo werkte QuickMail voordat deze instelling bestond.</value>
   </data>
-  <data name="Settings_StartQuickMailAutomaticallyWhenISignName" xml:space="preserve">
-    <value>QuickMail automatisch starten als ik me aanmeld bij Windows</value>
-  </data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve">
     <value>Staat uit tot je het aanzet. QuickMail staat dan bij Opstart-apps in Taakbeheer en in Windows-instellingen onder Apps, Opstarten, waar je het ook weer kunt uitzetten. Wordt toegepast als je de instellingen opslaat.</value>
-  </data>
-  <data name="Settings_StartMinimizedName" xml:space="preserve">
-    <value>Geminimaliseerd starten</value>
   </data>
   <data name="Settings_WhenWindowsStartsQuickMailItDoes" xml:space="preserve">
     <value>Als Windows QuickMail start, opent het venster niet over waar je mee bezig bent. QuickMail start in het systeemvak als In het systeemvak blijven draaien aan staat (tabblad Algemeen), en anders geminimaliseerd op de taakbalk.</value>
@@ -3217,9 +3025,6 @@
   <data name="Settings_StartAtSignInName" xml:space="preserve">
     <value>Starten bij aanmelden</value>
   </data>
-  <data name="Settings_Windowing" xml:space="preserve">
-    <value>_Vensters</value>
-  </data>
   <data name="Settings_ChooseWhereMessagesOpenWhenYou" xml:space="preserve">
     <value>Kies waar berichten openen als je op Enter drukt of er een selecteert.</value>
   </data>
@@ -3229,17 +3034,11 @@
   <data name="Settings_EnterOpensAMessageInThe" xml:space="preserve">
     <value>Enter opent een bericht in het leesvenster onder de lijst.</value>
   </data>
-  <data name="Settings_TabName" xml:space="preserve">
-    <value>Tabblad</value>
-  </data>
   <data name="Settings_OpensMessagesInATabStripHelp" xml:space="preserve">
     <value>Opent berichten in tabbladen boven de berichtenlijst.</value>
   </data>
   <data name="Settings_EnterOpensAMessageAsA" xml:space="preserve">
     <value>Enter opent een bericht in een nieuw tabblad. Met Ctrl+Tab ga je naar het volgende tabblad, met Ctrl+W sluit je het.</value>
-  </data>
-  <data name="Settings_WindowName" xml:space="preserve">
-    <value>Venster</value>
   </data>
   <data name="Settings_OpensEachMessageInItsOwnHelp" xml:space="preserve">
     <value>Opent elk bericht in een eigen venster.</value>
@@ -3259,32 +3058,11 @@
   <data name="Settings_SilencesEverythingIncludingRuleSoundsSounds" xml:space="preserve">
     <value>Zet alles stil, ook de geluiden van regels. Geluiden blijven spelen tijdens Niet storen van Windows, tenzij je ze hier dempt.</value>
   </data>
-  <data name="Settings_VolumeName" xml:space="preserve">
-    <value>Volume</value>
-  </data>
-  <data name="Settings_SoundSchemeName" xml:space="preserve">
-    <value>Geluidsschema</value>
-  </data>
-  <data name="Settings_NewSchemeName" xml:space="preserve">
-    <value>Nieuw schema</value>
-  </data>
-  <data name="Settings_CopySchemeName" xml:space="preserve">
-    <value>Schema kopiëren</value>
-  </data>
   <data name="Settings_RenameScheme" xml:space="preserve">
     <value>Naam van schema wijzigen…</value>
   </data>
   <data name="Settings_RenameSchemeName" xml:space="preserve">
     <value>Naam van schema wijzigen</value>
-  </data>
-  <data name="Settings_DeleteSchemeName" xml:space="preserve">
-    <value>Schema verwijderen</value>
-  </data>
-  <data name="Settings_ResetSchemeName" xml:space="preserve">
-    <value>Schema herstellen</value>
-  </data>
-  <data name="Settings_ExportSchemeName" xml:space="preserve">
-    <value>Schema exporteren</value>
   </data>
   <data name="Settings_ImportScheme" xml:space="preserve">
     <value>Schema importeren…</value>
@@ -3292,23 +3070,11 @@
   <data name="Settings_ImportSchemeName" xml:space="preserve">
     <value>Schema importeren</value>
   </data>
-  <data name="Settings_BrowseSchemesName" xml:space="preserve">
-    <value>Schema's bekijken</value>
-  </data>
   <data name="Settings_CheckForUpdatesToSoundSchemes" xml:space="preserve">
     <value>Controleren op updates van geluidsschema's uit de galerie</value>
   </data>
   <data name="Settings_CheckForUpdatesToSoundSchemesName" xml:space="preserve">
     <value>Controleren op updates van geluidsschema's uit de galerie</value>
-  </data>
-  <data name="Settings_SoundEventsName" xml:space="preserve">
-    <value>Geluidsgebeurtenissen</value>
-  </data>
-  <data name="Settings_SoundForThisEventName" xml:space="preserve">
-    <value>Geluid bij deze gebeurtenis</value>
-  </data>
-  <data name="Settings_RemoveFileName" xml:space="preserve">
-    <value>Bestand verwijderen</value>
   </data>
   <data name="Settings_Appearance" xml:space="preserve">
     <value>_Weergave</value>
@@ -3321,9 +3087,6 @@
   </data>
   <data name="Settings_SystemFollowsTheWindowsLightOr" xml:space="preserve">
     <value>Systeem volgt de lichte of donkere modus van Windows. Thema's kun je beheren, delen en importeren in Thema's beheren (Opdrachtenpalet: Thema's beheren).</value>
-  </data>
-  <data name="Settings_MessageListDensityName" xml:space="preserve">
-    <value>Dichtheid van de berichtenlijst</value>
   </data>
   <data name="Settings_ComfortableRecommended" xml:space="preserve">
     <value>Ruim (aanbevolen)</value>
@@ -3342,15 +3105,6 @@
   </data>
   <data name="Settings_TighterRowsMoreMessagesVisibleAt" xml:space="preserve">
     <value>Smallere regels, zodat je meer berichten tegelijk ziet.</value>
-  </data>
-  <data name="Settings_AlwaysUnderlineLinksName" xml:space="preserve">
-    <value>Koppelingen altijd onderstrepen</value>
-  </data>
-  <data name="Settings_ThickerKeyboardFocusIndicatorsName" xml:space="preserve">
-    <value>Dikkere focusaanduiding voor het toetsenbord</value>
-  </data>
-  <data name="Settings_ApplyThemeColorsToMessageContentName" xml:space="preserve">
-    <value>Themakleuren toepassen op de inhoud van berichten</value>
   </data>
   <data name="Settings_OverridesTheColorsAndFontsChosen" xml:space="preserve">
     <value>Negeert de kleuren en lettertypen die de afzender heeft gekozen. Zet dit aan als berichten slecht leesbare kleuren hebben.</value>

@@ -14,8 +14,9 @@ namespace QuickMail.Tests;
 /// Access keys in every translation (#1313). The English resx comments say which strings share a
 /// menu, a window or a Settings tab; for each Strings.&lt;culture&gt;.resx this reads the strings as that
 /// culture shows them (its own, or the English it falls back to) and checks that no two siblings
-/// share a letter unless they already do in English, where that is deliberate (two controls that
-/// are never shown together). Windowless: it reads the resources, not the XAML.
+/// share a letter unless they already do in English. A clash the English already has isn't this
+/// translation's: some are two controls never shown together, and any other is for the English
+/// tests to catch. Windowless: it reads the resources, not the XAML.
 /// </summary>
 public class LocalizedAccessKeyTests
 {
@@ -128,6 +129,7 @@ public class LocalizedAccessKeyTests
         Assert.Contains("Main window: Main menu > File", groups.Keys);
         Assert.Contains("Main window: Main menu > Message", groups.Keys);
         Assert.Contains(groups.Keys, g => g.StartsWith("Among: ", StringComparison.Ordinal));
+        Assert.Equal(8, groups["Among: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete"].Count);   // the calendar toolbar
         foreach (var tab in new[] { "General", "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
             Assert.Contains($"Settings: {tab} tab", groups.Keys);
         Assert.Contains("Add Account window", groups.Keys);
@@ -171,7 +173,7 @@ public class LocalizedAccessKeyTests
                     var (a, b) = (keys[i], keys[j]);
                     var letter = AccessKey(Shown(a));
                     if (letter == null || letter != AccessKey(Shown(b))) continue;
-                    if (AccessKey(english[a]) == AccessKey(english[b])) continue;   // shared in English too: deliberate
+                    if (AccessKey(english[a]) == AccessKey(english[b])) continue;   // the English already has this clash: not this translation's
                     var message = $"{group}: '{Shown(a)}' ({a}) and '{Shown(b)}' ({b}) both use {letter}.";
                     if (!translated.Contains(a) || !translated.Contains(b))
                     {

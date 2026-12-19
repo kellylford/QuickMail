@@ -412,7 +412,8 @@ public partial class App : Application
             var startupCfg = configService.Load();
             // #1313: the UI language, before any window, view model or service reads a string. The
             // provider catalog below reads its names when it is built, so this comes first. Following
-            // Windows (the default) leaves the culture untouched.
+            // Windows (the default) leaves the culture untouched when Windows' language is offered,
+            // and shows English when it isn't.
             UiLanguage.Apply(startupCfg.UILanguage);
             // The pseudo-language, for finding text still hard-coded in English. This run only;
             // never saved. Findings go to their own file in the profile, not quickmail.log.
