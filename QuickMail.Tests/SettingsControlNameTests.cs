@@ -16,14 +16,6 @@ namespace QuickMail.Tests;
 /// </summary>
 public class SettingsControlNameTests
 {
-    // Controls whose name doesn't contain their text yet, and the name each has. Each is a known
-    // gap, listed so a new one fails the test; remove an entry when its name is fixed.
-    private static readonly Dictionary<string, string> KnownGaps = new(StringComparer.Ordinal)
-    {
-        ["Keep a QuickMail shortcut on the desktop"] = "Desktop shortcut",
-        ["Choose Folder"] = "Choose save folder",
-    };
-
     [Fact]
     public void EveryNamedControlsNameContainsItsText()
     {
@@ -31,21 +23,24 @@ public class SettingsControlNameTests
         Assert.True(controls.Count > 40, $"Only {controls.Count} controls with text were found; the scan is not reading the file.");
 
         var missing = controls
-            .Where(c => c.Name is not null && !KnownGaps.ContainsKey(c.Text)
-                        && !c.Name.Contains(c.Text, StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.Name is not null && !c.Name.Contains(c.Text, StringComparison.OrdinalIgnoreCase))
             .Select(c => $"'{c.Text}' is named '{c.Name}'")
             .ToList();
 
         Assert.True(missing.Count == 0, string.Join(Environment.NewLine, missing));
     }
 
-    [Fact]
-    public void TheKnownGapsAreStillThere()
+    // These used to be named something else ("Desktop shortcut", "Choose save folder", "Cancel
+    // and close without saving"); with no override, WPF names each by its text.
+    [Theory]
+    [InlineData("Keep a QuickMail shortcut on the desktop")]
+    [InlineData("Choose Folder")]
+    [InlineData("Cancel")]
+    public void TheControlHasNoNameOverride(string text)
     {
-        // When one is fixed, its entry must go, or it would hide a later regression.
-        var controls = Controls();
-        foreach (var (text, name) in KnownGaps)
-            Assert.Contains(controls, c => c.Text == text && c.Name == name);
+        var control = Controls().SingleOrDefault(c => c.Text == text);
+        Assert.NotNull(control.Text);
+        Assert.Null(control.Name);
     }
 
     [Theory]

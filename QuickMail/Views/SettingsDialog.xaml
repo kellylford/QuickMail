@@ -268,7 +268,6 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <Button Content="Choose Folder…"
                                             Command="{Binding ChooseSaveFolderCommand}"
-                                            AutomationProperties.Name="Choose save folder"
                                             MinWidth="90" Margin="0,0,8,0"/>
                                     <Button Content="Use Documents"
                                             Command="{Binding UseDocumentsFolderCommand}"
@@ -307,8 +306,7 @@
                                   AutomationProperties.Name="Desktop shortcut settings">
                             <StackPanel>
                                 <CheckBox Content="Keep a QuickMail shortcut _on the desktop"
-                                          IsChecked="{Binding DesktopShortcut, Mode=TwoWay}"
-                                          AutomationProperties.Name="Desktop shortcut"/>
+                                          IsChecked="{Binding DesktopShortcut, Mode=TwoWay}"/>
                                 <TextBlock Text="The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -1113,8 +1111,7 @@
                     AutomationProperties.Name="Save settings"/>
             <Button Content="_Cancel"
                     IsCancel="True"
-                    MinWidth="75"
-                    AutomationProperties.Name="Cancel and close without saving"/>
+                    MinWidth="75"/>
         </StackPanel>
 
     </Grid>
