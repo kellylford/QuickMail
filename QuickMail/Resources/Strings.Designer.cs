@@ -12622,6 +12622,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to More commands.
+        /// </summary>
+        public static string Styles_MoreCommandsName {
+            get {
+                return ResourceManager.GetString("Styles_MoreCommandsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} tab open..
         /// </summary>
         public static string Tabs_OpenCount_One {
