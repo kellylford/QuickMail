@@ -15952,6 +15952,582 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t clear the recent folders. {0}.
+        /// </summary>
+        public static string SettingsVm_ClearRecentFoldersFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_ClearRecentFoldersFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear the recent folders from the Move to Folder and Copy to Folder menus, for every account? Your folders and messages are not changed..
+        /// </summary>
+        public static string SettingsVm_ClearRecentFoldersQuestion {
+            get {
+                return ResourceManager.GetString("SettingsVm_ClearRecentFoldersQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Recent Folders.
+        /// </summary>
+        public static string SettingsVm_ClearRecentFoldersTitle {
+            get {
+                return ResourceManager.GetString("SettingsVm_ClearRecentFoldersTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default sound.
+        /// </summary>
+        public static string SettingsVm_DefaultRuleSound {
+            get {
+                return ResourceManager.GetString("SettingsVm_DefaultRuleSound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the sound scheme {0} and its sound files?.
+        /// </summary>
+        public static string SettingsVm_DeleteSchemeQuestion {
+            get {
+                return ResourceManager.GetString("SettingsVm_DeleteSchemeQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Sound Scheme.
+        /// </summary>
+        public static string SettingsVm_DeleteSchemeTitle {
+            get {
+                return ResourceManager.GetString("SettingsVm_DeleteSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the password for {0}..
+        /// </summary>
+        public static string SettingsVm_EnterPasswordFor {
+            get {
+                return ResourceManager.GetString("SettingsVm_EnterPasswordFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t forget the people you&apos;ve sent to. {0}.
+        /// </summary>
+        public static string SettingsVm_ForgetPeopleFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgetPeopleFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget the {0} person QuickMail remembered sending to? Your address book is not changed..
+        /// </summary>
+        public static string SettingsVm_ForgetPeopleQuestion_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgetPeopleQuestion_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget all {0} people QuickMail remembered sending to? Your address book is not changed..
+        /// </summary>
+        public static string SettingsVm_ForgetPeopleQuestion_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgetPeopleQuestion_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget People I&apos;ve Sent To.
+        /// </summary>
+        public static string SettingsVm_ForgetPeopleTitle {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgetPeopleTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forgot {0} person..
+        /// </summary>
+        public static string SettingsVm_ForgotPeople_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgotPeople_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forgot {0} people..
+        /// </summary>
+        public static string SettingsVm_ForgotPeople_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_ForgotPeople_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, needs sign-in.
+        /// </summary>
+        public static string SettingsVm_ImportedRowNeedsSignIn {
+            get {
+                return ResourceManager.GetString("SettingsVm_ImportedRowNeedsSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, signed in.
+        /// </summary>
+        public static string SettingsVm_ImportedRowSignedIn {
+            get {
+                return ResourceManager.GetString("SettingsVm_ImportedRowSignedIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} signed in..
+        /// </summary>
+        public static string SettingsVm_ImportedSignedIn {
+            get {
+                return ResourceManager.GetString("SettingsVm_ImportedSignedIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} did not sign in. Check the password, or try again..
+        /// </summary>
+        public static string SettingsVm_ImportedSignInFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_ImportedSignInFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on..
+        /// </summary>
+        public static string SettingsVm_LaunchAtSignInDisabledInWindows {
+            get {
+                return ResourceManager.GetString("SettingsVm_LaunchAtSignInDisabledInWindows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No one is remembered..
+        /// </summary>
+        public static string SettingsVm_NoOneRemembered {
+            get {
+                return ResourceManager.GetString("SettingsVm_NoOneRemembered", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no recent folders to clear..
+        /// </summary>
+        public static string SettingsVm_NoRecentFolders {
+            get {
+                return ResourceManager.GetString("SettingsVm_NoRecentFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no shortcut.
+        /// </summary>
+        public static string SettingsVm_NoShortcut {
+            get {
+                return ResourceManager.GetString("SettingsVm_NoShortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recent folders cleared..
+        /// </summary>
+        public static string SettingsVm_RecentFoldersCleared {
+            get {
+                return ResourceManager.GetString("SettingsVm_RecentFoldersCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is deleted now, even if you then cancel Settings..
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileDeletedNow {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileDeletedNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event still uses it, and will play a built-in sound instead..
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileInUse_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileInUse_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events still use it, and will play a built-in sound instead..
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileInUse_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileInUse_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the sound file {0} from the sound scheme {1}?.
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileQuestion {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove Sound File.
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileTitle {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No event uses it..
+        /// </summary>
+        public static string SettingsVm_RemoveSoundFileUnused {
+            get {
+                return ResourceManager.GetString("SettingsVm_RemoveSoundFileUnused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound files you added to it are deleted when you save, unless an event still uses them..
+        /// </summary>
+        public static string SettingsVm_ResetSchemeAddedFiles {
+            get {
+                return ResourceManager.GetString("SettingsVm_ResetSchemeAddedFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset {0} to how it ships? Every event goes back to the sound it ships with..
+        /// </summary>
+        public static string SettingsVm_ResetSchemeQuestion {
+            get {
+                return ResourceManager.GetString("SettingsVm_ResetSchemeQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset Sound Scheme.
+        /// </summary>
+        public static string SettingsVm_ResetSchemeTitle {
+            get {
+                return ResourceManager.GetString("SettingsVm_ResetSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Documents.
+        /// </summary>
+        public static string SettingsVm_SaveFolderDocuments {
+            get {
+                return ResourceManager.GetString("SettingsVm_SaveFolderDocuments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save to keep it..
+        /// </summary>
+        public static string SettingsVm_SaveToKeep {
+            get {
+                return ResourceManager.GetString("SettingsVm_SaveToKeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added the sound scheme {0}..
+        /// </summary>
+        public static string SettingsVm_SchemeAdded {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added the sound scheme {1}, with {0} sound file..
+        /// </summary>
+        public static string SettingsVm_SchemeAddedWithFiles_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeAddedWithFiles_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added the sound scheme {1}, with {0} sound files..
+        /// </summary>
+        public static string SettingsVm_SchemeAddedWithFiles_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeAddedWithFiles_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved the sound scheme {0} to {1}..
+        /// </summary>
+        public static string SettingsVm_SchemeExported {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeExported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound scheme could not be saved. {0}.
+        /// </summary>
+        public static string SettingsVm_SchemeExportFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeExportFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event has no sound in it, because its sound file is missing, or could not be made into a WAV file of 5 MB and 30 seconds or less..
+        /// </summary>
+        public static string SettingsVm_SchemeExportLeftOut_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeExportLeftOut_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events have no sound in it, because their sound files are missing, or could not be made into a WAV file of 5 MB and 30 seconds or less..
+        /// </summary>
+        public static string SettingsVm_SchemeExportLeftOut_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeExportLeftOut_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not all of the sound files of {0} could be copied. Events whose file is missing play a built-in sound..
+        /// </summary>
+        public static string SettingsVm_SchemeFilesNotCopied {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeFilesNotCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That sound scheme is no longer there..
+        /// </summary>
+        public static string SettingsVm_SchemeGone {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event had a sound file that was missing or could not be played, and now has no sound..
+        /// </summary>
+        public static string SettingsVm_SchemeImportDropped_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeImportDropped_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events had a sound file that was missing or could not be played, and now have no sound..
+        /// </summary>
+        public static string SettingsVm_SchemeImportDropped_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeImportDropped_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type a name for the sound scheme..
+        /// </summary>
+        public static string SettingsVm_SchemeNameEmpty {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeNameEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A scheme&apos;s name must be on one line..
+        /// </summary>
+        public static string SettingsVm_SchemeNameMultiline {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeNameMultiline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is already a sound scheme called {0}. Choose another name..
+        /// </summary>
+        public static string SettingsVm_SchemeNameTaken {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That name is too long. Use {0} characters or fewer..
+        /// </summary>
+        public static string SettingsVm_SchemeNameTooLong {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeNameTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound scheme could not be renamed..
+        /// </summary>
+        public static string SettingsVm_SchemeRenameFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeRenameFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} events have a sound.
+        /// </summary>
+        public static string SettingsVm_SchemeSoundCount {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeSoundCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated {0}..
+        /// </summary>
+        public static string SettingsVm_SchemeUpdated {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated {1}, with {0} sound file..
+        /// </summary>
+        public static string SettingsVm_SchemeUpdatedWithFiles_One {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeUpdatedWithFiles_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated {1}, with {0} sound files..
+        /// </summary>
+        public static string SettingsVm_SchemeUpdatedWithFiles_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeUpdatedWithFiles_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screenshot capture could not be turned on. Check the log for details..
+        /// </summary>
+        public static string SettingsVm_ScreenshotCaptureFailed {
+            get {
+                return ResourceManager.GetString("SettingsVm_ScreenshotCaptureFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screenshot capture off..
+        /// </summary>
+        public static string SettingsVm_ScreenshotCaptureOff {
+            get {
+                return ResourceManager.GetString("SettingsVm_ScreenshotCaptureOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screenshot capture on. QuickMail is saving screen images to disk this session..
+        /// </summary>
+        public static string SettingsVm_ScreenshotCaptureOn {
+            get {
+                return ResourceManager.GetString("SettingsVm_ScreenshotCaptureOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is back on {1}.
+        /// </summary>
+        public static string SettingsVm_ShortcutBackToDefault {
+            get {
+                return ResourceManager.GetString("SettingsVm_ShortcutBackToDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} now has no shortcut.
+        /// </summary>
+        public static string SettingsVm_ShortcutTakenAway {
+            get {
+                return ResourceManager.GetString("SettingsVm_ShortcutTakenAway", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signing in to {0}….
+        /// </summary>
+        public static string SettingsVm_SigningInTo {
+            get {
+                return ResourceManager.GetString("SettingsVm_SigningInTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (missing).
+        /// </summary>
+        public static string SettingsVm_SoundMissing {
+            get {
+                return ResourceManager.GetString("SettingsVm_SoundMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None.
+        /// </summary>
+        public static string SettingsVm_SoundNone {
+            get {
+                return ResourceManager.GetString("SettingsVm_SoundNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (Theme default).
+        /// </summary>
+        public static string SettingsVm_ThemeDefaultFont {
+            get {
+                return ResourceManager.GetString("SettingsVm_ThemeDefaultFont", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}.
+        /// </summary>
+        public static string SettingsVm_TitlesAnd {
+            get {
+                return ResourceManager.GetString("SettingsVm_TitlesAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}%.
+        /// </summary>
+        public static string SettingsVm_VolumePercent {
+            get {
+                return ResourceManager.GetString("SettingsVm_VolumePercent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to If an administrator just approved QuickMail for your organization here, that approval is saved..
         /// </summary>
         public static string SignIn_IdentityMismatchAdmin {

@@ -3646,7 +3646,7 @@
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>
-    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar.</comment>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen.</comment>
   </data>
   <data name="MainVm_AllInboxes" xml:space="preserve">
     <value>All Inboxes</value>
@@ -7128,4 +7128,262 @@
     <comment>Settings window, Keyboard Shortcuts tab: title of the message box asked before restoring a default shortcut that another command now has.</comment>
   </data>
   <!-- /Settings window -->
+  <!-- SettingsViewModel: QuickMail/ViewModels/SettingsViewModel.cs, SettingsViewModel.Sounds.cs, SettingsViewModel.Recipients.cs, SettingsViewModel.RecentFolders.cs, SettingsImportedViewModel.cs -->
+  <data name="SettingsVm_ScreenshotCaptureFailed" xml:space="preserve">
+    <value>Screenshot capture could not be turned on. Check the log for details.</value>
+    <comment>Settings, Diagnostics: spoken when Screenshot capture is checked but could not be turned on.</comment>
+  </data>
+  <data name="SettingsVm_ScreenshotCaptureOn" xml:space="preserve">
+    <value>Screenshot capture on. QuickMail is saving screen images to disk this session.</value>
+    <comment>Settings, Diagnostics: spoken when Screenshot capture is turned on.</comment>
+  </data>
+  <data name="SettingsVm_ScreenshotCaptureOff" xml:space="preserve">
+    <value>Screenshot capture off.</value>
+    <comment>Settings, Diagnostics: spoken when Screenshot capture is turned off.</comment>
+  </data>
+  <data name="SettingsVm_ThemeDefaultFont" xml:space="preserve">
+    <value>(Theme default)</value>
+    <comment>Settings, Appearance: first item of the Font combo box, meaning use the theme's own font. Never saved.</comment>
+  </data>
+  <data name="SettingsVm_SaveFolderDocuments" xml:space="preserve">
+    <value>Documents</value>
+    <comment>Settings, Saving messages: shown as the save folder when none is chosen, meaning the Windows Documents folder.</comment>
+  </data>
+  <data name="SettingsVm_TitlesAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Settings, Shortcuts: joins the commands a key conflicts with, as in "Reply, Forward and Archive". {0} is all but the last command name, separated by commas (the program adds the commas); {1} is the last.</comment>
+  </data>
+  <data name="SettingsVm_ShortcutTakenAway" xml:space="preserve">
+    <value>{0} now has no shortcut</value>
+    <comment>Settings, Shortcuts: spoken (with others, if more than one command changed) when a key given to one command is taken from another that is left with no key. {0} is the other command's name. No full stop at the end: the Settings window joins these sentences with ". " and adds the last one.</comment>
+  </data>
+  <data name="SettingsVm_ShortcutBackToDefault" xml:space="preserve">
+    <value>{0} is back on {1}</value>
+    <comment>Settings, Shortcuts: spoken when a key given to one command is taken from another, which goes back to its default key. {0} is the other command's name; {1} is its key, such as Ctrl+R. No full stop at the end: the Settings window joins these sentences with ". " and adds the last one.</comment>
+  </data>
+  <data name="SettingsVm_NoShortcut" xml:space="preserve">
+    <value>no shortcut</value>
+    <comment>Settings, Shortcuts list: read as the last part of a row's name for a command with no key, after the command name and category.</comment>
+  </data>
+  <data name="SettingsVm_LaunchAtSignInDisabledInWindows" xml:space="preserve">
+    <value>Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on.</value>
+    <comment>Settings, Startup: help text under the start-at-sign-in check box when QuickMail's startup entry is turned off in Windows Settings, Apps, Startup.</comment>
+  </data>
+  <data name="SettingsVm_DefaultRuleSound" xml:space="preserve">
+    <value>Default sound</value>
+    <comment>Rule editor, Sound list: first item, the sound the scheme in use plays when a rule matches.</comment>
+  </data>
+  <data name="SettingsVm_SoundMissing" xml:space="preserve">
+    <value>{0} (missing)</value>
+    <comment>Settings, Sounds, and the rule editor: a sound in a list whose file has gone. {0} is the sound file's name.</comment>
+  </data>
+  <data name="SettingsVm_VolumePercent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Settings, Sounds: an item of the Volume list. {0} is the volume as a percentage number.</comment>
+  </data>
+  <data name="SettingsVm_SchemeSoundCount" xml:space="preserve">
+    <value>{0} of {1} events have a sound</value>
+    <comment>Settings, Sounds: how many events in the scheme shown make a sound. {0} is the number with a sound; {1} is the number of events.</comment>
+  </data>
+  <data name="SettingsVm_SoundNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Settings, Sounds: first item of the Sound list, meaning the event plays no sound.</comment>
+  </data>
+  <data name="SettingsVm_SchemeNameEmpty" xml:space="preserve">
+    <value>Type a name for the sound scheme.</value>
+    <comment>Sound scheme name dialog: shown and spoken when no name is typed.</comment>
+  </data>
+  <data name="SettingsVm_SchemeNameMultiline" xml:space="preserve">
+    <value>A scheme's name must be on one line.</value>
+    <comment>Sound scheme name dialog: shown and spoken when the name has a line break or other control character.</comment>
+  </data>
+  <data name="SettingsVm_SchemeNameTooLong" xml:space="preserve">
+    <value>That name is too long. Use {0} characters or fewer.</value>
+    <comment>Sound scheme name dialog: shown and spoken when the name is too long. {0} is the most characters allowed.</comment>
+  </data>
+  <data name="SettingsVm_SchemeNameTaken" xml:space="preserve">
+    <value>There is already a sound scheme called {0}. Choose another name.</value>
+    <comment>Sound scheme name dialog: shown and spoken when another scheme has the name. {0} is the name typed.</comment>
+  </data>
+  <data name="SettingsVm_SchemeFilesNotCopied" xml:space="preserve">
+    <value>Not all of the sound files of {0} could be copied. Events whose file is missing play a built-in sound.</value>
+    <comment>Settings, Sounds: shown and spoken after copying a scheme when some of its sound files could not be copied. {0} is the name of the scheme copied.</comment>
+  </data>
+  <data name="SettingsVm_SchemeRenameFailed" xml:space="preserve">
+    <value>The sound scheme could not be renamed.</value>
+    <comment>Sound scheme name dialog: shown and spoken when a rename fails for another reason than the name.</comment>
+  </data>
+  <data name="SettingsVm_SchemeGone" xml:space="preserve">
+    <value>That sound scheme is no longer there.</value>
+    <comment>Sound scheme name dialog: shown and spoken when the scheme being renamed has been deleted or is built in.</comment>
+  </data>
+  <data name="SettingsVm_DeleteSchemeQuestion" xml:space="preserve">
+    <value>Delete the sound scheme {0} and its sound files?</value>
+    <comment>Settings, Sounds: question box before deleting a scheme. {0} is the scheme's name.</comment>
+  </data>
+  <data name="SettingsVm_DeleteSchemeTitle" xml:space="preserve">
+    <value>Delete Sound Scheme</value>
+    <comment>Settings, Sounds: title of the question box before deleting a scheme.</comment>
+  </data>
+  <data name="SettingsVm_ResetSchemeQuestion" xml:space="preserve">
+    <value>Reset {0} to how it ships? Every event goes back to the sound it ships with.</value>
+    <comment>Settings, Sounds: question box before resetting a built-in scheme. {0} is the scheme's name. SettingsVm_ResetSchemeAddedFiles may follow, after a space.</comment>
+  </data>
+  <data name="SettingsVm_ResetSchemeAddedFiles" xml:space="preserve">
+    <value>The sound files you added to it are deleted when you save, unless an event still uses them.</value>
+    <comment>Settings, Sounds: second sentence of the reset question, only when sound files were added to the scheme. Follows SettingsVm_ResetSchemeQuestion after a space.</comment>
+  </data>
+  <data name="SettingsVm_ResetSchemeTitle" xml:space="preserve">
+    <value>Reset Sound Scheme</value>
+    <comment>Settings, Sounds: title of the question box before resetting a scheme.</comment>
+  </data>
+  <data name="SettingsVm_SchemeExported" xml:space="preserve">
+    <value>Saved the sound scheme {0} to {1}.</value>
+    <comment>Settings, Sounds: shown and spoken after Share saves a scheme to a file. {0} is the scheme's name; {1} is the file name. SettingsVm_SchemeExportLeftOut may follow, after a space.</comment>
+  </data>
+  <data name="SettingsVm_SchemeExportLeftOut_One" xml:space="preserve">
+    <value>{0} event has no sound in it, because its sound file is missing, or could not be made into a WAV file of 5 MB and 30 seconds or less.</value>
+    <comment>Settings, Sounds: second sentence after saving a scheme to a file, when one event's sound could not go in. {0} is the number of events (1).</comment>
+  </data>
+  <data name="SettingsVm_SchemeExportLeftOut_Other" xml:space="preserve">
+    <value>{0} events have no sound in it, because their sound files are missing, or could not be made into a WAV file of 5 MB and 30 seconds or less.</value>
+    <comment>Settings, Sounds: second sentence after saving a scheme to a file, when several events' sounds could not go in. {0} is the number of events.</comment>
+  </data>
+  <data name="SettingsVm_SchemeExportFailed" xml:space="preserve">
+    <value>The sound scheme could not be saved. {0}</value>
+    <comment>Settings, Sounds: shown and spoken when saving a scheme to a file fails. {0} is the reason, from Windows.</comment>
+  </data>
+  <data name="SettingsVm_SchemeAdded" xml:space="preserve">
+    <value>Added the sound scheme {0}.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme is added from a file or the gallery, with no sound files of its own. {0} is the scheme's name. Other sentences follow, after a space.</comment>
+  </data>
+  <data name="SettingsVm_SchemeAddedWithFiles_One" xml:space="preserve">
+    <value>Added the sound scheme {1}, with {0} sound file.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme with one sound file of its own is added. {0} is the number of files (1); {1} is the scheme's name.</comment>
+  </data>
+  <data name="SettingsVm_SchemeAddedWithFiles_Other" xml:space="preserve">
+    <value>Added the sound scheme {1}, with {0} sound files.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme with several sound files of its own is added. {0} is the number of files; {1} is the scheme's name.</comment>
+  </data>
+  <data name="SettingsVm_SchemeUpdated" xml:space="preserve">
+    <value>Updated {0}.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme is updated from the gallery, with no new sound files. {0} is the scheme's name. Other sentences follow, after a space.</comment>
+  </data>
+  <data name="SettingsVm_SchemeUpdatedWithFiles_One" xml:space="preserve">
+    <value>Updated {1}, with {0} sound file.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme is updated from the gallery with one new sound file. {0} is the number of files (1); {1} is the scheme's name.</comment>
+  </data>
+  <data name="SettingsVm_SchemeUpdatedWithFiles_Other" xml:space="preserve">
+    <value>Updated {1}, with {0} sound files.</value>
+    <comment>Settings, Sounds: shown and spoken after a scheme is updated from the gallery with several new sound files. {0} is the number of files; {1} is the scheme's name.</comment>
+  </data>
+  <data name="SettingsVm_SchemeImportDropped_One" xml:space="preserve">
+    <value>{0} event had a sound file that was missing or could not be played, and now has no sound.</value>
+    <comment>Settings, Sounds: sentence after adding or updating a scheme, when one event's sound could not be used. {0} is the number of events (1).</comment>
+  </data>
+  <data name="SettingsVm_SchemeImportDropped_Other" xml:space="preserve">
+    <value>{0} events had a sound file that was missing or could not be played, and now have no sound.</value>
+    <comment>Settings, Sounds: sentence after adding or updating a scheme, when several events' sounds could not be used. {0} is the number of events.</comment>
+  </data>
+  <data name="SettingsVm_SaveToKeep" xml:space="preserve">
+    <value>Save to keep it.</value>
+    <comment>Settings, Sounds: last sentence after adding or updating a scheme; Save is the Settings button.</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileQuestion" xml:space="preserve">
+    <value>Remove the sound file {0} from the sound scheme {1}?</value>
+    <comment>Settings, Sounds: first sentence of the question box before removing a sound file. {0} is the file's name; {1} is the scheme's name. Two more sentences follow, after spaces.</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileUnused" xml:space="preserve">
+    <value>No event uses it.</value>
+    <comment>Settings, Sounds: second sentence of the question before removing a sound file no event uses.</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileInUse_One" xml:space="preserve">
+    <value>{0} event still uses it, and will play a built-in sound instead.</value>
+    <comment>Settings, Sounds: second sentence of the question before removing a sound file one event uses. {0} is the number of events (1).</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileInUse_Other" xml:space="preserve">
+    <value>{0} events still use it, and will play a built-in sound instead.</value>
+    <comment>Settings, Sounds: second sentence of the question before removing a sound file several events use. {0} is the number of events.</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileDeletedNow" xml:space="preserve">
+    <value>The file is deleted now, even if you then cancel Settings.</value>
+    <comment>Settings, Sounds: last sentence of the question before removing a sound file.</comment>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileTitle" xml:space="preserve">
+    <value>Remove Sound File</value>
+    <comment>Settings, Sounds: title of the question box before removing a sound file.</comment>
+  </data>
+  <data name="SettingsVm_NoOneRemembered" xml:space="preserve">
+    <value>No one is remembered.</value>
+    <comment>Settings, Composing: spoken when Forget People I've Sent To is used with no one remembered.</comment>
+  </data>
+  <data name="SettingsVm_ForgetPeopleQuestion_One" xml:space="preserve">
+    <value>Forget the {0} person QuickMail remembered sending to? Your address book is not changed.</value>
+    <comment>Settings, Composing: question box before forgetting the one person remembered. {0} is the number of people (1).</comment>
+  </data>
+  <data name="SettingsVm_ForgetPeopleQuestion_Other" xml:space="preserve">
+    <value>Forget all {0} people QuickMail remembered sending to? Your address book is not changed.</value>
+    <comment>Settings, Composing: question box before forgetting the people remembered. {0} is the number of people.</comment>
+  </data>
+  <data name="SettingsVm_ForgetPeopleTitle" xml:space="preserve">
+    <value>Forget People I've Sent To</value>
+    <comment>Settings, Composing: title of the question box before forgetting remembered people; the name of the button that opens it.</comment>
+  </data>
+  <data name="SettingsVm_ForgotPeople_One" xml:space="preserve">
+    <value>Forgot {0} person.</value>
+    <comment>Settings, Composing: spoken after forgetting the one person remembered. {0} is the number of people (1).</comment>
+  </data>
+  <data name="SettingsVm_ForgotPeople_Other" xml:space="preserve">
+    <value>Forgot {0} people.</value>
+    <comment>Settings, Composing: spoken after forgetting the people remembered. {0} is the number of people.</comment>
+  </data>
+  <data name="SettingsVm_ForgetPeopleFailed" xml:space="preserve">
+    <value>Couldn't forget the people you've sent to. {0}</value>
+    <comment>Settings, Composing: spoken when forgetting remembered people fails. {0} is the reason, from Windows.</comment>
+  </data>
+  <data name="SettingsVm_NoRecentFolders" xml:space="preserve">
+    <value>There are no recent folders to clear.</value>
+    <comment>Settings, General: spoken when Clear Recent Folders is used with none to clear.</comment>
+  </data>
+  <data name="SettingsVm_ClearRecentFoldersQuestion" xml:space="preserve">
+    <value>Clear the recent folders from the Move to Folder and Copy to Folder menus, for every account? Your folders and messages are not changed.</value>
+    <comment>Settings, General: question box before clearing recent folders. Move to Folder and Copy to Folder are Message menu items.</comment>
+  </data>
+  <data name="SettingsVm_ClearRecentFoldersTitle" xml:space="preserve">
+    <value>Clear Recent Folders</value>
+    <comment>Settings, General: title of the question box before clearing recent folders; the name of the button that opens it.</comment>
+  </data>
+  <data name="SettingsVm_RecentFoldersCleared" xml:space="preserve">
+    <value>Recent folders cleared.</value>
+    <comment>Settings, General: spoken after recent folders are cleared.</comment>
+  </data>
+  <data name="SettingsVm_ClearRecentFoldersFailed" xml:space="preserve">
+    <value>Couldn't clear the recent folders. {0}</value>
+    <comment>Settings, General: spoken when clearing recent folders fails. {0} is the reason, from Windows.</comment>
+  </data>
+  <data name="SettingsVm_ImportedRowSignedIn" xml:space="preserve">
+    <value>{0}, signed in</value>
+    <comment>Settings Imported window: name of an account in the list of accounts to sign in to, once it is signed in. {0} is the account's name.</comment>
+  </data>
+  <data name="SettingsVm_ImportedRowNeedsSignIn" xml:space="preserve">
+    <value>{0}, needs sign-in</value>
+    <comment>Settings Imported window: name of an account in the list of accounts to sign in to, before it is signed in. {0} is the account's name.</comment>
+  </data>
+  <data name="SettingsVm_EnterPasswordFor" xml:space="preserve">
+    <value>Enter the password for {0}.</value>
+    <comment>Settings Imported window: spoken when Sign in is pressed with no password typed. {0} is the account's name.</comment>
+  </data>
+  <data name="SettingsVm_SigningInTo" xml:space="preserve">
+    <value>Signing in to {0}…</value>
+    <comment>Settings Imported window: status line while an account signs in. {0} is the account's name.</comment>
+  </data>
+  <data name="SettingsVm_ImportedSignedIn" xml:space="preserve">
+    <value>{0} signed in.</value>
+    <comment>Settings Imported window: status line once an account has signed in. {0} is the account's name.</comment>
+  </data>
+  <data name="SettingsVm_ImportedSignInFailed" xml:space="preserve">
+    <value>{0} did not sign in. Check the password, or try again.</value>
+    <comment>Settings Imported window: status line when an account could not sign in. {0} is the account's name.</comment>
+  </data>
+  <!-- /SettingsViewModel -->
 </root>

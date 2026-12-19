@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -54,23 +55,28 @@ public partial class SettingsViewModel
         var count = await _recipientHistory.CountAsync();
         if (count == 0)
         {
-            RecipientResultAnnounced?.Invoke("No one is remembered.");
+            RecipientResultAnnounced?.Invoke(Strings.SettingsVm_NoOneRemembered);
             return;
         }
-        var people = count == 1 ? "the 1 person" : $"all {count} people";
-        if (ConfirmRequested?.Invoke(
-                $"Forget {people} QuickMail remembered sending to? Your address book is not changed.",
-                "Forget People I've Sent To") != true)
+        if (ConfirmRequested?.Invoke(ForgetRecipientsQuestion(count), Strings.SettingsVm_ForgetPeopleTitle) != true)
             return;
         try
         {
             await _recipientHistory.ClearAsync();
-            RecipientResultAnnounced?.Invoke(count == 1 ? "Forgot 1 person." : $"Forgot {count} people.");
+            RecipientResultAnnounced?.Invoke(ForgotRecipientsText(count));
         }
         catch (Exception ex)
         {
             LogService.Log("Settings: could not forget remembered recipients", ex);
-            RecipientResultAnnounced?.Invoke("Couldn't forget the people you've sent to. " + ex.Message);
+            RecipientResultAnnounced?.Invoke(StringsHelper.Format(Strings.SettingsVm_ForgetPeopleFailed, ex.Message));
         }
     }
+
+    /// <summary>The question Forget asks, for <paramref name="count"/> people remembered (one or more).</summary>
+    internal static string ForgetRecipientsQuestion(int count) =>
+        StringsHelper.Count(count, Strings.SettingsVm_ForgetPeopleQuestion_One, Strings.SettingsVm_ForgetPeopleQuestion_Other);
+
+    /// <summary>What Forget says once it has forgotten <paramref name="count"/> people.</summary>
+    internal static string ForgotRecipientsText(int count) =>
+        StringsHelper.Count(count, Strings.SettingsVm_ForgotPeople_One, Strings.SettingsVm_ForgotPeople_Other);
 }
