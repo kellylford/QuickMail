@@ -119,10 +119,17 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
     {
         var (store, _) = NewStore();
         var imap = Guid.NewGuid();
+        await store.UpsertSummariesAsync(
+        [
+            new MailMessageSummary { MessageId = "invite", AccountId = imap, FolderName = "Inbox", Subject = "a", Date = DateTimeOffset.UtcNow, Preview = "ÚÒí \u001B(B" },
+        ]);
         await Body(store, imap, "invite", ArabicHtml, ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR");
 
         Assert.Equal(0, await store.ForgetLegacyCharsetBodiesAsync([imap]));
         Assert.NotNull(await store.LoadDetailAsync(imap, "Inbox", "invite"));
+        // A kept body's preview stays, even with a sure mark.
+        var summary = Assert.Single(await store.LoadFolderSummariesAsync(imap, "Inbox"));
+        Assert.Equal("ÚÒí \u001B(B", summary.Preview);
     }
 
     [Fact]

@@ -835,7 +835,9 @@ public partial class LocalStoreService : ILocalStoreService
         foreach (var id in ids)
         {
             // Read first and test each body once in C#: SQL pattern matching over every cached body was
-            // measured at about 1.4 ms a body. Only the keys are kept.
+            // measured at about 1.4 ms a body. Only the keys are kept. The read is outside the write's
+            // transaction, and sync or an open may rewrite a row in between; the worst outcome is one more
+            // download or one blank preview line, so the race is left alone.
             var bodies = new List<(string Uid, string Folder)>();
             var kept = new HashSet<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
@@ -857,8 +859,8 @@ public partial class LocalStoreService : ILocalStoreService
                 }
             }
 
-            // A preview is rebuilt only when it is empty and its message is opened, so clearing one costs the
-            // list that line until then. It is cleared when its body is dropped and the preview may come from
+            // A preview is rebuilt when its message is opened, so clearing one costs the list that line
+            // until then. It is cleared when its body is dropped and the preview may come from
             // the same decode, or when it has a sure mark of the bad decode. The preview of a message with no
             // cached body is otherwise left alone: most are correct Western text, and blanking them all would
             // empty much of the list (#1338 covers the rest).
