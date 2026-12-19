@@ -12,8 +12,9 @@ namespace QuickMail.Helpers;
 /// Once per profile, drops cached IMAP bodies that were decoded as Latin-1 before the legacy Windows code
 /// pages were registered (#1280), so each downloads again, correctly, the next time it is opened.
 /// <para>
-/// Only bodies whose HTML names a windows-125x charset can be found; a plain-text-only message from then
-/// keeps its garbled copy. POP3 accounts are never touched, because their cache is the only copy of the
+/// A body is found by the C1 control characters windows-1252 leaves behind, or by its HTML naming a
+/// legacy charset; a plain-text-only message in a charset other than windows-1252 can't be told apart
+/// and keeps its garbled copy. POP3 accounts are never touched, because their cache is the only copy of the
 /// mail, and Microsoft accounts never needed it, because Graph sends text already decoded.
 /// </para>
 /// </summary>
@@ -35,7 +36,8 @@ public static class LegacyCharsetCacheRepair
         try
         {
             var imapIds = accounts.Where(a => a.BackendKind == BackendKind.ImapSmtp).Select(a => a.Id).ToList();
-            // ConfigureAwait(false): startup blocks on this from the UI thread, as it does on the #366 clear.
+            // Startup blocks on this from the UI thread, as it does on the #366 clear. That is safe because
+            // Microsoft.Data.Sqlite's async calls finish synchronously, so nothing waits for the dispatcher.
             var dropped = await store.ForgetLegacyCharsetBodiesAsync(imapIds).ConfigureAwait(false);
             File.WriteAllText(marker, DateTime.UtcNow.ToString("o"));
             if (dropped > 0)

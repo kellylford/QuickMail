@@ -64,6 +64,11 @@ public class LegacyCharsetTests
     [InlineData("windows-1251", "=CF=F0=E8=E2=E5=F2", "Привет")]   // Cyrillic
     [InlineData("windows-1255", "=F9=EC=E5=ED", "שלום")]           // Hebrew
     [InlineData("windows-1250", "=8Ailer", "Šiler")]               // Central European
+    [InlineData("windows-1252", "it=92s =93done=94 =96 =80", "it’s “done” – €")] // Western: Outlook's quotes and dashes
+    [InlineData("koi8-r", "=F0=D2=C9=D7=C5=D4", "Привет")]         // Russian, KOI8-R
+    [InlineData("shift_jis", "=82=B1=82=F1=82=C9=82=BF=82=CD", "こんにちは")] // Japanese
+    [InlineData("big5", "=A4=A4=A4=E5", "中文")]                     // Traditional Chinese
+    [InlineData("windows-874", "=CA=C7=D1=CA=B4=D5", "สวัสดี")]      // Thai
     public void OtherWindowsCodePagesDecodeInTheirOwnCharset(string charset, string encoded, string expected)
     {
         var raw = "From: a@example.com\r\nTo: b@example.com\r\nSubject: t\r\nMIME-Version: 1.0\r\n" +
