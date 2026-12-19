@@ -12955,15 +12955,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode.
-        /// </summary>
-        public static string Settings_AnnounceBlockTypeSuchAsHeadingName {
-            get {
-                return ResourceManager.GetString("Settings_AnnounceBlockTypeSuchAsHeadingName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Announce _delete, archive and move actions.
         /// </summary>
         public static string Settings_AnnounceDeleteArchiveAndMoveActions {
@@ -12973,11 +12964,29 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Says the block type, such as the heading level, when the caret moves to a different paragraph..
+        /// </summary>
+        public static string Settings_AnnounceFormattingWhileNavigatingHelp {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceFormattingWhileNavigatingHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Announce _formatting while navigating in HTML compose.
         /// </summary>
         public static string Settings_AnnounceFormattingWhileNavigatingInHTML {
             get {
                 return ResourceManager.GetString("Settings_AnnounceFormattingWhileNavigatingInHTML", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce formatting while navigating in HTML compose.
+        /// </summary>
+        public static string Settings_AnnounceFormattingWhileNavigatingName {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceFormattingWhileNavigatingName", resourceCulture);
             }
         }
         
@@ -13126,11 +13135,11 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Automatically save the message as a draft while composing.
+        ///   Looks up a localized string similar to Automatically save drafts while composing.
         /// </summary>
-        public static string Settings_AutomaticallySaveTheMessageAsAName {
+        public static string Settings_AutomaticallySaveDraftsWhileComposingName {
             get {
-                return ResourceManager.GetString("Settings_AutomaticallySaveTheMessageAsAName", resourceCulture);
+                return ResourceManager.GetString("Settings_AutomaticallySaveDraftsWhileComposingName", resourceCulture);
             }
         }
         
@@ -13194,15 +13203,6 @@ namespace QuickMail.Resources {
         public static string Settings_Cancel {
             get {
                 return ResourceManager.GetString("Settings_Cancel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Cancel and close without saving.
-        /// </summary>
-        public static string Settings_CancelAndCloseWithoutSavingName {
-            get {
-                return ResourceManager.GetString("Settings_CancelAndCloseWithoutSavingName", resourceCulture);
             }
         }
         
@@ -13311,15 +13311,6 @@ namespace QuickMail.Resources {
         public static string Settings_ChooseFolder {
             get {
                 return ResourceManager.GetString("Settings_ChooseFolder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Choose save folder.
-        /// </summary>
-        public static string Settings_ChooseSaveFolderName {
-            get {
-                return ResourceManager.GetString("Settings_ChooseSaveFolderName", resourceCulture);
             }
         }
         
@@ -13455,6 +13446,15 @@ namespace QuickMail.Resources {
         public static string Settings_ConfirmBeforeEmptyingTrash {
             get {
                 return ResourceManager.GetString("Settings_ConfirmBeforeEmptyingTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm before emptying trash.
+        /// </summary>
+        public static string Settings_ConfirmBeforeEmptyingTrashName {
+            get {
+                return ResourceManager.GetString("Settings_ConfirmBeforeEmptyingTrashName", resourceCulture);
             }
         }
         
@@ -13617,15 +13617,6 @@ namespace QuickMail.Resources {
         public static string Settings_DesktopShortcut {
             get {
                 return ResourceManager.GetString("Settings_DesktopShortcut", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Desktop shortcut.
-        /// </summary>
-        public static string Settings_DesktopShortcutName {
-            get {
-                return ResourceManager.GetString("Settings_DesktopShortcutName", resourceCulture);
             }
         }
         
@@ -14701,7 +14692,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account&apos;s real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content..
+        ///   Looks up a localized string similar to Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account&apos;s real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect right away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content..
         /// </summary>
         public static string Settings_RecordsHowQuickMailConnectsToYour {
             get {
@@ -14989,7 +14980,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away..
+        ///   Looks up a localized string similar to Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect right away..
         /// </summary>
         public static string Settings_SendsTheSpaceBarToScreen {
             get {
@@ -15057,15 +15048,6 @@ namespace QuickMail.Resources {
         public static string Settings_ShortcutRestored {
             get {
                 return ResourceManager.GetString("Settings_ShortcutRestored", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show a confirmation dialog before permanently deleting all messages in trash.
-        /// </summary>
-        public static string Settings_ShowAConfirmationDialogBeforePermanentlyName {
-            get {
-                return ResourceManager.GetString("Settings_ShowAConfirmationDialogBeforePermanentlyName", resourceCulture);
             }
         }
         

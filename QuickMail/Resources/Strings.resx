@@ -5887,8 +5887,8 @@
     <value>Confirm before emptying _trash</value>
     <comment>Settings window, General tab, Mail Actions group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
   </data>
-  <data name="Settings_ShowAConfirmationDialogBeforePermanentlyName" xml:space="preserve">
-    <value>Show a confirmation dialog before permanently deleting all messages in trash</value>
+  <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
+    <value>Confirm before emptying trash</value>
     <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Its visible text is Settings_ConfirmBeforeEmptyingTrash; keep this a short label.</comment>
   </data>
   <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
@@ -5946,10 +5946,6 @@
   <data name="Settings_ChooseFolder" xml:space="preserve">
     <value>Choose Folder…</value>
     <comment>Settings window, General tab, Saving Messages group: button.</comment>
-  </data>
-  <data name="Settings_ChooseSaveFolderName" xml:space="preserve">
-    <value>Choose save folder</value>
-    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Its visible text is Settings_ChooseFolder; keep this a short label.</comment>
   </data>
   <data name="Settings_UseDocuments" xml:space="preserve">
     <value>Use Documents</value>
@@ -6014,10 +6010,6 @@
   <data name="Settings_KeepAQuickMailShortcutOnThe" xml:space="preserve">
     <value>Keep a QuickMail shortcut _on the desktop</value>
     <comment>Settings window, General tab, Desktop Shortcut group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
-  </data>
-  <data name="Settings_DesktopShortcutName" xml:space="preserve">
-    <value>Desktop shortcut</value>
-    <comment>Settings window, General tab, Desktop Shortcut group: screen reader name of the check box. Its visible text is Settings_KeepAQuickMailShortcutOnThe; keep this a short label.</comment>
   </data>
   <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
     <value>The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved.</value>
@@ -6107,8 +6099,8 @@
     <value>Automatically save _drafts while composing</value>
     <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
   </data>
-  <data name="Settings_AutomaticallySaveTheMessageAsAName" xml:space="preserve">
-    <value>Automatically save the message as a draft while composing</value>
+  <data name="Settings_AutomaticallySaveDraftsWhileComposingName" xml:space="preserve">
+    <value>Automatically save drafts while composing</value>
     <comment>Settings window, General tab, Composing group: screen reader name of the check box. Its visible text is Settings_AutomaticallySaveDraftsWhileComposing; keep this a short label.</comment>
   </data>
   <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
@@ -6279,9 +6271,13 @@
     <value>Announce _formatting while navigating in HTML compose</value>
     <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
   </data>
-  <data name="Settings_AnnounceBlockTypeSuchAsHeadingName" xml:space="preserve">
-    <value>Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode</value>
+  <data name="Settings_AnnounceFormattingWhileNavigatingName" xml:space="preserve">
+    <value>Announce formatting while navigating in HTML compose</value>
     <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Its visible text is Settings_AnnounceFormattingWhileNavigatingInHTML; keep this a short label.</comment>
+  </data>
+  <data name="Settings_AnnounceFormattingWhileNavigatingHelp" xml:space="preserve">
+    <value>Says the block type, such as the heading level, when the caret moves to a different paragraph.</value>
+    <comment>Settings, General tab: screen reader help text of the "Announce formatting while navigating in HTML compose" check box; says what "formatting" means there.</comment>
   </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Which fields message list rows speak, and in what order, is set in View → Message List Fields.</value>
@@ -6384,7 +6380,7 @@
     <comment>Settings window, Advanced tab, Screen Reader Typing group: screen reader name of the check box. Use the same words as Settings_NVDATypingFix, without the underscore. NVDA is the name of a screen reader; keep it.</comment>
   </data>
   <data name="Settings_SendsTheSpaceBarToScreen" xml:space="preserve">
-    <value>Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away.</value>
+    <value>Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect right away.</value>
     <comment>Settings window, Advanced tab, Screen Reader Typing group: explanatory text. NVDA is the name of a screen reader; keep it.</comment>
   </data>
   <data name="Settings_AccountSignIn" xml:space="preserve">
@@ -6492,7 +6488,7 @@
     <comment>Settings window, Advanced tab, Connection Diagnostics group: screen reader name of the check box. Use the same words as Settings_RecordConnectionDiagnostics, without the underscore.</comment>
   </data>
   <data name="Settings_RecordsHowQuickMailConnectsToYour" xml:space="preserve">
-    <value>Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content.</value>
+    <value>Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect right away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content.</value>
     <comment>Settings window, Advanced tab, Connection Diagnostics group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_LogFormat" xml:space="preserve">
@@ -7070,10 +7066,6 @@
   <data name="Settings_Cancel" xml:space="preserve">
     <value>_Cancel</value>
     <comment>Settings window, buttons at the bottom: button. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
-  </data>
-  <data name="Settings_CancelAndCloseWithoutSavingName" xml:space="preserve">
-    <value>Cancel and close without saving</value>
-    <comment>Settings window, buttons at the bottom: screen reader name of the button. Its visible text is Settings_Cancel; keep this a short label.</comment>
   </data>
   <data name="Settings_NewSoundSchemeTitle" xml:space="preserve">
     <value>New Sound Scheme</value>

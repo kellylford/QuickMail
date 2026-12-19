@@ -4,7 +4,8 @@ using MimeKit;
 namespace QuickMail.Services;
 
 /// <summary>
-/// Process-wide MimeKit parser settings, applied once when this assembly loads.
+/// Process-wide MimeKit parser settings and the legacy charsets it needs, applied once when this
+/// assembly loads.
 /// </summary>
 internal static class MimeParsing
 {
@@ -28,6 +29,13 @@ internal static class MimeParsing
 #pragma warning restore CA2255
     internal static void Configure()
     {
+        // Legacy Windows code pages (windows-1256 Arabic, 1251 Cyrillic, 1255 Hebrew, 1250 Central
+        // European, and the rest) are not in .NET until this provider is registered. Without it MimeKit
+        // can't find the charset a part declares and decodes it as Latin-1, so every letter outside ASCII
+        // comes out as the wrong accented Latin letter, and the garbled text is what gets cached (#1280).
+        // Registered before anything touches MimeKit, which looks charsets up once and remembers them.
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
         if (ParserOptions.Default.MaxHeaderLength < MaxHeaderLength)
             ParserOptions.Default.MaxHeaderLength = MaxHeaderLength;
     }

@@ -106,7 +106,12 @@ public partial class TokenizedAddressBox : UserControl
         InputBox.LostKeyboardFocus += (_, _) =>
             Dispatcher.InvokeAsync(() =>
             {
-                if (!IsKeyboardFocusWithin && !SuppressLostFocusCommit)
+                // Only moving to another control in this window commits, as Tab does. Focus leaving
+                // the window (a question box, a file dialog, Alt+Tab) leaves the text as typed: the
+                // "Save Draft?" question used to make it an address before Cancel (#1305). Send,
+                // Save Draft (not auto-save), Check Names and closing commit or ask first.
+                if (!IsKeyboardFocusWithin && !SuppressLostFocusCommit
+                    && Window.GetWindow(this)?.IsKeyboardFocusWithin == true)
                     CommitPendingInput();
             }, System.Windows.Threading.DispatcherPriority.Background);
 
