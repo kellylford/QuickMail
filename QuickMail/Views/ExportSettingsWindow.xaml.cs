@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
-using QuickMail.Resources;
 
 namespace QuickMail.Views;
 

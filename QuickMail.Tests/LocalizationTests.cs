@@ -253,11 +253,12 @@ public class LocalizationTests
     public void EveryCommandPaletteCategoryUsesTheSharedKey()
     {
         // One category word in every window's palette, translated once: a literal, or a per-window
-        // key for the same word, would show the palette two groups of the same commands in a
+        // key for the same word, would show two groups of the same commands in the palette in a
         // partly translated build.
         // A string literal only: Announce also takes a "category:" argument, an AnnouncementCategory.
-        var named = new System.Text.RegularExpressions.Regex(@"category:\s*""");
-        var positional = new System.Text.RegularExpressions.Regex(@"new\s+CommandDefinition\(\s*""[^""]+"",\s*(?!Strings\.Commands_Category)\S");
+        var named = new System.Text.RegularExpressions.Regex(@"category:\s*[$@]*""");
+        // Any first argument (a literal, an interpolated id, a variable) unless it is named.
+        var positional = new System.Text.RegularExpressions.Regex(@"new\s+CommandDefinition\((?>\s*)(?!\w+:)[^,()]+,\s*(?!Strings\.Commands_Category)\S");
         var root = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail");
         var found = 0;
         foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
