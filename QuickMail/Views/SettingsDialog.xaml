@@ -211,7 +211,7 @@
                             <StackPanel>
                                 <CheckBox Content="Confirm before emptying _trash"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="Show a confirmation dialog before permanently deleting all messages in trash"/>
+                                          AutomationProperties.Name="Confirm before emptying trash"/>
                                 <TextBlock Text="Recommended: emptying trash cannot be undone."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every
@@ -360,7 +360,7 @@
                                         AutomationProperties.Name="Forget people I've sent to"/>
                                 <CheckBox Content="Automatically save _drafts while composing"
                                           IsChecked="{Binding AutoSaveDrafts, Mode=TwoWay}"
-                                          AutomationProperties.Name="Automatically save the message as a draft while composing"/>
+                                          AutomationProperties.Name="Automatically save drafts while composing"/>
                                 <TextBlock Text="Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
@@ -484,7 +484,8 @@
                                 <CheckBox Content="Announce _formatting while navigating in HTML compose"
                                           IsChecked="{Binding AnnounceFormattingWhileNavigating, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode"/>
+                                          AutomationProperties.Name="Announce formatting while navigating in HTML compose"
+                                          AutomationProperties.HelpText="Says the block type, such as the heading level, when the caret moves to a different paragraph."/>
 
                                 <!-- "Announce flag status" used to live here. Flag is now one
                                      orderable field among many, so the checkbox would be a second
@@ -556,7 +557,7 @@
                                 <CheckBox Content="_NVDA Typing Fix"
                                           IsChecked="{Binding NvdaTypingFix, Mode=TwoWay}"
                                           AutomationProperties.Name="NVDA Typing Fix"/>
-                                <TextBlock Text="Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away."
+                                <TextBlock Text="Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect right away."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
@@ -622,7 +623,7 @@
                                 <CheckBox Content="_Record connection diagnostics"
                                           IsChecked="{Binding ConnectionDiagnostics, Mode=TwoWay}"
                                           AutomationProperties.Name="Record connection diagnostics"/>
-                                <TextBlock Text="Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content."
+                                <TextBlock Text="Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect right away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content."
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
