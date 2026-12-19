@@ -6967,6 +6967,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     composeVm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     composeVm.CloseRequested += window.Close;
+                    // Closing it hands activation back to the window the user opened it from.
+                    ReturnToOpener.Attach(window, ActiveQuickMailWindow() ?? this);
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
@@ -6982,6 +6984,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway),
                 beforeClose: SkipSaveDraftPrompt);
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// The QuickMail window the user is in, such as this one, a message window or the address book; null
+    /// when QuickMail isn't the active program, as when an email file is opened from File Explorer.
+    /// </summary>
+    private static Window? ActiveQuickMailWindow()
+    {
+        foreach (Window w in Application.Current.Windows)
+            if (w.IsActive) return w;
+        return null;
     }
 
     /// <summary>
@@ -8800,6 +8813,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     cvm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     cvm.CloseRequested += window.Close;
+                    ReturnToOpener.Attach(window, ActiveQuickMailWindow() ?? this);
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
