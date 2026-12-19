@@ -62,7 +62,7 @@
   </data>
   <data name="AddAccount_ProviderName" xml:space="preserve">
     <value>Provider</value>
-    <comment>Add Account: screen reader name of the mail provider box.</comment>
+    <comment>Add Account: screen reader name of the mail provider box. The same words as AddAccount_ProviderLabel, without the underscore or the colon.</comment>
   </data>
   <data name="AddAccount_EmailLabel" xml:space="preserve">
     <value>_Email address:</value>
@@ -90,7 +90,7 @@
   </data>
   <data name="AddAccount_SyncContactsName" xml:space="preserve">
     <value>Sync contacts from this account</value>
-    <comment>Add Account: screen reader name of the Sync contacts check box.</comment>
+    <comment>Add Account: screen reader name of the Sync contacts check box. The same words as AddAccount_SyncContacts, without the underscore.</comment>
   </data>
   <data name="AddAccount_SyncCalendar" xml:space="preserve">
     <value>Sync ca_lendar from this account</value>
@@ -98,7 +98,7 @@
   </data>
   <data name="AddAccount_SyncCalendarName" xml:space="preserve">
     <value>Sync calendar from this account</value>
-    <comment>Add Account: screen reader name of the Sync calendar check box.</comment>
+    <comment>Add Account: screen reader name of the Sync calendar check box. The same words as AddAccount_SyncCalendar, without the underscore.</comment>
   </data>
   <data name="AddAccount_Advanced" xml:space="preserve">
     <value>Ad_vanced settings</value>
@@ -106,7 +106,7 @@
   </data>
   <data name="AddAccount_AdvancedName" xml:space="preserve">
     <value>Advanced settings</value>
-    <comment>Add Account: screen reader name of the Advanced settings section.</comment>
+    <comment>Add Account: screen reader name of the Advanced settings section. The same words as AddAccount_Advanced, without the underscore.</comment>
   </data>
   <data name="AddAccount_ConnectionMethodLabel" xml:space="preserve">
     <value>Connection _method:</value>
@@ -114,7 +114,7 @@
   </data>
   <data name="AddAccount_ConnectionMethodName" xml:space="preserve">
     <value>Connection method</value>
-    <comment>Add Account: screen reader name of the Connection method box.</comment>
+    <comment>Add Account: screen reader name of the Connection method box. The same words as AddAccount_ConnectionMethodLabel, without the underscore or the colon.</comment>
   </data>
   <data name="AddAccount_AuthenticationLabel" xml:space="preserve">
     <value>Authentication:</value>
@@ -122,7 +122,7 @@
   </data>
   <data name="AddAccount_AuthenticationName" xml:space="preserve">
     <value>Authentication</value>
-    <comment>Add Account: screen reader name of the Authentication box.</comment>
+    <comment>Add Account: screen reader name of the Authentication box. The same words as AddAccount_AuthenticationLabel, without the underscore or the colon.</comment>
   </data>
   <data name="AddAccount_AuthPassword" xml:space="preserve">
     <value>Password</value>
@@ -158,7 +158,7 @@
   </data>
   <data name="AddAccount_ImapUseSslName" xml:space="preserve">
     <value>IMAP use SSL</value>
-    <comment>Add Account: screen reader name of the IMAP SSL check box.</comment>
+    <comment>Add Account: screen reader name of the IMAP SSL check box. The visible text is AddAccount_ImapUseSsl; the name says which server it is for, without the port, so translate the two together.</comment>
   </data>
   <data name="AddAccount_AcceptInvalidCerts" xml:space="preserve">
     <value>Accept invalid certificates</value>
@@ -166,7 +166,7 @@
   </data>
   <data name="AddAccount_ImapAcceptInvalidName" xml:space="preserve">
     <value>IMAP accept invalid SSL certificates</value>
-    <comment>Add Account: screen reader name of the IMAP certificate check box.</comment>
+    <comment>Add Account: screen reader name of the IMAP certificate check box. The visible text is AddAccount_AcceptInvalidCerts; the name says which server it is for, so translate the two together.</comment>
   </data>
   <data name="AddAccount_IncomingPop3Heading" xml:space="preserve">
     <value>Incoming Mail (POP3)</value>
@@ -186,11 +186,11 @@
   </data>
   <data name="AddAccount_Pop3UseSslName" xml:space="preserve">
     <value>POP3 use SSL</value>
-    <comment>Add Account: screen reader name of the POP3 SSL check box.</comment>
+    <comment>Add Account: screen reader name of the POP3 SSL check box. The visible text is AddAccount_Pop3UseSsl; the name says which server it is for, without the port, so translate the two together.</comment>
   </data>
   <data name="AddAccount_Pop3AcceptInvalidName" xml:space="preserve">
     <value>POP3 accept invalid SSL certificates</value>
-    <comment>Add Account: screen reader name of the POP3 certificate check box.</comment>
+    <comment>Add Account: screen reader name of the POP3 certificate check box. The visible text is AddAccount_AcceptInvalidCerts; the name says which server it is for, so translate the two together.</comment>
   </data>
   <data name="AddAccount_Pop3KeepOnServer" xml:space="preserve">
     <value>_Keep mail on the server after downloading</value>
@@ -214,7 +214,7 @@
   </data>
   <data name="AddAccount_SmtpImplicitSslName" xml:space="preserve">
     <value>SMTP implicit SSL on connect</value>
-    <comment>Add Account: screen reader name of the SMTP SSL check box. The ports are spoken as a hint.</comment>
+    <comment>Add Account: screen reader name of the SMTP SSL check box. The ports are spoken as a hint. The visible text is AddAccount_SmtpImplicitSsl; the name says which server it is for, without the ports, so translate the two together.</comment>
   </data>
   <data name="AddAccount_SmtpAcceptInvalid" xml:space="preserve">
     <value>Accept invalid certi_ficates</value>
@@ -222,7 +222,7 @@
   </data>
   <data name="AddAccount_SmtpAcceptInvalidName" xml:space="preserve">
     <value>SMTP accept invalid SSL certificates</value>
-    <comment>Add Account: screen reader name of the SMTP certificate check box.</comment>
+    <comment>Add Account: screen reader name of the SMTP certificate check box. The visible text is AddAccount_SmtpAcceptInvalid; the name says which server it is for, so translate the two together.</comment>
   </data>
   <data name="AddAccount_SignatureHeading" xml:space="preserve">
     <value>Email Signature</value>
@@ -238,7 +238,7 @@
   </data>
   <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
     <value>Sign in with Microsoft</value>
-    <comment>Add Account: screen reader name of the Microsoft sign-in button.</comment>
+    <comment>Add Account: screen reader name of the Microsoft sign-in button. The same words as AddAccount_SignInMicrosoft, without the underscore or the ellipsis.</comment>
   </data>
   <data name="AddAccount_SignInGoogle" xml:space="preserve">
     <value>Sign in _with Google…</value>
@@ -246,7 +246,7 @@
   </data>
   <data name="AddAccount_SignInGoogleName" xml:space="preserve">
     <value>Sign in with Google</value>
-    <comment>Add Account: screen reader name of the Google sign-in button.</comment>
+    <comment>Add Account: screen reader name of the Google sign-in button. The same words as AddAccount_SignInGoogle, without the underscore or the ellipsis.</comment>
   </data>
   <data name="AddAccount_StatusName" xml:space="preserve">
     <value>Status</value>
@@ -258,7 +258,7 @@
   </data>
   <data name="AddAccount_ImportSettingsName" xml:space="preserve">
     <value>Import settings</value>
-    <comment>Add Account: screen reader name of the Import Settings button.</comment>
+    <comment>Add Account: screen reader name of the Import Settings button. The same words as AddAccount_ImportSettings, without the underscore or the ellipsis.</comment>
   </data>
   <data name="AddAccount_AddButton" xml:space="preserve">
     <value>_Add Account</value>
@@ -266,7 +266,7 @@
   </data>
   <data name="AddAccount_AddButtonName" xml:space="preserve">
     <value>Add account</value>
-    <comment>Add Account: screen reader name of the Add Account button.</comment>
+    <comment>Add Account: screen reader name of the Add Account button. The same words as AddAccount_AddButton, without the underscore.</comment>
   </data>
   <data name="AddAccount_TestConnection" xml:space="preserve">
     <value>_Test Connection</value>
@@ -274,7 +274,7 @@
   </data>
   <data name="AddAccount_TestConnectionName" xml:space="preserve">
     <value>Test connection</value>
-    <comment>Add Account: screen reader name of the Test Connection button.</comment>
+    <comment>Add Account: screen reader name of the Test Connection button. The same words as AddAccount_TestConnection, without the underscore.</comment>
   </data>
   <data name="AddAccount_AddAnotherPrompt" xml:space="preserve">
     <value>Add another account, or choose Done to go to your mail.</value>
@@ -286,7 +286,7 @@
   </data>
   <data name="AddAccount_AddAnotherName" xml:space="preserve">
     <value>Add another account</value>
-    <comment>Add Account: screen reader name of the Add another account button.</comment>
+    <comment>Add Account: screen reader name of the Add another account button. The same words as AddAccount_AddAnother, without the underscore.</comment>
   </data>
   <data name="AddAccount_Done" xml:space="preserve">
     <value>_Done</value>
@@ -294,7 +294,7 @@
   </data>
   <data name="AddAccount_DoneName" xml:space="preserve">
     <value>Done</value>
-    <comment>Add Account: screen reader name of the Done button.</comment>
+    <comment>Add Account: screen reader name of the Done button. The same words as AddAccount_Done, without the underscore.</comment>
   </data>
   <data name="AddAccount_IdentityMismatchTitle" xml:space="preserve">
     <value>Different account signed in</value>
@@ -551,7 +551,7 @@
   </data>
   <data name="MainWindow_ReplyName" xml:space="preserve">
     <value>Reply</value>
-    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_Reply, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_Reply and MainWindow_Reply2, without the underscore or the ellipsis.</comment>
   </data>
   <data name="MainWindow_ReplyAll" xml:space="preserve">
     <value>Reply _All</value>
@@ -559,7 +559,7 @@
   </data>
   <data name="MainWindow_ReplyAllName" xml:space="preserve">
     <value>Reply All</value>
-    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_ReplyAll, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_ReplyAll and MainWindow_ReplyAll2, without the underscore or the ellipsis.</comment>
   </data>
   <data name="MainWindow_Forward" xml:space="preserve">
     <value>_Forward</value>
@@ -567,7 +567,7 @@
   </data>
   <data name="MainWindow_ForwardName" xml:space="preserve">
     <value>Forward</value>
-    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_Forward, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Sender group actions, MenuItem; Recipient group actions, MenuItem; Conversation actions, MenuItem; Message actions, MenuItem; Main toolbar, Button. The same words as MainWindow_Forward and MainWindow_Forward2, without the underscore or the ellipsis.</comment>
   </data>
   <data name="MainWindow_MoveToFolder" xml:space="preserve">
     <value>_Move to Folder…</value>
@@ -823,7 +823,7 @@
   </data>
   <data name="MainWindow_CreateRuleFromMessageName" xml:space="preserve">
     <value>Create Rule from Message</value>
-    <comment>Main window: screen reader name. Used in: Message actions, MenuItem; Main menu &gt; Message, MenuItem. The same words as MainWindow_CreateRuleFromMessage, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Message actions, MenuItem; Main menu &gt; Message, MenuItem. The same words as MainWindow_CreateRuleFromMessage and MainWindow_CreateRuleFromMessage2, without the underscore or the ellipsis.</comment>
   </data>
   <data name="MainWindow_FolderActionsName" xml:space="preserve">
     <value>Folder actions</value>
@@ -1731,7 +1731,7 @@
   </data>
   <data name="MainWindow_Agenda" xml:space="preserve">
     <value>_Agenda</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_AgendaViewName" xml:space="preserve">
     <value>Agenda view</value>
@@ -1739,7 +1739,7 @@
   </data>
   <data name="MainWindow_Day" xml:space="preserve">
     <value>_Day</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DayViewName" xml:space="preserve">
     <value>Day view</value>
@@ -1747,7 +1747,7 @@
   </data>
   <data name="MainWindow_Week" xml:space="preserve">
     <value>_Week</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_WeekViewName" xml:space="preserve">
     <value>Week view</value>
@@ -1755,7 +1755,7 @@
   </data>
   <data name="MainWindow_Month" xml:space="preserve">
     <value>_Month</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_MonthViewName" xml:space="preserve">
     <value>Month view</value>
@@ -1779,7 +1779,7 @@
   </data>
   <data name="MainWindow_GoToDate" xml:space="preserve">
     <value>_Go To Date…</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_GoToDateName" xml:space="preserve">
     <value>Go to date</value>
@@ -1791,7 +1791,7 @@
   </data>
   <data name="MainWindow_New2" xml:space="preserve">
     <value>_New</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_NewAppointmentName" xml:space="preserve">
     <value>New appointment</value>
@@ -1799,7 +1799,7 @@
   </data>
   <data name="MainWindow_Edit" xml:space="preserve">
     <value>_Edit</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_EditAppointmentName" xml:space="preserve">
     <value>Edit appointment</value>
@@ -1807,11 +1807,11 @@
   </data>
   <data name="MainWindow_Delete3" xml:space="preserve">
     <value>De_lete</value>
-    <comment>Main window. Used in: Button. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window, calendar toolbar: button. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete.</comment>
   </data>
   <data name="MainWindow_DeleteAppointmentName" xml:space="preserve">
     <value>Delete appointment</value>
-    <comment>Main window: screen reader name. Used in: Button. The same words as MainWindow_Delete3, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Button. The visible text is MainWindow_Delete3; the name says what is deleted, so translate the two together.</comment>
   </data>
   <data name="MainWindow_MonthGridName" xml:space="preserve">
     <value>Month grid</value>

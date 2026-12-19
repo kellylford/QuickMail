@@ -1,0 +1,3217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  QuickMail's Dutch strings (#1313), from the translation contributed in #1288. A key that is
+  not here falls back to the English in Strings.resx. Placeholders and access keys follow the
+  rules in Strings.resx.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Annuleren</value>
+  </data>
+  <data name="AddAccount_Title" xml:space="preserve">
+    <value>Account toevoegen</value>
+  </data>
+  <data name="AddAccount_AppPasswordLinkName" xml:space="preserve">
+    <value>Een app-wachtwoord maken</value>
+  </data>
+  <data name="AddAccount_AuthenticationLabel" xml:space="preserve">
+    <value>Verificatie:</value>
+  </data>
+  <data name="AddAccount_AuthenticationName" xml:space="preserve">
+    <value>Verificatie</value>
+  </data>
+  <data name="AddAccount_AuthPassword" xml:space="preserve">
+    <value>Wachtwoord</value>
+  </data>
+  <data name="AddAccount_IncomingImapHeading" xml:space="preserve">
+    <value>Inkomende e-mail (IMAP)</value>
+  </data>
+  <data name="AddAccount_ImapPortLabel" xml:space="preserve">
+    <value>IMAP-poort:</value>
+  </data>
+  <data name="AddAccount_AcceptInvalidCerts" xml:space="preserve">
+    <value>Ongeldige certificaten accepteren</value>
+  </data>
+  <data name="AddAccount_ImapAcceptInvalidName" xml:space="preserve">
+    <value>IMAP: ongeldige SSL-certificaten accepteren</value>
+  </data>
+  <data name="AddAccount_IncomingPop3Heading" xml:space="preserve">
+    <value>Inkomende e-mail (POP3)</value>
+  </data>
+  <data name="AddAccount_Pop3PortLabel" xml:space="preserve">
+    <value>POP3-poort:</value>
+  </data>
+  <data name="AddAccount_Pop3AcceptInvalidName" xml:space="preserve">
+    <value>POP3: ongeldige SSL-certificaten accepteren</value>
+  </data>
+  <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
+    <value>Uitgaande e-mail (SMTP)</value>
+  </data>
+  <data name="AddAccount_SignatureHeading" xml:space="preserve">
+    <value>Handtekening</value>
+  </data>
+  <data name="AddAccount_StatusName" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="AddAccount_ImportSettings" xml:space="preserve">
+    <value>_Instellingen importeren…</value>
+  </data>
+  <data name="AddAccount_ImportSettingsName" xml:space="preserve">
+    <value>Instellingen importeren</value>
+  </data>
+  <data name="AddAccount_AddButton" xml:space="preserve">
+    <value>_Account toevoegen</value>
+  </data>
+  <data name="AddAccount_AddButtonName" xml:space="preserve">
+    <value>Account toevoegen</value>
+  </data>
+  <data name="AddAccount_TestConnection" xml:space="preserve">
+    <value>Verbinding _testen</value>
+  </data>
+  <data name="AddAccount_TestConnectionName" xml:space="preserve">
+    <value>Verbinding testen</value>
+  </data>
+  <data name="AddAccount_AddAnotherPrompt" xml:space="preserve">
+    <value>Voeg nog een account toe, of kies Klaar om naar je e-mail te gaan.</value>
+  </data>
+  <data name="AddAccount_AddAnother" xml:space="preserve">
+    <value>_Nog een account toevoegen</value>
+  </data>
+  <data name="AddAccount_AddAnotherName" xml:space="preserve">
+    <value>Nog een account toevoegen</value>
+  </data>
+  <data name="AddAccount_Done" xml:space="preserve">
+    <value>_Klaar</value>
+  </data>
+  <data name="AddAccount_DoneName" xml:space="preserve">
+    <value>Klaar</value>
+  </data>
+  <data name="AddAccount_IdentityMismatchTitle" xml:space="preserve">
+    <value>Ander account aangemeld</value>
+  </data>
+  <data name="AddAccount_EnterServerSettingsHint" xml:space="preserve">
+    <value>Vul je serverinstellingen in onder Geavanceerde instellingen.</value>
+  </data>
+  <data name="AddAccount_DisplayNameHint" xml:space="preserve">
+    <value>De naam die ontvangers zien bij berichten die je stuurt.</value>
+  </data>
+  <data name="AddAccount_SyncContactsHint" xml:space="preserve">
+    <value>Vink dit aan voordat je je aanmeldt, zodat het lezen van je contactpersonen onder dezelfde toestemming valt.</value>
+  </data>
+  <data name="AddAccount_ImportSettingsHint" xml:space="preserve">
+    <value>Gebruik je QuickMail al op een andere computer? Met Instellingen importeren, Alt+I, neem je je accounts mee.</value>
+  </data>
+  <data name="AddAccount_BackendGraphHint" xml:space="preserve">
+    <value>{0}. IMAP- en SMTP-instellingen zijn niet nodig.</value>
+  </data>
+  <data name="AddAccount_BackendImapSmtp" xml:space="preserve">
+    <value>Standaard IMAP/SMTP</value>
+  </data>
+  <data name="AddAccount_BackendGraph" xml:space="preserve">
+    <value>Microsoft 365 (Graph)</value>
+  </data>
+  <data name="AddAccount_BackendPop3" xml:space="preserve">
+    <value>POP3/SMTP</value>
+  </data>
+  <data name="AddAccount_Added" xml:space="preserve">
+    <value>{0} toegevoegd.</value>
+  </data>
+  <data name="AddAccount_LookingUp" xml:space="preserve">
+    <value>Instellingen opzoeken voor {0}…</value>
+  </data>
+  <data name="AddAccount_NoSettingsFound" xml:space="preserve">
+    <value>Geen instellingen gevonden voor {0}. Is dit een Microsoft 365-account van werk of school, kies dan Outlook.com / Microsoft 365 als provider en meld je aan. Vul anders je IMAP-server in onder Geavanceerde instellingen.</value>
+  </data>
+  <data name="AddAccount_DnsProvider" xml:space="preserve">
+    <value>Volgens de DNS-gegevens komt de e-mail van {0} binnen bij {1}. Open Geavanceerde instellingen als je liever zelf servers invult.</value>
+  </data>
+  <data name="AddAccount_SettingsFound" xml:space="preserve">
+    <value>Instellingen gevonden voor {0}: {1} en {2}.</value>
+  </data>
+  <data name="AddAccount_SettingsFoundKept" xml:space="preserve">
+    <value>Instellingen gevonden voor {0}, maar je eigen serverinstellingen zijn bewaard.</value>
+  </data>
+  <data name="AddAccount_LookupFailed" xml:space="preserve">
+    <value>Instellingen voor {0} konden niet worden opgezocht: {1}</value>
+  </data>
+  <data name="AccountEditor_OpeningMicrosoft" xml:space="preserve">
+    <value>Browser openen om aan te melden bij Microsoft…</value>
+  </data>
+  <data name="AccountEditor_OpeningGoogle" xml:space="preserve">
+    <value>Browser openen om aan te melden bij Google…</value>
+  </data>
+  <data name="AccountEditor_SignedInAsOther" xml:space="preserve">
+    <value>Aangemeld als {0}, niet als {1}. Het account is niet gewijzigd. Meld je aan als {1}.</value>
+  </data>
+  <data name="AccountEditor_SignedInAs" xml:space="preserve">
+    <value>Aangemeld als {0}</value>
+  </data>
+  <data name="AccountEditor_SignInFailed" xml:space="preserve">
+    <value>Aanmelden mislukt: {0}</value>
+  </data>
+  <data name="AccountEditor_EnterAddress" xml:space="preserve">
+    <value>Vul je e-mailadres in.</value>
+  </data>
+  <data name="AccountEditor_NoServerSettingsImap" xml:space="preserve">
+    <value>Geen serverinstellingen voor dit adres. Vul de IMAP- en SMTP-server in onder Geavanceerde instellingen.</value>
+  </data>
+  <data name="AccountEditor_EnterAppPassword" xml:space="preserve">
+    <value>Vul je app-wachtwoord van {0} in.</value>
+  </data>
+  <data name="AccountEditor_EnterPassword" xml:space="preserve">
+    <value>Vul je wachtwoord in.</value>
+  </data>
+  <data name="AccountEditor_SignInMicrosoftFirst" xml:space="preserve">
+    <value>Meld je eerst aan met Microsoft, zodat er een account is om te testen.</value>
+  </data>
+  <data name="AccountEditor_Testing" xml:space="preserve">
+    <value>Verbinding testen…</value>
+  </data>
+  <data name="AccountEditor_GraphSuccess" xml:space="preserve">
+    <value>Verbinding met Microsoft 365 gelukt.</value>
+  </data>
+  <data name="AccountEditor_GraphFailed" xml:space="preserve">
+    <value>Verbinding met Microsoft 365 mislukt: {0}</value>
+  </data>
+  <data name="AccountEditor_FillInHost" xml:space="preserve">
+    <value>Vul eerst de {0}-server en de gebruikersnaam in.</value>
+  </data>
+  <data name="AccountEditor_SmtpNotConfigured" xml:space="preserve">
+    <value>SMTP is niet ingesteld.</value>
+  </data>
+  <data name="AccountEditor_SmtpNotChecked" xml:space="preserve">
+    <value>SMTP is niet gecontroleerd.</value>
+  </data>
+  <data name="AccountEditor_ProbeOk" xml:space="preserve">
+    <value>OK.</value>
+  </data>
+  <data name="AccountHints_AccountName" xml:space="preserve">
+    <value>Laat leeg om je e-mailadres te gebruiken.</value>
+  </data>
+  <data name="AccountHints_Password" xml:space="preserve">
+    <value>Opgeslagen in Windows Referentiebeheer.</value>
+  </data>
+  <data name="AccountHints_LoginUsername" xml:space="preserve">
+    <value>Laat leeg, tenzij je mailserver een andere aanmeldnaam gebruikt dan je e-mailadres.</value>
+  </data>
+  <data name="AccountHints_SyncCalendar" xml:space="preserve">
+    <value>Toont de agenda van dit account in de agenda.</value>
+  </data>
+  <data name="AccountHints_SmtpImplicitSsl" xml:space="preserve">
+    <value>Aangevinkt gebruikt poort 465. Niet aangevinkt gebruikt STARTTLS op poort 587.</value>
+  </data>
+  <data name="AccountHints_Pop3LeaveOnServer" xml:space="preserve">
+    <value>Niet aangevinkt wordt e-mail van de server verwijderd zodra QuickMail hem heeft gedownload. Dan staat de enige kopie op deze computer.</value>
+  </data>
+  <data name="AccountHints_Signature" xml:space="preserve">
+    <value>Komt onderaan nieuwe berichten, antwoorden en doorgestuurde berichten.</value>
+  </data>
+  <data name="SignIn_IdentityMismatchLead" xml:space="preserve">
+    <value>Je hebt je aangemeld als {0}, maar dit account is {1}. Het account is daarom {1} gebleven.</value>
+  </data>
+  <data name="Providers_Other" xml:space="preserve">
+    <value>Anders (instellingen zelf invullen)</value>
+  </data>
+  <data name="Providers_Gmail" xml:space="preserve">
+    <value>Gmail</value>
+  </data>
+  <data name="Providers_GmailGoogleSignIn" xml:space="preserve">
+    <value>Gmail (aanmelden met Google)</value>
+  </data>
+  <data name="Providers_GmailAppPasswordHint" xml:space="preserve">
+    <value>Gmail vraagt om een app-wachtwoord, niet het wachtwoord van je Google-account. Zet eerst verificatie in twee stappen aan en maak dan een app-wachtwoord van 16 tekens.</value>
+  </data>
+  <data name="Providers_YahooAppPasswordHint" xml:space="preserve">
+    <value>Yahoo vraagt om een app-wachtwoord, niet het wachtwoord van je Yahoo-account. Maak er een aan onder Accountbeveiliging, App-wachtwoorden.</value>
+  </data>
+  <data name="MainWindow_Reply" xml:space="preserve">
+    <value>_Beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyName" xml:space="preserve">
+    <value>Beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyAll" xml:space="preserve">
+    <value>_Allen beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyAllName" xml:space="preserve">
+    <value>Allen beantwoorden</value>
+  </data>
+  <data name="MainWindow_Forward" xml:space="preserve">
+    <value>_Doorsturen</value>
+  </data>
+  <data name="MainWindow_ForwardName" xml:space="preserve">
+    <value>Doorsturen</value>
+  </data>
+  <data name="MainWindow_CopyMessages" xml:space="preserve">
+    <value>Ber_ichten kopiëren</value>
+  </data>
+  <data name="MainWindow_CopyMessagesName" xml:space="preserve">
+    <value>Berichten kopiëren</value>
+  </data>
+  <data name="MainWindow_CutMessages" xml:space="preserve">
+    <value>B_erichten knippen</value>
+  </data>
+  <data name="MainWindow_CutMessagesName" xml:space="preserve">
+    <value>Berichten knippen</value>
+  </data>
+  <data name="MainWindow_SaveAs" xml:space="preserve">
+    <value>Opsl_aan als…</value>
+  </data>
+  <data name="MainWindow_SaveAsName" xml:space="preserve">
+    <value>Opslaan als</value>
+  </data>
+  <data name="MainWindow_Print" xml:space="preserve">
+    <value>Af_drukken…</value>
+  </data>
+  <data name="MainWindow_PrintName" xml:space="preserve">
+    <value>Afdrukken</value>
+  </data>
+  <data name="MainWindow_Delete" xml:space="preserve">
+    <value>_Verwijderen</value>
+  </data>
+  <data name="MainWindow_DeleteName" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="MainWindow_MoveToArchive" xml:space="preserve">
+    <value>Naar arc_hief verplaatsen</value>
+  </data>
+  <data name="MainWindow_MoveToArchiveName" xml:space="preserve">
+    <value>Naar archief verplaatsen</value>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage" xml:space="preserve">
+    <value>Re_gel maken op basis van bericht…</value>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessageName" xml:space="preserve">
+    <value>Regel maken op basis van bericht</value>
+  </data>
+  <data name="MainWindow_FolderActionsName" xml:space="preserve">
+    <value>Acties voor map</value>
+  </data>
+  <data name="MainWindow_NewFolder" xml:space="preserve">
+    <value>_Nieuwe map…</value>
+  </data>
+  <data name="MainWindow_NewFolderName" xml:space="preserve">
+    <value>Nieuwe map</value>
+  </data>
+  <data name="MainWindow_RenameFolder" xml:space="preserve">
+    <value>Naam van map _wijzigen…</value>
+  </data>
+  <data name="MainWindow_RenameFolderName" xml:space="preserve">
+    <value>Naam van map wijzigen</value>
+  </data>
+  <data name="MainWindow_PasteMessages" xml:space="preserve">
+    <value>Berichten _plakken</value>
+  </data>
+  <data name="MainWindow_PasteMessagesName" xml:space="preserve">
+    <value>Berichten plakken</value>
+  </data>
+  <data name="MainWindow_FavoriteFolder" xml:space="preserve">
+    <value>_Favoriete map</value>
+  </data>
+  <data name="MainWindow_FavoriteFolderName" xml:space="preserve">
+    <value>Favoriete map</value>
+  </data>
+  <data name="MainWindow_HideFolder" xml:space="preserve">
+    <value>Map ver_bergen</value>
+  </data>
+  <data name="MainWindow_HideFolderName" xml:space="preserve">
+    <value>Map verbergen</value>
+  </data>
+  <data name="MainWindow_ShowAllHiddenFolders" xml:space="preserve">
+    <value>Alle verborgen mappen _tonen</value>
+  </data>
+  <data name="MainWindow_ShowAllHiddenFoldersName" xml:space="preserve">
+    <value>Alle verborgen mappen tonen</value>
+  </data>
+  <data name="MainWindow_ExpandFolder" xml:space="preserve">
+    <value>Map _uitvouwen</value>
+  </data>
+  <data name="MainWindow_ExpandFolderName" xml:space="preserve">
+    <value>Map uitvouwen</value>
+  </data>
+  <data name="MainWindow_CollapseFolder" xml:space="preserve">
+    <value>Map _samenvouwen</value>
+  </data>
+  <data name="MainWindow_CollapseFolderName" xml:space="preserve">
+    <value>Map samenvouwen</value>
+  </data>
+  <data name="MainWindow_ExpandAllFolders" xml:space="preserve">
+    <value>_Alle mappen uitvouwen</value>
+  </data>
+  <data name="MainWindow_ExpandAllFoldersName" xml:space="preserve">
+    <value>Alle mappen uitvouwen</value>
+  </data>
+  <data name="MainWindow_CollapseAllFolders" xml:space="preserve">
+    <value>Alle mappen samen_vouwen</value>
+  </data>
+  <data name="MainWindow_CollapseAllFoldersName" xml:space="preserve">
+    <value>Alle mappen samenvouwen</value>
+  </data>
+  <data name="MainWindow_File" xml:space="preserve">
+    <value>_Bestand</value>
+  </data>
+  <data name="MainWindow_NewMessage" xml:space="preserve">
+    <value>_Nieuw bericht</value>
+  </data>
+  <data name="MainWindow_Save" xml:space="preserve">
+    <value>_Opslaan</value>
+  </data>
+  <data name="MainWindow_SaveAs2" xml:space="preserve">
+    <value>Opsl_aan als…</value>
+  </data>
+  <data name="MainWindow_ExportSettings" xml:space="preserve">
+    <value>Instellingen e_xporteren…</value>
+  </data>
+  <data name="MainWindow_ExportSettingsName" xml:space="preserve">
+    <value>Instellingen exporteren</value>
+  </data>
+  <data name="MainWindow_ImportSettings" xml:space="preserve">
+    <value>Instellingen im_porteren…</value>
+  </data>
+  <data name="MainWindow_ImportSettingsName" xml:space="preserve">
+    <value>Instellingen importeren</value>
+  </data>
+  <data name="MainWindow_ManageAccounts" xml:space="preserve">
+    <value>Accounts _beheren…</value>
+  </data>
+  <data name="MainWindow_Settings" xml:space="preserve">
+    <value>Inst_ellingen…</value>
+  </data>
+  <data name="MainWindow_Exit" xml:space="preserve">
+    <value>Af_sluiten</value>
+  </data>
+  <data name="MainWindow_Message" xml:space="preserve">
+    <value>Be_richt</value>
+  </data>
+  <data name="MainWindow_EditAsNewMessage" xml:space="preserve">
+    <value>Bewerke_n als nieuw bericht</value>
+  </data>
+  <data name="MainWindow_OpenInNewWindow" xml:space="preserve">
+    <value>_Openen in nieuw venster</value>
+  </data>
+  <data name="MainWindow_OpenInNewTab" xml:space="preserve">
+    <value>Openen in nieuw _tabblad</value>
+  </data>
+  <data name="MainWindow_EmptyTrash" xml:space="preserve">
+    <value>P_rullenbak legen</value>
+  </data>
+  <data name="MainWindow_SendAndReceive" xml:space="preserve">
+    <value>Ver_zenden en ontvangen</value>
+  </data>
+  <data name="MainWindow_SendOutboxNow" xml:space="preserve">
+    <value>Postvak _UIT nu verzenden</value>
+  </data>
+  <data name="MainWindow_WatchConversation" xml:space="preserve">
+    <value>Gesprek vo_lgen</value>
+  </data>
+  <data name="MainWindow_CutMessages2" xml:space="preserve">
+    <value>B_erichten knippen</value>
+  </data>
+  <data name="MainWindow_PasteMessages2" xml:space="preserve">
+    <value>Berichten _plakken</value>
+  </data>
+  <data name="MainWindow_GrabAddressesFromMessage" xml:space="preserve">
+    <value>Adre_ssen uit bericht overnemen</value>
+  </data>
+  <data name="MainWindow_CreateRuleFromMessage2" xml:space="preserve">
+    <value>Re_gel maken op basis van bericht…</value>
+  </data>
+  <data name="MainWindow_Folder" xml:space="preserve">
+    <value>_Map</value>
+  </data>
+  <data name="MainWindow_View" xml:space="preserve">
+    <value>Bee_ld</value>
+  </data>
+  <data name="MainWindow_Refresh" xml:space="preserve">
+    <value>_Vernieuwen</value>
+  </data>
+  <data name="MainWindow_PlainTextView" xml:space="preserve">
+    <value>Weergave als _platte tekst</value>
+  </data>
+  <data name="MainWindow_LoadPictures" xml:space="preserve">
+    <value>_Afbeeldingen laden</value>
+  </data>
+  <data name="MainWindow_ViewMode" xml:space="preserve">
+    <value>_Weergavemodus</value>
+  </data>
+  <data name="MainWindow_Density" xml:space="preserve">
+    <value>_Dichtheid</value>
+  </data>
+  <data name="MainWindow_Comfortable" xml:space="preserve">
+    <value>_Ruim</value>
+  </data>
+  <data name="MainWindow_Compact" xml:space="preserve">
+    <value>_Compact</value>
+  </data>
+  <data name="MainWindow_MessageListFields" xml:space="preserve">
+    <value>V_elden in berichtenlijst…</value>
+  </data>
+  <data name="MainWindow_Filter" xml:space="preserve">
+    <value>_Filter</value>
+  </data>
+  <data name="MainWindow_ShowAll" xml:space="preserve">
+    <value>_Alles tonen</value>
+  </data>
+  <data name="MainWindow_Unread" xml:space="preserve">
+    <value>_Ongelezen</value>
+  </data>
+  <data name="MainWindow_Read" xml:space="preserve">
+    <value>_Gelezen</value>
+  </data>
+  <data name="MainWindow_WithAttachments" xml:space="preserve">
+    <value>Met _bijlagen</value>
+  </data>
+  <data name="MainWindow_Replied" xml:space="preserve">
+    <value>Beant_woord</value>
+  </data>
+  <data name="MainWindow_Forwarded" xml:space="preserve">
+    <value>_Doorgestuurd</value>
+  </data>
+  <data name="MainWindow_ToMe" xml:space="preserve">
+    <value>Aan _mij</value>
+  </data>
+  <data name="MainWindow_Watched" xml:space="preserve">
+    <value>Ge_volgd</value>
+  </data>
+  <data name="MainWindow_Flagged" xml:space="preserve">
+    <value>Met v_lag</value>
+  </data>
+  <data name="MainWindow_Sort" xml:space="preserve">
+    <value>_Sorteren</value>
+  </data>
+  <data name="MainWindow_NewestFirst" xml:space="preserve">
+    <value>_Nieuwste eerst</value>
+  </data>
+  <data name="MainWindow_OldestFirst" xml:space="preserve">
+    <value>_Oudste eerst</value>
+  </data>
+  <data name="MainWindow_AZ" xml:space="preserve">
+    <value>_A → Z</value>
+  </data>
+  <data name="MainWindow_ZA" xml:space="preserve">
+    <value>_Z → A</value>
+  </data>
+  <data name="MainWindow_FlaggedFirst" xml:space="preserve">
+    <value>Met _vlag eerst</value>
+  </data>
+  <data name="MainWindow_MostMessages" xml:space="preserve">
+    <value>_Meeste berichten</value>
+  </data>
+  <data name="MainWindow_FewestMessages" xml:space="preserve">
+    <value>M_inste berichten</value>
+  </data>
+  <data name="MainWindow_Views" xml:space="preserve">
+    <value>_Opgeslagen weergaven</value>
+  </data>
+  <data name="MainWindow_SaveView" xml:space="preserve">
+    <value>Weergave _opslaan…</value>
+  </data>
+  <data name="MainWindow_ManageViews" xml:space="preserve">
+    <value>Weergaven _beheren…</value>
+  </data>
+  <data name="MainWindow_ClearView" xml:space="preserve">
+    <value>_Weergave wissen</value>
+  </data>
+  <data name="MainWindow_ClearViewName" xml:space="preserve">
+    <value>Weergave wissen</value>
+  </data>
+  <data name="MainWindow_ResetFolderView" xml:space="preserve">
+    <value>Mapweergave _herstellen</value>
+  </data>
+  <data name="MainWindow_ResetFolderViewName" xml:space="preserve">
+    <value>Mapweergave herstellen</value>
+  </data>
+  <data name="MainWindow_SyncRange" xml:space="preserve">
+    <value>S_ynchronisatieperiode</value>
+  </data>
+  <data name="MainWindow_Last7Days" xml:space="preserve">
+    <value>Afgelopen _7 dagen</value>
+  </data>
+  <data name="MainWindow_Last30Days" xml:space="preserve">
+    <value>Afgelopen _30 dagen</value>
+  </data>
+  <data name="MainWindow_Last6Months" xml:space="preserve">
+    <value>Afgelopen _6 maanden</value>
+  </data>
+  <data name="MainWindow_AllMail" xml:space="preserve">
+    <value>_Alle e-mail</value>
+  </data>
+  <data name="MainWindow_ManageThemes" xml:space="preserve">
+    <value>_Thema's beheren…</value>
+  </data>
+  <data name="MainWindow_ManageThemesName" xml:space="preserve">
+    <value>Thema's beheren</value>
+  </data>
+  <data name="MainWindow_GoToStartupFolder" xml:space="preserve">
+    <value>Naar start_map gaan</value>
+  </data>
+  <data name="MainWindow_GoToFolder" xml:space="preserve">
+    <value>_Naar map gaan…</value>
+  </data>
+  <data name="MainWindow_SearchFolders" xml:space="preserve">
+    <value>Mappen _zoeken…</value>
+  </data>
+  <data name="MainWindow_AdvancedSearch" xml:space="preserve">
+    <value>_Geavanceerd zoeken…</value>
+  </data>
+  <data name="MainWindow_Tools" xml:space="preserve">
+    <value>_Extra</value>
+  </data>
+  <data name="MainWindow_AddressBook" xml:space="preserve">
+    <value>_Adresboek…</value>
+  </data>
+  <data name="MainWindow_Rules" xml:space="preserve">
+    <value>_Regels…</value>
+  </data>
+  <data name="MainWindow_ManageRulesName" xml:space="preserve">
+    <value>Regels beheren</value>
+  </data>
+  <data name="MainWindow_WatchedConversations" xml:space="preserve">
+    <value>_Gevolgde gesprekken…</value>
+  </data>
+  <data name="MainWindow_WatchedConversationsName" xml:space="preserve">
+    <value>Gevolgde gesprekken</value>
+  </data>
+  <data name="MainWindow_MuteAllSounds" xml:space="preserve">
+    <value>Alle gelui_den dempen</value>
+  </data>
+  <data name="MainWindow_CommandPalette" xml:space="preserve">
+    <value>_Opdrachtenpalet…</value>
+  </data>
+  <data name="MainWindow_Help" xml:space="preserve">
+    <value>_Help</value>
+  </data>
+  <data name="MainWindow_GetTheARMVersion" xml:space="preserve">
+    <value>ARM-_versie downloaden</value>
+  </data>
+  <data name="MainWindow_GetTheARMVersionName" xml:space="preserve">
+    <value>ARM-versie downloaden</value>
+  </data>
+  <data name="MainWindow_UserGuide" xml:space="preserve">
+    <value>_Handleiding</value>
+  </data>
+  <data name="MainWindow_KeyboardTutorial" xml:space="preserve">
+    <value>Rondleiding _toetsenbord</value>
+  </data>
+  <data name="MainWindow_KeyboardTutorialName" xml:space="preserve">
+    <value>Rondleiding toetsenbord</value>
+  </data>
+  <data name="MainWindow_SoundTutorial" xml:space="preserve">
+    <value>Rond_leiding geluiden</value>
+  </data>
+  <data name="MainWindow_SoundTutorialName" xml:space="preserve">
+    <value>Rondleiding geluiden</value>
+  </data>
+  <data name="MainWindow_ReportABug" xml:space="preserve">
+    <value>_Fout melden</value>
+  </data>
+  <data name="MainWindow_ReportABugName" xml:space="preserve">
+    <value>Fout melden</value>
+  </data>
+  <data name="MainWindow_ConnectionDiagnostics" xml:space="preserve">
+    <value>Verbin_dingsdiagnose</value>
+  </data>
+  <data name="MainWindow_ConnectionDiagnosticsName" xml:space="preserve">
+    <value>Verbindingsdiagnose</value>
+  </data>
+  <data name="MainWindow_GrantAdminConsentForYourOrganization" xml:space="preserve">
+    <value>_Beheerderstoestemming geven voor je organisatie…</value>
+  </data>
+  <data name="MainWindow_GrantAdminConsentForYourOrganizationName" xml:space="preserve">
+    <value>Beheerderstoestemming geven voor je organisatie</value>
+  </data>
+  <data name="MainWindow_AboutQuickMail" xml:space="preserve">
+    <value>_Over QuickMail</value>
+  </data>
+  <data name="MainWindow_AboutQuickMailName" xml:space="preserve">
+    <value>Over QuickMail</value>
+  </data>
+  <data name="MainWindow_New" xml:space="preserve">
+    <value>Nieuw</value>
+  </data>
+  <data name="MainWindow_NewMessageName" xml:space="preserve">
+    <value>Nieuw bericht</value>
+  </data>
+  <data name="MainWindow_NewMessageTip" xml:space="preserve">
+    <value>Nieuw bericht</value>
+  </data>
+  <data name="MainWindow_Reply2" xml:space="preserve">
+    <value>Beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyTip" xml:space="preserve">
+    <value>Beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyAll2" xml:space="preserve">
+    <value>Allen beantwoorden</value>
+  </data>
+  <data name="MainWindow_ReplyAllTip" xml:space="preserve">
+    <value>Allen beantwoorden</value>
+  </data>
+  <data name="MainWindow_Forward2" xml:space="preserve">
+    <value>Doorsturen</value>
+  </data>
+  <data name="MainWindow_ForwardTip" xml:space="preserve">
+    <value>Doorsturen</value>
+  </data>
+  <data name="MainWindow_DeleteTip" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="MainWindow_Refresh2" xml:space="preserve">
+    <value>Vernieuwen</value>
+  </data>
+  <data name="MainWindow_RefreshName" xml:space="preserve">
+    <value>Vernieuwen</value>
+  </data>
+  <data name="MainWindow_RefreshTip" xml:space="preserve">
+    <value>Vernieuwen</value>
+  </data>
+  <data name="MainWindow_SyncRangeName" xml:space="preserve">
+    <value>Synchronisatieperiode</value>
+  </data>
+  <data name="MainWindow_ViewModeName" xml:space="preserve">
+    <value>Weergavemodus</value>
+  </data>
+  <data name="MainWindow_EmptyTrash2" xml:space="preserve">
+    <value>Prullenbak legen</value>
+  </data>
+  <data name="MainWindow_EmptyTrashName" xml:space="preserve">
+    <value>Prullenbak legen</value>
+  </data>
+  <data name="MainWindow_EmptyTrashTip" xml:space="preserve">
+    <value>Prullenbak legen</value>
+  </data>
+  <data name="MainWindow_Folders" xml:space="preserve">
+    <value>Mappen</value>
+  </data>
+  <data name="MainWindow_CloseThisTabName" xml:space="preserve">
+    <value>Dit tabblad sluiten</value>
+  </data>
+  <data name="MainWindow_SubjectName" xml:space="preserve">
+    <value>Onderwerp</value>
+  </data>
+  <data name="MainWindow_FromName" xml:space="preserve">
+    <value>Van</value>
+  </data>
+  <data name="MainWindow_ToName" xml:space="preserve">
+    <value>Aan</value>
+  </data>
+  <data name="MainWindow_CcName" xml:space="preserve">
+    <value>Cc</value>
+  </data>
+  <data name="MainWindow_DateName" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="MainWindow_AttachmentsName" xml:space="preserve">
+    <value>Bijlagen</value>
+  </data>
+  <data name="MainWindow_Save2" xml:space="preserve">
+    <value>_Opslaan…</value>
+  </data>
+  <data name="MainWindow_MessageBodyName" xml:space="preserve">
+    <value>Berichttekst</value>
+  </data>
+  <data name="MainWindow_Close" xml:space="preserve">
+    <value>Sluiten</value>
+  </data>
+  <data name="MainWindow_CloseSearchResultsName" xml:space="preserve">
+    <value>Zoekresultaten sluiten</value>
+  </data>
+  <data name="MainWindow_SearchMessagesName" xml:space="preserve">
+    <value>Berichten zoeken</value>
+  </data>
+  <data name="MainWindow_NoMessages" xml:space="preserve">
+    <value>Geen berichten</value>
+  </data>
+  <data name="MainWindow_Agenda" xml:space="preserve">
+    <value>_Agenda</value>
+  </data>
+  <data name="MainWindow_AgendaViewName" xml:space="preserve">
+    <value>Agendaweergave</value>
+  </data>
+  <data name="MainWindow_Day" xml:space="preserve">
+    <value>_Dag</value>
+  </data>
+  <data name="MainWindow_DayViewName" xml:space="preserve">
+    <value>Dagweergave</value>
+  </data>
+  <data name="MainWindow_Week" xml:space="preserve">
+    <value>_Week</value>
+  </data>
+  <data name="MainWindow_WeekViewName" xml:space="preserve">
+    <value>Weekweergave</value>
+  </data>
+  <data name="MainWindow_Month" xml:space="preserve">
+    <value>_Maand</value>
+  </data>
+  <data name="MainWindow_MonthViewName" xml:space="preserve">
+    <value>Maandweergave</value>
+  </data>
+  <data name="MainWindow_SearchAppointmentsName" xml:space="preserve">
+    <value>Afspraken zoeken</value>
+  </data>
+  <data name="MainWindow_Delete3" xml:space="preserve">
+    <value>_Verwijderen</value>
+  </data>
+  <data name="MainWindow_DeleteAppointmentName" xml:space="preserve">
+    <value>Afspraak verwijderen</value>
+  </data>
+  <data name="MainWindow_Subject" xml:space="preserve">
+    <value>Onderwerp</value>
+  </data>
+  <data name="MainWindow_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="MainWindow_Calendar" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="MainWindow_MessagesName" xml:space="preserve">
+    <value>Berichten</value>
+  </data>
+  <data name="MainWindow_From" xml:space="preserve">
+    <value>Van</value>
+  </data>
+  <data name="MainWindow_Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="MainWindow_HasAttachmentsTip" xml:space="preserve">
+    <value>Heeft bijlagen</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusFolders" xml:space="preserve">
+    <value>Naar mappenlijst</value>
+  </data>
+  <data name="MainWindow_CmdViewFolderPicker" xml:space="preserve">
+    <value>Naar map gaan…</value>
+  </data>
+  <data name="MainWindow_CmdViewGoToStartupFolder" xml:space="preserve">
+    <value>Naar startmap gaan</value>
+  </data>
+  <data name="MainWindow_CmdViewGoToStartupFolderDesc" xml:space="preserve">
+    <value>Terug naar je postvak: de map waarin QuickMail opent</value>
+  </data>
+  <data name="MainWindow_CmdViewSearchFolders" xml:space="preserve">
+    <value>Mappen zoeken…</value>
+  </data>
+  <data name="MainWindow_CmdViewOpenViewMenu" xml:space="preserve">
+    <value>Menu Beeld openen</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusStatusBar" xml:space="preserve">
+    <value>Naar statusbalk</value>
+  </data>
+  <data name="MainWindow_CmdViewShowProperties" xml:space="preserve">
+    <value>Eigenschappen van weergave</value>
+  </data>
+  <data name="MainWindow_CmdContactsGrabAddresses" xml:space="preserve">
+    <value>Adressen uit bericht overnemen</value>
+  </data>
+  <data name="MainWindow_CmdContactsOpenAddressBook" xml:space="preserve">
+    <value>Adresboek</value>
+  </data>
+  <data name="MainWindow_CmdContactsSyncNow" xml:space="preserve">
+    <value>Contactpersonen nu synchroniseren</value>
+  </data>
+  <data name="MainWindow_CmdCalendarSyncNow" xml:space="preserve">
+    <value>Agenda's nu synchroniseren</value>
+  </data>
+  <data name="MainWindow_CmdSettingsOpen" xml:space="preserve">
+    <value>Instellingen…</value>
+  </data>
+  <data name="MainWindow_CmdSettingsToggleCustomAnnouncements" xml:space="preserve">
+    <value>Eigen meldingen aan/uit</value>
+  </data>
+  <data name="MainWindow_CmdSettingsToggleMuteSounds" xml:space="preserve">
+    <value>Alle geluiden dempen</value>
+  </data>
+  <data name="MainWindow_CmdViewTogglePlainText" xml:space="preserve">
+    <value>Weergave als platte tekst aan/uit</value>
+  </data>
+  <data name="MainWindow_CmdViewLoadPictures" xml:space="preserve">
+    <value>Afbeeldingen laden</value>
+  </data>
+  <data name="MainWindow_CmdMailMarkRead" xml:space="preserve">
+    <value>Markeren als gelezen</value>
+  </data>
+  <data name="MainWindow_CmdMailJumpToFirstInGroup" xml:space="preserve">
+    <value>Eerste bericht in groep</value>
+  </data>
+  <data name="MainWindow_CmdMailJumpToLastInGroup" xml:space="preserve">
+    <value>Laatste bericht in groep</value>
+  </data>
+  <data name="MainWindow_CmdMailNextUnread" xml:space="preserve">
+    <value>Volgend ongelezen bericht</value>
+  </data>
+  <data name="MainWindow_CmdMailNextUnreadDesc" xml:space="preserve">
+    <value>Naar het eerstvolgende ongelezen bericht onder het huidige.</value>
+  </data>
+  <data name="MainWindow_CmdMailPreviousUnread" xml:space="preserve">
+    <value>Vorig ongelezen bericht</value>
+  </data>
+  <data name="MainWindow_CmdMailPreviousUnreadDesc" xml:space="preserve">
+    <value>Naar het dichtstbijzijnde ongelezen bericht boven het huidige.</value>
+  </data>
+  <data name="MainWindow_CmdMailSelectAll" xml:space="preserve">
+    <value>Alle berichten selecteren</value>
+  </data>
+  <data name="MainWindow_CmdMailWatchManager" xml:space="preserve">
+    <value>Gevolgde gesprekken…</value>
+  </data>
+  <data name="MainWindow_CmdMailWatchManagerDesc" xml:space="preserve">
+    <value>Gevolgde gesprekken bekijken, hernoemen en niet meer volgen.</value>
+  </data>
+  <data name="MainWindow_CmdMailToggleFlag" xml:space="preserve">
+    <value>Vlag aan/uit</value>
+  </data>
+  <data name="MainWindow_CmdMailPickFlag" xml:space="preserve">
+    <value>Vlag kiezen…</value>
+  </data>
+  <data name="MainWindow_CmdMailOpenFlagManager" xml:space="preserve">
+    <value>Vlaggen beheren…</value>
+  </data>
+  <data name="MainWindow_CmdViewRowFields" xml:space="preserve">
+    <value>Velden in berichtenlijst…</value>
+  </data>
+  <data name="MainWindow_CmdViewRowFieldsDesc" xml:space="preserve">
+    <value>Kiezen welke velden de regels in de berichtenlijst uitspreken, en in welke volgorde.</value>
+  </data>
+  <data name="MainWindow_CmdMailDelete" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="MainWindow_CmdMailArchive" xml:space="preserve">
+    <value>Naar archief verplaatsen</value>
+  </data>
+  <data name="MainWindow_CmdFolderNew" xml:space="preserve">
+    <value>Nieuwe map…</value>
+  </data>
+  <data name="MainWindow_CmdFolderDelete" xml:space="preserve">
+    <value>Map verwijderen</value>
+  </data>
+  <data name="MainWindow_CmdFolderExpand" xml:space="preserve">
+    <value>Map uitvouwen</value>
+  </data>
+  <data name="MainWindow_CmdFolderCollapse" xml:space="preserve">
+    <value>Map samenvouwen</value>
+  </data>
+  <data name="MainWindow_CmdFolderExpandAll" xml:space="preserve">
+    <value>Alle mappen uitvouwen</value>
+  </data>
+  <data name="MainWindow_CmdFolderCollapseAll" xml:space="preserve">
+    <value>Alle mappen samenvouwen</value>
+  </data>
+  <data name="MainWindow_CmdFolderHide" xml:space="preserve">
+    <value>Map verbergen</value>
+  </data>
+  <data name="MainWindow_CmdFolderHideDesc" xml:space="preserve">
+    <value>De geselecteerde map en de mappen daarin verbergen in de mappenlijst</value>
+  </data>
+  <data name="MainWindow_CmdFolderShowHidden" xml:space="preserve">
+    <value>Alle verborgen mappen tonen</value>
+  </data>
+  <data name="MainWindow_CmdFolderShowHiddenDesc" xml:space="preserve">
+    <value>Alle verborgen mappen weer tonen, in alle accounts</value>
+  </data>
+  <data name="MainWindow_CmdFolderToggleFavorite" xml:space="preserve">
+    <value>Favoriete map aan/uit</value>
+  </data>
+  <data name="MainWindow_CmdFolderToggleFavoriteDesc" xml:space="preserve">
+    <value>De map toevoegen aan Favorieten, of uit Favorieten halen</value>
+  </data>
+  <data name="MainWindow_CmdFolderRename" xml:space="preserve">
+    <value>Naam van map wijzigen…</value>
+  </data>
+  <data name="MainWindow_CmdFolderRenameDesc" xml:space="preserve">
+    <value>De geselecteerde map een nieuwe naam geven</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusAccounts" xml:space="preserve">
+    <value>Naar accountlijst</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusMessages" xml:space="preserve">
+    <value>Naar berichtenlijst</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusTabs" xml:space="preserve">
+    <value>Naar tabbladen</value>
+  </data>
+  <data name="MainWindow_CmdViewFocusAttachments" xml:space="preserve">
+    <value>Naar lijst met bijlagen</value>
+  </data>
+  <data name="MainWindow_CmdViewCloseContactMail" xml:space="preserve">
+    <value>Resultaten voor contactpersoon sluiten</value>
+  </data>
+  <data name="MainWindow_CmdMailAdvancedSearch" xml:space="preserve">
+    <value>Geavanceerd zoeken…</value>
+  </data>
+  <data name="MainWindow_CmdMailSearchServer" xml:space="preserve">
+    <value>Ook op de server zoeken</value>
+  </data>
+  <data name="MainWindow_CmdMailSaveSearch" xml:space="preserve">
+    <value>Zoekopdracht opslaan als weergave…</value>
+  </data>
+  <data name="MainWindow_CmdViewCloseSearchResults" xml:space="preserve">
+    <value>Zoekresultaten sluiten</value>
+  </data>
+  <data name="MainWindow_CmdTabsNext" xml:space="preserve">
+    <value>Volgend tabblad</value>
+  </data>
+  <data name="MainWindow_CmdTabsPrevious" xml:space="preserve">
+    <value>Vorig tabblad</value>
+  </data>
+  <data name="MainWindow_CmdTabsClose" xml:space="preserve">
+    <value>Tabblad sluiten</value>
+  </data>
+  <data name="MainWindow_CmdMailCloseMessage" xml:space="preserve">
+    <value>Bericht sluiten</value>
+  </data>
+  <data name="MainWindow_CmdTabsCloseOthers" xml:space="preserve">
+    <value>Andere tabbladen sluiten</value>
+  </data>
+  <data name="MainWindow_CmdTabsList" xml:space="preserve">
+    <value>Lijst met tabbladen…</value>
+  </data>
+  <data name="MainWindow_CmdTabsMoveLeft" xml:space="preserve">
+    <value>Tabblad naar links</value>
+  </data>
+  <data name="MainWindow_CmdTabsMoveRight" xml:space="preserve">
+    <value>Tabblad naar rechts</value>
+  </data>
+  <data name="MainWindow_CmdTabsPromote" xml:space="preserve">
+    <value>Tabblad naar nieuw venster</value>
+  </data>
+  <data name="MainWindow_CmdMailOpenInNewTab" xml:space="preserve">
+    <value>Openen in nieuw tabblad</value>
+  </data>
+  <data name="MainWindow_CmdMailOpenInWindow" xml:space="preserve">
+    <value>Openen in nieuw venster</value>
+  </data>
+  <data name="MainWindow_CmdMailMoveToFolder" xml:space="preserve">
+    <value>Naar map verplaatsen…</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyToFolder" xml:space="preserve">
+    <value>Naar map kopiëren…</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyMessages" xml:space="preserve">
+    <value>Berichten kopiëren</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyMessagesDesc" xml:space="preserve">
+    <value>De geselecteerde berichten kopiëren, om in een andere map te plakken</value>
+  </data>
+  <data name="MainWindow_CmdMailCutMessages" xml:space="preserve">
+    <value>Berichten knippen</value>
+  </data>
+  <data name="MainWindow_CmdMailCutMessagesDesc" xml:space="preserve">
+    <value>De geselecteerde berichten knippen; ze worden verplaatst als je ze in een andere map plakt</value>
+  </data>
+  <data name="MainWindow_CmdMailPasteMessages" xml:space="preserve">
+    <value>Berichten plakken</value>
+  </data>
+  <data name="MainWindow_CmdMailPasteMessagesDesc" xml:space="preserve">
+    <value>Gekopieerde of geknipte berichten in de geselecteerde map plakken</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyAttachment" xml:space="preserve">
+    <value>Bijlage kopiëren</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyAttachmentDesc" xml:space="preserve">
+    <value>De geselecteerde bijlage kopiëren, om in Verkenner of een bericht te plakken</value>
+  </data>
+  <data name="MainWindow_CmdMailCopyAllAttachments" xml:space="preserve">
+    <value>Alle bijlagen kopiëren</value>
+  </data>
+  <data name="MainWindow_CmdMailSave" xml:space="preserve">
+    <value>Opslaan</value>
+  </data>
+  <data name="MainWindow_CmdMailSaveAs" xml:space="preserve">
+    <value>Opslaan als…</value>
+  </data>
+  <data name="MainWindow_CmdMailSaveAttachments" xml:space="preserve">
+    <value>Alle bijlagen opslaan…</value>
+  </data>
+  <data name="MainWindow_CmdMailSaveAttachmentsDesc" xml:space="preserve">
+    <value>Alle bijlagen van de geselecteerde berichten opslaan in een map die je kiest</value>
+  </data>
+  <data name="MainWindow_CmdMailPrint" xml:space="preserve">
+    <value>Afdrukken…</value>
+  </data>
+  <data name="MainWindow_CmdCalendarToggleTodayFilter" xml:space="preserve">
+    <value>Filter Vandaag aan/uit</value>
+  </data>
+  <data name="MainWindow_CmdCalendarOpenSourceMessage" xml:space="preserve">
+    <value>Oorspronkelijk bericht van afspraak openen</value>
+  </data>
+  <data name="MainWindow_CmdCalendarNewEvent" xml:space="preserve">
+    <value>Nieuwe afspraak</value>
+  </data>
+  <data name="MainWindow_CmdCalendarEditEvent" xml:space="preserve">
+    <value>Afspraak bewerken</value>
+  </data>
+  <data name="MainWindow_CmdCalendarDeleteEvent" xml:space="preserve">
+    <value>Afspraak verwijderen</value>
+  </data>
+  <data name="MainWindow_CmdCalendarExportEvent" xml:space="preserve">
+    <value>Afspraak exporteren als .ics</value>
+  </data>
+  <data name="MainWindow_CmdCalendarImportIcs" xml:space="preserve">
+    <value>Agendabestand importeren (.ics)…</value>
+  </data>
+  <data name="MainWindow_CmdCalendarClearDefaultCalendar" xml:space="preserve">
+    <value>Standaardagenda wissen</value>
+  </data>
+  <data name="MainWindow_CmdAccountMoveUp" xml:space="preserve">
+    <value>Omhoog</value>
+  </data>
+  <data name="MainWindow_CmdAccountMoveUpDesc" xml:space="preserve">
+    <value>Het geselecteerde account, onderdeel of favoriet een plek omhoog</value>
+  </data>
+  <data name="MainWindow_CmdAccountMoveDown" xml:space="preserve">
+    <value>Omlaag</value>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToStart" xml:space="preserve">
+    <value>Naar begin</value>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToEnd" xml:space="preserve">
+    <value>Naar einde</value>
+  </data>
+  <data name="MainWindow_CmdFolderSetStartupFolder" xml:space="preserve">
+    <value>Instellen als startmap</value>
+  </data>
+  <data name="MainWindow_CmdFolderClearStartupFolder" xml:space="preserve">
+    <value>Startmap wissen</value>
+  </data>
+  <data name="MainWindow_CmdCalendarAcceptInvite" xml:space="preserve">
+    <value>Uitnodiging accepteren</value>
+  </data>
+  <data name="MainWindow_CmdCalendarTentativeInvite" xml:space="preserve">
+    <value>Uitnodiging voorlopig accepteren</value>
+  </data>
+  <data name="MainWindow_CmdCalendarDeclineInvite" xml:space="preserve">
+    <value>Uitnodiging weigeren</value>
+  </data>
+  <data name="MainWindow_CmdCalendarSearch" xml:space="preserve">
+    <value>Afspraken zoeken</value>
+  </data>
+  <data name="MainWindow_CmdCalendarViewAgenda" xml:space="preserve">
+    <value>Agendaweergave</value>
+  </data>
+  <data name="MainWindow_CmdCalendarViewDay" xml:space="preserve">
+    <value>Dagweergave</value>
+  </data>
+  <data name="MainWindow_CmdCalendarViewWeek" xml:space="preserve">
+    <value>Weekweergave</value>
+  </data>
+  <data name="MainWindow_CmdCalendarDrillIntoDay" xml:space="preserve">
+    <value>Geselecteerde dag openen</value>
+  </data>
+  <data name="MainWindow_CmdCalendarViewMonth" xml:space="preserve">
+    <value>Maandweergave</value>
+  </data>
+  <data name="MainWindow_CmdCalendarPrevPeriod" xml:space="preserve">
+    <value>Vorige dag of week</value>
+  </data>
+  <data name="MainWindow_CmdCalendarNextPeriod" xml:space="preserve">
+    <value>Volgende dag of week</value>
+  </data>
+  <data name="MainWindow_CmdCalendarGoToDate" xml:space="preserve">
+    <value>Naar datum gaan</value>
+  </data>
+  <data name="MainWindow_SaveAttachmentDialogTitle" xml:space="preserve">
+    <value>Bijlage opslaan</value>
+  </data>
+  <data name="MainWindow_TrayHintTitle" xml:space="preserve">
+    <value>QuickMail draait nog</value>
+  </data>
+  <data name="MainWindow_SearchBoxHint" xml:space="preserve">
+    <value>Zoekvak. Typ om berichten te filteren.</value>
+  </data>
+  <data name="MainWindow_TutorialWrongKey" xml:space="preserve">
+    <value>Je drukte op {0}. Probeer het opnieuw.</value>
+  </data>
+  <data name="MainWindow_FoldersStillLoading" xml:space="preserve">
+    <value>Mappen worden nog geladen.</value>
+  </data>
+  <data name="MainWindow_InviteMenuOpenAppointment" xml:space="preserve">
+    <value>Hele afspraak openen</value>
+  </data>
+  <data name="MainWindow_RespondToInvitationHint" xml:space="preserve">
+    <value>Reageer op de uitnodiging.</value>
+  </data>
+  <data name="MainWindow_AppointmentCount_One" xml:space="preserve">
+    <value>{0} afspraak.</value>
+  </data>
+  <data name="MainWindow_AppointmentCount_Other" xml:space="preserve">
+    <value>{0} afspraken.</value>
+  </data>
+  <data name="MainWindow_CalendarSearchBoxHint" xml:space="preserve">
+    <value>Afspraken zoeken. Typ om te filteren.</value>
+  </data>
+  <data name="MainWindow_AppointmentExported" xml:space="preserve">
+    <value>Afspraak geëxporteerd naar {0}.</value>
+  </data>
+  <data name="MainWindow_CouldNotSaveFile" xml:space="preserve">
+    <value>Het bestand kon niet worden opgeslagen. Kijk in het logboek voor details.</value>
+  </data>
+  <data name="MainWindow_CouldNotReadFile" xml:space="preserve">
+    <value>{0} kon niet worden gelezen.</value>
+  </data>
+  <data name="MainWindow_CalendarImportFailed" xml:space="preserve">
+    <value>Importeren mislukt. Kijk in het logboek voor details.</value>
+  </data>
+  <data name="MainWindow_DeleteAppointmentTitle" xml:space="preserve">
+    <value>Afspraak verwijderen</value>
+  </data>
+  <data name="MainWindow_DeleteRepeatingAppointmentTitle" xml:space="preserve">
+    <value>Terugkerende afspraak verwijderen</value>
+  </data>
+  <data name="MainWindow_HighContrastOn" xml:space="preserve">
+    <value>Hoog contrast staat aan; Windows bepaalt de kleuren.</value>
+  </data>
+  <data name="MainWindow_ThemeChanged" xml:space="preserve">
+    <value>Thema gewijzigd in {0}.</value>
+  </data>
+  <data name="MainWindow_NoMessageOpen" xml:space="preserve">
+    <value>Er is geen bericht geopend.</value>
+  </data>
+  <data name="MainWindow_PicturesNotInPlainText" xml:space="preserve">
+    <value>In de weergave als platte tekst worden geen afbeeldingen getoond.</value>
+  </data>
+  <data name="MainWindow_PicturesAlreadyShown" xml:space="preserve">
+    <value>Afbeeldingen van internet worden al getoond.</value>
+  </data>
+  <data name="MainWindow_NoWebPictures" xml:space="preserve">
+    <value>Dit bericht heeft geen afbeeldingen van internet.</value>
+  </data>
+  <data name="MainWindow_LoadingPictures" xml:space="preserve">
+    <value>Afbeeldingen laden.</value>
+  </data>
+  <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
+    <value>Druk op Escape om terug te gaan naar de berichtenlijst.</value>
+  </data>
+  <data name="MainWindow_NoAttachments" xml:space="preserve">
+    <value>Geen bijlagen.</value>
+  </data>
+  <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
+    <value>Statusbalk: {0}</value>
+  </data>
+  <data name="MainWindow_CustomAnnouncementsOn" xml:space="preserve">
+    <value>Eigen meldingen aan.</value>
+  </data>
+  <data name="MainWindow_CustomAnnouncementsOff" xml:space="preserve">
+    <value>Eigen meldingen uit.</value>
+  </data>
+  <data name="MainWindow_SoundsMuted" xml:space="preserve">
+    <value>Geluiden uit.</value>
+  </data>
+  <data name="MainWindow_SoundsOn" xml:space="preserve">
+    <value>Geluiden aan.</value>
+  </data>
+  <data name="MainWindow_PlainTextViewOn" xml:space="preserve">
+    <value>Weergave als platte tekst aan.</value>
+  </data>
+  <data name="MainWindow_PlainTextViewOff" xml:space="preserve">
+    <value>Weergave als platte tekst uit.</value>
+  </data>
+  <data name="MainWindow_TutorialComplete" xml:space="preserve">
+    <value>Rondleiding voltooid. Je kunt hem altijd opnieuw doen via het menu Help.</value>
+  </data>
+  <data name="MainWindow_TutorialCancelled" xml:space="preserve">
+    <value>Rondleiding geannuleerd.</value>
+  </data>
+  <data name="MainWindow_UnreadNavCalendarOpen" xml:space="preserve">
+    <value>Je kunt niet naar een ongelezen bericht gaan terwijl de agenda open is.</value>
+  </data>
+  <data name="MainWindow_UnreadNavListHidden" xml:space="preserve">
+    <value>Je kunt niet naar een ongelezen bericht gaan terwijl de berichtenlijst verborgen is.</value>
+  </data>
+  <data name="MainWindow_UnreadNavFailed" xml:space="preserve">
+    <value>Naar het ongelezen bericht gaan is mislukt.</value>
+  </data>
+  <data name="MainWindow_NoUnreadBelow" xml:space="preserve">
+    <value>Geen ongelezen berichten hieronder.</value>
+  </data>
+  <data name="MainWindow_NoUnreadAbove" xml:space="preserve">
+    <value>Geen ongelezen berichten hierboven.</value>
+  </data>
+  <data name="MainWindow_PickerMoveToFolderTitle" xml:space="preserve">
+    <value>Naar map verplaatsen</value>
+  </data>
+  <data name="MainWindow_PickerCopyToFolderTitle" xml:space="preserve">
+    <value>Naar map kopiëren</value>
+  </data>
+  <data name="MainWindow_PickerMoveFolderToTitle" xml:space="preserve">
+    <value>Map verplaatsen naar</value>
+  </data>
+  <data name="MainWindow_PickerCopyFolderToTitle" xml:space="preserve">
+    <value>Map kopiëren naar</value>
+  </data>
+  <data name="MainWindow_NoAccountAddedHint" xml:space="preserve">
+    <value>Nog geen account toegevoegd. Druk hier op Enter om er een toe te voegen, of kies Accounts beheren in het menu Bestand.</value>
+  </data>
+  <data name="MainWindow_MessageNotInAnyAccount" xml:space="preserve">
+    <value>Dit bericht staat in geen van je accounts.</value>
+  </data>
+  <data name="MainWindow_TabStripHint" xml:space="preserve">
+    <value>Ctrl+Tab voor het volgende tabblad, Ctrl+Shift+Tab voor het vorige, Ctrl+W om te sluiten.</value>
+  </data>
+  <data name="MainWindow_NoOtherFolderToMoveInto" xml:space="preserve">
+    <value>Er is geen andere map in dit account om '{0}' naartoe te verplaatsen.</value>
+  </data>
+  <data name="MainWindow_NoOtherFolderToCopyInto" xml:space="preserve">
+    <value>Er is geen andere map in dit account om '{0}' naartoe te kopiëren.</value>
+  </data>
+  <data name="MainWindow_ArchiveFolderSet" xml:space="preserve">
+    <value>{0} ingesteld als archiefmap voor dit account.</value>
+  </data>
+  <data name="MainWindow_ChooseFolderForArchiveChange" xml:space="preserve">
+    <value>Kies een map in het account waarvan je de archiefmap wilt wijzigen.</value>
+  </data>
+  <data name="MainWindow_AutomaticArchiveFolder" xml:space="preserve">
+    <value>Dit account gebruikt zijn automatische archiefmap.</value>
+  </data>
+  <data name="MainWindow_SelectFolderFirst" xml:space="preserve">
+    <value>Selecteer eerst een map.</value>
+  </data>
+  <data name="MainWindow_NoFoldersToExpandOrCollapse" xml:space="preserve">
+    <value>Er zijn geen mappen om uit of samen te vouwen.</value>
+  </data>
+  <data name="MainWindow_AllFoldersExpanded" xml:space="preserve">
+    <value>Alle mappen uitgevouwen.</value>
+  </data>
+  <data name="MainWindow_AllFoldersCollapsed" xml:space="preserve">
+    <value>Alle mappen samengevouwen.</value>
+  </data>
+  <data name="MainWindow_SyncingContacts" xml:space="preserve">
+    <value>Contactpersonen synchroniseren…</value>
+  </data>
+  <data name="MainWindow_ContactSyncFailed" xml:space="preserve">
+    <value>Contactpersonen synchroniseren mislukt: {0}</value>
+  </data>
+  <data name="MainWindow_NoAccountsSyncContacts" xml:space="preserve">
+    <value>Er zijn geen accounts ingesteld om contactpersonen te synchroniseren.</value>
+  </data>
+  <data name="MainWindow_ContactsSynced" xml:space="preserve">
+    <value>Contactpersonen gesynchroniseerd, {0} in totaal.</value>
+  </data>
+  <data name="MainWindow_SyncingCalendars" xml:space="preserve">
+    <value>Agenda's synchroniseren…</value>
+  </data>
+  <data name="MainWindow_CalendarSyncFailed" xml:space="preserve">
+    <value>Agenda synchroniseren mislukt: {0}</value>
+  </data>
+  <data name="MainWindow_NoAccountsSyncCalendars" xml:space="preserve">
+    <value>Er zijn geen accounts ingesteld om agenda's te synchroniseren.</value>
+  </data>
+  <data name="MainWindow_SearchingServer" xml:space="preserve">
+    <value>Zoeken op de server…</value>
+  </data>
+  <data name="MainWindow_NoAccountSearchableOnServer" xml:space="preserve">
+    <value>Geen enkel verbonden account kan op de server worden doorzocht.</value>
+  </data>
+  <data name="MainWindow_CouldNotSearchServer" xml:space="preserve">
+    <value>Zoeken op de server is mislukt.</value>
+  </data>
+  <data name="MainWindow_NoMoreMessagesOnServer" xml:space="preserve">
+    <value>Geen berichten meer op de server.</value>
+  </data>
+  <data name="MainWindow_SearchClosedNoFolder" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="MainWindow_ChooseSoundFileTitle" xml:space="preserve">
+    <value>Geluidsbestand kiezen</value>
+  </data>
+  <data name="MainWindow_ExportSoundSchemeTitle" xml:space="preserve">
+    <value>Geluidsschema exporteren</value>
+  </data>
+  <data name="MainWindow_ImportSoundSchemeTitle" xml:space="preserve">
+    <value>Geluidsschema importeren</value>
+  </data>
+  <data name="MainWindow_ChooseSaveFolderTitle" xml:space="preserve">
+    <value>Opslagmap kiezen</value>
+  </data>
+  <data name="MainWindow_PrintOneMessageOnly" xml:space="preserve">
+    <value>Afdrukken werkt met één bericht tegelijk. Selecteer één bericht.</value>
+  </data>
+  <data name="MainWindow_DeletedViewStillShowing" xml:space="preserve">
+    <value>De verwijderde weergave staat nog open, omdat QuickMail hem niet kon verlaten: {0} Kies Beeld, Weergaven, Weergave wissen.</value>
+  </data>
+  <data name="MainWindow_ClearFlagMenu" xml:space="preserve">
+    <value>Vlag _wissen</value>
+  </data>
+  <data name="MainWindow_ImportSettingsTitle" xml:space="preserve">
+    <value>Instellingen importeren</value>
+  </data>
+  <data name="MainWindow_ImportNotPrepared" xml:space="preserve">
+    <value>Het importeren kon niet worden voorbereid. {0}</value>
+  </data>
+  <data name="MainWindow_ImportCloseComposeFirst" xml:space="preserve">
+    <value>Verzend, bewaar of sluit eerst de berichten die je aan het schrijven bent. QuickMail start opnieuw om de instellingen te importeren en zou ze anders sluiten zonder op te slaan.</value>
+  </data>
+  <data name="MainWindow_ImportRestartFailed" xml:space="preserve">
+    <value>QuickMail kon niet zelf opnieuw starten. Je instellingen worden geïmporteerd als QuickMail de volgende keer start: sluit het en open het opnieuw.</value>
+  </data>
+  <data name="MainVmParts_NoAccounts" xml:space="preserve">
+    <value>Geen accounts</value>
+  </data>
+  <data name="MainVmParts_Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="MainVmParts_OfflineSpoken" xml:space="preserve">
+    <value>Offline.</value>
+  </data>
+  <data name="MainVmParts_OfflineShowingCached" xml:space="preserve">
+    <value>Offline. Opgeslagen berichten worden getoond.</value>
+  </data>
+  <data name="MainVmParts_BackOnline" xml:space="preserve">
+    <value>Weer online.</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesDownloading" xml:space="preserve">
+    <value>Berichten: {0:N0} van {1:N0} downloaden</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesNoneYet" xml:space="preserve">
+    <value>Berichten: nog niets te downloaden</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesAllDownloaded_One" xml:space="preserve">
+    <value>Berichten: {0:N0} van {0:N0} gedownload</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesAllDownloaded_Other" xml:space="preserve">
+    <value>Berichten: alle {0:N0} gedownload</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesSomeDownloaded" xml:space="preserve">
+    <value>Berichten: {0:N0} van {1:N0} gedownload</value>
+  </data>
+  <data name="MainVmParts_OfflineBodiesPassPartial" xml:space="preserve">
+    <value>{0} van {1} berichten gedownload om offline te lezen.</value>
+  </data>
+  <data name="MainVmParts_ViewsLabel" xml:space="preserve">
+    <value>Opgeslagen weergaven</value>
+  </data>
+  <data name="MainVmParts_AllMailLabel" xml:space="preserve">
+    <value>Alle e-mail</value>
+  </data>
+  <data name="MainVmParts_SelectFolderInTreeFirst" xml:space="preserve">
+    <value>Selecteer eerst een map in de mappenlijst.</value>
+  </data>
+  <data name="MainVmParts_FavoriteNothingToReorder" xml:space="preserve">
+    <value>Er is maar één favoriet, dus er valt niets te verplaatsen.</value>
+  </data>
+  <data name="MainVmParts_FavoriteAlreadyAtStart" xml:space="preserve">
+    <value>Staat al bovenaan Favorieten.</value>
+  </data>
+  <data name="MainVmParts_FavoriteAlreadyAtEnd" xml:space="preserve">
+    <value>Staat al onderaan Favorieten.</value>
+  </data>
+  <data name="MainVmParts_MovedAbove" xml:space="preserve">
+    <value>Verplaatst boven {0}.</value>
+  </data>
+  <data name="MainVmParts_MovedBelow" xml:space="preserve">
+    <value>Verplaatst onder {0}.</value>
+  </data>
+  <data name="MainVmParts_SelectItemInTreeFirst" xml:space="preserve">
+    <value>Selecteer eerst een onderdeel in de mappenlijst.</value>
+  </data>
+  <data name="MainVmParts_TreeNothingToMovePast" xml:space="preserve">
+    <value>Er staat niets anders in de mappenlijst om het langs te verplaatsen.</value>
+  </data>
+  <data name="MainVmParts_TreeAlreadyAtTop" xml:space="preserve">
+    <value>Staat al bovenaan de mappenlijst.</value>
+  </data>
+  <data name="MainVmParts_TreeAlreadyAtBottom" xml:space="preserve">
+    <value>Staat al onderaan de mappenlijst.</value>
+  </data>
+  <data name="MainVmParts_HiddenFoldersHint" xml:space="preserve">
+    <value>Met Alle verborgen mappen tonen, in het menu Map, haal je verborgen mappen terug.</value>
+  </data>
+  <data name="MainVmParts_HideRefusedInbox" xml:space="preserve">
+    <value>Postvak IN kun je niet verbergen.</value>
+  </data>
+  <data name="MainVmParts_NoFoldersHidden" xml:space="preserve">
+    <value>Er zijn geen verborgen mappen.</value>
+  </data>
+  <data name="MainVmParts_AllHiddenFoldersShown" xml:space="preserve">
+    <value>Alle verborgen mappen worden weer getoond.</value>
+  </data>
+  <data name="MainVmParts_OutboxRowHint" xml:space="preserve">
+    <value>Dit bericht wacht in Postvak UIT. Druk op Enter om het te openen in het venster Nieuw bericht.</value>
+  </data>
+  <data name="MainVmParts_UnknownAccount" xml:space="preserve">
+    <value>Onbekend account</value>
+  </data>
+  <data name="MainVmParts_LoadingOutbox" xml:space="preserve">
+    <value>Postvak UIT laden…</value>
+  </data>
+  <data name="MainVmParts_OutboxLoadCancelled" xml:space="preserve">
+    <value>Laden van Postvak UIT geannuleerd.</value>
+  </data>
+  <data name="MainVmParts_OutboxLoadFailed" xml:space="preserve">
+    <value>Postvak UIT kon niet worden geladen.</value>
+  </data>
+  <data name="MainVmParts_OutboxEmpty" xml:space="preserve">
+    <value>Postvak UIT is leeg.</value>
+  </data>
+  <data name="MainVmParts_OutboxItemOpenFailed" xml:space="preserve">
+    <value>Dat bericht in Postvak UIT kon niet worden geopend.</value>
+  </data>
+  <data name="MainVmParts_OutboxItemGone" xml:space="preserve">
+    <value>Dat bericht staat niet meer in Postvak UIT.</value>
+  </data>
+  <data name="MainVmParts_OutboxRemoveQuestion_One" xml:space="preserve">
+    <value>Dit bericht uit Postvak UIT verwijderen? Het is niet verzonden en wordt weggegooid.</value>
+  </data>
+  <data name="MainVmParts_OutboxRemoveQuestion_Other" xml:space="preserve">
+    <value>Deze {0} berichten uit Postvak UIT verwijderen? Ze zijn niet verzonden en worden weggegooid.</value>
+  </data>
+  <data name="MainVmParts_OutboxRemoveTitle" xml:space="preserve">
+    <value>Uit Postvak UIT verwijderen</value>
+  </data>
+  <data name="MainVmParts_SendingOutbox" xml:space="preserve">
+    <value>Postvak UIT verzenden…</value>
+  </data>
+  <data name="MainVmParts_OutboxError" xml:space="preserve">
+    <value>Postvak UIT: {0}</value>
+  </data>
+  <data name="MainVmParts_OutboxAwaitingSignIn" xml:space="preserve">
+    <value>Een bericht in Postvak UIT wacht tot het account is aangemeld. Verbind het account opnieuw vanuit de accountlijst.</value>
+  </data>
+  <data name="MainVmParts_OutboxDeferred" xml:space="preserve">
+    <value>De server is niet bereikbaar. Postvak UIT probeert het opnieuw als je online bent.</value>
+  </data>
+  <data name="MainVmParts_OutboxBusy" xml:space="preserve">
+    <value>Postvak UIT is bezig: er wordt al verzonden, of elk bericht staat open in een venster Nieuw bericht.</value>
+  </data>
+  <data name="MainVmParts_OutboxFlushedOne" xml:space="preserve">
+    <value>Postvak UIT: {0}.</value>
+  </data>
+  <data name="MainVmParts_ReconnectSelectAccount" xml:space="preserve">
+    <value>Selecteer een account om opnieuw te verbinden.</value>
+  </data>
+  <data name="MainVmParts_ReconnectAlreadyConnected" xml:space="preserve">
+    <value>{0} is al verbonden.</value>
+  </data>
+  <data name="MainVmParts_ReconnectRemoved" xml:space="preserve">
+    <value>{0} is uit QuickMail verwijderd.</value>
+  </data>
+  <data name="MainVmParts_ReconnectAlreadyRunning" xml:space="preserve">
+    <value>Al bezig met opnieuw verbinden van {0}…</value>
+  </data>
+  <data name="MainVmParts_ReconnectSharedNeedsMicrosoft365" xml:space="preserve">
+    <value>{0} kon niet opnieuw worden verbonden: een gedeeld postvak kan alleen worden geopend via een Microsoft 365-account.</value>
+  </data>
+  <data name="MainVmParts_ReconnectParentGone" xml:space="preserve">
+    <value>{0} kon niet opnieuw worden verbonden: het account waar het bij hoort, staat niet meer in QuickMail.</value>
+  </data>
+  <data name="MainVmParts_Reconnecting" xml:space="preserve">
+    <value>{0} opnieuw verbinden…</value>
+  </data>
+  <data name="MainVmParts_ReconnectParentBusy" xml:space="preserve">
+    <value>{0} kon niet opnieuw worden verbonden: {1}, het account waar het bij hoort, is nu aan het verbinden. Probeer het zo opnieuw.</value>
+  </data>
+  <data name="MainVmParts_ReconnectParentSettingsChanged" xml:space="preserve">
+    <value>{0} kon nog niet opnieuw verbinden: de instellingen van {1}, het account waar het bij hoort, zijn tijdens het verbinden gewijzigd. Er wordt opnieuw verbonden met de nieuwe instellingen. Verbind {0} zo meteen nog een keer.</value>
+  </data>
+  <data name="MainVmParts_ReconnectParentFailed" xml:space="preserve">
+    <value>{0} kon niet opnieuw worden verbonden: {1}, het account waar het bij hoort, is niet verbonden. {2}</value>
+  </data>
+  <data name="MainVmParts_ReconnectSettingsChanged" xml:space="preserve">
+    <value>De instellingen van {0} zijn gewijzigd tijdens het verbinden. Er wordt verbonden met de nieuwe instellingen.</value>
+  </data>
+  <data name="MainVmParts_Reconnected" xml:space="preserve">
+    <value>{0} is opnieuw verbonden.</value>
+  </data>
+  <data name="MainVmParts_ReconnectFailed" xml:space="preserve">
+    <value>{0} kon niet opnieuw worden verbonden. {1}</value>
+  </data>
+  <data name="MainVmParts_SignInIncomplete" xml:space="preserve">
+    <value>Aanmelden voor {0} is niet afgerond.</value>
+  </data>
+  <data name="MainVmParts_SignInWrongUser" xml:space="preserve">
+    <value>Aangemeld als {0}, niet als {1}. Verbind opnieuw en meld je aan als {1}.</value>
+  </data>
+  <data name="MainVmParts_SignInTimedOut" xml:space="preserve">
+    <value>Aanmelden voor {0} is niet binnen {1:0} minuten afgerond. Verbind opnieuw om het nog eens te proberen.</value>
+  </data>
+  <data name="MainVmParts_SignInFailed" xml:space="preserve">
+    <value>Aanmelden voor {0} is niet afgerond: {1}</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonNoPassword" xml:space="preserve">
+    <value>Er is geen wachtwoord opgeslagen. Vul het in bij Accounts beheren.</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonSignIn" xml:space="preserve">
+    <value>Je moet opnieuw aanmelden.</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonNoNetwork" xml:space="preserve">
+    <value>Er is geen netwerkverbinding.</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonUnreachable" xml:space="preserve">
+    <value>De server is niet bereikbaar.</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonRefused" xml:space="preserve">
+    <value>De server weigerde de verbinding. Controleer het account bij Accounts beheren.</value>
+  </data>
+  <data name="MainVmParts_ReconnectReasonMaildropBusy" xml:space="preserve">
+    <value>QuickMail haalt er nog e-mail op. Probeer het zo meteen opnieuw.</value>
+  </data>
+  <data name="MainVmParts_SelectFolderFirst" xml:space="preserve">
+    <value>Selecteer eerst een map.</value>
+  </data>
+  <data name="MainVmParts_RenameAlreadyRunning" xml:space="preserve">
+    <value>Er wordt al een andere map hernoemd. Probeer het opnieuw als dat klaar is.</value>
+  </data>
+  <data name="MainVmParts_RenameServerTimedOut" xml:space="preserve">
+    <value>De mailserver antwoordde niet op tijd.</value>
+  </data>
+  <data name="MainVmParts_RenameFailed" xml:space="preserve">
+    <value>{0} kon niet worden hernoemd. {1}</value>
+  </data>
+  <data name="MainVmParts_RenameProblemUnfinished" xml:space="preserve">
+    <value>QuickMail kon niet alles bijwerken waarin de map genoemd wordt</value>
+  </data>
+  <data name="MainVmParts_Renamed" xml:space="preserve">
+    <value>{0} hernoemd naar {1}.</value>
+  </data>
+  <data name="MainVmParts_OutboxCannotSave" xml:space="preserve">
+    <value>Berichten in Postvak UIT kun je pas opslaan als ze verzonden zijn.</value>
+  </data>
+  <data name="MainVmParts_SavingMessages" xml:space="preserve">
+    <value>{0} berichten opslaan…</value>
+  </data>
+  <data name="MainVmParts_SaveFailed" xml:space="preserve">
+    <value>Opslaan mislukt: {0}</value>
+  </data>
+  <data name="MainVmParts_OutboxCannotPrint" xml:space="preserve">
+    <value>Berichten in Postvak UIT kun je pas afdrukken als ze verzonden zijn.</value>
+  </data>
+  <data name="MainVmParts_PrintFailed" xml:space="preserve">
+    <value>Afdrukken mislukt: {0}</value>
+  </data>
+  <data name="MainVmParts_SearchResultsFolder" xml:space="preserve">
+    <value>Zoekresultaten: {0}</value>
+  </data>
+  <data name="MainVmParts_SearchingServer" xml:space="preserve">
+    <value>Zoeken op de server…</value>
+  </data>
+  <data name="MainVmParts_NoMessagesFound" xml:space="preserve">
+    <value>Geen berichten gevonden.</value>
+  </data>
+  <data name="MainVmParts_Searching" xml:space="preserve">
+    <value>Zoeken…</value>
+  </data>
+  <data name="MainVmParts_SearchCancelled" xml:space="preserve">
+    <value>Zoeken geannuleerd.</value>
+  </data>
+  <data name="MainVmParts_SearchFailed" xml:space="preserve">
+    <value>Zoeken is mislukt.</value>
+  </data>
+  <data name="MainVmParts_SendReceiveAlreadyRunning" xml:space="preserve">
+    <value>Verzenden en ontvangen is al bezig.</value>
+  </data>
+  <data name="MainVmParts_SendReceiveNoAccounts" xml:space="preserve">
+    <value>Er zijn geen accounts om e-mail voor te verzenden of te ontvangen.</value>
+  </data>
+  <data name="MainVmParts_SendingAndReceiving" xml:space="preserve">
+    <value>Verzenden en ontvangen…</value>
+  </data>
+  <data name="MainVmParts_SendReceiveOffline" xml:space="preserve">
+    <value>Je bent offline, dus QuickMail kon niet naar nieuwe e-mail kijken.</value>
+  </data>
+  <data name="MainVmParts_CouldNotCheckAccount" xml:space="preserve">
+    <value>Kon niet kijken of er nieuwe e-mail is bij {0}.</value>
+  </data>
+  <data name="MainVmParts_CouldNotCheckAnyAccount" xml:space="preserve">
+    <value>Kon bij geen enkel account kijken of er nieuwe e-mail is.</value>
+  </data>
+  <data name="MainVmParts_CheckedForNewMail" xml:space="preserve">
+    <value>Gekeken of er nieuwe e-mail is.</value>
+  </data>
+  <data name="MainVmParts_NoNewMessages" xml:space="preserve">
+    <value>Geen nieuwe berichten.</value>
+  </data>
+  <data name="MainVmParts_UpdatingSenderAddresses" xml:space="preserve">
+    <value>Afzenderadressen bijwerken: {0:N0} van {1:N0}</value>
+  </data>
+  <data name="Commands_CategoryMail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Commands_CategoryView" xml:space="preserve">
+    <value>Beeld</value>
+  </data>
+  <data name="Commands_CategoryCompose" xml:space="preserve">
+    <value>Opstellen</value>
+  </data>
+  <data name="Commands_CategoryCalendar" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="Commands_CategorySettings" xml:space="preserve">
+    <value>Instellingen</value>
+  </data>
+  <data name="Commands_CategoryContacts" xml:space="preserve">
+    <value>Contactpersonen</value>
+  </data>
+  <data name="Commands_CategoryHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Commands_CategoryRules" xml:space="preserve">
+    <value>Regels</value>
+  </data>
+  <data name="Commands_CategorySpelling" xml:space="preserve">
+    <value>Spelling</value>
+  </data>
+  <data name="Commands_CategoryAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Commands_CategoryDiagnostics" xml:space="preserve">
+    <value>Diagnose</value>
+  </data>
+  <data name="Commands_CategoryViews" xml:space="preserve">
+    <value>Opgeslagen weergaven</value>
+  </data>
+  <data name="Commands_CategoryFlag" xml:space="preserve">
+    <value>Vlag</value>
+  </data>
+  <data name="MainVmParts_ExportSettingsCommand" xml:space="preserve">
+    <value>Instellingen exporteren…</value>
+  </data>
+  <data name="MainVmParts_ImportSettingsCommand" xml:space="preserve">
+    <value>Instellingen importeren…</value>
+  </data>
+  <data name="MainVmParts_ImportArchiveFolderMissing" xml:space="preserve">
+    <value>De archiefmap van je andere computer is niet gevonden, dus de standaardmap wordt gebruikt</value>
+  </data>
+  <data name="MainVm_AllMail" xml:space="preserve">
+    <value>Alle e-mail</value>
+  </data>
+  <data name="MainVm_AllInboxes" xml:space="preserve">
+    <value>Alle Postvakken IN</value>
+  </data>
+  <data name="MainVm_AllDrafts" xml:space="preserve">
+    <value>Alle concepten</value>
+  </data>
+  <data name="MainVm_AllSent" xml:space="preserve">
+    <value>Alle verzonden items</value>
+  </data>
+  <data name="MainVm_AllTrash" xml:space="preserve">
+    <value>Alle prullenbakken</value>
+  </data>
+  <data name="MainVm_AllArchive" xml:space="preserve">
+    <value>Alle archieven</value>
+  </data>
+  <data name="MainVm_WatchedConversations" xml:space="preserve">
+    <value>Gevolgde gesprekken</value>
+  </data>
+  <data name="MainVm_Calendar" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="MainVm_SelectCalendarFirst" xml:space="preserve">
+    <value>Selecteer eerst een agenda in de mappenlijst.</value>
+  </data>
+  <data name="MainVm_DefaultCalendarSet" xml:space="preserve">
+    <value>Nieuwe afspraken komen in {0}.</value>
+  </data>
+  <data name="MainVm_NoDefaultCalendar" xml:space="preserve">
+    <value>Er is geen standaardagenda ingesteld. Nieuwe afspraken komen al in de lokale agenda.</value>
+  </data>
+  <data name="MainVm_DefaultCalendarCleared" xml:space="preserve">
+    <value>Standaardagenda gewist. Nieuwe afspraken komen in de lokale agenda.</value>
+  </data>
+  <data name="MainVm_SelectFolderFirst" xml:space="preserve">
+    <value>Selecteer eerst een map in de mappenlijst.</value>
+  </data>
+  <data name="MainVm_StartupFolderSet" xml:space="preserve">
+    <value>QuickMail opent voortaan in {0}.</value>
+  </data>
+  <data name="MainVm_NoStartupFolder" xml:space="preserve">
+    <value>Er is geen opstartmap ingesteld. QuickMail opent al in Alle e-mail.</value>
+  </data>
+  <data name="MainVm_StartupFolderCleared" xml:space="preserve">
+    <value>Opstartmap '{0}' gewist. QuickMail opent voortaan in Alle e-mail.</value>
+  </data>
+  <data name="MainVm_FoldersStillLoading" xml:space="preserve">
+    <value>Mappen worden nog geladen.</value>
+  </data>
+  <data name="MainVm_AccountAllMail" xml:space="preserve">
+    <value>Alle e-mail — {0}</value>
+  </data>
+  <data name="MainVm_FilterUnread" xml:space="preserve">
+    <value>Ongelezen</value>
+  </data>
+  <data name="MainVm_FilterRead" xml:space="preserve">
+    <value>Gelezen</value>
+  </data>
+  <data name="MainVm_FilterWithAttachments" xml:space="preserve">
+    <value>Met bijlagen</value>
+  </data>
+  <data name="MainVm_FilterReplied" xml:space="preserve">
+    <value>Beantwoord</value>
+  </data>
+  <data name="MainVm_FilterForwarded" xml:space="preserve">
+    <value>Doorgestuurd</value>
+  </data>
+  <data name="MainVm_FilterToMe" xml:space="preserve">
+    <value>Aan mij</value>
+  </data>
+  <data name="MainVm_FilterFlagged" xml:space="preserve">
+    <value>Met vlag</value>
+  </data>
+  <data name="MainVm_FilterWatched" xml:space="preserve">
+    <value>Gevolgd</value>
+  </data>
+  <data name="MainVm_SortOldestFirst" xml:space="preserve">
+    <value>Oudste eerst</value>
+  </data>
+  <data name="MainVm_SortAToZ" xml:space="preserve">
+    <value>A → Z</value>
+  </data>
+  <data name="MainVm_SortZToA" xml:space="preserve">
+    <value>Z → A</value>
+  </data>
+  <data name="MainVm_SortMostMessages" xml:space="preserve">
+    <value>Meeste berichten</value>
+  </data>
+  <data name="MainVm_SortFewestMessages" xml:space="preserve">
+    <value>Minste berichten</value>
+  </data>
+  <data name="MainVm_SortFlaggedFirst" xml:space="preserve">
+    <value>Met vlag eerst</value>
+  </data>
+  <data name="MainVm_Sync7Days" xml:space="preserve">
+    <value>Synchroniseren: 7 dagen</value>
+  </data>
+  <data name="MainVm_ViewConversations" xml:space="preserve">
+    <value>Weergave: Gesprekken</value>
+  </data>
+  <data name="MainVm_Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="MainVm_NeverSynced" xml:space="preserve">
+    <value>Nooit gesynchroniseerd</value>
+  </data>
+  <data name="MainVm_NoUpdates" xml:space="preserve">
+    <value>Geen updates beschikbaar. Je gebruikt versie {0}.</value>
+  </data>
+  <data name="MainVm_TabPosition" xml:space="preserve">
+    <value>Tabblad {0} van {1}: {2}.</value>
+  </data>
+  <data name="MainVm_TabMoved" xml:space="preserve">
+    <value>Tabblad verplaatst naar positie {0}.</value>
+  </data>
+  <data name="MainVm_ConvertedExceptRules" xml:space="preserve">
+    <value>{0} is omgezet naar Microsoft 365, behalve de regels die alleen in QuickMail werken; die kunnen nog niet worden gelezen. {1}.</value>
+  </data>
+  <data name="MainVm_ConversionFinished" xml:space="preserve">
+    <value>{0} is klaar met omzetten naar Microsoft 365.</value>
+  </data>
+  <data name="MainVm_SelectAccountFirst" xml:space="preserve">
+    <value>Selecteer eerst een account.</value>
+  </data>
+  <data name="MainVm_OnlyOneAccount" xml:space="preserve">
+    <value>Er is maar één account, dus er valt niets te verplaatsen.</value>
+  </data>
+  <data name="MainVm_AccountAlreadyFirst" xml:space="preserve">
+    <value>Staat al bovenaan de accountlijst.</value>
+  </data>
+  <data name="MainVm_AccountAlreadyLast" xml:space="preserve">
+    <value>Staat al onderaan de accountlijst.</value>
+  </data>
+  <data name="MainVm_AccountMovedAbove" xml:space="preserve">
+    <value>Verplaatst boven {0}.</value>
+  </data>
+  <data name="MainVm_AccountMovedBelow" xml:space="preserve">
+    <value>Verplaatst onder {0}.</value>
+  </data>
+  <data name="MainVm_CmdManageThemes" xml:space="preserve">
+    <value>Thema's beheren</value>
+  </data>
+  <data name="MainVm_CmdNextTheme" xml:space="preserve">
+    <value>Volgend thema</value>
+  </data>
+  <data name="MainVm_CmdPreviousTheme" xml:space="preserve">
+    <value>Vorig thema</value>
+  </data>
+  <data name="MainVm_CmdTheme" xml:space="preserve">
+    <value>Thema: {0}</value>
+  </data>
+  <data name="MainVm_ThemeChanged" xml:space="preserve">
+    <value>Thema gewijzigd in {0}.</value>
+  </data>
+  <data name="MainVm_CmdNewMessage" xml:space="preserve">
+    <value>Nieuw bericht</value>
+  </data>
+  <data name="MainVm_CmdReply" xml:space="preserve">
+    <value>Beantwoorden</value>
+  </data>
+  <data name="MainVm_CmdReplyAll" xml:space="preserve">
+    <value>Allen beantwoorden</value>
+  </data>
+  <data name="MainVm_CmdForward" xml:space="preserve">
+    <value>Doorsturen</value>
+  </data>
+  <data name="MainVm_CmdEditAsNewMessage" xml:space="preserve">
+    <value>Bewerken als nieuw bericht</value>
+  </data>
+  <data name="MainVm_CmdDelete" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="MainVm_CmdMoveToArchive" xml:space="preserve">
+    <value>Naar archief verplaatsen</value>
+  </data>
+  <data name="MainVm_CmdRefresh" xml:space="preserve">
+    <value>Vernieuwen</value>
+  </data>
+  <data name="MainVm_CmdSendAndReceive" xml:space="preserve">
+    <value>Verzenden en ontvangen</value>
+  </data>
+  <data name="MainVm_CmdEmptyTrash" xml:space="preserve">
+    <value>Prullenbak legen</value>
+  </data>
+  <data name="MainVm_CmdSendOutboxNow" xml:space="preserve">
+    <value>Postvak UIT nu verzenden</value>
+  </data>
+  <data name="MainVm_CmdWatchConversation" xml:space="preserve">
+    <value>Gesprek volgen</value>
+  </data>
+  <data name="MainVm_CmdCycleViewMode" xml:space="preserve">
+    <value>Volgende weergavemodus</value>
+  </data>
+  <data name="MainVm_CmdDensityComfortable" xml:space="preserve">
+    <value>Dichtheid: ruim</value>
+  </data>
+  <data name="MainVm_CmdDensityCompact" xml:space="preserve">
+    <value>Dichtheid: compact</value>
+  </data>
+  <data name="MainVm_CmdClearView" xml:space="preserve">
+    <value>Weergave wissen</value>
+  </data>
+  <data name="MainVm_CmdResetFolderView" xml:space="preserve">
+    <value>Mapweergave herstellen</value>
+  </data>
+  <data name="MainVm_CmdManageAccounts" xml:space="preserve">
+    <value>Accounts beheren</value>
+  </data>
+  <data name="MainVm_CmdReconnectAccount" xml:space="preserve">
+    <value>Account opnieuw verbinden</value>
+  </data>
+  <data name="MainVm_CmdOpenUserGuide" xml:space="preserve">
+    <value>Handleiding openen</value>
+  </data>
+  <data name="MainVm_CmdGetTheARMVersion" xml:space="preserve">
+    <value>ARM-versie downloaden</value>
+  </data>
+  <data name="MainVm_CmdSearchMessages" xml:space="preserve">
+    <value>Berichten zoeken…</value>
+  </data>
+  <data name="MainVm_CmdShowAllMessages" xml:space="preserve">
+    <value>Alle berichten tonen</value>
+  </data>
+  <data name="MainVm_CmdShowUnreadOnly" xml:space="preserve">
+    <value>Alleen ongelezen tonen</value>
+  </data>
+  <data name="MainVm_CmdShowReadOnly" xml:space="preserve">
+    <value>Alleen gelezen tonen</value>
+  </data>
+  <data name="MainVm_CmdShowMessagesWithAttachments" xml:space="preserve">
+    <value>Berichten met bijlagen tonen</value>
+  </data>
+  <data name="MainVm_CmdShowRepliedOnly" xml:space="preserve">
+    <value>Alleen beantwoorde tonen</value>
+  </data>
+  <data name="MainVm_CmdShowForwardedOnly" xml:space="preserve">
+    <value>Alleen doorgestuurde tonen</value>
+  </data>
+  <data name="MainVm_CmdShowMessagesAddressedToMe" xml:space="preserve">
+    <value>Berichten aan mij tonen</value>
+  </data>
+  <data name="MainVm_CmdShowWatchedConversationsOnly" xml:space="preserve">
+    <value>Alleen gevolgde gesprekken tonen</value>
+  </data>
+  <data name="MainVm_CmdShowFlaggedOnly" xml:space="preserve">
+    <value>Alleen berichten met vlag tonen</value>
+  </data>
+  <data name="MainVm_CmdSortNewestFirst" xml:space="preserve">
+    <value>Sorteren: nieuwste eerst</value>
+  </data>
+  <data name="MainVm_CmdSortOldestFirst" xml:space="preserve">
+    <value>Sorteren: oudste eerst</value>
+  </data>
+  <data name="MainVm_CmdSortAToZ" xml:space="preserve">
+    <value>Sorteren: A → Z</value>
+  </data>
+  <data name="MainVm_CmdSortZToA" xml:space="preserve">
+    <value>Sorteren: Z → A</value>
+  </data>
+  <data name="MainVm_CmdSortMostMessages" xml:space="preserve">
+    <value>Sorteren: meeste berichten</value>
+  </data>
+  <data name="MainVm_CmdSortFewestMessages" xml:space="preserve">
+    <value>Sorteren: minste berichten</value>
+  </data>
+  <data name="MainVm_CmdSortFlaggedFirst" xml:space="preserve">
+    <value>Sorteren: met vlag eerst</value>
+  </data>
+  <data name="MainVm_CmdManageRules" xml:space="preserve">
+    <value>Regels beheren</value>
+  </data>
+  <data name="MainVm_CmdCalendar" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="MainVm_CmdCreateRuleFromMessage" xml:space="preserve">
+    <value>Regel maken op basis van bericht</value>
+  </data>
+  <data name="MainVm_CmdAcceptInvitation" xml:space="preserve">
+    <value>Uitnodiging accepteren</value>
+  </data>
+  <data name="MainVm_CmdDeclineInvitation" xml:space="preserve">
+    <value>Uitnodiging weigeren</value>
+  </data>
+  <data name="MainVm_CmdTentativelyAcceptInvitation" xml:space="preserve">
+    <value>Uitnodiging voorlopig accepteren</value>
+  </data>
+  <data name="MainVm_CmdKeyboardTutorial" xml:space="preserve">
+    <value>Rondleiding toetsenbord</value>
+  </data>
+  <data name="MainVm_CmdSoundTutorial" xml:space="preserve">
+    <value>Rondleiding geluiden</value>
+  </data>
+  <data name="MainVm_CmdAboutQuickMail" xml:space="preserve">
+    <value>Over QuickMail</value>
+  </data>
+  <data name="MainVm_CmdReportABug" xml:space="preserve">
+    <value>Fout melden</value>
+  </data>
+  <data name="MainVm_CmdGrantAdminConsent" xml:space="preserve">
+    <value>Beheerderstoestemming geven voor je organisatie</value>
+  </data>
+  <data name="MainVm_CmdEditAsNewMessageDescription" xml:space="preserve">
+    <value>Een nieuw bericht beginnen met de ontvangers, het onderwerp, de tekst en de bijlagen van dit bericht</value>
+  </data>
+  <data name="MainVm_CmdRefreshDescription" xml:space="preserve">
+    <value>De map of weergave waarin je staat opnieuw van de server laden</value>
+  </data>
+  <data name="MainVm_CmdSendAndReceiveDescription" xml:space="preserve">
+    <value>Berichten in Postvak UIT verzenden en bij elk account in Postvak IN kijken of er nieuwe e-mail is</value>
+  </data>
+  <data name="MainVm_CmdSendOutboxNowDescription" xml:space="preserve">
+    <value>Wachtende berichten meteen proberen te verzenden en wachtende concepten meteen uploaden</value>
+  </data>
+  <data name="MainVm_CmdWatchConversationDescription" xml:space="preserve">
+    <value>Het gesprek van het geselecteerde bericht volgen of niet meer volgen</value>
+  </data>
+  <data name="MainVm_ImmutableIdRebuild" xml:space="preserve">
+    <value>De Microsoft 365-mail wordt eenmalig opnieuw gesynchroniseerd. Dit kan een paar minuten duren.</value>
+  </data>
+  <data name="MainVm_LoadingName" xml:space="preserve">
+    <value>{0} laden…</value>
+  </data>
+  <data name="MainVm_CachedCheckingForNew" xml:space="preserve">
+    <value>{0} opgeslagen berichten (controleren op nieuwe…)</value>
+  </data>
+  <data name="MainVm_NoMessagesIn" xml:space="preserve">
+    <value>Geen berichten in {0}.</value>
+  </data>
+  <data name="MainVm_MessagesIn" xml:space="preserve">
+    <value>{0} berichten in {1}.</value>
+  </data>
+  <data name="MainVm_LoadCancelledName" xml:space="preserve">
+    <value>Laden van {0} geannuleerd.</value>
+  </data>
+  <data name="MainVm_FailedToLoadName" xml:space="preserve">
+    <value>{0} laden mislukt: {1}</value>
+  </data>
+  <data name="MainVm_StartupAccountGone" xml:space="preserve">
+    <value>Het account van opstartmap '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
+  </data>
+  <data name="MainVm_StartupFolderNotFound" xml:space="preserve">
+    <value>Opstartmap '{0}' is niet gevonden. Alle e-mail wordt getoond.</value>
+  </data>
+  <data name="MainVm_StartupViewGone" xml:space="preserve">
+    <value>Opstartweergave '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
+  </data>
+  <data name="MainVm_StartupFolderUnavailable" xml:space="preserve">
+    <value>Opstartmap '{0}' is niet meer beschikbaar. Alle e-mail wordt getoond.</value>
+  </data>
+  <data name="MainVm_OnlineModeOffline" xml:space="preserve">
+    <value>Onlinemodus, maar offline. Er is niets te tonen tot de verbinding terug is.</value>
+  </data>
+  <data name="MainVm_OnlineModeConnecting" xml:space="preserve">
+    <value>Onlinemodus, verbinden…</value>
+  </data>
+  <data name="MainVm_CachedOffline" xml:space="preserve">
+    <value>{0} berichten (opgeslagen, offline)</value>
+  </data>
+  <data name="MainVm_CachedOfflineIn" xml:space="preserve">
+    <value>{0} berichten in {1} (opgeslagen, offline)</value>
+  </data>
+  <data name="MainVm_OfflineNoCached" xml:space="preserve">
+    <value>Offline. Geen opgeslagen berichten.</value>
+  </data>
+  <data name="MainVm_CachedSyncing" xml:space="preserve">
+    <value>{0} berichten (opgeslagen, synchroniseren…)</value>
+  </data>
+  <data name="MainVm_CachedSyncingIn" xml:space="preserve">
+    <value>{0} berichten in {1} (opgeslagen, synchroniseren…)</value>
+  </data>
+  <data name="MainVm_ConnectingAndSyncing" xml:space="preserve">
+    <value>Verbinden en synchroniseren…</value>
+  </data>
+  <data name="MainVm_SyncedFolders" xml:space="preserve">
+    <value>{0} van {1} mappen gesynchroniseerd.</value>
+  </data>
+  <data name="MainVm_SyncComplete" xml:space="preserve">
+    <value>Synchronisatie voltooid.</value>
+  </data>
+  <data name="MainVm_SyncingMail" xml:space="preserve">
+    <value>E-mail synchroniseren…</value>
+  </data>
+  <data name="MainVm_InProgress" xml:space="preserve">
+    <value>Bezig</value>
+  </data>
+  <data name="MainVm_MessagesCount" xml:space="preserve">
+    <value>{0} berichten.</value>
+  </data>
+  <data name="MainVm_MessagesCountNoPeriod" xml:space="preserve">
+    <value>{0} berichten</value>
+  </data>
+  <data name="MainVm_SyncedAt" xml:space="preserve">
+    <value>Gesynchroniseerd om {0:t}</value>
+  </data>
+  <data name="MainVm_SyncError" xml:space="preserve">
+    <value>Synchronisatiefout: {0}</value>
+  </data>
+  <data name="MainVm_NoMessages" xml:space="preserve">
+    <value>Geen berichten</value>
+  </data>
+  <data name="MainVm_MessageCount_One" xml:space="preserve">
+    <value>{0} bericht</value>
+  </data>
+  <data name="MainVm_MessageCount_Other" xml:space="preserve">
+    <value>{0} berichten</value>
+  </data>
+  <data name="MainVm_SharedMailboxRulesStatus" xml:space="preserve">
+    <value>Regels voor dit gedeelde postvak beheer je in Outlook</value>
+  </data>
+  <data name="MainVm_RulesCantBeRead" xml:space="preserve">
+    <value>Regels die alleen in QuickMail werken kunnen niet worden gelezen</value>
+  </data>
+  <data name="MainVm_NoActiveRules" xml:space="preserve">
+    <value>Geen actieve regels in QuickMail</value>
+  </data>
+  <data name="MainVm_NoMessagesFound" xml:space="preserve">
+    <value>Geen berichten gevonden</value>
+  </data>
+  <data name="MainVm_ConnectingTo" xml:space="preserve">
+    <value>Verbinden met {0}…</value>
+  </data>
+  <data name="MainVm_ConnectingToAccounts" xml:space="preserve">
+    <value>Verbinden met {0} accounts…</value>
+  </data>
+  <data name="MainVm_AccountsConnected" xml:space="preserve">
+    <value>{0} van {1} accounts verbonden.</value>
+  </data>
+  <data name="MainVm_NoAccountsConnected" xml:space="preserve">
+    <value>Er kon geen enkel account worden verbonden.</value>
+  </data>
+  <data name="MainVm_AllCalendars" xml:space="preserve">
+    <value>Alle agenda's</value>
+  </data>
+  <data name="MainVm_LocalCalendar" xml:space="preserve">
+    <value>Lokale agenda</value>
+  </data>
+  <data name="MainVm_AlreadyConnecting" xml:space="preserve">
+    <value>Al bezig met verbinden van {0}…</value>
+  </data>
+  <data name="MainVm_NoPasswordStored" xml:space="preserve">
+    <value>Geen wachtwoord opgeslagen voor {0}.</value>
+  </data>
+  <data name="MainVm_SettingsChangedWhileConnecting" xml:space="preserve">
+    <value>De instellingen van {0} zijn gewijzigd tijdens het verbinden. Er wordt verbonden met de nieuwe instellingen.</value>
+  </data>
+  <data name="MainVm_ConnectedTo" xml:space="preserve">
+    <value>Verbonden met {0}. Druk op Enter op een map om berichten te laden.</value>
+  </data>
+  <data name="MainVm_ConnectionCancelled" xml:space="preserve">
+    <value>Verbinden geannuleerd.</value>
+  </data>
+  <data name="MainVm_ConnectionFailed" xml:space="preserve">
+    <value>Verbinden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_OfflineNoCachedIn" xml:space="preserve">
+    <value>Offline. Geen opgeslagen berichten in {0}.</value>
+  </data>
+  <data name="MainVm_MessageListLoadCancelled" xml:space="preserve">
+    <value>Laden van berichtenlijst geannuleerd.</value>
+  </data>
+  <data name="MainVm_FailedToLoadMessages" xml:space="preserve">
+    <value>Berichten laden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_MessagesLoadedStatus" xml:space="preserve">
+    <value>{0} berichten geladen.</value>
+  </data>
+  <data name="MainVm_FolderSlow" xml:space="preserve">
+    <value>{0} laden duurt lang. De server reageert traag.</value>
+  </data>
+  <data name="MainVm_OfflineCouldNotLoad" xml:space="preserve">
+    <value>Offline. {0} kon niet worden geladen.</value>
+  </data>
+  <data name="MainVm_LoadingMessage" xml:space="preserve">
+    <value>Bericht laden…</value>
+  </data>
+  <data name="MainVm_MessageLoaded" xml:space="preserve">
+    <value>Bericht geladen.</value>
+  </data>
+  <data name="MainVm_MessageLoadCancelled" xml:space="preserve">
+    <value>Laden van bericht geannuleerd.</value>
+  </data>
+  <data name="MainVm_MessageNotOffline" xml:space="preserve">
+    <value>Dit bericht is offline niet beschikbaar.</value>
+  </data>
+  <data name="MainVm_FailedToLoadMessage" xml:space="preserve">
+    <value>Bericht laden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_FolderViewReset" xml:space="preserve">
+    <value>Mapweergave hersteld.</value>
+  </data>
+  <data name="MainVm_LoadingAllMail" xml:space="preserve">
+    <value>Alle e-mail laden…</value>
+  </data>
+  <data name="MainVm_CheckingForNew" xml:space="preserve">
+    <value>Controleren op nieuwe berichten…</value>
+  </data>
+  <data name="MainVm_NoMessagesAcrossAccounts" xml:space="preserve">
+    <value>Geen berichten in de verbonden accounts.</value>
+  </data>
+  <data name="MainVm_MessagesAcrossAccounts" xml:space="preserve">
+    <value>{0} berichten in alle accounts.</value>
+  </data>
+  <data name="MainVm_AllMailLoadCancelled" xml:space="preserve">
+    <value>Laden van Alle e-mail geannuleerd.</value>
+  </data>
+  <data name="MainVm_FailedToLoadAllMail" xml:space="preserve">
+    <value>Alle e-mail laden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_LoadingWatched" xml:space="preserve">
+    <value>Gevolgde gesprekken laden…</value>
+  </data>
+  <data name="MainVm_NoWatched" xml:space="preserve">
+    <value>Geen gevolgde gesprekken. Druk op een bericht op Ctrl+Shift+W om het gesprek te volgen.</value>
+  </data>
+  <data name="MainVm_WatchedLoadCancelled" xml:space="preserve">
+    <value>Laden van gevolgde gesprekken geannuleerd.</value>
+  </data>
+  <data name="MainVm_CouldNotLoadWatched" xml:space="preserve">
+    <value>Gevolgde gesprekken konden niet worden geladen.</value>
+  </data>
+  <data name="MainVm_LoadingFlagged" xml:space="preserve">
+    <value>Berichten met vlag laden…</value>
+  </data>
+  <data name="MainVm_NoFlagged" xml:space="preserve">
+    <value>Geen berichten met vlag.</value>
+  </data>
+  <data name="MainVm_FlaggedMessages_One" xml:space="preserve">
+    <value>{0} bericht met vlag.</value>
+  </data>
+  <data name="MainVm_FlaggedMessages_Other" xml:space="preserve">
+    <value>{0} berichten met vlag.</value>
+  </data>
+  <data name="MainVm_FlaggedLoadCancelled" xml:space="preserve">
+    <value>Laden van berichten met vlag geannuleerd.</value>
+  </data>
+  <data name="MainVm_CouldNotLoadFlagged" xml:space="preserve">
+    <value>Berichten met vlag konden niet worden geladen.</value>
+  </data>
+  <data name="MainVm_ContactSearchCancelled" xml:space="preserve">
+    <value>Zoeken naar e-mail van contactpersoon geannuleerd.</value>
+  </data>
+  <data name="MainVm_SharedMailboxRules" xml:space="preserve">
+    <value>Regels voor het gedeelde postvak {0} beheer je in Outlook.</value>
+  </data>
+  <data name="MainVm_SelectMessageForRule" xml:space="preserve">
+    <value>Selecteer een bericht om er een regel van te maken.</value>
+  </data>
+  <data name="MainVm_StoppedWatching" xml:space="preserve">
+    <value>Niet meer gevolgd: {0}</value>
+  </data>
+  <data name="MainVm_CannotWatchNoSubject" xml:space="preserve">
+    <value>Een gesprek zonder onderwerp kun je niet volgen.</value>
+  </data>
+  <data name="MainVm_WatchingConversation" xml:space="preserve">
+    <value>Gesprek wordt gevolgd: {0}</value>
+  </data>
+  <data name="MainVm_Flagged" xml:space="preserve">
+    <value>Met vlag</value>
+  </data>
+  <data name="MainVm_FlaggedCount_One" xml:space="preserve">
+    <value>{0} bericht gemarkeerd met vlag</value>
+  </data>
+  <data name="MainVm_FlaggedCount_Other" xml:space="preserve">
+    <value>{0} berichten gemarkeerd met vlag</value>
+  </data>
+  <data name="MainVm_NoMessageSelected" xml:space="preserve">
+    <value>Er is geen bericht geselecteerd.</value>
+  </data>
+  <data name="MainVm_DeleteCancelled" xml:space="preserve">
+    <value>Verwijderen geannuleerd.</value>
+  </data>
+  <data name="MainVm_DeleteMayNotHaveCompleted" xml:space="preserve">
+    <value>Verwijderen is misschien niet afgerond. Vernieuwen…</value>
+  </data>
+  <data name="MainVm_TrashDeleteTitle" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="MainVm_DeletePermanentlyTitle" xml:space="preserve">
+    <value>Definitief verwijderen</value>
+  </data>
+  <data name="MainVm_ThisAccount" xml:space="preserve">
+    <value>Dit account</value>
+  </data>
+  <data name="MainVm_MessageNotDeleted" xml:space="preserve">
+    <value>Het bericht is niet verwijderd.</value>
+  </data>
+  <data name="MainVm_MessagesNotDeleted" xml:space="preserve">
+    <value>De berichten zijn niet verwijderd.</value>
+  </data>
+  <data name="MainVm_NoArchiveFolder" xml:space="preserve">
+    <value>Dit account heeft geen archiefmap. Druk op Shift+F10 op een map en kies Instellen als archiefmap.</value>
+  </data>
+  <data name="MainVm_AlreadyArchived" xml:space="preserve">
+    <value>Dit bericht staat al in de archiefmap.</value>
+  </data>
+  <data name="MainVm_ArchiveCancelled" xml:space="preserve">
+    <value>Archiveren geannuleerd.</value>
+  </data>
+  <data name="MainVm_ArchiveMayNotHaveCompleted" xml:space="preserve">
+    <value>Archiveren is misschien niet afgerond. Vernieuwen…</value>
+  </data>
+  <data name="MainVm_CmdConnectionDiagnostics" xml:space="preserve">
+    <value>Verbindingsdiagnose</value>
+  </data>
+  <data name="MainVm_DesktopShortcutAdded" xml:space="preserve">
+    <value>Snelkoppeling op het bureaublad toegevoegd.</value>
+  </data>
+  <data name="MainVm_DesktopShortcutFailed" xml:space="preserve">
+    <value>De snelkoppeling op het bureaublad kon niet worden gemaakt. Je kunt het opnieuw proberen via Instellingen, op het tabblad Algemeen.</value>
+  </data>
+  <data name="MainVm_TopOfList" xml:space="preserve">
+    <value>Begin van de lijst</value>
+  </data>
+  <data name="MainVm_BottomOfList" xml:space="preserve">
+    <value>Einde van de lijst</value>
+  </data>
+  <data name="MainVm_SyncWindowAll" xml:space="preserve">
+    <value>Alle e-mail</value>
+  </data>
+  <data name="MainVm_SyncWindowDays" xml:space="preserve">
+    <value>Afgelopen {0} dagen</value>
+  </data>
+  <data name="MainVm_MessageTooSlow" xml:space="preserve">
+    <value>Het bericht laden duurt te lang. Probeer het opnieuw.</value>
+  </data>
+  <data name="MainVm_RuleFor" xml:space="preserve">
+    <value>Regel voor {0}</value>
+  </data>
+  <data name="MainVm_OpeningDraft" xml:space="preserve">
+    <value>Concept openen…</value>
+  </data>
+  <data name="MainVm_DraftLoadCancelled" xml:space="preserve">
+    <value>Laden van concept geannuleerd.</value>
+  </data>
+  <data name="MainVm_FailedToOpenDraft" xml:space="preserve">
+    <value>Concept openen mislukt: {0}</value>
+  </data>
+  <data name="MainVm_PicturesNotDownloaded" xml:space="preserve">
+    <value>De afbeeldingen van het bericht konden niet worden gedownload.</value>
+  </data>
+  <data name="MainVm_TrashFolderForIs" xml:space="preserve">
+    <value>De prullenbak van {0} is {1}.</value>
+  </data>
+  <data name="MainVm_EmptyTrashTitle" xml:space="preserve">
+    <value>Prullenbak legen</value>
+  </data>
+  <data name="MainVm_EmptyingTrash" xml:space="preserve">
+    <value>Prullenbak legen…</value>
+  </data>
+  <data name="MainVm_NoTrashFolderFound" xml:space="preserve">
+    <value>Geen prullenbak gevonden.</value>
+  </data>
+  <data name="MainVm_EmptyTrashTimedOut" xml:space="preserve">
+    <value>Prullenbak legen duurde te lang.</value>
+  </data>
+  <data name="MainVm_EmptyTrashFailed" xml:space="preserve">
+    <value>Prullenbak legen mislukt: {0}.</value>
+  </data>
+  <data name="MainVm_CouldNotEmpty" xml:space="preserve">
+    <value>Kon de prullenbak van {0} niet legen: {1}.</value>
+  </data>
+  <data name="MainVm_TrashEmptied" xml:space="preserve">
+    <value>Prullenbak geleegd.</value>
+  </data>
+  <data name="MainVm_TrashAlreadyEmpty" xml:space="preserve">
+    <value>De prullenbak was al leeg.</value>
+  </data>
+  <data name="MainVm_RemoveAccountQuestion" xml:space="preserve">
+    <value>Het account '{0}' verwijderen? Het wordt alleen uit QuickMail verwijderd. Je e-mail op de server blijft staan.</value>
+  </data>
+  <data name="MainVm_RemoveAccountTitle" xml:space="preserve">
+    <value>Account verwijderen</value>
+  </data>
+  <data name="MainVm_AccountRemovedCleaning" xml:space="preserve">
+    <value>Account '{0}' verwijderd. Lokale gegevens opruimen…</value>
+  </data>
+  <data name="MainVm_AccountRemoved" xml:space="preserve">
+    <value>Account '{0}' verwijderd.</value>
+  </data>
+  <data name="MainVm_FailedToRefreshFolders" xml:space="preserve">
+    <value>Mappen vernieuwen mislukt: {0}</value>
+  </data>
+  <data name="MainVm_CreatingFolder" xml:space="preserve">
+    <value>Map '{0}' maken…</value>
+  </data>
+  <data name="MainVm_FolderCreated" xml:space="preserve">
+    <value>Map '{0}' gemaakt.</value>
+  </data>
+  <data name="MainVm_FailedToCreateFolder" xml:space="preserve">
+    <value>Map maken mislukt: {0}</value>
+  </data>
+  <data name="MainVm_ServerDidNotAnswer" xml:space="preserve">
+    <value>De mailserver antwoordde niet op tijd.</value>
+  </data>
+  <data name="MainVm_FolderCreatedNoRefresh" xml:space="preserve">
+    <value>Map '{0}' gemaakt, maar de mappenlijst kon niet worden vernieuwd.</value>
+  </data>
+  <data name="MainVm_MovingFolder" xml:space="preserve">
+    <value>Map '{0}' verplaatsen…</value>
+  </data>
+  <data name="MainVm_FolderMovedTopLevel" xml:space="preserve">
+    <value>Map '{0}' verplaatst naar het hoogste niveau.</value>
+  </data>
+  <data name="MainVm_FolderMoved" xml:space="preserve">
+    <value>Map '{0}' verplaatst.</value>
+  </data>
+  <data name="MainVm_FailedToMoveFolder" xml:space="preserve">
+    <value>Map verplaatsen mislukt: {0}</value>
+  </data>
+  <data name="MainVm_CopyingFolder" xml:space="preserve">
+    <value>Map '{0}' kopiëren…</value>
+  </data>
+  <data name="MainVm_FolderCopiedTopLevel" xml:space="preserve">
+    <value>Map '{0}' gekopieerd naar het hoogste niveau.</value>
+  </data>
+  <data name="MainVm_FolderCopied" xml:space="preserve">
+    <value>Map '{0}' gekopieerd.</value>
+  </data>
+  <data name="MainVm_FailedToCopyFolder" xml:space="preserve">
+    <value>Map kopiëren mislukt: {0}</value>
+  </data>
+  <data name="MainVm_DeleteFolderTitle" xml:space="preserve">
+    <value>Map verwijderen</value>
+  </data>
+  <data name="MainVm_DeleteFolderNoTrashQuestion" xml:space="preserve">
+    <value>De map '{0}' verwijderen? Dit account heeft geen prullenbak, dus de berichten erin worden definitief verwijderd en zijn niet terug te halen.</value>
+  </data>
+  <data name="MainVm_DeleteFolderQuestion" xml:space="preserve">
+    <value>De map '{0}' verwijderen en alle berichten erin naar de prullenbak verplaatsen?</value>
+  </data>
+  <data name="MainVm_DeletingFolder" xml:space="preserve">
+    <value>Map '{0}' verwijderen…</value>
+  </data>
+  <data name="MainVm_FolderNotDeleted" xml:space="preserve">
+    <value>Map '{0}' is niet verwijderd.</value>
+  </data>
+  <data name="MainVm_FolderDeleted" xml:space="preserve">
+    <value>Map '{0}' verwijderd.</value>
+  </data>
+  <data name="MainVm_FailedToDeleteFolder" xml:space="preserve">
+    <value>Map verwijderen mislukt: {0}</value>
+  </data>
+  <data name="MainVm_AlreadyIn_One" xml:space="preserve">
+    <value>Dat bericht staat al in {1}.</value>
+  </data>
+  <data name="MainVm_AlreadyIn_Other" xml:space="preserve">
+    <value>Die berichten staan al in {1}.</value>
+  </data>
+  <data name="MainVm_MoveCancelled" xml:space="preserve">
+    <value>Verplaatsen geannuleerd.</value>
+  </data>
+  <data name="MainVm_FailedToMove" xml:space="preserve">
+    <value>Verplaatsen mislukt: {0}</value>
+  </data>
+  <data name="MainVm_FailedToCopy" xml:space="preserve">
+    <value>Kopiëren mislukt: {0}</value>
+  </data>
+  <data name="MainVm_CopiedSome" xml:space="preserve">
+    <value>{0} van {1} berichten gekopieerd naar {2}. De rest kon niet worden gekopieerd: {3}</value>
+  </data>
+  <data name="MainVm_CouldNotOpenFile" xml:space="preserve">
+    <value>{0} kon niet worden geopend: {1}</value>
+  </data>
+  <data name="MainVm_SelectToCutFirst" xml:space="preserve">
+    <value>Selecteer eerst berichten om te knippen.</value>
+  </data>
+  <data name="MainVm_SelectToCopyFirst" xml:space="preserve">
+    <value>Selecteer eerst berichten om te kopiëren.</value>
+  </data>
+  <data name="MainVm_CuttingCount" xml:space="preserve">
+    <value>{0} berichten knippen…</value>
+  </data>
+  <data name="MainVm_CopyingCount" xml:space="preserve">
+    <value>{0} berichten kopiëren…</value>
+  </data>
+  <data name="MainVm_NoAttachments" xml:space="preserve">
+    <value>Dit bericht heeft geen bijlagen.</value>
+  </data>
+  <data name="MainVm_AttachmentsNotOffline" xml:space="preserve">
+    <value>Bijlagen zijn offline niet beschikbaar.</value>
+  </data>
+  <data name="MainVm_NothingToPaste" xml:space="preserve">
+    <value>Niets om te plakken. Kopieer of knip eerst berichten.</value>
+  </data>
+  <data name="MainVm_ChooseFolderToPaste" xml:space="preserve">
+    <value>Kies een map om in te plakken.</value>
+  </data>
+  <data name="MainVm_ModeAgenda" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="MainVm_ModeAgendaHeader" xml:space="preserve">
+    <value>_Agenda</value>
+  </data>
+  <data name="MainVm_ModeDay" xml:space="preserve">
+    <value>Dag</value>
+  </data>
+  <data name="MainVm_ModeDayHeader" xml:space="preserve">
+    <value>_Dag</value>
+  </data>
+  <data name="MainVm_ModeWeek" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="MainVm_ModeWeekHeader" xml:space="preserve">
+    <value>_Week</value>
+  </data>
+  <data name="MainVm_ModeMonth" xml:space="preserve">
+    <value>Maand</value>
+  </data>
+  <data name="MainVm_ModeMonthHeader" xml:space="preserve">
+    <value>_Maand</value>
+  </data>
+  <data name="MainVm_ModeMessages" xml:space="preserve">
+    <value>Berichten</value>
+  </data>
+  <data name="MainVm_ModeMessagesHeader" xml:space="preserve">
+    <value>_Berichten</value>
+  </data>
+  <data name="MainVm_ModeConversations" xml:space="preserve">
+    <value>Gesprekken</value>
+  </data>
+  <data name="MainVm_ModeConversationsHeader" xml:space="preserve">
+    <value>_Gesprekken</value>
+  </data>
+  <data name="MainVm_ModeFrom" xml:space="preserve">
+    <value>Van</value>
+  </data>
+  <data name="MainVm_ModeFromHeader" xml:space="preserve">
+    <value>_Van</value>
+  </data>
+  <data name="MainVm_ModeTo" xml:space="preserve">
+    <value>Aan</value>
+  </data>
+  <data name="MainVm_ModeToHeader" xml:space="preserve">
+    <value>_Aan</value>
+  </data>
+  <data name="MainVm_CompactDensity" xml:space="preserve">
+    <value>Dichtheid compact.</value>
+  </data>
+  <data name="MainVm_ComfortableDensity" xml:space="preserve">
+    <value>Dichtheid ruim.</value>
+  </data>
+  <data name="MainVm_CmdShowFlaggedName" xml:space="preserve">
+    <value>Met vlag tonen: {0}</value>
+  </data>
+  <data name="MainVm_DownloadingFile" xml:space="preserve">
+    <value>{0} downloaden…</value>
+  </data>
+  <data name="MainVm_DownloadFailed" xml:space="preserve">
+    <value>Downloaden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_SavedFile" xml:space="preserve">
+    <value>{0} opgeslagen.</value>
+  </data>
+  <data name="MainVm_ChooseSaveFolder" xml:space="preserve">
+    <value>Kies een map om de bijlagen in op te slaan</value>
+  </data>
+  <data name="MainVm_OutboxNoAttachments" xml:space="preserve">
+    <value>Berichten in Postvak UIT hebben pas bijlagen om op te slaan als ze verzonden zijn.</value>
+  </data>
+  <data name="MainVm_CheckingForAttachments" xml:space="preserve">
+    <value>{0} berichten controleren op bijlagen…</value>
+  </data>
+  <data name="MainVm_NoneHaveAttachments" xml:space="preserve">
+    <value>Geen van de geselecteerde berichten heeft bijlagen.</value>
+  </data>
+  <data name="MainVm_CouldNotReadMessage" xml:space="preserve">
+    <value>Het bericht kon niet van de server worden gelezen.</value>
+  </data>
+  <data name="MainVm_CouldNotReadMessages" xml:space="preserve">
+    <value>De berichten konden niet van de server worden gelezen.</value>
+  </data>
+  <data name="MainVm_NoneReadableHaveAttachments" xml:space="preserve">
+    <value>Geen van de berichten die gelezen konden worden heeft bijlagen.</value>
+  </data>
+  <data name="MainVm_SavingAttachments" xml:space="preserve">
+    <value>Bijlagen opslaan…</value>
+  </data>
+  <data name="MainVm_SecurityWarningTitle" xml:space="preserve">
+    <value>Beveiligingswaarschuwing</value>
+  </data>
+  <data name="MainVm_InviteNotReady" xml:space="preserve">
+    <value>Deze uitnodiging kun je nu niet beantwoorden. Open hem opnieuw vanuit de berichtenlijst en probeer het als hij geladen is.</value>
+  </data>
+  <data name="MainVm_InviteAccountUnavailable" xml:space="preserve">
+    <value>Agenda-antwoord kan niet worden verzonden: het account van dit bericht is niet beschikbaar.</value>
+  </data>
+  <data name="MainVm_InviteAccountNotFound" xml:space="preserve">
+    <value>Agendareactie kan niet worden verzonden: account niet gevonden.</value>
+  </data>
+  <data name="MainVm_SendingReply" xml:space="preserve">
+    <value>Je antwoord verzenden…</value>
+  </data>
+  <data name="MainVm_ResponseFailed" xml:space="preserve">
+    <value>Agenda-antwoord verzenden mislukt: {0}</value>
+  </data>
+  <data name="MainVm_ReplyFailedCard" xml:space="preserve">
+    <value>Je antwoord kon niet worden verzonden. Je kunt het opnieuw proberen.</value>
+  </data>
+  <data name="MainVm_CalendarInvitation" xml:space="preserve">
+    <value>Agenda-uitnodiging</value>
+  </data>
+  <data name="MainVm_ArmAvailable" xml:space="preserve">
+    <value>Deze pc heeft een ARM-processor, en er is een ARM-versie van QuickMail die daarop sneller werkt. Overstappen betekent dat je QuickMail eerst verwijdert en daarna de ARM-versie installeert. Zie ARM-versie downloaden in het menu Help.</value>
+  </data>
+  <data name="MainVm_UpdateNotApplied" xml:space="preserve">
+    <value>De update kon nu niet worden geïnstalleerd. QuickMail probeert het opnieuw bij de volgende start.</value>
+  </data>
+  <data name="MainVm_UpdateAvailable" xml:space="preserve">
+    <value>Update beschikbaar: v{0}</value>
+  </data>
+  <data name="MainVm_UpdateAvailableSpoken" xml:space="preserve">
+    <value>Update voor QuickMail beschikbaar: versie {0}. Kijk in het menu Help.</value>
+  </data>
+  <data name="Settings_Settings" xml:space="preserve">
+    <value>Instellingen</value>
+  </data>
+  <data name="Settings_Off" xml:space="preserve">
+    <value>Uit</value>
+  </data>
+  <data name="Settings_1Line" xml:space="preserve">
+    <value>1 regel</value>
+  </data>
+  <data name="Settings_2Lines" xml:space="preserve">
+    <value>2 regels</value>
+  </data>
+  <data name="Settings_3Lines" xml:space="preserve">
+    <value>3 regels</value>
+  </data>
+  <data name="Settings_4Lines" xml:space="preserve">
+    <value>4 regels</value>
+  </data>
+  <data name="Settings_5Lines" xml:space="preserve">
+    <value>5 regels</value>
+  </data>
+  <data name="Settings_TakesEffectAfterReopeningAFolder" xml:space="preserve">
+    <value>Werkt nadat je een map opnieuw opent.</value>
+  </data>
+  <data name="Settings_ShowPicturesIncludedInMessages" xml:space="preserve">
+    <value>Afbeeldingen in berichten tonen</value>
+  </data>
+  <data name="Settings_ShowPicturesIncludedInMessagesName" xml:space="preserve">
+    <value>Afbeeldingen in berichten tonen</value>
+  </data>
+  <data name="Settings_LoadPicturesFromTheWebAutomatically" xml:space="preserve">
+    <value>Afbeeldingen van internet automatisch laden</value>
+  </data>
+  <data name="Settings_LoadPicturesFromTheWebAutomaticallyName" xml:space="preserve">
+    <value>Afbeeldingen van internet automatisch laden</value>
+  </data>
+  <data name="Settings_DisplayMode" xml:space="preserve">
+    <value>Weergavemodus:</value>
+  </data>
+  <data name="Settings_MessagesFlatList" xml:space="preserve">
+    <value>Berichten (platte lijst)</value>
+  </data>
+  <data name="Settings_ConversationsGroupedBySubject" xml:space="preserve">
+    <value>Gesprekken (gegroepeerd op onderwerp)</value>
+  </data>
+  <data name="Settings_FromGroupedBySender" xml:space="preserve">
+    <value>Van (gegroepeerd op afzender)</value>
+  </data>
+  <data name="Settings_ToGroupedByRecipient" xml:space="preserve">
+    <value>Aan (gegroepeerd op ontvanger)</value>
+  </data>
+  <data name="Settings_EachFolderOpensTheWayYou" xml:space="preserve">
+    <value>Elke map opent zoals je hem het laatst hebt achtergelaten. De weergavemodus hierboven geldt voor mappen die je niet hebt aangepast.</value>
+  </data>
+  <data name="Settings_7Days" xml:space="preserve">
+    <value>7 dagen</value>
+  </data>
+  <data name="Settings_30Days" xml:space="preserve">
+    <value>30 dagen</value>
+  </data>
+  <data name="Settings_6Months" xml:space="preserve">
+    <value>6 maanden</value>
+  </data>
+  <data name="Settings_1Year" xml:space="preserve">
+    <value>1 jaar</value>
+  </data>
+  <data name="Settings_AllMail" xml:space="preserve">
+    <value>Alle e-mail</value>
+  </data>
+  <data name="Settings_100Messages" xml:space="preserve">
+    <value>100 berichten</value>
+  </data>
+  <data name="Settings_250Messages" xml:space="preserve">
+    <value>250 berichten</value>
+  </data>
+  <data name="Settings_500Messages" xml:space="preserve">
+    <value>500 berichten</value>
+  </data>
+  <data name="Settings_1000Messages" xml:space="preserve">
+    <value>1.000 berichten</value>
+  </data>
+  <data name="Settings_AllMessages" xml:space="preserve">
+    <value>Alle berichten</value>
+  </data>
+  <data name="Settings_OffServerPushOnly" xml:space="preserve">
+    <value>Uit (alleen push van de server)</value>
+  </data>
+  <data name="Settings_1Minute" xml:space="preserve">
+    <value>1 minuut</value>
+  </data>
+  <data name="Settings_5Minutes" xml:space="preserve">
+    <value>5 minuten</value>
+  </data>
+  <data name="Settings_15Minutes" xml:space="preserve">
+    <value>15 minuten</value>
+  </data>
+  <data name="Settings_30Minutes" xml:space="preserve">
+    <value>30 minuten</value>
+  </data>
+  <data name="Settings_60Minutes" xml:space="preserve">
+    <value>60 minuten</value>
+  </data>
+  <data name="Settings_ASafetyNetBehindInstantServer" xml:space="preserve">
+    <value>Een vangnet naast directe push van de server: QuickMail controleert je Postvak IN volgens dit schema, zodat nieuwe e-mail toch binnenkomt en gelezen berichten gesynchroniseerd worden als push wegvalt.</value>
+  </data>
+  <data name="Settings_Last7Days" xml:space="preserve">
+    <value>Afgelopen 7 dagen</value>
+  </data>
+  <data name="Settings_Last30Days" xml:space="preserve">
+    <value>Afgelopen 30 dagen</value>
+  </data>
+  <data name="Settings_Last90Days" xml:space="preserve">
+    <value>Afgelopen 90 dagen</value>
+  </data>
+  <data name="Settings_Last6Months" xml:space="preserve">
+    <value>Afgelopen 6 maanden</value>
+  </data>
+  <data name="Settings_LastYear" xml:space="preserve">
+    <value>Afgelopen jaar</value>
+  </data>
+  <data name="Settings_KeepsTheFullTextOfInbox" xml:space="preserve">
+    <value>Bewaart de volledige tekst van berichten in Postvak IN op deze computer, zodat je ze zonder verbinding kunt lezen. Nooit ruimer dan de synchronisatieperiode hierboven. Bijlagen worden opgehaald als je ze opent en hebben een verbinding nodig.</value>
+  </data>
+  <data name="Settings_AlsoKeepsTheTextOfMessages" xml:space="preserve">
+    <value>Bewaart ook de tekst van berichten in Verzonden items, Archief en je andere mappen, zodat zoeken ook daarin woorden vindt. Prullenbak, Ongewenste e-mail en Concepten worden overgeslagen.</value>
+  </data>
+  <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
+    <value>Aanbevolen: het legen van de prullenbak kun je niet ongedaan maken.</value>
+  </data>
+  <data name="Settings_RecentFoldersOnMoveAndCopy" xml:space="preserve">
+    <value>Recente mappen in de menu's Verplaatsen en Kopiëren:</value>
+  </data>
+  <data name="Settings_5Folders" xml:space="preserve">
+    <value>5 mappen</value>
+  </data>
+  <data name="Settings_10Folders" xml:space="preserve">
+    <value>10 mappen</value>
+  </data>
+  <data name="Settings_15Folders" xml:space="preserve">
+    <value>15 mappen</value>
+  </data>
+  <data name="Settings_20Folders" xml:space="preserve">
+    <value>20 mappen</value>
+  </data>
+  <data name="Settings_ClearRecentFolders" xml:space="preserve">
+    <value>Recente mappen wissen…</value>
+  </data>
+  <data name="Settings_ClearRecentFoldersName" xml:space="preserve">
+    <value>Recente mappen wissen</value>
+  </data>
+  <data name="Settings_SavingMessages" xml:space="preserve">
+    <value>Berichten opslaan</value>
+  </data>
+  <data name="Settings_SavingMessagesName" xml:space="preserve">
+    <value>Berichten opslaan</value>
+  </data>
+  <data name="Settings_SaveCtrlSSavesTheSelected" xml:space="preserve">
+    <value>Opslaan (Ctrl+S) slaat de geselecteerde berichten zonder te vragen op in deze indeling en map. Bij Opslaan als (F12) kies je elke keer zelf. Een e-mailbestand is het oorspronkelijke bericht, met bijlagen.</value>
+  </data>
+  <data name="Settings_SaveFolder" xml:space="preserve">
+    <value>Map:</value>
+  </data>
+  <data name="Settings_ChooseFolder" xml:space="preserve">
+    <value>Map kiezen…</value>
+  </data>
+  <data name="Settings_UseDocuments" xml:space="preserve">
+    <value>Documenten gebruiken</value>
+  </data>
+  <data name="Settings_UseDocumentsName" xml:space="preserve">
+    <value>Documenten gebruiken</value>
+  </data>
+  <data name="Settings_WindowsShowsANotificationWhenNew" xml:space="preserve">
+    <value>Windows toont een melding als er nieuwe e-mail in een Postvak IN binnenkomt terwijl QuickMail draait.</value>
+  </data>
+  <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
+    <value>Geldt voor gesprekken die je volgt met Ctrl+Shift+W, in elke map en niet alleen in Postvak IN. Staat los van de instelling hierboven.</value>
+  </data>
+  <data name="Settings_ClosingTheWindowHidesQuickMailTo" xml:space="preserve">
+    <value>Als je het venster sluit, gaat QuickMail naar het systeemvak in plaats van af te sluiten, zodat er meldingen blijven komen. Open het weer via het pictogram in het systeemvak of via een melding. Sluit af met Bestand en dan Afsluiten, of met Afsluiten bij het pictogram in het systeemvak.</value>
+  </data>
+  <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
+    <value>QuickMail staat altijd in het Startmenu. Deze optie zet de snelkoppeling op het bureaublad of haalt hem weg. Dit gebeurt als je de instellingen opslaat.</value>
+  </data>
+  <data name="Settings_SuggestAddressesAsIType" xml:space="preserve">
+    <value>Adressen voorstellen terwijl ik typ</value>
+  </data>
+  <data name="Settings_SuggestAddressesAsITypeName" xml:space="preserve">
+    <value>Adressen voorstellen terwijl ik typ</value>
+  </data>
+  <data name="Settings_InToCcBccAndAnHelp" xml:space="preserve">
+    <value>In Aan, Cc, Bcc en het veld Uitnodigen van een afspraak. Als dit uit staat, verschijnen er geen voorstellen.</value>
+  </data>
+  <data name="Settings_SuggestFromMyAddressBook" xml:space="preserve">
+    <value>Voorstellen uit mijn adresboek</value>
+  </data>
+  <data name="Settings_SuggestFromMyAddressBookName" xml:space="preserve">
+    <value>Voorstellen uit mijn adresboek</value>
+  </data>
+  <data name="Settings_ContactsAndGroupsIncludingContactsSyncedHelp" xml:space="preserve">
+    <value>Contactpersonen en groepen, ook contactpersonen die uit je accounts zijn gesynchroniseerd.</value>
+  </data>
+  <data name="Settings_SuggestPeopleIVeSentTo" xml:space="preserve">
+    <value>Mensen voorstellen naar wie ik heb gemaild</value>
+  </data>
+  <data name="Settings_SuggestPeopleIVeSentToName" xml:space="preserve">
+    <value>Mensen voorstellen naar wie ik heb gemaild</value>
+  </data>
+  <data name="Settings_NeedsRememberPeopleISendToHelp" xml:space="preserve">
+    <value>Hiervoor moet Onthouden naar wie ik mail hieronder aan staan.</value>
+  </data>
+  <data name="Settings_TheTwoSourcesApplyOnlyWhile" xml:space="preserve">
+    <value>Deze twee bronnen werken alleen als Adressen voorstellen terwijl ik typ aan staat.</value>
+  </data>
+  <data name="Settings_RememberPeopleISendTo" xml:space="preserve">
+    <value>Onthouden naar wie ik mail</value>
+  </data>
+  <data name="Settings_RememberPeopleISendToName" xml:space="preserve">
+    <value>Onthouden naar wie ik mail</value>
+  </data>
+  <data name="Settings_NeededForSuggestPeopleIVeHelp" xml:space="preserve">
+    <value>Nodig voor Mensen voorstellen naar wie ik heb gemaild. Wordt alleen op deze computer bewaard, los van je adresboek.</value>
+  </data>
+  <data name="Settings_NeededForSuggestPeopleIVe" xml:space="preserve">
+    <value>Nodig voor Mensen voorstellen naar wie ik heb gemaild hierboven. Wordt alleen op deze computer bewaard, los van je adresboek. Vergeten wist wie er onthouden is.</value>
+  </data>
+  <data name="Settings_ForgetPeopleIVeSentTo" xml:space="preserve">
+    <value>Vergeten naar wie ik heb gemaild…</value>
+  </data>
+  <data name="Settings_ForgetPeopleIVeSentToName" xml:space="preserve">
+    <value>Vergeten naar wie ik heb gemaild</value>
+  </data>
+  <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
+    <value>Automatisch opslaan gebeurt stil: het tijdstip van de laatste keer staat in de statusregel van het berichtvenster. Als opslaan mislukt, hoor je dat één keer.</value>
+  </data>
+  <data name="Settings_30Seconds" xml:space="preserve">
+    <value>30 seconden</value>
+  </data>
+  <data name="Settings_2Minutes" xml:space="preserve">
+    <value>2 minuten</value>
+  </data>
+  <data name="Settings_10Minutes" xml:space="preserve">
+    <value>10 minuten</value>
+  </data>
+  <data name="Settings_PlainText" xml:space="preserve">
+    <value>Platte tekst</value>
+  </data>
+  <data name="Settings_Markdown" xml:space="preserve">
+    <value>Markdown</value>
+  </data>
+  <data name="Settings_HTML" xml:space="preserve">
+    <value>HTML</value>
+  </data>
+  <data name="Settings_DraftsReopenInTheModeThey" xml:space="preserve">
+    <value>Concepten openen in de modus waarin ze zijn opgeslagen, sjablonen in platte tekst.</value>
+  </data>
+  <data name="Settings_ReplyInTheOriginalMessageS" xml:space="preserve">
+    <value>Antwoorden in de opmaak van het oorspronkelijke bericht</value>
+  </data>
+  <data name="Settings_AReplyToAnHTMLMessageHelp" xml:space="preserve">
+    <value>Een antwoord op een HTML-bericht opent in HTML, met het oorspronkelijke bericht als citaatblok in plaats van regels die met een groter-dan-teken beginnen. Een antwoord op een bericht in platte tekst opent in platte tekst, of in Markdown als dat je standaard is.</value>
+  </data>
+  <data name="Settings_TurnOffIfTheMessageStallsHelp" xml:space="preserve">
+    <value>Zet dit uit als het bericht hapert of een schermlezer regels verkeerd voorleest nadat je lange tekst hebt geplakt. Spelling controleren (F7) en Volgende spelfout (Ctrl+F7) blijven werken. Geldt voor berichten die je daarna opent.</value>
+  </data>
+  <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
+    <value>Alle eigen schermlezermeldingen van QuickMail. Als dit uit staat, hoor je alleen wat de schermlezer zelf over de bedieningselementen zegt.</value>
+  </data>
+  <data name="Settings_InstructionalHintsSuchAsHowToHelp" xml:space="preserve">
+    <value>Uitleg, bijvoorbeeld hoe je het zoekvak gebruikt</value>
+  </data>
+  <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
+    <value>Voortgang van laden en synchroniseren op de achtergrond</value>
+  </data>
+  <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
+    <value>Uitkomsten zoals het aantal zoekresultaten, bevestigingen van kopiëren, en het begin of einde van de berichtenlijst</value>
+  </data>
+  <data name="Settings_TurnOffToStopDeleteArchive" xml:space="preserve">
+    <value>Zet dit uit als meldingen over verwijderen, archiveren en verplaatsen het volgende bericht onderbreken.</value>
+  </data>
+  <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
+    <value>Als de cursor in een verkeerd gespeld woord komt. Ctrl+F7 en Ctrl+Shift+F7 melden spelling altijd, wat deze instelling ook is.</value>
+  </data>
+  <data name="Settings_SuggestionsAreReadWhenAMisspellingHelp" xml:space="preserve">
+    <value>Suggesties worden voorgelezen als een spelfout wordt gemeld</value>
+  </data>
+  <data name="Settings_SpellingSuggestionsVerbosity" xml:space="preserve">
+    <value>Hoeveel er bij spellingsuggesties wordt voorgelezen</value>
+  </data>
+  <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
+    <value>Elke suggestie begint met een nummer, bijvoorbeeld: 1: de, 2: den, 3: dan</value>
+  </data>
+  <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
+    <value>Suggesties worden zonder nummers voorgelezen, bijvoorbeeld: de, den, dan</value>
+  </data>
+  <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
+    <value>Welke velden een regel in de berichtenlijst voorleest, en in welke volgorde, stel je in via Beeld → Velden in berichtenlijst.</value>
+  </data>
+  <data name="Settings_MinutesBefore" xml:space="preserve">
+    <value>Minuten van tevoren:</value>
+  </data>
+  <data name="Settings_ReminderMinutesBeforeAppointmentName" xml:space="preserve">
+    <value>Aantal minuten herinnering voor een afspraak</value>
+  </data>
+  <data name="Settings_Advanced" xml:space="preserve">
+    <value>Geavanceerd</value>
+  </data>
+  <data name="Settings_AdvancedSettingsName" xml:space="preserve">
+    <value>Geavanceerde instellingen</value>
+  </data>
+  <data name="Settings_WhenOffTheHelpMenuStill" xml:space="preserve">
+    <value>Als dit uit staat, meldt het menu Help nog steeds beschikbare updates, maar wordt er niets gedownload of geïnstalleerd. Werkt vanaf de volgende keer dat QuickMail start. Geldt voor geïnstalleerde versies; de draagbare versie werkt zichzelf nooit bij.</value>
+  </data>
+  <data name="Settings_ShowsTheQuickMailUpdateInstalledDialog" xml:space="preserve">
+    <value>Toont het venster QuickMail-update geïnstalleerd één keer, bij de eerste start na een update.</value>
+  </data>
+  <data name="Settings_GoogleNoLongerAuthorizesQuickMailFor" xml:space="preserve">
+    <value>Google geeft QuickMail geen toestemming meer voor nieuwe accounts, dus Gmail gebruikt normaal een app-wachtwoord. Zet dit alleen aan als je toestemming van Google van vóór die wijziging is. Er komen dan een provider Gmail (aanmelden met Google) en een optie Google bij Verificatie bij. Werkt vanaf de volgende keer dat QuickMail start. Gmail-accounts die al met Google aanmelden blijven werken, of dit nu aan of uit staat.</value>
+  </data>
+  <data name="Settings_AddsPOP3SMTPToTheConnection" xml:space="preserve">
+    <value>Zet POP3/SMTP in de lijst Verbindingsmethode onder Geavanceerde instellingen bij Account toevoegen, voor e-maildiensten zonder IMAP. Werkt vanaf de volgende keer dat QuickMail start. POP3 downloadt elk bericht naar deze computer en bewaart het daar, in de eigen mappen Postvak IN, Verzonden items, Concepten en Prullenbak van QuickMail. Zodra een bericht van de server verdwijnt, is de kopie op deze computer dus de enige. Accounts die al POP3 gebruiken blijven werken, of dit nu aan of uit staat.</value>
+  </data>
+  <data name="Settings_AddsExportSettingsAndImportSettings" xml:space="preserve">
+    <value>Zet Instellingen exporteren en Instellingen importeren in het menu Bestand, om je QuickMail-instellingen naar een andere computer over te zetten. Een geëxporteerd bestand bevat je accountgegevens, handtekeningen en adresboek, maar nooit een wachtwoord. Importeren vervangt de instellingen op deze computer door die uit het bestand; er wordt eerst een kopie van de oude bewaard.</value>
+  </data>
+  <data name="Settings_DeletesTheApplicationLogTheConnection" xml:space="preserve">
+    <value>Verwijdert het programmalogboek, het logboek van de verbindingsdiagnose en eventueel opgeslagen schermafbeeldingen voor foutopsporing.</value>
+  </data>
+  <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">
+    <value>Eerst de melding, dan het tijdstip. Makkelijker te doorzoeken, omdat het logboek al op tijd staat.</value>
+  </data>
+  <data name="Settings_ExampleSyncCompleted42Messages2024" xml:space="preserve">
+    <value>Voorbeeld: Synchronisatie voltooid: 42 berichten [2024-11-15 14:23:45.123]</value>
+  </data>
+  <data name="Settings_TimestampThenMessageTheOriginalLogHelp" xml:space="preserve">
+    <value>Eerst het tijdstip, dan de melding. De oorspronkelijke opmaak.</value>
+  </data>
+  <data name="Settings_Example202411151423" xml:space="preserve">
+    <value>Voorbeeld: 2024-11-15 14:23:45.123 Synchronisatie voltooid: 42 berichten</value>
+  </data>
+  <data name="Settings_SavesAPictureOfEachWindow" xml:space="preserve">
+    <value>Slaat een afbeelding op van elk venster dat je opent, om visueel te controleren. Alleen voor deze sessie: het gaat vanzelf uit als QuickMail sluit, en zolang het aan staat waarschuwt de titelbalk van elk venster. De afbeeldingen blijven op deze computer.</value>
+  </data>
+  <data name="Settings_KeyboardShortcuts" xml:space="preserve">
+    <value>Sneltoetsen</value>
+  </data>
+  <data name="Settings_KeyboardShortcutsName" xml:space="preserve">
+    <value>Sneltoetsen</value>
+  </data>
+  <data name="Settings_ArrowToACommandThenPress" xml:space="preserve">
+    <value>Ga met de pijltoetsen naar een opdracht. Druk op Enter om een sneltoets toe te wijzen of op Delete om de standaard terug te zetten.</value>
+  </data>
+  <data name="Settings_KeyboardShortcutsListName" xml:space="preserve">
+    <value>Lijst met sneltoetsen</value>
+  </data>
+  <data name="Settings_Category" xml:space="preserve">
+    <value>Categorie</value>
+  </data>
+  <data name="Settings_Command" xml:space="preserve">
+    <value>Opdracht</value>
+  </data>
+  <data name="Settings_Shortcut" xml:space="preserve">
+    <value>Sneltoets</value>
+  </data>
+  <data name="Settings_SetShortcut" xml:space="preserve">
+    <value>Sneltoets instellen…</value>
+  </data>
+  <data name="Settings_SetShortcutForSelectedCommandName" xml:space="preserve">
+    <value>Sneltoets instellen voor de geselecteerde opdracht</value>
+  </data>
+  <data name="Settings_RestoreDefault" xml:space="preserve">
+    <value>Standaard herstellen</value>
+  </data>
+  <data name="Settings_RestoreDefaultShortcutForSelectedCommandName" xml:space="preserve">
+    <value>Standaardsneltoets herstellen voor de geselecteerde opdracht</value>
+  </data>
+  <data name="Settings_WhereQuickMailOpensEachTimeIt" xml:space="preserve">
+    <value>Waar QuickMail opent als het start. Je kunt dit ook instellen in de mappenlijst: selecteer een map, open het snelmenu en kies Instellen als startmap.</value>
+  </data>
+  <data name="Settings_HowMuchMailToCheckWhen" xml:space="preserve">
+    <value>Hoeveel e-mail QuickMail controleert bij het starten. Nieuwe e-mail komt hoe dan ook meteen binnen in je Postvak IN. Andere mappen worden bijgewerkt door de controle op de achtergrond op het tabblad Algemeen. Staat die uit, dan worden ze pas gecontroleerd als je ze opent.</value>
+  </data>
+  <data name="Settings_FastestStartChecksOnlyTheFoldersHelp" xml:space="preserve">
+    <value>Snelste start. Controleert alleen de mappen die je startmap toont. Is dat Alle e-mail, dan wordt alles gecontroleerd.</value>
+  </data>
+  <data name="Settings_ChecksEachAccountSInboxAtHelp" xml:space="preserve">
+    <value>Controleert bij het starten het Postvak IN van elk account, in welke map je ook opent.</value>
+  </data>
+  <data name="Settings_ChecksEveryFolderOnEveryAccountHelp" xml:space="preserve">
+    <value>Controleert alle mappen van alle accounts. Langzaamste start; zo werkte QuickMail voordat deze instelling bestond.</value>
+  </data>
+  <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve">
+    <value>Staat uit tot je het aanzet. QuickMail staat dan bij Opstart-apps in Taakbeheer en in Windows-instellingen onder Apps, Opstarten, waar je het ook weer kunt uitzetten. Wordt toegepast als je de instellingen opslaat.</value>
+  </data>
+  <data name="Settings_WhenWindowsStartsQuickMailItDoes" xml:space="preserve">
+    <value>Als Windows QuickMail start, opent het venster niet over waar je mee bezig bent. QuickMail start in het systeemvak als In het systeemvak blijven draaien aan staat (tabblad Algemeen), en anders geminimaliseerd op de taakbalk.</value>
+  </data>
+  <data name="Settings_AvailableInTheInstalledVersionOf" xml:space="preserve">
+    <value>Beschikbaar in de geïnstalleerde versie van QuickMail. Deze kopie is draagbaar of een ontwikkelversie, en Windows zou hem kwijtraken als hij wordt verplaatst.</value>
+  </data>
+  <data name="Settings_StartAtSignInName" xml:space="preserve">
+    <value>Starten bij aanmelden</value>
+  </data>
+  <data name="Settings_ChooseWhereMessagesOpenWhenYou" xml:space="preserve">
+    <value>Kies waar berichten openen als je op Enter drukt of er een selecteert.</value>
+  </data>
+  <data name="Settings_OpensMessagesInTheReadingPaneHelp" xml:space="preserve">
+    <value>Opent berichten in het leesvenster onder de berichtenlijst. Dit is de standaard.</value>
+  </data>
+  <data name="Settings_EnterOpensAMessageInThe" xml:space="preserve">
+    <value>Enter opent een bericht in het leesvenster onder de lijst.</value>
+  </data>
+  <data name="Settings_OpensMessagesInATabStripHelp" xml:space="preserve">
+    <value>Opent berichten in tabbladen boven de berichtenlijst.</value>
+  </data>
+  <data name="Settings_EnterOpensAMessageAsA" xml:space="preserve">
+    <value>Enter opent een bericht in een nieuw tabblad. Met Ctrl+Tab ga je naar het volgende tabblad, met Ctrl+W sluit je het.</value>
+  </data>
+  <data name="Settings_OpensEachMessageInItsOwnHelp" xml:space="preserve">
+    <value>Opent elk bericht in een eigen venster.</value>
+  </data>
+  <data name="Settings_EnterOpensAMessageInA" xml:space="preserve">
+    <value>Enter opent een bericht in een nieuw venster. In de andere modi opent Ctrl+Enter in de berichtenlijst ook een bericht in een nieuw venster.</value>
+  </data>
+  <data name="Settings_Sounds" xml:space="preserve">
+    <value>Geluiden</value>
+  </data>
+  <data name="Settings_SoundsName" xml:space="preserve">
+    <value>Geluiden</value>
+  </data>
+  <data name="Settings_ARuleSOwnSoundPlays" xml:space="preserve">
+    <value>Het eigen geluid van een regel speelt altijd, of dit nu aan of uit staat.</value>
+  </data>
+  <data name="Settings_SilencesEverythingIncludingRuleSoundsSounds" xml:space="preserve">
+    <value>Zet alles stil, ook de geluiden van regels. Geluiden blijven spelen tijdens Niet storen van Windows, tenzij je ze hier dempt.</value>
+  </data>
+  <data name="Settings_RenameScheme" xml:space="preserve">
+    <value>Naam van schema wijzigen…</value>
+  </data>
+  <data name="Settings_RenameSchemeName" xml:space="preserve">
+    <value>Naam van schema wijzigen</value>
+  </data>
+  <data name="Settings_ImportScheme" xml:space="preserve">
+    <value>Schema importeren…</value>
+  </data>
+  <data name="Settings_ImportSchemeName" xml:space="preserve">
+    <value>Schema importeren</value>
+  </data>
+  <data name="Settings_CheckForUpdatesToSoundSchemes" xml:space="preserve">
+    <value>Controleren op updates van geluidsschema's uit de galerie</value>
+  </data>
+  <data name="Settings_CheckForUpdatesToSoundSchemesName" xml:space="preserve">
+    <value>Controleren op updates van geluidsschema's uit de galerie</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>Weergave</value>
+  </data>
+  <data name="Settings_AppearanceName" xml:space="preserve">
+    <value>Weergave</value>
+  </data>
+  <data name="Settings_WindowsHighContrastIsActiveTheme" xml:space="preserve">
+    <value>Hoog contrast van Windows staat aan; de kleuren komen van Windows. Je themakeuze hieronder blijft bewaard en komt terug als Hoog contrast uit gaat.</value>
+  </data>
+  <data name="Settings_SystemFollowsTheWindowsLightOr" xml:space="preserve">
+    <value>Systeem volgt de lichte of donkere modus van Windows. Thema's kun je beheren, delen en importeren in Thema's beheren (Opdrachtenpalet: Thema's beheren).</value>
+  </data>
+  <data name="Settings_ComfortableRecommended" xml:space="preserve">
+    <value>Ruim (aanbevolen)</value>
+  </data>
+  <data name="Settings_ComfortableName" xml:space="preserve">
+    <value>Ruim</value>
+  </data>
+  <data name="Settings_MoreSpaceAroundEachMessageRow" xml:space="preserve">
+    <value>Meer ruimte rond elke regel, zodat je makkelijker kunt meekijken.</value>
+  </data>
+  <data name="Settings_Compact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="Settings_CompactName" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="Settings_TighterRowsMoreMessagesVisibleAt" xml:space="preserve">
+    <value>Smallere regels, zodat je meer berichten tegelijk ziet.</value>
+  </data>
+  <data name="Settings_OverridesTheColorsAndFontsChosen" xml:space="preserve">
+    <value>Negeert de kleuren en lettertypen die de afzender heeft gekozen. Zet dit aan als berichten slecht leesbare kleuren hebben.</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>_Opslaan</value>
+  </data>
+  <data name="Settings_SaveSettingsName" xml:space="preserve">
+    <value>Instellingen opslaan</value>
+  </data>
+  <data name="Settings_Cancel" xml:space="preserve">
+    <value>A_nnuleren</value>
+  </data>
+  <data name="Settings_NewSoundSchemeTitle" xml:space="preserve">
+    <value>Nieuw geluidsschema</value>
+  </data>
+  <data name="Settings_CopySoundSchemeTitle" xml:space="preserve">
+    <value>Geluidsschema kopiëren</value>
+  </data>
+  <data name="Settings_RenameSoundSchemeTitle" xml:space="preserve">
+    <value>Naam van geluidsschema wijzigen</value>
+  </data>
+  <data name="Settings_SoundSchemeNotMade" xml:space="preserve">
+    <value>Het geluidsschema kon niet worden gemaakt.</value>
+  </data>
+  <data name="Settings_SoundSchemeGoneForCopy" xml:space="preserve">
+    <value>Het geluidsschema {0} is er niet meer om te kopiëren.</value>
+  </data>
+  <data name="Settings_DeleteLogsTitle" xml:space="preserve">
+    <value>Logboeken verwijderen</value>
+  </data>
+  <data name="Settings_ShortcutAssigned" xml:space="preserve">
+    <value>{0} toegewezen aan {1}</value>
+  </data>
+  <data name="Settings_ShortcutRestored" xml:space="preserve">
+    <value>{0} hersteld voor {1}</value>
+  </data>
+  <data name="Settings_RestoreDefaultQuestion" xml:space="preserve">
+    <value>{0} is nu toegewezen aan {1}. Teruggeven aan {2} en weghalen bij {1}?</value>
+  </data>
+  <data name="Settings_RestoreDefaultTitle" xml:space="preserve">
+    <value>Standaard herstellen</value>
+  </data>
+  <data name="SettingsVm_ScreenshotCaptureFailed" xml:space="preserve">
+    <value>Schermafbeeldingen maken kon niet worden aangezet. Kijk in het logboek voor details.</value>
+  </data>
+  <data name="SettingsVm_ScreenshotCaptureOn" xml:space="preserve">
+    <value>Schermafbeeldingen maken staat aan. QuickMail slaat deze sessie schermafbeeldingen op de schijf op.</value>
+  </data>
+  <data name="SettingsVm_ScreenshotCaptureOff" xml:space="preserve">
+    <value>Schermafbeeldingen maken staat uit.</value>
+  </data>
+  <data name="SettingsVm_LaunchAtSignInDisabledInWindows" xml:space="preserve">
+    <value>Uitgezet in de Windows-instellingen voor opstart-apps, dus Windows start QuickMail niet. Als je dit aanvinkt, gaat het weer aan.</value>
+  </data>
+  <data name="SettingsVm_DefaultRuleSound" xml:space="preserve">
+    <value>Standaardgeluid</value>
+  </data>
+  <data name="SettingsVm_SoundNone" xml:space="preserve">
+    <value>Geen</value>
+  </data>
+  <data name="SettingsVm_SchemeNameEmpty" xml:space="preserve">
+    <value>Typ een naam voor het geluidsschema.</value>
+  </data>
+  <data name="SettingsVm_SchemeNameMultiline" xml:space="preserve">
+    <value>De naam van een schema moet op één regel.</value>
+  </data>
+  <data name="SettingsVm_SchemeNameTooLong" xml:space="preserve">
+    <value>Die naam is te lang. Gebruik maximaal {0} tekens.</value>
+  </data>
+  <data name="SettingsVm_SchemeNameTaken" xml:space="preserve">
+    <value>Er is al een geluidsschema met de naam {0}. Kies een andere naam.</value>
+  </data>
+  <data name="SettingsVm_SchemeFilesNotCopied" xml:space="preserve">
+    <value>Niet alle geluidsbestanden van {0} konden worden gekopieerd. Gebeurtenissen waarvan het bestand ontbreekt, spelen een ingebouwd geluid.</value>
+  </data>
+  <data name="SettingsVm_SchemeRenameFailed" xml:space="preserve">
+    <value>De naam van het geluidsschema kon niet worden gewijzigd.</value>
+  </data>
+  <data name="SettingsVm_SchemeGone" xml:space="preserve">
+    <value>Dat geluidsschema is er niet meer.</value>
+  </data>
+  <data name="SettingsVm_DeleteSchemeQuestion" xml:space="preserve">
+    <value>Het geluidsschema {0} en de geluidsbestanden ervan verwijderen?</value>
+  </data>
+  <data name="SettingsVm_DeleteSchemeTitle" xml:space="preserve">
+    <value>Geluidsschema verwijderen</value>
+  </data>
+  <data name="SettingsVm_ResetSchemeQuestion" xml:space="preserve">
+    <value>{0} terugzetten zoals het geleverd is? Elke gebeurtenis krijgt weer het oorspronkelijke geluid.</value>
+  </data>
+  <data name="SettingsVm_ResetSchemeTitle" xml:space="preserve">
+    <value>Geluidsschema herstellen</value>
+  </data>
+  <data name="SettingsVm_SchemeExportFailed" xml:space="preserve">
+    <value>Het geluidsschema kon niet worden opgeslagen. {0}</value>
+  </data>
+  <data name="SettingsVm_SchemeAdded" xml:space="preserve">
+    <value>Geluidsschema {0} toegevoegd.</value>
+  </data>
+  <data name="SettingsVm_SchemeUpdated" xml:space="preserve">
+    <value>{0} bijgewerkt.</value>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileQuestion" xml:space="preserve">
+    <value>Het geluidsbestand {0} uit het geluidsschema {1} verwijderen?</value>
+  </data>
+  <data name="SettingsVm_RemoveSoundFileTitle" xml:space="preserve">
+    <value>Geluidsbestand verwijderen</value>
+  </data>
+  <data name="SettingsVm_NoOneRemembered" xml:space="preserve">
+    <value>Er wordt niemand onthouden.</value>
+  </data>
+  <data name="SettingsVm_ForgetPeopleTitle" xml:space="preserve">
+    <value>Mensen vergeten aan wie ik stuurde</value>
+  </data>
+  <data name="SettingsVm_ForgetPeopleFailed" xml:space="preserve">
+    <value>Kon de mensen aan wie je stuurde niet vergeten. {0}</value>
+  </data>
+  <data name="SettingsVm_NoRecentFolders" xml:space="preserve">
+    <value>Er zijn geen recente mappen om te wissen.</value>
+  </data>
+  <data name="SettingsVm_ClearRecentFoldersQuestion" xml:space="preserve">
+    <value>De recente mappen wissen uit de menu's Naar map verplaatsen en Naar map kopiëren, voor alle accounts? Je mappen en berichten veranderen niet.</value>
+  </data>
+  <data name="SettingsVm_ClearRecentFoldersTitle" xml:space="preserve">
+    <value>Recente mappen wissen</value>
+  </data>
+  <data name="SettingsVm_RecentFoldersCleared" xml:space="preserve">
+    <value>Recente mappen gewist.</value>
+  </data>
+  <data name="SettingsVm_EnterPasswordFor" xml:space="preserve">
+    <value>Vul het wachtwoord in voor {0}.</value>
+  </data>
+  <data name="SettingsVm_SigningInTo" xml:space="preserve">
+    <value>Aanmelden bij {0}…</value>
+  </data>
+  <data name="SettingsVm_ImportedSignedIn" xml:space="preserve">
+    <value>{0} is aangemeld.</value>
+  </data>
+  <data name="SettingsVm_ImportedSignInFailed" xml:space="preserve">
+    <value>{0} is niet aangemeld. Controleer het wachtwoord of probeer het opnieuw.</value>
+  </data>
+</root>

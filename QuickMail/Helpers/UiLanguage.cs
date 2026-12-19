@@ -14,11 +14,14 @@ public static class UiLanguage
     public const string FollowWindows = "";
 
     /// <summary>
-    /// The languages QuickMail can be shown in, English first. A translation is added here only
-    /// once it has been reviewed (spec, phase 4); until then its resources may exist but can't
-    /// be chosen.
+    /// The languages QuickMail can be shown in, English first, and the gate on every translation:
+    /// a language not listed here is never shown, whether chosen in Settings or followed from
+    /// Windows, even when its resources are built into the app (see <see cref="Apply"/>). A
+    /// translation is added here once it has been reviewed (spec, phase 4). Dutch (nl,
+    /// contributed in #1288) is listed on the l10n branch for preview builds, so the translator
+    /// can try it; it is partial, and what it lacks shows in English.
     /// </summary>
-    public static IReadOnlyList<string> Available { get; } = ["en"];
+    public static IReadOnlyList<string> Available { get; } = ["en", "nl"];
 
     /// <summary>
     /// The setting as stored: <see cref="FollowWindows"/>, or a language tag in
@@ -35,10 +38,8 @@ public static class UiLanguage
     }
 
     /// <summary>
-    /// The UI culture to apply for the setting, or null to leave the culture as Windows set it.
-    /// Following Windows changes nothing: resources fall back to English by themselves for a
-    /// language with no translation. Leaving the culture alone also keeps everything that reads
-    /// it today (the <c>lang</c> of sent HTML, #1310) exactly as it was.
+    /// The UI culture to apply for a language chosen in Settings, or null when the setting
+    /// follows Windows (see <see cref="FollowingWindows"/> for that case).
     /// </summary>
     public static CultureInfo? Resolve(string? configured, IReadOnlyList<string> available)
     {
@@ -47,14 +48,53 @@ public static class UiLanguage
     }
 
     /// <summary>
+    /// Following Windows: null to leave the UI culture as Windows set it, or English when the
+    /// Windows display language has no offered translation. ResourceManager would otherwise pick
+    /// any translation built into the app, offered or not, so a translation still under review
+    /// would show on that Windows language. Pinning to English shows what such a user saw before;
+    /// <see cref="WindowsUiCulture"/> keeps the Windows language for what leaves the app (the
+    /// <c>lang</c> of sent HTML, #1310). The pseudo-locale, a developer's display language, is
+    /// left alone so it still shows the pseudo-language.
+    /// </summary>
+    public static CultureInfo? FollowingWindows(CultureInfo windows, IReadOnlyList<string> available)
+    {
+        if (string.Equals(windows.Name, PseudoLocale, StringComparison.OrdinalIgnoreCase)) return null;
+        var shown = Resources.StringsHelper.ShownLanguage(windows, available);
+        if (!string.Equals(shown, "en", StringComparison.OrdinalIgnoreCase)) return null;   // an offered translation
+        return windows.TwoLetterISOLanguageName == "en" ? null : CultureInfo.GetCultureInfo("en");
+    }
+
+    /// <summary>True when following Windows pinned the UI to English (see <see cref="FollowingWindows"/>).</summary>
+    public static bool PinnedToEnglish { get; private set; }
+
+    /// <summary>
+    /// The language of what leaves the app, such as the <c>lang</c> of sent HTML: the Windows
+    /// display language when the UI shows the pseudo-language or was pinned to English, and
+    /// otherwise the UI language: the Windows language when following an offered one, and the
+    /// chosen language when one is picked in Settings.
+    /// </summary>
+    public static CultureInfo ContentCulture =>
+        ContentCultureFor(IsPseudo, PinnedToEnglish, WindowsUiCulture, CultureInfo.CurrentUICulture);
+
+    /// <summary>The rule behind <see cref="ContentCulture"/>, kept pure so it can be tested.</summary>
+    public static CultureInfo ContentCultureFor(bool isPseudo, bool pinned, CultureInfo windowsCulture, CultureInfo currentUICulture) =>
+        isPseudo || pinned ? windowsCulture : currentUICulture;
+
+    /// <summary>
     /// Applies the setting to this thread and every thread started after it. Only the UI culture
     /// changes: dates and numbers keep following the Windows regional format, as they do in other
     /// Windows programs.
     /// </summary>
     public static void Apply(string? configured)
     {
+        WindowsUiCulture = CultureInfo.CurrentUICulture;
         var culture = Resolve(configured, Available);
-        if (culture == null) return;
+        if (culture == null)
+        {
+            culture = FollowingWindows(CultureInfo.CurrentUICulture, Available);
+            if (culture == null) return;
+            PinnedToEnglish = true;
+        }
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
     }
@@ -74,9 +114,10 @@ public static class UiLanguage
     public static bool IsPseudo { get; private set; }
 
     /// <summary>
-    /// The Windows display language as it was before <see cref="ApplyPseudo"/>. Whatever reads
-    /// the UI culture for something that leaves the app, such as the <c>lang</c> of sent mail,
-    /// uses this in a pseudo-language run rather than tagging real mail "qps".
+    /// The UI culture before QuickMail changed it: the Windows display language, or the language
+    /// chosen in Settings when a pseudo-language run follows that choice. Read through
+    /// <see cref="ContentCulture"/> for what leaves the app, so a pseudo-language run doesn't tag
+    /// real mail "qps" and a pinned-to-English run keeps the Windows language.
     /// </summary>
     public static CultureInfo WindowsUiCulture { get; private set; } = CultureInfo.CurrentUICulture;
 
@@ -95,7 +136,7 @@ public static class UiLanguage
     /// </summary>
     public static void ApplyPseudo(string profileDir)
     {
-        WindowsUiCulture = CultureInfo.CurrentUICulture;
+        if (!PinnedToEnglish) WindowsUiCulture = CultureInfo.CurrentUICulture;
         var culture = CultureInfo.GetCultureInfo(PseudoLocale);
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
