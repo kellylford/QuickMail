@@ -54,6 +54,25 @@ public class SettingsControlNameTests
         Assert.Equal(label, control.Name);
     }
 
+    // Tabs are reached with Ctrl+Tab, so their headers take no access key: one would clash with
+    // the letters of the controls on whichever tab is showing.
+    [Fact]
+    public void NoTabHeaderHasAnAccessKey()
+    {
+        var path = Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml");
+        var headers = XamlSource.Load(path).Descendants()
+            .Where(e => e.Name.LocalName == "TabItem")
+            .Select(e => e.Attribute("Header")?.Value)
+            .ToList();
+
+        Assert.True(headers.Count >= 7, $"Only {headers.Count} tabs were found; the scan is not reading the file.");
+        Assert.All(headers, h =>
+        {
+            Assert.True(h is not null, "A tab header is not set as an attribute; this test can't check it.");
+            Assert.DoesNotContain("_", h, StringComparison.Ordinal);
+        });
+    }
+
     // Every CheckBox, RadioButton and Button with text Content: the text with the access-key
     // underscore, a trailing ellipsis, colon, or "(recommended)" / "(default)" removed (none of
     // them is part of the label a person says), and its AutomationProperties.Name if it sets one.

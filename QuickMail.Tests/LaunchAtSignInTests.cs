@@ -675,10 +675,10 @@ public class LaunchAtSignInDialogTests
     public void StartupTab_AccessKeys_DoNotCollide_WithEachOther_OrTheDialogWideKeys()
     {
         // WPF cycles between duplicate access keys instead of activating, so a collision costs the
-        // user the keystroke entirely. Dialog-wide: the tab headers and Save/Cancel.
+        // user the keystroke entirely. Dialog-wide: Save and Cancel (tab headers take no access key).
         var xaml = XamlSource.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "SettingsDialog.xaml"));
 
-        var start = xaml.IndexOf("<TabItem Header=\"Start_up\"", StringComparison.Ordinal);
+        var start = xaml.IndexOf("<TabItem Header=\"Startup\"", StringComparison.Ordinal);
         Assert.True(start >= 0, "Startup tab not found");
         var end = xaml.IndexOf("<TabItem ", start + 1, StringComparison.Ordinal);
         var tab = xaml[start..end];
@@ -687,11 +687,8 @@ public class LaunchAtSignInDialogTests
             Regex.Matches(text, "(?:Content|Header)=\"[^\"]*?_([A-Za-z0-9])")
                  .Select(m => char.ToUpperInvariant(m.Groups[1].Value[0]));
 
-        var dialogWide = Regex.Matches(xaml, "<TabItem Header=\"[^\"]*?_([A-Za-z])")
-            .Select(m => char.ToUpperInvariant(m.Groups[1].Value[0]))
-            .Concat(new[] { 'S', 'C' })   // _Save, _Cancel
-            .ToList();
-        var tabKeys = Keys(tab).Skip(1).ToList();   // the first is the tab's own header, counted above
+        var dialogWide = new List<char> { 'S', 'C' };   // _Save, _Cancel
+        var tabKeys = Keys(tab).ToList();
 
         var all = dialogWide.Concat(tabKeys).ToList();
         var duplicates = all.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key).ToList();

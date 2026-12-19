@@ -2877,7 +2877,7 @@ Alongside what you type, an in-app report (options 1 and 2) adds a short **Envir
 
 ## Settings
 
-Press **Ctrl+,** to open Settings. The **Sounds** tab has no access key, so reach it with **Ctrl+Tab** or the arrow keys; see [Sounds](sounds.html).
+Press **Ctrl+,** to open Settings. Move between its tabs with **Ctrl+Tab** and **Ctrl+Shift+Tab**, or the arrow keys on a tab. For sounds, see [Sounds](sounds.html).
 
 ### General
 
