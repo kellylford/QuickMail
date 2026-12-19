@@ -109,9 +109,8 @@ public class LocalizedAccessKeyTests
     }
 
     /// <summary>
-    /// A Settings tab header. Tab headers have no access keys (the underscores leave the English
-    /// at the next sync from main), so a translation leaves them out and they take part in no
-    /// clash check.
+    /// A Settings tab header. Tabs take no access key (Ctrl+Tab moves between them), so a
+    /// translation adds no underscore and tab headers take part in no clash check.
     /// </summary>
     private static bool IsSettingsTabHeader(Entry e) =>
         e.Comment.StartsWith("Settings window: tab name", StringComparison.Ordinal);
