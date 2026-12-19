@@ -5641,7 +5641,7 @@
   </data>
   <data name="Settings_GeneralSettingsName" xml:space="preserve">
     <value>General settings</value>
-    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_General; keep it a short label.</comment>
+    <comment>Settings window: screen reader name of the General tab. Its visible text is Settings_General; keep this a short label.</comment>
   </data>
   <data name="Settings_MessageList" xml:space="preserve">
     <value>Message _List</value>
@@ -5649,7 +5649,7 @@
   </data>
   <data name="Settings_MessageListSettingsName" xml:space="preserve">
     <value>Message list settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageList; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Message List group. Its visible text is Settings_MessageList; keep this a short label.</comment>
   </data>
   <data name="Settings_PreviewLines" xml:space="preserve">
     <value>Preview _lines:</value>
@@ -5689,7 +5689,7 @@
   </data>
   <data name="Settings_ReadMessagesAsPlainTextName" xml:space="preserve">
     <value>Read messages as plain text</value>
-    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_ReadMessagesAsPlainText, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. Use the same words as Settings_ReadMessagesAsPlainText, without the underscore.</comment>
   </data>
   <data name="Settings_ShowPicturesIncludedInMessages" xml:space="preserve">
     <value>Show pictures included in messages</value>
@@ -5697,7 +5697,7 @@
   </data>
   <data name="Settings_ShowPicturesIncludedInMessagesName" xml:space="preserve">
     <value>Show pictures included in messages</value>
-    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_ShowPicturesIncludedInMessages, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. Use the same words as Settings_ShowPicturesIncludedInMessages.</comment>
   </data>
   <data name="Settings_LoadPicturesFromTheWebAutomatically" xml:space="preserve">
     <value>Load pictures from the web automatically</value>
@@ -5705,7 +5705,7 @@
   </data>
   <data name="Settings_LoadPicturesFromTheWebAutomaticallyName" xml:space="preserve">
     <value>Load pictures from the web automatically</value>
-    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_LoadPicturesFromTheWebAutomatically, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. Use the same words as Settings_LoadPicturesFromTheWebAutomatically.</comment>
   </data>
   <data name="Settings_View" xml:space="preserve">
     <value>_View</value>
@@ -5713,7 +5713,7 @@
   </data>
   <data name="Settings_ViewSettingsName" xml:space="preserve">
     <value>View settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_View; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the View group. Its visible text is Settings_View; keep this a short label.</comment>
   </data>
   <data name="Settings_DisplayMode" xml:space="preserve">
     <value>Display mode:</value>
@@ -5741,7 +5741,7 @@
   </data>
   <data name="Settings_RememberViewSettingsForEachFolderName" xml:space="preserve">
     <value>Remember view settings for each folder</value>
-    <comment>Settings window, General tab, View group: screen reader name of the check box. The same words as Settings_RememberViewSettingsForEachFolder, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, View group: screen reader name of the check box. Use the same words as Settings_RememberViewSettingsForEachFolder, without the underscore.</comment>
   </data>
   <data name="Settings_EachFolderOpensTheWayYou" xml:space="preserve">
     <value>Each folder opens the way you last left it. The display mode above applies to folders you have not changed.</value>
@@ -5753,7 +5753,7 @@
   </data>
   <data name="Settings_SynchronizationSettingsName" xml:space="preserve">
     <value>Synchronization settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Sync; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Sync group. Its visible text is Settings_Sync; keep this a short label.</comment>
   </data>
   <data name="Settings_SyncRange" xml:space="preserve">
     <value>Sync _range:</value>
@@ -5877,7 +5877,7 @@
   </data>
   <data name="Settings_MailActionSettingsName" xml:space="preserve">
     <value>Mail action settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_MailActions; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Mail Actions group. Its visible text is Settings_MailActions; keep this a short label.</comment>
   </data>
   <data name="Settings_ConfirmBeforeEmptyingTrash" xml:space="preserve">
     <value>Confirm before emptying _trash</value>
@@ -5885,7 +5885,7 @@
   </data>
   <data name="Settings_ShowAConfirmationDialogBeforePermanentlyName" xml:space="preserve">
     <value>Show a confirmation dialog before permanently deleting all messages in trash</value>
-    <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Names the control whose visible text is Settings_ConfirmBeforeEmptyingTrash; keep it a short label.</comment>
+    <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Its visible text is Settings_ConfirmBeforeEmptyingTrash; keep this a short label.</comment>
   </data>
   <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
     <value>Recommended: emptying trash cannot be undone.</value>
@@ -5917,7 +5917,7 @@
   </data>
   <data name="Settings_ClearRecentFoldersName" xml:space="preserve">
     <value>Clear recent folders</value>
-    <comment>Settings window, General tab, Mail Actions group: screen reader name of the button. Names the control whose visible text is Settings_ClearRecentFolders; keep it a short label.</comment>
+    <comment>Settings window, General tab, Mail Actions group: screen reader name of the button. Use the same words as Settings_ClearRecentFolders in sentence case, without the ellipsis.</comment>
   </data>
   <data name="Settings_SavingMessages" xml:space="preserve">
     <value>Saving Messages</value>
@@ -5925,7 +5925,7 @@
   </data>
   <data name="Settings_SavingMessagesName" xml:space="preserve">
     <value>Saving messages</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_SavingMessages; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Saving Messages group. Use the same words as Settings_SavingMessages in sentence case.</comment>
   </data>
   <data name="Settings_SaveCtrlSSavesTheSelected" xml:space="preserve">
     <value>Save (Ctrl+S) saves the selected messages in this format and folder without asking. Save As (F12) lets you choose each time. An email message file is the original message, attachments included.</value>
@@ -5945,7 +5945,7 @@
   </data>
   <data name="Settings_ChooseSaveFolderName" xml:space="preserve">
     <value>Choose save folder</value>
-    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Names the control whose visible text is Settings_ChooseFolder; keep it a short label.</comment>
+    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Its visible text is Settings_ChooseFolder; keep this a short label.</comment>
   </data>
   <data name="Settings_UseDocuments" xml:space="preserve">
     <value>Use Documents</value>
@@ -5953,7 +5953,7 @@
   </data>
   <data name="Settings_UseDocumentsName" xml:space="preserve">
     <value>Use Documents</value>
-    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. The same words as Settings_UseDocuments, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Use the same words as Settings_UseDocuments.</comment>
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>_Notifications</value>
@@ -5961,7 +5961,7 @@
   </data>
   <data name="Settings_NotificationSettingsName" xml:space="preserve">
     <value>Notification settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Notifications; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Notifications group. Its visible text is Settings_Notifications; keep this a short label.</comment>
   </data>
   <data name="Settings_ShowANotificationWhenNewMail" xml:space="preserve">
     <value>Show a _notification when new mail arrives</value>
@@ -5969,7 +5969,7 @@
   </data>
   <data name="Settings_ShowANotificationWhenNewMailName" xml:space="preserve">
     <value>Show a notification when new mail arrives</value>
-    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_ShowANotificationWhenNewMail, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. Use the same words as Settings_ShowANotificationWhenNewMail, without the underscore.</comment>
   </data>
   <data name="Settings_WindowsShowsANotificationWhenNew" xml:space="preserve">
     <value>Windows shows a notification when new mail arrives in an inbox while QuickMail is running.</value>
@@ -5981,7 +5981,7 @@
   </data>
   <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
     <value>Show a notification when a watched conversation gets a reply</value>
-    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_ShowANotificationWhenAWatched, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. Use the same words as Settings_ShowANotificationWhenAWatched, without the underscore.</comment>
   </data>
   <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
     <value>Applies to conversations you watch with Ctrl+Shift+W, in every folder rather than only the inbox. Independent of the setting above.</value>
@@ -5993,7 +5993,7 @@
   </data>
   <data name="Settings_KeepRunningInTheNotificationAreaName" xml:space="preserve">
     <value>Keep running in the notification area when I close the window</value>
-    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_KeepRunningInTheNotificationArea, without the underscore or the ellipsis. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. Use the same words as Settings_KeepRunningInTheNotificationArea, without the underscore. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
   </data>
   <data name="Settings_ClosingTheWindowHidesQuickMailTo" xml:space="preserve">
     <value>Closing the window hides QuickMail to the notification area (system tray) instead of exiting, so notifications keep arriving. Restore it from the tray icon or a notification; use File then Exit, or the tray icon's Exit, to quit.</value>
@@ -6005,7 +6005,7 @@
   </data>
   <data name="Settings_DesktopShortcutSettingsName" xml:space="preserve">
     <value>Desktop shortcut settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_DesktopShortcut; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Desktop Shortcut group. Its visible text is Settings_DesktopShortcut; keep this a short label.</comment>
   </data>
   <data name="Settings_KeepAQuickMailShortcutOnThe" xml:space="preserve">
     <value>Keep a QuickMail shortcut _on the desktop</value>
@@ -6013,7 +6013,7 @@
   </data>
   <data name="Settings_DesktopShortcutName" xml:space="preserve">
     <value>Desktop shortcut</value>
-    <comment>Settings window, General tab, Desktop Shortcut group: screen reader name of the check box. Names the control whose visible text is Settings_KeepAQuickMailShortcutOnThe; keep it a short label.</comment>
+    <comment>Settings window, General tab, Desktop Shortcut group: screen reader name of the check box. Its visible text is Settings_KeepAQuickMailShortcutOnThe; keep this a short label.</comment>
   </data>
   <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
     <value>The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved.</value>
@@ -6025,7 +6025,7 @@
   </data>
   <data name="Settings_ComposingSettingsName" xml:space="preserve">
     <value>Composing settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Composing; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Composing group. Its visible text is Settings_Composing; keep this a short label.</comment>
   </data>
   <data name="Settings_ConfirmBeforeSendingAMessage" xml:space="preserve">
     <value>Confirm _before sending a message</value>
@@ -6033,7 +6033,7 @@
   </data>
   <data name="Settings_ConfirmBeforeSendingAMessageName" xml:space="preserve">
     <value>Confirm before sending a message</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_ConfirmBeforeSendingAMessage, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_ConfirmBeforeSendingAMessage, without the underscore.</comment>
   </data>
   <data name="Settings_SuggestAddressesAsIType" xml:space="preserve">
     <value>Suggest addresses as I type</value>
@@ -6041,7 +6041,7 @@
   </data>
   <data name="Settings_SuggestAddressesAsITypeName" xml:space="preserve">
     <value>Suggest addresses as I type</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestAddressesAsIType, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_SuggestAddressesAsIType.</comment>
   </data>
   <data name="Settings_InToCcBccAndAnHelp" xml:space="preserve">
     <value>In To, Cc, Bcc and an appointment's Invite field. When off, no suggestions appear.</value>
@@ -6053,7 +6053,7 @@
   </data>
   <data name="Settings_SuggestFromMyAddressBookName" xml:space="preserve">
     <value>Suggest from my address book</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestFromMyAddressBook, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_SuggestFromMyAddressBook.</comment>
   </data>
   <data name="Settings_ContactsAndGroupsIncludingContactsSyncedHelp" xml:space="preserve">
     <value>Contacts and groups, including contacts synced from your accounts.</value>
@@ -6065,7 +6065,7 @@
   </data>
   <data name="Settings_SuggestPeopleIVeSentToName" xml:space="preserve">
     <value>Suggest people I've sent to</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestPeopleIVeSentTo, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_SuggestPeopleIVeSentTo.</comment>
   </data>
   <data name="Settings_NeedsRememberPeopleISendToHelp" xml:space="preserve">
     <value>Needs Remember people I send to, below.</value>
@@ -6081,7 +6081,7 @@
   </data>
   <data name="Settings_RememberPeopleISendToName" xml:space="preserve">
     <value>Remember people I send to</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_RememberPeopleISendTo, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_RememberPeopleISendTo.</comment>
   </data>
   <data name="Settings_NeededForSuggestPeopleIVeHelp" xml:space="preserve">
     <value>Needed for Suggest people I've sent to. Kept on this computer only, apart from your address book.</value>
@@ -6097,7 +6097,7 @@
   </data>
   <data name="Settings_ForgetPeopleIVeSentToName" xml:space="preserve">
     <value>Forget people I've sent to</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the button. Names the control whose visible text is Settings_ForgetPeopleIVeSentTo; keep it a short label.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the button. Use the same words as Settings_ForgetPeopleIVeSentTo in sentence case, without the ellipsis.</comment>
   </data>
   <data name="Settings_AutomaticallySaveDraftsWhileComposing" xml:space="preserve">
     <value>Automatically save _drafts while composing</value>
@@ -6105,7 +6105,7 @@
   </data>
   <data name="Settings_AutomaticallySaveTheMessageAsAName" xml:space="preserve">
     <value>Automatically save the message as a draft while composing</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Names the control whose visible text is Settings_AutomaticallySaveDraftsWhileComposing; keep it a short label.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Its visible text is Settings_AutomaticallySaveDraftsWhileComposing; keep this a short label.</comment>
   </data>
   <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
     <value>Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once.</value>
@@ -6177,7 +6177,7 @@
   </data>
   <data name="Settings_ScreenReaderAnnouncementSettingsName" xml:space="preserve">
     <value>Screen reader announcement settings</value>
-    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_ScreenReaderAnnouncements; keep it a short label.</comment>
+    <comment>Settings window, General tab: screen reader name of the Screen Reader Announcements group. Its visible text is Settings_ScreenReaderAnnouncements; keep this a short label.</comment>
   </data>
   <data name="Settings_EnableCustomAnnouncements" xml:space="preserve">
     <value>Enable custom _announcements</value>
@@ -6253,7 +6253,7 @@
   </data>
   <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
     <value>Numbers with suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. The same words as Settings_NumbersWithSuggestions, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_NumbersWithSuggestions, without the underscore.</comment>
   </data>
   <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
     <value>Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them</value>
@@ -6265,7 +6265,7 @@
   </data>
   <data name="Settings_JustSuggestionsName" xml:space="preserve">
     <value>Just suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. The same words as Settings_JustSuggestions, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_JustSuggestions, without the underscore.</comment>
   </data>
   <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
     <value>Suggestions are read without numbers, for example: the, then, them</value>
@@ -6277,7 +6277,7 @@
   </data>
   <data name="Settings_AnnounceBlockTypeSuchAsHeadingName" xml:space="preserve">
     <value>Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Names the control whose visible text is Settings_AnnounceFormattingWhileNavigatingInHTML; keep it a short label.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Its visible text is Settings_AnnounceFormattingWhileNavigatingInHTML; keep this a short label.</comment>
   </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Which fields message list rows speak, and in what order, is set in View → Message List Fields.</value>
@@ -6289,7 +6289,7 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
     <value>Show field labels in the contact list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheContact, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_ShowFieldLabelsInTheContact, without the underscore.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
     <value>Show field labels in the _calendar event list</value>
@@ -6297,7 +6297,7 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
     <value>Show field labels in the calendar event list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheCalendar, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_ShowFieldLabelsInTheCalendar, without the underscore.</comment>
   </data>
   <data name="Settings_ShowFieldLabelsInTheRules" xml:space="preserve">
     <value>Show field labels in the r_ules list</value>
@@ -6305,7 +6305,7 @@
   </data>
   <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
     <value>Show field labels in the rules list</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheRules, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_ShowFieldLabelsInTheRules, without the underscore.</comment>
   </data>
   <data name="Settings_RemindMeBeforeAppointments" xml:space="preserve">
     <value>Remind me before appoin_tments</value>
@@ -6313,15 +6313,15 @@
   </data>
   <data name="Settings_RemindMeBeforeAppointmentsName" xml:space="preserve">
     <value>Remind me before appointments</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_RemindMeBeforeAppointments, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_RemindMeBeforeAppointments, without the underscore.</comment>
   </data>
   <data name="Settings_MinutesBefore" xml:space="preserve">
     <value>Minutes before:</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: label of the reminder minutes box.</comment>
   </data>
   <data name="Settings_ReminderMinutesBeforeAppointmentName" xml:space="preserve">
     <value>Reminder minutes before appointment</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the text box.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the text box. Its visible text is Settings_MinutesBefore; keep this a short label.</comment>
   </data>
   <data name="Settings_Advanced" xml:space="preserve">
     <value>_Advanced</value>
@@ -6329,7 +6329,7 @@
   </data>
   <data name="Settings_AdvancedSettingsName" xml:space="preserve">
     <value>Advanced settings</value>
-    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Advanced; keep it a short label.</comment>
+    <comment>Settings window: screen reader name of the Advanced tab. Its visible text is Settings_Advanced; keep this a short label.</comment>
   </data>
   <data name="Settings_Updates" xml:space="preserve">
     <value>_Updates</value>
@@ -6337,7 +6337,7 @@
   </data>
   <data name="Settings_UpdateSettingsName" xml:space="preserve">
     <value>Update settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_Updates; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Updates group. Its visible text is Settings_Updates; keep this a short label.</comment>
   </data>
   <data name="Settings_DownloadAndInstallUpdatesAutomatically" xml:space="preserve">
     <value>Do_wnload and install updates automatically</value>
@@ -6345,7 +6345,7 @@
   </data>
   <data name="Settings_DownloadAndInstallUpdatesAutomaticallyName" xml:space="preserve">
     <value>Download and install updates automatically</value>
-    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. The same words as Settings_DownloadAndInstallUpdatesAutomatically, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. Use the same words as Settings_DownloadAndInstallUpdatesAutomatically, without the underscore.</comment>
   </data>
   <data name="Settings_WhenOffTheHelpMenuStill" xml:space="preserve">
     <value>When off, the Help menu still reports available updates but nothing is downloaded or installed. Takes effect the next time QuickMail starts. Applies to installed copies; the portable exe never updates itself.</value>
@@ -6357,7 +6357,7 @@
   </data>
   <data name="Settings_ShowAMessageAfterAnUpdateName" xml:space="preserve">
     <value>Show a message after an update has been installed</value>
-    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. The same words as Settings_ShowAMessageAfterAnUpdate, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. Use the same words as Settings_ShowAMessageAfterAnUpdate, without the underscore.</comment>
   </data>
   <data name="Settings_ShowsTheQuickMailUpdateInstalledDialog" xml:space="preserve">
     <value>Shows the QuickMail Update Installed dialog once, on the first start after an update.</value>
@@ -6369,7 +6369,7 @@
   </data>
   <data name="Settings_ScreenReaderTypingSettingsName" xml:space="preserve">
     <value>Screen reader typing settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_ScreenReaderTyping; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Screen Reader Typing group. Its visible text is Settings_ScreenReaderTyping; keep this a short label.</comment>
   </data>
   <data name="Settings_NVDATypingFix" xml:space="preserve">
     <value>_NVDA Typing Fix</value>
@@ -6377,7 +6377,7 @@
   </data>
   <data name="Settings_NVDATypingFixName" xml:space="preserve">
     <value>NVDA Typing Fix</value>
-    <comment>Settings window, Advanced tab, Screen Reader Typing group: screen reader name of the check box. The same words as Settings_NVDATypingFix, without the underscore or the ellipsis. NVDA is the name of a screen reader; keep it.</comment>
+    <comment>Settings window, Advanced tab, Screen Reader Typing group: screen reader name of the check box. Use the same words as Settings_NVDATypingFix, without the underscore. NVDA is the name of a screen reader; keep it.</comment>
   </data>
   <data name="Settings_SendsTheSpaceBarToScreen" xml:space="preserve">
     <value>Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away.</value>
@@ -6389,7 +6389,7 @@
   </data>
   <data name="Settings_AccountSignInSettingsName" xml:space="preserve">
     <value>Account sign-in settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_AccountSignIn; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Account Sign-In group. Its visible text is Settings_AccountSignIn; keep this a short label.</comment>
   </data>
   <data name="Settings_SignInWithGoogleForGmail" xml:space="preserve">
     <value>Sign in with _Google for Gmail accounts</value>
@@ -6397,7 +6397,7 @@
   </data>
   <data name="Settings_SignInWithGoogleForGmailName" xml:space="preserve">
     <value>Sign in with Google for Gmail accounts</value>
-    <comment>Settings window, Advanced tab, Account Sign-In group: screen reader name of the check box. The same words as Settings_SignInWithGoogleForGmail, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Account Sign-In group: screen reader name of the check box. Use the same words as Settings_SignInWithGoogleForGmail, without the underscore.</comment>
   </data>
   <data name="Settings_GoogleNoLongerAuthorizesQuickMailFor" xml:space="preserve">
     <value>Google no longer authorizes QuickMail for new accounts, so Gmail normally uses an app password. Turn this on only if your Google authorization predates that change — it adds a Gmail (sign in with Google) provider and a Google option under Authentication. Takes effect the next time QuickMail starts. Gmail accounts already using Google sign-in keep working whether this is on or off.</value>
@@ -6409,7 +6409,7 @@
   </data>
   <data name="Settings_AccountTypeSettingsName" xml:space="preserve">
     <value>Account type settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_AccountTypes; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Account Types group. Its visible text is Settings_AccountTypes; keep this a short label.</comment>
   </data>
   <data name="Settings_OfferPOP3WhenAddingAnAccount" xml:space="preserve">
     <value>Offer _POP3 when adding an account</value>
@@ -6417,7 +6417,7 @@
   </data>
   <data name="Settings_OfferPOP3WhenAddingAnAccountName" xml:space="preserve">
     <value>Offer POP3 when adding an account</value>
-    <comment>Settings window, Advanced tab, Account Types group: screen reader name of the check box. The same words as Settings_OfferPOP3WhenAddingAnAccount, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Account Types group: screen reader name of the check box. Use the same words as Settings_OfferPOP3WhenAddingAnAccount, without the underscore.</comment>
   </data>
   <data name="Settings_AddsPOP3SMTPToTheConnection" xml:space="preserve">
     <value>Adds POP3/SMTP to the Connection method list under Advanced settings in Add Account, for mail services that offer no IMAP. Takes effect the next time QuickMail starts. POP3 downloads each message to this computer and keeps it there — QuickMail's own Inbox, Sent, Drafts and Trash — so the local copy is the only copy once a message leaves the server. Accounts already using POP3 keep working whether this is on or off.</value>
@@ -6429,7 +6429,7 @@
   </data>
   <data name="Settings_MovingSettingsBetweenComputersName" xml:space="preserve">
     <value>Moving settings between computers</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_MovingSettingsBetweenComputers; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Moving Settings Between Computers group. Use the same words as Settings_MovingSettingsBetweenComputers in sentence case, without the underscore.</comment>
   </data>
   <data name="Settings_AllowExportingAndImportingSettings" xml:space="preserve">
     <value>Allow e_xporting and importing settings</value>
@@ -6437,7 +6437,7 @@
   </data>
   <data name="Settings_AllowExportingAndImportingSettingsName" xml:space="preserve">
     <value>Allow exporting and importing settings</value>
-    <comment>Settings window, Advanced tab, Moving Settings Between Computers group: screen reader name of the check box. The same words as Settings_AllowExportingAndImportingSettings, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Moving Settings Between Computers group: screen reader name of the check box. Use the same words as Settings_AllowExportingAndImportingSettings, without the underscore.</comment>
   </data>
   <data name="Settings_AddsExportSettingsAndImportSettings" xml:space="preserve">
     <value>Adds Export Settings and Import Settings to the File menu, for moving your QuickMail setup to another computer. An exported file holds your account details, signatures and address book, but never a password. Importing replaces this computer's settings with the ones in the file, after keeping a copy of them.</value>
@@ -6449,7 +6449,7 @@
   </data>
   <data name="Settings_QuickMailLoggingSettingsName" xml:space="preserve">
     <value>QuickMail logging settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_QuickMailLogging; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the QuickMail Logging group. Its visible text is Settings_QuickMailLogging; keep this a short label.</comment>
   </data>
   <data name="Settings_EnableLogging" xml:space="preserve">
     <value>Enable _logging</value>
@@ -6457,7 +6457,7 @@
   </data>
   <data name="Settings_EnableLoggingName" xml:space="preserve">
     <value>Enable logging</value>
-    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the check box. The same words as Settings_EnableLogging, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the check box. Use the same words as Settings_EnableLogging, without the underscore.</comment>
   </data>
   <data name="Settings_DeleteQuickMailLogs" xml:space="preserve">
     <value>_Delete QuickMail logs</value>
@@ -6465,7 +6465,7 @@
   </data>
   <data name="Settings_DeleteQuickMailLogsName" xml:space="preserve">
     <value>Delete QuickMail logs</value>
-    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the button. The same words as Settings_DeleteQuickMailLogs, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the button. Use the same words as Settings_DeleteQuickMailLogs, without the underscore.</comment>
   </data>
   <data name="Settings_DeletesTheApplicationLogTheConnection" xml:space="preserve">
     <value>Deletes the application log, the connection diagnostics log, and any saved debug screenshots.</value>
@@ -6477,7 +6477,7 @@
   </data>
   <data name="Settings_ConnectionDiagnosticsSettingsName" xml:space="preserve">
     <value>Connection diagnostics settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_ConnectionDiagnostics; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Connection Diagnostics group. Its visible text is Settings_ConnectionDiagnostics; keep this a short label.</comment>
   </data>
   <data name="Settings_RecordConnectionDiagnostics" xml:space="preserve">
     <value>_Record connection diagnostics</value>
@@ -6485,7 +6485,7 @@
   </data>
   <data name="Settings_RecordConnectionDiagnosticsName" xml:space="preserve">
     <value>Record connection diagnostics</value>
-    <comment>Settings window, Advanced tab, Connection Diagnostics group: screen reader name of the check box. The same words as Settings_RecordConnectionDiagnostics, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Connection Diagnostics group: screen reader name of the check box. Use the same words as Settings_RecordConnectionDiagnostics, without the underscore.</comment>
   </data>
   <data name="Settings_RecordsHowQuickMailConnectsToYour" xml:space="preserve">
     <value>Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content.</value>
@@ -6497,7 +6497,7 @@
   </data>
   <data name="Settings_LogFormatSettingsName" xml:space="preserve">
     <value>Log format settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_LogFormat; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Log Format group. Its visible text is Settings_LogFormat; keep this a short label.</comment>
   </data>
   <data name="Settings_ActionFirstRecommended" xml:space="preserve">
     <value>_Action first (recommended)</value>
@@ -6505,7 +6505,7 @@
   </data>
   <data name="Settings_ActionFirstName" xml:space="preserve">
     <value>Action first</value>
-    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. Names the control whose visible text is Settings_ActionFirstRecommended; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. Its visible text is Settings_ActionFirstRecommended; keep this a short label.</comment>
   </data>
   <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">
     <value>Message then timestamp — easier to scan since the log is already chronological.</value>
@@ -6521,7 +6521,7 @@
   </data>
   <data name="Settings_TimeFirstName" xml:space="preserve">
     <value>Time first</value>
-    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. The same words as Settings_TimeFirst, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. Use the same words as Settings_TimeFirst, without the underscore.</comment>
   </data>
   <data name="Settings_TimestampThenMessageTheOriginalLogHelp" xml:space="preserve">
     <value>Timestamp then message — the original log format.</value>
@@ -6537,7 +6537,7 @@
   </data>
   <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
     <value>Diagnostics settings</value>
-    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_DiagnosticsDebug; keep it a short label.</comment>
+    <comment>Settings window, Advanced tab: screen reader name of the Diagnostics (debug) group. Its visible text is Settings_DiagnosticsDebug; keep this a short label.</comment>
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindows" xml:space="preserve">
     <value>Capture _screenshots of new windows</value>
@@ -6545,7 +6545,7 @@
   </data>
   <data name="Settings_CaptureScreenshotsOfNewWindowsName" xml:space="preserve">
     <value>Capture screenshots of new windows</value>
-    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the check box. The same words as Settings_CaptureScreenshotsOfNewWindows, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the check box. Use the same words as Settings_CaptureScreenshotsOfNewWindows, without the underscore.</comment>
   </data>
   <data name="Settings_SavesAPictureOfEachWindow" xml:space="preserve">
     <value>Saves a picture of each window you open, for visual review. This session only — it turns itself off when QuickMail closes, and every window's title bar warns while it is on. Images stay on this computer.</value>
@@ -6557,7 +6557,7 @@
   </data>
   <data name="Settings_OpenScreenshotsFolderName" xml:space="preserve">
     <value>Open screenshots folder</value>
-    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the button. The same words as Settings_OpenScreenshotsFolder, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the button. Use the same words as Settings_OpenScreenshotsFolder, without the underscore.</comment>
   </data>
   <data name="Settings_KeyboardShortcuts" xml:space="preserve">
     <value>_Keyboard Shortcuts</value>
@@ -6565,7 +6565,7 @@
   </data>
   <data name="Settings_KeyboardShortcutsName" xml:space="preserve">
     <value>Keyboard shortcuts</value>
-    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_KeyboardShortcuts; keep it a short label.</comment>
+    <comment>Settings window: screen reader name of the Keyboard Shortcuts tab. Use the same words as Settings_KeyboardShortcuts in sentence case, without the underscore.</comment>
   </data>
   <data name="Settings_ArrowToACommandThenPress" xml:space="preserve">
     <value>Arrow to a command, then press Enter to assign a shortcut or Delete to restore the default.</value>
@@ -6593,7 +6593,7 @@
   </data>
   <data name="Settings_SetShortcutForSelectedCommandName" xml:space="preserve">
     <value>Set shortcut for selected command</value>
-    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Names the control whose visible text is Settings_SetShortcut; keep it a short label.</comment>
+    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Its visible text is Settings_SetShortcut; keep this a short label.</comment>
   </data>
   <data name="Settings_RestoreDefault" xml:space="preserve">
     <value>Restore Default</value>
@@ -6601,7 +6601,7 @@
   </data>
   <data name="Settings_RestoreDefaultShortcutForSelectedCommandName" xml:space="preserve">
     <value>Restore default shortcut for selected command</value>
-    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Names the control whose visible text is Settings_RestoreDefault; keep it a short label.</comment>
+    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Its visible text is Settings_RestoreDefault; keep this a short label.</comment>
   </data>
   <data name="Settings_Startup" xml:space="preserve">
     <value>Start_up</value>
@@ -6609,7 +6609,7 @@
   </data>
   <data name="Settings_StartupSettingsName" xml:space="preserve">
     <value>Startup settings</value>
-    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Startup; keep it a short label.</comment>
+    <comment>Settings window: screen reader name of the Startup tab. Its visible text is Settings_Startup; keep this a short label.</comment>
   </data>
   <data name="Settings_StartupFolder" xml:space="preserve">
     <value>Startup _Folder</value>
@@ -6617,7 +6617,7 @@
   </data>
   <data name="Settings_StartupFolderSettingsName" xml:space="preserve">
     <value>Startup folder settings</value>
-    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_StartupFolder; keep it a short label.</comment>
+    <comment>Settings window, Startup tab: screen reader name of the Startup Folder group. Its visible text is Settings_StartupFolder; keep this a short label.</comment>
   </data>
   <data name="Settings_WhereQuickMailOpensEachTimeIt" xml:space="preserve">
     <value>Where QuickMail opens each time it starts. You can also set this from the folder tree: select a folder, open its context menu, and choose Set as Startup Folder.</value>
@@ -6633,7 +6633,7 @@
   </data>
   <data name="Settings_ChooseStartupFolderName" xml:space="preserve">
     <value>Choose startup folder</value>
-    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Names the control whose visible text is Settings_Choose; keep it a short label.</comment>
+    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Its visible text is Settings_Choose; keep this a short label.</comment>
   </data>
   <data name="Settings_Clear" xml:space="preserve">
     <value>C_lear</value>
@@ -6641,7 +6641,7 @@
   </data>
   <data name="Settings_ClearStartupFolderName" xml:space="preserve">
     <value>Clear startup folder</value>
-    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Names the control whose visible text is Settings_Clear; keep it a short label.</comment>
+    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Its visible text is Settings_Clear; keep this a short label.</comment>
   </data>
   <data name="Settings_StartupSync" xml:space="preserve">
     <value>Startup S_ync</value>
@@ -6649,7 +6649,7 @@
   </data>
   <data name="Settings_StartupSyncSettingsName" xml:space="preserve">
     <value>Startup sync settings</value>
-    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_StartupSync; keep it a short label.</comment>
+    <comment>Settings window, Startup tab: screen reader name of the Startup Sync group. Its visible text is Settings_StartupSync; keep this a short label.</comment>
   </data>
   <data name="Settings_HowMuchMailToCheckWhen" xml:space="preserve">
     <value>How much mail to check when QuickMail starts. New mail still arrives in your inboxes right away whichever you choose. Other folders are caught up by the background check on the General tab — if you have set that to Off, they are only checked when you open them.</value>
@@ -6661,7 +6661,7 @@
   </data>
   <data name="Settings_JustMyStartupFolderName" xml:space="preserve">
     <value>Just my startup folder</value>
-    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. Names the control whose visible text is Settings_JustMyStartupFolderRecommended; keep it a short label.</comment>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. Its visible text is Settings_JustMyStartupFolderRecommended; keep this a short label.</comment>
   </data>
   <data name="Settings_FastestStartChecksOnlyTheFoldersHelp" xml:space="preserve">
     <value>Fastest start. Checks only the folders your startup folder shows. If that is All Mail, this checks everything.</value>
@@ -6673,7 +6673,7 @@
   </data>
   <data name="Settings_EveryAccountSInboxName" xml:space="preserve">
     <value>Every account's inbox</value>
-    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. The same words as Settings_EveryAccountSInbox, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. Use the same words as Settings_EveryAccountSInbox, without the underscore.</comment>
   </data>
   <data name="Settings_ChecksEachAccountSInboxAtHelp" xml:space="preserve">
     <value>Checks each account's inbox at startup, whatever folder you open in.</value>
@@ -6685,7 +6685,7 @@
   </data>
   <data name="Settings_EveryFolderName" xml:space="preserve">
     <value>Every folder</value>
-    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. The same words as Settings_EveryFolder, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. Use the same words as Settings_EveryFolder, without the underscore.</comment>
   </data>
   <data name="Settings_ChecksEveryFolderOnEveryAccountHelp" xml:space="preserve">
     <value>Checks every folder on every account before settling. Slowest start, and how QuickMail behaved before this setting existed.</value>
@@ -6697,7 +6697,7 @@
   </data>
   <data name="Settings_WindowsSignInSettingsName" xml:space="preserve">
     <value>Windows sign-in settings</value>
-    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_WindowsSignIn; keep it a short label.</comment>
+    <comment>Settings window, Startup tab: screen reader name of the Windows Sign-In group. Its visible text is Settings_WindowsSignIn; keep this a short label.</comment>
   </data>
   <data name="Settings_StartQuickMailAutomaticallyWhenISign" xml:space="preserve">
     <value>Start QuickMail aut_omatically when I sign in to Windows</value>
@@ -6705,7 +6705,7 @@
   </data>
   <data name="Settings_StartQuickMailAutomaticallyWhenISignName" xml:space="preserve">
     <value>Start QuickMail automatically when I sign in to Windows</value>
-    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. The same words as Settings_StartQuickMailAutomaticallyWhenISign, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. Use the same words as Settings_StartQuickMailAutomaticallyWhenISign, without the underscore.</comment>
   </data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve">
     <value>Off unless you turn it on. QuickMail is then listed in Task Manager's Startup apps and in Windows Settings under Apps, Startup, where you can also turn it off. Applied when settings are saved.</value>
@@ -6717,7 +6717,7 @@
   </data>
   <data name="Settings_StartMinimizedName" xml:space="preserve">
     <value>Start minimized</value>
-    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. The same words as Settings_StartMinimized, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. Use the same words as Settings_StartMinimized, without the underscore.</comment>
   </data>
   <data name="Settings_WhenWindowsStartsQuickMailItDoes" xml:space="preserve">
     <value>When Windows starts QuickMail, it does not open its window over what you are doing: it starts in the notification area if Keep running in the notification area is on (General tab), and otherwise minimized on the taskbar.</value>
@@ -6729,7 +6729,7 @@
   </data>
   <data name="Settings_StartAtSignInName" xml:space="preserve">
     <value>Start at sign-in</value>
-    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the read-only text box. Names the control whose visible text is Settings_AvailableInTheInstalledVersionOf; keep it a short label.</comment>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the read-only text box. Its visible text is Settings_AvailableInTheInstalledVersionOf; keep this a short label.</comment>
   </data>
   <data name="Settings_Windowing" xml:space="preserve">
     <value>_Windowing</value>
@@ -6737,7 +6737,7 @@
   </data>
   <data name="Settings_WindowingSettingsName" xml:space="preserve">
     <value>Windowing settings</value>
-    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Windowing; keep it a short label.</comment>
+    <comment>Settings window: screen reader name of the Windowing tab. Its visible text is Settings_Windowing; keep this a short label.</comment>
   </data>
   <data name="Settings_MessageOpenMode" xml:space="preserve">
     <value>_Message Open Mode</value>
@@ -6745,7 +6745,7 @@
   </data>
   <data name="Settings_MessageOpenModeSettingsName" xml:space="preserve">
     <value>Message open mode settings</value>
-    <comment>Settings window, Windowing tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageOpenMode; keep it a short label.</comment>
+    <comment>Settings window, Windowing tab: screen reader name of the Message Open Mode group. Its visible text is Settings_MessageOpenMode; keep this a short label.</comment>
   </data>
   <data name="Settings_ChooseWhereMessagesOpenWhenYou" xml:space="preserve">
     <value>Choose where messages open when you press Enter or select one.</value>
@@ -6757,7 +6757,7 @@
   </data>
   <data name="Settings_ReadingPaneName" xml:space="preserve">
     <value>Reading pane</value>
-    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. Names the control whose visible text is Settings_ReadingPaneDefault; keep it a short label.</comment>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. Its visible text is Settings_ReadingPaneDefault; keep this a short label.</comment>
   </data>
   <data name="Settings_OpensMessagesInTheReadingPaneHelp" xml:space="preserve">
     <value>Opens messages in the reading pane below the message list. This is the default behaviour.</value>
@@ -6773,7 +6773,7 @@
   </data>
   <data name="Settings_TabName" xml:space="preserve">
     <value>Tab</value>
-    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. The same words as Settings_Tab, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. Use the same words as Settings_Tab, without the underscore.</comment>
   </data>
   <data name="Settings_OpensMessagesInATabStripHelp" xml:space="preserve">
     <value>Opens messages in a tab strip above the message list.</value>
@@ -6789,7 +6789,7 @@
   </data>
   <data name="Settings_WindowName" xml:space="preserve">
     <value>Window</value>
-    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. The same words as Settings_Window, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. Use the same words as Settings_Window, without the underscore.</comment>
   </data>
   <data name="Settings_OpensEachMessageInItsOwnHelp" xml:space="preserve">
     <value>Opens each message in its own window.</value>
@@ -6805,7 +6805,7 @@
   </data>
   <data name="Settings_SoundsName" xml:space="preserve">
     <value>Sounds</value>
-    <comment>Settings window: screen reader name of the tab name. The same words as Settings_Sounds, without the underscore or the ellipsis.</comment>
+    <comment>Settings window: screen reader name of the Sounds tab. Use the same words as Settings_Sounds.</comment>
   </data>
   <data name="Settings_PlaySoundsForMailEvents" xml:space="preserve">
     <value>P_lay sounds for mail events</value>
@@ -6829,7 +6829,7 @@
   </data>
   <data name="Settings_VolumeName" xml:space="preserve">
     <value>Volume</value>
-    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box. Use the same words as Settings_Volume, without the underscore and the colon.</comment>
   </data>
   <data name="Settings_SoundScheme" xml:space="preserve">
     <value>S_ound scheme:</value>
@@ -6837,7 +6837,7 @@
   </data>
   <data name="Settings_SoundSchemeName" xml:space="preserve">
     <value>Sound scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box. Use the same words as Settings_SoundScheme, without the underscore and the colon.</comment>
   </data>
   <data name="Settings_NewScheme" xml:space="preserve">
     <value>_New scheme…</value>
@@ -6845,7 +6845,7 @@
   </data>
   <data name="Settings_NewSchemeName" xml:space="preserve">
     <value>New scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_NewScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_NewScheme, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_CopyScheme" xml:space="preserve">
     <value>Cop_y scheme…</value>
@@ -6853,7 +6853,7 @@
   </data>
   <data name="Settings_CopySchemeName" xml:space="preserve">
     <value>Copy scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_CopyScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_CopyScheme, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_RenameScheme" xml:space="preserve">
     <value>Rename scheme…</value>
@@ -6861,7 +6861,7 @@
   </data>
   <data name="Settings_RenameSchemeName" xml:space="preserve">
     <value>Rename scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_RenameScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_RenameScheme, without the ellipsis.</comment>
   </data>
   <data name="Settings_DeleteScheme" xml:space="preserve">
     <value>Dele_te scheme…</value>
@@ -6869,7 +6869,7 @@
   </data>
   <data name="Settings_DeleteSchemeName" xml:space="preserve">
     <value>Delete scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_DeleteScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_DeleteScheme, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_ResetScheme" xml:space="preserve">
     <value>Reset sc_heme…</value>
@@ -6877,7 +6877,7 @@
   </data>
   <data name="Settings_ResetSchemeName" xml:space="preserve">
     <value>Reset scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ResetScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_ResetScheme, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_ExportScheme" xml:space="preserve">
     <value>E_xport scheme…</value>
@@ -6885,7 +6885,7 @@
   </data>
   <data name="Settings_ExportSchemeName" xml:space="preserve">
     <value>Export scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ExportScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_ExportScheme, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_ImportScheme" xml:space="preserve">
     <value>Import scheme…</value>
@@ -6893,7 +6893,7 @@
   </data>
   <data name="Settings_ImportSchemeName" xml:space="preserve">
     <value>Import scheme</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ImportScheme, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_ImportScheme, without the ellipsis.</comment>
   </data>
   <data name="Settings_BrowseSchemes" xml:space="preserve">
     <value>_Browse schemes…</value>
@@ -6901,7 +6901,7 @@
   </data>
   <data name="Settings_BrowseSchemesName" xml:space="preserve">
     <value>Browse schemes</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_BrowseSchemes, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_BrowseSchemes, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_CheckForUpdatesToSoundSchemes" xml:space="preserve">
     <value>Check for updates to sound schemes from the gallery</value>
@@ -6909,7 +6909,7 @@
   </data>
   <data name="Settings_CheckForUpdatesToSoundSchemesName" xml:space="preserve">
     <value>Check for updates to sound schemes from the gallery</value>
-    <comment>Settings window, Sounds tab: screen reader name of the check box. The same words as Settings_CheckForUpdatesToSoundSchemes, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the check box. Use the same words as Settings_CheckForUpdatesToSoundSchemes.</comment>
   </data>
   <data name="Settings_SoundEvents" xml:space="preserve">
     <value>Sound _events:</value>
@@ -6917,7 +6917,7 @@
   </data>
   <data name="Settings_SoundEventsName" xml:space="preserve">
     <value>Sound events</value>
-    <comment>Settings window, Sounds tab: screen reader name of the list.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the list. Use the same words as Settings_SoundEvents, without the underscore and the colon.</comment>
   </data>
   <data name="Settings_SoundForThisEvent" xml:space="preserve">
     <value>Soun_d for this event:</value>
@@ -6925,7 +6925,7 @@
   </data>
   <data name="Settings_SoundForThisEventName" xml:space="preserve">
     <value>Sound for this event</value>
-    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box. Use the same words as Settings_SoundForThisEvent, without the underscore and the colon.</comment>
   </data>
   <data name="Settings_Preview" xml:space="preserve">
     <value>P_review</value>
@@ -6941,7 +6941,7 @@
   </data>
   <data name="Settings_RemoveFileName" xml:space="preserve">
     <value>Remove file</value>
-    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_RemoveFile, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the button. Use the same words as Settings_RemoveFile, without the underscore and the ellipsis.</comment>
   </data>
   <data name="Settings_Appearance" xml:space="preserve">
     <value>A_ppearance</value>
@@ -6949,7 +6949,7 @@
   </data>
   <data name="Settings_AppearanceName" xml:space="preserve">
     <value>Appearance</value>
-    <comment>Settings window: screen reader name of the tab name. The same words as Settings_Appearance, without the underscore or the ellipsis.</comment>
+    <comment>Settings window: screen reader name of the Appearance tab. Use the same words as Settings_Appearance, without the underscore.</comment>
   </data>
   <data name="Settings_WindowsHighContrastIsActiveTheme" xml:space="preserve">
     <value>Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off.</value>
@@ -6961,7 +6961,7 @@
   </data>
   <data name="Settings_ThemeSettingsName" xml:space="preserve">
     <value>Theme settings</value>
-    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Theme; keep it a short label.</comment>
+    <comment>Settings window, Appearance tab: screen reader name of the Theme group. Its visible text is Settings_Theme; keep this a short label.</comment>
   </data>
   <data name="Settings_Theme2" xml:space="preserve">
     <value>The_me:</value>
@@ -6977,7 +6977,7 @@
   </data>
   <data name="Settings_TextSettingsName" xml:space="preserve">
     <value>Text settings</value>
-    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Text; keep it a short label.</comment>
+    <comment>Settings window, Appearance tab: screen reader name of the Text group. Its visible text is Settings_Text; keep this a short label.</comment>
   </data>
   <data name="Settings_Font" xml:space="preserve">
     <value>_Font:</value>
@@ -6993,7 +6993,7 @@
   </data>
   <data name="Settings_MessageListDensityName" xml:space="preserve">
     <value>Message list density</value>
-    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageListDensity; keep it a short label.</comment>
+    <comment>Settings window, Appearance tab: screen reader name of the Message List Density group. Use the same words as Settings_MessageListDensity in sentence case, without the underscore.</comment>
   </data>
   <data name="Settings_ComfortableRecommended" xml:space="preserve">
     <value>Comfortable (recommended)</value>
@@ -7001,7 +7001,7 @@
   </data>
   <data name="Settings_ComfortableName" xml:space="preserve">
     <value>Comfortable</value>
-    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. Names the control whose visible text is Settings_ComfortableRecommended; keep it a short label.</comment>
+    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. Its visible text is Settings_ComfortableRecommended; keep this a short label.</comment>
   </data>
   <data name="Settings_MoreSpaceAroundEachMessageRow" xml:space="preserve">
     <value>More space around each message row — easier visual scanning.</value>
@@ -7013,7 +7013,7 @@
   </data>
   <data name="Settings_CompactName" xml:space="preserve">
     <value>Compact</value>
-    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. The same words as Settings_Compact, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. Use the same words as Settings_Compact.</comment>
   </data>
   <data name="Settings_TighterRowsMoreMessagesVisibleAt" xml:space="preserve">
     <value>Tighter rows — more messages visible at once.</value>
@@ -7025,7 +7025,7 @@
   </data>
   <data name="Settings_VisionSettingsName" xml:space="preserve">
     <value>Vision settings</value>
-    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Vision; keep it a short label.</comment>
+    <comment>Settings window, Appearance tab: screen reader name of the Vision group. Its visible text is Settings_Vision; keep this a short label.</comment>
   </data>
   <data name="Settings_AlwaysUnderlineLinks" xml:space="preserve">
     <value>Always _underline links</value>
@@ -7033,7 +7033,7 @@
   </data>
   <data name="Settings_AlwaysUnderlineLinksName" xml:space="preserve">
     <value>Always underline links</value>
-    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_AlwaysUnderlineLinks, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. Use the same words as Settings_AlwaysUnderlineLinks, without the underscore.</comment>
   </data>
   <data name="Settings_ThickerKeyboardFocusIndicators" xml:space="preserve">
     <value>Thicker keyboard focus in_dicators</value>
@@ -7041,7 +7041,7 @@
   </data>
   <data name="Settings_ThickerKeyboardFocusIndicatorsName" xml:space="preserve">
     <value>Thicker keyboard focus indicators</value>
-    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_ThickerKeyboardFocusIndicators, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. Use the same words as Settings_ThickerKeyboardFocusIndicators, without the underscore.</comment>
   </data>
   <data name="Settings_ApplyThemeColorsToMessageContent" xml:space="preserve">
     <value>Apply theme colors to message c_ontent</value>
@@ -7049,7 +7049,7 @@
   </data>
   <data name="Settings_ApplyThemeColorsToMessageContentName" xml:space="preserve">
     <value>Apply theme colors to message content</value>
-    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_ApplyThemeColorsToMessageContent, without the underscore or the ellipsis.</comment>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. Use the same words as Settings_ApplyThemeColorsToMessageContent, without the underscore.</comment>
   </data>
   <data name="Settings_OverridesTheColorsAndFontsChosen" xml:space="preserve">
     <value>Overrides the colors and fonts chosen by a message's sender. Turn on when messages arrive with hard-to-read colors.</value>
@@ -7061,7 +7061,7 @@
   </data>
   <data name="Settings_SaveSettingsName" xml:space="preserve">
     <value>Save settings</value>
-    <comment>Settings window, buttons at the bottom: screen reader name of the button. Names the control whose visible text is Settings_Save; keep it a short label.</comment>
+    <comment>Settings window, buttons at the bottom: screen reader name of the button. Its visible text is Settings_Save; keep this a short label.</comment>
   </data>
   <data name="Settings_Cancel" xml:space="preserve">
     <value>_Cancel</value>
@@ -7069,7 +7069,7 @@
   </data>
   <data name="Settings_CancelAndCloseWithoutSavingName" xml:space="preserve">
     <value>Cancel and close without saving</value>
-    <comment>Settings window, buttons at the bottom: screen reader name of the button. Names the control whose visible text is Settings_Cancel; keep it a short label.</comment>
+    <comment>Settings window, buttons at the bottom: screen reader name of the button. Its visible text is Settings_Cancel; keep this a short label.</comment>
   </data>
   <data name="Settings_NewSoundSchemeTitle" xml:space="preserve">
     <value>New Sound Scheme</value>
