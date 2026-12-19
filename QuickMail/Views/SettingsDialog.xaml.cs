@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -85,23 +86,23 @@ public partial class SettingsDialog : Window
     // The name dialog is modeless, so Settings can change underneath it: each action is tied to the
     // scheme showing when it was asked for, and reports a problem unless it really happened.
     private void NewSoundSchemeButton_Click(object sender, RoutedEventArgs e) =>
-        AskSchemeName("New Sound Scheme", string.Empty,
-            name => _vm.CreateScheme(name) ? null : _vm.SchemeNameProblem(name) ?? "The sound scheme could not be made.",
+        AskSchemeName(Strings.Settings_NewSoundSchemeTitle, string.Empty,
+            name => _vm.CreateScheme(name) ? null : _vm.SchemeNameProblem(name) ?? Strings.Settings_SoundSchemeNotMade,
             () => SoundEventList);
 
     private void CopySoundSchemeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_vm.SelectedSoundScheme is not { } source) return;
-        AskSchemeName("Copy Sound Scheme", $"{source.Name} copy",
+        AskSchemeName(Strings.Settings_CopySoundSchemeTitle, StringsHelper.Format(Strings.Settings_SoundSchemeCopyName, source.Name),
             name => _vm.CreateScheme(name, source.Id) ? null
-                : _vm.SchemeNameProblem(name) ?? $"The sound scheme {source.Name} is no longer there to copy.",
+                : _vm.SchemeNameProblem(name) ?? StringsHelper.Format(Strings.Settings_SoundSchemeGoneForCopy, source.Name),
             () => SoundEventList);
     }
 
     private void RenameSoundSchemeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_vm.SelectedSoundScheme is not { IsBuiltIn: false } scheme) return;
-        AskSchemeName("Rename Sound Scheme", scheme.Name,
+        AskSchemeName(Strings.Settings_RenameSoundSchemeTitle, scheme.Name,
             name => _vm.RenameScheme(scheme.Id, name) ? null : _vm.SchemeRenameProblem(scheme.Id, name),
             () => SoundSchemeCombo);
     }
@@ -268,9 +269,8 @@ public partial class SettingsDialog : Window
         // disk. Leaving any diagnostic file behind because it happens to live elsewhere would
         // quietly defeat that, and nothing in the UI would hint that it still existed.
         var result = MessageBox.Show(
-            "Delete QuickMail's log files? This deletes the application log, the connection " +
-            "diagnostics log, and any saved debug screenshots, and cannot be undone.",
-            "Delete Logs",
+            Strings.Settings_DeleteLogsQuestion,
+            Strings.Settings_DeleteLogsTitle,
             MessageBoxButton.YesNo,
             MessageBoxImage.Question,
             MessageBoxResult.No);
@@ -427,7 +427,7 @@ public partial class SettingsDialog : Window
         var changes = _vm.AssignShortcut(row, key, modifiers);
         UpdateActionButtons();
         LogService.Debug($"[Settings] Assigned '{gesture}' to '{row.Title}' — announcing");
-        AnnounceChange($"{gesture} assigned to {row.Title}", changes);
+        AnnounceChange(StringsHelper.Format(Strings.Settings_ShortcutAssigned, gesture, row.Title), changes);
     }
 
     // Says what changed, including what happened to any command that lost the key: the capture dialog
@@ -435,7 +435,8 @@ public partial class SettingsDialog : Window
     private void AnnounceChange(string what, IReadOnlyList<string> sideEffects)
     {
         var source = Keyboard.FocusedElement as UIElement ?? this;
-        var text   = sideEffects.Count == 0 ? what : $"{what}. {string.Join(". ", sideEffects)}.";
+        var text   = sideEffects.Count == 0 ? what
+            : StringsHelper.Format(Strings.Settings_ShortcutChangeAndEffects, what, string.Join(". ", sideEffects));
 
         LogService.Debug($"[Settings] Announce: source={source.GetType().Name} text='{text}'");
 
@@ -474,15 +475,15 @@ public partial class SettingsDialog : Window
         {
             var holders = SettingsViewModel.JoinTitles([.. conflicts.Select(c => c.Title)]);
             var answer = MessageBox.Show(this,
-                $"{row.DefaultGesture} is now assigned to {holders}. Give it back to {row.Title} and take it from {holders}?",
-                "Restore Default", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+                StringsHelper.Format(Strings.Settings_RestoreDefaultQuestion, row.DefaultGesture, holders, row.Title),
+                Strings.Settings_RestoreDefaultTitle, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes) return;
         }
 
         var changes = _vm.RestoreDefault(row);
         UpdateActionButtons();
         if (changes.Count > 0)
-            AnnounceChange($"{row.DefaultGesture} restored to {row.Title}", changes);
+            AnnounceChange(StringsHelper.Format(Strings.Settings_ShortcutRestored, row.DefaultGesture, row.Title), changes);
     }
 
     private void UpdateActionButtons()

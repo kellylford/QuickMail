@@ -12559,6 +12559,1536 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to 1,000 messages.
+        /// </summary>
+        public static string Settings_1000Messages {
+            get {
+                return ResourceManager.GetString("Settings_1000Messages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 100 messages.
+        /// </summary>
+        public static string Settings_100Messages {
+            get {
+                return ResourceManager.GetString("Settings_100Messages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 10 folders.
+        /// </summary>
+        public static string Settings_10Folders {
+            get {
+                return ResourceManager.GetString("Settings_10Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 10 minutes.
+        /// </summary>
+        public static string Settings_10Minutes {
+            get {
+                return ResourceManager.GetString("Settings_10Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 15 folders.
+        /// </summary>
+        public static string Settings_15Folders {
+            get {
+                return ResourceManager.GetString("Settings_15Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 15 minutes.
+        /// </summary>
+        public static string Settings_15Minutes {
+            get {
+                return ResourceManager.GetString("Settings_15Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 line.
+        /// </summary>
+        public static string Settings_1Line {
+            get {
+                return ResourceManager.GetString("Settings_1Line", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 minute.
+        /// </summary>
+        public static string Settings_1Minute {
+            get {
+                return ResourceManager.GetString("Settings_1Minute", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 year.
+        /// </summary>
+        public static string Settings_1Year {
+            get {
+                return ResourceManager.GetString("Settings_1Year", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 20 folders.
+        /// </summary>
+        public static string Settings_20Folders {
+            get {
+                return ResourceManager.GetString("Settings_20Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 250 messages.
+        /// </summary>
+        public static string Settings_250Messages {
+            get {
+                return ResourceManager.GetString("Settings_250Messages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 2 lines.
+        /// </summary>
+        public static string Settings_2Lines {
+            get {
+                return ResourceManager.GetString("Settings_2Lines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 2 minutes.
+        /// </summary>
+        public static string Settings_2Minutes {
+            get {
+                return ResourceManager.GetString("Settings_2Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 30 days.
+        /// </summary>
+        public static string Settings_30Days {
+            get {
+                return ResourceManager.GetString("Settings_30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 30 minutes.
+        /// </summary>
+        public static string Settings_30Minutes {
+            get {
+                return ResourceManager.GetString("Settings_30Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 30 seconds.
+        /// </summary>
+        public static string Settings_30Seconds {
+            get {
+                return ResourceManager.GetString("Settings_30Seconds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 3 lines.
+        /// </summary>
+        public static string Settings_3Lines {
+            get {
+                return ResourceManager.GetString("Settings_3Lines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 4 lines.
+        /// </summary>
+        public static string Settings_4Lines {
+            get {
+                return ResourceManager.GetString("Settings_4Lines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 500 messages.
+        /// </summary>
+        public static string Settings_500Messages {
+            get {
+                return ResourceManager.GetString("Settings_500Messages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 5 folders.
+        /// </summary>
+        public static string Settings_5Folders {
+            get {
+                return ResourceManager.GetString("Settings_5Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 5 lines.
+        /// </summary>
+        public static string Settings_5Lines {
+            get {
+                return ResourceManager.GetString("Settings_5Lines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 5 minutes.
+        /// </summary>
+        public static string Settings_5Minutes {
+            get {
+                return ResourceManager.GetString("Settings_5Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 60 minutes.
+        /// </summary>
+        public static string Settings_60Minutes {
+            get {
+                return ResourceManager.GetString("Settings_60Minutes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 6 months.
+        /// </summary>
+        public static string Settings_6Months {
+            get {
+                return ResourceManager.GetString("Settings_6Months", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 7 days.
+        /// </summary>
+        public static string Settings_7Days {
+            get {
+                return ResourceManager.GetString("Settings_7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account _Sign-In.
+        /// </summary>
+        public static string Settings_AccountSignIn {
+            get {
+                return ResourceManager.GetString("Settings_AccountSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account sign-in settings.
+        /// </summary>
+        public static string Settings_AccountSignInSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_AccountSignInSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account T_ypes.
+        /// </summary>
+        public static string Settings_AccountTypes {
+            get {
+                return ResourceManager.GetString("Settings_AccountTypes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account type settings.
+        /// </summary>
+        public static string Settings_AccountTypeSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_AccountTypeSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Action first.
+        /// </summary>
+        public static string Settings_ActionFirstName {
+            get {
+                return ResourceManager.GetString("Settings_ActionFirstName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Action first (recommended).
+        /// </summary>
+        public static string Settings_ActionFirstRecommended {
+            get {
+                return ResourceManager.GetString("Settings_ActionFirstRecommended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adds Export Settings and Import Settings to the File menu, for moving your QuickMail setup to another computer. An exported file holds your account details, signatures and address book, but never a password. Importing replaces this computer&apos;s settings with the ones in the file, after keeping a copy of them..
+        /// </summary>
+        public static string Settings_AddsExportSettingsAndImportSettings {
+            get {
+                return ResourceManager.GetString("Settings_AddsExportSettingsAndImportSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Adds POP3/SMTP to the Connection method list under Advanced settings in Add Account, for mail services that offer no IMAP. Takes effect the next time QuickMail starts. POP3 downloads each message to this computer and keeps it there — QuickMail&apos;s own Inbox, Sent, Drafts and Trash — so the local copy is the only copy once a message leaves the server. Accounts already using POP3 keep working whether this is on or off..
+        /// </summary>
+        public static string Settings_AddsPOP3SMTPToTheConnection {
+            get {
+                return ResourceManager.GetString("Settings_AddsPOP3SMTPToTheConnection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Advanced.
+        /// </summary>
+        public static string Settings_Advanced {
+            get {
+                return ResourceManager.GetString("Settings_Advanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced settings.
+        /// </summary>
+        public static string Settings_AdvancedSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_AdvancedSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All mail.
+        /// </summary>
+        public static string Settings_AllMail {
+            get {
+                return ResourceManager.GetString("Settings_AllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All messages.
+        /// </summary>
+        public static string Settings_AllMessages {
+            get {
+                return ResourceManager.GetString("Settings_AllMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All of QuickMail&apos;s own screen reader announcements. When off, only native control announcements are spoken..
+        /// </summary>
+        public static string Settings_AllOfQuickMailSOwnScreenHelp {
+            get {
+                return ResourceManager.GetString("Settings_AllOfQuickMailSOwnScreenHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow e_xporting and importing settings.
+        /// </summary>
+        public static string Settings_AllowExportingAndImportingSettings {
+            get {
+                return ResourceManager.GetString("Settings_AllowExportingAndImportingSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow exporting and importing settings.
+        /// </summary>
+        public static string Settings_AllowExportingAndImportingSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_AllowExportingAndImportingSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also keeps the text of messages in Sent, Archive and your other folders, so searching finds words in them too. Trash, Junk and Drafts are left out..
+        /// </summary>
+        public static string Settings_AlsoKeepsTheTextOfMessages {
+            get {
+                return ResourceManager.GetString("Settings_AlsoKeepsTheTextOfMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Always _underline links.
+        /// </summary>
+        public static string Settings_AlwaysUnderlineLinks {
+            get {
+                return ResourceManager.GetString("Settings_AlwaysUnderlineLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Always underline links.
+        /// </summary>
+        public static string Settings_AlwaysUnderlineLinksName {
+            get {
+                return ResourceManager.GetString("Settings_AlwaysUnderlineLinksName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce action _results.
+        /// </summary>
+        public static string Settings_AnnounceActionResults {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceActionResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode.
+        /// </summary>
+        public static string Settings_AnnounceBlockTypeSuchAsHeadingName {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceBlockTypeSuchAsHeadingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce _delete, archive and move actions.
+        /// </summary>
+        public static string Settings_AnnounceDeleteArchiveAndMoveActions {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceDeleteArchiveAndMoveActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce _formatting while navigating in HTML compose.
+        /// </summary>
+        public static string Settings_AnnounceFormattingWhileNavigatingInHTML {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceFormattingWhileNavigatingInHTML", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce _hints and instructions.
+        /// </summary>
+        public static string Settings_AnnounceHintsAndInstructions {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceHintsAndInstructions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce loading and sync _status.
+        /// </summary>
+        public static string Settings_AnnounceLoadingAndSyncStatus {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceLoadingAndSyncStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce spelling errors _when typing.
+        /// </summary>
+        public static string Settings_AnnounceSpellingErrorsWhenTyping {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceSpellingErrorsWhenTyping", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce spelling errors while _navigating.
+        /// </summary>
+        public static string Settings_AnnounceSpellingErrorsWhileNavigating {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceSpellingErrorsWhileNavigating", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce spelling _suggestions.
+        /// </summary>
+        public static string Settings_AnnounceSpellingSuggestions {
+            get {
+                return ResourceManager.GetString("Settings_AnnounceSpellingSuggestions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A_ppearance.
+        /// </summary>
+        public static string Settings_Appearance {
+            get {
+                return ResourceManager.GetString("Settings_Appearance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appearance.
+        /// </summary>
+        public static string Settings_AppearanceName {
+            get {
+                return ResourceManager.GetString("Settings_AppearanceName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applies to conversations you watch with Ctrl+Shift+W, in every folder rather than only the inbox. Independent of the setting above..
+        /// </summary>
+        public static string Settings_AppliesToConversationsYouWatchWith {
+            get {
+                return ResourceManager.GetString("Settings_AppliesToConversationsYouWatchWith", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply theme colors to message c_ontent.
+        /// </summary>
+        public static string Settings_ApplyThemeColorsToMessageContent {
+            get {
+                return ResourceManager.GetString("Settings_ApplyThemeColorsToMessageContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply theme colors to message content.
+        /// </summary>
+        public static string Settings_ApplyThemeColorsToMessageContentName {
+            get {
+                return ResourceManager.GetString("Settings_ApplyThemeColorsToMessageContentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with &gt;. A reply to a plain-text message opens in plain text, or Markdown if that is your default..
+        /// </summary>
+        public static string Settings_AReplyToAnHTMLMessage {
+            get {
+                return ResourceManager.GetString("Settings_AReplyToAnHTMLMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with a greater-than sign. A reply to a plain-text message opens in plain text, or Markdown if that is your default..
+        /// </summary>
+        public static string Settings_AReplyToAnHTMLMessageHelp {
+            get {
+                return ResourceManager.GetString("Settings_AReplyToAnHTMLMessageHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arrow to a command, then press Enter to assign a shortcut or Delete to restore the default..
+        /// </summary>
+        public static string Settings_ArrowToACommandThenPress {
+            get {
+                return ResourceManager.GetString("Settings_ArrowToACommandThenPress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A rule&apos;s own sound plays whether or not this is on..
+        /// </summary>
+        public static string Settings_ARuleSOwnSoundPlays {
+            get {
+                return ResourceManager.GetString("Settings_ARuleSOwnSoundPlays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A safety net behind instant server push: re-checks your inbox on this schedule so new mail still arrives, and read messages sync, if push is interrupted..
+        /// </summary>
+        public static string Settings_ASafetyNetBehindInstantServer {
+            get {
+                return ResourceManager.GetString("Settings_ASafetyNetBehindInstantServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatically save _drafts while composing.
+        /// </summary>
+        public static string Settings_AutomaticallySaveDraftsWhileComposing {
+            get {
+                return ResourceManager.GetString("Settings_AutomaticallySaveDraftsWhileComposing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatically save the message as a draft while composing.
+        /// </summary>
+        public static string Settings_AutomaticallySaveTheMessageAsAName {
+            get {
+                return ResourceManager.GetString("Settings_AutomaticallySaveTheMessageAsAName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-save _interval:.
+        /// </summary>
+        public static string Settings_AutoSaveInterval {
+            get {
+                return ResourceManager.GetString("Settings_AutoSaveInterval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once..
+        /// </summary>
+        public static string Settings_AutoSaveIsQuietTheTime {
+            get {
+                return ResourceManager.GetString("Settings_AutoSaveIsQuietTheTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Available in the installed version of QuickMail. This copy is portable or a development build, and Windows would lose track of it if it were moved..
+        /// </summary>
+        public static string Settings_AvailableInTheInstalledVersionOf {
+            get {
+                return ResourceManager.GetString("Settings_AvailableInTheInstalledVersionOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Background loading and sync progress.
+        /// </summary>
+        public static string Settings_BackgroundLoadingAndSyncProgressHelp {
+            get {
+                return ResourceManager.GetString("Settings_BackgroundLoadingAndSyncProgressHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Browse schemes….
+        /// </summary>
+        public static string Settings_BrowseSchemes {
+            get {
+                return ResourceManager.GetString("Settings_BrowseSchemes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse schemes.
+        /// </summary>
+        public static string Settings_BrowseSchemesName {
+            get {
+                return ResourceManager.GetString("Settings_BrowseSchemesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string Settings_Cancel {
+            get {
+                return ResourceManager.GetString("Settings_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel and close without saving.
+        /// </summary>
+        public static string Settings_CancelAndCloseWithoutSavingName {
+            get {
+                return ResourceManager.GetString("Settings_CancelAndCloseWithoutSavingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Capture _screenshots of new windows.
+        /// </summary>
+        public static string Settings_CaptureScreenshotsOfNewWindows {
+            get {
+                return ResourceManager.GetString("Settings_CaptureScreenshotsOfNewWindows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Capture screenshots of new windows.
+        /// </summary>
+        public static string Settings_CaptureScreenshotsOfNewWindowsName {
+            get {
+                return ResourceManager.GetString("Settings_CaptureScreenshotsOfNewWindowsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Category.
+        /// </summary>
+        public static string Settings_Category {
+            get {
+                return ResourceManager.GetString("Settings_Category", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for new mail _every:.
+        /// </summary>
+        public static string Settings_CheckForNewMailEvery {
+            get {
+                return ResourceManager.GetString("Settings_CheckForNewMailEvery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for updates to sound schemes from the gallery.
+        /// </summary>
+        public static string Settings_CheckForUpdatesToSoundSchemes {
+            get {
+                return ResourceManager.GetString("Settings_CheckForUpdatesToSoundSchemes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for updates to sound schemes from the gallery.
+        /// </summary>
+        public static string Settings_CheckForUpdatesToSoundSchemesName {
+            get {
+                return ResourceManager.GetString("Settings_CheckForUpdatesToSoundSchemesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checks each account&apos;s inbox at startup, whatever folder you open in..
+        /// </summary>
+        public static string Settings_ChecksEachAccountSInboxAtHelp {
+            get {
+                return ResourceManager.GetString("Settings_ChecksEachAccountSInboxAtHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checks every folder on every account before settling. Slowest start, and how QuickMail behaved before this setting existed..
+        /// </summary>
+        public static string Settings_ChecksEveryFolderOnEveryAccountHelp {
+            get {
+                return ResourceManager.GetString("Settings_ChecksEveryFolderOnEveryAccountHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check spelling as I t_ype.
+        /// </summary>
+        public static string Settings_CheckSpellingAsIType {
+            get {
+                return ResourceManager.GetString("Settings_CheckSpellingAsIType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C_hoose….
+        /// </summary>
+        public static string Settings_Choose {
+            get {
+                return ResourceManager.GetString("Settings_Choose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose _File….
+        /// </summary>
+        public static string Settings_ChooseFile {
+            get {
+                return ResourceManager.GetString("Settings_ChooseFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Folder….
+        /// </summary>
+        public static string Settings_ChooseFolder {
+            get {
+                return ResourceManager.GetString("Settings_ChooseFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose save folder.
+        /// </summary>
+        public static string Settings_ChooseSaveFolderName {
+            get {
+                return ResourceManager.GetString("Settings_ChooseSaveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose startup folder.
+        /// </summary>
+        public static string Settings_ChooseStartupFolderName {
+            get {
+                return ResourceManager.GetString("Settings_ChooseStartupFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose where messages open when you press Enter or select one..
+        /// </summary>
+        public static string Settings_ChooseWhereMessagesOpenWhenYou {
+            get {
+                return ResourceManager.GetString("Settings_ChooseWhereMessagesOpenWhenYou", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C_lear.
+        /// </summary>
+        public static string Settings_Clear {
+            get {
+                return ResourceManager.GetString("Settings_Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Recent Folders….
+        /// </summary>
+        public static string Settings_ClearRecentFolders {
+            get {
+                return ResourceManager.GetString("Settings_ClearRecentFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear recent folders.
+        /// </summary>
+        public static string Settings_ClearRecentFoldersName {
+            get {
+                return ResourceManager.GetString("Settings_ClearRecentFoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear startup folder.
+        /// </summary>
+        public static string Settings_ClearStartupFolderName {
+            get {
+                return ResourceManager.GetString("Settings_ClearStartupFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Closing the window hides QuickMail to the notification area (system tray) instead of exiting, so notifications keep arriving. Restore it from the tray icon or a notification; use File then Exit, or the tray icon&apos;s Exit, to quit..
+        /// </summary>
+        public static string Settings_ClosingTheWindowHidesQuickMailTo {
+            get {
+                return ResourceManager.GetString("Settings_ClosingTheWindowHidesQuickMailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Comfortable.
+        /// </summary>
+        public static string Settings_ComfortableName {
+            get {
+                return ResourceManager.GetString("Settings_ComfortableName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Comfortable (recommended).
+        /// </summary>
+        public static string Settings_ComfortableRecommended {
+            get {
+                return ResourceManager.GetString("Settings_ComfortableRecommended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Command.
+        /// </summary>
+        public static string Settings_Command {
+            get {
+                return ResourceManager.GetString("Settings_Command", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compact.
+        /// </summary>
+        public static string Settings_Compact {
+            get {
+                return ResourceManager.GetString("Settings_Compact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compact.
+        /// </summary>
+        public static string Settings_CompactName {
+            get {
+                return ResourceManager.GetString("Settings_CompactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Com_posing.
+        /// </summary>
+        public static string Settings_Composing {
+            get {
+                return ResourceManager.GetString("Settings_Composing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Composing settings.
+        /// </summary>
+        public static string Settings_ComposingSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ComposingSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm before emptying _trash.
+        /// </summary>
+        public static string Settings_ConfirmBeforeEmptyingTrash {
+            get {
+                return ResourceManager.GetString("Settings_ConfirmBeforeEmptyingTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm _before sending a message.
+        /// </summary>
+        public static string Settings_ConfirmBeforeSendingAMessage {
+            get {
+                return ResourceManager.GetString("Settings_ConfirmBeforeSendingAMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm before sending a message.
+        /// </summary>
+        public static string Settings_ConfirmBeforeSendingAMessageName {
+            get {
+                return ResourceManager.GetString("Settings_ConfirmBeforeSendingAMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Connection Diagnostics.
+        /// </summary>
+        public static string Settings_ConnectionDiagnostics {
+            get {
+                return ResourceManager.GetString("Settings_ConnectionDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection diagnostics settings.
+        /// </summary>
+        public static string Settings_ConnectionDiagnosticsSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ConnectionDiagnosticsSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts and groups, including contacts synced from your accounts..
+        /// </summary>
+        public static string Settings_ContactsAndGroupsIncludingContactsSyncedHelp {
+            get {
+                return ResourceManager.GetString("Settings_ContactsAndGroupsIncludingContactsSyncedHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversations (grouped by subject).
+        /// </summary>
+        public static string Settings_ConversationsGroupedBySubject {
+            get {
+                return ResourceManager.GetString("Settings_ConversationsGroupedBySubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cop_y scheme….
+        /// </summary>
+        public static string Settings_CopyScheme {
+            get {
+                return ResourceManager.GetString("Settings_CopyScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy scheme.
+        /// </summary>
+        public static string Settings_CopySchemeName {
+            get {
+                return ResourceManager.GetString("Settings_CopySchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Sound Scheme.
+        /// </summary>
+        public static string Settings_CopySoundSchemeTitle {
+            get {
+                return ResourceManager.GetString("Settings_CopySoundSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default compose _mode:.
+        /// </summary>
+        public static string Settings_DefaultComposeMode {
+            get {
+                return ResourceManager.GetString("Settings_DefaultComposeMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete QuickMail&apos;s log files? This deletes the application log, the connection diagnostics log, and any saved debug screenshots, and cannot be undone..
+        /// </summary>
+        public static string Settings_DeleteLogsQuestion {
+            get {
+                return ResourceManager.GetString("Settings_DeleteLogsQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Logs.
+        /// </summary>
+        public static string Settings_DeleteLogsTitle {
+            get {
+                return ResourceManager.GetString("Settings_DeleteLogsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete QuickMail logs.
+        /// </summary>
+        public static string Settings_DeleteQuickMailLogs {
+            get {
+                return ResourceManager.GetString("Settings_DeleteQuickMailLogs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete QuickMail logs.
+        /// </summary>
+        public static string Settings_DeleteQuickMailLogsName {
+            get {
+                return ResourceManager.GetString("Settings_DeleteQuickMailLogsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dele_te scheme….
+        /// </summary>
+        public static string Settings_DeleteScheme {
+            get {
+                return ResourceManager.GetString("Settings_DeleteScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete scheme.
+        /// </summary>
+        public static string Settings_DeleteSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_DeleteSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deletes the application log, the connection diagnostics log, and any saved debug screenshots..
+        /// </summary>
+        public static string Settings_DeletesTheApplicationLogTheConnection {
+            get {
+                return ResourceManager.GetString("Settings_DeletesTheApplicationLogTheConnection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop Shortc_ut.
+        /// </summary>
+        public static string Settings_DesktopShortcut {
+            get {
+                return ResourceManager.GetString("Settings_DesktopShortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop shortcut.
+        /// </summary>
+        public static string Settings_DesktopShortcutName {
+            get {
+                return ResourceManager.GetString("Settings_DesktopShortcutName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop shortcut settings.
+        /// </summary>
+        public static string Settings_DesktopShortcutSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_DesktopShortcutSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Diagnostics (debug).
+        /// </summary>
+        public static string Settings_DiagnosticsDebug {
+            get {
+                return ResourceManager.GetString("Settings_DiagnosticsDebug", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Diagnostics settings.
+        /// </summary>
+        public static string Settings_DiagnosticsSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_DiagnosticsSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Display mode:.
+        /// </summary>
+        public static string Settings_DisplayMode {
+            get {
+                return ResourceManager.GetString("Settings_DisplayMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do_wnload and install updates automatically.
+        /// </summary>
+        public static string Settings_DownloadAndInstallUpdatesAutomatically {
+            get {
+                return ResourceManager.GetString("Settings_DownloadAndInstallUpdatesAutomatically", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download and install updates automatically.
+        /// </summary>
+        public static string Settings_DownloadAndInstallUpdatesAutomaticallyName {
+            get {
+                return ResourceManager.GetString("Settings_DownloadAndInstallUpdatesAutomaticallyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download _messages for offline reading:.
+        /// </summary>
+        public static string Settings_DownloadMessagesForOfflineReading {
+            get {
+                return ResourceManager.GetString("Settings_DownloadMessagesForOfflineReading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drafts reopen in the mode they were saved in; templates in plain text..
+        /// </summary>
+        public static string Settings_DraftsReopenInTheModeThey {
+            get {
+                return ResourceManager.GetString("Settings_DraftsReopenInTheModeThey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each folder opens the way you last left it. The display mode above applies to folders you have not changed..
+        /// </summary>
+        public static string Settings_EachFolderOpensTheWayYou {
+            get {
+                return ResourceManager.GetString("Settings_EachFolderOpensTheWayYou", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them.
+        /// </summary>
+        public static string Settings_EachSuggestionIsPrecededByItsHelp {
+            get {
+                return ResourceManager.GetString("Settings_EachSuggestionIsPrecededByItsHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable custom _announcements.
+        /// </summary>
+        public static string Settings_EnableCustomAnnouncements {
+            get {
+                return ResourceManager.GetString("Settings_EnableCustomAnnouncements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable _logging.
+        /// </summary>
+        public static string Settings_EnableLogging {
+            get {
+                return ResourceManager.GetString("Settings_EnableLogging", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable logging.
+        /// </summary>
+        public static string Settings_EnableLoggingName {
+            get {
+                return ResourceManager.GetString("Settings_EnableLoggingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter opens a message as a new tab. Ctrl+Tab cycles tabs. Ctrl+W closes..
+        /// </summary>
+        public static string Settings_EnterOpensAMessageAsA {
+            get {
+                return ResourceManager.GetString("Settings_EnterOpensAMessageAsA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter opens a message in a new window. In the other modes, Ctrl+Enter in the message list opens one in a new window too..
+        /// </summary>
+        public static string Settings_EnterOpensAMessageInA {
+            get {
+                return ResourceManager.GetString("Settings_EnterOpensAMessageInA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter opens a message in the reading pane below the list..
+        /// </summary>
+        public static string Settings_EnterOpensAMessageInThe {
+            get {
+                return ResourceManager.GetString("Settings_EnterOpensAMessageInThe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every account&apos;s inbo_x.
+        /// </summary>
+        public static string Settings_EveryAccountSInbox {
+            get {
+                return ResourceManager.GetString("Settings_EveryAccountSInbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every account&apos;s inbox.
+        /// </summary>
+        public static string Settings_EveryAccountSInboxName {
+            get {
+                return ResourceManager.GetString("Settings_EveryAccountSInboxName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every fol_der.
+        /// </summary>
+        public static string Settings_EveryFolder {
+            get {
+                return ResourceManager.GetString("Settings_EveryFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every folder.
+        /// </summary>
+        public static string Settings_EveryFolderName {
+            get {
+                return ResourceManager.GetString("Settings_EveryFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Example: 2024-11-15 14:23:45.123  Sync completed: 42 messages.
+        /// </summary>
+        public static string Settings_Example202411151423 {
+            get {
+                return ResourceManager.GetString("Settings_Example202411151423", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Example: Sync completed: 42 messages  [2024-11-15 14:23:45.123].
+        /// </summary>
+        public static string Settings_ExampleSyncCompleted42Messages2024 {
+            get {
+                return ResourceManager.GetString("Settings_ExampleSyncCompleted42Messages2024", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xport scheme….
+        /// </summary>
+        public static string Settings_ExportScheme {
+            get {
+                return ResourceManager.GetString("Settings_ExportScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export scheme.
+        /// </summary>
+        public static string Settings_ExportSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_ExportSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fastest start. Checks only the folders your startup folder shows. If that is All Mail, this checks everything..
+        /// </summary>
+        public static string Settings_FastestStartChecksOnlyTheFoldersHelp {
+            get {
+                return ResourceManager.GetString("Settings_FastestStartChecksOnlyTheFoldersHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Font:.
+        /// </summary>
+        public static string Settings_Font {
+            get {
+                return ResourceManager.GetString("Settings_Font", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget People I&apos;ve Sent To….
+        /// </summary>
+        public static string Settings_ForgetPeopleIVeSentTo {
+            get {
+                return ResourceManager.GetString("Settings_ForgetPeopleIVeSentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget people I&apos;ve sent to.
+        /// </summary>
+        public static string Settings_ForgetPeopleIVeSentToName {
+            get {
+                return ResourceManager.GetString("Settings_ForgetPeopleIVeSentToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From (grouped by sender).
+        /// </summary>
+        public static string Settings_FromGroupedBySender {
+            get {
+                return ResourceManager.GetString("Settings_FromGroupedBySender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _General.
+        /// </summary>
+        public static string Settings_General {
+            get {
+                return ResourceManager.GetString("Settings_General", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General settings.
+        /// </summary>
+        public static string Settings_GeneralSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_GeneralSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google no longer authorizes QuickMail for new accounts, so Gmail normally uses an app password. Turn this on only if your Google authorization predates that change — it adds a Gmail (sign in with Google) provider and a Google option under Authentication. Takes effect the next time QuickMail starts. Gmail accounts already using Google sign-in keep working whether this is on or off..
+        /// </summary>
+        public static string Settings_GoogleNoLongerAuthorizesQuickMailFor {
+            get {
+                return ResourceManager.GetString("Settings_GoogleNoLongerAuthorizesQuickMailFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How much mail to check when QuickMail starts. New mail still arrives in your inboxes right away whichever you choose. Other folders are caught up by the background check on the General tab — if you have set that to Off, they are only checked when you open them..
+        /// </summary>
+        public static string Settings_HowMuchMailToCheckWhen {
+            get {
+                return ResourceManager.GetString("Settings_HowMuchMailToCheckWhen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to HTML.
+        /// </summary>
+        public static string Settings_HTML {
+            get {
+                return ResourceManager.GetString("Settings_HTML", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import scheme….
+        /// </summary>
+        public static string Settings_ImportScheme {
+            get {
+                return ResourceManager.GetString("Settings_ImportScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import scheme.
+        /// </summary>
+        public static string Settings_ImportSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_ImportSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Include other folders, not just the Inbo_x.
+        /// </summary>
+        public static string Settings_IncludeOtherFoldersNotJustThe {
+            get {
+                return ResourceManager.GetString("Settings_IncludeOtherFoldersNotJustThe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Initial fetch _count:.
+        /// </summary>
+        public static string Settings_InitialFetchCount {
+            get {
+                return ResourceManager.GetString("Settings_InitialFetchCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Instructional hints, such as how to use the search box.
+        /// </summary>
+        public static string Settings_InstructionalHintsSuchAsHowToHelp {
+            get {
+                return ResourceManager.GetString("Settings_InstructionalHintsSuchAsHowToHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In To, Cc, Bcc and an appointment&apos;s Invite field. When off, no suggestions appear..
+        /// </summary>
+        public static string Settings_InToCcBccAndAnHelp {
+            get {
+                return ResourceManager.GetString("Settings_InToCcBccAndAnHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Just my startup folder.
+        /// </summary>
+        public static string Settings_JustMyStartupFolderName {
+            get {
+                return ResourceManager.GetString("Settings_JustMyStartupFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Just my startup folder (recommended).
+        /// </summary>
+        public static string Settings_JustMyStartupFolderRecommended {
+            get {
+                return ResourceManager.GetString("Settings_JustMyStartupFolderRecommended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Just suggestions.
+        /// </summary>
+        public static string Settings_JustSuggestions {
+            get {
+                return ResourceManager.GetString("Settings_JustSuggestions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Just suggestions.
+        /// </summary>
+        public static string Settings_JustSuggestionsName {
+            get {
+                return ResourceManager.GetString("Settings_JustSuggestionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep a QuickMail shortcut _on the desktop.
+        /// </summary>
+        public static string Settings_KeepAQuickMailShortcutOnThe {
+            get {
+                return ResourceManager.GetString("Settings_KeepAQuickMailShortcutOnThe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Keep running in the notification area when I close the window.
+        /// </summary>
+        public static string Settings_KeepRunningInTheNotificationArea {
+            get {
+                return ResourceManager.GetString("Settings_KeepRunningInTheNotificationArea", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep running in the notification area when I close the window.
+        /// </summary>
+        public static string Settings_KeepRunningInTheNotificationAreaName {
+            get {
+                return ResourceManager.GetString("Settings_KeepRunningInTheNotificationAreaName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keeps the full text of Inbox messages on this computer so you can read them without a connection. Never wider than the sync range above. Attachments are fetched when you open them and need a connection..
+        /// </summary>
+        public static string Settings_KeepsTheFullTextOfInbox {
+            get {
+                return ResourceManager.GetString("Settings_KeepsTheFullTextOfInbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Keyboard Shortcuts.
+        /// </summary>
+        public static string Settings_KeyboardShortcuts {
+            get {
+                return ResourceManager.GetString("Settings_KeyboardShortcuts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard shortcuts list.
+        /// </summary>
+        public static string Settings_KeyboardShortcutsListName {
+            get {
+                return ResourceManager.GetString("Settings_KeyboardShortcutsListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard shortcuts.
+        /// </summary>
+        public static string Settings_KeyboardShortcutsName {
+            get {
+                return ResourceManager.GetString("Settings_KeyboardShortcutsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Same as Windows.
         /// </summary>
         public static string Settings_LanguageFollowWindows {
@@ -12591,6 +14121,1833 @@ namespace QuickMail.Resources {
         public static string Settings_LanguageRestartNote {
             get {
                 return ResourceManager.GetString("Settings_LanguageRestartNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 30 days.
+        /// </summary>
+        public static string Settings_Last30Days {
+            get {
+                return ResourceManager.GetString("Settings_Last30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 6 months.
+        /// </summary>
+        public static string Settings_Last6Months {
+            get {
+                return ResourceManager.GetString("Settings_Last6Months", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 7 days.
+        /// </summary>
+        public static string Settings_Last7Days {
+            get {
+                return ResourceManager.GetString("Settings_Last7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 90 days.
+        /// </summary>
+        public static string Settings_Last90Days {
+            get {
+                return ResourceManager.GetString("Settings_Last90Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last year.
+        /// </summary>
+        public static string Settings_LastYear {
+            get {
+                return ResourceManager.GetString("Settings_LastYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load pictures from the web automatically.
+        /// </summary>
+        public static string Settings_LoadPicturesFromTheWebAutomatically {
+            get {
+                return ResourceManager.GetString("Settings_LoadPicturesFromTheWebAutomatically", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load pictures from the web automatically.
+        /// </summary>
+        public static string Settings_LoadPicturesFromTheWebAutomaticallyName {
+            get {
+                return ResourceManager.GetString("Settings_LoadPicturesFromTheWebAutomaticallyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Log Format.
+        /// </summary>
+        public static string Settings_LogFormat {
+            get {
+                return ResourceManager.GetString("Settings_LogFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Log format settings.
+        /// </summary>
+        public static string Settings_LogFormatSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_LogFormatSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail _Actions.
+        /// </summary>
+        public static string Settings_MailActions {
+            get {
+                return ResourceManager.GetString("Settings_MailActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail action settings.
+        /// </summary>
+        public static string Settings_MailActionSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_MailActionSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Markdown.
+        /// </summary>
+        public static string Settings_Markdown {
+            get {
+                return ResourceManager.GetString("Settings_Markdown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message _List.
+        /// </summary>
+        public static string Settings_MessageList {
+            get {
+                return ResourceManager.GetString("Settings_MessageList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message _List Density.
+        /// </summary>
+        public static string Settings_MessageListDensity {
+            get {
+                return ResourceManager.GetString("Settings_MessageListDensity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message list density.
+        /// </summary>
+        public static string Settings_MessageListDensityName {
+            get {
+                return ResourceManager.GetString("Settings_MessageListDensityName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message list settings.
+        /// </summary>
+        public static string Settings_MessageListSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_MessageListSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Message Open Mode.
+        /// </summary>
+        public static string Settings_MessageOpenMode {
+            get {
+                return ResourceManager.GetString("Settings_MessageOpenMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message open mode settings.
+        /// </summary>
+        public static string Settings_MessageOpenModeSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_MessageOpenModeSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages (flat list).
+        /// </summary>
+        public static string Settings_MessagesFlatList {
+            get {
+                return ResourceManager.GetString("Settings_MessagesFlatList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message then timestamp — easier to scan since the log is already chronological..
+        /// </summary>
+        public static string Settings_MessageThenTimestampEasierToScanHelp {
+            get {
+                return ResourceManager.GetString("Settings_MessageThenTimestampEasierToScanHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minutes before:.
+        /// </summary>
+        public static string Settings_MinutesBefore {
+            get {
+                return ResourceManager.GetString("Settings_MinutesBefore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More space around each message row — easier visual scanning..
+        /// </summary>
+        public static string Settings_MoreSpaceAroundEachMessageRow {
+            get {
+                return ResourceManager.GetString("Settings_MoreSpaceAroundEachMessageRow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving Settings _Between Computers.
+        /// </summary>
+        public static string Settings_MovingSettingsBetweenComputers {
+            get {
+                return ResourceManager.GetString("Settings_MovingSettingsBetweenComputers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving settings between computers.
+        /// </summary>
+        public static string Settings_MovingSettingsBetweenComputersName {
+            get {
+                return ResourceManager.GetString("Settings_MovingSettingsBetweenComputersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Mute all sounds.
+        /// </summary>
+        public static string Settings_MuteAllSounds {
+            get {
+                return ResourceManager.GetString("Settings_MuteAllSounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Needed for Suggest people I&apos;ve sent to, above. Kept on this computer only, apart from your address book. Forget clears who is remembered..
+        /// </summary>
+        public static string Settings_NeededForSuggestPeopleIVe {
+            get {
+                return ResourceManager.GetString("Settings_NeededForSuggestPeopleIVe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Needed for Suggest people I&apos;ve sent to. Kept on this computer only, apart from your address book..
+        /// </summary>
+        public static string Settings_NeededForSuggestPeopleIVeHelp {
+            get {
+                return ResourceManager.GetString("Settings_NeededForSuggestPeopleIVeHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Needs Remember people I send to, below..
+        /// </summary>
+        public static string Settings_NeedsRememberPeopleISendToHelp {
+            get {
+                return ResourceManager.GetString("Settings_NeedsRememberPeopleISendToHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New scheme….
+        /// </summary>
+        public static string Settings_NewScheme {
+            get {
+                return ResourceManager.GetString("Settings_NewScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New scheme.
+        /// </summary>
+        public static string Settings_NewSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_NewSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Sound Scheme.
+        /// </summary>
+        public static string Settings_NewSoundSchemeTitle {
+            get {
+                return ResourceManager.GetString("Settings_NewSoundSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Notifications.
+        /// </summary>
+        public static string Settings_Notifications {
+            get {
+                return ResourceManager.GetString("Settings_Notifications", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notification settings.
+        /// </summary>
+        public static string Settings_NotificationSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_NotificationSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Numbers with suggestions.
+        /// </summary>
+        public static string Settings_NumbersWithSuggestions {
+            get {
+                return ResourceManager.GetString("Settings_NumbersWithSuggestions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbers with suggestions.
+        /// </summary>
+        public static string Settings_NumbersWithSuggestionsName {
+            get {
+                return ResourceManager.GetString("Settings_NumbersWithSuggestionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _NVDA Typing Fix.
+        /// </summary>
+        public static string Settings_NVDATypingFix {
+            get {
+                return ResourceManager.GetString("Settings_NVDATypingFix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to NVDA Typing Fix.
+        /// </summary>
+        public static string Settings_NVDATypingFixName {
+            get {
+                return ResourceManager.GetString("Settings_NVDATypingFixName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off.
+        /// </summary>
+        public static string Settings_Off {
+            get {
+                return ResourceManager.GetString("Settings_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offer _POP3 when adding an account.
+        /// </summary>
+        public static string Settings_OfferPOP3WhenAddingAnAccount {
+            get {
+                return ResourceManager.GetString("Settings_OfferPOP3WhenAddingAnAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offer POP3 when adding an account.
+        /// </summary>
+        public static string Settings_OfferPOP3WhenAddingAnAccountName {
+            get {
+                return ResourceManager.GetString("Settings_OfferPOP3WhenAddingAnAccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off (server push only).
+        /// </summary>
+        public static string Settings_OffServerPushOnly {
+            get {
+                return ResourceManager.GetString("Settings_OffServerPushOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off unless you turn it on. QuickMail is then listed in Task Manager&apos;s Startup apps and in Windows Settings under Apps, Startup, where you can also turn it off. Applied when settings are saved..
+        /// </summary>
+        public static string Settings_OffUnlessYouTurnItOn {
+            get {
+                return ResourceManager.GetString("Settings_OffUnlessYouTurnItOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Open screenshots folder.
+        /// </summary>
+        public static string Settings_OpenScreenshotsFolder {
+            get {
+                return ResourceManager.GetString("Settings_OpenScreenshotsFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open screenshots folder.
+        /// </summary>
+        public static string Settings_OpenScreenshotsFolderName {
+            get {
+                return ResourceManager.GetString("Settings_OpenScreenshotsFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens each message in its own window..
+        /// </summary>
+        public static string Settings_OpensEachMessageInItsOwnHelp {
+            get {
+                return ResourceManager.GetString("Settings_OpensEachMessageInItsOwnHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens _in:.
+        /// </summary>
+        public static string Settings_OpensIn {
+            get {
+                return ResourceManager.GetString("Settings_OpensIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens messages in a tab strip above the message list..
+        /// </summary>
+        public static string Settings_OpensMessagesInATabStripHelp {
+            get {
+                return ResourceManager.GetString("Settings_OpensMessagesInATabStripHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens messages in the reading pane below the message list. This is the default behaviour..
+        /// </summary>
+        public static string Settings_OpensMessagesInTheReadingPaneHelp {
+            get {
+                return ResourceManager.GetString("Settings_OpensMessagesInTheReadingPaneHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list.
+        /// </summary>
+        public static string Settings_OutcomesSuchAsSearchResultCountsHelp {
+            get {
+                return ResourceManager.GetString("Settings_OutcomesSuchAsSearchResultCountsHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Overrides the colors and fonts chosen by a message&apos;s sender. Turn on when messages arrive with hard-to-read colors..
+        /// </summary>
+        public static string Settings_OverridesTheColorsAndFontsChosen {
+            get {
+                return ResourceManager.GetString("Settings_OverridesTheColorsAndFontsChosen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Plain Text.
+        /// </summary>
+        public static string Settings_PlainText {
+            get {
+                return ResourceManager.GetString("Settings_PlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to P_lay sounds for mail events.
+        /// </summary>
+        public static string Settings_PlaySoundsForMailEvents {
+            get {
+                return ResourceManager.GetString("Settings_PlaySoundsForMailEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to P_review.
+        /// </summary>
+        public static string Settings_Preview {
+            get {
+                return ResourceManager.GetString("Settings_Preview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview _lines:.
+        /// </summary>
+        public static string Settings_PreviewLines {
+            get {
+                return ResourceManager.GetString("Settings_PreviewLines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail _Logging.
+        /// </summary>
+        public static string Settings_QuickMailLogging {
+            get {
+                return ResourceManager.GetString("Settings_QuickMailLogging", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail logging settings.
+        /// </summary>
+        public static string Settings_QuickMailLoggingSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_QuickMailLoggingSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reading _pane (default).
+        /// </summary>
+        public static string Settings_ReadingPaneDefault {
+            get {
+                return ResourceManager.GetString("Settings_ReadingPaneDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reading pane.
+        /// </summary>
+        public static string Settings_ReadingPaneName {
+            get {
+                return ResourceManager.GetString("Settings_ReadingPaneName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read messages as _plain text.
+        /// </summary>
+        public static string Settings_ReadMessagesAsPlainText {
+            get {
+                return ResourceManager.GetString("Settings_ReadMessagesAsPlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read messages as plain text.
+        /// </summary>
+        public static string Settings_ReadMessagesAsPlainTextName {
+            get {
+                return ResourceManager.GetString("Settings_ReadMessagesAsPlainTextName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recent folders on Move and Copy menus:.
+        /// </summary>
+        public static string Settings_RecentFoldersOnMoveAndCopy {
+            get {
+                return ResourceManager.GetString("Settings_RecentFoldersOnMoveAndCopy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recommended: emptying trash cannot be undone..
+        /// </summary>
+        public static string Settings_RecommendedEmptyingTrashCannotBeUndone {
+            get {
+                return ResourceManager.GetString("Settings_RecommendedEmptyingTrashCannotBeUndone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Record connection diagnostics.
+        /// </summary>
+        public static string Settings_RecordConnectionDiagnostics {
+            get {
+                return ResourceManager.GetString("Settings_RecordConnectionDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record connection diagnostics.
+        /// </summary>
+        public static string Settings_RecordConnectionDiagnosticsName {
+            get {
+                return ResourceManager.GetString("Settings_RecordConnectionDiagnosticsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account&apos;s real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content..
+        /// </summary>
+        public static string Settings_RecordsHowQuickMailConnectsToYour {
+            get {
+                return ResourceManager.GetString("Settings_RecordsHowQuickMailConnectsToYour", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remember people I send to.
+        /// </summary>
+        public static string Settings_RememberPeopleISendTo {
+            get {
+                return ResourceManager.GetString("Settings_RememberPeopleISendTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remember people I send to.
+        /// </summary>
+        public static string Settings_RememberPeopleISendToName {
+            get {
+                return ResourceManager.GetString("Settings_RememberPeopleISendToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remem_ber view settings for each folder.
+        /// </summary>
+        public static string Settings_RememberViewSettingsForEachFolder {
+            get {
+                return ResourceManager.GetString("Settings_RememberViewSettingsForEachFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remember view settings for each folder.
+        /// </summary>
+        public static string Settings_RememberViewSettingsForEachFolderName {
+            get {
+                return ResourceManager.GetString("Settings_RememberViewSettingsForEachFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reminder minutes before appointment.
+        /// </summary>
+        public static string Settings_ReminderMinutesBeforeAppointmentName {
+            get {
+                return ResourceManager.GetString("Settings_ReminderMinutesBeforeAppointmentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remind me before appoin_tments.
+        /// </summary>
+        public static string Settings_RemindMeBeforeAppointments {
+            get {
+                return ResourceManager.GetString("Settings_RemindMeBeforeAppointments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remind me before appointments.
+        /// </summary>
+        public static string Settings_RemindMeBeforeAppointmentsName {
+            get {
+                return ResourceManager.GetString("Settings_RemindMeBeforeAppointmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove f_ile….
+        /// </summary>
+        public static string Settings_RemoveFile {
+            get {
+                return ResourceManager.GetString("Settings_RemoveFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove file.
+        /// </summary>
+        public static string Settings_RemoveFileName {
+            get {
+                return ResourceManager.GetString("Settings_RemoveFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename scheme….
+        /// </summary>
+        public static string Settings_RenameScheme {
+            get {
+                return ResourceManager.GetString("Settings_RenameScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename scheme.
+        /// </summary>
+        public static string Settings_RenameSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_RenameSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Sound Scheme.
+        /// </summary>
+        public static string Settings_RenameSoundSchemeTitle {
+            get {
+                return ResourceManager.GetString("Settings_RenameSoundSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply in the original message&apos;s format.
+        /// </summary>
+        public static string Settings_ReplyInTheOriginalMessageS {
+            get {
+                return ResourceManager.GetString("Settings_ReplyInTheOriginalMessageS", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset sc_heme….
+        /// </summary>
+        public static string Settings_ResetScheme {
+            get {
+                return ResourceManager.GetString("Settings_ResetScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset scheme.
+        /// </summary>
+        public static string Settings_ResetSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_ResetSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore Default.
+        /// </summary>
+        public static string Settings_RestoreDefault {
+            get {
+                return ResourceManager.GetString("Settings_RestoreDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is now assigned to {1}. Give it back to {2} and take it from {1}?.
+        /// </summary>
+        public static string Settings_RestoreDefaultQuestion {
+            get {
+                return ResourceManager.GetString("Settings_RestoreDefaultQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore default shortcut for selected command.
+        /// </summary>
+        public static string Settings_RestoreDefaultShortcutForSelectedCommandName {
+            get {
+                return ResourceManager.GetString("Settings_RestoreDefaultShortcutForSelectedCommandName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore Default.
+        /// </summary>
+        public static string Settings_RestoreDefaultTitle {
+            get {
+                return ResourceManager.GetString("Settings_RestoreDefaultTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string Settings_Save {
+            get {
+                return ResourceManager.GetString("Settings_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save (Ctrl+S) saves the selected messages in this format and folder without asking. Save As (F12) lets you choose each time. An email message file is the original message, attachments included..
+        /// </summary>
+        public static string Settings_SaveCtrlSSavesTheSelected {
+            get {
+                return ResourceManager.GetString("Settings_SaveCtrlSSavesTheSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save folder:.
+        /// </summary>
+        public static string Settings_SaveFolder {
+            get {
+                return ResourceManager.GetString("Settings_SaveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _format:.
+        /// </summary>
+        public static string Settings_SaveFormat {
+            get {
+                return ResourceManager.GetString("Settings_SaveFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saves a picture of each window you open, for visual review. This session only — it turns itself off when QuickMail closes, and every window&apos;s title bar warns while it is on. Images stay on this computer..
+        /// </summary>
+        public static string Settings_SavesAPictureOfEachWindow {
+            get {
+                return ResourceManager.GetString("Settings_SavesAPictureOfEachWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save settings.
+        /// </summary>
+        public static string Settings_SaveSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_SaveSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving Messages.
+        /// </summary>
+        public static string Settings_SavingMessages {
+            get {
+                return ResourceManager.GetString("Settings_SavingMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving messages.
+        /// </summary>
+        public static string Settings_SavingMessagesName {
+            get {
+                return ResourceManager.GetString("Settings_SavingMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screen Reader _Announcements.
+        /// </summary>
+        public static string Settings_ScreenReaderAnnouncements {
+            get {
+                return ResourceManager.GetString("Settings_ScreenReaderAnnouncements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screen reader announcement settings.
+        /// </summary>
+        public static string Settings_ScreenReaderAnnouncementSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ScreenReaderAnnouncementSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screen Reader Typing.
+        /// </summary>
+        public static string Settings_ScreenReaderTyping {
+            get {
+                return ResourceManager.GetString("Settings_ScreenReaderTyping", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Screen reader typing settings.
+        /// </summary>
+        public static string Settings_ScreenReaderTypingSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ScreenReaderTypingSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away..
+        /// </summary>
+        public static string Settings_SendsTheSpaceBarToScreen {
+            get {
+                return ResourceManager.GetString("Settings_SendsTheSpaceBarToScreen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set Shortcut….
+        /// </summary>
+        public static string Settings_SetShortcut {
+            get {
+                return ResourceManager.GetString("Settings_SetShortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set shortcut for selected command.
+        /// </summary>
+        public static string Settings_SetShortcutForSelectedCommandName {
+            get {
+                return ResourceManager.GetString("Settings_SetShortcutForSelectedCommandName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Settings_Settings {
+            get {
+                return ResourceManager.GetString("Settings_Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shortcut.
+        /// </summary>
+        public static string Settings_Shortcut {
+            get {
+                return ResourceManager.GetString("Settings_Shortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} assigned to {1}.
+        /// </summary>
+        public static string Settings_ShortcutAssigned {
+            get {
+                return ResourceManager.GetString("Settings_ShortcutAssigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}. {1}..
+        /// </summary>
+        public static string Settings_ShortcutChangeAndEffects {
+            get {
+                return ResourceManager.GetString("Settings_ShortcutChangeAndEffects", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} restored to {1}.
+        /// </summary>
+        public static string Settings_ShortcutRestored {
+            get {
+                return ResourceManager.GetString("Settings_ShortcutRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a confirmation dialog before permanently deleting all messages in trash.
+        /// </summary>
+        public static string Settings_ShowAConfirmationDialogBeforePermanentlyName {
+            get {
+                return ResourceManager.GetString("Settings_ShowAConfirmationDialogBeforePermanentlyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a _message after an update has been installed.
+        /// </summary>
+        public static string Settings_ShowAMessageAfterAnUpdate {
+            get {
+                return ResourceManager.GetString("Settings_ShowAMessageAfterAnUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a message after an update has been installed.
+        /// </summary>
+        public static string Settings_ShowAMessageAfterAnUpdateName {
+            get {
+                return ResourceManager.GetString("Settings_ShowAMessageAfterAnUpdateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a notification when a _watched conversation gets a reply.
+        /// </summary>
+        public static string Settings_ShowANotificationWhenAWatched {
+            get {
+                return ResourceManager.GetString("Settings_ShowANotificationWhenAWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a notification when a watched conversation gets a reply.
+        /// </summary>
+        public static string Settings_ShowANotificationWhenAWatchedName {
+            get {
+                return ResourceManager.GetString("Settings_ShowANotificationWhenAWatchedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a _notification when new mail arrives.
+        /// </summary>
+        public static string Settings_ShowANotificationWhenNewMail {
+            get {
+                return ResourceManager.GetString("Settings_ShowANotificationWhenNewMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a notification when new mail arrives.
+        /// </summary>
+        public static string Settings_ShowANotificationWhenNewMailName {
+            get {
+                return ResourceManager.GetString("Settings_ShowANotificationWhenNewMailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field labels in the _calendar event list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheCalendar {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field labels in the calendar event list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheCalendarName {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field _labels in the contact list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheContact {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field labels in the contact list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheContactName {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheContactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field labels in the r_ules list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheRules {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show field labels in the rules list.
+        /// </summary>
+        public static string Settings_ShowFieldLabelsInTheRulesName {
+            get {
+                return ResourceManager.GetString("Settings_ShowFieldLabelsInTheRulesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show pictures included in messages.
+        /// </summary>
+        public static string Settings_ShowPicturesIncludedInMessages {
+            get {
+                return ResourceManager.GetString("Settings_ShowPicturesIncludedInMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show pictures included in messages.
+        /// </summary>
+        public static string Settings_ShowPicturesIncludedInMessagesName {
+            get {
+                return ResourceManager.GetString("Settings_ShowPicturesIncludedInMessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shows the QuickMail Update Installed dialog once, on the first start after an update..
+        /// </summary>
+        public static string Settings_ShowsTheQuickMailUpdateInstalledDialog {
+            get {
+                return ResourceManager.GetString("Settings_ShowsTheQuickMailUpdateInstalledDialog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in with _Google for Gmail accounts.
+        /// </summary>
+        public static string Settings_SignInWithGoogleForGmail {
+            get {
+                return ResourceManager.GetString("Settings_SignInWithGoogleForGmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in with Google for Gmail accounts.
+        /// </summary>
+        public static string Settings_SignInWithGoogleForGmailName {
+            get {
+                return ResourceManager.GetString("Settings_SignInWithGoogleForGmailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Silences everything, including rule sounds. Sounds keep playing during Windows Do Not Disturb unless you mute them here..
+        /// </summary>
+        public static string Settings_SilencesEverythingIncludingRuleSoundsSounds {
+            get {
+                return ResourceManager.GetString("Settings_SilencesEverythingIncludingRuleSoundsSounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound _events:.
+        /// </summary>
+        public static string Settings_SoundEvents {
+            get {
+                return ResourceManager.GetString("Settings_SoundEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound events.
+        /// </summary>
+        public static string Settings_SoundEventsName {
+            get {
+                return ResourceManager.GetString("Settings_SoundEventsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Soun_d for this event:.
+        /// </summary>
+        public static string Settings_SoundForThisEvent {
+            get {
+                return ResourceManager.GetString("Settings_SoundForThisEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound for this event.
+        /// </summary>
+        public static string Settings_SoundForThisEventName {
+            get {
+                return ResourceManager.GetString("Settings_SoundForThisEventName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sounds.
+        /// </summary>
+        public static string Settings_Sounds {
+            get {
+                return ResourceManager.GetString("Settings_Sounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_ound scheme:.
+        /// </summary>
+        public static string Settings_SoundScheme {
+            get {
+                return ResourceManager.GetString("Settings_SoundScheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} copy.
+        /// </summary>
+        public static string Settings_SoundSchemeCopyName {
+            get {
+                return ResourceManager.GetString("Settings_SoundSchemeCopyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound scheme {0} is no longer there to copy..
+        /// </summary>
+        public static string Settings_SoundSchemeGoneForCopy {
+            get {
+                return ResourceManager.GetString("Settings_SoundSchemeGoneForCopy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound scheme.
+        /// </summary>
+        public static string Settings_SoundSchemeName {
+            get {
+                return ResourceManager.GetString("Settings_SoundSchemeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound scheme could not be made..
+        /// </summary>
+        public static string Settings_SoundSchemeNotMade {
+            get {
+                return ResourceManager.GetString("Settings_SoundSchemeNotMade", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sounds.
+        /// </summary>
+        public static string Settings_SoundsName {
+            get {
+                return ResourceManager.GetString("Settings_SoundsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling Suggestions Verbosity.
+        /// </summary>
+        public static string Settings_SpellingSuggestionsVerbosity {
+            get {
+                return ResourceManager.GetString("Settings_SpellingSuggestionsVerbosity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start at sign-in.
+        /// </summary>
+        public static string Settings_StartAtSignInName {
+            get {
+                return ResourceManager.GetString("Settings_StartAtSignInName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start _minimized.
+        /// </summary>
+        public static string Settings_StartMinimized {
+            get {
+                return ResourceManager.GetString("Settings_StartMinimized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start minimized.
+        /// </summary>
+        public static string Settings_StartMinimizedName {
+            get {
+                return ResourceManager.GetString("Settings_StartMinimizedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start QuickMail aut_omatically when I sign in to Windows.
+        /// </summary>
+        public static string Settings_StartQuickMailAutomaticallyWhenISign {
+            get {
+                return ResourceManager.GetString("Settings_StartQuickMailAutomaticallyWhenISign", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start QuickMail automatically when I sign in to Windows.
+        /// </summary>
+        public static string Settings_StartQuickMailAutomaticallyWhenISignName {
+            get {
+                return ResourceManager.GetString("Settings_StartQuickMailAutomaticallyWhenISignName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start_up.
+        /// </summary>
+        public static string Settings_Startup {
+            get {
+                return ResourceManager.GetString("Settings_Startup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup _Folder.
+        /// </summary>
+        public static string Settings_StartupFolder {
+            get {
+                return ResourceManager.GetString("Settings_StartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup folder settings.
+        /// </summary>
+        public static string Settings_StartupFolderSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_StartupFolderSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup settings.
+        /// </summary>
+        public static string Settings_StartupSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_StartupSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup S_ync.
+        /// </summary>
+        public static string Settings_StartupSync {
+            get {
+                return ResourceManager.GetString("Settings_StartupSync", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup sync settings.
+        /// </summary>
+        public static string Settings_StartupSyncSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_StartupSyncSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest addresses as I type.
+        /// </summary>
+        public static string Settings_SuggestAddressesAsIType {
+            get {
+                return ResourceManager.GetString("Settings_SuggestAddressesAsIType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest addresses as I type.
+        /// </summary>
+        public static string Settings_SuggestAddressesAsITypeName {
+            get {
+                return ResourceManager.GetString("Settings_SuggestAddressesAsITypeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest from my address book.
+        /// </summary>
+        public static string Settings_SuggestFromMyAddressBook {
+            get {
+                return ResourceManager.GetString("Settings_SuggestFromMyAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest from my address book.
+        /// </summary>
+        public static string Settings_SuggestFromMyAddressBookName {
+            get {
+                return ResourceManager.GetString("Settings_SuggestFromMyAddressBookName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggestions are read when a misspelling is announced.
+        /// </summary>
+        public static string Settings_SuggestionsAreReadWhenAMisspellingHelp {
+            get {
+                return ResourceManager.GetString("Settings_SuggestionsAreReadWhenAMisspellingHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggestions are read without numbers, for example: the, then, them.
+        /// </summary>
+        public static string Settings_SuggestionsAreReadWithoutNumbersForHelp {
+            get {
+                return ResourceManager.GetString("Settings_SuggestionsAreReadWithoutNumbersForHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest people I&apos;ve sent to.
+        /// </summary>
+        public static string Settings_SuggestPeopleIVeSentTo {
+            get {
+                return ResourceManager.GetString("Settings_SuggestPeopleIVeSentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest people I&apos;ve sent to.
+        /// </summary>
+        public static string Settings_SuggestPeopleIVeSentToName {
+            get {
+                return ResourceManager.GetString("Settings_SuggestPeopleIVeSentToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Sync.
+        /// </summary>
+        public static string Settings_Sync {
+            get {
+                return ResourceManager.GetString("Settings_Sync", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Synchronization settings.
+        /// </summary>
+        public static string Settings_SynchronizationSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_SynchronizationSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync _range:.
+        /// </summary>
+        public static string Settings_SyncRange {
+            get {
+                return ResourceManager.GetString("Settings_SyncRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System follows the Windows light or dark setting. Themes can be managed, shared, and imported from the Theme Manager (Command Palette: Manage Themes)..
+        /// </summary>
+        public static string Settings_SystemFollowsTheWindowsLightOr {
+            get {
+                return ResourceManager.GetString("Settings_SystemFollowsTheWindowsLightOr", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Tab.
+        /// </summary>
+        public static string Settings_Tab {
+            get {
+                return ResourceManager.GetString("Settings_Tab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tab.
+        /// </summary>
+        public static string Settings_TabName {
+            get {
+                return ResourceManager.GetString("Settings_TabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Takes effect after reopening a folder..
+        /// </summary>
+        public static string Settings_TakesEffectAfterReopeningAFolder {
+            get {
+                return ResourceManager.GetString("Settings_TakesEffectAfterReopeningAFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Te_xt.
+        /// </summary>
+        public static string Settings_Text {
+            get {
+                return ResourceManager.GetString("Settings_Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text settings.
+        /// </summary>
+        public static string Settings_TextSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_TextSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text si_ze:.
+        /// </summary>
+        public static string Settings_TextSize {
+            get {
+                return ResourceManager.GetString("Settings_TextSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Theme.
+        /// </summary>
+        public static string Settings_Theme {
+            get {
+                return ResourceManager.GetString("Settings_Theme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The_me:.
+        /// </summary>
+        public static string Settings_Theme2 {
+            get {
+                return ResourceManager.GetString("Settings_Theme2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme settings.
+        /// </summary>
+        public static string Settings_ThemeSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ThemeSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved..
+        /// </summary>
+        public static string Settings_TheStartMenuEntryIsAlways {
+            get {
+                return ResourceManager.GetString("Settings_TheStartMenuEntryIsAlways", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The two sources apply only while Suggest addresses as I type is on..
+        /// </summary>
+        public static string Settings_TheTwoSourcesApplyOnlyWhile {
+            get {
+                return ResourceManager.GetString("Settings_TheTwoSourcesApplyOnlyWhile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thicker keyboard focus in_dicators.
+        /// </summary>
+        public static string Settings_ThickerKeyboardFocusIndicators {
+            get {
+                return ResourceManager.GetString("Settings_ThickerKeyboardFocusIndicators", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thicker keyboard focus indicators.
+        /// </summary>
+        public static string Settings_ThickerKeyboardFocusIndicatorsName {
+            get {
+                return ResourceManager.GetString("Settings_ThickerKeyboardFocusIndicatorsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tighter rows — more messages visible at once..
+        /// </summary>
+        public static string Settings_TighterRowsMoreMessagesVisibleAt {
+            get {
+                return ResourceManager.GetString("Settings_TighterRowsMoreMessagesVisibleAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Time first.
+        /// </summary>
+        public static string Settings_TimeFirst {
+            get {
+                return ResourceManager.GetString("Settings_TimeFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time first.
+        /// </summary>
+        public static string Settings_TimeFirstName {
+            get {
+                return ResourceManager.GetString("Settings_TimeFirstName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Timestamp then message — the original log format..
+        /// </summary>
+        public static string Settings_TimestampThenMessageTheOriginalLogHelp {
+            get {
+                return ResourceManager.GetString("Settings_TimestampThenMessageTheOriginalLogHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To (grouped by recipient).
+        /// </summary>
+        public static string Settings_ToGroupedByRecipient {
+            get {
+                return ResourceManager.GetString("Settings_ToGroupedByRecipient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn off if the message stalls, or a screen reader misreads lines, after you paste long text. Underlines and spelling announcements then start only when you use Check Spelling (F7) or Next Misspelling (Ctrl+F7) in that message. Applies to messages you open afterwards..
+        /// </summary>
+        public static string Settings_TurnOffIfTheMessageStalls {
+            get {
+                return ResourceManager.GetString("Settings_TurnOffIfTheMessageStalls", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn off if the message stalls or a screen reader misreads lines after you paste long text. Check Spelling (F7) and Next Misspelling (Ctrl+F7) still work. Applies to messages you open afterwards..
+        /// </summary>
+        public static string Settings_TurnOffIfTheMessageStallsHelp {
+            get {
+                return ResourceManager.GetString("Settings_TurnOffIfTheMessageStallsHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn off to stop delete, archive and move announcements from interrupting the next message..
+        /// </summary>
+        public static string Settings_TurnOffToStopDeleteArchive {
+            get {
+                return ResourceManager.GetString("Settings_TurnOffToStopDeleteArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Updates.
+        /// </summary>
+        public static string Settings_Updates {
+            get {
+                return ResourceManager.GetString("Settings_Updates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update settings.
+        /// </summary>
+        public static string Settings_UpdateSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_UpdateSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use Documents.
+        /// </summary>
+        public static string Settings_UseDocuments {
+            get {
+                return ResourceManager.GetString("Settings_UseDocuments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use Documents.
+        /// </summary>
+        public static string Settings_UseDocumentsName {
+            get {
+                return ResourceManager.GetString("Settings_UseDocumentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _View.
+        /// </summary>
+        public static string Settings_View {
+            get {
+                return ResourceManager.GetString("Settings_View", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View settings.
+        /// </summary>
+        public static string Settings_ViewSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_ViewSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Vision.
+        /// </summary>
+        public static string Settings_Vision {
+            get {
+                return ResourceManager.GetString("Settings_Vision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vision settings.
+        /// </summary>
+        public static string Settings_VisionSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_VisionSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Volume:.
+        /// </summary>
+        public static string Settings_Volume {
+            get {
+                return ResourceManager.GetString("Settings_Volume", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Volume.
+        /// </summary>
+        public static string Settings_VolumeName {
+            get {
+                return ResourceManager.GetString("Settings_VolumeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When off, only native control announcements are spoken..
+        /// </summary>
+        public static string Settings_WhenOffOnlyNativeControlAnnouncements {
+            get {
+                return ResourceManager.GetString("Settings_WhenOffOnlyNativeControlAnnouncements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When off, the Help menu still reports available updates but nothing is downloaded or installed. Takes effect the next time QuickMail starts. Applies to installed copies; the portable exe never updates itself..
+        /// </summary>
+        public static string Settings_WhenOffTheHelpMenuStill {
+            get {
+                return ResourceManager.GetString("Settings_WhenOffTheHelpMenuStill", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting.
+        /// </summary>
+        public static string Settings_WhenTheCaretMovesIntoAHelp {
+            get {
+                return ResourceManager.GetString("Settings_WhenTheCaretMovesIntoAHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When Windows starts QuickMail, it does not open its window over what you are doing: it starts in the notification area if Keep running in the notification area is on (General tab), and otherwise minimized on the taskbar..
+        /// </summary>
+        public static string Settings_WhenWindowsStartsQuickMailItDoes {
+            get {
+                return ResourceManager.GetString("Settings_WhenWindowsStartsQuickMailItDoes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Where QuickMail opens each time it starts. You can also set this from the folder tree: select a folder, open its context menu, and choose Set as Startup Folder..
+        /// </summary>
+        public static string Settings_WhereQuickMailOpensEachTimeIt {
+            get {
+                return ResourceManager.GetString("Settings_WhereQuickMailOpensEachTimeIt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Which fields message list rows speak, and in what order, is set in View → Message List Fields..
+        /// </summary>
+        public static string Settings_WhichFieldsMessageListRowsSpeak {
+            get {
+                return ResourceManager.GetString("Settings_WhichFieldsMessageListRowsSpeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Window.
+        /// </summary>
+        public static string Settings_Window {
+            get {
+                return ResourceManager.GetString("Settings_Window", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Windowing.
+        /// </summary>
+        public static string Settings_Windowing {
+            get {
+                return ResourceManager.GetString("Settings_Windowing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windowing settings.
+        /// </summary>
+        public static string Settings_WindowingSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_WindowingSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Window.
+        /// </summary>
+        public static string Settings_WindowName {
+            get {
+                return ResourceManager.GetString("Settings_WindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off..
+        /// </summary>
+        public static string Settings_WindowsHighContrastIsActiveTheme {
+            get {
+                return ResourceManager.GetString("Settings_WindowsHighContrastIsActiveTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows shows a notification when new mail arrives in an inbox while QuickMail is running..
+        /// </summary>
+        public static string Settings_WindowsShowsANotificationWhenNew {
+            get {
+                return ResourceManager.GetString("Settings_WindowsShowsANotificationWhenNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows Sig_n-In.
+        /// </summary>
+        public static string Settings_WindowsSignIn {
+            get {
+                return ResourceManager.GetString("Settings_WindowsSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows sign-in settings.
+        /// </summary>
+        public static string Settings_WindowsSignInSettingsName {
+            get {
+                return ResourceManager.GetString("Settings_WindowsSignInSettingsName", resourceCulture);
             }
         }
         

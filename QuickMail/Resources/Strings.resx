@@ -5629,4 +5629,1499 @@
     <comment>Second paragraph of the question asked before deleting messages from an account with no Trash folder. {0} is the number of messages.</comment>
   </data>
   <!-- /MainViewModel -->
+
+  <!-- Settings window: QuickMail/Views/SettingsDialog.xaml and SettingsDialog.xaml.cs -->
+  <data name="Settings_Settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Settings window: window title.</comment>
+  </data>
+  <data name="Settings_General" xml:space="preserve">
+    <value>_General</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_GeneralSettingsName" xml:space="preserve">
+    <value>General settings</value>
+    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_General; keep it a short label.</comment>
+  </data>
+  <data name="Settings_MessageList" xml:space="preserve">
+    <value>Message _List</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MessageListSettingsName" xml:space="preserve">
+    <value>Message list settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageList; keep it a short label.</comment>
+  </data>
+  <data name="Settings_PreviewLines" xml:space="preserve">
+    <value>Preview _lines:</value>
+    <comment>Settings window, General tab, Message List group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_Off" xml:space="preserve">
+    <value>Off</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box; Settings window, General tab, Sync group: choice in the Download messages for offline reading box; Settings window, General tab, Mail Actions group: choice in the Recent folders on Move and Copy menus box.</comment>
+  </data>
+  <data name="Settings_1Line" xml:space="preserve">
+    <value>1 line</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box.</comment>
+  </data>
+  <data name="Settings_2Lines" xml:space="preserve">
+    <value>2 lines</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box.</comment>
+  </data>
+  <data name="Settings_3Lines" xml:space="preserve">
+    <value>3 lines</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box.</comment>
+  </data>
+  <data name="Settings_4Lines" xml:space="preserve">
+    <value>4 lines</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box.</comment>
+  </data>
+  <data name="Settings_5Lines" xml:space="preserve">
+    <value>5 lines</value>
+    <comment>Settings window, General tab, Message List group: choice in the Preview lines box.</comment>
+  </data>
+  <data name="Settings_TakesEffectAfterReopeningAFolder" xml:space="preserve">
+    <value>Takes effect after reopening a folder.</value>
+    <comment>Settings window, General tab, Message List group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ReadMessagesAsPlainText" xml:space="preserve">
+    <value>Read messages as _plain text</value>
+    <comment>Settings window, General tab, Message List group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ReadMessagesAsPlainTextName" xml:space="preserve">
+    <value>Read messages as plain text</value>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_ReadMessagesAsPlainText, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ShowPicturesIncludedInMessages" xml:space="preserve">
+    <value>Show pictures included in messages</value>
+    <comment>Settings window, General tab, Message List group: check box.</comment>
+  </data>
+  <data name="Settings_ShowPicturesIncludedInMessagesName" xml:space="preserve">
+    <value>Show pictures included in messages</value>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_ShowPicturesIncludedInMessages, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_LoadPicturesFromTheWebAutomatically" xml:space="preserve">
+    <value>Load pictures from the web automatically</value>
+    <comment>Settings window, General tab, Message List group: check box.</comment>
+  </data>
+  <data name="Settings_LoadPicturesFromTheWebAutomaticallyName" xml:space="preserve">
+    <value>Load pictures from the web automatically</value>
+    <comment>Settings window, General tab, Message List group: screen reader name of the check box. The same words as Settings_LoadPicturesFromTheWebAutomatically, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_View" xml:space="preserve">
+    <value>_View</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ViewSettingsName" xml:space="preserve">
+    <value>View settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_View; keep it a short label.</comment>
+  </data>
+  <data name="Settings_DisplayMode" xml:space="preserve">
+    <value>Display mode:</value>
+    <comment>Settings window, General tab, View group: field label.</comment>
+  </data>
+  <data name="Settings_MessagesFlatList" xml:space="preserve">
+    <value>Messages (flat list)</value>
+    <comment>Settings window, General tab, View group: choice in the Display mode box.</comment>
+  </data>
+  <data name="Settings_ConversationsGroupedBySubject" xml:space="preserve">
+    <value>Conversations (grouped by subject)</value>
+    <comment>Settings window, General tab, View group: choice in the Display mode box.</comment>
+  </data>
+  <data name="Settings_FromGroupedBySender" xml:space="preserve">
+    <value>From (grouped by sender)</value>
+    <comment>Settings window, General tab, View group: choice in the Display mode box.</comment>
+  </data>
+  <data name="Settings_ToGroupedByRecipient" xml:space="preserve">
+    <value>To (grouped by recipient)</value>
+    <comment>Settings window, General tab, View group: choice in the Display mode box.</comment>
+  </data>
+  <data name="Settings_RememberViewSettingsForEachFolder" xml:space="preserve">
+    <value>Remem_ber view settings for each folder</value>
+    <comment>Settings window, General tab, View group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_RememberViewSettingsForEachFolderName" xml:space="preserve">
+    <value>Remember view settings for each folder</value>
+    <comment>Settings window, General tab, View group: screen reader name of the check box. The same words as Settings_RememberViewSettingsForEachFolder, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_EachFolderOpensTheWayYou" xml:space="preserve">
+    <value>Each folder opens the way you last left it. The display mode above applies to folders you have not changed.</value>
+    <comment>Settings window, General tab, View group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Sync" xml:space="preserve">
+    <value>_Sync</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SynchronizationSettingsName" xml:space="preserve">
+    <value>Synchronization settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Sync; keep it a short label.</comment>
+  </data>
+  <data name="Settings_SyncRange" xml:space="preserve">
+    <value>Sync _range:</value>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_7Days" xml:space="preserve">
+    <value>7 days</value>
+    <comment>Settings window, General tab, Sync group: choice in the Sync range box.</comment>
+  </data>
+  <data name="Settings_30Days" xml:space="preserve">
+    <value>30 days</value>
+    <comment>Settings window, General tab, Sync group: choice in the Sync range box.</comment>
+  </data>
+  <data name="Settings_6Months" xml:space="preserve">
+    <value>6 months</value>
+    <comment>Settings window, General tab, Sync group: choice in the Sync range box.</comment>
+  </data>
+  <data name="Settings_1Year" xml:space="preserve">
+    <value>1 year</value>
+    <comment>Settings window, General tab, Sync group: choice in the Sync range box.</comment>
+  </data>
+  <data name="Settings_AllMail" xml:space="preserve">
+    <value>All mail</value>
+    <comment>Settings window, General tab, Sync group: choice in the Sync range box; Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_InitialFetchCount" xml:space="preserve">
+    <value>Initial fetch _count:</value>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_100Messages" xml:space="preserve">
+    <value>100 messages</value>
+    <comment>Settings window, General tab, Sync group: choice in the Initial fetch count box.</comment>
+  </data>
+  <data name="Settings_250Messages" xml:space="preserve">
+    <value>250 messages</value>
+    <comment>Settings window, General tab, Sync group: choice in the Initial fetch count box.</comment>
+  </data>
+  <data name="Settings_500Messages" xml:space="preserve">
+    <value>500 messages</value>
+    <comment>Settings window, General tab, Sync group: choice in the Initial fetch count box.</comment>
+  </data>
+  <data name="Settings_1000Messages" xml:space="preserve">
+    <value>1,000 messages</value>
+    <comment>Settings window, General tab, Sync group: choice in the Initial fetch count box. Use your language's thousands separator.</comment>
+  </data>
+  <data name="Settings_AllMessages" xml:space="preserve">
+    <value>All messages</value>
+    <comment>Settings window, General tab, Sync group: choice in the Initial fetch count box.</comment>
+  </data>
+  <data name="Settings_CheckForNewMailEvery" xml:space="preserve">
+    <value>Check for new mail _every:</value>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_OffServerPushOnly" xml:space="preserve">
+    <value>Off (server push only)</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box.</comment>
+  </data>
+  <data name="Settings_1Minute" xml:space="preserve">
+    <value>1 minute</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box; Settings window, General tab, Composing group: choice in the Auto-save interval box.</comment>
+  </data>
+  <data name="Settings_5Minutes" xml:space="preserve">
+    <value>5 minutes</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box; Settings window, General tab, Composing group: choice in the Auto-save interval box.</comment>
+  </data>
+  <data name="Settings_15Minutes" xml:space="preserve">
+    <value>15 minutes</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box.</comment>
+  </data>
+  <data name="Settings_30Minutes" xml:space="preserve">
+    <value>30 minutes</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box.</comment>
+  </data>
+  <data name="Settings_60Minutes" xml:space="preserve">
+    <value>60 minutes</value>
+    <comment>Settings window, General tab, Sync group: choice in the Check for new mail every box.</comment>
+  </data>
+  <data name="Settings_ASafetyNetBehindInstantServer" xml:space="preserve">
+    <value>A safety net behind instant server push: re-checks your inbox on this schedule so new mail still arrives, and read messages sync, if push is interrupted.</value>
+    <comment>Settings window, General tab, Sync group: explanatory text.</comment>
+  </data>
+  <data name="Settings_DownloadMessagesForOfflineReading" xml:space="preserve">
+    <value>Download _messages for offline reading:</value>
+    <comment>Settings window, General tab, Sync group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_Last7Days" xml:space="preserve">
+    <value>Last 7 days</value>
+    <comment>Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_Last30Days" xml:space="preserve">
+    <value>Last 30 days</value>
+    <comment>Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_Last90Days" xml:space="preserve">
+    <value>Last 90 days</value>
+    <comment>Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_Last6Months" xml:space="preserve">
+    <value>Last 6 months</value>
+    <comment>Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_LastYear" xml:space="preserve">
+    <value>Last year</value>
+    <comment>Settings window, General tab, Sync group: choice in the Download messages for offline reading box.</comment>
+  </data>
+  <data name="Settings_KeepsTheFullTextOfInbox" xml:space="preserve">
+    <value>Keeps the full text of Inbox messages on this computer so you can read them without a connection. Never wider than the sync range above. Attachments are fetched when you open them and need a connection.</value>
+    <comment>Settings window, General tab, Sync group: explanatory text.</comment>
+  </data>
+  <data name="Settings_IncludeOtherFoldersNotJustThe" xml:space="preserve">
+    <value>Include other folders, not just the Inbo_x</value>
+    <comment>Settings window, General tab, Sync group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AlsoKeepsTheTextOfMessages" xml:space="preserve">
+    <value>Also keeps the text of messages in Sent, Archive and your other folders, so searching finds words in them too. Trash, Junk and Drafts are left out.</value>
+    <comment>Settings window, General tab, Sync group: explanatory text.</comment>
+  </data>
+  <data name="Settings_MailActions" xml:space="preserve">
+    <value>Mail _Actions</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MailActionSettingsName" xml:space="preserve">
+    <value>Mail action settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_MailActions; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeEmptyingTrash" xml:space="preserve">
+    <value>Confirm before emptying _trash</value>
+    <comment>Settings window, General tab, Mail Actions group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowAConfirmationDialogBeforePermanentlyName" xml:space="preserve">
+    <value>Show a confirmation dialog before permanently deleting all messages in trash</value>
+    <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Names the control whose visible text is Settings_ConfirmBeforeEmptyingTrash; keep it a short label.</comment>
+  </data>
+  <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
+    <value>Recommended: emptying trash cannot be undone.</value>
+    <comment>Settings window, General tab, Mail Actions group: explanatory text.</comment>
+  </data>
+  <data name="Settings_RecentFoldersOnMoveAndCopy" xml:space="preserve">
+    <value>Recent folders on Move and Copy menus:</value>
+    <comment>Settings window, General tab, Mail Actions group: field label.</comment>
+  </data>
+  <data name="Settings_5Folders" xml:space="preserve">
+    <value>5 folders</value>
+    <comment>Settings window, General tab, Mail Actions group: choice in the Recent folders on Move and Copy menus box.</comment>
+  </data>
+  <data name="Settings_10Folders" xml:space="preserve">
+    <value>10 folders</value>
+    <comment>Settings window, General tab, Mail Actions group: choice in the Recent folders on Move and Copy menus box.</comment>
+  </data>
+  <data name="Settings_15Folders" xml:space="preserve">
+    <value>15 folders</value>
+    <comment>Settings window, General tab, Mail Actions group: choice in the Recent folders on Move and Copy menus box.</comment>
+  </data>
+  <data name="Settings_20Folders" xml:space="preserve">
+    <value>20 folders</value>
+    <comment>Settings window, General tab, Mail Actions group: choice in the Recent folders on Move and Copy menus box.</comment>
+  </data>
+  <data name="Settings_ClearRecentFolders" xml:space="preserve">
+    <value>Clear Recent Folders…</value>
+    <comment>Settings window, General tab, Mail Actions group: button.</comment>
+  </data>
+  <data name="Settings_ClearRecentFoldersName" xml:space="preserve">
+    <value>Clear recent folders</value>
+    <comment>Settings window, General tab, Mail Actions group: screen reader name of the button. Names the control whose visible text is Settings_ClearRecentFolders; keep it a short label.</comment>
+  </data>
+  <data name="Settings_SavingMessages" xml:space="preserve">
+    <value>Saving Messages</value>
+    <comment>Settings window, General tab: group heading.</comment>
+  </data>
+  <data name="Settings_SavingMessagesName" xml:space="preserve">
+    <value>Saving messages</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_SavingMessages; keep it a short label.</comment>
+  </data>
+  <data name="Settings_SaveCtrlSSavesTheSelected" xml:space="preserve">
+    <value>Save (Ctrl+S) saves the selected messages in this format and folder without asking. Save As (F12) lets you choose each time. An email message file is the original message, attachments included.</value>
+    <comment>Settings window, General tab, Saving Messages group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_SaveFormat" xml:space="preserve">
+    <value>Save _format:</value>
+    <comment>Settings window, General tab, Saving Messages group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SaveFolder" xml:space="preserve">
+    <value>Save folder:</value>
+    <comment>Settings window, General tab, Saving Messages group: field label.</comment>
+  </data>
+  <data name="Settings_ChooseFolder" xml:space="preserve">
+    <value>Choose Folder…</value>
+    <comment>Settings window, General tab, Saving Messages group: button.</comment>
+  </data>
+  <data name="Settings_ChooseSaveFolderName" xml:space="preserve">
+    <value>Choose save folder</value>
+    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. Names the control whose visible text is Settings_ChooseFolder; keep it a short label.</comment>
+  </data>
+  <data name="Settings_UseDocuments" xml:space="preserve">
+    <value>Use Documents</value>
+    <comment>Settings window, General tab, Saving Messages group: button.</comment>
+  </data>
+  <data name="Settings_UseDocumentsName" xml:space="preserve">
+    <value>Use Documents</value>
+    <comment>Settings window, General tab, Saving Messages group: screen reader name of the button. The same words as Settings_UseDocuments, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_Notifications" xml:space="preserve">
+    <value>_Notifications</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_NotificationSettingsName" xml:space="preserve">
+    <value>Notification settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Notifications; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ShowANotificationWhenNewMail" xml:space="preserve">
+    <value>Show a _notification when new mail arrives</value>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowANotificationWhenNewMailName" xml:space="preserve">
+    <value>Show a notification when new mail arrives</value>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_ShowANotificationWhenNewMail, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_WindowsShowsANotificationWhenNew" xml:space="preserve">
+    <value>Windows shows a notification when new mail arrives in an inbox while QuickMail is running.</value>
+    <comment>Settings window, General tab, Notifications group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ShowANotificationWhenAWatched" xml:space="preserve">
+    <value>Show a notification when a _watched conversation gets a reply</value>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowANotificationWhenAWatchedName" xml:space="preserve">
+    <value>Show a notification when a watched conversation gets a reply</value>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_ShowANotificationWhenAWatched, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_AppliesToConversationsYouWatchWith" xml:space="preserve">
+    <value>Applies to conversations you watch with Ctrl+Shift+W, in every folder rather than only the inbox. Independent of the setting above.</value>
+    <comment>Settings window, General tab, Notifications group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written.</comment>
+  </data>
+  <data name="Settings_KeepRunningInTheNotificationArea" xml:space="preserve">
+    <value>_Keep running in the notification area when I close the window</value>
+    <comment>Settings window, General tab, Notifications group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_KeepRunningInTheNotificationAreaName" xml:space="preserve">
+    <value>Keep running in the notification area when I close the window</value>
+    <comment>Settings window, General tab, Notifications group: screen reader name of the check box. The same words as Settings_KeepRunningInTheNotificationArea, without the underscore or the ellipsis. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_ClosingTheWindowHidesQuickMailTo" xml:space="preserve">
+    <value>Closing the window hides QuickMail to the notification area (system tray) instead of exiting, so notifications keep arriving. Restore it from the tray icon or a notification; use File then Exit, or the tray icon's Exit, to quit.</value>
+    <comment>Settings window, General tab, Notifications group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_DesktopShortcut" xml:space="preserve">
+    <value>Desktop Shortc_ut</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DesktopShortcutSettingsName" xml:space="preserve">
+    <value>Desktop shortcut settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_DesktopShortcut; keep it a short label.</comment>
+  </data>
+  <data name="Settings_KeepAQuickMailShortcutOnThe" xml:space="preserve">
+    <value>Keep a QuickMail shortcut _on the desktop</value>
+    <comment>Settings window, General tab, Desktop Shortcut group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DesktopShortcutName" xml:space="preserve">
+    <value>Desktop shortcut</value>
+    <comment>Settings window, General tab, Desktop Shortcut group: screen reader name of the check box. Names the control whose visible text is Settings_KeepAQuickMailShortcutOnThe; keep it a short label.</comment>
+  </data>
+  <data name="Settings_TheStartMenuEntryIsAlways" xml:space="preserve">
+    <value>The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved.</value>
+    <comment>Settings window, General tab, Desktop Shortcut group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Composing" xml:space="preserve">
+    <value>Com_posing</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ComposingSettingsName" xml:space="preserve">
+    <value>Composing settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_Composing; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeSendingAMessage" xml:space="preserve">
+    <value>Confirm _before sending a message</value>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ConfirmBeforeSendingAMessageName" xml:space="preserve">
+    <value>Confirm before sending a message</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_ConfirmBeforeSendingAMessage, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_SuggestAddressesAsIType" xml:space="preserve">
+    <value>Suggest addresses as I type</value>
+    <comment>Settings window, General tab, Composing group: check box.</comment>
+  </data>
+  <data name="Settings_SuggestAddressesAsITypeName" xml:space="preserve">
+    <value>Suggest addresses as I type</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestAddressesAsIType, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_InToCcBccAndAnHelp" xml:space="preserve">
+    <value>In To, Cc, Bcc and an appointment's Invite field. When off, no suggestions appear.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_SuggestFromMyAddressBook" xml:space="preserve">
+    <value>Suggest from my address book</value>
+    <comment>Settings window, General tab, Composing group: check box.</comment>
+  </data>
+  <data name="Settings_SuggestFromMyAddressBookName" xml:space="preserve">
+    <value>Suggest from my address book</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestFromMyAddressBook, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ContactsAndGroupsIncludingContactsSyncedHelp" xml:space="preserve">
+    <value>Contacts and groups, including contacts synced from your accounts.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_SuggestPeopleIVeSentTo" xml:space="preserve">
+    <value>Suggest people I've sent to</value>
+    <comment>Settings window, General tab, Composing group: check box.</comment>
+  </data>
+  <data name="Settings_SuggestPeopleIVeSentToName" xml:space="preserve">
+    <value>Suggest people I've sent to</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_SuggestPeopleIVeSentTo, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_NeedsRememberPeopleISendToHelp" xml:space="preserve">
+    <value>Needs Remember people I send to, below.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_TheTwoSourcesApplyOnlyWhile" xml:space="preserve">
+    <value>The two sources apply only while Suggest addresses as I type is on.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_RememberPeopleISendTo" xml:space="preserve">
+    <value>Remember people I send to</value>
+    <comment>Settings window, General tab, Composing group: check box.</comment>
+  </data>
+  <data name="Settings_RememberPeopleISendToName" xml:space="preserve">
+    <value>Remember people I send to</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. The same words as Settings_RememberPeopleISendTo, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_NeededForSuggestPeopleIVeHelp" xml:space="preserve">
+    <value>Needed for Suggest people I've sent to. Kept on this computer only, apart from your address book.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_NeededForSuggestPeopleIVe" xml:space="preserve">
+    <value>Needed for Suggest people I've sent to, above. Kept on this computer only, apart from your address book. Forget clears who is remembered.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_ForgetPeopleIVeSentTo" xml:space="preserve">
+    <value>Forget People I've Sent To…</value>
+    <comment>Settings window, General tab, Composing group: button.</comment>
+  </data>
+  <data name="Settings_ForgetPeopleIVeSentToName" xml:space="preserve">
+    <value>Forget people I've sent to</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the button. Names the control whose visible text is Settings_ForgetPeopleIVeSentTo; keep it a short label.</comment>
+  </data>
+  <data name="Settings_AutomaticallySaveDraftsWhileComposing" xml:space="preserve">
+    <value>Automatically save _drafts while composing</value>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AutomaticallySaveTheMessageAsAName" xml:space="preserve">
+    <value>Automatically save the message as a draft while composing</value>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Names the control whose visible text is Settings_AutomaticallySaveDraftsWhileComposing; keep it a short label.</comment>
+  </data>
+  <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
+    <value>Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text.</comment>
+  </data>
+  <data name="Settings_AutoSaveInterval" xml:space="preserve">
+    <value>Auto-save _interval:</value>
+    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_30Seconds" xml:space="preserve">
+    <value>30 seconds</value>
+    <comment>Settings window, General tab, Composing group: choice in the Auto-save interval box.</comment>
+  </data>
+  <data name="Settings_2Minutes" xml:space="preserve">
+    <value>2 minutes</value>
+    <comment>Settings window, General tab, Composing group: choice in the Auto-save interval box.</comment>
+  </data>
+  <data name="Settings_10Minutes" xml:space="preserve">
+    <value>10 minutes</value>
+    <comment>Settings window, General tab, Composing group: choice in the Auto-save interval box.</comment>
+  </data>
+  <data name="Settings_DefaultComposeMode" xml:space="preserve">
+    <value>Default compose _mode:</value>
+    <comment>Settings window, General tab, Composing group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_PlainText" xml:space="preserve">
+    <value>Plain Text</value>
+    <comment>Settings window, General tab, Composing group: choice in the Default compose mode box.</comment>
+  </data>
+  <data name="Settings_Markdown" xml:space="preserve">
+    <value>Markdown</value>
+    <comment>Settings window, General tab, Composing group: choice in the Default compose mode box. A format name; usually left as it is.</comment>
+  </data>
+  <data name="Settings_HTML" xml:space="preserve">
+    <value>HTML</value>
+    <comment>Settings window, General tab, Composing group: choice in the Default compose mode box. A format name; usually left as it is.</comment>
+  </data>
+  <data name="Settings_DraftsReopenInTheModeThey" xml:space="preserve">
+    <value>Drafts reopen in the mode they were saved in; templates in plain text.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ReplyInTheOriginalMessageS" xml:space="preserve">
+    <value>Reply in the original message's format</value>
+    <comment>Settings window, General tab, Composing group: check box.</comment>
+  </data>
+  <data name="Settings_AReplyToAnHTMLMessageHelp" xml:space="preserve">
+    <value>A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with a greater-than sign. A reply to a plain-text message opens in plain text, or Markdown if that is your default.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_AReplyToAnHTMLMessage" xml:space="preserve">
+    <value>A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with &gt;. A reply to a plain-text message opens in plain text, or Markdown if that is your default.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text.</comment>
+  </data>
+  <data name="Settings_CheckSpellingAsIType" xml:space="preserve">
+    <value>Check spelling as I t_ype</value>
+    <comment>Settings window, General tab, Composing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TurnOffIfTheMessageStallsHelp" xml:space="preserve">
+    <value>Turn off if the message stalls or a screen reader misreads lines after you paste long text. Check Spelling (F7) and Next Misspelling (Ctrl+F7) still work. Applies to messages you open afterwards.</value>
+    <comment>Settings window, General tab, Composing group: screen reader help text (description) of the check box. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_TurnOffIfTheMessageStalls" xml:space="preserve">
+    <value>Turn off if the message stalls, or a screen reader misreads lines, after you paste long text. Underlines and spelling announcements then start only when you use Check Spelling (F7) or Next Misspelling (Ctrl+F7) in that message. Applies to messages you open afterwards.</value>
+    <comment>Settings window, General tab, Composing group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_ScreenReaderAnnouncements" xml:space="preserve">
+    <value>Screen Reader _Announcements</value>
+    <comment>Settings window, General tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ScreenReaderAnnouncementSettingsName" xml:space="preserve">
+    <value>Screen reader announcement settings</value>
+    <comment>Settings window, General tab: screen reader name of the group heading. Names the control whose visible text is Settings_ScreenReaderAnnouncements; keep it a short label.</comment>
+  </data>
+  <data name="Settings_EnableCustomAnnouncements" xml:space="preserve">
+    <value>Enable custom _announcements</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
+    <value>All of QuickMail's own screen reader announcements. When off, only native control announcements are spoken.</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_WhenOffOnlyNativeControlAnnouncements" xml:space="preserve">
+    <value>When off, only native control announcements are spoken.</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text.</comment>
+  </data>
+  <data name="Settings_AnnounceHintsAndInstructions" xml:space="preserve">
+    <value>Announce _hints and instructions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_InstructionalHintsSuchAsHowToHelp" xml:space="preserve">
+    <value>Instructional hints, such as how to use the search box</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_AnnounceLoadingAndSyncStatus" xml:space="preserve">
+    <value>Announce loading and sync _status</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
+    <value>Background loading and sync progress</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_AnnounceActionResults" xml:space="preserve">
+    <value>Announce action _results</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
+    <value>Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_AnnounceDeleteArchiveAndMoveActions" xml:space="preserve">
+    <value>Announce _delete, archive and move actions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TurnOffToStopDeleteArchive" xml:space="preserve">
+    <value>Turn off to stop delete, archive and move announcements from interrupting the next message.</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text.</comment>
+  </data>
+  <data name="Settings_AnnounceSpellingErrorsWhenTyping" xml:space="preserve">
+    <value>Announce spelling errors _when typing</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AnnounceSpellingErrorsWhileNavigating" xml:space="preserve">
+    <value>Announce spelling errors while _navigating</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
+    <value>When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written.</comment>
+  </data>
+  <data name="Settings_AnnounceSpellingSuggestions" xml:space="preserve">
+    <value>Announce spelling _suggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SuggestionsAreReadWhenAMisspellingHelp" xml:space="preserve">
+    <value>Suggestions are read when a misspelling is announced</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the check box.</comment>
+  </data>
+  <data name="Settings_SpellingSuggestionsVerbosity" xml:space="preserve">
+    <value>Spelling Suggestions Verbosity</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text.</comment>
+  </data>
+  <data name="Settings_NumbersWithSuggestions" xml:space="preserve">
+    <value>_Numbers with suggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
+    <value>Numbers with suggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. The same words as Settings_NumbersWithSuggestions, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
+    <value>Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_JustSuggestions" xml:space="preserve">
+    <value>_Just suggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_JustSuggestionsName" xml:space="preserve">
+    <value>Just suggestions</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. The same words as Settings_JustSuggestions, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
+    <value>Suggestions are read without numbers, for example: the, then, them</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_AnnounceFormattingWhileNavigatingInHTML" xml:space="preserve">
+    <value>Announce _formatting while navigating in HTML compose</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AnnounceBlockTypeSuchAsHeadingName" xml:space="preserve">
+    <value>Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Names the control whose visible text is Settings_AnnounceFormattingWhileNavigatingInHTML; keep it a short label.</comment>
+  </data>
+  <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
+    <value>Which fields message list rows speak, and in what order, is set in View → Message List Fields.</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheContact" xml:space="preserve">
+    <value>Show field _labels in the contact list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheContactName" xml:space="preserve">
+    <value>Show field labels in the contact list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheContact, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheCalendar" xml:space="preserve">
+    <value>Show field labels in the _calendar event list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheCalendarName" xml:space="preserve">
+    <value>Show field labels in the calendar event list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheCalendar, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheRules" xml:space="preserve">
+    <value>Show field labels in the r_ules list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowFieldLabelsInTheRulesName" xml:space="preserve">
+    <value>Show field labels in the rules list</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_ShowFieldLabelsInTheRules, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_RemindMeBeforeAppointments" xml:space="preserve">
+    <value>Remind me before appoin_tments</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the General tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_RemindMeBeforeAppointmentsName" xml:space="preserve">
+    <value>Remind me before appointments</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. The same words as Settings_RemindMeBeforeAppointments, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_MinutesBefore" xml:space="preserve">
+    <value>Minutes before:</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ReminderMinutesBeforeAppointmentName" xml:space="preserve">
+    <value>Reminder minutes before appointment</value>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the text box.</comment>
+  </data>
+  <data name="Settings_Advanced" xml:space="preserve">
+    <value>_Advanced</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_AdvancedSettingsName" xml:space="preserve">
+    <value>Advanced settings</value>
+    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Advanced; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Updates" xml:space="preserve">
+    <value>_Updates</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_UpdateSettingsName" xml:space="preserve">
+    <value>Update settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_Updates; keep it a short label.</comment>
+  </data>
+  <data name="Settings_DownloadAndInstallUpdatesAutomatically" xml:space="preserve">
+    <value>Do_wnload and install updates automatically</value>
+    <comment>Settings window, Advanced tab, Updates group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DownloadAndInstallUpdatesAutomaticallyName" xml:space="preserve">
+    <value>Download and install updates automatically</value>
+    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. The same words as Settings_DownloadAndInstallUpdatesAutomatically, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_WhenOffTheHelpMenuStill" xml:space="preserve">
+    <value>When off, the Help menu still reports available updates but nothing is downloaded or installed. Takes effect the next time QuickMail starts. Applies to installed copies; the portable exe never updates itself.</value>
+    <comment>Settings window, Advanced tab, Updates group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ShowAMessageAfterAnUpdate" xml:space="preserve">
+    <value>Show a _message after an update has been installed</value>
+    <comment>Settings window, Advanced tab, Updates group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ShowAMessageAfterAnUpdateName" xml:space="preserve">
+    <value>Show a message after an update has been installed</value>
+    <comment>Settings window, Advanced tab, Updates group: screen reader name of the check box. The same words as Settings_ShowAMessageAfterAnUpdate, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ShowsTheQuickMailUpdateInstalledDialog" xml:space="preserve">
+    <value>Shows the QuickMail Update Installed dialog once, on the first start after an update.</value>
+    <comment>Settings window, Advanced tab, Updates group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_ScreenReaderTyping" xml:space="preserve">
+    <value>Screen Reader Typing</value>
+    <comment>Settings window, Advanced tab: group heading.</comment>
+  </data>
+  <data name="Settings_ScreenReaderTypingSettingsName" xml:space="preserve">
+    <value>Screen reader typing settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_ScreenReaderTyping; keep it a short label.</comment>
+  </data>
+  <data name="Settings_NVDATypingFix" xml:space="preserve">
+    <value>_NVDA Typing Fix</value>
+    <comment>Settings window, Advanced tab, Screen Reader Typing group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel. NVDA is the name of a screen reader; keep it.</comment>
+  </data>
+  <data name="Settings_NVDATypingFixName" xml:space="preserve">
+    <value>NVDA Typing Fix</value>
+    <comment>Settings window, Advanced tab, Screen Reader Typing group: screen reader name of the check box. The same words as Settings_NVDATypingFix, without the underscore or the ellipsis. NVDA is the name of a screen reader; keep it.</comment>
+  </data>
+  <data name="Settings_SendsTheSpaceBarToScreen" xml:space="preserve">
+    <value>Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away.</value>
+    <comment>Settings window, Advanced tab, Screen Reader Typing group: explanatory text. NVDA is the name of a screen reader; keep it.</comment>
+  </data>
+  <data name="Settings_AccountSignIn" xml:space="preserve">
+    <value>Account _Sign-In</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AccountSignInSettingsName" xml:space="preserve">
+    <value>Account sign-in settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_AccountSignIn; keep it a short label.</comment>
+  </data>
+  <data name="Settings_SignInWithGoogleForGmail" xml:space="preserve">
+    <value>Sign in with _Google for Gmail accounts</value>
+    <comment>Settings window, Advanced tab, Account Sign-In group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SignInWithGoogleForGmailName" xml:space="preserve">
+    <value>Sign in with Google for Gmail accounts</value>
+    <comment>Settings window, Advanced tab, Account Sign-In group: screen reader name of the check box. The same words as Settings_SignInWithGoogleForGmail, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_GoogleNoLongerAuthorizesQuickMailFor" xml:space="preserve">
+    <value>Google no longer authorizes QuickMail for new accounts, so Gmail normally uses an app password. Turn this on only if your Google authorization predates that change — it adds a Gmail (sign in with Google) provider and a Google option under Authentication. Takes effect the next time QuickMail starts. Gmail accounts already using Google sign-in keep working whether this is on or off.</value>
+    <comment>Settings window, Advanced tab, Account Sign-In group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_AccountTypes" xml:space="preserve">
+    <value>Account T_ypes</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AccountTypeSettingsName" xml:space="preserve">
+    <value>Account type settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_AccountTypes; keep it a short label.</comment>
+  </data>
+  <data name="Settings_OfferPOP3WhenAddingAnAccount" xml:space="preserve">
+    <value>Offer _POP3 when adding an account</value>
+    <comment>Settings window, Advanced tab, Account Types group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_OfferPOP3WhenAddingAnAccountName" xml:space="preserve">
+    <value>Offer POP3 when adding an account</value>
+    <comment>Settings window, Advanced tab, Account Types group: screen reader name of the check box. The same words as Settings_OfferPOP3WhenAddingAnAccount, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_AddsPOP3SMTPToTheConnection" xml:space="preserve">
+    <value>Adds POP3/SMTP to the Connection method list under Advanced settings in Add Account, for mail services that offer no IMAP. Takes effect the next time QuickMail starts. POP3 downloads each message to this computer and keeps it there — QuickMail's own Inbox, Sent, Drafts and Trash — so the local copy is the only copy once a message leaves the server. Accounts already using POP3 keep working whether this is on or off.</value>
+    <comment>Settings window, Advanced tab, Account Types group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_MovingSettingsBetweenComputers" xml:space="preserve">
+    <value>Moving Settings _Between Computers</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MovingSettingsBetweenComputersName" xml:space="preserve">
+    <value>Moving settings between computers</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_MovingSettingsBetweenComputers; keep it a short label.</comment>
+  </data>
+  <data name="Settings_AllowExportingAndImportingSettings" xml:space="preserve">
+    <value>Allow e_xporting and importing settings</value>
+    <comment>Settings window, Advanced tab, Moving Settings Between Computers group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AllowExportingAndImportingSettingsName" xml:space="preserve">
+    <value>Allow exporting and importing settings</value>
+    <comment>Settings window, Advanced tab, Moving Settings Between Computers group: screen reader name of the check box. The same words as Settings_AllowExportingAndImportingSettings, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_AddsExportSettingsAndImportSettings" xml:space="preserve">
+    <value>Adds Export Settings and Import Settings to the File menu, for moving your QuickMail setup to another computer. An exported file holds your account details, signatures and address book, but never a password. Importing replaces this computer's settings with the ones in the file, after keeping a copy of them.</value>
+    <comment>Settings window, Advanced tab, Moving Settings Between Computers group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_QuickMailLogging" xml:space="preserve">
+    <value>QuickMail _Logging</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_QuickMailLoggingSettingsName" xml:space="preserve">
+    <value>QuickMail logging settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_QuickMailLogging; keep it a short label.</comment>
+  </data>
+  <data name="Settings_EnableLogging" xml:space="preserve">
+    <value>Enable _logging</value>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_EnableLoggingName" xml:space="preserve">
+    <value>Enable logging</value>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the check box. The same words as Settings_EnableLogging, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_DeleteQuickMailLogs" xml:space="preserve">
+    <value>_Delete QuickMail logs</value>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DeleteQuickMailLogsName" xml:space="preserve">
+    <value>Delete QuickMail logs</value>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: screen reader name of the button. The same words as Settings_DeleteQuickMailLogs, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_DeletesTheApplicationLogTheConnection" xml:space="preserve">
+    <value>Deletes the application log, the connection diagnostics log, and any saved debug screenshots.</value>
+    <comment>Settings window, Advanced tab, QuickMail Logging group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ConnectionDiagnostics" xml:space="preserve">
+    <value>_Connection Diagnostics</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ConnectionDiagnosticsSettingsName" xml:space="preserve">
+    <value>Connection diagnostics settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_ConnectionDiagnostics; keep it a short label.</comment>
+  </data>
+  <data name="Settings_RecordConnectionDiagnostics" xml:space="preserve">
+    <value>_Record connection diagnostics</value>
+    <comment>Settings window, Advanced tab, Connection Diagnostics group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_RecordConnectionDiagnosticsName" xml:space="preserve">
+    <value>Record connection diagnostics</value>
+    <comment>Settings window, Advanced tab, Connection Diagnostics group: screen reader name of the check box. The same words as Settings_RecordConnectionDiagnostics, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_RecordsHowQuickMailConnectsToYour" xml:space="preserve">
+    <value>Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content.</value>
+    <comment>Settings window, Advanced tab, Connection Diagnostics group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_LogFormat" xml:space="preserve">
+    <value>_Log Format</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_LogFormatSettingsName" xml:space="preserve">
+    <value>Log format settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_LogFormat; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ActionFirstRecommended" xml:space="preserve">
+    <value>_Action first (recommended)</value>
+    <comment>Settings window, Advanced tab, Log Format group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ActionFirstName" xml:space="preserve">
+    <value>Action first</value>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. Names the control whose visible text is Settings_ActionFirstRecommended; keep it a short label.</comment>
+  </data>
+  <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">
+    <value>Message then timestamp — easier to scan since the log is already chronological.</value>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_ExampleSyncCompleted42Messages2024" xml:space="preserve">
+    <value>Example: Sync completed: 42 messages  [2024-11-15 14:23:45.123]</value>
+    <comment>Settings window, Advanced tab, Log Format group: explanatory text. After "Example:" comes a sample line of QuickMail's log file, which is written in English whatever the language; translate only "Example:".</comment>
+  </data>
+  <data name="Settings_TimeFirst" xml:space="preserve">
+    <value>_Time first</value>
+    <comment>Settings window, Advanced tab, Log Format group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TimeFirstName" xml:space="preserve">
+    <value>Time first</value>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader name of the radio button. The same words as Settings_TimeFirst, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_TimestampThenMessageTheOriginalLogHelp" xml:space="preserve">
+    <value>Timestamp then message — the original log format.</value>
+    <comment>Settings window, Advanced tab, Log Format group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_Example202411151423" xml:space="preserve">
+    <value>Example: 2024-11-15 14:23:45.123  Sync completed: 42 messages</value>
+    <comment>Settings window, Advanced tab, Log Format group: explanatory text. After "Example:" comes a sample line of QuickMail's log file, which is written in English whatever the language; translate only "Example:".</comment>
+  </data>
+  <data name="Settings_DiagnosticsDebug" xml:space="preserve">
+    <value>_Diagnostics (debug)</value>
+    <comment>Settings window, Advanced tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DiagnosticsSettingsName" xml:space="preserve">
+    <value>Diagnostics settings</value>
+    <comment>Settings window, Advanced tab: screen reader name of the group heading. Names the control whose visible text is Settings_DiagnosticsDebug; keep it a short label.</comment>
+  </data>
+  <data name="Settings_CaptureScreenshotsOfNewWindows" xml:space="preserve">
+    <value>Capture _screenshots of new windows</value>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_CaptureScreenshotsOfNewWindowsName" xml:space="preserve">
+    <value>Capture screenshots of new windows</value>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the check box. The same words as Settings_CaptureScreenshotsOfNewWindows, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_SavesAPictureOfEachWindow" xml:space="preserve">
+    <value>Saves a picture of each window you open, for visual review. This session only — it turns itself off when QuickMail closes, and every window's title bar warns while it is on. Images stay on this computer.</value>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: explanatory text.</comment>
+  </data>
+  <data name="Settings_OpenScreenshotsFolder" xml:space="preserve">
+    <value>_Open screenshots folder</value>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Advanced tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_OpenScreenshotsFolderName" xml:space="preserve">
+    <value>Open screenshots folder</value>
+    <comment>Settings window, Advanced tab, Diagnostics (debug) group: screen reader name of the button. The same words as Settings_OpenScreenshotsFolder, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_KeyboardShortcuts" xml:space="preserve">
+    <value>_Keyboard Shortcuts</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_KeyboardShortcutsName" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_KeyboardShortcuts; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ArrowToACommandThenPress" xml:space="preserve">
+    <value>Arrow to a command, then press Enter to assign a shortcut or Delete to restore the default.</value>
+    <comment>Settings window, Keyboard Shortcuts tab: explanatory text.</comment>
+  </data>
+  <data name="Settings_KeyboardShortcutsListName" xml:space="preserve">
+    <value>Keyboard shortcuts list</value>
+    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the list.</comment>
+  </data>
+  <data name="Settings_Category" xml:space="preserve">
+    <value>Category</value>
+    <comment>Settings window, Keyboard Shortcuts tab: column heading in the keyboard shortcuts list.</comment>
+  </data>
+  <data name="Settings_Command" xml:space="preserve">
+    <value>Command</value>
+    <comment>Settings window, Keyboard Shortcuts tab: column heading in the keyboard shortcuts list.</comment>
+  </data>
+  <data name="Settings_Shortcut" xml:space="preserve">
+    <value>Shortcut</value>
+    <comment>Settings window, Keyboard Shortcuts tab: column heading in the keyboard shortcuts list.</comment>
+  </data>
+  <data name="Settings_SetShortcut" xml:space="preserve">
+    <value>Set Shortcut…</value>
+    <comment>Settings window, Keyboard Shortcuts tab: button.</comment>
+  </data>
+  <data name="Settings_SetShortcutForSelectedCommandName" xml:space="preserve">
+    <value>Set shortcut for selected command</value>
+    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Names the control whose visible text is Settings_SetShortcut; keep it a short label.</comment>
+  </data>
+  <data name="Settings_RestoreDefault" xml:space="preserve">
+    <value>Restore Default</value>
+    <comment>Settings window, Keyboard Shortcuts tab: button.</comment>
+  </data>
+  <data name="Settings_RestoreDefaultShortcutForSelectedCommandName" xml:space="preserve">
+    <value>Restore default shortcut for selected command</value>
+    <comment>Settings window, Keyboard Shortcuts tab: screen reader name of the button. Names the control whose visible text is Settings_RestoreDefault; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Startup" xml:space="preserve">
+    <value>Start_up</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_StartupSettingsName" xml:space="preserve">
+    <value>Startup settings</value>
+    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Startup; keep it a short label.</comment>
+  </data>
+  <data name="Settings_StartupFolder" xml:space="preserve">
+    <value>Startup _Folder</value>
+    <comment>Settings window, Startup tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_StartupFolderSettingsName" xml:space="preserve">
+    <value>Startup folder settings</value>
+    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_StartupFolder; keep it a short label.</comment>
+  </data>
+  <data name="Settings_WhereQuickMailOpensEachTimeIt" xml:space="preserve">
+    <value>Where QuickMail opens each time it starts. You can also set this from the folder tree: select a folder, open its context menu, and choose Set as Startup Folder.</value>
+    <comment>Settings window, Startup tab, Startup Folder group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_OpensIn" xml:space="preserve">
+    <value>Opens _in:</value>
+    <comment>Settings window, Startup tab, Startup Folder group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_Choose" xml:space="preserve">
+    <value>C_hoose…</value>
+    <comment>Settings window, Startup tab, Startup Folder group: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ChooseStartupFolderName" xml:space="preserve">
+    <value>Choose startup folder</value>
+    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Names the control whose visible text is Settings_Choose; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Clear" xml:space="preserve">
+    <value>C_lear</value>
+    <comment>Settings window, Startup tab, Startup Folder group: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ClearStartupFolderName" xml:space="preserve">
+    <value>Clear startup folder</value>
+    <comment>Settings window, Startup tab, Startup Folder group: screen reader name of the button. Names the control whose visible text is Settings_Clear; keep it a short label.</comment>
+  </data>
+  <data name="Settings_StartupSync" xml:space="preserve">
+    <value>Startup S_ync</value>
+    <comment>Settings window, Startup tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_StartupSyncSettingsName" xml:space="preserve">
+    <value>Startup sync settings</value>
+    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_StartupSync; keep it a short label.</comment>
+  </data>
+  <data name="Settings_HowMuchMailToCheckWhen" xml:space="preserve">
+    <value>How much mail to check when QuickMail starts. New mail still arrives in your inboxes right away whichever you choose. Other folders are caught up by the background check on the General tab — if you have set that to Off, they are only checked when you open them.</value>
+    <comment>Settings window, Startup tab, Startup Sync group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_JustMyStartupFolderRecommended" xml:space="preserve">
+    <value>_Just my startup folder (recommended)</value>
+    <comment>Settings window, Startup tab, Startup Sync group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_JustMyStartupFolderName" xml:space="preserve">
+    <value>Just my startup folder</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. Names the control whose visible text is Settings_JustMyStartupFolderRecommended; keep it a short label.</comment>
+  </data>
+  <data name="Settings_FastestStartChecksOnlyTheFoldersHelp" xml:space="preserve">
+    <value>Fastest start. Checks only the folders your startup folder shows. If that is All Mail, this checks everything.</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_EveryAccountSInbox" xml:space="preserve">
+    <value>Every account's inbo_x</value>
+    <comment>Settings window, Startup tab, Startup Sync group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_EveryAccountSInboxName" xml:space="preserve">
+    <value>Every account's inbox</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. The same words as Settings_EveryAccountSInbox, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ChecksEachAccountSInboxAtHelp" xml:space="preserve">
+    <value>Checks each account's inbox at startup, whatever folder you open in.</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_EveryFolder" xml:space="preserve">
+    <value>Every fol_der</value>
+    <comment>Settings window, Startup tab, Startup Sync group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_EveryFolderName" xml:space="preserve">
+    <value>Every folder</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader name of the radio button. The same words as Settings_EveryFolder, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ChecksEveryFolderOnEveryAccountHelp" xml:space="preserve">
+    <value>Checks every folder on every account before settling. Slowest start, and how QuickMail behaved before this setting existed.</value>
+    <comment>Settings window, Startup tab, Startup Sync group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_WindowsSignIn" xml:space="preserve">
+    <value>Windows Sig_n-In</value>
+    <comment>Settings window, Startup tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_WindowsSignInSettingsName" xml:space="preserve">
+    <value>Windows sign-in settings</value>
+    <comment>Settings window, Startup tab: screen reader name of the group heading. Names the control whose visible text is Settings_WindowsSignIn; keep it a short label.</comment>
+  </data>
+  <data name="Settings_StartQuickMailAutomaticallyWhenISign" xml:space="preserve">
+    <value>Start QuickMail aut_omatically when I sign in to Windows</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_StartQuickMailAutomaticallyWhenISignName" xml:space="preserve">
+    <value>Start QuickMail automatically when I sign in to Windows</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. The same words as Settings_StartQuickMailAutomaticallyWhenISign, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve">
+    <value>Off unless you turn it on. QuickMail is then listed in Task Manager's Startup apps and in Windows Settings under Apps, Startup, where you can also turn it off. Applied when settings are saved.</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: explanatory text.</comment>
+  </data>
+  <data name="Settings_StartMinimized" xml:space="preserve">
+    <value>Start _minimized</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Startup tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_StartMinimizedName" xml:space="preserve">
+    <value>Start minimized</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the check box. The same words as Settings_StartMinimized, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_WhenWindowsStartsQuickMailItDoes" xml:space="preserve">
+    <value>When Windows starts QuickMail, it does not open its window over what you are doing: it starts in the notification area if Keep running in the notification area is on (General tab), and otherwise minimized on the taskbar.</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_AvailableInTheInstalledVersionOf" xml:space="preserve">
+    <value>Available in the installed version of QuickMail. This copy is portable or a development build, and Windows would lose track of it if it were moved.</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: read-only text box.</comment>
+  </data>
+  <data name="Settings_StartAtSignInName" xml:space="preserve">
+    <value>Start at sign-in</value>
+    <comment>Settings window, Startup tab, Windows Sign-In group: screen reader name of the read-only text box. Names the control whose visible text is Settings_AvailableInTheInstalledVersionOf; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Windowing" xml:space="preserve">
+    <value>_Windowing</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_WindowingSettingsName" xml:space="preserve">
+    <value>Windowing settings</value>
+    <comment>Settings window: screen reader name of the tab name. Names the control whose visible text is Settings_Windowing; keep it a short label.</comment>
+  </data>
+  <data name="Settings_MessageOpenMode" xml:space="preserve">
+    <value>_Message Open Mode</value>
+    <comment>Settings window, Windowing tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Windowing tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MessageOpenModeSettingsName" xml:space="preserve">
+    <value>Message open mode settings</value>
+    <comment>Settings window, Windowing tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageOpenMode; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ChooseWhereMessagesOpenWhenYou" xml:space="preserve">
+    <value>Choose where messages open when you press Enter or select one.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: explanatory text.</comment>
+  </data>
+  <data name="Settings_ReadingPaneDefault" xml:space="preserve">
+    <value>Reading _pane (default)</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Windowing tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ReadingPaneName" xml:space="preserve">
+    <value>Reading pane</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. Names the control whose visible text is Settings_ReadingPaneDefault; keep it a short label.</comment>
+  </data>
+  <data name="Settings_OpensMessagesInTheReadingPaneHelp" xml:space="preserve">
+    <value>Opens messages in the reading pane below the message list. This is the default behaviour.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_EnterOpensAMessageInThe" xml:space="preserve">
+    <value>Enter opens a message in the reading pane below the list.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Tab" xml:space="preserve">
+    <value>_Tab</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Windowing tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TabName" xml:space="preserve">
+    <value>Tab</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. The same words as Settings_Tab, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_OpensMessagesInATabStripHelp" xml:space="preserve">
+    <value>Opens messages in a tab strip above the message list.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_EnterOpensAMessageAsA" xml:space="preserve">
+    <value>Enter opens a message as a new tab. Ctrl+Tab cycles tabs. Ctrl+W closes.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written.</comment>
+  </data>
+  <data name="Settings_Window" xml:space="preserve">
+    <value>_Window</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: radio button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Windowing tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_WindowName" xml:space="preserve">
+    <value>Window</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader name of the radio button. The same words as Settings_Window, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_OpensEachMessageInItsOwnHelp" xml:space="preserve">
+    <value>Opens each message in its own window.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: screen reader help text (description) of the radio button.</comment>
+  </data>
+  <data name="Settings_EnterOpensAMessageInA" xml:space="preserve">
+    <value>Enter opens a message in a new window. In the other modes, Ctrl+Enter in the message list opens one in a new window too.</value>
+    <comment>Settings window, Windowing tab, Message Open Mode group: explanatory text. Key names (Ctrl, Shift, Enter, F7 and so on) as Windows shows them; keep the keys as written.</comment>
+  </data>
+  <data name="Settings_Sounds" xml:space="preserve">
+    <value>Sounds</value>
+    <comment>Settings window: tab name.</comment>
+  </data>
+  <data name="Settings_SoundsName" xml:space="preserve">
+    <value>Sounds</value>
+    <comment>Settings window: screen reader name of the tab name. The same words as Settings_Sounds, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_PlaySoundsForMailEvents" xml:space="preserve">
+    <value>P_lay sounds for mail events</value>
+    <comment>Settings window, Sounds tab: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ARuleSOwnSoundPlays" xml:space="preserve">
+    <value>A rule's own sound plays whether or not this is on.</value>
+    <comment>Settings window, Sounds tab: explanatory text.</comment>
+  </data>
+  <data name="Settings_MuteAllSounds" xml:space="preserve">
+    <value>_Mute all sounds</value>
+    <comment>Settings window, Sounds tab: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SilencesEverythingIncludingRuleSoundsSounds" xml:space="preserve">
+    <value>Silences everything, including rule sounds. Sounds keep playing during Windows Do Not Disturb unless you mute them here.</value>
+    <comment>Settings window, Sounds tab: explanatory text.</comment>
+  </data>
+  <data name="Settings_Volume" xml:space="preserve">
+    <value>_Volume:</value>
+    <comment>Settings window, Sounds tab: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_VolumeName" xml:space="preserve">
+    <value>Volume</value>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+  </data>
+  <data name="Settings_SoundScheme" xml:space="preserve">
+    <value>S_ound scheme:</value>
+    <comment>Settings window, Sounds tab: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SoundSchemeName" xml:space="preserve">
+    <value>Sound scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+  </data>
+  <data name="Settings_NewScheme" xml:space="preserve">
+    <value>_New scheme…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_NewSchemeName" xml:space="preserve">
+    <value>New scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_NewScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_CopyScheme" xml:space="preserve">
+    <value>Cop_y scheme…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_CopySchemeName" xml:space="preserve">
+    <value>Copy scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_CopyScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_RenameScheme" xml:space="preserve">
+    <value>Rename scheme…</value>
+    <comment>Settings window, Sounds tab: button.</comment>
+  </data>
+  <data name="Settings_RenameSchemeName" xml:space="preserve">
+    <value>Rename scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_RenameScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_DeleteScheme" xml:space="preserve">
+    <value>Dele_te scheme…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_DeleteSchemeName" xml:space="preserve">
+    <value>Delete scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_DeleteScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ResetScheme" xml:space="preserve">
+    <value>Reset sc_heme…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ResetSchemeName" xml:space="preserve">
+    <value>Reset scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ResetScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ExportScheme" xml:space="preserve">
+    <value>E_xport scheme…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ExportSchemeName" xml:space="preserve">
+    <value>Export scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ExportScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ImportScheme" xml:space="preserve">
+    <value>Import scheme…</value>
+    <comment>Settings window, Sounds tab: button.</comment>
+  </data>
+  <data name="Settings_ImportSchemeName" xml:space="preserve">
+    <value>Import scheme</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_ImportScheme, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_BrowseSchemes" xml:space="preserve">
+    <value>_Browse schemes…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_BrowseSchemesName" xml:space="preserve">
+    <value>Browse schemes</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_BrowseSchemes, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_CheckForUpdatesToSoundSchemes" xml:space="preserve">
+    <value>Check for updates to sound schemes from the gallery</value>
+    <comment>Settings window, Sounds tab: check box.</comment>
+  </data>
+  <data name="Settings_CheckForUpdatesToSoundSchemesName" xml:space="preserve">
+    <value>Check for updates to sound schemes from the gallery</value>
+    <comment>Settings window, Sounds tab: screen reader name of the check box. The same words as Settings_CheckForUpdatesToSoundSchemes, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_SoundEvents" xml:space="preserve">
+    <value>Sound _events:</value>
+    <comment>Settings window, Sounds tab: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SoundEventsName" xml:space="preserve">
+    <value>Sound events</value>
+    <comment>Settings window, Sounds tab: screen reader name of the list.</comment>
+  </data>
+  <data name="Settings_SoundForThisEvent" xml:space="preserve">
+    <value>Soun_d for this event:</value>
+    <comment>Settings window, Sounds tab: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SoundForThisEventName" xml:space="preserve">
+    <value>Sound for this event</value>
+    <comment>Settings window, Sounds tab: screen reader name of the combo box.</comment>
+  </data>
+  <data name="Settings_Preview" xml:space="preserve">
+    <value>P_review</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ChooseFile" xml:space="preserve">
+    <value>Choose _File…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_RemoveFile" xml:space="preserve">
+    <value>Remove f_ile…</value>
+    <comment>Settings window, Sounds tab: button. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Sounds tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_RemoveFileName" xml:space="preserve">
+    <value>Remove file</value>
+    <comment>Settings window, Sounds tab: screen reader name of the button. The same words as Settings_RemoveFile, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>A_ppearance</value>
+    <comment>Settings window: tab name. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_AppearanceName" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>Settings window: screen reader name of the tab name. The same words as Settings_Appearance, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_WindowsHighContrastIsActiveTheme" xml:space="preserve">
+    <value>Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off.</value>
+    <comment>Settings window, Appearance tab: explanatory text.</comment>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>_Theme</value>
+    <comment>Settings window, Appearance tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ThemeSettingsName" xml:space="preserve">
+    <value>Theme settings</value>
+    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Theme; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Theme2" xml:space="preserve">
+    <value>The_me:</value>
+    <comment>Settings window, Appearance tab, Theme group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_SystemFollowsTheWindowsLightOr" xml:space="preserve">
+    <value>System follows the Windows light or dark setting. Themes can be managed, shared, and imported from the Theme Manager (Command Palette: Manage Themes).</value>
+    <comment>Settings window, Appearance tab, Theme group: explanatory text. Names of other settings, tabs, menus and commands in this text must match how they are translated where they appear.</comment>
+  </data>
+  <data name="Settings_Text" xml:space="preserve">
+    <value>Te_xt</value>
+    <comment>Settings window, Appearance tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TextSettingsName" xml:space="preserve">
+    <value>Text settings</value>
+    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Text; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Font" xml:space="preserve">
+    <value>_Font:</value>
+    <comment>Settings window, Appearance tab, Text group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_TextSize" xml:space="preserve">
+    <value>Text si_ze:</value>
+    <comment>Settings window, Appearance tab, Text group: field label. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MessageListDensity" xml:space="preserve">
+    <value>Message _List Density</value>
+    <comment>Settings window, Appearance tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_MessageListDensityName" xml:space="preserve">
+    <value>Message list density</value>
+    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_MessageListDensity; keep it a short label.</comment>
+  </data>
+  <data name="Settings_ComfortableRecommended" xml:space="preserve">
+    <value>Comfortable (recommended)</value>
+    <comment>Settings window, Appearance tab, Message List Density group: radio button.</comment>
+  </data>
+  <data name="Settings_ComfortableName" xml:space="preserve">
+    <value>Comfortable</value>
+    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. Names the control whose visible text is Settings_ComfortableRecommended; keep it a short label.</comment>
+  </data>
+  <data name="Settings_MoreSpaceAroundEachMessageRow" xml:space="preserve">
+    <value>More space around each message row — easier visual scanning.</value>
+    <comment>Settings window, Appearance tab, Message List Density group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Compact" xml:space="preserve">
+    <value>Compact</value>
+    <comment>Settings window, Appearance tab, Message List Density group: radio button.</comment>
+  </data>
+  <data name="Settings_CompactName" xml:space="preserve">
+    <value>Compact</value>
+    <comment>Settings window, Appearance tab, Message List Density group: screen reader name of the radio button. The same words as Settings_Compact, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_TighterRowsMoreMessagesVisibleAt" xml:space="preserve">
+    <value>Tighter rows — more messages visible at once.</value>
+    <comment>Settings window, Appearance tab, Message List Density group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Vision" xml:space="preserve">
+    <value>_Vision</value>
+    <comment>Settings window, Appearance tab: group heading. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_VisionSettingsName" xml:space="preserve">
+    <value>Vision settings</value>
+    <comment>Settings window, Appearance tab: screen reader name of the group heading. Names the control whose visible text is Settings_Vision; keep it a short label.</comment>
+  </data>
+  <data name="Settings_AlwaysUnderlineLinks" xml:space="preserve">
+    <value>Always _underline links</value>
+    <comment>Settings window, Appearance tab, Vision group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_AlwaysUnderlineLinksName" xml:space="preserve">
+    <value>Always underline links</value>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_AlwaysUnderlineLinks, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ThickerKeyboardFocusIndicators" xml:space="preserve">
+    <value>Thicker keyboard focus in_dicators</value>
+    <comment>Settings window, Appearance tab, Vision group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ThickerKeyboardFocusIndicatorsName" xml:space="preserve">
+    <value>Thicker keyboard focus indicators</value>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_ThickerKeyboardFocusIndicators, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_ApplyThemeColorsToMessageContent" xml:space="preserve">
+    <value>Apply theme colors to message c_ontent</value>
+    <comment>Settings window, Appearance tab, Vision group: check box. The underscore marks the access key. Access keys on one tab work only while that tab shows, so it must be unique among the access keys on the Appearance tab and must not match the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel.</comment>
+  </data>
+  <data name="Settings_ApplyThemeColorsToMessageContentName" xml:space="preserve">
+    <value>Apply theme colors to message content</value>
+    <comment>Settings window, Appearance tab, Vision group: screen reader name of the check box. The same words as Settings_ApplyThemeColorsToMessageContent, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Settings_OverridesTheColorsAndFontsChosen" xml:space="preserve">
+    <value>Overrides the colors and fonts chosen by a message's sender. Turn on when messages arrive with hard-to-read colors.</value>
+    <comment>Settings window, Appearance tab, Vision group: explanatory text.</comment>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Settings window, buttons at the bottom: button. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_SaveSettingsName" xml:space="preserve">
+    <value>Save settings</value>
+    <comment>Settings window, buttons at the bottom: screen reader name of the button. Names the control whose visible text is Settings_Save; keep it a short label.</comment>
+  </data>
+  <data name="Settings_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Settings window, buttons at the bottom: button. The underscore marks the access key. It works on every tab, so it must be unique among the tab names (General, Advanced, Keyboard Shortcuts, Startup, Windowing, Appearance), Save and Cancel, and must not match any access key on any tab.</comment>
+  </data>
+  <data name="Settings_CancelAndCloseWithoutSavingName" xml:space="preserve">
+    <value>Cancel and close without saving</value>
+    <comment>Settings window, buttons at the bottom: screen reader name of the button. Names the control whose visible text is Settings_Cancel; keep it a short label.</comment>
+  </data>
+  <data name="Settings_NewSoundSchemeTitle" xml:space="preserve">
+    <value>New Sound Scheme</value>
+    <comment>Settings window, Sounds tab: title of the small window that asks for a name after New scheme is pressed.</comment>
+  </data>
+  <data name="Settings_CopySoundSchemeTitle" xml:space="preserve">
+    <value>Copy Sound Scheme</value>
+    <comment>Settings window, Sounds tab: title of the small window that asks for a name after Copy scheme is pressed.</comment>
+  </data>
+  <data name="Settings_RenameSoundSchemeTitle" xml:space="preserve">
+    <value>Rename Sound Scheme</value>
+    <comment>Settings window, Sounds tab: title of the small window that asks for a new name after Rename scheme is pressed.</comment>
+  </data>
+  <data name="Settings_SoundSchemeNotMade" xml:space="preserve">
+    <value>The sound scheme could not be made.</value>
+    <comment>Settings window, Sounds tab: shown and spoken in the New Sound Scheme window when the scheme could not be made for a reason QuickMail cannot name.</comment>
+  </data>
+  <data name="Settings_SoundSchemeCopyName" xml:space="preserve">
+    <value>{0} copy</value>
+    <comment>Settings window, Sounds tab: the name first filled in for a copy of a sound scheme; the person can change it before saving. {0} is the name of the scheme being copied.</comment>
+  </data>
+  <data name="Settings_SoundSchemeGoneForCopy" xml:space="preserve">
+    <value>The sound scheme {0} is no longer there to copy.</value>
+    <comment>Settings window, Sounds tab: shown and spoken in the Copy Sound Scheme window when the scheme being copied was removed meanwhile. {0} is the scheme's name.</comment>
+  </data>
+  <data name="Settings_DeleteLogsQuestion" xml:space="preserve">
+    <value>Delete QuickMail's log files? This deletes the application log, the connection diagnostics log, and any saved debug screenshots, and cannot be undone.</value>
+    <comment>Settings window, Advanced tab: message box asked after Delete QuickMail logs is pressed, with Yes and No buttons.</comment>
+  </data>
+  <data name="Settings_DeleteLogsTitle" xml:space="preserve">
+    <value>Delete Logs</value>
+    <comment>Settings window, Advanced tab: title of the message box asked after Delete QuickMail logs is pressed.</comment>
+  </data>
+  <data name="Settings_ShortcutAssigned" xml:space="preserve">
+    <value>{0} assigned to {1}</value>
+    <comment>Settings window, Keyboard Shortcuts tab: spoken after a new shortcut is given to a command. {0} is the key, as in Ctrl+Shift+R; {1} is the command's name.</comment>
+  </data>
+  <data name="Settings_ShortcutRestored" xml:space="preserve">
+    <value>{0} restored to {1}</value>
+    <comment>Settings window, Keyboard Shortcuts tab: spoken after a command's default shortcut is given back to it. {0} is the key, as in Ctrl+R; {1} is the command's name.</comment>
+  </data>
+  <data name="Settings_ShortcutChangeAndEffects" xml:space="preserve">
+    <value>{0}. {1}.</value>
+    <comment>Settings window, Keyboard Shortcuts tab: spoken when a shortcut change also took the key from other commands. {0} is the change (Settings_ShortcutAssigned or Settings_ShortcutRestored); {1} is one or more sentences about the other commands, such as "Reply now has no shortcut", joined with ". ".</comment>
+  </data>
+  <data name="Settings_RestoreDefaultQuestion" xml:space="preserve">
+    <value>{0} is now assigned to {1}. Give it back to {2} and take it from {1}?</value>
+    <comment>Settings window, Keyboard Shortcuts tab: message box asked before restoring a default shortcut that another command now has, with Yes and No buttons. {0} is the key, as in Ctrl+R; {1} is the command or commands that have it now (joined by Settings view model text, as in "Reply and Forward"); {2} is the command whose default it is.</comment>
+  </data>
+  <data name="Settings_RestoreDefaultTitle" xml:space="preserve">
+    <value>Restore Default</value>
+    <comment>Settings window, Keyboard Shortcuts tab: title of the message box asked before restoring a default shortcut that another command now has.</comment>
+  </data>
+  <!-- /Settings window -->
 </root>

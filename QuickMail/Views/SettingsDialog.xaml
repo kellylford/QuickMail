@@ -6,7 +6,7 @@
         xmlns:helpers="clr-namespace:QuickMail.Helpers"
         xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Settings"
+        Title="{x:Static res:Strings.Settings_Settings}"
         Height="560" Width="520"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
@@ -29,7 +29,7 @@
         <!-- Tabs -->
         <TabControl Grid.Row="0" Margin="0,0,0,10">
             <!-- General Settings Tab -->
-            <TabItem Header="_General" AutomationProperties.Name="General settings">
+            <TabItem Header="{x:Static res:Strings.Settings_General}" AutomationProperties.Name="{x:Static res:Strings.Settings_GeneralSettingsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
                         <!-- Language Group (#1313). Collapsed until a reviewed translation gives a
@@ -59,79 +59,79 @@
                         </GroupBox>
 
                         <!-- Message List Group -->
-                        <GroupBox Header="Message _List" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="Message list settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_MessageList}" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="{x:Static res:Strings.Settings_MessageListSettingsName}">
                             <StackPanel>
                                 <!-- Preview Lines -->
                                 <StackPanel>
                                     <Label x:Name="PreviewLinesLabel"
-                                           Content="Preview _lines:"
+                                           Content="{x:Static res:Strings.Settings_PreviewLines}"
                                            Target="{Binding ElementName=PreviewLinesCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="PreviewLinesCombo"
                                               SelectedValue="{Binding PreviewLines, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=PreviewLinesLabel}">
-                                        <ComboBoxItem Tag="0" Content="Off"/>
-                                        <ComboBoxItem Tag="1" Content="1 line"/>
-                                        <ComboBoxItem Tag="2" Content="2 lines"/>
-                                        <ComboBoxItem Tag="3" Content="3 lines"/>
-                                        <ComboBoxItem Tag="4" Content="4 lines"/>
-                                        <ComboBoxItem Tag="5" Content="5 lines"/>
+                                        <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_Off}"/>
+                                        <ComboBoxItem Tag="1" Content="{x:Static res:Strings.Settings_1Line}"/>
+                                        <ComboBoxItem Tag="2" Content="{x:Static res:Strings.Settings_2Lines}"/>
+                                        <ComboBoxItem Tag="3" Content="{x:Static res:Strings.Settings_3Lines}"/>
+                                        <ComboBoxItem Tag="4" Content="{x:Static res:Strings.Settings_4Lines}"/>
+                                        <ComboBoxItem Tag="5" Content="{x:Static res:Strings.Settings_5Lines}"/>
                                     </ComboBox>
-                                    <TextBlock Text="Takes effect after reopening a folder."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_TakesEffectAfterReopeningAFolder}"
                                                Foreground="{DynamicResource Theme.TextSecondary}"
                                                FontSize="{DynamicResource Theme.FontSizeSmall}"
                                                Margin="0,4,0,0"/>
                                 </StackPanel>
 
                                 <!-- Read as Plain Text (issue #34) -->
-                                <CheckBox Content="Read messages as _plain text"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ReadMessagesAsPlainText}"
                                           IsChecked="{Binding ReadAsPlainText, Mode=TwoWay}"
                                           Margin="0,8,0,0"
-                                          AutomationProperties.Name="Read messages as plain text"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ReadMessagesAsPlainTextName}"/>
 
                                 <!-- Pictures sent inside a message: no server is contacted. -->
                                 <!-- No access key: pressing one on a checkbox also flips it. -->
-                                <CheckBox Content="Show pictures included in messages"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowPicturesIncludedInMessages}"
                                           IsChecked="{Binding ShowEmbeddedPictures, Mode=TwoWay}"
                                           Margin="0,8,0,0"
-                                          AutomationProperties.Name="Show pictures included in messages"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowPicturesIncludedInMessagesName}"/>
 
                                 <!-- Pictures from the web (#508): fetching one tells its server the
                                      message was opened, so off by default. No free access key. -->
-                                <CheckBox Content="Load pictures from the web automatically"
+                                <CheckBox Content="{x:Static res:Strings.Settings_LoadPicturesFromTheWebAutomatically}"
                                           IsChecked="{Binding LoadWebPictures, Mode=TwoWay}"
                                           Margin="0,8,0,0"
-                                          AutomationProperties.Name="Load pictures from the web automatically"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_LoadPicturesFromTheWebAutomaticallyName}"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- View Group -->
-                        <GroupBox Header="_View" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="View settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_View}" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="{x:Static res:Strings.Settings_ViewSettingsName}">
                             <StackPanel>
                                 <!-- View Mode -->
                                 <StackPanel>
                                     <Label x:Name="ViewModeLabel"
-                                           Content="Display mode:"
+                                           Content="{x:Static res:Strings.Settings_DisplayMode}"
                                            Target="{Binding ElementName=ViewModeCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="ViewModeCombo"
                                               SelectedValue="{Binding ViewMode, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=ViewModeLabel}">
-                                        <ComboBoxItem Tag="messages" Content="Messages (flat list)"/>
-                                        <ComboBoxItem Tag="conversations" Content="Conversations (grouped by subject)"/>
-                                        <ComboBoxItem Tag="from" Content="From (grouped by sender)"/>
-                                        <ComboBoxItem Tag="to" Content="To (grouped by recipient)"/>
+                                        <ComboBoxItem Tag="messages" Content="{x:Static res:Strings.Settings_MessagesFlatList}"/>
+                                        <ComboBoxItem Tag="conversations" Content="{x:Static res:Strings.Settings_ConversationsGroupedBySubject}"/>
+                                        <ComboBoxItem Tag="from" Content="{x:Static res:Strings.Settings_FromGroupedBySender}"/>
+                                        <ComboBoxItem Tag="to" Content="{x:Static res:Strings.Settings_ToGroupedByRecipient}"/>
                                     </ComboBox>
                                 </StackPanel>
 
                                 <!-- Per-folder view memory (issue #520) -->
-                                <CheckBox Content="Remem_ber view settings for each folder"
+                                <CheckBox Content="{x:Static res:Strings.Settings_RememberViewSettingsForEachFolder}"
                                           IsChecked="{Binding RememberViewPerFolder, Mode=TwoWay}"
                                           Margin="0,8,0,0"
-                                          AutomationProperties.Name="Remember view settings for each folder"/>
-                                <TextBlock Text="Each folder opens the way you last left it. The display mode above applies to folders you have not changed."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_RememberViewSettingsForEachFolderName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_EachFolderOpensTheWayYou}"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource Theme.TextSecondary}"
                                            FontSize="{DynamicResource Theme.FontSizeSmall}"
@@ -140,62 +140,62 @@
                         </GroupBox>
 
                         <!-- Sync Group -->
-                        <GroupBox Header="_Sync" Padding="10" AutomationProperties.Name="Synchronization settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Sync}" Padding="10" AutomationProperties.Name="{x:Static res:Strings.Settings_SynchronizationSettingsName}">
                             <StackPanel>
                                 <!-- Sync Days -->
                                 <StackPanel>
                                     <Label x:Name="SyncDaysLabel" Margin="0,0,0,0"
-                                           Content="Sync _range:"
+                                           Content="{x:Static res:Strings.Settings_SyncRange}"
                                            Target="{Binding ElementName=SyncDaysCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="SyncDaysCombo"
                                               SelectedValue="{Binding SyncDays, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=SyncDaysLabel}">
-                                        <ComboBoxItem Tag="7" Content="7 days"/>
-                                        <ComboBoxItem Tag="30" Content="30 days"/>
-                                        <ComboBoxItem Tag="180" Content="6 months"/>
-                                        <ComboBoxItem Tag="365" Content="1 year"/>
-                                        <ComboBoxItem Tag="0" Content="All mail"/>
+                                        <ComboBoxItem Tag="7" Content="{x:Static res:Strings.Settings_7Days}"/>
+                                        <ComboBoxItem Tag="30" Content="{x:Static res:Strings.Settings_30Days}"/>
+                                        <ComboBoxItem Tag="180" Content="{x:Static res:Strings.Settings_6Months}"/>
+                                        <ComboBoxItem Tag="365" Content="{x:Static res:Strings.Settings_1Year}"/>
+                                        <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_AllMail}"/>
                                     </ComboBox>
                                 </StackPanel>
 
                                 <!-- Initial Sync Count -->
                                 <StackPanel Margin="0,8,0,0">
                                     <Label x:Name="InitialSyncLabel"
-                                           Content="Initial fetch _count:"
+                                           Content="{x:Static res:Strings.Settings_InitialFetchCount}"
                                            Target="{Binding ElementName=InitialSyncCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="InitialSyncCombo"
                                               SelectedValue="{Binding InitialSyncCount, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=InitialSyncLabel}">
-                                        <ComboBoxItem Tag="100" Content="100 messages"/>
-                                        <ComboBoxItem Tag="250" Content="250 messages"/>
-                                        <ComboBoxItem Tag="500" Content="500 messages"/>
-                                        <ComboBoxItem Tag="1000" Content="1,000 messages"/>
-                                        <ComboBoxItem Tag="0" Content="All messages"/>
+                                        <ComboBoxItem Tag="100" Content="{x:Static res:Strings.Settings_100Messages}"/>
+                                        <ComboBoxItem Tag="250" Content="{x:Static res:Strings.Settings_250Messages}"/>
+                                        <ComboBoxItem Tag="500" Content="{x:Static res:Strings.Settings_500Messages}"/>
+                                        <ComboBoxItem Tag="1000" Content="{x:Static res:Strings.Settings_1000Messages}"/>
+                                        <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_AllMessages}"/>
                                     </ComboBox>
                                 </StackPanel>
 
                                 <!-- Fallback sync interval -->
                                 <StackPanel Margin="0,8,0,0">
                                     <Label x:Name="MailPollLabel"
-                                           Content="Check for new mail _every:"
+                                           Content="{x:Static res:Strings.Settings_CheckForNewMailEvery}"
                                            Target="{Binding ElementName=MailPollCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="MailPollCombo"
                                               SelectedValue="{Binding MailSyncPollMinutes, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=MailPollLabel}">
-                                        <ComboBoxItem Tag="0" Content="Off (server push only)"/>
-                                        <ComboBoxItem Tag="1" Content="1 minute"/>
-                                        <ComboBoxItem Tag="5" Content="5 minutes"/>
-                                        <ComboBoxItem Tag="15" Content="15 minutes"/>
-                                        <ComboBoxItem Tag="30" Content="30 minutes"/>
-                                        <ComboBoxItem Tag="60" Content="60 minutes"/>
+                                        <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_OffServerPushOnly}"/>
+                                        <ComboBoxItem Tag="1" Content="{x:Static res:Strings.Settings_1Minute}"/>
+                                        <ComboBoxItem Tag="5" Content="{x:Static res:Strings.Settings_5Minutes}"/>
+                                        <ComboBoxItem Tag="15" Content="{x:Static res:Strings.Settings_15Minutes}"/>
+                                        <ComboBoxItem Tag="30" Content="{x:Static res:Strings.Settings_30Minutes}"/>
+                                        <ComboBoxItem Tag="60" Content="{x:Static res:Strings.Settings_60Minutes}"/>
                                     </ComboBox>
-                                    <TextBlock Text="A safety net behind instant server push: re-checks your inbox on this schedule so new mail still arrives, and read messages sync, if push is interrupted."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_ASafetyNetBehindInstantServer}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
                                                TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
@@ -204,28 +204,28 @@
                                      so the ToString() rule for Selector items does not apply. -->
                                 <StackPanel Margin="0,8,0,0">
                                     <Label x:Name="OfflineBodyLabel"
-                                           Content="Download _messages for offline reading:"
+                                           Content="{x:Static res:Strings.Settings_DownloadMessagesForOfflineReading}"
                                            Target="{Binding ElementName=OfflineBodyCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="OfflineBodyCombo"
                                               SelectedValue="{Binding OfflineBodyDays, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=OfflineBodyLabel}">
-                                        <ComboBoxItem Tag="0" Content="Off"/>
-                                        <ComboBoxItem Tag="7" Content="Last 7 days"/>
-                                        <ComboBoxItem Tag="30" Content="Last 30 days"/>
-                                        <ComboBoxItem Tag="90" Content="Last 90 days"/>
-                                        <ComboBoxItem Tag="180" Content="Last 6 months"/>
-                                        <ComboBoxItem Tag="365" Content="Last year"/>
-                                        <ComboBoxItem Tag="-1" Content="All mail"/>
+                                        <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_Off}"/>
+                                        <ComboBoxItem Tag="7" Content="{x:Static res:Strings.Settings_Last7Days}"/>
+                                        <ComboBoxItem Tag="30" Content="{x:Static res:Strings.Settings_Last30Days}"/>
+                                        <ComboBoxItem Tag="90" Content="{x:Static res:Strings.Settings_Last90Days}"/>
+                                        <ComboBoxItem Tag="180" Content="{x:Static res:Strings.Settings_Last6Months}"/>
+                                        <ComboBoxItem Tag="365" Content="{x:Static res:Strings.Settings_LastYear}"/>
+                                        <ComboBoxItem Tag="-1" Content="{x:Static res:Strings.Settings_AllMail}"/>
                                     </ComboBox>
-                                    <TextBlock Text="Keeps the full text of Inbox messages on this computer so you can read them without a connection. Never wider than the sync range above. Attachments are fetched when you open them and need a connection."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_KeepsTheFullTextOfInbox}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
                                                TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                    <CheckBox Content="Include other folders, not just the Inbo_x"
+                                    <CheckBox Content="{x:Static res:Strings.Settings_IncludeOtherFoldersNotJustThe}"
                                               IsChecked="{Binding OfflineBodyAllFolders, Mode=TwoWay}"
                                               Margin="0,6,0,0"/>
-                                    <TextBlock Text="Also keeps the text of messages in Sent, Archive and your other folders, so searching finds words in them too. Trash, Junk and Drafts are left out."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_AlsoKeepsTheTextOfMessages}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
                                                TextWrapping="Wrap" Margin="0,3,0,0"/>
                                 </StackPanel>
@@ -233,48 +233,48 @@
                         </GroupBox>
 
                         <!-- Mail Actions Group -->
-                        <GroupBox Header="Mail _Actions" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Mail action settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_MailActions}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_MailActionSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Confirm before emptying _trash"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ConfirmBeforeEmptyingTrash}"
                                           IsChecked="{Binding ConfirmEmptyTrash, Mode=TwoWay}"
-                                          AutomationProperties.Name="Show a confirmation dialog before permanently deleting all messages in trash"/>
-                                <TextBlock Text="Recommended: emptying trash cannot be undone."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowAConfirmationDialogBeforePermanentlyName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_RecommendedEmptyingTrashCannotBeUndone}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
                                 <!-- Recent folders on the Move to Folder and Copy to Folder submenus. No access key: every
                                      letter in the label is already taken on this tab, and a shared one cycles. -->
                                 <Label x:Name="RecentFolderCountLabel"
-                                       Content="Recent folders on Move and Copy menus:"
+                                       Content="{x:Static res:Strings.Settings_RecentFoldersOnMoveAndCopy}"
                                        Target="{Binding ElementName=RecentFolderCountCombo}"
                                        FontWeight="SemiBold" Margin="0,10,0,0"/>
                                 <ComboBox x:Name="RecentFolderCountCombo"
                                           SelectedValue="{Binding RecentFolderCount, Mode=TwoWay}"
                                           SelectedValuePath="Tag"
                                           AutomationProperties.LabeledBy="{Binding ElementName=RecentFolderCountLabel}">
-                                    <ComboBoxItem Tag="0" Content="Off"/>
-                                    <ComboBoxItem Tag="5" Content="5 folders"/>
-                                    <ComboBoxItem Tag="10" Content="10 folders"/>
-                                    <ComboBoxItem Tag="15" Content="15 folders"/>
-                                    <ComboBoxItem Tag="20" Content="20 folders"/>
+                                    <ComboBoxItem Tag="0" Content="{x:Static res:Strings.Settings_Off}"/>
+                                    <ComboBoxItem Tag="5" Content="{x:Static res:Strings.Settings_5Folders}"/>
+                                    <ComboBoxItem Tag="10" Content="{x:Static res:Strings.Settings_10Folders}"/>
+                                    <ComboBoxItem Tag="15" Content="{x:Static res:Strings.Settings_15Folders}"/>
+                                    <ComboBoxItem Tag="20" Content="{x:Static res:Strings.Settings_20Folders}"/>
                                 </ComboBox>
                                 <!-- Empties every account's list at once, after asking, as Forget People I've Sent To does. -->
                                 <Button x:Name="ClearRecentFoldersButton"
-                                        Content="Clear Recent Folders…"
+                                        Content="{x:Static res:Strings.Settings_ClearRecentFolders}"
                                         Command="{Binding ClearRecentFoldersCommand}"
                                         HorizontalAlignment="Left" Padding="10,3" Margin="0,6,0,0"
-                                        AutomationProperties.Name="Clear recent folders"/>
+                                        AutomationProperties.Name="{x:Static res:Strings.Settings_ClearRecentFoldersName}"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Saving Messages Group (#728) -->
-                        <GroupBox Header="Saving Messages" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Saving messages">
+                        <GroupBox Header="{x:Static res:Strings.Settings_SavingMessages}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_SavingMessagesName}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
-                                           Text="Save (Ctrl+S) saves the selected messages in this format and folder without asking. Save As (F12) lets you choose each time. An email message file is the original message, attachments included."/>
+                                           Text="{x:Static res:Strings.Settings_SaveCtrlSSavesTheSelected}"/>
                                 <Label x:Name="SaveFormatLabel"
-                                       Content="Save _format:"
+                                       Content="{x:Static res:Strings.Settings_SaveFormat}"
                                        Target="{Binding ElementName=SaveFormatCombo}"
                                        FontWeight="SemiBold"/>
                                 <ComboBox x:Name="SaveFormatCombo"
@@ -284,7 +284,7 @@
                                           SelectedValue="{Binding SaveMessageFormat, Mode=TwoWay}"
                                           AutomationProperties.LabeledBy="{Binding ElementName=SaveFormatLabel}"/>
                                 <Label x:Name="SaveFolderLabel"
-                                       Content="Save folder:"
+                                       Content="{x:Static res:Strings.Settings_SaveFolder}"
                                        Target="{Binding ElementName=SaveFolderBox}"
                                        FontWeight="SemiBold" Margin="0,8,0,0"/>
                                 <!-- Read-only rather than disabled, so the value stays reachable by Tab. -->
@@ -293,107 +293,107 @@
                                          IsReadOnly="True"
                                          AutomationProperties.LabeledBy="{Binding ElementName=SaveFolderLabel}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <Button Content="Choose Folder…"
+                                    <Button Content="{x:Static res:Strings.Settings_ChooseFolder}"
                                             Command="{Binding ChooseSaveFolderCommand}"
-                                            AutomationProperties.Name="Choose save folder"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_ChooseSaveFolderName}"
                                             MinWidth="90" Margin="0,0,8,0"/>
-                                    <Button Content="Use Documents"
+                                    <Button Content="{x:Static res:Strings.Settings_UseDocuments}"
                                             Command="{Binding UseDocumentsFolderCommand}"
-                                            AutomationProperties.Name="Use Documents"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_UseDocumentsName}"
                                             MinWidth="90"/>
                                 </StackPanel>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Notifications Group -->
-                        <GroupBox Header="_Notifications" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Notification settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Notifications}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_NotificationSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Show a _notification when new mail arrives"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowANotificationWhenNewMail}"
                                           IsChecked="{Binding NotifyOnNewMail, Mode=TwoWay}"
-                                          AutomationProperties.Name="Show a notification when new mail arrives"/>
-                                <TextBlock Text="Windows shows a notification when new mail arrives in an inbox while QuickMail is running."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowANotificationWhenNewMailName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_WindowsShowsANotificationWhenNew}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
-                                <CheckBox Content="Show a notification when a _watched conversation gets a reply"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowANotificationWhenAWatched}"
                                           IsChecked="{Binding NotifyOnWatchedConversation, Mode=TwoWay}"
-                                          AutomationProperties.Name="Show a notification when a watched conversation gets a reply"/>
-                                <TextBlock Text="Applies to conversations you watch with Ctrl+Shift+W, in every folder rather than only the inbox. Independent of the setting above."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowANotificationWhenAWatchedName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_AppliesToConversationsYouWatchWith}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
-                                <CheckBox Content="_Keep running in the notification area when I close the window"
+                                <CheckBox Content="{x:Static res:Strings.Settings_KeepRunningInTheNotificationArea}"
                                           IsChecked="{Binding CloseToTray, Mode=TwoWay}"
-                                          AutomationProperties.Name="Keep running in the notification area when I close the window"/>
-                                <TextBlock Text="Closing the window hides QuickMail to the notification area (system tray) instead of exiting, so notifications keep arriving. Restore it from the tray icon or a notification; use File then Exit, or the tray icon's Exit, to quit."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_KeepRunningInTheNotificationAreaName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_ClosingTheWindowHidesQuickMailTo}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Desktop Shortcut Group -->
-                        <GroupBox Header="Desktop Shortc_ut" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Desktop shortcut settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_DesktopShortcut}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_DesktopShortcutSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Keep a QuickMail shortcut _on the desktop"
+                                <CheckBox Content="{x:Static res:Strings.Settings_KeepAQuickMailShortcutOnThe}"
                                           IsChecked="{Binding DesktopShortcut, Mode=TwoWay}"
-                                          AutomationProperties.Name="Desktop shortcut"/>
-                                <TextBlock Text="The Start Menu entry is always available; this adds or removes the desktop shortcut. Applied when settings are saved."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_DesktopShortcutName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_TheStartMenuEntryIsAlways}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Composing Group -->
-                        <GroupBox Header="Com_posing" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Composing settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Composing}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_ComposingSettingsName}">
                             <StackPanel>
                                 <CheckBox x:Name="ConfirmBeforeSendCheckBox"
-                                          Content="Confirm _before sending a message"
+                                          Content="{x:Static res:Strings.Settings_ConfirmBeforeSendingAMessage}"
                                           IsChecked="{Binding ConfirmBeforeSend, Mode=TwoWay}"
                                           Margin="0,0,0,8"
-                                          AutomationProperties.Name="Confirm before sending a message"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ConfirmBeforeSendingAMessageName}"/>
                                 <!-- #1037. Address suggestions: a master switch and its two sources, indented under it
                                      like Custom announcements and its categories, then remembering. No access keys:
                                      on this tab only Q and Z are free, and none of these labels has either. -->
                                 <CheckBox x:Name="SuggestAddressesCheckBox"
-                                          Content="Suggest addresses as I type"
+                                          Content="{x:Static res:Strings.Settings_SuggestAddressesAsIType}"
                                           IsChecked="{Binding SuggestAddresses, Mode=TwoWay}"
-                                          AutomationProperties.Name="Suggest addresses as I type"
-                                          AutomationProperties.HelpText="In To, Cc, Bcc and an appointment's Invite field. When off, no suggestions appear."/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_SuggestAddressesAsITypeName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_InToCcBccAndAnHelp}"/>
                                 <CheckBox x:Name="SuggestFromAddressBookCheckBox"
-                                          Content="Suggest from my address book"
+                                          Content="{x:Static res:Strings.Settings_SuggestFromMyAddressBook}"
                                           IsChecked="{Binding SuggestFromAddressBook, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Suggest from my address book"
-                                          AutomationProperties.HelpText="Contacts and groups, including contacts synced from your accounts."/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_SuggestFromMyAddressBookName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_ContactsAndGroupsIncludingContactsSyncedHelp}"/>
                                 <CheckBox x:Name="SuggestPeopleEmailedCheckBox"
-                                          Content="Suggest people I've sent to"
+                                          Content="{x:Static res:Strings.Settings_SuggestPeopleIVeSentTo}"
                                           IsChecked="{Binding SuggestPeopleEmailed, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Suggest people I've sent to"
-                                          AutomationProperties.HelpText="Needs Remember people I send to, below."/>
-                                <TextBlock Text="The two sources apply only while Suggest addresses as I type is on."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_SuggestPeopleIVeSentToName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_NeedsRememberPeopleISendToHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_TheTwoSourcesApplyOnlyWhile}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8" TextWrapping="Wrap"/>
                                 <CheckBox x:Name="RememberRecipientsCheckBox"
-                                          Content="Remember people I send to"
+                                          Content="{x:Static res:Strings.Settings_RememberPeopleISendTo}"
                                           IsChecked="{Binding RememberRecipients, Mode=TwoWay}"
-                                          AutomationProperties.Name="Remember people I send to"
-                                          AutomationProperties.HelpText="Needed for Suggest people I've sent to. Kept on this computer only, apart from your address book."/>
-                                <TextBlock Text="Needed for Suggest people I've sent to, above. Kept on this computer only, apart from your address book. Forget clears who is remembered."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_RememberPeopleISendToName}"
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_NeededForSuggestPeopleIVeHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_NeededForSuggestPeopleIVe}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,4" TextWrapping="Wrap"/>
                                 <Button x:Name="ForgetRecipientsButton"
-                                        Content="Forget People I've Sent To…"
+                                        Content="{x:Static res:Strings.Settings_ForgetPeopleIVeSentTo}"
                                         Command="{Binding ForgetRecipientsCommand}"
                                         Visibility="{Binding HasRecipientHistory, Converter={StaticResource BoolToVisibilityConverter}}"
                                         HorizontalAlignment="Left" Padding="10,3" Margin="0,0,0,8"
-                                        AutomationProperties.Name="Forget people I've sent to"/>
-                                <CheckBox Content="Automatically save _drafts while composing"
+                                        AutomationProperties.Name="{x:Static res:Strings.Settings_ForgetPeopleIVeSentToName}"/>
+                                <CheckBox Content="{x:Static res:Strings.Settings_AutomaticallySaveDraftsWhileComposing}"
                                           IsChecked="{Binding AutoSaveDrafts, Mode=TwoWay}"
-                                          AutomationProperties.Name="Automatically save the message as a draft while composing"/>
-                                <TextBlock Text="Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AutomaticallySaveTheMessageAsAName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_AutoSaveIsQuietTheTime}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
                                 <StackPanel Margin="0,0,0,8">
                                     <Label x:Name="AutoSaveIntervalLabel"
-                                           Content="Auto-save _interval:"
+                                           Content="{x:Static res:Strings.Settings_AutoSaveInterval}"
                                            Target="{Binding ElementName=AutoSaveIntervalCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="AutoSaveIntervalCombo"
@@ -401,152 +401,152 @@
                                               SelectedValuePath="Tag"
                                               IsEnabled="{Binding AutoSaveDrafts}"
                                               AutomationProperties.LabeledBy="{Binding ElementName=AutoSaveIntervalLabel}">
-                                        <ComboBoxItem Tag="30" Content="30 seconds"/>
-                                        <ComboBoxItem Tag="60" Content="1 minute"/>
-                                        <ComboBoxItem Tag="120" Content="2 minutes"/>
-                                        <ComboBoxItem Tag="300" Content="5 minutes"/>
-                                        <ComboBoxItem Tag="600" Content="10 minutes"/>
+                                        <ComboBoxItem Tag="30" Content="{x:Static res:Strings.Settings_30Seconds}"/>
+                                        <ComboBoxItem Tag="60" Content="{x:Static res:Strings.Settings_1Minute}"/>
+                                        <ComboBoxItem Tag="120" Content="{x:Static res:Strings.Settings_2Minutes}"/>
+                                        <ComboBoxItem Tag="300" Content="{x:Static res:Strings.Settings_5Minutes}"/>
+                                        <ComboBoxItem Tag="600" Content="{x:Static res:Strings.Settings_10Minutes}"/>
                                     </ComboBox>
                                 </StackPanel>
 
                                 <StackPanel>
                                     <Label x:Name="DefaultComposeModeLabel"
-                                           Content="Default compose _mode:"
+                                           Content="{x:Static res:Strings.Settings_DefaultComposeMode}"
                                            Target="{Binding ElementName=DefaultComposeModeCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="DefaultComposeModeCombo"
                                               SelectedValue="{Binding DefaultComposeMode, Mode=TwoWay}"
                                               SelectedValuePath="Tag"
                                               AutomationProperties.LabeledBy="{Binding ElementName=DefaultComposeModeLabel}">
-                                        <ComboBoxItem Tag="plain" Content="Plain Text"/>
-                                        <ComboBoxItem Tag="markdown" Content="Markdown"/>
-                                        <ComboBoxItem Tag="html" Content="HTML"/>
+                                        <ComboBoxItem Tag="plain" Content="{x:Static res:Strings.Settings_PlainText}"/>
+                                        <ComboBoxItem Tag="markdown" Content="{x:Static res:Strings.Settings_Markdown}"/>
+                                        <ComboBoxItem Tag="html" Content="{x:Static res:Strings.Settings_HTML}"/>
                                     </ComboBox>
-                                    <TextBlock Text="Drafts reopen in the mode they were saved in; templates in plain text."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_DraftsReopenInTheModeThey}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0"/>
                                 </StackPanel>
 
                                 <CheckBox x:Name="ReplyInOriginalFormatCheckBox"
-                                          Content="Reply in the original message's format"
+                                          Content="{x:Static res:Strings.Settings_ReplyInTheOriginalMessageS}"
                                           IsChecked="{Binding ReplyInOriginalFormat, Mode=TwoWay}"
                                           Margin="0,10,0,0"
-                                          AutomationProperties.HelpText="A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with a greater-than sign. A reply to a plain-text message opens in plain text, or Markdown if that is your default."/>
-                                <TextBlock Text="A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with &gt;. A reply to a plain-text message opens in plain text, or Markdown if that is your default."
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_AReplyToAnHTMLMessageHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_AReplyToAnHTMLMessage}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
 
                                 <CheckBox x:Name="CheckSpellingAsYouTypeCheckBox"
-                                          Content="Check spelling as I t_ype"
+                                          Content="{x:Static res:Strings.Settings_CheckSpellingAsIType}"
                                           IsChecked="{Binding CheckSpellingAsYouType, Mode=TwoWay}"
                                           Margin="0,10,0,0"
-                                          AutomationProperties.HelpText="Turn off if the message stalls or a screen reader misreads lines after you paste long text. Check Spelling (F7) and Next Misspelling (Ctrl+F7) still work. Applies to messages you open afterwards."/>
-                                <TextBlock Text="Turn off if the message stalls, or a screen reader misreads lines, after you paste long text. Underlines and spelling announcements then start only when you use Check Spelling (F7) or Next Misspelling (Ctrl+F7) in that message. Applies to messages you open afterwards."
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_TurnOffIfTheMessageStallsHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_TurnOffIfTheMessageStalls}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Screen Reader Announcements Group -->
-                        <GroupBox Header="Screen Reader _Announcements" Padding="10" Margin="0,10,0,0"
-                                  AutomationProperties.Name="Screen reader announcement settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_ScreenReaderAnnouncements}" Padding="10" Margin="0,10,0,0"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_ScreenReaderAnnouncementSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Enable custom _announcements"
+                                <CheckBox Content="{x:Static res:Strings.Settings_EnableCustomAnnouncements}"
                                           IsChecked="{Binding CustomAnnouncements, Mode=TwoWay}"
                                           FontWeight="SemiBold"
-                                          AutomationProperties.HelpText="All of QuickMail's own screen reader announcements. When off, only native control announcements are spoken."/>
-                                <TextBlock Text="When off, only native control announcements are spoken."
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_AllOfQuickMailSOwnScreenHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_WhenOffOnlyNativeControlAnnouncements}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,2,0,8"/>
 
-                                <CheckBox Content="Announce _hints and instructions"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceHintsAndInstructions}"
                                           IsChecked="{Binding AnnounceHints, Mode=TwoWay}"
                                           Margin="16,0,0,0"
-                                          AutomationProperties.HelpText="Instructional hints, such as how to use the search box"/>
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_InstructionalHintsSuchAsHowToHelp}"/>
 
-                                <CheckBox Content="Announce loading and sync _status"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceLoadingAndSyncStatus}"
                                           IsChecked="{Binding AnnounceStatus, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.HelpText="Background loading and sync progress"/>
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_BackgroundLoadingAndSyncProgressHelp}"/>
 
-                                <CheckBox Content="Announce action _results"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceActionResults}"
                                           IsChecked="{Binding AnnounceResults, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.HelpText="Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list"/>
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_OutcomesSuchAsSearchResultCountsHelp}"/>
 
-                                <CheckBox Content="Announce _delete, archive and move actions"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceDeleteArchiveAndMoveActions}"
                                           IsChecked="{Binding AnnounceMessageActions, Mode=TwoWay}"
                                           Margin="16,4,0,0"/>
-                                <TextBlock Text="Turn off to stop delete, archive and move announcements from interrupting the next message."
+                                <TextBlock Text="{x:Static res:Strings.Settings_TurnOffToStopDeleteArchive}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,0,0,8"/>
 
-                                <CheckBox Content="Announce spelling errors _when typing"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceSpellingErrorsWhenTyping}"
                                           IsChecked="{Binding AnnounceSpellingWhileTyping, Mode=TwoWay}"
                                           Margin="16,4,0,0"/>
 
-                                <CheckBox Content="Announce spelling errors while _navigating"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceSpellingErrorsWhileNavigating}"
                                           IsChecked="{Binding AnnounceSpellingWhileNavigating, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.HelpText="When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting"/>
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_WhenTheCaretMovesIntoAHelp}"/>
 
-                                <CheckBox Content="Announce spelling _suggestions"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceSpellingSuggestions}"
                                           IsChecked="{Binding AnnounceSpellingSuggestions, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.HelpText="Suggestions are read when a misspelling is announced"/>
+                                          AutomationProperties.HelpText="{x:Static res:Strings.Settings_SuggestionsAreReadWhenAMisspellingHelp}"/>
 
-                                <TextBlock Text="Spelling Suggestions Verbosity"
+                                <TextBlock Text="{x:Static res:Strings.Settings_SpellingSuggestionsVerbosity}"
                                            Margin="32,6,0,2"/>
                                 <StackPanel KeyboardNavigation.TabNavigation="Once"
                                             KeyboardNavigation.DirectionalNavigation="Cycle"
                                             helpers:RadioGroupNavigation.SelectionFollowsFocus="True"
                                             Margin="32,0,0,4">
-                                    <RadioButton Content="_Numbers with suggestions"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_NumbersWithSuggestions}"
                                                  IsChecked="{Binding IsVerbosityNumbersWithSuggestions, Mode=TwoWay}"
                                                  GroupName="SpellingSuggestionsVerbosity"
-                                                 AutomationProperties.Name="Numbers with suggestions"
-                                                 AutomationProperties.HelpText="Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them"/>
-                                    <RadioButton Content="_Just suggestions"
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_NumbersWithSuggestionsName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_EachSuggestionIsPrecededByItsHelp}"/>
+                                    <RadioButton Content="{x:Static res:Strings.Settings_JustSuggestions}"
                                                  IsChecked="{Binding IsVerbosityJustSuggestions, Mode=TwoWay}"
                                                  GroupName="SpellingSuggestionsVerbosity"
-                                                 AutomationProperties.Name="Just suggestions"
-                                                 AutomationProperties.HelpText="Suggestions are read without numbers, for example: the, then, them"/>
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_JustSuggestionsName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_SuggestionsAreReadWithoutNumbersForHelp}"/>
                                 </StackPanel>
 
-                                <CheckBox Content="Announce _formatting while navigating in HTML compose"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AnnounceFormattingWhileNavigatingInHTML}"
                                           IsChecked="{Binding AnnounceFormattingWhileNavigating, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Announce block type such as heading level when the caret moves to a different paragraph in HTML compose mode"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AnnounceBlockTypeSuchAsHeadingName}"/>
 
                                 <!-- "Announce flag status" used to live here. Flag is now one
                                      orderable field among many, so the checkbox would be a second
                                      control for something the chooser already owns. The config key
                                      is kept and honoured once, to seed the default layout. -->
-                                <TextBlock Text="Which fields message list rows speak, and in what order, is set in View → Message List Fields."
+                                <TextBlock Text="{x:Static res:Strings.Settings_WhichFieldsMessageListRowsSpeak}"
                                            TextWrapping="Wrap"
                                            Margin="16,8,0,0"
                                            Foreground="{DynamicResource Theme.TextSecondary}"
                                            FontSize="{DynamicResource Theme.FontSizeSmall}"/>
 
-                                <CheckBox Content="Show field _labels in the contact list"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowFieldLabelsInTheContact}"
                                           IsChecked="{Binding ContactListShowFieldLabels, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Show field labels in the contact list"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowFieldLabelsInTheContactName}"/>
 
-                                <CheckBox Content="Show field labels in the _calendar event list"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowFieldLabelsInTheCalendar}"
                                           IsChecked="{Binding CalendarListShowFieldLabels, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Show field labels in the calendar event list"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowFieldLabelsInTheCalendarName}"/>
 
-                                <CheckBox Content="Show field labels in the r_ules list"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowFieldLabelsInTheRules}"
                                           IsChecked="{Binding RuleListShowFieldLabels, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Show field labels in the rules list"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowFieldLabelsInTheRulesName}"/>
 
-                                <CheckBox Content="Remind me before appoin_tments"
+                                <CheckBox Content="{x:Static res:Strings.Settings_RemindMeBeforeAppointments}"
                                           IsChecked="{Binding CalendarReminders, Mode=TwoWay}"
                                           Margin="16,4,0,0"
-                                          AutomationProperties.Name="Remind me before appointments"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_RemindMeBeforeAppointmentsName}"/>
                                 <StackPanel Orientation="Horizontal" Margin="32,4,0,0"
                                             IsEnabled="{Binding CalendarReminders}">
-                                    <TextBlock Text="Minutes before:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.Settings_MinutesBefore}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <TextBox Text="{Binding CalendarReminderMinutes, Mode=TwoWay}"
-                                             AutomationProperties.Name="Reminder minutes before appointment"
+                                             AutomationProperties.Name="{x:Static res:Strings.Settings_ReminderMinutesBeforeAppointmentName}"
                                              Width="48"/>
                                 </StackPanel>
                             </StackPanel>
@@ -556,124 +556,124 @@
             </TabItem>
 
             <!-- Advanced Tab -->
-            <TabItem Header="_Advanced" AutomationProperties.Name="Advanced settings">
+            <TabItem Header="{x:Static res:Strings.Settings_Advanced}" AutomationProperties.Name="{x:Static res:Strings.Settings_AdvancedSettingsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Updates Group -->
-                        <GroupBox Header="_Updates" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Update settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Updates}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_UpdateSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Do_wnload and install updates automatically"
+                                <CheckBox Content="{x:Static res:Strings.Settings_DownloadAndInstallUpdatesAutomatically}"
                                           IsChecked="{Binding AutoUpdate, Mode=TwoWay}"
-                                          AutomationProperties.Name="Download and install updates automatically"/>
-                                <TextBlock Text="When off, the Help menu still reports available updates but nothing is downloaded or installed. Takes effect the next time QuickMail starts. Applies to installed copies; the portable exe never updates itself."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_DownloadAndInstallUpdatesAutomaticallyName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_WhenOffTheHelpMenuStill}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
-                                <CheckBox Content="Show a _message after an update has been installed"
+                                <CheckBox Content="{x:Static res:Strings.Settings_ShowAMessageAfterAnUpdate}"
                                           IsChecked="{Binding ShowUpdateInstalledAlerts, Mode=TwoWay}"
-                                          AutomationProperties.Name="Show a message after an update has been installed"/>
-                                <TextBlock Text="Shows the QuickMail Update Installed dialog once, on the first start after an update."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ShowAMessageAfterAnUpdateName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_ShowsTheQuickMailUpdateInstalledDialog}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Screen reader typing (#300) -->
-                        <GroupBox Header="Screen Reader Typing" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Screen reader typing settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_ScreenReaderTyping}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_ScreenReaderTypingSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="_NVDA Typing Fix"
+                                <CheckBox Content="{x:Static res:Strings.Settings_NVDATypingFix}"
                                           IsChecked="{Binding NvdaTypingFix, Mode=TwoWay}"
-                                          AutomationProperties.Name="NVDA Typing Fix"/>
-                                <TextBlock Text="Sends the space bar to screen readers as a typed character in every text field, so NVDA speaks each word as you type it rather than running the words together at the next punctuation mark. Off by default. With it on, typed-character echo may no longer speak the space bar. Takes effect straight away."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_NVDATypingFixName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_SendsTheSpaceBarToScreen}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Account Sign-In Group -->
-                        <GroupBox Header="Account _Sign-In" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Account sign-in settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_AccountSignIn}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_AccountSignInSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Sign in with _Google for Gmail accounts"
+                                <CheckBox Content="{x:Static res:Strings.Settings_SignInWithGoogleForGmail}"
                                           IsChecked="{Binding GoogleSignIn, Mode=TwoWay}"
-                                          AutomationProperties.Name="Sign in with Google for Gmail accounts"/>
-                                <TextBlock Text="Google no longer authorizes QuickMail for new accounts, so Gmail normally uses an app password. Turn this on only if your Google authorization predates that change — it adds a Gmail (sign in with Google) provider and a Google option under Authentication. Takes effect the next time QuickMail starts. Gmail accounts already using Google sign-in keep working whether this is on or off."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_SignInWithGoogleForGmailName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_GoogleNoLongerAuthorizesQuickMailFor}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Account Types Group (#128) -->
-                        <GroupBox Header="Account T_ypes" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Account type settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_AccountTypes}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_AccountTypeSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Offer _POP3 when adding an account"
+                                <CheckBox Content="{x:Static res:Strings.Settings_OfferPOP3WhenAddingAnAccount}"
                                           IsChecked="{Binding OfferPop3, Mode=TwoWay}"
-                                          AutomationProperties.Name="Offer POP3 when adding an account"/>
-                                <TextBlock Text="Adds POP3/SMTP to the Connection method list under Advanced settings in Add Account, for mail services that offer no IMAP. Takes effect the next time QuickMail starts. POP3 downloads each message to this computer and keeps it there — QuickMail's own Inbox, Sent, Drafts and Trash — so the local copy is the only copy once a message leaves the server. Accounts already using POP3 keep working whether this is on or off."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_OfferPOP3WhenAddingAnAccountName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_AddsPOP3SMTPToTheConnection}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Moving settings between computers (#507): off until the user asks for it -->
-                        <GroupBox Header="Moving Settings _Between Computers" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Moving settings between computers">
+                        <GroupBox Header="{x:Static res:Strings.Settings_MovingSettingsBetweenComputers}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_MovingSettingsBetweenComputersName}">
                             <StackPanel>
-                                <CheckBox Content="Allow e_xporting and importing settings"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AllowExportingAndImportingSettings}"
                                           IsChecked="{Binding AllowSettingsTransfer, Mode=TwoWay}"
-                                          AutomationProperties.Name="Allow exporting and importing settings"/>
-                                <TextBlock Text="Adds Export Settings and Import Settings to the File menu, for moving your QuickMail setup to another computer. An exported file holds your account details, signatures and address book, but never a password. Importing replaces this computer's settings with the ones in the file, after keeping a copy of them."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AllowExportingAndImportingSettingsName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_AddsExportSettingsAndImportSettings}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- QuickMail Logging Group -->
-                        <GroupBox Header="QuickMail _Logging" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="QuickMail logging settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_QuickMailLogging}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_QuickMailLoggingSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Enable _logging"
+                                <CheckBox Content="{x:Static res:Strings.Settings_EnableLogging}"
                                           IsChecked="{Binding EnableLogging, Mode=TwoWay}"
-                                          AutomationProperties.Name="Enable logging"/>
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_EnableLoggingName}"/>
                                 <Button x:Name="DeleteLogButton"
-                                        Content="_Delete QuickMail logs"
+                                        Content="{x:Static res:Strings.Settings_DeleteQuickMailLogs}"
                                         HorizontalAlignment="Left"
                                         Margin="0,10,0,0"
                                         Click="DeleteLogButton_Click"
-                                        AutomationProperties.Name="Delete QuickMail logs"/>
-                                <TextBlock Text="Deletes the application log, the connection diagnostics log, and any saved debug screenshots."
+                                        AutomationProperties.Name="{x:Static res:Strings.Settings_DeleteQuickMailLogsName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_DeletesTheApplicationLogTheConnection}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Connection Diagnostics Group -->
-                        <GroupBox Header="_Connection Diagnostics" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Connection diagnostics settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_ConnectionDiagnostics}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_ConnectionDiagnosticsSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="_Record connection diagnostics"
+                                <CheckBox Content="{x:Static res:Strings.Settings_RecordConnectionDiagnostics}"
                                           IsChecked="{Binding ConnectionDiagnostics, Mode=TwoWay}"
-                                          AutomationProperties.Name="Record connection diagnostics"/>
-                                <TextBlock Text="Records how QuickMail connects to your mail servers, and adds Connection Diagnostics to the Help menu so you can check each account's real connection state and save a report. Turn this on when an account reports the wrong status or mail stops arriving, then reproduce the problem. It takes effect straight away — no restart needed. The report includes your account names, mail server names and addresses, but never passwords or message content."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_RecordConnectionDiagnosticsName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_RecordsHowQuickMailConnectsToYour}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Log Format Group -->
-                        <GroupBox Header="_Log Format" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Log format settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_LogFormat}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_LogFormatSettingsName}">
                             <StackPanel KeyboardNavigation.TabNavigation="Once"
                                         KeyboardNavigation.DirectionalNavigation="Cycle"
                                         helpers:RadioGroupNavigation.SelectionFollowsFocus="True">
-                                <RadioButton Content="_Action first (recommended)"
+                                <RadioButton Content="{x:Static res:Strings.Settings_ActionFirstRecommended}"
                                              IsChecked="{Binding IsLogFormatActionFirst, Mode=TwoWay}"
                                              GroupName="LogFormat"
-                                             AutomationProperties.Name="Action first"
-                                             AutomationProperties.HelpText="Message then timestamp — easier to scan since the log is already chronological."/>
-                                <TextBlock Text="Example: Sync completed: 42 messages  [2024-11-15 14:23:45.123]"
+                                             AutomationProperties.Name="{x:Static res:Strings.Settings_ActionFirstName}"
+                                             AutomationProperties.HelpText="{x:Static res:Strings.Settings_MessageThenTimestampEasierToScanHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_ExampleSyncCompleted42Messages2024}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8"
                                            FontFamily="{DynamicResource Theme.FontFamilyMono}"/>
-                                <RadioButton Content="_Time first"
+                                <RadioButton Content="{x:Static res:Strings.Settings_TimeFirst}"
                                              IsChecked="{Binding IsLogFormatTimeFirst, Mode=TwoWay}"
                                              GroupName="LogFormat"
-                                             AutomationProperties.Name="Time first"
-                                             AutomationProperties.HelpText="Timestamp then message — the original log format."/>
-                                <TextBlock Text="Example: 2024-11-15 14:23:45.123  Sync completed: 42 messages"
+                                             AutomationProperties.Name="{x:Static res:Strings.Settings_TimeFirstName}"
+                                             AutomationProperties.HelpText="{x:Static res:Strings.Settings_TimestampThenMessageTheOriginalLogHelp}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_Example202411151423}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,0"
                                            FontFamily="{DynamicResource Theme.FontFamilyMono}"/>
                             </StackPanel>
@@ -681,19 +681,19 @@
 
                         <!-- Diagnostics (debug builds only, #175). The toggle is session-only
                              and never written to config.ini. -->
-                        <GroupBox Header="_Diagnostics (debug)" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Diagnostics settings"
+                        <GroupBox Header="{x:Static res:Strings.Settings_DiagnosticsDebug}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_DiagnosticsSettingsName}"
                                   Visibility="{Binding IsDebugDiagnosticsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                             <StackPanel>
-                                <CheckBox Content="Capture _screenshots of new windows"
+                                <CheckBox Content="{x:Static res:Strings.Settings_CaptureScreenshotsOfNewWindows}"
                                           IsChecked="{Binding ScreenshotCaptureEnabled, Mode=TwoWay}"
-                                          AutomationProperties.Name="Capture screenshots of new windows"/>
-                                <TextBlock Text="Saves a picture of each window you open, for visual review. This session only — it turns itself off when QuickMail closes, and every window's title bar warns while it is on. Images stay on this computer."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_CaptureScreenshotsOfNewWindowsName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_SavesAPictureOfEachWindow}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
-                                <Button Content="_Open screenshots folder"
+                                <Button Content="{x:Static res:Strings.Settings_OpenScreenshotsFolder}"
                                         Command="{Binding OpenScreenshotsFolderCommand}"
                                         HorizontalAlignment="Left"
-                                        AutomationProperties.Name="Open screenshots folder"/>
+                                        AutomationProperties.Name="{x:Static res:Strings.Settings_OpenScreenshotsFolderName}"/>
                             </StackPanel>
                         </GroupBox>
                     </StackPanel>
@@ -701,7 +701,7 @@
             </TabItem>
 
             <!-- Keyboard Shortcuts Tab -->
-            <TabItem Header="_Keyboard Shortcuts" AutomationProperties.Name="Keyboard shortcuts">
+            <TabItem Header="{x:Static res:Strings.Settings_KeyboardShortcuts}" AutomationProperties.Name="{x:Static res:Strings.Settings_KeyboardShortcutsName}">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -711,7 +711,7 @@
 
                     <!-- Helper text -->
                     <TextBlock Grid.Row="0"
-                               Text="Arrow to a command, then press Enter to assign a shortcut or Delete to restore the default."
+                               Text="{x:Static res:Strings.Settings_ArrowToACommandThenPress}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,10"
                                Foreground="{DynamicResource Theme.TextSecondary}"/>
@@ -728,7 +728,7 @@
                               PreviewTextInput="HotkeyListView_PreviewTextInput"
                               KeyDown="HotkeyListView_KeyDown"
                               SelectionChanged="HotkeyListView_SelectionChanged"
-                              AutomationProperties.Name="Keyboard shortcuts list">
+                              AutomationProperties.Name="{x:Static res:Strings.Settings_KeyboardShortcutsListName}">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
@@ -736,9 +736,9 @@
                         </ListView.ItemContainerStyle>
                         <ListView.View>
                             <GridView>
-                                <GridViewColumn Header="Category" DisplayMemberBinding="{Binding Category}" Width="90"/>
-                                <GridViewColumn Header="Command" DisplayMemberBinding="{Binding Title}" Width="200"/>
-                                <GridViewColumn Header="Shortcut" DisplayMemberBinding="{Binding ActiveGesture}" Width="130"/>
+                                <GridViewColumn Header="{x:Static res:Strings.Settings_Category}" DisplayMemberBinding="{Binding Category}" Width="90"/>
+                                <GridViewColumn Header="{x:Static res:Strings.Settings_Command}" DisplayMemberBinding="{Binding Title}" Width="200"/>
+                                <GridViewColumn Header="{x:Static res:Strings.Settings_Shortcut}" DisplayMemberBinding="{Binding ActiveGesture}" Width="130"/>
                             </GridView>
                         </ListView.View>
                     </ListView>
@@ -747,36 +747,36 @@
                     <StackPanel Grid.Row="2"
                                 Orientation="Horizontal">
                         <Button x:Name="SetShortcutButton"
-                                Content="Set Shortcut…"
+                                Content="{x:Static res:Strings.Settings_SetShortcut}"
                                 Click="SetShortcutButton_Click"
                                 IsEnabled="False"
                                 Padding="6,3"
                                 Margin="0,0,8,0"
-                                AutomationProperties.Name="Set shortcut for selected command"/>
+                                AutomationProperties.Name="{x:Static res:Strings.Settings_SetShortcutForSelectedCommandName}"/>
                         <Button x:Name="RestoreDefaultButton"
-                                Content="Restore Default"
+                                Content="{x:Static res:Strings.Settings_RestoreDefault}"
                                 Click="RestoreDefaultButton_Click"
                                 IsEnabled="False"
                                 Padding="6,3"
-                                AutomationProperties.Name="Restore default shortcut for selected command"/>
+                                AutomationProperties.Name="{x:Static res:Strings.Settings_RestoreDefaultShortcutForSelectedCommandName}"/>
                     </StackPanel>
 
                 </Grid>
             </TabItem>
 
             <!-- Startup Tab (#516) -->
-            <TabItem Header="Start_up" AutomationProperties.Name="Startup settings">
+            <TabItem Header="{x:Static res:Strings.Settings_Startup}" AutomationProperties.Name="{x:Static res:Strings.Settings_StartupSettingsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Startup folder -->
-                        <GroupBox Header="Startup _Folder" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Startup folder settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_StartupFolder}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_StartupFolderSettingsName}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
-                                           Text="Where QuickMail opens each time it starts. You can also set this from the folder tree: select a folder, open its context menu, and choose Set as Startup Folder."/>
+                                           Text="{x:Static res:Strings.Settings_WhereQuickMailOpensEachTimeIt}"/>
                                 <Label x:Name="StartupFolderLabelControl"
-                                       Content="Opens _in:"
+                                       Content="{x:Static res:Strings.Settings_OpensIn}"
                                        Target="{Binding ElementName=StartupFolderBox}"
                                        FontWeight="SemiBold"/>
                                 <!-- Read-only rather than disabled: a disabled TextBox is skipped by Tab,
@@ -786,13 +786,13 @@
                                          IsReadOnly="True"
                                          AutomationProperties.LabeledBy="{Binding ElementName=StartupFolderLabelControl}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <Button Content="C_hoose…"
+                                    <Button Content="{x:Static res:Strings.Settings_Choose}"
                                             Command="{Binding ChooseStartupFolderCommand}"
-                                            AutomationProperties.Name="Choose startup folder"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_ChooseStartupFolderName}"
                                             MinWidth="90" Margin="0,0,8,0"/>
-                                    <Button Content="C_lear"
+                                    <Button Content="{x:Static res:Strings.Settings_Clear}"
                                             Command="{Binding ClearStartupFolderCommand}"
-                                            AutomationProperties.Name="Clear startup folder"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_ClearStartupFolderName}"
                                             MinWidth="90"/>
                                 </StackPanel>
                             </StackPanel>
@@ -803,62 +803,62 @@
                              C (Cancel). This tab therefore uses F I H L Y J X D N O M, all otherwise
                              unused. WPF cycles between duplicates rather than activating, so a
                              collision costs the user the keystroke entirely. -->
-                        <GroupBox Header="Startup S_ync" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Startup sync settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_StartupSync}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_StartupSyncSettingsName}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
-                                           Text="How much mail to check when QuickMail starts. New mail still arrives in your inboxes right away whichever you choose. Other folders are caught up by the background check on the General tab — if you have set that to Off, they are only checked when you open them."/>
+                                           Text="{x:Static res:Strings.Settings_HowMuchMailToCheckWhen}"/>
                                 <StackPanel KeyboardNavigation.TabNavigation="Once"
                                             KeyboardNavigation.DirectionalNavigation="Cycle"
                                             helpers:RadioGroupNavigation.SelectionFollowsFocus="True">
-                                    <RadioButton Content="_Just my startup folder (recommended)"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_JustMyStartupFolderRecommended}"
                                                  IsChecked="{Binding IsStartupSyncScopeStartupFolder, Mode=TwoWay}"
                                                  GroupName="StartupSyncScope"
-                                                 AutomationProperties.Name="Just my startup folder"
-                                                 AutomationProperties.HelpText="Fastest start. Checks only the folders your startup folder shows. If that is All Mail, this checks everything."
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_JustMyStartupFolderName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_FastestStartChecksOnlyTheFoldersHelp}"
                                                  Margin="0,0,0,4"/>
-                                    <RadioButton Content="Every account's inbo_x"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_EveryAccountSInbox}"
                                                  IsChecked="{Binding IsStartupSyncScopeInboxes, Mode=TwoWay}"
                                                  GroupName="StartupSyncScope"
-                                                 AutomationProperties.Name="Every account's inbox"
-                                                 AutomationProperties.HelpText="Checks each account's inbox at startup, whatever folder you open in."
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_EveryAccountSInboxName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_ChecksEachAccountSInboxAtHelp}"
                                                  Margin="0,0,0,4"/>
-                                    <RadioButton Content="Every fol_der"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_EveryFolder}"
                                                  IsChecked="{Binding IsStartupSyncScopeAll, Mode=TwoWay}"
                                                  GroupName="StartupSyncScope"
-                                                 AutomationProperties.Name="Every folder"
-                                                 AutomationProperties.HelpText="Checks every folder on every account before settling. Slowest start, and how QuickMail behaved before this setting existed."/>
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_EveryFolderName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_ChecksEveryFolderOnEveryAccountHelp}"/>
                                 </StackPanel>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Start at Windows sign-in (#770). Installed copies only: a portable or
                              development copy can move, which would leave Windows a dead entry. -->
-                        <GroupBox Header="Windows Sig_n-In" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Windows sign-in settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_WindowsSignIn}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_WindowsSignInSettingsName}">
                             <StackPanel>
                                 <StackPanel Visibility="{Binding IsLaunchAtSignInSupported, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <CheckBox Content="Start QuickMail aut_omatically when I sign in to Windows"
+                                    <CheckBox Content="{x:Static res:Strings.Settings_StartQuickMailAutomaticallyWhenISign}"
                                               IsChecked="{Binding LaunchAtSignIn, Mode=TwoWay}"
-                                              AutomationProperties.Name="Start QuickMail automatically when I sign in to Windows"
+                                              AutomationProperties.Name="{x:Static res:Strings.Settings_StartQuickMailAutomaticallyWhenISignName}"
                                               AutomationProperties.HelpText="{Binding LaunchAtSignInHelp}"/>
                                     <TextBlock Text="{Binding LaunchAtSignInHelp}"
                                                FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                    <TextBlock Text="Off unless you turn it on. QuickMail is then listed in Task Manager's Startup apps and in Windows Settings under Apps, Startup, where you can also turn it off. Applied when settings are saved."
+                                    <TextBlock Text="{x:Static res:Strings.Settings_OffUnlessYouTurnItOn}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
-                                    <CheckBox Content="Start _minimized"
+                                    <CheckBox Content="{x:Static res:Strings.Settings_StartMinimized}"
                                               IsChecked="{Binding StartMinimizedAtSignIn, Mode=TwoWay}"
-                                              AutomationProperties.Name="Start minimized"/>
-                                    <TextBlock Text="When Windows starts QuickMail, it does not open its window over what you are doing: it starts in the notification area if Keep running in the notification area is on (General tab), and otherwise minimized on the taskbar."
+                                              AutomationProperties.Name="{x:Static res:Strings.Settings_StartMinimizedName}"/>
+                                    <TextBlock Text="{x:Static res:Strings.Settings_WhenWindowsStartsQuickMailItDoes}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <!-- Read-only rather than a disabled check box: a disabled control is
                                      skipped by Tab, so the reason would be unreachable from the keyboard. -->
-                                <TextBox Text="Available in the installed version of QuickMail. This copy is portable or a development build, and Windows would lose track of it if it were moved."
+                                <TextBox Text="{x:Static res:Strings.Settings_AvailableInTheInstalledVersionOf}"
                                          IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="Wrap"
-                                         AutomationProperties.Name="Start at sign-in"
+                                         AutomationProperties.Name="{x:Static res:Strings.Settings_StartAtSignInName}"
                                          Visibility="{Binding IsLaunchAtSignInUnsupported, Converter={StaticResource BoolToVisibilityConverter}}"/>
                             </StackPanel>
                         </GroupBox>
@@ -866,39 +866,39 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="_Windowing" AutomationProperties.Name="Windowing settings">
+            <TabItem Header="{x:Static res:Strings.Settings_Windowing}" AutomationProperties.Name="{x:Static res:Strings.Settings_WindowingSettingsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- Message open mode -->
-                        <GroupBox Header="_Message Open Mode" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Message open mode settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_MessageOpenMode}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_MessageOpenModeSettingsName}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
-                                           Text="Choose where messages open when you press Enter or select one."/>
+                                           Text="{x:Static res:Strings.Settings_ChooseWhereMessagesOpenWhenYou}"/>
                                 <StackPanel KeyboardNavigation.TabNavigation="Once"
                                             KeyboardNavigation.DirectionalNavigation="Cycle"
                                             helpers:RadioGroupNavigation.SelectionFollowsFocus="True">
-                                    <RadioButton Content="Reading _pane (default)"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_ReadingPaneDefault}"
                                                  IsChecked="{Binding IsReadingPaneMode, Mode=TwoWay}"
                                                  GroupName="MessageOpenMode"
-                                                 AutomationProperties.Name="Reading pane"
-                                                 AutomationProperties.HelpText="Opens messages in the reading pane below the message list. This is the default behaviour."/>
-                                    <TextBlock Text="Enter opens a message in the reading pane below the list."
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_ReadingPaneName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_OpensMessagesInTheReadingPaneHelp}"/>
+                                    <TextBlock Text="{x:Static res:Strings.Settings_EnterOpensAMessageInThe}"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8"/>
-                                    <RadioButton Content="_Tab"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_Tab}"
                                                  IsChecked="{Binding IsTabMode, Mode=TwoWay}"
                                                  GroupName="MessageOpenMode"
-                                                 AutomationProperties.Name="Tab"
-                                                 AutomationProperties.HelpText="Opens messages in a tab strip above the message list."/>
-                                    <TextBlock Text="Enter opens a message as a new tab. Ctrl+Tab cycles tabs. Ctrl+W closes."
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_TabName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_OpensMessagesInATabStripHelp}"/>
+                                    <TextBlock Text="{x:Static res:Strings.Settings_EnterOpensAMessageAsA}"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8"/>
-                                    <RadioButton Content="_Window"
+                                    <RadioButton Content="{x:Static res:Strings.Settings_Window}"
                                                  IsChecked="{Binding IsWindowMode, Mode=TwoWay}"
                                                  GroupName="MessageOpenMode"
-                                                 AutomationProperties.Name="Window"
-                                                 AutomationProperties.HelpText="Opens each message in its own window."/>
-                                    <TextBlock Text="Enter opens a message in a new window. In the other modes, Ctrl+Enter in the message list opens one in a new window too."
+                                                 AutomationProperties.Name="{x:Static res:Strings.Settings_WindowName}"
+                                                 AutomationProperties.HelpText="{x:Static res:Strings.Settings_OpensEachMessageInItsOwnHelp}"/>
+                                    <TextBlock Text="{x:Static res:Strings.Settings_EnterOpensAMessageInA}"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,0"/>
                                 </StackPanel>
@@ -909,24 +909,24 @@
             </TabItem>
             <!-- Sounds Tab (#912) -->
             <!-- No access key: every letter of "Sounds" is already used (S Save, U Startup, O/N/D on the Startup tab). -->
-            <TabItem Header="Sounds" AutomationProperties.Name="Sounds">
+            <TabItem Header="{x:Static res:Strings.Settings_Sounds}" AutomationProperties.Name="{x:Static res:Strings.Settings_SoundsName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <CheckBox x:Name="PlayEventSoundsCheck"
-                                  Content="P_lay sounds for mail events"
+                                  Content="{x:Static res:Strings.Settings_PlaySoundsForMailEvents}"
                                   IsChecked="{Binding PlayEventSounds, Mode=TwoWay}"/>
-                        <TextBlock Text="A rule's own sound plays whether or not this is on."
+                        <TextBlock Text="{x:Static res:Strings.Settings_ARuleSOwnSoundPlays}"
                                    TextWrapping="Wrap" Margin="20,2,0,8"
                                    Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"/>
 
-                        <CheckBox Content="_Mute all sounds"
+                        <CheckBox Content="{x:Static res:Strings.Settings_MuteAllSounds}"
                                   IsChecked="{Binding MuteSounds, Mode=TwoWay}"/>
-                        <TextBlock Text="Silences everything, including rule sounds. Sounds keep playing during Windows Do Not Disturb unless you mute them here."
+                        <TextBlock Text="{x:Static res:Strings.Settings_SilencesEverythingIncludingRuleSoundsSounds}"
                                    TextWrapping="Wrap" Margin="20,2,0,8"
                                    Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"/>
 
-                        <Label Content="_Volume:" Target="{Binding ElementName=SoundVolumeCombo}" Padding="0,0,0,2"/>
-                        <ComboBox x:Name="SoundVolumeCombo" AutomationProperties.Name="Volume" Width="100" HorizontalAlignment="Left" Margin="0,0,0,12"
+                        <Label Content="{x:Static res:Strings.Settings_Volume}" Target="{Binding ElementName=SoundVolumeCombo}" Padding="0,0,0,2"/>
+                        <ComboBox x:Name="SoundVolumeCombo" AutomationProperties.Name="{x:Static res:Strings.Settings_VolumeName}" Width="100" HorizontalAlignment="Left" Margin="0,0,0,12"
                                   ItemsSource="{Binding SoundVolumeOptions}"
                                   SelectedItem="{Binding SelectedSoundVolume, Mode=TwoWay}"
                                   DisplayMemberPath="Label"/>
@@ -934,50 +934,50 @@
                         <!-- Sound schemes (#932). Access keys: every letter of "Sound scheme" but O was taken, and
                              Rename and Import have none left (L M V E D R F are this tab's, G A K U W P S C the
                              tabs' and dialog's). -->
-                        <Label Content="S_ound scheme:" Target="{Binding ElementName=SoundSchemeCombo}" Padding="0,0,0,2"/>
-                        <ComboBox x:Name="SoundSchemeCombo" AutomationProperties.Name="Sound scheme" Width="220" HorizontalAlignment="Left" Margin="0,0,0,6"
+                        <Label Content="{x:Static res:Strings.Settings_SoundScheme}" Target="{Binding ElementName=SoundSchemeCombo}" Padding="0,0,0,2"/>
+                        <ComboBox x:Name="SoundSchemeCombo" AutomationProperties.Name="{x:Static res:Strings.Settings_SoundSchemeName}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,6"
                                   ItemsSource="{Binding SoundSchemes}"
                                   SelectedItem="{Binding SelectedSoundScheme, Mode=TwoWay}"
                                   DisplayMemberPath="Name"/>
                         <WrapPanel Margin="0,0,0,4">
-                            <Button x:Name="NewSoundSchemeButton" Content="_New scheme…" AutomationProperties.Name="New scheme"
+                            <Button x:Name="NewSoundSchemeButton" Content="{x:Static res:Strings.Settings_NewScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_NewSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="NewSoundSchemeButton_Click"/>
-                            <Button x:Name="CopySoundSchemeButton" Content="Cop_y scheme…" AutomationProperties.Name="Copy scheme"
+                            <Button x:Name="CopySoundSchemeButton" Content="{x:Static res:Strings.Settings_CopyScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_CopySchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="CopySoundSchemeButton_Click"/>
-                            <Button x:Name="RenameSoundSchemeButton" Content="Rename scheme…" AutomationProperties.Name="Rename scheme"
+                            <Button x:Name="RenameSoundSchemeButton" Content="{x:Static res:Strings.Settings_RenameScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_RenameSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="RenameSoundSchemeButton_Click"
                                     IsEnabled="{Binding IsUserSchemeSelected}"/>
-                            <Button x:Name="DeleteSoundSchemeButton" Content="Dele_te scheme…" AutomationProperties.Name="Delete scheme"
+                            <Button x:Name="DeleteSoundSchemeButton" Content="{x:Static res:Strings.Settings_DeleteScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_DeleteSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="DeleteSoundSchemeButton_Click"
                                     IsEnabled="{Binding IsUserSchemeSelected}"/>
-                            <Button x:Name="ResetSoundSchemeButton" Content="Reset sc_heme…" AutomationProperties.Name="Reset scheme"
+                            <Button x:Name="ResetSoundSchemeButton" Content="{x:Static res:Strings.Settings_ResetScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_ResetSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="ResetSoundSchemeButton_Click"
                                     IsEnabled="{Binding CanResetScheme}"/>
                         </WrapPanel>
                         <WrapPanel Margin="0,0,0,4">
-                            <Button x:Name="ExportSoundSchemeButton" Content="E_xport scheme…" AutomationProperties.Name="Export scheme"
+                            <Button x:Name="ExportSoundSchemeButton" Content="{x:Static res:Strings.Settings_ExportScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_ExportSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="ExportSoundSchemeButton_Click"/>
-                            <Button x:Name="ImportSoundSchemeButton" Content="Import scheme…" AutomationProperties.Name="Import scheme"
+                            <Button x:Name="ImportSoundSchemeButton" Content="{x:Static res:Strings.Settings_ImportScheme}" AutomationProperties.Name="{x:Static res:Strings.Settings_ImportSchemeName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="ImportSoundSchemeButton_Click"/>
                             <!-- #937: B, the one letter of "Browse" left on this tab. -->
-                            <Button x:Name="BrowseSoundSchemesButton" Content="_Browse schemes…" AutomationProperties.Name="Browse schemes"
+                            <Button x:Name="BrowseSoundSchemesButton" Content="{x:Static res:Strings.Settings_BrowseSchemes}" AutomationProperties.Name="{x:Static res:Strings.Settings_BrowseSchemesName}"
                                     MinWidth="90" Margin="0,0,8,4" Click="BrowseSoundSchemesButton_Click"
                                     Visibility="{Binding HasSoundGallery, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </WrapPanel>
                         <!-- #971. No access key: every letter in it is already this tab's or the dialog's (see above). -->
                         <CheckBox x:Name="CheckSoundSchemeUpdatesCheck"
-                                  Content="Check for updates to sound schemes from the gallery"
-                                  AutomationProperties.Name="Check for updates to sound schemes from the gallery"
+                                  Content="{x:Static res:Strings.Settings_CheckForUpdatesToSoundSchemes}"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_CheckForUpdatesToSoundSchemesName}"
                                   IsChecked="{Binding CheckSoundSchemeUpdates, Mode=TwoWay}" Margin="0,4,0,8"
                                   Visibility="{Binding HasSoundGallery, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <TextBlock Text="{Binding SoundSchemeMessage}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    Visibility="{Binding HasSoundSchemeMessage, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
-                        <Label Content="Sound _events:" Target="{Binding ElementName=SoundEventList}" Padding="0,0,0,2"/>
+                        <Label Content="{x:Static res:Strings.Settings_SoundEvents}" Target="{Binding ElementName=SoundEventList}" Padding="0,0,0,2"/>
                         <!-- Not a tab stop and not announced: each row already says its sound. -->
                         <TextBlock x:Name="SchemeSoundCountText" Text="{Binding SchemeSoundCount}" Margin="0,0,0,4"
                                    Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"/>
-                        <ListBox x:Name="SoundEventList" AutomationProperties.Name="Sound events" Height="170" Margin="0,0,0,12"
+                        <ListBox x:Name="SoundEventList" AutomationProperties.Name="{x:Static res:Strings.Settings_SoundEventsName}" Height="170" Margin="0,0,0,12"
                                  ItemsSource="{Binding SoundEventRows}"
                                  SelectedItem="{Binding SelectedSoundEvent, Mode=TwoWay}"
                                  DisplayMemberPath="AccessibleName"
@@ -991,18 +991,18 @@
                             </ListBox.ItemContainerStyle>
                         </ListBox>
 
-                        <Label Content="Soun_d for this event:" Target="{Binding ElementName=SoundChoiceCombo}" Padding="0,0,0,2"/>
-                        <ComboBox x:Name="SoundChoiceCombo" AutomationProperties.Name="Sound for this event" Margin="0,0,0,8"
+                        <Label Content="{x:Static res:Strings.Settings_SoundForThisEvent}" Target="{Binding ElementName=SoundChoiceCombo}" Padding="0,0,0,2"/>
+                        <ComboBox x:Name="SoundChoiceCombo" AutomationProperties.Name="{x:Static res:Strings.Settings_SoundForThisEventName}" Margin="0,0,0,8"
                                   ItemsSource="{Binding SoundChoices}"
                                   SelectedItem="{Binding SelectedSoundChoice, Mode=TwoWay}"
                                   DisplayMemberPath="Label"/>
 
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="PreviewSoundButton" Content="P_review" MinWidth="90" Margin="0,0,8,0"
+                            <Button x:Name="PreviewSoundButton" Content="{x:Static res:Strings.Settings_Preview}" MinWidth="90" Margin="0,0,8,0"
                                     Command="{Binding PreviewSoundCommand}"/>
-                            <Button x:Name="ChooseSoundFileButton" Content="Choose _File…" MinWidth="110" Margin="0,0,8,0"
+                            <Button x:Name="ChooseSoundFileButton" Content="{x:Static res:Strings.Settings_ChooseFile}" MinWidth="110" Margin="0,0,8,0"
                                     Click="ChooseSoundFileButton_Click"/>
-                            <Button x:Name="RemoveSoundFileButton" Content="Remove f_ile…" AutomationProperties.Name="Remove file" MinWidth="110"
+                            <Button x:Name="RemoveSoundFileButton" Content="{x:Static res:Strings.Settings_RemoveFile}" AutomationProperties.Name="{x:Static res:Strings.Settings_RemoveFileName}" MinWidth="110"
                                     Click="RemoveSoundFileButton_Click"
                                     IsEnabled="{Binding CanRemoveSoundFile}"/>
                         </StackPanel>
@@ -1013,21 +1013,21 @@
             </TabItem>
 
             <!-- Appearance Tab -->
-            <TabItem Header="A_ppearance" AutomationProperties.Name="Appearance">
+            <TabItem Header="{x:Static res:Strings.Settings_Appearance}" AutomationProperties.Name="{x:Static res:Strings.Settings_AppearanceName}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
                         <!-- High Contrast notice — visible only while Windows HC is active. -->
-                        <TextBlock Text="Windows High Contrast is active; theme colors are supplied by Windows. Your theme choice below is saved and returns when High Contrast is turned off."
+                        <TextBlock Text="{x:Static res:Strings.Settings_WindowsHighContrastIsActiveTheme}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,10"
                                    Visibility="{Binding IsHighContrastActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
                         <!-- Theme Group -->
-                        <GroupBox Header="_Theme" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Theme settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Theme}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_ThemeSettingsName}">
                             <StackPanel>
                                 <Label x:Name="ThemeLabel"
-                                       Content="The_me:"
+                                       Content="{x:Static res:Strings.Settings_Theme2}"
                                        Target="{Binding ElementName=ThemeCombo}"
                                        FontWeight="SemiBold"/>
                                 <ComboBox x:Name="ThemeCombo"
@@ -1036,7 +1036,7 @@
                                           SelectedValuePath="Id"
                                           SelectedValue="{Binding AppearanceThemeId, Mode=TwoWay}"
                                           AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"/>
-                                <TextBlock Text="System follows the Windows light or dark setting. Themes can be managed, shared, and imported from the Theme Manager (Command Palette: Manage Themes)."
+                                <TextBlock Text="{x:Static res:Strings.Settings_SystemFollowsTheWindowsLightOr}"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource Theme.TextSecondary}"
                                            FontSize="{DynamicResource Theme.FontSizeSmall}"
@@ -1045,11 +1045,11 @@
                         </GroupBox>
 
                         <!-- Text Group -->
-                        <GroupBox Header="Te_xt" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Text settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Text}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_TextSettingsName}">
                             <StackPanel>
                                 <Label x:Name="FontLabel"
-                                       Content="_Font:"
+                                       Content="{x:Static res:Strings.Settings_Font}"
                                        Target="{Binding ElementName=FontCombo}"
                                        FontWeight="SemiBold"/>
                                 <ComboBox x:Name="FontCombo"
@@ -1059,7 +1059,7 @@
 
                                 <StackPanel Margin="0,8,0,0">
                                     <Label x:Name="TextSizeLabel"
-                                           Content="Text si_ze:"
+                                           Content="{x:Static res:Strings.Settings_TextSize}"
                                            Target="{Binding ElementName=TextSizeCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="TextSizeCombo"
@@ -1079,42 +1079,42 @@
 
                         <!-- Message List Density Group (#421). Padding only: both
                              modes present the identical accessibility surface. -->
-                        <GroupBox Header="Message _List Density" Padding="10" Margin="0,0,0,15"
-                                  AutomationProperties.Name="Message list density">
+                        <GroupBox Header="{x:Static res:Strings.Settings_MessageListDensity}" Padding="10" Margin="0,0,0,15"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_MessageListDensityName}">
                             <StackPanel KeyboardNavigation.TabNavigation="Once"
                                         KeyboardNavigation.DirectionalNavigation="Cycle"
                                         helpers:RadioGroupNavigation.SelectionFollowsFocus="True">
-                                <RadioButton Content="Comfortable (recommended)"
+                                <RadioButton Content="{x:Static res:Strings.Settings_ComfortableRecommended}"
                                              IsChecked="{Binding IsListDensityComfortable, Mode=TwoWay}"
                                              GroupName="ListDensity"
-                                             AutomationProperties.Name="Comfortable"/>
-                                <TextBlock Text="More space around each message row — easier visual scanning."
+                                             AutomationProperties.Name="{x:Static res:Strings.Settings_ComfortableName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_MoreSpaceAroundEachMessageRow}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,8" TextWrapping="Wrap"/>
-                                <RadioButton Content="Compact"
+                                <RadioButton Content="{x:Static res:Strings.Settings_Compact}"
                                              IsChecked="{Binding IsListDensityCompact, Mode=TwoWay}"
                                              GroupName="ListDensity"
-                                             AutomationProperties.Name="Compact"/>
-                                <TextBlock Text="Tighter rows — more messages visible at once."
+                                             AutomationProperties.Name="{x:Static res:Strings.Settings_CompactName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_TighterRowsMoreMessagesVisibleAt}"
                                            Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}" Margin="16,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Vision Group -->
-                        <GroupBox Header="_Vision" Padding="10"
-                                  AutomationProperties.Name="Vision settings">
+                        <GroupBox Header="{x:Static res:Strings.Settings_Vision}" Padding="10"
+                                  AutomationProperties.Name="{x:Static res:Strings.Settings_VisionSettingsName}">
                             <StackPanel>
-                                <CheckBox Content="Always _underline links"
+                                <CheckBox Content="{x:Static res:Strings.Settings_AlwaysUnderlineLinks}"
                                           IsChecked="{Binding AppearanceUnderlineLinks, Mode=TwoWay}"
-                                          AutomationProperties.Name="Always underline links"/>
-                                <CheckBox Content="Thicker keyboard focus in_dicators"
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_AlwaysUnderlineLinksName}"/>
+                                <CheckBox Content="{x:Static res:Strings.Settings_ThickerKeyboardFocusIndicators}"
                                           IsChecked="{Binding AppearanceThickFocus, Mode=TwoWay}"
                                           Margin="0,6,0,0"
-                                          AutomationProperties.Name="Thicker keyboard focus indicators"/>
-                                <CheckBox Content="Apply theme colors to message c_ontent"
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ThickerKeyboardFocusIndicatorsName}"/>
+                                <CheckBox Content="{x:Static res:Strings.Settings_ApplyThemeColorsToMessageContent}"
                                           IsChecked="{Binding AppearanceForceMessageTheme, Mode=TwoWay}"
                                           Margin="0,6,0,0"
-                                          AutomationProperties.Name="Apply theme colors to message content"/>
-                                <TextBlock Text="Overrides the colors and fonts chosen by a message's sender. Turn on when messages arrive with hard-to-read colors."
+                                          AutomationProperties.Name="{x:Static res:Strings.Settings_ApplyThemeColorsToMessageContentName}"/>
+                                <TextBlock Text="{x:Static res:Strings.Settings_OverridesTheColorsAndFontsChosen}"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource Theme.TextSecondary}"
                                            FontSize="{DynamicResource Theme.FontSizeSmall}"
@@ -1132,15 +1132,15 @@
                     HorizontalAlignment="Right"
                     >
             <Button x:Name="SaveButton"
-                    Content="_Save"
+                    Content="{x:Static res:Strings.Settings_Save}"
                     IsDefault="True"
                     Click="SaveButton_Click"
                     MinWidth="75"
-                    AutomationProperties.Name="Save settings"/>
-            <Button Content="_Cancel"
+                    AutomationProperties.Name="{x:Static res:Strings.Settings_SaveSettingsName}"/>
+            <Button Content="{x:Static res:Strings.Settings_Cancel}"
                     IsCancel="True"
                     MinWidth="75"
-                    AutomationProperties.Name="Cancel and close without saving"/>
+                    AutomationProperties.Name="{x:Static res:Strings.Settings_CancelAndCloseWithoutSavingName}"/>
         </StackPanel>
 
     </Grid>
