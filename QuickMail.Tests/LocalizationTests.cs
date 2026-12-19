@@ -279,6 +279,7 @@ public class LocalizationTests
     {
         "Views/AddAccountDialog.xaml",
         "Views/MainWindow.xaml",
+        "Styles/ThemedControls.xaml",
     };
 
     private static readonly string[] TextAttributes =
