@@ -87,7 +87,7 @@ public partial class MainWindow
         var dialog = new OpenFileDialog
         {
             Title = Strings.MainWindow_ImportSettingsTitle,
-            Filter = StringsHelper.Format(Strings.MainWindow_SettingsFileFilter, SettingsBundle.FileExtension),
+            Filter = $"{Strings.MainWindow_SettingsFileType} (*{SettingsBundle.FileExtension})|*{SettingsBundle.FileExtension}|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
         };
         if (SafeModal.ShowDialog(dialog, this) != true) { BackOut(); return; }
 

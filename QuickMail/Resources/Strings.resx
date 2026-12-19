@@ -2438,9 +2438,13 @@
     <value>Search appointments. Type to filter.</value>
     <comment>Spoken hint when the calendar search box opens.</comment>
   </data>
-  <data name="MainWindow_IcsSaveFilter" xml:space="preserve">
-    <value>Calendar file (*.ics)|*.ics|All files (*.*)|*.*</value>
-    <comment>File type list of the Save dialog when exporting an appointment. Translate only the descriptions; keep each | and each pattern such as *.ics exactly as it is.</comment>
+  <data name="MainWindow_IcsFileType" xml:space="preserve">
+    <value>Calendar file</value>
+    <comment>File type in the Save dialog when exporting an appointment. Windows shows it followed by "(*.ics)".</comment>
+  </data>
+  <data name="MainWindow_AllFilesType" xml:space="preserve">
+    <value>All files</value>
+    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)".</comment>
   </data>
   <data name="MainWindow_AppointmentExported" xml:space="preserve">
     <value>Appointment exported to {0}.</value>
@@ -2454,9 +2458,9 @@
     <value>Import Calendar File</value>
     <comment>Title of the Open dialog for importing .ics files, and of the message box listing files that could not be imported.</comment>
   </data>
-  <data name="MainWindow_IcsOpenFilter" xml:space="preserve">
-    <value>Calendar files (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|All files (*.*)|*.*</value>
-    <comment>File type list of the Open dialog for importing calendar files. Translate only the descriptions; keep each | and each pattern such as *.ics exactly as it is.</comment>
+  <data name="MainWindow_IcsFilesType" xml:space="preserve">
+    <value>Calendar files</value>
+    <comment>File type in the Open dialog for importing calendar files. Windows shows it followed by "(*.ics;*.ical;*.ifb)".</comment>
   </data>
   <data name="MainWindow_CouldNotReadFile" xml:space="preserve">
     <value>Could not read {0}.</value>
@@ -2676,7 +2680,7 @@
   </data>
   <data name="MainWindow_DeleteView" xml:space="preserve">
     <value>_Delete View</value>
-    <comment>Folder tree context menu item, in place of MainWindow_DeleteFolder when the menu opens on a saved view. The underscore marks the access key; keep it the same letter as MainWindow_DeleteFolder.</comment>
+    <comment>Folder tree context menu item on a saved view: it takes MainWindow_DeleteFolder's place there. The underscore marks the access key; it must be unique among the folder context menu's items.</comment>
   </data>
   <data name="MainWindow_DeleteViewName" xml:space="preserve">
     <value>Delete View</value>
@@ -2838,9 +2842,9 @@
     <value>Choose Sound File</value>
     <comment>Title of the Open dialog for choosing a sound in Settings, Sounds.</comment>
   </data>
-  <data name="MainWindow_SoundFileFilter" xml:space="preserve">
-    <value>Sound files (*.wav;*.mp3)|*.wav;*.mp3</value>
-    <comment>File type list of the Open dialog for choosing a sound. Translate only the description; keep the | and the patterns exactly as they are.</comment>
+  <data name="MainWindow_SoundFilesType" xml:space="preserve">
+    <value>Sound files</value>
+    <comment>File type in the Open dialog for choosing a sound. Windows shows it followed by "(*.wav;*.mp3)".</comment>
   </data>
   <data name="MainWindow_ExportSoundSchemeTitle" xml:space="preserve">
     <value>Export Sound Scheme</value>
@@ -2868,15 +2872,15 @@
   </data>
   <data name="MainWindow_ManageFlagsMenu" xml:space="preserve">
     <value>_Manage Flags…</value>
-    <comment>Last item in the Flag submenu of the message, conversation and sender context menus. The underscore marks the access key.</comment>
+    <comment>Last item in the Flag submenu of the message, conversation and sender context menus. The underscore marks the access key; it must differ from MainWindow_ClearFlagMenu's. The submenu's other items are flag names without access keys.</comment>
   </data>
   <data name="MainWindow_ImportSettingsTitle" xml:space="preserve">
     <value>Import Settings</value>
     <comment>Title of the Open dialog for importing settings, and of the message boxes about an import.</comment>
   </data>
-  <data name="MainWindow_SettingsFileFilter" xml:space="preserve">
-    <value>QuickMail settings (*{0})|*{0}|All files (*.*)|*.*</value>
-    <comment>File type list of the Import Settings Open dialog. {0} is the settings file extension, such as .qmsettings. Translate only the descriptions; keep each |, each * and each {0} exactly as they are.</comment>
+  <data name="MainWindow_SettingsFileType" xml:space="preserve">
+    <value>QuickMail settings</value>
+    <comment>File type in the Import Settings Open dialog. Windows shows it followed by the settings file pattern, such as "(*.qmsettings)".</comment>
   </data>
   <data name="MainWindow_ImportNotPrepared" xml:space="preserve">
     <value>The import could not be prepared. {0}</value>
@@ -5524,10 +5528,6 @@
     <value>Calendar response sent: declined — {0}.</value>
     <comment>Spoken after an invitation is declined. {0} is the event's title.</comment>
   </data>
-  <data name="MainVm_ResponseSent" xml:space="preserve">
-    <value>Calendar response sent: {0} — {1}.</value>
-    <comment>Spoken after an invitation is answered in some other way. {0} is the answer; {1} is the event's title.</comment>
-  </data>
   <data name="MainVm_YouAccepted" xml:space="preserve">
     <value>You accepted this meeting. It's been added to your calendar, and your reply was sent to the organizer.</value>
     <comment>Shown in the invitation card after it is accepted.</comment>
@@ -5539,10 +5539,6 @@
   <data name="MainVm_YouDeclined" xml:space="preserve">
     <value>You declined this meeting. Your reply was sent to the organizer.</value>
     <comment>Shown in the invitation card after it is declined.</comment>
-  </data>
-  <data name="MainVm_YouResponded" xml:space="preserve">
-    <value>You {0} this meeting. It's been added to your calendar, and your reply was sent to the organizer.</value>
-    <comment>Shown in the invitation card after it is answered in some other way. {0} is the answer.</comment>
   </data>
   <data name="MainVm_ResponseFailed" xml:space="preserve">
     <value>Failed to send calendar response: {0}</value>

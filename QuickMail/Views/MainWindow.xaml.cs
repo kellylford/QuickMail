@@ -1872,23 +1872,23 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // primary entry point. These keep the actions discoverable and rebindable in the palette.
         bool PendingInviteFocused() =>
             CalendarList.IsKeyboardFocusWithin && _vm.CalendarVm?.SelectedEvent?.IsPendingInvite == true;
-        void RespondSelected(string partStat, string actionLabel)
+        void RespondSelected(string partStat)
         {
             var evt = _vm.CalendarVm?.SelectedEvent;
-            if (evt != null) _ = _vm.RespondToCalendarInviteAsync(evt, partStat, actionLabel);
+            if (evt != null) _ = _vm.RespondToCalendarInviteAsync(evt, partStat);
         }
 
         _registry.Register(new CommandDefinition(
             id: "calendar.acceptInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarAcceptInvite,
-            execute: () => RespondSelected("ACCEPTED", "accepted"),
+            execute: () => RespondSelected("ACCEPTED"),
             isAvailable: PendingInviteFocused));
         _registry.Register(new CommandDefinition(
             id: "calendar.tentativeInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarTentativeInvite,
-            execute: () => RespondSelected("TENTATIVE", "tentatively accepted"),
+            execute: () => RespondSelected("TENTATIVE"),
             isAvailable: PendingInviteFocused));
         _registry.Register(new CommandDefinition(
             id: "calendar.declineInvite", category: "Calendar", title: Strings.MainWindow_CmdCalendarDeclineInvite,
-            execute: () => RespondSelected("DECLINED", "declined"),
+            execute: () => RespondSelected("DECLINED"),
             isAvailable: PendingInviteFocused));
 
         // No default key: Ctrl+Shift+S (view.search) routes here while the calendar is open,
@@ -3501,17 +3501,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
         menu.Items.Add(Item(Strings.MainWindow_InviteMenuAccept, "calendar.acceptInvite", async (_, _) =>
         {
-            await _vm.RespondToCalendarInviteAsync(evt, "ACCEPTED", "accepted");
+            await _vm.RespondToCalendarInviteAsync(evt, "ACCEPTED");
             FocusCalendarList();
         }));
         menu.Items.Add(Item(Strings.MainWindow_InviteMenuTentative, "calendar.tentativeInvite", async (_, _) =>
         {
-            await _vm.RespondToCalendarInviteAsync(evt, "TENTATIVE", "tentatively accepted");
+            await _vm.RespondToCalendarInviteAsync(evt, "TENTATIVE");
             FocusCalendarList();
         }));
         menu.Items.Add(Item(Strings.MainWindow_InviteMenuDecline, "calendar.declineInvite", async (_, _) =>
         {
-            await _vm.RespondToCalendarInviteAsync(evt, "DECLINED", "declined");
+            await _vm.RespondToCalendarInviteAsync(evt, "DECLINED");
             FocusCalendarList();
         }));
         menu.Items.Add(new Separator());
@@ -3660,7 +3660,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             FileName = suggestedFileName,
             DefaultExt = ".ics",
-            Filter = Strings.MainWindow_IcsSaveFilter,
+            Filter = $"{Strings.MainWindow_IcsFileType} (*.ics)|*.ics|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
         };
         if (SafeModal.ShowDialog(dialog, this) != true) return;
 
@@ -3693,7 +3693,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = Strings.MainWindow_ImportCalendarFileTitle,
-            Filter = Strings.MainWindow_IcsOpenFilter,
+            Filter = $"{Strings.MainWindow_IcsFilesType} (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
             Multiselect = true,
         };
         if (SafeModal.ShowDialog(dialog, this) != true) return;
@@ -7879,9 +7879,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// contract as <see cref="IsMovableFolder"/>: say why, rather than ask for a confirmation and then
     /// surface the backend's refusal as "Failed to delete folder".
     /// </summary>
-    private bool CanManageFolder(MailFolderModel folder, string verb)
+    private bool CanManageFolder(MailFolderModel folder, MainViewModel.FolderCrudAction action)
     {
-        if (_vm.FolderCrudRefusal(folder, verb) is not { } refusal) return true;
+        if (_vm.FolderCrudRefusal(folder, action) is not { } refusal) return true;
         Report(refusal);
         return false;
     }
@@ -7898,7 +7898,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         var node = GetContextMenuFolderNode(sender);
         if (!IsMovableFolder(node, Strings.MainWindow_ViewNothingToMove)) return;
-        if (!CanManageFolder(node!.Folder!, "moved")) return;
+        if (!CanManageFolder(node!.Folder!, MainViewModel.FolderCrudAction.Move)) return;
 
         if (_vm.CachedFolders.Count == 0) return;
         var picker = FolderPickerWindow.ForFolderMoveCopy(
@@ -9071,7 +9071,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var fileDialog = new Microsoft.Win32.OpenFileDialog
             {
                 Title = Strings.MainWindow_ChooseSoundFileTitle,
-                Filter = Strings.MainWindow_SoundFileFilter,
+                Filter = $"{Strings.MainWindow_SoundFilesType} (*.wav;*.mp3)|*.wav;*.mp3",
             };
             return SafeModal.ShowDialog(fileDialog, dialog) == true ? fileDialog.FileName : null;
         };

@@ -4702,15 +4702,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Calendar response sent: {0} — {1}..
-        /// </summary>
-        public static string MainVm_ResponseSent {
-            get {
-                return ResourceManager.GetString("MainVm_ResponseSent", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Calendar response sent: accepted — {0}..
         /// </summary>
         public static string MainVm_ResponseSentAccepted {
@@ -5616,15 +5607,6 @@ namespace QuickMail.Resources {
         public static string MainVm_YouDeclined {
             get {
                 return ResourceManager.GetString("MainVm_YouDeclined", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You {0} this meeting. It&apos;s been added to your calendar, and your reply was sent to the organizer..
-        /// </summary>
-        public static string MainVm_YouResponded {
-            get {
-                return ResourceManager.GetString("MainVm_YouResponded", resourceCulture);
             }
         }
         
@@ -7281,6 +7263,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_AgendaViewName {
             get {
                 return ResourceManager.GetString("MainWindow_AgendaViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All files.
+        /// </summary>
+        public static string MainWindow_AllFilesType {
+            get {
+                return ResourceManager.GetString("MainWindow_AllFilesType", resourceCulture);
             }
         }
         
@@ -10138,20 +10129,20 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Calendar files (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|All files (*.*)|*.*.
+        ///   Looks up a localized string similar to Calendar files.
         /// </summary>
-        public static string MainWindow_IcsOpenFilter {
+        public static string MainWindow_IcsFilesType {
             get {
-                return ResourceManager.GetString("MainWindow_IcsOpenFilter", resourceCulture);
+                return ResourceManager.GetString("MainWindow_IcsFilesType", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Calendar file (*.ics)|*.ics|All files (*.*)|*.*.
+        ///   Looks up a localized string similar to Calendar file.
         /// </summary>
-        public static string MainWindow_IcsSaveFilter {
+        public static string MainWindow_IcsFileType {
             get {
-                return ResourceManager.GetString("MainWindow_IcsSaveFilter", resourceCulture);
+                return ResourceManager.GetString("MainWindow_IcsFileType", resourceCulture);
             }
         }
         
@@ -11965,11 +11956,11 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to QuickMail settings (*{0})|*{0}|All files (*.*)|*.*.
+        ///   Looks up a localized string similar to QuickMail settings.
         /// </summary>
-        public static string MainWindow_SettingsFileFilter {
+        public static string MainWindow_SettingsFileType {
             get {
-                return ResourceManager.GetString("MainWindow_SettingsFileFilter", resourceCulture);
+                return ResourceManager.GetString("MainWindow_SettingsFileType", resourceCulture);
             }
         }
         
@@ -12010,11 +12001,11 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Sound files (*.wav;*.mp3)|*.wav;*.mp3.
+        ///   Looks up a localized string similar to Sound files.
         /// </summary>
-        public static string MainWindow_SoundFileFilter {
+        public static string MainWindow_SoundFilesType {
             get {
-                return ResourceManager.GetString("MainWindow_SoundFileFilter", resourceCulture);
+                return ResourceManager.GetString("MainWindow_SoundFilesType", resourceCulture);
             }
         }
         
