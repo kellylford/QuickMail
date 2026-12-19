@@ -409,6 +409,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // digits, so "\x00AllMail" parses as \x00A (0x0A = LF) + "llMail", not NUL + "AllMail".
     // A-F are valid hex digits, and every virtual-folder name starts with "All…" or
     // "Account…", both beginning with A.
+    //
+    // These are singletons compared by reference (SelectedFolder == AllMailFolder), so they stay
+    // static readonly objects. Their DisplayName is read from Strings once, when the type loads,
+    // in the UI language then in force: nothing may touch MainViewModel before UiLanguage.Apply
+    // runs in App.OnStartup, or these names would stay in the language Windows started with.
 
     /// <summary>Child under the All Mail group: all non-excluded folders across all accounts.</summary>
     public static readonly MailFolderModel AllMailFolder = new()
@@ -1638,7 +1643,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // Resting state of the update entry: no newer release, so surface the running version instead
     // (issue #169) so the Help menu always answers "what am I running?". Display text only, so it
     // uses the full version: a test build reads "0.8.77-test.110.1" here, as in the About dialog.
-    private static string NoUpdateText => StringsHelper.Format(Strings.MainVm_NoUpdates, Helpers.AppVersion.Full);
+    internal static string NoUpdateText => StringsHelper.Format(Strings.MainVm_NoUpdates, Helpers.AppVersion.Full);
 
     // Help-menu label for the update entry. Always shown so users know the check exists and is
     // available on demand; NoUpdateText is the resting state, replaced with the version
@@ -1699,8 +1704,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>The window title for a folder or view: its name, then the search or filter, then the app.</summary>
     private string WindowTitleFor(string place) =>
-        IsSearchFiltering ? StringsHelper.Format(Strings.MainVm_WindowTitleSearch, place, SearchText)
-        : IsFilterActive  ? StringsHelper.Format(Strings.MainVm_WindowTitleFilter, place, FilterLabel)
+        WindowTitleText(place, IsSearchFiltering ? SearchText : null, IsFilterActive ? FilterLabel : null);
+
+    /// <summary>
+    /// The title for <paramref name="place"/>: with what is being searched for when
+    /// <paramref name="search"/> is not null, else with the filter's name when <paramref name="filter"/>
+    /// is not null, else the place alone. Each is one whole sentence in Strings.
+    /// </summary>
+    internal static string WindowTitleText(string place, string? search, string? filter) =>
+        search != null   ? StringsHelper.Format(Strings.MainVm_WindowTitleSearch, place, search)
+        : filter != null ? StringsHelper.Format(Strings.MainVm_WindowTitleFilter, place, filter)
         : StringsHelper.Format(Strings.MainVm_WindowTitle, place);
 
     // ── Tab & Window Management (Phase 6) ────────────────────────────────────────
@@ -4703,17 +4716,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var notRun = _lastRulesRunTime == default;
-        var timeStr = notRun ? string.Empty : RegionalDates.ShortTime(_lastRulesRunTime);
-
-        RulesStatusText = (_lastRulesMatchCount > 0, notRun) switch
-        {
-            (true, true)  => StringsHelper.Format(Strings.MainVm_RulesStatusMatchedNotRun, active, disabled, _lastRulesMatchCount),
-            (true, false) => StringsHelper.Format(Strings.MainVm_RulesStatusMatched, active, disabled, _lastRulesMatchCount, timeStr),
-            (false, true) => StringsHelper.Format(Strings.MainVm_RulesStatusNotRun, active, disabled),
-            _             => StringsHelper.Format(Strings.MainVm_RulesStatus, active, disabled, timeStr),
-        };
+        RulesStatusText = RulesSummaryText(active, disabled, _lastRulesMatchCount,
+            _lastRulesRunTime == default ? null : RegionalDates.ShortTime(_lastRulesRunTime));
     }
+
+    /// <summary>
+    /// The status bar's rules summary when some rules are active. <paramref name="lastRun"/> is the
+    /// time the rules last ran, or null when they have not run yet.
+    /// </summary>
+    internal static string RulesSummaryText(int active, int disabled, int matched, string? lastRun) =>
+        (matched > 0, lastRun == null) switch
+        {
+            (true, true)  => StringsHelper.Format(Strings.MainVm_RulesStatusMatchedNotRun, active, disabled, matched),
+            (true, false) => StringsHelper.Format(Strings.MainVm_RulesStatusMatched, active, disabled, matched, lastRun),
+            (false, true) => StringsHelper.Format(Strings.MainVm_RulesStatusNotRun, active, disabled),
+            _             => StringsHelper.Format(Strings.MainVm_RulesStatus, active, disabled, lastRun),
+        };
 
     // Stores raw messages and applies all active filters.
     private void SetMessages(IEnumerable<MailMessageSummary> messages)
@@ -8216,7 +8234,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (loadVersion == _folderLoadVersion)
                 StatusText = StringsHelper.Format(Strings.MainVm_FailedToLoadName, displayName, ex.Message);
-            LogService.Log($"Fetch{displayName.Replace(" ", "")}", ex);
+            // Tagged from the sentinel, not the display name, so the log reads the same in every language.
+            LogService.Log($"Fetch{fullName.TrimStart('\0')}", ex);
         }
         finally
         {
@@ -8258,6 +8277,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     // ── Delete / Trash ───────────────────────────────────────────────────────────
 
+    /// <summary>The status line after <paramref name="count"/> messages are marked read.</summary>
+    internal static string MarkedReadText(int count) =>
+        StringsHelper.Count(count, Strings.MainVm_MarkedRead_One, Strings.MainVm_MarkedRead_Other);
+
     public Task MarkMessagesReadAsync(IReadOnlyList<MailMessageSummary> messages)
     {
         var unread = messages.Where(m => !m.IsRead).ToList();
@@ -8266,7 +8289,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var m in unread)
             m.IsRead = true;
 
-        StatusText = StringsHelper.Count(unread.Count, Strings.MainVm_MarkedRead_One, Strings.MainVm_MarkedRead_Other);
+        StatusText = MarkedReadText(unread.Count);
 
         _localStore.UpdateIsReadBatchAsync(
                 unread.Select(m => (m.AccountId, m.FolderName, m.MessageId)), true)
@@ -8758,12 +8781,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _sounds?.Play(SoundEvent.MessageDeleted);
         var names = kept.Select(m => m.AccountId).Distinct().Select(NoTrashAccountName).ToList();
-        var keptText = names.Count == 1
-            ? StringsHelper.Count(kept.Count, Strings.MainVm_KeptNoTrash_One, Strings.MainVm_KeptNoTrash_Other, names[0])
-            : StringsHelper.Count(kept.Count, Strings.MainVm_KeptNoTrashAccounts_One, Strings.MainVm_KeptNoTrashAccounts_Other, string.Join(", ", names));
-        SetStatus(StringsHelper.Format(Strings.MainVm_TwoSentences,
-                StringsHelper.Count(deleted, Strings.MainVm_Deleted_One, Strings.MainVm_Deleted_Other), keptText),
-            AnnouncementCategory.Result);
+        SetStatus(KeptForNoTrashText(deleted, kept.Count, names), AnnouncementCategory.Result);
+    }
+
+    /// <summary>
+    /// What a delete says when <paramref name="kept"/> messages stayed because the accounts named in
+    /// <paramref name="accounts"/> have no Trash folder and the user chose not to delete them for good.
+    /// </summary>
+    internal static string KeptForNoTrashText(int deleted, int kept, IReadOnlyList<string> accounts)
+    {
+        var keptText = accounts.Count == 1
+            ? StringsHelper.Count(kept, Strings.MainVm_KeptNoTrash_One, Strings.MainVm_KeptNoTrash_Other, accounts[0])
+            : StringsHelper.Count(kept, Strings.MainVm_KeptNoTrashAccounts_One, Strings.MainVm_KeptNoTrashAccounts_Other, string.Join(", ", accounts));
+        return StringsHelper.Format(Strings.MainVm_TwoSentences,
+            StringsHelper.Count(deleted, Strings.MainVm_Deleted_One, Strings.MainVm_Deleted_Other), keptText);
     }
 
     // ── Archive (issue #318) ──────────────────────────────────────────────────────
@@ -9382,7 +9413,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     for (int i = 0; i < selected.Count; i++)
                     {
                         var att = selected[i];
-                        StatusText = StringsHelper.Count(total, Strings.MainVm_DownloadingAttachment_One, Strings.MainVm_DownloadingAttachment_Other, i + 1);
+                        StatusText = DownloadingAttachmentText(i + 1, total);
                         Announce(StatusText, AnnouncementCategory.Status);
                         if (!att.IsLoaded && att.PartSpecifier != null)
                         {
@@ -10002,6 +10033,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SetStatus(string.Join(" ", problems), AnnouncementCategory.Result);
         ComposeRequested?.Invoke(model);
     }
+
+    /// <summary>"Downloading 2 of 3 attachments…" — said by Forward while it downloads attachment <paramref name="position"/>.</summary>
+    internal static string DownloadingAttachmentText(int position, int total) =>
+        StringsHelper.Count(total, Strings.MainVm_DownloadingAttachment_One, Strings.MainVm_DownloadingAttachment_Other, position);
 
     /// <summary>"2 of 3 attachments included (1 could not be downloaded)." — said by Forward and Edit as New.</summary>
     private static string AttachmentsIncludedText(int included, int total, int failed) =>
@@ -10748,17 +10783,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Why <paramref name="folder"/> cannot be moved or deleted, or null when it can. Asked by the
     /// folder tree before it opens a confirmation or picker, so the user hears the reason instead of
-    /// confirming something that can only fail. <paramref name="verb"/> is the past participle the
-    /// sentence needs ("moved", "deleted"). Kept for callers not yet on <see cref="FolderCrudAction"/>;
-    /// any other verb is treated as "deleted".
+    /// confirming something that can only fail. <paramref name="verb"/> only picks the action: "moved"
+    /// is <see cref="FolderCrudAction.Move"/>, "deleted" is <see cref="FolderCrudAction.Delete"/>; the
+    /// sentence itself comes from Strings, so the verb never reaches the text. Kept for callers not
+    /// yet on <see cref="FolderCrudAction"/>.
     ///
     /// <para>Here rather than in <c>MainWindow</c>: which folders can be managed is a state decision,
     /// and code-behind is not where those live (see the MVVM rules). An account this ViewModel has
     /// never heard of is allowed through — a guard is not the place to invent a refusal, and the
     /// backend still answers for itself.</para>
     /// </summary>
-    public string? FolderCrudRefusal(MailFolderModel folder, string verb) =>
-        FolderCrudRefusal(folder, verb == "moved" ? FolderCrudAction.Move : FolderCrudAction.Delete);
+    public string? FolderCrudRefusal(MailFolderModel folder, string verb)
+    {
+        Debug.Assert(verb is "moved" or "deleted", $"FolderCrudRefusal: unexpected verb '{verb}'.");
+        return FolderCrudRefusal(folder, verb == "moved" ? FolderCrudAction.Move : FolderCrudAction.Delete);
+    }
 
     /// <summary>
     /// Why <paramref name="folder"/> cannot be moved or deleted (<paramref name="action"/>), or null
@@ -13220,26 +13259,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _smtp.SendIcsReplyAsync(icsContent, account, password, invite.Organizer ?? "");
 
             var eventTitle = invite.Summary ?? Strings.MainVm_CalendarEventFallback;
-            HostAnnounce(partStat switch
-            {
-                "ACCEPTED"  => StringsHelper.Format(Strings.MainVm_ResponseSentAccepted, eventTitle),
-                "TENTATIVE" => StringsHelper.Format(Strings.MainVm_ResponseSentTentative, eventTitle),
-                "DECLINED"  => StringsHelper.Format(Strings.MainVm_ResponseSentDeclined, eventTitle),
-                _           => StringsHelper.Format(Strings.MainVm_ResponseSent, actionLabel, eventTitle),
-            });
+            HostAnnounce(InviteResponseSentText(partStat, actionLabel, eventTitle));
 
             // Say what actually happened. The event is upserted to the calendar for every response
             // (the block below runs regardless of partStat, so the calendar reflects the reply), but
             // the decline MESSAGE omits the calendar line — telling someone who declined "it's on your
             // calendar" would read oddly. This is the reliable, in-document confirmation the reporter
             // was missing (#329).
-            CardStatus(partStat switch
-            {
-                "ACCEPTED"  => Strings.MainVm_YouAccepted,
-                "TENTATIVE" => Strings.MainVm_YouTentativelyAccepted,
-                "DECLINED"  => Strings.MainVm_YouDeclined,
-                _           => StringsHelper.Format(Strings.MainVm_YouResponded, actionLabel),
-            });
+            CardStatus(InviteResponseCardText(partStat, actionLabel));
 
             // Update the calendar event's response status so the calendar pane reflects the reply.
             if (_calendarService != null && !string.IsNullOrEmpty(invite.Uid))
@@ -13290,6 +13317,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CardStatus(Strings.MainVm_ReplyFailedCard);
         }
     }
+
+    /// <summary>
+    /// What is said once a reply to an invitation is sent, by ICS PARTSTAT. <paramref name="actionLabel"/>
+    /// is used only for a PARTSTAT other than the three QuickMail sends.
+    /// </summary>
+    internal static string InviteResponseSentText(string partStat, string actionLabel, string eventTitle) => partStat switch
+    {
+        "ACCEPTED"  => StringsHelper.Format(Strings.MainVm_ResponseSentAccepted, eventTitle),
+        "TENTATIVE" => StringsHelper.Format(Strings.MainVm_ResponseSentTentative, eventTitle),
+        "DECLINED"  => StringsHelper.Format(Strings.MainVm_ResponseSentDeclined, eventTitle),
+        _           => StringsHelper.Format(Strings.MainVm_ResponseSent, actionLabel, eventTitle),
+    };
+
+    /// <summary>The invitation card's confirmation once a reply is sent, by ICS PARTSTAT.</summary>
+    internal static string InviteResponseCardText(string partStat, string actionLabel) => partStat switch
+    {
+        "ACCEPTED"  => Strings.MainVm_YouAccepted,
+        "TENTATIVE" => Strings.MainVm_YouTentativelyAccepted,
+        "DECLINED"  => Strings.MainVm_YouDeclined,
+        _           => StringsHelper.Format(Strings.MainVm_YouResponded, actionLabel),
+    };
 
     // ── Calendar folder activation ───────────────────────────────────────────────
 
@@ -13504,14 +13552,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 if (!_firedReminders.Add((e.Uid, start))) continue;
                 var minutes = Math.Max(1, (int)Math.Round((start - now).TotalMinutes));
-                var title = string.IsNullOrWhiteSpace(e.Summary) ? Strings.MainVm_Appointment : e.Summary;
-                var body = string.IsNullOrWhiteSpace(e.Location)
-                    ? StringsHelper.Count(minutes, Strings.MainVm_ReminderBody_One, Strings.MainVm_ReminderBody_Other, start)
-                    : StringsHelper.Count(minutes, Strings.MainVm_ReminderBodyAt_One, Strings.MainVm_ReminderBodyAt_Other, start, e.Location);
+                var (title, body, spoken) = ReminderTexts(e.Summary, e.Location, minutes, start);
                 _notifications?.ShowInfo(title, body, silent: _sounds?.SilencesToasts == true);
                 _sounds?.Play(SoundEvent.CalendarReminder);
-                Announce(StringsHelper.Count(minutes, Strings.MainVm_Reminder_One, Strings.MainVm_Reminder_Other, title, start),
-                         AnnouncementCategory.Result);
+                Announce(spoken, AnnouncementCategory.Result);
             }
         }
 
@@ -13528,6 +13572,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // pandoc-generated id on every heading beneath it. "Moving to the ARM version on a Snapdragon
     // PC" is a "### " under "Installing and Updating QuickMail", hence page + fragment rather than
     // a page of its own. Both halves are asserted against docs/USER-GUIDE.md by NativeArmNoticeTests.
+    /// <summary>
+    /// A reminder's notification title and text, and what is said, for an appointment
+    /// <paramref name="minutes"/> minutes away that starts at <paramref name="start"/>.
+    /// </summary>
+    internal static (string Title, string Body, string Spoken) ReminderTexts(
+        string? summary, string? location, int minutes, DateTime start)
+    {
+        var title = string.IsNullOrWhiteSpace(summary) ? Strings.MainVm_Appointment : summary;
+        var body = string.IsNullOrWhiteSpace(location)
+            ? StringsHelper.Count(minutes, Strings.MainVm_ReminderBody_One, Strings.MainVm_ReminderBody_Other, start)
+            : StringsHelper.Count(minutes, Strings.MainVm_ReminderBodyAt_One, Strings.MainVm_ReminderBodyAt_Other, start, location);
+        return (title, body, StringsHelper.Count(minutes, Strings.MainVm_Reminder_One, Strings.MainVm_Reminder_Other, title, start));
+    }
+
     internal const string ArmSwitchGuideAnchor = "moving-to-the-arm-version-on-a-snapdragon-pc";
     internal const string ArmSwitchGuideUrl =
         $"https://kellylford.github.io/QuickMail/installing-and-updating-quickmail.html#{ArmSwitchGuideAnchor}";

@@ -3693,7 +3693,7 @@
   </data>
   <data name="MainVm_ThisAccount" xml:space="preserve">
     <value>This account</value>
-    <comment>Used in place of an account's name when it has none, at the start of a sentence, as in: This account has no Trash folder.</comment>
+    <comment>Used in place of an account's name when it has none. It starts the sentence in MainVm_NoTrashCannotRecover (This account has no Trash folder, …) and is also put mid-sentence, as {1}, in MainVm_KeptNoTrash and MainVm_KeptNoTrashAccounts (… because This account has no Trash folder.). English keeps the capital T in both.</comment>
   </data>
   <data name="MainVm_MessageNotDeleted" xml:space="preserve">
     <value>The message was not deleted.</value>
@@ -4321,67 +4321,67 @@
   </data>
   <data name="MainVm_ModeAgenda" xml:space="preserve">
     <value>Agenda</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeAgendaHeader" xml:space="preserve">
     <value>_Agenda</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeDay" xml:space="preserve">
     <value>Day</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeDayHeader" xml:space="preserve">
     <value>_Day</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeWeek" xml:space="preserve">
     <value>Week</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeWeekHeader" xml:space="preserve">
     <value>_Week</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeMonth" xml:space="preserve">
     <value>Month</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeMonthHeader" xml:space="preserve">
     <value>M_onth</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Agenda, Day, Week, Month.</comment>
   </data>
   <data name="MainVm_ModeMessages" xml:space="preserve">
     <value>Messages</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
   </data>
   <data name="MainVm_ModeMessagesHeader" xml:space="preserve">
     <value>_Messages</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To.</comment>
   </data>
   <data name="MainVm_ModeConversations" xml:space="preserve">
     <value>Conversations</value>
-    <comment>View menu and View Mode button: name of a view mode.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
   </data>
   <data name="MainVm_ModeConversationsHeader" xml:space="preserve">
     <value>_Conversations</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To.</comment>
   </data>
   <data name="MainVm_ModeFrom" xml:space="preserve">
     <value>From</value>
-    <comment>View menu and View Mode button: name of a view mode. Messages grouped by sender.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender.</comment>
   </data>
   <data name="MainVm_ModeFromHeader" xml:space="preserve">
     <value>_From</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key. Messages grouped by sender.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To. Messages grouped by sender.</comment>
   </data>
   <data name="MainVm_ModeTo" xml:space="preserve">
     <value>To</value>
-    <comment>View menu and View Mode button: name of a view mode. Messages grouped by recipient.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
   </data>
   <data name="MainVm_ModeToHeader" xml:space="preserve">
     <value>_To</value>
-    <comment>View menu: menu item for a view mode. The underscore marks the access key. Messages grouped by recipient.</comment>
+    <comment>View mode menu item, in View &gt; View Mode and in the menu of the View mode button on the toolbar. The underscore marks the access key, which must be unique among these: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
   </data>
   <data name="MainVm_CompactDensity" xml:space="preserve">
     <value>Compact density.</value>
