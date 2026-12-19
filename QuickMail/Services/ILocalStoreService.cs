@@ -31,9 +31,10 @@ public interface ILocalStoreService
     /// <summary>
     /// Drops the cached body of each message in these accounts that was decoded as Latin-1 before the
     /// legacy code pages were registered (#1280): its text holds a C1 control character (windows-1252
-    /// read as Latin-1), or its HTML names a charset such as windows-1256, koi8-r, iso-2022-jp or big5.
+    /// read as Latin-1), or its HTML declares a charset such as windows-1256, koi8-r, iso-2022-jp or big5
+    /// (see <c>LegacyCharsetCacheRepair.LooksMisdecoded</c>).
     /// Each downloads again the next time it is opened or fetched for offline reading, and the list
-    /// preview built from the same decode is cleared so it is rebuilt. A message whose body backs a
+    /// preview built from the same decode is cleared, to be rebuilt when the message is opened. A message whose body backs a
     /// calendar invite is left alone. Returns how many bodies were dropped. Never give it a POP3
     /// account: there the cache is the only copy.
     /// </summary>

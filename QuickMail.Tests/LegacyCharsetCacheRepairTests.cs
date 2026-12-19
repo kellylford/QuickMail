@@ -59,6 +59,9 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
     [InlineData("<meta charset=\"iso-8859-2\">")]
     [InlineData("<meta charset=\"iso-8859-15\">")]
     [InlineData("<meta charset=\"windows-874\">")]
+    [InlineData("<meta charset=\"ks_c_5601-1987\">")]
+    [InlineData("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1252\">")]
+    [InlineData("<meta http-equiv='Content-Type' content='text/html; Charset = GBK'>")]
     public async Task ABodyWhoseHtmlNamesALegacyCharsetIsDropped(string meta)
     {
         var (store, _) = NewStore();
@@ -74,6 +77,11 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
     [InlineData("<meta charset=\"iso-8859-1\">")]
     [InlineData("<meta charset=\"us-ascii\">")]
     [InlineData("")]
+    // The names outside a charset declaration: in a base64 picture, a tracking link, a file name, prose.
+    [InlineData("<img src=\"data:image/png;base64,iVBORw0KGgoAAAgbkAAAbig5AAAA\">")]
+    [InlineData("<a href=\"https://t.example.com/c/AbgbKz9euc-jp?u=big5\">link</a>")]
+    [InlineData("<p>Use cp1252 in the export, or the euc-jp page.</p>")]
+    [InlineData("<p>A\u00A0non-breaking space</p>")]
     public async Task ABodyInACharsetDotNetAlwaysHadIsKept(string meta)
     {
         var (store, _) = NewStore();

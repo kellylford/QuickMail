@@ -831,70 +831,67 @@ public partial class LocalStoreService : ILocalStoreService
         if (ids.Count == 0) return 0;
 
         await using var conn = await OpenAsync();
-        await using var tx   = await conn.BeginTransactionAsync();
         int dropped = 0;
         foreach (var id in ids)
         {
-            // Mark the rows first, so the previews built from the same bad decode can be cleared with them.
-            await using (var mark = conn.CreateCommand())
+            // Read first and test each body once in C#: SQL pattern matching over every cached body was
+            // measured at about 1.4 ms a body. Only the keys are kept.
+            var bodies = new List<(string Uid, string Folder)>();
+            await using (var read = conn.CreateCommand())
             {
-                mark.CommandText =
-                    "CREATE TEMP TABLE IF NOT EXISTS charset_fix (unique_id TEXT, folder_name TEXT);" +
-                    "DELETE FROM charset_fix;" +
-                    "INSERT INTO charset_fix SELECT unique_id, folder_name FROM MessageDetail " +
-                    "WHERE account_id = $aid AND (calendar_ics IS NULL OR calendar_ics = '') " +
-                    $"AND ({MisdecodedBodySql});";
-                mark.Parameters.AddWithValue("$aid", id.ToString());
-                await mark.ExecuteNonQueryAsync();
+                read.CommandText =
+                    "SELECT unique_id, folder_name, plain_body, html_body FROM MessageDetail " +
+                    "WHERE account_id = $aid AND (calendar_ics IS NULL OR calendar_ics = '');";
+                read.Parameters.AddWithValue("$aid", id.ToString());
+                await using var r = await read.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                {
+                    var plain = r.IsDBNull(2) ? string.Empty : r.GetString(2);
+                    var html  = r.IsDBNull(3) ? string.Empty : r.GetString(3);
+                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html))
+                        bodies.Add((r.GetString(0), r.GetString(1)));
+                }
             }
 
-            // An empty preview is rebuilt the next time the message is opened. A preview with the control
-            // characters is cleared even when its body wasn't dropped (a plain-text body named no charset).
-            await using (var previews = conn.CreateCommand())
+            // A preview with the C1 mark is cleared even when its body is kept (a plain-text body in a
+            // charset the body test can't recognise, or no cached body at all).
+            var previews = new List<(string Uid, string Folder)>(bodies);
+            await using (var read = conn.CreateCommand())
             {
-                previews.CommandText =
-                    "UPDATE MessageSummary SET preview_text = '' WHERE account_id = $aid AND (" +
-                    "(unique_id, folder_name) IN (SELECT unique_id, folder_name FROM charset_fix) " +
-                    $"OR preview_text GLOB {C1Glob});";
-                previews.Parameters.AddWithValue("$aid", id.ToString());
-                await previews.ExecuteNonQueryAsync();
+                read.CommandText = "SELECT unique_id, folder_name, preview_text FROM MessageSummary WHERE account_id = $aid;";
+                read.Parameters.AddWithValue("$aid", id.ToString());
+                await using var r = await read.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                    if (!r.IsDBNull(2) && LegacyCharsetCacheRepair.HasC1(r.GetString(2)))
+                        previews.Add((r.GetString(0), r.GetString(1)));
             }
+            if (previews.Count == 0) continue;
 
-            // The search index's delete trigger follows the rows.
-            await using var drop = conn.CreateCommand();
-            drop.CommandText =
-                "DELETE FROM MessageDetail WHERE account_id = $aid " +
-                "AND (unique_id, folder_name) IN (SELECT unique_id, folder_name FROM charset_fix);";
-            drop.Parameters.AddWithValue("$aid", id.ToString());
-            dropped += await drop.ExecuteNonQueryAsync();
+            // One short transaction per account, so sync isn't held off for long. An empty preview is
+            // rebuilt the next time the message is opened. The search index's delete trigger follows the rows.
+            await using var tx = await conn.BeginTransactionAsync();
+            await using (var clear = conn.CreateCommand())
+            {
+                clear.Transaction = (SqliteTransaction)tx;
+                clear.CommandText = "UPDATE MessageSummary SET preview_text = '' WHERE account_id = $aid AND unique_id = $uid AND folder_name = $fn;";
+                var aid = clear.Parameters.AddWithValue("$aid", id.ToString());
+                var uid = clear.Parameters.Add("$uid", SqliteType.Text);
+                var fn  = clear.Parameters.Add("$fn", SqliteType.Text);
+                foreach (var (u, f) in previews) { uid.Value = u; fn.Value = f; await clear.ExecuteNonQueryAsync(); }
+            }
+            await using (var drop = conn.CreateCommand())
+            {
+                drop.Transaction = (SqliteTransaction)tx;
+                drop.CommandText = "DELETE FROM MessageDetail WHERE account_id = $aid AND unique_id = $uid AND folder_name = $fn;";
+                drop.Parameters.AddWithValue("$aid", id.ToString());
+                var uid = drop.Parameters.Add("$uid", SqliteType.Text);
+                var fn  = drop.Parameters.Add("$fn", SqliteType.Text);
+                foreach (var (u, f) in bodies) { uid.Value = u; fn.Value = f; dropped += await drop.ExecuteNonQueryAsync(); }
+            }
+            await tx.CommitAsync();
         }
-        await tx.CommitAsync();
         return dropped;
     }
-
-    /// <summary>
-    /// A GLOB that matches text holding a C1 control character (U+0080 to U+009F). Latin-1 turns a
-    /// windows-1252 byte 0x80 to 0x9F (curly quotes, dashes, the euro sign) into one, and no real mail
-    /// text contains them, so they are the exact mark of a windows-1252 part read without the code page.
-    /// </summary>
-    private const string C1Glob = "('*[' || char(128) || '-' || char(159) || ']*')";
-
-    /// <summary>
-    /// A cached body decoded without the legacy code pages (#1280): it has the C1 mark above, or its HTML
-    /// names a charset .NET leaves out until <c>CodePagesEncodingProvider</c> is registered. Latin-1
-    /// (iso-8859-1), us-ascii and the UTF encodings were always there and are not matched. A body that
-    /// only mentions one of these names is downloaded again too, which costs one fetch and changes nothing.
-    /// </summary>
-    private const string MisdecodedBodySql =
-        $"plain_body GLOB {C1Glob} OR html_body GLOB {C1Glob} OR " +
-        "lower(html_body) GLOB '*windows-125[0-8]*' OR lower(html_body) GLOB '*windows-874*' OR " +
-        "lower(html_body) GLOB '*cp125[0-8]*' OR lower(html_body) GLOB '*koi8-*' OR " +
-        "lower(html_body) GLOB '*iso-8859-[2-9]*' OR lower(html_body) GLOB '*iso-8859-1[0-6]*' OR " +
-        "lower(html_body) GLOB '*iso-2022-*' OR lower(html_body) GLOB '*shift[_-]jis*' OR " +
-        "lower(html_body) GLOB '*gb2312*' OR lower(html_body) GLOB '*gbk*' OR " +
-        "lower(html_body) GLOB '*gb18030*' OR lower(html_body) GLOB '*big5*' OR " +
-        "lower(html_body) GLOB '*euc-[jkc]*' OR lower(html_body) GLOB '*ibm866*' OR " +
-        "lower(html_body) GLOB '*tis-620*'";
 
     // ── Folders (#516) ───────────────────────────────────────────────────────────
 
