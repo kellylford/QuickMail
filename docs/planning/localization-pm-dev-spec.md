@@ -231,7 +231,7 @@ v1 does nothing RTL-specific. The documented follow-on: bind each window's `Flow
 
 - **Zero-regression extraction:** English build passes the Scenario-1 gate after every phase; `XamlParseTests` and full test suite stay green throughout.
 - **Complete spoken surface:** in any enabled language, a keyboard-only, speech-on walkthrough of the core mail flows encounters no English strings.
-- **Translator-ready:** producing a new language draft is a one-step operation (copy `Strings.resx` → AI translate → review against checklist), with no code changes required until the language is enabled in the picker.
+- **Translator-ready:** producing a new language draft is a one-step operation (copy `Strings.resx` → translate → review against checklist), with no code changes required until the language is enabled in the picker. As built: each entry in a `Strings.<lang>.resx` has a comment whose first line is `Translates: ` and the English it translates; a translator's own note can follow on later lines. A test fails when that English no longer matches `Strings.resx`, so a changed English string is re-translated or dropped.
 - **No new dependencies:** localization ships on `.resx` + `CultureInfo` alone.
 - **Future-proofing:** new features after Phase 1 add strings as resources from day one; no inline plural ternaries pass review.
 

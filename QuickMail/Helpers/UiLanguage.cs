@@ -191,8 +191,10 @@ public static class UiLanguage
     /// language QuickMail is shown in, as Windows' language settings do ("Nederlands (Dutch)" in
     /// English, "English (Engels)" in Dutch). The current language, or one whose two names are
     /// the same, is just its own name. Someone shown a language they can't read still finds their
-    /// own. The second name comes from the platform's language data (ICU), in
-    /// <paramref name="ui"/>'s language.
+    /// own. The second name comes from ICU, in <paramref name="ui"/>'s language. Windows before
+    /// 10 version 1903 has no ICU, and .NET's NLS fallback names a language in the Windows display
+    /// language instead, so there the second name may be in that language or match the first and
+    /// be left out. The list still works; only that second name differs.
     /// </summary>
     public static string ListedName(string tag, CultureInfo ui)
     {

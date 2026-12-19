@@ -335,7 +335,9 @@ public class LocalizationTests
     // Each translated string records the English it was translated from ("Translates: …"). When
     // the English changes, as a sync from main can do, the translation no longer says what the
     // app now says, and this fails: drop the string so it shows the new English, or have the
-    // translator redo it and update the comment.
+    // translator redo it and update the comment. The record is the comment's first line; a
+    // translator's own note can follow on later lines. A key removed from the English fails
+    // EveryTranslationKeepsThePlaceholdersAndPluralPairsOfTheEnglish instead.
     [Fact]
     public void EveryTranslatedStringStillTranslatesTheCurrentEnglish()
     {
@@ -351,10 +353,10 @@ public class LocalizationTests
             foreach (var d in XDocument.Load(file).Root!.Elements("data"))
             {
                 var key = (string)d.Attribute("name")!;
-                var comment = (string?)d.Element("comment") ?? "";
+                var comment = ((string?)d.Element("comment") ?? "").Split('\n')[0].TrimEnd('\r');
                 const string prefix = "Translates: ";
                 if (!comment.StartsWith(prefix, StringComparison.Ordinal))
-                    stale.Add($"{Path.GetFileName(file)} {key}: no \"{prefix}\" comment recording its English");
+                    stale.Add($"{Path.GetFileName(file)} {key}: its comment must start with \"{prefix}\" and the English it translates, on a line of its own");
                 else if (english.TryGetValue(key, out var now) && comment[prefix.Length..] != now)
                     stale.Add($"{Path.GetFileName(file)} {key}: translated from \"{comment[prefix.Length..]}\", the English is now \"{now}\"");
                 checkedCount++;
