@@ -3623,6 +3623,10 @@
     <value>Flag</value>
     <comment>Command palette (Ctrl+Shift+P): the category shown for every "Flag" command, in every window (the Manage Flags window's commands). One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
   </data>
+  <data name="Styles_MoreCommandsName" xml:space="preserve">
+    <value>More commands</value>
+    <comment>Screen reader name of the » button at the right end of any toolbar too narrow for all its buttons; it opens a list of the buttons that didn't fit. Used by every toolbar in the app.</comment>
+  </data>
   <data name="MainVmParts_ExportSettingsCommand" xml:space="preserve">
     <value>Export Settings…</value>
     <comment>Command palette: command that exports settings to a file.</comment>
