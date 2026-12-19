@@ -5889,7 +5889,7 @@
   </data>
   <data name="Settings_ConfirmBeforeEmptyingTrashName" xml:space="preserve">
     <value>Confirm before emptying trash</value>
-    <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Its visible text is Settings_ConfirmBeforeEmptyingTrash; keep this a short label.</comment>
+    <comment>Settings window, General tab, Mail Actions group: screen reader name of the check box. Use the same words as Settings_ConfirmBeforeEmptyingTrash, without the underscore.</comment>
   </data>
   <data name="Settings_RecommendedEmptyingTrashCannotBeUndone" xml:space="preserve">
     <value>Recommended: emptying trash cannot be undone.</value>
@@ -6101,7 +6101,7 @@
   </data>
   <data name="Settings_AutomaticallySaveDraftsWhileComposingName" xml:space="preserve">
     <value>Automatically save drafts while composing</value>
-    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Its visible text is Settings_AutomaticallySaveDraftsWhileComposing; keep this a short label.</comment>
+    <comment>Settings window, General tab, Composing group: screen reader name of the check box. Use the same words as Settings_AutomaticallySaveDraftsWhileComposing, without the underscore.</comment>
   </data>
   <data name="Settings_AutoSaveIsQuietTheTime" xml:space="preserve">
     <value>Auto-save is quiet: the time of the last save shows in the compose status row. A failed save is announced once.</value>
@@ -6273,11 +6273,11 @@
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingName" xml:space="preserve">
     <value>Announce formatting while navigating in HTML compose</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Its visible text is Settings_AnnounceFormattingWhileNavigatingInHTML; keep this a short label.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the check box. Use the same words as Settings_AnnounceFormattingWhileNavigatingInHTML, without the underscore.</comment>
   </data>
   <data name="Settings_AnnounceFormattingWhileNavigatingHelp" xml:space="preserve">
     <value>Says the block type, such as the heading level, when the caret moves to a different paragraph.</value>
-    <comment>Settings, General tab: screen reader help text of the "Announce formatting while navigating in HTML compose" check box; says what "formatting" means there.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader help text (description) of the "Announce formatting while navigating in HTML compose" check box; says what "formatting" means there.</comment>
   </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Which fields message list rows speak, and in what order, is set in View → Message List Fields.</value>
