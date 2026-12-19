@@ -7,9 +7,9 @@ using Xunit;
 namespace QuickMail.Tests;
 
 /// <summary>
-/// Closing a new message hands activation back to the window it was opened from, even after the user
-/// has been to another program and back (found in 0.8.83 acceptance testing: Notepad came forward and
-/// took the next key). Real windows and real activation; the third window stands in for the other program.
+/// Closing a new message hands activation back to QuickMail, even after the user has been to another
+/// program and back (#1352: Notepad came forward and took the next key). Real windows and real
+/// activation; the window called "Notepad" stands in for the other program.
 /// </summary>
 [Collection("WpfTests")]
 public class ReturnToOpenerTests
@@ -29,20 +29,32 @@ public class ReturnToOpenerTests
         return w;
     }
 
-    [StaFact]
-    public void ClosingAfterATripToAnotherWindowActivatesTheOpener()
+    /// <summary>Activates the other program, then comes back to the compose window.</summary>
+    private static void TripAway(Window other, Window compose)
     {
-        var opener = NewWindow("Main");
-        var compose = NewWindow("New Message");
+        other.Activate();
+        DoEvents();
+        compose.Activate();
+        DoEvents();
+        Assert.True(compose.IsActive);
+    }
+
+    private static void CloseAll(params Window[] windows)
+    {
+        foreach (var w in windows) w.Close();
+    }
+
+    [StaFact]
+    public void ClosingAfterATripToAnotherProgramActivatesTheOpener()
+    {
+        var main = NewWindow("Main");
+        var opener = NewWindow("Message window");
+        var compose = NewWindow("Reply");
         var other = NewWindow("Notepad");
         try
         {
-            ReturnToOpener.Attach(compose, opener);
-            other.Activate();
-            DoEvents();
-            compose.Activate();   // back from the other program
-            DoEvents();
-            Assert.True(compose.IsActive);
+            ReturnToOpener.Attach(compose, opener, main);
+            TripAway(other, compose);
 
             compose.Close();
             DoEvents();
@@ -50,19 +62,64 @@ public class ReturnToOpenerTests
             Assert.True(opener.IsActive);
             Assert.False(other.IsActive);
         }
-        finally { other.Close(); opener.Close(); }
+        finally { CloseAll(other, opener, main); }
+    }
+
+    [StaFact]
+    public void AnOpenerThatHasClosedHandsBackToTheMainWindow()
+    {
+        // Opened from the address book or a message window the user has closed since.
+        var main = NewWindow("Main");
+        var opener = NewWindow("Address book");
+        var compose = NewWindow("New Message");
+        var other = NewWindow("Notepad");
+        try
+        {
+            ReturnToOpener.Attach(compose, opener, main);
+            opener.Close();
+            TripAway(other, compose);
+
+            compose.Close();
+            DoEvents();
+
+            Assert.True(main.IsActive);
+            Assert.False(other.IsActive);
+        }
+        finally { CloseAll(other, main); }
+    }
+
+    [StaFact]
+    public void AMinimizedOpenerIsPassedOver()
+    {
+        var main = NewWindow("Main");
+        var opener = NewWindow("Message window");
+        var compose = NewWindow("Reply");
+        var other = NewWindow("Notepad");
+        try
+        {
+            ReturnToOpener.Attach(compose, opener, main);
+            opener.WindowState = WindowState.Minimized;
+            TripAway(other, compose);
+
+            compose.Close();
+            DoEvents();
+
+            Assert.True(main.IsActive);
+            Assert.False(opener.IsActive);
+        }
+        finally { CloseAll(other, opener, main); }
     }
 
     [StaFact]
     public void AWindowClosedWhileTheUserIsElsewhereTakesNothingFromThem()
     {
         // A send that finishes after the user has switched away closes the window in the background.
-        var opener = NewWindow("Main");
+        var main = NewWindow("Main");
         var compose = NewWindow("New Message");
         var other = NewWindow("Notepad");
         try
         {
-            ReturnToOpener.Attach(compose, opener);
+            ReturnToOpener.Attach(compose, main, main);
             other.Activate();
             DoEvents();
             Assert.False(compose.IsActive);
@@ -71,56 +128,81 @@ public class ReturnToOpenerTests
             DoEvents();
 
             Assert.True(other.IsActive);
-            Assert.False(opener.IsActive);
+            Assert.False(main.IsActive);
         }
-        finally { other.Close(); opener.Close(); }
+        finally { CloseAll(other, main); }
     }
 
     [StaFact]
-    public void ACancelledCloseLeavesActivationAlone()
+    public void AWindowOpenedFromAnotherProgramHandsNothingBack()
     {
-        // "Save Draft?" answered Cancel: the window stays, and so does the user.
-        var opener = NewWindow("Main");
+        // An email file opened from File Explorer: no QuickMail window was active, so the opener is null
+        // and Windows returns the user to the program they came from.
+        var main = NewWindow("Main");
         var compose = NewWindow("New Message");
+        var explorer = NewWindow("File Explorer");
+        try
+        {
+            ReturnToOpener.Attach(compose, opener: null, main);
+            explorer.Activate();
+            DoEvents();
+            compose.Activate();
+            DoEvents();
+
+            compose.Close();
+            DoEvents();
+
+            Assert.False(main.IsActive);
+        }
+        finally { CloseAll(explorer, main); }
+    }
+
+    [StaFact]
+    public void NothingIsHandedBackWhileTheAppCloses()
+    {
+        var main = NewWindow("Main");
+        var compose = NewWindow("New Message");
+        var other = NewWindow("Notepad");
+        var closing = false;
+        try
+        {
+            ReturnToOpener.Attach(compose, main, main, () => closing);
+            TripAway(other, compose);
+            closing = true;
+
+            compose.Close();
+            DoEvents();
+
+            Assert.False(main.IsActive);
+        }
+        finally { CloseAll(other, main); }
+    }
+
+    [StaFact]
+    public void ACancelledCloseLeavesActivationAloneAndTheLaterCloseHandsBack()
+    {
+        // "Save Draft?": Cancel keeps the window; Yes cancels the first close, saves, then closes again.
+        var main = NewWindow("Main");
+        var compose = NewWindow("New Message");
+        var other = NewWindow("Notepad");
         void Cancel(object? s, CancelEventArgs e) => e.Cancel = true;
         compose.Closing += Cancel;   // the window's own handler comes first, as in ComposeWindow
         try
         {
-            ReturnToOpener.Attach(compose, opener);
-            compose.Activate();
-            DoEvents();
+            ReturnToOpener.Attach(compose, main, main);
+            TripAway(other, compose);
 
             compose.Close();
             DoEvents();
-
             Assert.True(compose.IsVisible);
             Assert.True(compose.IsActive);
 
-            // The close that goes through still hands back.
             compose.Closing -= Cancel;
             compose.Close();
             DoEvents();
-            Assert.True(opener.IsActive);
+            Assert.True(main.IsActive);
+            Assert.False(other.IsActive);
         }
-        finally { compose.Closing -= Cancel; compose.Close(); opener.Close(); }
-    }
-
-    [StaFact]
-    public void AnOpenerThatHasClosedIsNotActivated()
-    {
-        var opener = NewWindow("Message window");
-        var compose = NewWindow("Reply");
-        try
-        {
-            ReturnToOpener.Attach(compose, opener);
-            opener.Close();
-            compose.Activate();
-            DoEvents();
-
-            compose.Close();   // must not throw activating a closed window
-            DoEvents();
-            Assert.False(compose.IsVisible);
-        }
-        finally { compose.Close(); }
+        finally { compose.Closing -= Cancel; CloseAll(compose, other, main); }
     }
 }
