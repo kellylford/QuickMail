@@ -1885,4 +1885,1009 @@
     <value>Syncing — {0}</value>
     <comment>Main window, status bar: screen reader name of the progress bar shown while mail syncs. {0} is the status text.</comment>
   </data>
+  <!-- MainWindow code: MainWindow.xaml.cs, MainWindow.SettingsTransfer.cs -->
+  <data name="MainWindow_CmdViewFocusFolders" xml:space="preserve">
+    <value>Focus Folder Tree</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusFolders.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFolderPicker" xml:space="preserve">
+    <value>Go to Folder…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.folderPicker.</comment>
+  </data>
+  <data name="MainWindow_CmdViewGoToStartupFolder" xml:space="preserve">
+    <value>Go to Startup Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.goToStartupFolder.</comment>
+  </data>
+  <data name="MainWindow_CmdViewGoToStartupFolderDesc" xml:space="preserve">
+    <value>Return to your inbox: the folder QuickMail opens in</value>
+    <comment>Command palette: the description of the main window command view.goToStartupFolder (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdViewSearchFolders" xml:space="preserve">
+    <value>Search Folders…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.searchFolders.</comment>
+  </data>
+  <data name="MainWindow_CmdViewOpenViewMenu" xml:space="preserve">
+    <value>Open View Menu</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.openViewMenu.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusStatusBar" xml:space="preserve">
+    <value>Focus Status Bar</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusStatusBar.</comment>
+  </data>
+  <data name="MainWindow_CmdViewShowProperties" xml:space="preserve">
+    <value>View Properties</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.showProperties.</comment>
+  </data>
+  <data name="MainWindow_CmdContactsGrabAddresses" xml:space="preserve">
+    <value>Grab Addresses from Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command contacts.grabAddresses.</comment>
+  </data>
+  <data name="MainWindow_CmdContactsOpenAddressBook" xml:space="preserve">
+    <value>Address Book</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command contacts.openAddressBook.</comment>
+  </data>
+  <data name="MainWindow_CmdContactsSyncNow" xml:space="preserve">
+    <value>Sync Contacts Now</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command contacts.syncNow.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarSyncNow" xml:space="preserve">
+    <value>Sync Calendars Now</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.syncNow.</comment>
+  </data>
+  <data name="MainWindow_CmdSettingsOpen" xml:space="preserve">
+    <value>Settings…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command settings.open.</comment>
+  </data>
+  <data name="MainWindow_CmdSettingsToggleCustomAnnouncements" xml:space="preserve">
+    <value>Toggle Custom Announcements</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command settings.toggleCustomAnnouncements.</comment>
+  </data>
+  <data name="MainWindow_CmdSettingsToggleMuteSounds" xml:space="preserve">
+    <value>Mute All Sounds</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command settings.toggleMuteSounds.</comment>
+  </data>
+  <data name="MainWindow_CmdViewTogglePlainText" xml:space="preserve">
+    <value>Toggle Plain Text View</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.togglePlainText.</comment>
+  </data>
+  <data name="MainWindow_CmdViewLoadPictures" xml:space="preserve">
+    <value>Load Pictures</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.loadPictures.</comment>
+  </data>
+  <data name="MainWindow_CmdMailMarkRead" xml:space="preserve">
+    <value>Mark as Read</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.markRead.</comment>
+  </data>
+  <data name="MainWindow_CmdMailJumpToFirstInGroup" xml:space="preserve">
+    <value>First Message in Group</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.jumpToFirstInGroup.</comment>
+  </data>
+  <data name="MainWindow_CmdMailJumpToLastInGroup" xml:space="preserve">
+    <value>Last Message in Group</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.jumpToLastInGroup.</comment>
+  </data>
+  <data name="MainWindow_CmdMailNextUnread" xml:space="preserve">
+    <value>Next Unread Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.nextUnread.</comment>
+  </data>
+  <data name="MainWindow_CmdMailNextUnreadDesc" xml:space="preserve">
+    <value>Move to the nearest unread message below the current one.</value>
+    <comment>Command palette: the description of the main window command mail.nextUnread (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailPreviousUnread" xml:space="preserve">
+    <value>Previous Unread Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.previousUnread.</comment>
+  </data>
+  <data name="MainWindow_CmdMailPreviousUnreadDesc" xml:space="preserve">
+    <value>Move to the nearest unread message above the current one.</value>
+    <comment>Command palette: the description of the main window command mail.previousUnread (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailSelectAll" xml:space="preserve">
+    <value>Select All Messages</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.selectAll.</comment>
+  </data>
+  <data name="MainWindow_CmdMailWatchManager" xml:space="preserve">
+    <value>Watched Conversations…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.watchManager.</comment>
+  </data>
+  <data name="MainWindow_CmdMailWatchManagerDesc" xml:space="preserve">
+    <value>Review, rename, and stop watching conversations.</value>
+    <comment>Command palette: the description of the main window command mail.watchManager (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailToggleFlag" xml:space="preserve">
+    <value>Toggle Flag</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.toggleFlag.</comment>
+  </data>
+  <data name="MainWindow_CmdMailPickFlag" xml:space="preserve">
+    <value>Pick Flag…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.pickFlag.</comment>
+  </data>
+  <data name="MainWindow_CmdMailOpenFlagManager" xml:space="preserve">
+    <value>Manage Flags…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.openFlagManager.</comment>
+  </data>
+  <data name="MainWindow_CmdViewRowFields" xml:space="preserve">
+    <value>Message List Fields…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.rowFields.</comment>
+  </data>
+  <data name="MainWindow_CmdViewRowFieldsDesc" xml:space="preserve">
+    <value>Choose which fields message list rows speak, and in what order.</value>
+    <comment>Command palette: the description of the main window command view.rowFields (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailDelete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.delete.</comment>
+  </data>
+  <data name="MainWindow_CmdMailArchive" xml:space="preserve">
+    <value>Move to Archive</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.archive.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderNew" xml:space="preserve">
+    <value>New Folder…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.new.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderDelete" xml:space="preserve">
+    <value>Delete Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.delete.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderExpand" xml:space="preserve">
+    <value>Expand Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.expand.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderCollapse" xml:space="preserve">
+    <value>Collapse Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.collapse.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderExpandAll" xml:space="preserve">
+    <value>Expand All Folders</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.expandAll.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderCollapseAll" xml:space="preserve">
+    <value>Collapse All Folders</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.collapseAll.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderHide" xml:space="preserve">
+    <value>Hide Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.hide.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderHideDesc" xml:space="preserve">
+    <value>Hide the selected folder, and the folders inside it, from the folder list</value>
+    <comment>Command palette: the description of the main window command folder.hide (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdFolderShowHidden" xml:space="preserve">
+    <value>Show All Hidden Folders</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.showHidden.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderShowHiddenDesc" xml:space="preserve">
+    <value>Unhide all hidden folders, in every account</value>
+    <comment>Command palette: the description of the main window command folder.showHidden (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdFolderToggleFavorite" xml:space="preserve">
+    <value>Toggle Favorite Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.toggleFavorite.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderToggleFavoriteDesc" xml:space="preserve">
+    <value>Add the folder to Favorites, or remove it from Favorites</value>
+    <comment>Command palette: the description of the main window command folder.toggleFavorite (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdFolderRename" xml:space="preserve">
+    <value>Rename Folder…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.rename.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderRenameDesc" xml:space="preserve">
+    <value>Give the selected folder a new name</value>
+    <comment>Command palette: the description of the main window command folder.rename (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusAccounts" xml:space="preserve">
+    <value>Focus Account List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusAccounts.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusMessages" xml:space="preserve">
+    <value>Focus Message List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusMessages.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusTabs" xml:space="preserve">
+    <value>Focus Tab Strip</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusTabs.</comment>
+  </data>
+  <data name="MainWindow_CmdViewFocusAttachments" xml:space="preserve">
+    <value>Focus Attachment List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusAttachments.</comment>
+  </data>
+  <data name="MainWindow_CmdViewCloseContactMail" xml:space="preserve">
+    <value>Close Contact Mail Results</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.closeContactMail.</comment>
+  </data>
+  <data name="MainWindow_CmdMailAdvancedSearch" xml:space="preserve">
+    <value>Advanced Search…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.advancedSearch.</comment>
+  </data>
+  <data name="MainWindow_CmdMailSearchServer" xml:space="preserve">
+    <value>Search the Server Too</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.searchServer.</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveSearch" xml:space="preserve">
+    <value>Save Search as View…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.saveSearch.</comment>
+  </data>
+  <data name="MainWindow_CmdViewCloseSearchResults" xml:space="preserve">
+    <value>Close Search Results</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.closeSearchResults.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsNext" xml:space="preserve">
+    <value>Next Tab</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.next.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsPrevious" xml:space="preserve">
+    <value>Previous Tab</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.previous.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsClose" xml:space="preserve">
+    <value>Close Tab</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.close.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCloseMessage" xml:space="preserve">
+    <value>Close Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.closeMessage.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsCloseOthers" xml:space="preserve">
+    <value>Close Other Tabs</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.closeOthers.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsList" xml:space="preserve">
+    <value>Tab List…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.list.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsMoveLeft" xml:space="preserve">
+    <value>Move Tab Left</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.moveLeft.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsMoveRight" xml:space="preserve">
+    <value>Move Tab Right</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.moveRight.</comment>
+  </data>
+  <data name="MainWindow_CmdTabsPromote" xml:space="preserve">
+    <value>Move Tab to New Window</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command tabs.promote.</comment>
+  </data>
+  <data name="MainWindow_CmdMailOpenInNewTab" xml:space="preserve">
+    <value>Open in New Tab</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.openInNewTab.</comment>
+  </data>
+  <data name="MainWindow_CmdMailOpenInWindow" xml:space="preserve">
+    <value>Open in New Window</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.openInWindow.</comment>
+  </data>
+  <data name="MainWindow_CmdMailMoveToFolder" xml:space="preserve">
+    <value>Move to Folder…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.moveToFolder.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyToFolder" xml:space="preserve">
+    <value>Copy to Folder…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyToFolder.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyMessages" xml:space="preserve">
+    <value>Copy Messages</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyMessages.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyMessagesDesc" xml:space="preserve">
+    <value>Copy the selected messages, to paste into another folder</value>
+    <comment>Command palette: the description of the main window command mail.copyMessages (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailCutMessages" xml:space="preserve">
+    <value>Cut Messages</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.cutMessages.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCutMessagesDesc" xml:space="preserve">
+    <value>Cut the selected messages; they move when you paste them into another folder</value>
+    <comment>Command palette: the description of the main window command mail.cutMessages (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailPasteMessages" xml:space="preserve">
+    <value>Paste Messages</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.pasteMessages.</comment>
+  </data>
+  <data name="MainWindow_CmdMailPasteMessagesDesc" xml:space="preserve">
+    <value>Paste copied or cut messages into the selected folder</value>
+    <comment>Command palette: the description of the main window command mail.pasteMessages (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyAttachment" xml:space="preserve">
+    <value>Copy Attachment</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAttachment.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyAttachmentDesc" xml:space="preserve">
+    <value>Copy the selected attachment, to paste into Explorer or a message</value>
+    <comment>Command palette: the description of the main window command mail.copyAttachment (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyAllAttachments" xml:space="preserve">
+    <value>Copy All Attachments</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAllAttachments.</comment>
+  </data>
+  <data name="MainWindow_CmdMailCopyAllAttachmentsDesc" xml:space="preserve">
+    <value>Copy every attachment of the open message, to paste into Explorer or a message</value>
+    <comment>Command palette: the description of the main window command mail.copyAllAttachments (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailSave" xml:space="preserve">
+    <value>Save</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.save.</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveDesc" xml:space="preserve">
+    <value>Save the selected messages in your default format and folder, without asking</value>
+    <comment>Command palette: the description of the main window command mail.save (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveAs" xml:space="preserve">
+    <value>Save As…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.saveAs.</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveAsDesc" xml:space="preserve">
+    <value>Choose where to save the selected messages, and in which format</value>
+    <comment>Command palette: the description of the main window command mail.saveAs (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveAttachments" xml:space="preserve">
+    <value>Save All Attachments…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.saveAttachments.</comment>
+  </data>
+  <data name="MainWindow_CmdMailSaveAttachmentsDesc" xml:space="preserve">
+    <value>Save every attachment of the selected messages into a folder you choose</value>
+    <comment>Command palette: the description of the main window command mail.saveAttachments (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdMailPrint" xml:space="preserve">
+    <value>Print…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.print.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarToggleTodayFilter" xml:space="preserve">
+    <value>Toggle Today Filter</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.toggleTodayFilter.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarOpenSourceMessage" xml:space="preserve">
+    <value>Open Calendar Event Source Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.openSourceMessage.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarNewEvent" xml:space="preserve">
+    <value>New Appointment</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.newEvent.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarEditEvent" xml:space="preserve">
+    <value>Edit Appointment</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.editEvent.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarDeleteEvent" xml:space="preserve">
+    <value>Delete Appointment</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.deleteEvent.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarExportEvent" xml:space="preserve">
+    <value>Export Appointment as .ics</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.exportEvent.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarImportIcs" xml:space="preserve">
+    <value>Import Calendar File (.ics)…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.importIcs.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarSetDefaultCalendar" xml:space="preserve">
+    <value>Use as Default Calendar for New Appointments</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.setDefaultCalendar.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarClearDefaultCalendar" xml:space="preserve">
+    <value>Clear Default Calendar</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.clearDefaultCalendar.</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveUp" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command account.moveUp.</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveUpDesc" xml:space="preserve">
+    <value>Move the selected account, section or favorite up one place</value>
+    <comment>Command palette: the description of the main window command account.moveUp (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveDown" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command account.moveDown.</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveDownDesc" xml:space="preserve">
+    <value>Move the selected account, section or favorite down one place</value>
+    <comment>Command palette: the description of the main window command account.moveDown (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToStart" xml:space="preserve">
+    <value>Move to Start</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command account.moveToStart.</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToStartDesc" xml:space="preserve">
+    <value>Move the selected account, section or favorite to the start of its list</value>
+    <comment>Command palette: the description of the main window command account.moveToStart (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToEnd" xml:space="preserve">
+    <value>Move to End</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command account.moveToEnd.</comment>
+  </data>
+  <data name="MainWindow_CmdAccountMoveToEndDesc" xml:space="preserve">
+    <value>Move the selected account, section or favorite to the end of its list</value>
+    <comment>Command palette: the description of the main window command account.moveToEnd (the palette searches it too).</comment>
+  </data>
+  <data name="MainWindow_CmdFolderSetStartupFolder" xml:space="preserve">
+    <value>Set as Startup Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.setStartupFolder.</comment>
+  </data>
+  <data name="MainWindow_CmdFolderClearStartupFolder" xml:space="preserve">
+    <value>Clear Startup Folder</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command folder.clearStartupFolder.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarAcceptInvite" xml:space="preserve">
+    <value>Accept Invitation</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.acceptInvite.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarTentativeInvite" xml:space="preserve">
+    <value>Tentative Invitation</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.tentativeInvite.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarDeclineInvite" xml:space="preserve">
+    <value>Decline Invitation</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.declineInvite.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarSearch" xml:space="preserve">
+    <value>Search Appointments</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.search.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarViewAgenda" xml:space="preserve">
+    <value>Agenda View</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.viewAgenda.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarViewDay" xml:space="preserve">
+    <value>Day View</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.viewDay.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarViewWeek" xml:space="preserve">
+    <value>Week View</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.viewWeek.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarDrillIntoDay" xml:space="preserve">
+    <value>Open Selected Day</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.drillIntoDay.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarViewMonth" xml:space="preserve">
+    <value>Month View</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.viewMonth.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarPrevPeriod" xml:space="preserve">
+    <value>Previous Day or Week</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.prevPeriod.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarNextPeriod" xml:space="preserve">
+    <value>Next Day or Week</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.nextPeriod.</comment>
+  </data>
+  <data name="MainWindow_CmdCalendarGoToDate" xml:space="preserve">
+    <value>Go to Date</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command calendar.goToDate.</comment>
+  </data>
+  <data name="MainWindow_SaveAttachmentDialogTitle" xml:space="preserve">
+    <value>Save Attachment</value>
+    <comment>Main window: title of the Windows Save dialog for saving one attachment.</comment>
+  </data>
+  <data name="MainWindow_DesktopShortcutQuestion" xml:space="preserve">
+    <value>Add a desktop shortcut for QuickMail?</value>
+    <comment>Message box (Yes/No) offered once after install: the question, its first paragraph. MainWindow_DesktopShortcutNote follows after a blank line.</comment>
+  </data>
+  <data name="MainWindow_DesktopShortcutNote" xml:space="preserve">
+    <value>You can change this anytime in Settings, on the General page.</value>
+    <comment>Message box offered once after install: the second paragraph, under MainWindow_DesktopShortcutQuestion. "General" is the name of the Settings page.</comment>
+  </data>
+  <data name="MainWindow_TrayHintTitle" xml:space="preserve">
+    <value>QuickMail is still running</value>
+    <comment>Title of the Windows notification shown the first time the main window is closed to the notification area.</comment>
+  </data>
+  <data name="MainWindow_TrayHintText" xml:space="preserve">
+    <value>QuickMail is in the notification area. Open it from the tray icon or a new-mail notification, or right-click the tray icon and choose Exit to quit.</value>
+    <comment>Text of the Windows notification shown the first time the main window is closed to the notification area. "Exit" is the tray icon's menu item.</comment>
+  </data>
+  <data name="MainWindow_SearchBoxHint" xml:space="preserve">
+    <value>Search box. Type to filter messages.</value>
+    <comment>Spoken hint when the message search box opens.</comment>
+  </data>
+  <data name="MainWindow_SearchClearedMessages_One" xml:space="preserve">
+    <value>Search cleared. {0} message.</value>
+    <comment>Spoken when Escape clears the message search. {0} is the number of messages now in the list (1).</comment>
+  </data>
+  <data name="MainWindow_SearchClearedMessages_Other" xml:space="preserve">
+    <value>Search cleared. {0} messages.</value>
+    <comment>Spoken when Escape clears the message search. {0} is the number of messages now in the list.</comment>
+  </data>
+  <data name="MainWindow_TutorialWrongKey" xml:space="preserve">
+    <value>You pressed {0}. Try again.</value>
+    <comment>Spoken in the keyboard tutorial when the wrong key is pressed. {0} is the key pressed, such as Ctrl+K.</comment>
+  </data>
+  <data name="MainWindow_SearchClearedAppointments_One" xml:space="preserve">
+    <value>Search cleared. {0} appointment.</value>
+    <comment>Spoken when Escape clears the calendar search. {0} is the number of appointments now shown (1).</comment>
+  </data>
+  <data name="MainWindow_SearchClearedAppointments_Other" xml:space="preserve">
+    <value>Search cleared. {0} appointments.</value>
+    <comment>Spoken when Escape clears the calendar search. {0} is the number of appointments now shown.</comment>
+  </data>
+  <data name="MainWindow_FoldersStillLoading" xml:space="preserve">
+    <value>Folders are still loading.</value>
+    <comment>Status bar text (also spoken in places) when a folder action is asked for before the folder list has loaded.</comment>
+  </data>
+  <data name="MainWindow_InviteMenuAccept" xml:space="preserve">
+    <value>Accept</value>
+    <comment>Menu item in the menu that opens on a pending calendar invitation (Enter on the appointment).</comment>
+  </data>
+  <data name="MainWindow_InviteMenuTentative" xml:space="preserve">
+    <value>Tentative</value>
+    <comment>Menu item in the menu that opens on a pending calendar invitation: accept tentatively.</comment>
+  </data>
+  <data name="MainWindow_InviteMenuDecline" xml:space="preserve">
+    <value>Decline</value>
+    <comment>Menu item in the menu that opens on a pending calendar invitation.</comment>
+  </data>
+  <data name="MainWindow_InviteMenuOpenAppointment" xml:space="preserve">
+    <value>Open full appointment</value>
+    <comment>Menu item in the menu that opens on a pending calendar invitation: opens the invitation message.</comment>
+  </data>
+  <data name="MainWindow_RespondToInvitationHint" xml:space="preserve">
+    <value>Respond to invitation.</value>
+    <comment>Spoken hint when the invitation response menu opens.</comment>
+  </data>
+  <data name="MainWindow_AppointmentCount_One" xml:space="preserve">
+    <value>{0} appointment.</value>
+    <comment>Spoken while typing in the calendar search box. {0} is the number of appointments that match (1).</comment>
+  </data>
+  <data name="MainWindow_AppointmentCount_Other" xml:space="preserve">
+    <value>{0} appointments.</value>
+    <comment>Spoken while typing in the calendar search box. {0} is the number of appointments that match.</comment>
+  </data>
+  <data name="MainWindow_CalendarSearchBoxHint" xml:space="preserve">
+    <value>Search appointments. Type to filter.</value>
+    <comment>Spoken hint when the calendar search box opens.</comment>
+  </data>
+  <data name="MainWindow_IcsSaveFilter" xml:space="preserve">
+    <value>Calendar file (*.ics)|*.ics|All files (*.*)|*.*</value>
+    <comment>File type list of the Save dialog when exporting an appointment. Translate only the descriptions; keep each | and each pattern such as *.ics exactly as it is.</comment>
+  </data>
+  <data name="MainWindow_AppointmentExported" xml:space="preserve">
+    <value>Appointment exported to {0}.</value>
+    <comment>Spoken after an appointment is exported. {0} is the file name.</comment>
+  </data>
+  <data name="MainWindow_CouldNotSaveFile" xml:space="preserve">
+    <value>Could not save the file. See the log for details.</value>
+    <comment>Spoken when an exported appointment could not be written to disk.</comment>
+  </data>
+  <data name="MainWindow_ImportCalendarFileTitle" xml:space="preserve">
+    <value>Import Calendar File</value>
+    <comment>Title of the Open dialog for importing .ics files, and of the message box listing files that could not be imported.</comment>
+  </data>
+  <data name="MainWindow_IcsOpenFilter" xml:space="preserve">
+    <value>Calendar files (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|All files (*.*)|*.*</value>
+    <comment>File type list of the Open dialog for importing calendar files. Translate only the descriptions; keep each | and each pattern such as *.ics exactly as it is.</comment>
+  </data>
+  <data name="MainWindow_CouldNotReadFile" xml:space="preserve">
+    <value>Could not read {0}.</value>
+    <comment>A line in the Import Calendar File message box. {0} is the file name.</comment>
+  </data>
+  <data name="MainWindow_CalendarImportFailed" xml:space="preserve">
+    <value>The import failed. See the log for details.</value>
+    <comment>A line in the Import Calendar File message box when the import itself failed.</comment>
+  </data>
+  <data name="MainWindow_DeleteAppointmentPrompt" xml:space="preserve">
+    <value>Delete the appointment “{0}”?</value>
+    <comment>Message box question before deleting an appointment. {0} is the appointment's title.</comment>
+  </data>
+  <data name="MainWindow_DeleteAppointmentTitle" xml:space="preserve">
+    <value>Delete appointment</value>
+    <comment>Title of the message box asking to delete an appointment.</comment>
+  </data>
+  <data name="MainWindow_DateAtTime" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>A date and time in the delete-a-repeating-appointment message box. {0} is a short date with the weekday; {1} is the time.</comment>
+  </data>
+  <data name="MainWindow_DeleteRepeatingAppointmentPrompt" xml:space="preserve">
+    <value>“{0}” repeats.</value>
+    <comment>Message box with Yes, No and Cancel buttons, before deleting one of a repeating series: its first paragraph. {0} is the appointment's title. The three lines MainWindow_DeleteRepeatingYes, _No and _Cancel follow after a blank line.</comment>
+  </data>
+  <data name="MainWindow_DeleteRepeatingYes" xml:space="preserve">
+    <value>Yes: delete only this occurrence ({0}).</value>
+    <comment>A line in the delete-a-repeating-appointment message box. {0} is when this occurrence is (MainWindow_DateAtTime). "Yes" is the name Windows gives the button.</comment>
+  </data>
+  <data name="MainWindow_DeleteRepeatingNo" xml:space="preserve">
+    <value>No: delete the entire series.</value>
+    <comment>A line in the delete-a-repeating-appointment message box. "No" is the name Windows gives the button.</comment>
+  </data>
+  <data name="MainWindow_DeleteRepeatingCancel" xml:space="preserve">
+    <value>Cancel: keep everything.</value>
+    <comment>A line in the delete-a-repeating-appointment message box. "Cancel" is the name Windows gives the button.</comment>
+  </data>
+  <data name="MainWindow_DeleteRepeatingAppointmentTitle" xml:space="preserve">
+    <value>Delete repeating appointment</value>
+    <comment>Title of the message box before deleting one of a repeating series.</comment>
+  </data>
+  <data name="MainWindow_MessagesSelected_One" xml:space="preserve">
+    <value>{0} message selected.</value>
+    <comment>Spoken after selecting messages with Ctrl+A or Ctrl+Shift+Home/End. {0} is the number selected (1).</comment>
+  </data>
+  <data name="MainWindow_MessagesSelected_Other" xml:space="preserve">
+    <value>{0} messages selected.</value>
+    <comment>Spoken after selecting messages with Ctrl+A or Ctrl+Shift+Home/End. {0} is the number selected.</comment>
+  </data>
+  <data name="MainWindow_HighContrastOn" xml:space="preserve">
+    <value>High contrast is on; colors are supplied by Windows.</value>
+    <comment>Spoken when Windows high contrast is turned on while QuickMail is running.</comment>
+  </data>
+  <data name="MainWindow_ThemeChanged" xml:space="preserve">
+    <value>Theme changed to {0}.</value>
+    <comment>Spoken when the theme changes. {0} is the theme's name.</comment>
+  </data>
+  <data name="MainWindow_NoMessageOpen" xml:space="preserve">
+    <value>No message is open.</value>
+    <comment>Spoken when Load Pictures or another open-message command is used with no message open.</comment>
+  </data>
+  <data name="MainWindow_PicturesNotInPlainText" xml:space="preserve">
+    <value>Pictures are not shown in plain text view.</value>
+    <comment>Spoken when Load Pictures is used in plain text view.</comment>
+  </data>
+  <data name="MainWindow_PicturesAlreadyShown" xml:space="preserve">
+    <value>Pictures from the web are already shown.</value>
+    <comment>Spoken when Load Pictures is used and the pictures are already shown.</comment>
+  </data>
+  <data name="MainWindow_NoWebPictures" xml:space="preserve">
+    <value>This message has no pictures from the web.</value>
+    <comment>Spoken when Load Pictures is used on a message with no remote pictures.</comment>
+  </data>
+  <data name="MainWindow_LoadingPictures" xml:space="preserve">
+    <value>Loading pictures.</value>
+    <comment>Spoken when Load Pictures starts loading the open message's pictures.</comment>
+  </data>
+  <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
+    <value>Press Escape to return to message list.</value>
+    <comment>Spoken hint after focus moves into the message body in the reading pane.</comment>
+  </data>
+  <data name="MainWindow_NoAttachments" xml:space="preserve">
+    <value>No attachments.</value>
+    <comment>Spoken when Alt+A (Focus Attachment List) is pressed on a message without attachments.</comment>
+  </data>
+  <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
+    <value>Status bar: {0}</value>
+    <comment>Spoken when Ctrl+9 moves to the status bar. {0} is the status bar's text.</comment>
+  </data>
+  <data name="MainWindow_CustomAnnouncementsOn" xml:space="preserve">
+    <value>Custom announcements on.</value>
+    <comment>Spoken after the Toggle Custom Announcements command turns them on.</comment>
+  </data>
+  <data name="MainWindow_CustomAnnouncementsOff" xml:space="preserve">
+    <value>Custom announcements off.</value>
+    <comment>Spoken after the Toggle Custom Announcements command turns them off.</comment>
+  </data>
+  <data name="MainWindow_SoundsMuted" xml:space="preserve">
+    <value>Sounds muted.</value>
+    <comment>Spoken after the Mute All Sounds command mutes sounds.</comment>
+  </data>
+  <data name="MainWindow_SoundsOn" xml:space="preserve">
+    <value>Sounds on.</value>
+    <comment>Spoken after the Mute All Sounds command turns sounds back on.</comment>
+  </data>
+  <data name="MainWindow_PlainTextViewOn" xml:space="preserve">
+    <value>Plain text view on.</value>
+    <comment>Spoken after Toggle Plain Text View turns plain text view on.</comment>
+  </data>
+  <data name="MainWindow_PlainTextViewOff" xml:space="preserve">
+    <value>Plain text view off.</value>
+    <comment>Spoken after Toggle Plain Text View turns plain text view off.</comment>
+  </data>
+  <data name="MainWindow_TutorialComplete" xml:space="preserve">
+    <value>Tutorial complete. You can replay it anytime from the Help menu.</value>
+    <comment>Spoken when the keyboard tutorial is finished.</comment>
+  </data>
+  <data name="MainWindow_TutorialCancelled" xml:space="preserve">
+    <value>Tutorial cancelled.</value>
+    <comment>Spoken when the keyboard tutorial is cancelled.</comment>
+  </data>
+  <data name="MainWindow_UnreadNavCalendarOpen" xml:space="preserve">
+    <value>Cannot move to an unread message while the calendar is open.</value>
+    <comment>Spoken when Alt+Down or Alt+Up (next or previous unread message) is pressed in the calendar.</comment>
+  </data>
+  <data name="MainWindow_UnreadNavListHidden" xml:space="preserve">
+    <value>Cannot move to an unread message while the message list is hidden.</value>
+    <comment>Spoken when next or previous unread message is asked for while the message list is hidden.</comment>
+  </data>
+  <data name="MainWindow_UnreadNavFailed" xml:space="preserve">
+    <value>Could not move to the unread message.</value>
+    <comment>Spoken when an unread message was found but focus could not be moved to it.</comment>
+  </data>
+  <data name="MainWindow_NoUnreadBelow" xml:space="preserve">
+    <value>No unread messages below.</value>
+    <comment>Spoken when Alt+Down finds no unread message below the current one in the list.</comment>
+  </data>
+  <data name="MainWindow_NoUnreadAbove" xml:space="preserve">
+    <value>No unread messages above.</value>
+    <comment>Spoken when Alt+Up finds no unread message above the current one in the list.</comment>
+  </data>
+  <data name="MainWindow_PickerMoveToFolderTitle" xml:space="preserve">
+    <value>Move to Folder</value>
+    <comment>Title of the folder picker when moving messages to a folder.</comment>
+  </data>
+  <data name="MainWindow_PickerCopyToFolderTitle" xml:space="preserve">
+    <value>Copy to Folder</value>
+    <comment>Title of the folder picker when copying messages to a folder.</comment>
+  </data>
+  <data name="MainWindow_PickerMoveConversationTitle" xml:space="preserve">
+    <value>Move Conversation to Folder</value>
+    <comment>Title of the folder picker when moving a whole conversation to a folder.</comment>
+  </data>
+  <data name="MainWindow_PickerCopyConversationTitle" xml:space="preserve">
+    <value>Copy Conversation to Folder</value>
+    <comment>Title of the folder picker when copying a whole conversation to a folder.</comment>
+  </data>
+  <data name="MainWindow_PickerMoveFolderToTitle" xml:space="preserve">
+    <value>Move Folder To</value>
+    <comment>Title of the folder picker when moving a folder into another folder.</comment>
+  </data>
+  <data name="MainWindow_PickerCopyFolderToTitle" xml:space="preserve">
+    <value>Copy Folder To</value>
+    <comment>Title of the folder picker when copying a folder into another folder.</comment>
+  </data>
+  <data name="MainWindow_NoAccountAddedHint" xml:space="preserve">
+    <value>No account added. Press Enter here to add one, or choose Manage Accounts on the File menu.</value>
+    <comment>Spoken when Add Account is cancelled with no accounts set up; focus is on the toolbar's Accounts button. "Manage Accounts" and "File" are the menu names.</comment>
+  </data>
+  <data name="MainWindow_MessageNotInAnyAccount" xml:space="preserve">
+    <value>This message is not in any of your accounts.</value>
+    <comment>Spoken in a message window when Move to Archive is used on an opened .eml file or attached message.</comment>
+  </data>
+  <data name="MainWindow_TabStripHint" xml:space="preserve">
+    <value>Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close.</value>
+    <comment>Spoken hint when focus moves to the message tab strip. Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+W are keys.</comment>
+  </data>
+  <data name="MainWindow_NewFolderInSavedView" xml:space="preserve">
+    <value>'{0}' is a saved view, not a folder. Choose an account or a folder to create the folder in.</value>
+    <comment>Status bar text, also spoken, when New Folder is used on a saved view in the folder tree. {0} is the view's name.</comment>
+  </data>
+  <data name="MainWindow_NewFolderInAllAccountsView" xml:space="preserve">
+    <value>'{0}' covers every account. Choose an account or a folder to create the folder in.</value>
+    <comment>Status bar text, also spoken, when New Folder is used on a view across all accounts, such as All Inboxes. {0} is the view's name.</comment>
+  </data>
+  <data name="MainWindow_ViewNothingToMove" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so there is nothing to move.</value>
+    <comment>Status bar text, also spoken, when Move Folder is used on a view in the folder tree. {0} is the view's name.</comment>
+  </data>
+  <data name="MainWindow_ViewNothingToCopy" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so there is nothing to copy.</value>
+    <comment>Status bar text, also spoken, when Copy Folder is used on a view in the folder tree. {0} is the view's name.</comment>
+  </data>
+  <data name="MainWindow_NoOtherFolderToMoveInto" xml:space="preserve">
+    <value>There is no other folder in this account to move '{0}' into.</value>
+    <comment>Status bar text, also spoken, when Move Folder has nowhere to go. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_NoOtherFolderToCopyInto" xml:space="preserve">
+    <value>There is no other folder in this account to copy '{0}' into.</value>
+    <comment>Status bar text, also spoken, when Copy Folder has nowhere to go. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_NotAFolderForArchive" xml:space="preserve">
+    <value>'{0}' is not a folder, so it cannot be the Archive folder.</value>
+    <comment>Spoken and shown in the status bar when Set as Archive Folder is used on a view or heading. {0} is its name.</comment>
+  </data>
+  <data name="MainWindow_ArchiveFolderSet" xml:space="preserve">
+    <value>{0} set as the Archive folder for this account.</value>
+    <comment>Spoken after Set as Archive Folder. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_ChooseFolderForArchiveChange" xml:space="preserve">
+    <value>Choose a folder in the account whose Archive folder you want to change.</value>
+    <comment>Spoken and shown in the status bar when Use Automatic Archive Folder is used on something that belongs to no one account.</comment>
+  </data>
+  <data name="MainWindow_AutomaticArchiveFolder" xml:space="preserve">
+    <value>This account will use its automatic Archive folder.</value>
+    <comment>Spoken after Use Automatic Archive Folder.</comment>
+  </data>
+  <data name="MainWindow_DeleteView" xml:space="preserve">
+    <value>_Delete View</value>
+    <comment>Folder tree context menu item, in place of MainWindow_DeleteFolder when the menu opens on a saved view. The underscore marks the access key; keep it the same letter as MainWindow_DeleteFolder.</comment>
+  </data>
+  <data name="MainWindow_DeleteViewName" xml:space="preserve">
+    <value>Delete View</value>
+    <comment>Screen reader name of the folder tree context menu item on a saved view. The same words as MainWindow_DeleteView, without the underscore.</comment>
+  </data>
+  <data name="MainWindow_SelectFolderFirst" xml:space="preserve">
+    <value>Select a folder first.</value>
+    <comment>Status bar text, also spoken, when Expand Folder or Collapse Folder is used with no folder selected.</comment>
+  </data>
+  <data name="MainWindow_NothingToExpand" xml:space="preserve">
+    <value>'{0}' has nothing inside it to expand.</value>
+    <comment>Status bar text, also spoken, when Expand Folder is used on a folder with no folders inside it. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_NothingToCollapse" xml:space="preserve">
+    <value>'{0}' has nothing inside it to collapse.</value>
+    <comment>Status bar text, also spoken, when Collapse Folder is used on a folder with no folders inside it. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_FolderExpanded" xml:space="preserve">
+    <value>'{0}' expanded.</value>
+    <comment>Status bar text, spoken when focus is not in the folder tree, after Expand Folder. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_FolderCollapsed" xml:space="preserve">
+    <value>'{0}' collapsed.</value>
+    <comment>Status bar text, spoken when focus is not in the folder tree, after Collapse Folder. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainWindow_NoFoldersToExpandOrCollapse" xml:space="preserve">
+    <value>There are no folders to expand or collapse.</value>
+    <comment>Status bar text, also spoken, when Expand All Folders or Collapse All Folders has nothing to do.</comment>
+  </data>
+  <data name="MainWindow_AllFoldersExpanded" xml:space="preserve">
+    <value>All folders expanded.</value>
+    <comment>Status bar text, also spoken, after Expand All Folders.</comment>
+  </data>
+  <data name="MainWindow_AllFoldersCollapsed" xml:space="preserve">
+    <value>All folders collapsed.</value>
+    <comment>Status bar text, also spoken, after Collapse All Folders.</comment>
+  </data>
+  <data name="MainWindow_SyncingContacts" xml:space="preserve">
+    <value>Syncing contacts…</value>
+    <comment>Spoken when Sync Contacts Now starts.</comment>
+  </data>
+  <data name="MainWindow_ContactSyncFailed" xml:space="preserve">
+    <value>Contact sync failed: {0}</value>
+    <comment>Spoken when Sync Contacts Now fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainWindow_NoAccountsSyncContacts" xml:space="preserve">
+    <value>No accounts are set up to sync contacts.</value>
+    <comment>Spoken when Sync Contacts Now finds no account set up for it.</comment>
+  </data>
+  <data name="MainWindow_ContactsSynced" xml:space="preserve">
+    <value>Contacts synced, {0} total.</value>
+    <comment>Spoken when Sync Contacts Now finishes. {0} is the number of contacts fetched. Word it so it reads for any number.</comment>
+  </data>
+  <data name="MainWindow_SyncingCalendars" xml:space="preserve">
+    <value>Syncing calendars…</value>
+    <comment>Spoken when Sync Calendars Now starts.</comment>
+  </data>
+  <data name="MainWindow_CalendarSyncFailed" xml:space="preserve">
+    <value>Calendar sync failed: {0}</value>
+    <comment>Spoken when Sync Calendars Now fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainWindow_NoAccountsSyncCalendars" xml:space="preserve">
+    <value>No accounts are set up to sync calendars.</value>
+    <comment>Spoken when Sync Calendars Now finds no account set up for it.</comment>
+  </data>
+  <data name="MainWindow_CalendarsSynced_One" xml:space="preserve">
+    <value>Calendars synced, {0} event total.</value>
+    <comment>Spoken when Sync Calendars Now finishes. {0} is the number of events fetched (1).</comment>
+  </data>
+  <data name="MainWindow_CalendarsSynced_Other" xml:space="preserve">
+    <value>Calendars synced, {0} events total.</value>
+    <comment>Spoken when Sync Calendars Now finishes. {0} is the number of events fetched.</comment>
+  </data>
+  <data name="MainWindow_NoMessagesFrom" xml:space="preserve">
+    <value>No messages from {0}.</value>
+    <comment>Spoken after Find Mail From in the address book finds nothing. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_NoMessagesTo" xml:space="preserve">
+    <value>No messages to {0}.</value>
+    <comment>Spoken after Find Mail To in the address book finds nothing. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_MessagesFrom_One" xml:space="preserve">
+    <value>{0} message from {1}.</value>
+    <comment>Spoken after Find Mail From in the address book. {0} is the number of messages (1); {1} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_MessagesFrom_Other" xml:space="preserve">
+    <value>{0} messages from {1}.</value>
+    <comment>Spoken after Find Mail From in the address book. {0} is the number of messages; {1} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_MessagesTo_One" xml:space="preserve">
+    <value>{0} message to {1}.</value>
+    <comment>Spoken after Find Mail To in the address book. {0} is the number of messages (1); {1} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_MessagesTo_Other" xml:space="preserve">
+    <value>{0} messages to {1}.</value>
+    <comment>Spoken after Find Mail To in the address book. {0} is the number of messages; {1} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_CouldNotSearchMailFrom" xml:space="preserve">
+    <value>Could not search for mail from {0}.</value>
+    <comment>Spoken when Find Mail From in the address book fails. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_CouldNotSearchMailTo" xml:space="preserve">
+    <value>Could not search for mail to {0}.</value>
+    <comment>Spoken when Find Mail To in the address book fails. {0} is the contact's name or address.</comment>
+  </data>
+  <data name="MainWindow_SearchingServer" xml:space="preserve">
+    <value>Searching the server…</value>
+    <comment>Spoken when Search the Server Too starts.</comment>
+  </data>
+  <data name="MainWindow_NoAccountSearchableOnServer" xml:space="preserve">
+    <value>No connected account can be searched on the server.</value>
+    <comment>Spoken when Search the Server Too has no connected account to ask.</comment>
+  </data>
+  <data name="MainWindow_CouldNotSearchServer" xml:space="preserve">
+    <value>Could not search the server.</value>
+    <comment>Spoken when Search the Server Too failed for every account.</comment>
+  </data>
+  <data name="MainWindow_NoMoreMessagesOnServer" xml:space="preserve">
+    <value>No more messages on the server.</value>
+    <comment>Spoken when Search the Server Too found nothing new.</comment>
+  </data>
+  <data name="MainWindow_MoreMessagesFromServer_One" xml:space="preserve">
+    <value>{0} more message from the server.</value>
+    <comment>Spoken when Search the Server Too found more messages. {0} is the number added (1).</comment>
+  </data>
+  <data name="MainWindow_MoreMessagesFromServer_Other" xml:space="preserve">
+    <value>{0} more messages from the server.</value>
+    <comment>Spoken when Search the Server Too found more messages. {0} is the number added.</comment>
+  </data>
+  <data name="MainWindow_CouldNotSearchAccounts" xml:space="preserve">
+    <value>Could not search {0}.</value>
+    <comment>Spoken after a server search result, as a second sentence. {0} is a comma-separated list of account names.</comment>
+  </data>
+  <data name="MainWindow_MessagesFound_One" xml:space="preserve">
+    <value>{0} message found.</value>
+    <comment>Spoken when Advanced Search closes with results. {0} is the number of messages found (1).</comment>
+  </data>
+  <data name="MainWindow_MessagesFound_Other" xml:space="preserve">
+    <value>{0} messages found.</value>
+    <comment>Spoken when Advanced Search closes with results. {0} is the number of messages found.</comment>
+  </data>
+  <data name="MainWindow_NoMailServerSearchable" xml:space="preserve">
+    <value>No account's mail server could be searched.</value>
+    <comment>Spoken after the Advanced Search result count, as a second sentence, when it asked the servers and none could be searched.</comment>
+  </data>
+  <data name="MainWindow_SearchClosedNoFolder" xml:space="preserve">
+    <value>Mail</value>
+    <comment>Used for {1} of MainWindow_SearchClosed when no folder is selected after a search closes.</comment>
+  </data>
+  <data name="MainWindow_SearchClosed_One" xml:space="preserve">
+    <value>Search closed. {1}, {0} message.</value>
+    <comment>Spoken when search results or contact mail results close. {0} is the number of messages in the folder returned to (1); {1} is that folder's name.</comment>
+  </data>
+  <data name="MainWindow_SearchClosed_Other" xml:space="preserve">
+    <value>Search closed. {1}, {0} messages.</value>
+    <comment>Spoken when search results or contact mail results close. {0} is the number of messages in the folder returned to; {1} is that folder's name.</comment>
+  </data>
+  <data name="MainWindow_ChooseSoundFileTitle" xml:space="preserve">
+    <value>Choose Sound File</value>
+    <comment>Title of the Open dialog for choosing a sound in Settings, Sounds.</comment>
+  </data>
+  <data name="MainWindow_SoundFileFilter" xml:space="preserve">
+    <value>Sound files (*.wav;*.mp3)|*.wav;*.mp3</value>
+    <comment>File type list of the Open dialog for choosing a sound. Translate only the description; keep the | and the patterns exactly as they are.</comment>
+  </data>
+  <data name="MainWindow_ExportSoundSchemeTitle" xml:space="preserve">
+    <value>Export Sound Scheme</value>
+    <comment>Title of the Save dialog for exporting a sound scheme from Settings.</comment>
+  </data>
+  <data name="MainWindow_ImportSoundSchemeTitle" xml:space="preserve">
+    <value>Import Sound Scheme</value>
+    <comment>Title of the Open dialog for importing a sound scheme in Settings.</comment>
+  </data>
+  <data name="MainWindow_ChooseSaveFolderTitle" xml:space="preserve">
+    <value>Choose Save Folder</value>
+    <comment>Title of the folder dialog for choosing where Save puts messages, in Settings.</comment>
+  </data>
+  <data name="MainWindow_PrintOneMessageOnly" xml:space="preserve">
+    <value>Print works on one message at a time. Select a single message.</value>
+    <comment>Status bar text, also spoken, when Print is used with several messages selected.</comment>
+  </data>
+  <data name="MainWindow_DeletedViewStillShowing" xml:space="preserve">
+    <value>The deleted view is still showing, because QuickMail could not leave it: {0} Choose View, Views, Clear View.</value>
+    <comment>Status bar text, also spoken, when a deleted saved view could not be left. {0} is the error message, which ends with its own period. "View, Views, Clear View" is the menu path.</comment>
+  </data>
+  <data name="MainWindow_ClearFlagMenu" xml:space="preserve">
+    <value>C_lear Flag</value>
+    <comment>Item in the Flag submenu of the message, conversation and sender context menus. The underscore marks the access key; it must be unique in the submenu, whose other items are the flags' own names.</comment>
+  </data>
+  <data name="MainWindow_ManageFlagsMenu" xml:space="preserve">
+    <value>_Manage Flags…</value>
+    <comment>Last item in the Flag submenu of the message, conversation and sender context menus. The underscore marks the access key.</comment>
+  </data>
+  <data name="MainWindow_ImportSettingsTitle" xml:space="preserve">
+    <value>Import Settings</value>
+    <comment>Title of the Open dialog for importing settings, and of the message boxes about an import.</comment>
+  </data>
+  <data name="MainWindow_SettingsFileFilter" xml:space="preserve">
+    <value>QuickMail settings (*{0})|*{0}|All files (*.*)|*.*</value>
+    <comment>File type list of the Import Settings Open dialog. {0} is the settings file extension, such as .qmsettings. Translate only the descriptions; keep each |, each * and each {0} exactly as they are.</comment>
+  </data>
+  <data name="MainWindow_ImportNotPrepared" xml:space="preserve">
+    <value>The import could not be prepared. {0}</value>
+    <comment>Message box when a settings file could not be read for the import preview. {0} is the error message.</comment>
+  </data>
+  <data name="MainWindow_ImportCloseComposeFirst" xml:space="preserve">
+    <value>Send, save or close the messages you are writing first. QuickMail restarts to import settings, and would close them without saving.</value>
+    <comment>Shown in the Import Settings window when a message is still being written.</comment>
+  </data>
+  <data name="MainWindow_ImportRestartFailed" xml:space="preserve">
+    <value>QuickMail could not restart itself. Your settings will be imported the next time QuickMail starts: close it and open it again.</value>
+    <comment>Message box when QuickMail could not restart itself to apply an import.</comment>
+  </data>
 </root>

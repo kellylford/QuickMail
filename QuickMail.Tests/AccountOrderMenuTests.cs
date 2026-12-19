@@ -209,7 +209,10 @@ public class AccountOrderCommandRegistrationTests
     {
         var source = MainWindowSource();
 
-        Assert.Contains($"id: \"{id}\", category: \"View\", title: \"{title}\"", source, StringComparison.Ordinal);
+        // The title is read from Strings.resx (#1313): account.moveUp's is MainWindow_CmdAccountMoveUp.
+        var key = "MainWindow_Cmd" + string.Concat(id.Split('.').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+        Assert.Contains($"id: \"{id}\", category: \"View\", title: Strings.{key}", source, StringComparison.Ordinal);
+        Assert.Equal(title, QuickMail.Resources.Strings.ResourceManager.GetString(key, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]

@@ -570,7 +570,7 @@ public class HiddenFoldersTests
         // Out of scope by design: a hidden folder can still be filed into. Only Go to Folder filters.
         var source = Source("Views/MainWindow.xaml.cs");
         Assert.Single(Regex.Matches(source, "VisibleCachedFolders"));
-        Assert.Contains("_vm.Accounts, _vm.CachedFolders, node!.Folder!, \"Move Folder To\"", source, StringComparison.Ordinal);
+        Assert.Contains("_vm.Accounts, _vm.CachedFolders, node!.Folder!, Strings.MainWindow_PickerMoveFolderToTitle", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -590,17 +590,20 @@ public class HiddenFoldersTests
         // "unhide" is what a user typed and found nothing. The registration's description is what
         // carries it; read it from the source so this test fails if the description is dropped.
         var source = Source("Views/MainWindow.xaml.cs");
+        // The description is a Strings.resx key (#1313); its English is what the palette searches.
         var registration = Regex.Match(source,
-            "id: \"folder\\.showHidden\".*?description: \"(?<d>[^\"]*)\"", RegexOptions.Singleline);
+            "id: \"folder\\.showHidden\".*?description: Strings\\.(?<d>\\w+)", RegexOptions.Singleline);
         Assert.True(registration.Success, "folder.showHidden has no description to search.");
         var hide = Regex.Match(source,
-            "id: \"folder\\.hide\".*?description: \"(?<d>[^\"]*)\"", RegexOptions.Singleline);
+            "id: \"folder\\.hide\".*?description: Strings\\.(?<d>\\w+)", RegexOptions.Singleline);
         Assert.True(hide.Success);
+        static string English(string key) =>
+            QuickMail.Resources.Strings.ResourceManager.GetString(key, System.Globalization.CultureInfo.InvariantCulture)!;
 
         var showAll = new Models.CommandDefinition("folder.showHidden", "Mail", "Show All Hidden Folders", () => { },
-            description: registration.Groups["d"].Value);
+            description: English(registration.Groups["d"].Value));
         var hideFolder = new Models.CommandDefinition("folder.hide", "Mail", "Hide Folder", () => { },
-            description: hide.Groups["d"].Value);
+            description: English(hide.Groups["d"].Value));
         var others = new[] { "Show Folder Pane", "Expand All Folders", "Unread Only", "Show Message Details" }
             .Select(t => new Models.CommandDefinition("x." + t, "View", t, () => { }));
 

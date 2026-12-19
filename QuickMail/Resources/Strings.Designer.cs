@@ -1138,6 +1138,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to All folders collapsed..
+        /// </summary>
+        public static string MainWindow_AllFoldersCollapsed {
+            get {
+                return ResourceManager.GetString("MainWindow_AllFoldersCollapsed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All folders expanded..
+        /// </summary>
+        public static string MainWindow_AllFoldersExpanded {
+            get {
+                return ResourceManager.GetString("MainWindow_AllFoldersExpanded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _All Mail.
         /// </summary>
         public static string MainWindow_AllMail {
@@ -1147,11 +1165,38 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} appointment..
+        /// </summary>
+        public static string MainWindow_AppointmentCount_One {
+            get {
+                return ResourceManager.GetString("MainWindow_AppointmentCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} appointments..
+        /// </summary>
+        public static string MainWindow_AppointmentCount_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_AppointmentCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Appointment details.
         /// </summary>
         public static string MainWindow_AppointmentDetailsName {
             get {
                 return ResourceManager.GetString("MainWindow_AppointmentDetailsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment exported to {0}..
+        /// </summary>
+        public static string MainWindow_AppointmentExported {
+            get {
+                return ResourceManager.GetString("MainWindow_AppointmentExported", resourceCulture);
             }
         }
         
@@ -1210,6 +1255,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} set as the Archive folder for this account..
+        /// </summary>
+        public static string MainWindow_ArchiveFolderSet {
+            get {
+                return ResourceManager.GetString("MainWindow_ArchiveFolderSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Ask the mail servers too, for mail not on this computer.
         /// </summary>
         public static string MainWindow_AskTheMailServersTooForTip {
@@ -1224,6 +1278,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_AttachmentsName {
             get {
                 return ResourceManager.GetString("MainWindow_AttachmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account will use its automatic Archive folder..
+        /// </summary>
+        public static string MainWindow_AutomaticArchiveFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_AutomaticArchiveFolder", resourceCulture);
             }
         }
         
@@ -1264,6 +1327,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The import failed. See the log for details..
+        /// </summary>
+        public static string MainWindow_CalendarImportFailed {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarImportFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search appointments. Type to filter..
+        /// </summary>
+        public static string MainWindow_CalendarSearchBoxHint {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarSearchBoxHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendars synced, {0} event total..
+        /// </summary>
+        public static string MainWindow_CalendarsSynced_One {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarsSynced_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendars synced, {0} events total..
+        /// </summary>
+        public static string MainWindow_CalendarsSynced_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarsSynced_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync failed: {0}.
+        /// </summary>
+        public static string MainWindow_CalendarSyncFailed {
+            get {
+                return ResourceManager.GetString("MainWindow_CalendarSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cc.
         /// </summary>
         public static string MainWindow_CcName {
@@ -1282,11 +1390,38 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose a folder in the account whose Archive folder you want to change..
+        /// </summary>
+        public static string MainWindow_ChooseFolderForArchiveChange {
+            get {
+                return ResourceManager.GetString("MainWindow_ChooseFolderForArchiveChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Choose how many days of mail to sync.
         /// </summary>
         public static string MainWindow_ChooseHowManyDaysOfMailTip {
             get {
                 return ResourceManager.GetString("MainWindow_ChooseHowManyDaysOfMailTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Save Folder.
+        /// </summary>
+        public static string MainWindow_ChooseSaveFolderTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ChooseSaveFolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Sound File.
+        /// </summary>
+        public static string MainWindow_ChooseSoundFileTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ChooseSoundFileTitle", resourceCulture);
             }
         }
         
@@ -1314,6 +1449,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_ClearDefaultCalendarName {
             get {
                 return ResourceManager.GetString("MainWindow_ClearDefaultCalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C_lear Flag.
+        /// </summary>
+        public static string MainWindow_ClearFlagMenu {
+            get {
+                return ResourceManager.GetString("MainWindow_ClearFlagMenu", resourceCulture);
             }
         }
         
@@ -1413,6 +1557,1068 @@ namespace QuickMail.Resources {
         public static string MainWindow_CloseThisTabName {
             get {
                 return ResourceManager.GetString("MainWindow_CloseThisTabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Down.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveDown {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the selected account, section or favorite down one place.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveDownDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveDownDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to End.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveToEnd {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveToEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the selected account, section or favorite to the end of its list.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveToEndDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveToEndDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Start.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveToStart {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveToStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the selected account, section or favorite to the start of its list.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveToStartDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveToStartDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Up.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveUp {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the selected account, section or favorite up one place.
+        /// </summary>
+        public static string MainWindow_CmdAccountMoveUpDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdAccountMoveUpDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept Invitation.
+        /// </summary>
+        public static string MainWindow_CmdCalendarAcceptInvite {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarAcceptInvite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Default Calendar.
+        /// </summary>
+        public static string MainWindow_CmdCalendarClearDefaultCalendar {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarClearDefaultCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline Invitation.
+        /// </summary>
+        public static string MainWindow_CmdCalendarDeclineInvite {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarDeclineInvite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Appointment.
+        /// </summary>
+        public static string MainWindow_CmdCalendarDeleteEvent {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarDeleteEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Selected Day.
+        /// </summary>
+        public static string MainWindow_CmdCalendarDrillIntoDay {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarDrillIntoDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit Appointment.
+        /// </summary>
+        public static string MainWindow_CmdCalendarEditEvent {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarEditEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export Appointment as .ics.
+        /// </summary>
+        public static string MainWindow_CmdCalendarExportEvent {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarExportEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Date.
+        /// </summary>
+        public static string MainWindow_CmdCalendarGoToDate {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarGoToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Calendar File (.ics)….
+        /// </summary>
+        public static string MainWindow_CmdCalendarImportIcs {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarImportIcs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Appointment.
+        /// </summary>
+        public static string MainWindow_CmdCalendarNewEvent {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarNewEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Day or Week.
+        /// </summary>
+        public static string MainWindow_CmdCalendarNextPeriod {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarNextPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Calendar Event Source Message.
+        /// </summary>
+        public static string MainWindow_CmdCalendarOpenSourceMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarOpenSourceMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Day or Week.
+        /// </summary>
+        public static string MainWindow_CmdCalendarPrevPeriod {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarPrevPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search Appointments.
+        /// </summary>
+        public static string MainWindow_CmdCalendarSearch {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use as Default Calendar for New Appointments.
+        /// </summary>
+        public static string MainWindow_CmdCalendarSetDefaultCalendar {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarSetDefaultCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync Calendars Now.
+        /// </summary>
+        public static string MainWindow_CmdCalendarSyncNow {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarSyncNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentative Invitation.
+        /// </summary>
+        public static string MainWindow_CmdCalendarTentativeInvite {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarTentativeInvite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Today Filter.
+        /// </summary>
+        public static string MainWindow_CmdCalendarToggleTodayFilter {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarToggleTodayFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agenda View.
+        /// </summary>
+        public static string MainWindow_CmdCalendarViewAgenda {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarViewAgenda", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day View.
+        /// </summary>
+        public static string MainWindow_CmdCalendarViewDay {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarViewDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Month View.
+        /// </summary>
+        public static string MainWindow_CmdCalendarViewMonth {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarViewMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Week View.
+        /// </summary>
+        public static string MainWindow_CmdCalendarViewWeek {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdCalendarViewWeek", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grab Addresses from Message.
+        /// </summary>
+        public static string MainWindow_CmdContactsGrabAddresses {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdContactsGrabAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address Book.
+        /// </summary>
+        public static string MainWindow_CmdContactsOpenAddressBook {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdContactsOpenAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync Contacts Now.
+        /// </summary>
+        public static string MainWindow_CmdContactsSyncNow {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdContactsSyncNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Startup Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderClearStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderClearStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderCollapse {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderCollapse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Collapse All Folders.
+        /// </summary>
+        public static string MainWindow_CmdFolderCollapseAll {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderCollapseAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderDelete {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderExpand {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderExpand", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Expand All Folders.
+        /// </summary>
+        public static string MainWindow_CmdFolderExpandAll {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderExpandAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderHide {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderHide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide the selected folder, and the folders inside it, from the folder list.
+        /// </summary>
+        public static string MainWindow_CmdFolderHideDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderHideDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Folder….
+        /// </summary>
+        public static string MainWindow_CmdFolderNew {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Folder….
+        /// </summary>
+        public static string MainWindow_CmdFolderRename {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderRename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Give the selected folder a new name.
+        /// </summary>
+        public static string MainWindow_CmdFolderRenameDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderRenameDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as Startup Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderSetStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderSetStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show All Hidden Folders.
+        /// </summary>
+        public static string MainWindow_CmdFolderShowHidden {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderShowHidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unhide all hidden folders, in every account.
+        /// </summary>
+        public static string MainWindow_CmdFolderShowHiddenDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderShowHiddenDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Favorite Folder.
+        /// </summary>
+        public static string MainWindow_CmdFolderToggleFavorite {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderToggleFavorite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add the folder to Favorites, or remove it from Favorites.
+        /// </summary>
+        public static string MainWindow_CmdFolderToggleFavoriteDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdFolderToggleFavoriteDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced Search….
+        /// </summary>
+        public static string MainWindow_CmdMailAdvancedSearch {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailAdvancedSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Archive.
+        /// </summary>
+        public static string MainWindow_CmdMailArchive {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Message.
+        /// </summary>
+        public static string MainWindow_CmdMailCloseMessage {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCloseMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy All Attachments.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyAllAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyAllAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy every attachment of the open message, to paste into Explorer or a message.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyAllAttachmentsDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyAllAttachmentsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Attachment.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyAttachment {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyAttachment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy the selected attachment, to paste into Explorer or a message.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyAttachmentDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyAttachmentDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Messages.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy the selected messages, to paste into another folder.
+        /// </summary>
+        public static string MainWindow_CmdMailCopyMessagesDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyMessagesDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy to Folder….
+        /// </summary>
+        public static string MainWindow_CmdMailCopyToFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCopyToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cut Messages.
+        /// </summary>
+        public static string MainWindow_CmdMailCutMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCutMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cut the selected messages; they move when you paste them into another folder.
+        /// </summary>
+        public static string MainWindow_CmdMailCutMessagesDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailCutMessagesDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainWindow_CmdMailDelete {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to First Message in Group.
+        /// </summary>
+        public static string MainWindow_CmdMailJumpToFirstInGroup {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailJumpToFirstInGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last Message in Group.
+        /// </summary>
+        public static string MainWindow_CmdMailJumpToLastInGroup {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailJumpToLastInGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Read.
+        /// </summary>
+        public static string MainWindow_CmdMailMarkRead {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailMarkRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Folder….
+        /// </summary>
+        public static string MainWindow_CmdMailMoveToFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailMoveToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Unread Message.
+        /// </summary>
+        public static string MainWindow_CmdMailNextUnread {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailNextUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to the nearest unread message below the current one..
+        /// </summary>
+        public static string MainWindow_CmdMailNextUnreadDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailNextUnreadDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Flags….
+        /// </summary>
+        public static string MainWindow_CmdMailOpenFlagManager {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailOpenFlagManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open in New Tab.
+        /// </summary>
+        public static string MainWindow_CmdMailOpenInNewTab {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailOpenInNewTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open in New Window.
+        /// </summary>
+        public static string MainWindow_CmdMailOpenInWindow {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailOpenInWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste Messages.
+        /// </summary>
+        public static string MainWindow_CmdMailPasteMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPasteMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste copied or cut messages into the selected folder.
+        /// </summary>
+        public static string MainWindow_CmdMailPasteMessagesDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPasteMessagesDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick Flag….
+        /// </summary>
+        public static string MainWindow_CmdMailPickFlag {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPickFlag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Unread Message.
+        /// </summary>
+        public static string MainWindow_CmdMailPreviousUnread {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPreviousUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to the nearest unread message above the current one..
+        /// </summary>
+        public static string MainWindow_CmdMailPreviousUnreadDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPreviousUnreadDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Print….
+        /// </summary>
+        public static string MainWindow_CmdMailPrint {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailPrint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string MainWindow_CmdMailSave {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save As….
+        /// </summary>
+        public static string MainWindow_CmdMailSaveAs {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose where to save the selected messages, and in which format.
+        /// </summary>
+        public static string MainWindow_CmdMailSaveAsDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveAsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save All Attachments….
+        /// </summary>
+        public static string MainWindow_CmdMailSaveAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save every attachment of the selected messages into a folder you choose.
+        /// </summary>
+        public static string MainWindow_CmdMailSaveAttachmentsDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveAttachmentsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save the selected messages in your default format and folder, without asking.
+        /// </summary>
+        public static string MainWindow_CmdMailSaveDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Search as View….
+        /// </summary>
+        public static string MainWindow_CmdMailSaveSearch {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSaveSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search the Server Too.
+        /// </summary>
+        public static string MainWindow_CmdMailSearchServer {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSearchServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select All Messages.
+        /// </summary>
+        public static string MainWindow_CmdMailSelectAll {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailSelectAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Flag.
+        /// </summary>
+        public static string MainWindow_CmdMailToggleFlag {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailToggleFlag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched Conversations….
+        /// </summary>
+        public static string MainWindow_CmdMailWatchManager {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailWatchManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Review, rename, and stop watching conversations..
+        /// </summary>
+        public static string MainWindow_CmdMailWatchManagerDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdMailWatchManagerDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings….
+        /// </summary>
+        public static string MainWindow_CmdSettingsOpen {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdSettingsOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Custom Announcements.
+        /// </summary>
+        public static string MainWindow_CmdSettingsToggleCustomAnnouncements {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdSettingsToggleCustomAnnouncements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mute All Sounds.
+        /// </summary>
+        public static string MainWindow_CmdSettingsToggleMuteSounds {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdSettingsToggleMuteSounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Tab.
+        /// </summary>
+        public static string MainWindow_CmdTabsClose {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Other Tabs.
+        /// </summary>
+        public static string MainWindow_CmdTabsCloseOthers {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsCloseOthers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tab List….
+        /// </summary>
+        public static string MainWindow_CmdTabsList {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Tab Left.
+        /// </summary>
+        public static string MainWindow_CmdTabsMoveLeft {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsMoveLeft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Tab Right.
+        /// </summary>
+        public static string MainWindow_CmdTabsMoveRight {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsMoveRight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Tab.
+        /// </summary>
+        public static string MainWindow_CmdTabsNext {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Tab.
+        /// </summary>
+        public static string MainWindow_CmdTabsPrevious {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsPrevious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Tab to New Window.
+        /// </summary>
+        public static string MainWindow_CmdTabsPromote {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdTabsPromote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Contact Mail Results.
+        /// </summary>
+        public static string MainWindow_CmdViewCloseContactMail {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewCloseContactMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Search Results.
+        /// </summary>
+        public static string MainWindow_CmdViewCloseSearchResults {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewCloseSearchResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Account List.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusAccounts {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Attachment List.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Folder Tree.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Message List.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusMessages {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Status Bar.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusStatusBar {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusStatusBar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Tab Strip.
+        /// </summary>
+        public static string MainWindow_CmdViewFocusTabs {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFocusTabs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Folder….
+        /// </summary>
+        public static string MainWindow_CmdViewFolderPicker {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewFolderPicker", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Startup Folder.
+        /// </summary>
+        public static string MainWindow_CmdViewGoToStartupFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewGoToStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Return to your inbox: the folder QuickMail opens in.
+        /// </summary>
+        public static string MainWindow_CmdViewGoToStartupFolderDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewGoToStartupFolderDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load Pictures.
+        /// </summary>
+        public static string MainWindow_CmdViewLoadPictures {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewLoadPictures", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open View Menu.
+        /// </summary>
+        public static string MainWindow_CmdViewOpenViewMenu {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewOpenViewMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message List Fields….
+        /// </summary>
+        public static string MainWindow_CmdViewRowFields {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewRowFields", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose which fields message list rows speak, and in what order..
+        /// </summary>
+        public static string MainWindow_CmdViewRowFieldsDesc {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewRowFieldsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search Folders….
+        /// </summary>
+        public static string MainWindow_CmdViewSearchFolders {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewSearchFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View Properties.
+        /// </summary>
+        public static string MainWindow_CmdViewShowProperties {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewShowProperties", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Plain Text View.
+        /// </summary>
+        public static string MainWindow_CmdViewTogglePlainText {
+            get {
+                return ResourceManager.GetString("MainWindow_CmdViewTogglePlainText", resourceCulture);
             }
         }
         
@@ -1588,6 +2794,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Contacts synced, {0} total..
+        /// </summary>
+        public static string MainWindow_ContactsSynced {
+            get {
+                return ResourceManager.GetString("MainWindow_ContactsSynced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact sync failed: {0}.
+        /// </summary>
+        public static string MainWindow_ContactSyncFailed {
+            get {
+                return ResourceManager.GetString("MainWindow_ContactSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Conversation actions.
         /// </summary>
         public static string MainWindow_ConversationActionsName {
@@ -1696,6 +2920,60 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not read {0}..
+        /// </summary>
+        public static string MainWindow_CouldNotReadFile {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotReadFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save the file. See the log for details..
+        /// </summary>
+        public static string MainWindow_CouldNotSaveFile {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotSaveFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search {0}..
+        /// </summary>
+        public static string MainWindow_CouldNotSearchAccounts {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotSearchAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search for mail from {0}..
+        /// </summary>
+        public static string MainWindow_CouldNotSearchMailFrom {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotSearchMailFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search for mail to {0}..
+        /// </summary>
+        public static string MainWindow_CouldNotSearchMailTo {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotSearchMailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search the server..
+        /// </summary>
+        public static string MainWindow_CouldNotSearchServer {
+            get {
+                return ResourceManager.GetString("MainWindow_CouldNotSearchServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Crea_te Rule from Message….
         /// </summary>
         public static string MainWindow_CreateRuleFromMessage {
@@ -1741,6 +3019,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Custom announcements off..
+        /// </summary>
+        public static string MainWindow_CustomAnnouncementsOff {
+            get {
+                return ResourceManager.GetString("MainWindow_CustomAnnouncementsOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom announcements on..
+        /// </summary>
+        public static string MainWindow_CustomAnnouncementsOn {
+            get {
+                return ResourceManager.GetString("MainWindow_CustomAnnouncementsOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to C_ut Messages.
         /// </summary>
         public static string MainWindow_CutMessages {
@@ -1773,6 +3069,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_Date {
             get {
                 return ResourceManager.GetString("MainWindow_Date", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} at {1}.
+        /// </summary>
+        public static string MainWindow_DateAtTime {
+            get {
+                return ResourceManager.GetString("MainWindow_DateAtTime", resourceCulture);
             }
         }
         
@@ -1894,6 +3199,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Delete the appointment “{0}”?.
+        /// </summary>
+        public static string MainWindow_DeleteAppointmentPrompt {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAppointmentPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete appointment.
+        /// </summary>
+        public static string MainWindow_DeleteAppointmentTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteAppointmentTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Delete Conversation.
         /// </summary>
         public static string MainWindow_DeleteConversation {
@@ -1908,6 +3231,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_DeleteConversationName {
             get {
                 return ResourceManager.GetString("MainWindow_DeleteConversationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The deleted view is still showing, because QuickMail could not leave it: {0} Choose View, Views, Clear View..
+        /// </summary>
+        public static string MainWindow_DeletedViewStillShowing {
+            get {
+                return ResourceManager.GetString("MainWindow_DeletedViewStillShowing", resourceCulture);
             }
         }
         
@@ -1948,6 +3280,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to “{0}” repeats..
+        /// </summary>
+        public static string MainWindow_DeleteRepeatingAppointmentPrompt {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteRepeatingAppointmentPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete repeating appointment.
+        /// </summary>
+        public static string MainWindow_DeleteRepeatingAppointmentTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteRepeatingAppointmentTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel: keep everything..
+        /// </summary>
+        public static string MainWindow_DeleteRepeatingCancel {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteRepeatingCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No: delete the entire series..
+        /// </summary>
+        public static string MainWindow_DeleteRepeatingNo {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteRepeatingNo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes: delete only this occurrence ({0})..
+        /// </summary>
+        public static string MainWindow_DeleteRepeatingYes {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteRepeatingYes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
         public static string MainWindow_DeleteTip {
@@ -1957,11 +3334,47 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Delete View.
+        /// </summary>
+        public static string MainWindow_DeleteView {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete View.
+        /// </summary>
+        public static string MainWindow_DeleteViewName {
+            get {
+                return ResourceManager.GetString("MainWindow_DeleteViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Density.
         /// </summary>
         public static string MainWindow_Density {
             get {
                 return ResourceManager.GetString("MainWindow_Density", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can change this anytime in Settings, on the General page..
+        /// </summary>
+        public static string MainWindow_DesktopShortcutNote {
+            get {
+                return ResourceManager.GetString("MainWindow_DesktopShortcutNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a desktop shortcut for QuickMail?.
+        /// </summary>
+        public static string MainWindow_DesktopShortcutQuestion {
+            get {
+                return ResourceManager.GetString("MainWindow_DesktopShortcutQuestion", resourceCulture);
             }
         }
         
@@ -2034,6 +3447,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_EmptyTrashTip {
             get {
                 return ResourceManager.GetString("MainWindow_EmptyTrashTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Escape to return to message list..
+        /// </summary>
+        public static string MainWindow_EscapeReturnsToListHint {
+            get {
+                return ResourceManager.GetString("MainWindow_EscapeReturnsToListHint", resourceCulture);
             }
         }
         
@@ -2191,6 +3613,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Export Sound Scheme.
+        /// </summary>
+        public static string MainWindow_ExportSoundSchemeTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ExportSoundSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Fa_vorite Folder.
         /// </summary>
         public static string MainWindow_FavoriteFolder {
@@ -2290,6 +3721,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; collapsed..
+        /// </summary>
+        public static string MainWindow_FolderCollapsed {
+            get {
+                return ResourceManager.GetString("MainWindow_FolderCollapsed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; expanded..
+        /// </summary>
+        public static string MainWindow_FolderExpanded {
+            get {
+                return ResourceManager.GetString("MainWindow_FolderExpanded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Folder list.
         /// </summary>
         public static string MainWindow_FolderListName {
@@ -2304,6 +3753,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_Folders {
             get {
                 return ResourceManager.GetString("MainWindow_Folders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folders are still loading..
+        /// </summary>
+        public static string MainWindow_FoldersStillLoading {
+            get {
+                return ResourceManager.GetString("MainWindow_FoldersStillLoading", resourceCulture);
             }
         }
         
@@ -2515,6 +3973,33 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to High contrast is on; colors are supplied by Windows..
+        /// </summary>
+        public static string MainWindow_HighContrastOn {
+            get {
+                return ResourceManager.GetString("MainWindow_HighContrastOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar files (*.ics;*.ical;*.ifb)|*.ics;*.ical;*.ifb|All files (*.*)|*.*.
+        /// </summary>
+        public static string MainWindow_IcsOpenFilter {
+            get {
+                return ResourceManager.GetString("MainWindow_IcsOpenFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar file (*.ics)|*.ics|All files (*.*)|*.*.
+        /// </summary>
+        public static string MainWindow_IcsSaveFilter {
+            get {
+                return ResourceManager.GetString("MainWindow_IcsSaveFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Import Calendar File (.ics)….
         /// </summary>
         public static string MainWindow_ImportCalendarFileIcs {
@@ -2533,6 +4018,42 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Import Calendar File.
+        /// </summary>
+        public static string MainWindow_ImportCalendarFileTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportCalendarFileTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send, save or close the messages you are writing first. QuickMail restarts to import settings, and would close them without saving..
+        /// </summary>
+        public static string MainWindow_ImportCloseComposeFirst {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportCloseComposeFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The import could not be prepared. {0}.
+        /// </summary>
+        public static string MainWindow_ImportNotPrepared {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportNotPrepared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail could not restart itself. Your settings will be imported the next time QuickMail starts: close it and open it again..
+        /// </summary>
+        public static string MainWindow_ImportRestartFailed {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportRestartFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Impor_t Settings….
         /// </summary>
         public static string MainWindow_ImportSettings {
@@ -2547,6 +4068,60 @@ namespace QuickMail.Resources {
         public static string MainWindow_ImportSettingsName {
             get {
                 return ResourceManager.GetString("MainWindow_ImportSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Settings.
+        /// </summary>
+        public static string MainWindow_ImportSettingsTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportSettingsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Sound Scheme.
+        /// </summary>
+        public static string MainWindow_ImportSoundSchemeTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_ImportSoundSchemeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept.
+        /// </summary>
+        public static string MainWindow_InviteMenuAccept {
+            get {
+                return ResourceManager.GetString("MainWindow_InviteMenuAccept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline.
+        /// </summary>
+        public static string MainWindow_InviteMenuDecline {
+            get {
+                return ResourceManager.GetString("MainWindow_InviteMenuDecline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open full appointment.
+        /// </summary>
+        public static string MainWindow_InviteMenuOpenAppointment {
+            get {
+                return ResourceManager.GetString("MainWindow_InviteMenuOpenAppointment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentative.
+        /// </summary>
+        public static string MainWindow_InviteMenuTentative {
+            get {
+                return ResourceManager.GetString("MainWindow_InviteMenuTentative", resourceCulture);
             }
         }
         
@@ -2623,6 +4198,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Loading pictures..
+        /// </summary>
+        public static string MainWindow_LoadingPictures {
+            get {
+                return ResourceManager.GetString("MainWindow_LoadingPictures", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Load Pictures.
         /// </summary>
         public static string MainWindow_LoadPictures {
@@ -2673,6 +4257,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_ManageEmailAccountsTip {
             get {
                 return ResourceManager.GetString("MainWindow_ManageEmailAccountsTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Manage Flags….
+        /// </summary>
+        public static string MainWindow_ManageFlagsMenu {
+            get {
+                return ResourceManager.GetString("MainWindow_ManageFlagsMenu", resourceCulture);
             }
         }
         
@@ -2749,11 +4342,92 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This message is not in any of your accounts..
+        /// </summary>
+        public static string MainWindow_MessageNotInAnyAccount {
+            get {
+                return ResourceManager.GetString("MainWindow_MessageNotInAnyAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message found..
+        /// </summary>
+        public static string MainWindow_MessagesFound_One {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesFound_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages found..
+        /// </summary>
+        public static string MainWindow_MessagesFound_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesFound_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message from {1}..
+        /// </summary>
+        public static string MainWindow_MessagesFrom_One {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesFrom_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages from {1}..
+        /// </summary>
+        public static string MainWindow_MessagesFrom_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesFrom_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Messages.
         /// </summary>
         public static string MainWindow_MessagesName {
             get {
                 return ResourceManager.GetString("MainWindow_MessagesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message selected..
+        /// </summary>
+        public static string MainWindow_MessagesSelected_One {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesSelected_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages selected..
+        /// </summary>
+        public static string MainWindow_MessagesSelected_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesSelected_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message to {1}..
+        /// </summary>
+        public static string MainWindow_MessagesTo_One {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesTo_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages to {1}..
+        /// </summary>
+        public static string MainWindow_MessagesTo_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_MessagesTo_Other", resourceCulture);
             }
         }
         
@@ -2781,6 +4455,24 @@ namespace QuickMail.Resources {
         public static string MainWindow_MonthViewName {
             get {
                 return ResourceManager.GetString("MainWindow_MonthViewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} more message from the server..
+        /// </summary>
+        public static string MainWindow_MoreMessagesFromServer_One {
+            get {
+                return ResourceManager.GetString("MainWindow_MoreMessagesFromServer_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} more messages from the server..
+        /// </summary>
+        public static string MainWindow_MoreMessagesFromServer_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_MoreMessagesFromServer_Other", resourceCulture);
             }
         }
         
@@ -3001,6 +4693,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; covers every account. Choose an account or a folder to create the folder in..
+        /// </summary>
+        public static string MainWindow_NewFolderInAllAccountsView {
+            get {
+                return ResourceManager.GetString("MainWindow_NewFolderInAllAccountsView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a saved view, not a folder. Choose an account or a folder to create the folder in..
+        /// </summary>
+        public static string MainWindow_NewFolderInSavedView {
+            get {
+                return ResourceManager.GetString("MainWindow_NewFolderInSavedView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to New Folder.
         /// </summary>
         public static string MainWindow_NewFolderName {
@@ -3046,6 +4756,51 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No account added. Press Enter here to add one, or choose Manage Accounts on the File menu..
+        /// </summary>
+        public static string MainWindow_NoAccountAddedHint {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAccountAddedHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No connected account can be searched on the server..
+        /// </summary>
+        public static string MainWindow_NoAccountSearchableOnServer {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAccountSearchableOnServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No accounts are set up to sync calendars..
+        /// </summary>
+        public static string MainWindow_NoAccountsSyncCalendars {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAccountsSyncCalendars", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No accounts are set up to sync contacts..
+        /// </summary>
+        public static string MainWindow_NoAccountsSyncContacts {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAccountsSyncContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No attachments..
+        /// </summary>
+        public static string MainWindow_NoAttachments {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to No folder selected.
         /// </summary>
         public static string MainWindow_NoFolderSelected {
@@ -3055,11 +4810,137 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to There are no folders to expand or collapse..
+        /// </summary>
+        public static string MainWindow_NoFoldersToExpandOrCollapse {
+            get {
+                return ResourceManager.GetString("MainWindow_NoFoldersToExpandOrCollapse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No account&apos;s mail server could be searched..
+        /// </summary>
+        public static string MainWindow_NoMailServerSearchable {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMailServerSearchable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No message is open..
+        /// </summary>
+        public static string MainWindow_NoMessageOpen {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMessageOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to No messages.
         /// </summary>
         public static string MainWindow_NoMessages {
             get {
                 return ResourceManager.GetString("MainWindow_NoMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages from {0}..
+        /// </summary>
+        public static string MainWindow_NoMessagesFrom {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMessagesFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages to {0}..
+        /// </summary>
+        public static string MainWindow_NoMessagesTo {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMessagesTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No more messages on the server..
+        /// </summary>
+        public static string MainWindow_NoMoreMessagesOnServer {
+            get {
+                return ResourceManager.GetString("MainWindow_NoMoreMessagesOnServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no other folder in this account to copy &apos;{0}&apos; into..
+        /// </summary>
+        public static string MainWindow_NoOtherFolderToCopyInto {
+            get {
+                return ResourceManager.GetString("MainWindow_NoOtherFolderToCopyInto", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no other folder in this account to move &apos;{0}&apos; into..
+        /// </summary>
+        public static string MainWindow_NoOtherFolderToMoveInto {
+            get {
+                return ResourceManager.GetString("MainWindow_NoOtherFolderToMoveInto", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is not a folder, so it cannot be the Archive folder..
+        /// </summary>
+        public static string MainWindow_NotAFolderForArchive {
+            get {
+                return ResourceManager.GetString("MainWindow_NotAFolderForArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; has nothing inside it to collapse..
+        /// </summary>
+        public static string MainWindow_NothingToCollapse {
+            get {
+                return ResourceManager.GetString("MainWindow_NothingToCollapse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; has nothing inside it to expand..
+        /// </summary>
+        public static string MainWindow_NothingToExpand {
+            get {
+                return ResourceManager.GetString("MainWindow_NothingToExpand", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No unread messages above..
+        /// </summary>
+        public static string MainWindow_NoUnreadAbove {
+            get {
+                return ResourceManager.GetString("MainWindow_NoUnreadAbove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No unread messages below..
+        /// </summary>
+        public static string MainWindow_NoUnreadBelow {
+            get {
+                return ResourceManager.GetString("MainWindow_NoUnreadBelow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message has no pictures from the web..
+        /// </summary>
+        public static string MainWindow_NoWebPictures {
+            get {
+                return ResourceManager.GetString("MainWindow_NoWebPictures", resourceCulture);
             }
         }
         
@@ -3172,11 +5053,101 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copy Conversation to Folder.
+        /// </summary>
+        public static string MainWindow_PickerCopyConversationTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerCopyConversationTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Folder To.
+        /// </summary>
+        public static string MainWindow_PickerCopyFolderToTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerCopyFolderToTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy to Folder.
+        /// </summary>
+        public static string MainWindow_PickerCopyToFolderTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerCopyToFolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Conversation to Folder.
+        /// </summary>
+        public static string MainWindow_PickerMoveConversationTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerMoveConversationTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Folder To.
+        /// </summary>
+        public static string MainWindow_PickerMoveFolderToTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerMoveFolderToTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Folder.
+        /// </summary>
+        public static string MainWindow_PickerMoveToFolderTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_PickerMoveToFolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures from the web are already shown..
+        /// </summary>
+        public static string MainWindow_PicturesAlreadyShown {
+            get {
+                return ResourceManager.GetString("MainWindow_PicturesAlreadyShown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures are not shown in plain text view..
+        /// </summary>
+        public static string MainWindow_PicturesNotInPlainText {
+            get {
+                return ResourceManager.GetString("MainWindow_PicturesNotInPlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Plain Text View.
         /// </summary>
         public static string MainWindow_PlainTextView {
             get {
                 return ResourceManager.GetString("MainWindow_PlainTextView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Plain text view off..
+        /// </summary>
+        public static string MainWindow_PlainTextViewOff {
+            get {
+                return ResourceManager.GetString("MainWindow_PlainTextViewOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Plain text view on..
+        /// </summary>
+        public static string MainWindow_PlainTextViewOn {
+            get {
+                return ResourceManager.GetString("MainWindow_PlainTextViewOn", resourceCulture);
             }
         }
         
@@ -3213,6 +5184,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_PrintName {
             get {
                 return ResourceManager.GetString("MainWindow_PrintName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Print works on one message at a time. Select a single message..
+        /// </summary>
+        public static string MainWindow_PrintOneMessageOnly {
+            get {
+                return ResourceManager.GetString("MainWindow_PrintOneMessageOnly", resourceCulture);
             }
         }
         
@@ -3451,6 +5431,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Respond to invitation..
+        /// </summary>
+        public static string MainWindow_RespondToInvitationHint {
+            get {
+                return ResourceManager.GetString("MainWindow_RespondToInvitationHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Rules….
         /// </summary>
         public static string MainWindow_Rules {
@@ -3532,6 +5521,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Save Attachment.
+        /// </summary>
+        public static string MainWindow_SaveAttachmentDialogTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_SaveAttachmentDialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Sa_ve Conversation As….
         /// </summary>
         public static string MainWindow_SaveConversationAs {
@@ -3595,11 +5593,92 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Search box. Type to filter messages..
+        /// </summary>
+        public static string MainWindow_SearchBoxHint {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchBoxHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cleared. {0} appointment..
+        /// </summary>
+        public static string MainWindow_SearchClearedAppointments_One {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClearedAppointments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cleared. {0} appointments..
+        /// </summary>
+        public static string MainWindow_SearchClearedAppointments_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClearedAppointments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cleared. {0} message..
+        /// </summary>
+        public static string MainWindow_SearchClearedMessages_One {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClearedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search cleared. {0} messages..
+        /// </summary>
+        public static string MainWindow_SearchClearedMessages_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClearedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search closed. {1}, {0} message..
+        /// </summary>
+        public static string MainWindow_SearchClosed_One {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClosed_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search closed. {1}, {0} messages..
+        /// </summary>
+        public static string MainWindow_SearchClosed_Other {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClosed_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail.
+        /// </summary>
+        public static string MainWindow_SearchClosedNoFolder {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchClosedNoFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Search Folders….
         /// </summary>
         public static string MainWindow_SearchFolders {
             get {
                 return ResourceManager.GetString("MainWindow_SearchFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searching the server….
+        /// </summary>
+        public static string MainWindow_SearchingServer {
+            get {
+                return ResourceManager.GetString("MainWindow_SearchingServer", resourceCulture);
             }
         }
         
@@ -3627,6 +5706,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_SearchTheServer {
             get {
                 return ResourceManager.GetString("MainWindow_SearchTheServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a folder first..
+        /// </summary>
+        public static string MainWindow_SelectFolderFirst {
+            get {
+                return ResourceManager.GetString("MainWindow_SelectFolderFirst", resourceCulture);
             }
         }
         
@@ -3721,6 +5809,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail settings (*{0})|*{0}|All files (*.*)|*.*.
+        /// </summary>
+        public static string MainWindow_SettingsFileFilter {
+            get {
+                return ResourceManager.GetString("MainWindow_SettingsFileFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to S_how All.
         /// </summary>
         public static string MainWindow_ShowAll {
@@ -3757,6 +5854,33 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sound files (*.wav;*.mp3)|*.wav;*.mp3.
+        /// </summary>
+        public static string MainWindow_SoundFileFilter {
+            get {
+                return ResourceManager.GetString("MainWindow_SoundFileFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sounds muted..
+        /// </summary>
+        public static string MainWindow_SoundsMuted {
+            get {
+                return ResourceManager.GetString("MainWindow_SoundsMuted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sounds on..
+        /// </summary>
+        public static string MainWindow_SoundsOn {
+            get {
+                return ResourceManager.GetString("MainWindow_SoundsOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Sound Tutorial.
         /// </summary>
         public static string MainWindow_SoundTutorial {
@@ -3784,6 +5908,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Status bar: {0}.
+        /// </summary>
+        public static string MainWindow_StatusBarSpoken {
+            get {
+                return ResourceManager.GetString("MainWindow_StatusBarSpoken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Subject.
         /// </summary>
         public static string MainWindow_Subject {
@@ -3798,6 +5931,24 @@ namespace QuickMail.Resources {
         public static string MainWindow_SubjectName {
             get {
                 return ResourceManager.GetString("MainWindow_SubjectName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncing calendars….
+        /// </summary>
+        public static string MainWindow_SyncingCalendars {
+            get {
+                return ResourceManager.GetString("MainWindow_SyncingCalendars", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncing contacts….
+        /// </summary>
+        public static string MainWindow_SyncingContacts {
+            get {
+                return ResourceManager.GetString("MainWindow_SyncingContacts", resourceCulture);
             }
         }
         
@@ -3825,6 +5976,24 @@ namespace QuickMail.Resources {
         public static string MainWindow_SyncRangeName {
             get {
                 return ResourceManager.GetString("MainWindow_SyncRangeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Tab for next tab, Ctrl+Shift+Tab for previous, Ctrl+W to close..
+        /// </summary>
+        public static string MainWindow_TabStripHint {
+            get {
+                return ResourceManager.GetString("MainWindow_TabStripHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme changed to {0}..
+        /// </summary>
+        public static string MainWindow_ThemeChanged {
+            get {
+                return ResourceManager.GetString("MainWindow_ThemeChanged", resourceCulture);
             }
         }
         
@@ -3865,11 +6034,83 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail is in the notification area. Open it from the tray icon or a new-mail notification, or right-click the tray icon and choose Exit to quit..
+        /// </summary>
+        public static string MainWindow_TrayHintText {
+            get {
+                return ResourceManager.GetString("MainWindow_TrayHintText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail is still running.
+        /// </summary>
+        public static string MainWindow_TrayHintTitle {
+            get {
+                return ResourceManager.GetString("MainWindow_TrayHintTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tutorial cancelled..
+        /// </summary>
+        public static string MainWindow_TutorialCancelled {
+            get {
+                return ResourceManager.GetString("MainWindow_TutorialCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tutorial complete. You can replay it anytime from the Help menu..
+        /// </summary>
+        public static string MainWindow_TutorialComplete {
+            get {
+                return ResourceManager.GetString("MainWindow_TutorialComplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You pressed {0}. Try again..
+        /// </summary>
+        public static string MainWindow_TutorialWrongKey {
+            get {
+                return ResourceManager.GetString("MainWindow_TutorialWrongKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Unread.
         /// </summary>
         public static string MainWindow_Unread {
             get {
                 return ResourceManager.GetString("MainWindow_Unread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot move to an unread message while the calendar is open..
+        /// </summary>
+        public static string MainWindow_UnreadNavCalendarOpen {
+            get {
+                return ResourceManager.GetString("MainWindow_UnreadNavCalendarOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not move to the unread message..
+        /// </summary>
+        public static string MainWindow_UnreadNavFailed {
+            get {
+                return ResourceManager.GetString("MainWindow_UnreadNavFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot move to an unread message while the message list is hidden..
+        /// </summary>
+        public static string MainWindow_UnreadNavListHidden {
+            get {
+                return ResourceManager.GetString("MainWindow_UnreadNavListHidden", resourceCulture);
             }
         }
         
@@ -3951,6 +6192,24 @@ namespace QuickMail.Resources {
         public static string MainWindow_ViewModeName {
             get {
                 return ResourceManager.GetString("MainWindow_ViewModeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a view, not a folder, so there is nothing to copy..
+        /// </summary>
+        public static string MainWindow_ViewNothingToCopy {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewNothingToCopy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a view, not a folder, so there is nothing to move..
+        /// </summary>
+        public static string MainWindow_ViewNothingToMove {
+            get {
+                return ResourceManager.GetString("MainWindow_ViewNothingToMove", resourceCulture);
             }
         }
         
