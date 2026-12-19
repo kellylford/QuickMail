@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -22,13 +23,12 @@ public partial class SettingsViewModel
         var cfg = _configService.Load();
         if (!cfg.Accounts.Values.Any(o => o.RecentFolders.Count > 0))
         {
-            RecentFoldersResultAnnounced?.Invoke("There are no recent folders to clear.");
+            RecentFoldersResultAnnounced?.Invoke(Strings.SettingsVm_NoRecentFolders);
             return;
         }
         if (ConfirmRequested?.Invoke(
-                "Clear the recent folders from the Move to Folder and Copy to Folder menus, for every account? " +
-                "Your folders and messages are not changed.",
-                "Clear Recent Folders") != true)
+                Strings.SettingsVm_ClearRecentFoldersQuestion,
+                Strings.SettingsVm_ClearRecentFoldersTitle) != true)
             return;
 
         // Kept so a failed save can put them back: the lists live in the config every window shares,
@@ -39,14 +39,14 @@ public partial class SettingsViewModel
         try
         {
             _configService.Save(cfg);
-            RecentFoldersResultAnnounced?.Invoke("Recent folders cleared.");
+            RecentFoldersResultAnnounced?.Invoke(Strings.SettingsVm_RecentFoldersCleared);
         }
         catch (Exception ex)
         {
             foreach (var (id, list) in before)
                 if (cfg.Accounts.TryGetValue(id, out var ovr)) ovr.RecentFolders.AddRange(list);
             LogService.Log("Settings: could not save after clearing recent folders", ex);
-            RecentFoldersResultAnnounced?.Invoke("Couldn't clear the recent folders. " + ex.Message);
+            RecentFoldersResultAnnounced?.Invoke(StringsHelper.Format(Strings.SettingsVm_ClearRecentFoldersFailed, ex.Message));
         }
     }
 }
