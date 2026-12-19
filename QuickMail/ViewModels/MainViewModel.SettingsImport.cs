@@ -59,10 +59,10 @@ public partial class MainViewModel
             // No default keys: occasional actions in a crowded keyspace. The File menu carries them,
             // and a user who wants a key can assign one.
             _commandRegistry.Register(new CommandDefinition(
-                id: "settings.export", category: Strings.MainVmParts_SettingsCategory, title: Strings.MainVmParts_ExportSettingsCommand,
+                id: "settings.export", category: Strings.Commands_CategorySettings, title: Strings.MainVmParts_ExportSettingsCommand,
                 execute: RequestExportSettings));
             _commandRegistry.Register(new CommandDefinition(
-                id: "settings.import", category: Strings.MainVmParts_SettingsCategory, title: Strings.MainVmParts_ImportSettingsCommand,
+                id: "settings.import", category: Strings.Commands_CategorySettings, title: Strings.MainVmParts_ImportSettingsCommand,
                 execute: RequestImportSettings));
         }
         else

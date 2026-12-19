@@ -2562,9 +2562,53 @@
     <value>Updating sender addresses: {0:N0} of {1:N0}</value>
     <comment>Main window, status bar, while stored messages get their sender addresses filled in. {0} is the number done; {1} is the total.</comment>
   </data>
-  <data name="MainVmParts_SettingsCategory" xml:space="preserve">
+  <data name="Commands_CategoryMail" xml:space="preserve">
+    <value>Mail</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Mail" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryView" xml:space="preserve">
+    <value>View</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "View" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryCompose" xml:space="preserve">
+    <value>Compose</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Compose" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryCalendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Calendar" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategorySettings" xml:space="preserve">
     <value>Settings</value>
-    <comment>Command palette: the category of the Export Settings and Import Settings commands.</comment>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Settings" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryContacts" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Contacts" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryHelp" xml:space="preserve">
+    <value>Help</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Help" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryRules" xml:space="preserve">
+    <value>Rules</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Rules" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategorySpelling" xml:space="preserve">
+    <value>Spelling</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Spelling" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryAccount" xml:space="preserve">
+    <value>Account</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Account" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryDiagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Diagnostics" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryViews" xml:space="preserve">
+    <value>Views</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Views" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
   </data>
   <data name="MainVmParts_ExportSettingsCommand" xml:space="preserve">
     <value>Export Settings…</value>

@@ -28,6 +28,10 @@ public partial class MainViewModel
     /// </summary>
     // "\0" rather than " ": a fixed one-character escape, so it cannot swallow a following hex
     // digit the way "\x00" can (see the sentinel comment in MainViewModel.cs). Same NUL either way.
+    // It stays one static object, translated name and all: code compares it by reference and
+    // keeps its UnreadCount on it. The name is read once, when MainViewModel first loads, which
+    // is after UiLanguage.Apply in App.OnStartup, so it comes out in the user's language. A test
+    // that switches UI culture must not be the first to touch MainViewModel.
     public static readonly MailFolderModel OutboxFolder = new()
     {
         FullName    = "\0Outbox",

@@ -1030,6 +1030,114 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account.
+        /// </summary>
+        public static string Commands_CategoryAccount {
+            get {
+                return ResourceManager.GetString("Commands_CategoryAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string Commands_CategoryCalendar {
+            get {
+                return ResourceManager.GetString("Commands_CategoryCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compose.
+        /// </summary>
+        public static string Commands_CategoryCompose {
+            get {
+                return ResourceManager.GetString("Commands_CategoryCompose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts.
+        /// </summary>
+        public static string Commands_CategoryContacts {
+            get {
+                return ResourceManager.GetString("Commands_CategoryContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Diagnostics.
+        /// </summary>
+        public static string Commands_CategoryDiagnostics {
+            get {
+                return ResourceManager.GetString("Commands_CategoryDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Help.
+        /// </summary>
+        public static string Commands_CategoryHelp {
+            get {
+                return ResourceManager.GetString("Commands_CategoryHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail.
+        /// </summary>
+        public static string Commands_CategoryMail {
+            get {
+                return ResourceManager.GetString("Commands_CategoryMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules.
+        /// </summary>
+        public static string Commands_CategoryRules {
+            get {
+                return ResourceManager.GetString("Commands_CategoryRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Commands_CategorySettings {
+            get {
+                return ResourceManager.GetString("Commands_CategorySettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling.
+        /// </summary>
+        public static string Commands_CategorySpelling {
+            get {
+                return ResourceManager.GetString("Commands_CategorySpelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View.
+        /// </summary>
+        public static string Commands_CategoryView {
+            get {
+                return ResourceManager.GetString("Commands_CategoryView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Views.
+        /// </summary>
+        public static string Commands_CategoryViews {
+            get {
+                return ResourceManager.GetString("Commands_CategoryViews", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
         public static string Common_Cancel {
@@ -2475,15 +2583,6 @@ namespace QuickMail.Resources {
         public static string MainVmParts_SendReceiveOffline {
             get {
                 return ResourceManager.GetString("MainVmParts_SendReceiveOffline", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Settings.
-        /// </summary>
-        public static string MainVmParts_SettingsCategory {
-            get {
-                return ResourceManager.GetString("MainVmParts_SettingsCategory", resourceCulture);
             }
         }
         

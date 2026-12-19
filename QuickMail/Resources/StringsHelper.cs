@@ -50,7 +50,9 @@ public static class StringsHelper
     /// True when <paramref name="count"/> takes the "one" form in <paramref name="language"/>
     /// (a tag from <see cref="ShownLanguage"/>). English, Dutch and most European languages use
     /// it for exactly 1; French for 0 as well (CLDR). A language with other rules, or more than
-    /// two forms, is added here, with its key suffixes, when its translation is.
+    /// two forms, is added here, with its key suffixes, when its translation is. Some "_One"
+    /// strings leave the number out ("Remove this message?"); if a new language's "one" form
+    /// covers other numbers (21, 31 in Russian), those strings need the number back first.
     /// </summary>
     public static bool IsOne(long count, string language) =>
         CultureInfo.GetCultureInfo(language).TwoLetterISOLanguageName switch
