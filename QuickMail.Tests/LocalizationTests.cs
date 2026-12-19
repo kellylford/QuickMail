@@ -117,9 +117,18 @@ public class LocalizationTests
     [Fact]
     public void SettingsHidesTheLanguageBoxUntilThereIsALanguageBesidesEnglish()
     {
-        var vm = new SettingsViewModel(new StubConfigService(), new StubCommandRegistry());
-        Assert.Equal(["Same as Windows", "English"], vm.LanguageOptions.Select(o => o.Name));
-        Assert.False(vm.ShowLanguageSetting);
+        // English alone: a box offering only "Same as Windows" and "English" stays hidden.
+        Assert.False(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en"])));
+        Assert.True(SettingsViewModel.ShowsLanguageSetting(SettingsViewModel.BuildLanguageOptions(["en", "nl"])));
+    }
+
+    [Fact]
+    public void SettingsOffersDutchNowThatItHasATranslation()
+    {
+        var vm = WithUiCulture("en-US", () => new SettingsViewModel(new StubConfigService(), new StubCommandRegistry()));
+        Assert.Equal(["Same as Windows", "English", "Nederlands"], vm.LanguageOptions.Select(o => o.Name));
+        Assert.True(vm.ShowLanguageSetting);
+        Assert.Equal("nl", UiLanguage.Normalize("nl", UiLanguage.Available));
     }
 
     [Fact]
@@ -230,9 +239,64 @@ public class LocalizationTests
     [Fact]
     public void ALanguageWithNoTranslationFallsBackToEnglish()
     {
-        // No Strings.nl.resx yet: Dutch must read the English text, not a blank or a key name.
-        var dutch = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), CultureInfo.GetCultureInfo("nl"));
-        Assert.Equal("Same as Windows", dutch);
+        // No Strings.de.resx: German must read the English text, not a blank or a key name.
+        var german = Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), CultureInfo.GetCultureInfo("de"));
+        Assert.Equal("Same as Windows", german);
+    }
+
+    [Fact]
+    public void ADutchStringReadsInDutchAndOneDutchLacksFallsBackToEnglish()
+    {
+        var nl = CultureInfo.GetCultureInfo("nl");
+        Assert.Equal("Annuleren", Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), nl));
+        // Not in Strings.nl.resx: the English, not a blank or a key name.
+        var missing = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources", "Strings.nl.resx"))
+            .Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
+        Assert.DoesNotContain(nameof(Strings.Settings_LanguageFollowWindows), missing);
+        Assert.Equal("Same as Windows", Strings.ResourceManager.GetString(nameof(Strings.Settings_LanguageFollowWindows), nl));
+    }
+
+    private static bool Formats(string text, object[] args)
+    {
+        try { _ = string.Format(CultureInfo.InvariantCulture, text, args); return true; }
+        catch (FormatException) { return false; }
+    }
+
+    [Fact]
+    public void EveryTranslationKeepsThePlaceholdersAndPluralPairsOfTheEnglish()
+    {
+        // A translation must fill in what the English fills in ({0}, {1}, {0:N0}), or string.Format
+        // throws or drops a value; and a count's _One and _Other come together or not at all.
+        var placeholder = new System.Text.RegularExpressions.Regex(@"\{\d+(?:[,:][^{}]*)?\}");
+        var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+        var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
+        var files = Directory.GetFiles(dir, "Strings.*.resx");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var translated = XDocument.Load(file).Root!.Elements("data")
+                .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
+            foreach (var (key, text) in translated)
+            {
+                Assert.True(english.ContainsKey(key), $"{Path.GetFileName(file)}: {key} is not in Strings.resx.");
+                var want = placeholder.Matches(english[key]).Select(m => m.Value).ToHashSet();
+                var have = placeholder.Matches(text).Select(m => m.Value).ToHashSet();
+                Assert.True(want.SetEquals(have), $"{Path.GetFileName(file)}: {key} has {string.Join(" ", have)}; the English has {string.Join(" ", want)}.");
+                // Stray braces make string.Format throw. Format with values the English accepts
+                // (numbers, or dates for a placeholder such as {0:d}); the translation must accept them too.
+                object[][] tries = [[1, 2, 3, 4, 5, 6], [DateTime.Now, DateTime.Now, DateTime.Now, DateTime.Now, DateTime.Now, DateTime.Now], ["a", "b", "c", "d", "e", "f"]];
+                var args = tries.FirstOrDefault(a => Formats(english[key], a));
+                if (args != null)
+                    Assert.True(Formats(text, args), $"{Path.GetFileName(file)}: {key} does not format: {text}");
+            }
+            foreach (var key in translated.Keys.Where(k => k.EndsWith("_One", StringComparison.Ordinal) || k.EndsWith("_Other", StringComparison.Ordinal)))
+            {
+                var twin = key.EndsWith("_One", StringComparison.Ordinal) ? key[..^4] + "_Other" : key[..^6] + "_One";
+                if (english.ContainsKey(twin))
+                    Assert.True(translated.ContainsKey(twin), $"{Path.GetFileName(file)}: {key} is translated but {twin} is not.");
+            }
+        }
     }
 
     [Fact]

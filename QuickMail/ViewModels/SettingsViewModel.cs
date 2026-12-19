@@ -453,7 +453,9 @@ public partial class SettingsViewModel : ObservableObject
     /// translation is reviewed, a box offering only "Same as Windows" and "English" would be a
     /// choice with nothing behind it.
     /// </summary>
-    public bool ShowLanguageSetting => LanguageOptions.Count > 2;
+    public bool ShowLanguageSetting => ShowsLanguageSetting(LanguageOptions);
+
+    internal static bool ShowsLanguageSetting(IReadOnlyList<LanguageOption> options) => options.Count > 2;
 
     /// <summary>The chosen language tag, or <see cref="UiLanguage.FollowWindows"/>.</summary>
     [ObservableProperty]

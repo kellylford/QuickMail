@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using QuickMail.Resources;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// Access keys in every translation (#1313). The English resx comments say which strings share a
+/// menu, a window or a Settings tab; for each Strings.&lt;culture&gt;.resx this reads the strings as that
+/// culture shows them (its own, or the English it falls back to) and checks that no two siblings
+/// share a letter unless they already do in English, where that is deliberate (two controls that
+/// are never shown together). Windowless: it reads the resources, not the XAML.
+/// </summary>
+public class LocalizedAccessKeyTests
+{
+    private static string ResourcesDir() =>
+        Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+
+    /// <summary>Every culture with a Strings.&lt;culture&gt;.resx beside the English one.</summary>
+    public static TheoryData<string> Cultures()
+    {
+        var data = new TheoryData<string>();
+        foreach (var file in Directory.EnumerateFiles(ResourcesDir(), "Strings.*.resx").Order(StringComparer.Ordinal))
+            data.Add(Path.GetFileNameWithoutExtension(file)["Strings.".Length..]);
+        return data;
+    }
+
+    /// <summary>
+    /// Clashes a translation is known to have, awaiting the translator's choice of letter. Each is
+    /// "culture|group|key|key" with the keys in resx order. The test fails on a clash missing from
+    /// this list, and on a listed clash that is gone, so the list stays true.
+    /// </summary>
+    private static readonly HashSet<string> KnownClashes = new(StringComparer.Ordinal)
+    {
+        // Dutch (#1288): the letters were proposed for the main menus, where they are unique; the
+        // message context menu also has Reply All and Forward next to Save As and Print.
+        "nl|Main window: Message actions|MainWindow_ReplyAll|MainWindow_SaveAs",
+        "nl|Main window: Message actions|MainWindow_Forward|MainWindow_Print",
+    };
+
+    private sealed record Entry(string Key, string English, string Comment);
+
+    private static List<Entry> EnglishEntries()
+    {
+        var resx = XDocument.Load(Path.Combine(ResourcesDir(), "Strings.resx"));
+        return resx.Root!.Elements("data")
+            .Select(d => new Entry((string)d.Attribute("name")!, (string?)d.Element("value") ?? "", (string?)d.Element("comment") ?? ""))
+            .ToList();
+    }
+
+    private static readonly Regex UsedIn = new(@"Used in: (.*?)\.(?:\s|$)", RegexOptions.CultureInvariant);
+    private static readonly Regex Among = new(@"unique among these: (.*?)\.(?:\s|$)", RegexOptions.CultureInvariant);
+    private static readonly Regex SettingsTab = new(@"^Settings(?: window)?, ([A-Z][\w ]*?) tab\b", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The sibling groups the English comments name: each menu in the main window ("Used in:
+    /// Main menu &gt; File, MenuItem"), each list given as "unique among these: …", each Settings tab
+    /// together with the tab names and the Save and Cancel buttons (they work on every tab), and
+    /// the Add Account window.
+    /// </summary>
+    internal static Dictionary<string, List<string>> Groups()
+    {
+        var groups = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Add(string group, string key)
+        {
+            if (!groups.TryGetValue(group, out var keys)) groups[group] = keys = [];
+            if (!keys.Contains(key)) keys.Add(key);
+        }
+
+        var settingsEverywhere = new List<string>();
+        var settingsTabs = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var e in EnglishEntries().Where(e => e.English.Contains('_')))
+        {
+            var usedIn = UsedIn.Match(e.Comment);
+            if (usedIn.Success)
+                foreach (var place in usedIn.Groups[1].Value.Split("; "))
+                {
+                    var comma = place.LastIndexOf(", ", StringComparison.Ordinal);
+                    if (comma > 0 && place[(comma + 2)..] == "MenuItem")
+                        Add("Main window: " + place[..comma], e.Key);
+                }
+
+            var among = Among.Match(e.Comment);
+            if (among.Success) Add("Among: " + among.Groups[1].Value, e.Key);
+
+            if (e.Comment.StartsWith("Settings window: tab name", StringComparison.Ordinal)
+                || e.Comment.StartsWith("Settings window, buttons at the bottom", StringComparison.Ordinal))
+                settingsEverywhere.Add(e.Key);
+            else if (SettingsTab.Match(e.Comment) is { Success: true } tab)
+            {
+                if (!settingsTabs.TryGetValue(tab.Groups[1].Value, out var keys)) settingsTabs[tab.Groups[1].Value] = keys = [];
+                keys.Add(e.Key);
+            }
+
+            if (e.Key.StartsWith("AddAccount_", StringComparison.Ordinal)) Add("Add Account window", e.Key);
+        }
+
+        foreach (var key in settingsEverywhere) Add("Settings: tab names and buttons", key);
+        foreach (var (tab, keys) in settingsTabs)
+            foreach (var key in settingsEverywhere.Concat(keys)) Add($"Settings: {tab} tab", key);
+        return groups;
+    }
+
+    // The access key: the character after the first single underscore, or null.
+    private static char? AccessKey(string text)
+    {
+        for (var i = 0; i < text.Length - 1; i++)
+        {
+            if (text[i] != '_') continue;
+            if (text[i + 1] == '_') { i++; continue; }
+            return char.ToUpperInvariant(text[i + 1]);
+        }
+        return null;
+    }
+
+    [Fact]
+    public void TheCommentsNameTheGroupsThisTestRelies()
+    {
+        var groups = Groups();
+        // The main menu bar and its menus, the view mode lists and every Settings tab.
+        Assert.True(groups.TryGetValue("Main window: Main menu", out var bar) && bar.Count >= 6, "The main menu bar was not found in the resx comments.");
+        Assert.Contains("Main window: Main menu > File", groups.Keys);
+        Assert.Contains("Main window: Main menu > Message", groups.Keys);
+        Assert.Contains(groups.Keys, g => g.StartsWith("Among: ", StringComparison.Ordinal));
+        foreach (var tab in new[] { "General", "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
+            Assert.Contains($"Settings: {tab} tab", groups.Keys);
+        Assert.Contains("Add Account window", groups.Keys);
+    }
+
+    [Fact]
+    public void EnglishHasAResxForEachTranslationToCompareWith() =>
+        Assert.NotEmpty(Cultures());
+
+    private readonly ITestOutputHelper _output;
+
+    public LocalizedAccessKeyTests(ITestOutputHelper output) => _output = output;
+
+    /// <summary>
+    /// Fails on a clash between two translated strings (the translator's letters), unless listed
+    /// in <see cref="KnownClashes"/>. A clash between a translated string and one that still
+    /// falls back to English changes as soon as that string is translated, so while a
+    /// translation is partial it is written to the test output rather than failing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void ATranslationKeepsEveryAccessKeyAndAddsNoClash(string culture)
+    {
+        var ci = CultureInfo.GetCultureInfo(culture);
+        var english = EnglishEntries().ToDictionary(e => e.Key, e => e.English, StringComparer.Ordinal);
+        var translated = XDocument.Load(Path.Combine(ResourcesDir(), $"Strings.{culture}.resx")).Root!
+            .Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet(StringComparer.Ordinal);
+        string Shown(string key) => Strings.ResourceManager.GetString(key, ci) ?? english[key];
+        var mixed = new List<string>();
+
+        var failures = new List<string>();
+        foreach (var (key, value) in english.Where(kv => AccessKey(kv.Value) != null))
+            if (AccessKey(Shown(key)) == null)
+                failures.Add($"{key}: '{Shown(key)}' has no access key; the English '{value}' has one.");
+
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (group, keys) in Groups())
+            for (var i = 0; i < keys.Count; i++)
+                for (var j = i + 1; j < keys.Count; j++)
+                {
+                    var (a, b) = (keys[i], keys[j]);
+                    var letter = AccessKey(Shown(a));
+                    if (letter == null || letter != AccessKey(Shown(b))) continue;
+                    if (AccessKey(english[a]) == AccessKey(english[b])) continue;   // shared in English too: deliberate
+                    var message = $"{group}: '{Shown(a)}' ({a}) and '{Shown(b)}' ({b}) both use {letter}.";
+                    if (!translated.Contains(a) || !translated.Contains(b))
+                    {
+                        mixed.Add(message);
+                        continue;
+                    }
+                    var id = $"{culture}|{group}|{a}|{b}";
+                    found.Add(id);
+                    if (!KnownClashes.Contains(id))
+                        failures.Add($"{message} [{id}]");
+                }
+
+        _output.WriteLine($"Strings.{culture}.resx: {mixed.Count} clashes with strings not yet translated:");
+        foreach (var m in mixed) _output.WriteLine("  " + m);
+
+        foreach (var gone in KnownClashes.Where(c => c.StartsWith(culture + "|", StringComparison.Ordinal) && !found.Contains(c)))
+            failures.Add($"Listed as a known clash but no longer one, take it off KnownClashes: {gone}");
+
+        Assert.True(failures.Count == 0, $"Access keys in Strings.{culture}.resx:\n" + string.Join("\n", failures));
+    }
+}
