@@ -12856,7 +12856,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Advanced.
+        ///   Looks up a localized string similar to Advanced.
         /// </summary>
         public static string Settings_Advanced {
             get {
@@ -13036,7 +13036,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A_ppearance.
+        ///   Looks up a localized string similar to Appearance.
         /// </summary>
         public static string Settings_Appearance {
             get {
@@ -13882,7 +13882,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _General.
+        ///   Looks up a localized string similar to General.
         /// </summary>
         public static string Settings_General {
             get {
@@ -14053,7 +14053,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Keyboard Shortcuts.
+        ///   Looks up a localized string similar to Keyboard Shortcuts.
         /// </summary>
         public static string Settings_KeyboardShortcuts {
             get {
@@ -15367,7 +15367,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Start_up.
+        ///   Looks up a localized string similar to Startup.
         /// </summary>
         public static string Settings_Startup {
             get {
@@ -15871,7 +15871,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Windowing.
+        ///   Looks up a localized string similar to Windowing.
         /// </summary>
         public static string Settings_Windowing {
             get {
