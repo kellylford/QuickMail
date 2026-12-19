@@ -835,40 +835,55 @@ public partial class LocalStoreService : ILocalStoreService
         foreach (var id in ids)
         {
             // Read first and test each body once in C#: SQL pattern matching over every cached body was
-            // measured at about 1.4 ms a body. Only the keys are kept.
+            // measured at about 1.4 ms a body. Only the keys are kept. The read is outside the write's
+            // transaction, and sync or an open may rewrite a row in between; the worst outcome is one more
+            // download or one blank preview line, so the race is left alone.
             var bodies = new List<(string Uid, string Folder)>();
+            var kept = new HashSet<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
             {
                 read.CommandText =
-                    "SELECT unique_id, folder_name, plain_body, html_body FROM MessageDetail " +
-                    "WHERE account_id = $aid AND (calendar_ics IS NULL OR calendar_ics = '');";
+                    "SELECT unique_id, folder_name, plain_body, html_body, calendar_ics FROM MessageDetail " +
+                    "WHERE account_id = $aid;";
                 read.Parameters.AddWithValue("$aid", id.ToString());
                 await using var r = await read.ExecuteReaderAsync();
                 while (await r.ReadAsync())
                 {
                     var plain = r.IsDBNull(2) ? string.Empty : r.GetString(2);
                     var html  = r.IsDBNull(3) ? string.Empty : r.GetString(3);
-                    if (LegacyCharsetCacheRepair.LooksMisdecoded(plain, html))
-                        bodies.Add((r.GetString(0), r.GetString(1)));
+                    var key = (r.GetString(0), r.GetString(1));
+                    // A body that backs a calendar invite is never dropped (the invite's source link needs it).
+                    var invite = !r.IsDBNull(4) && r.GetString(4).Length > 0;
+                    if (!invite && LegacyCharsetCacheRepair.LooksMisdecoded(plain, html)) bodies.Add(key);
+                    else kept.Add(key);
                 }
             }
 
-            // A preview with the C1 mark is cleared even when its body is kept (a plain-text body in a
-            // charset the body test can't recognise, or no cached body at all).
-            var previews = new List<(string Uid, string Folder)>(bodies);
+            // A cleared preview is rebuilt only when the list shows it empty and the message is opened in the
+            // reading pane or a tab, so clearing one can cost the list that line for a while (#1338).
+            // It is cleared when its body is dropped and the preview may come from the same decode, or when it
+            // has a sure mark of the bad decode. The preview of a message with no cached body is otherwise left
+            // alone: most are correct Western text, and blanking them all would empty much of the list.
+            var dropping = bodies.ToHashSet();
+            var previews = new List<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
             {
                 read.CommandText = "SELECT unique_id, folder_name, preview_text FROM MessageSummary WHERE account_id = $aid;";
                 read.Parameters.AddWithValue("$aid", id.ToString());
                 await using var r = await read.ExecuteReaderAsync();
                 while (await r.ReadAsync())
-                    if (!r.IsDBNull(2) && LegacyCharsetCacheRepair.HasC1(r.GetString(2)))
-                        previews.Add((r.GetString(0), r.GetString(1)));
+                {
+                    var key = (r.GetString(0), r.GetString(1));
+                    if (r.IsDBNull(2) || kept.Contains(key)) continue;
+                    var preview = r.GetString(2);
+                    if (LegacyCharsetCacheRepair.HasSureMark(preview)
+                        || (dropping.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(preview)))
+                        previews.Add(key);
+                }
             }
-            if (previews.Count == 0) continue;
+            if (previews.Count == 0 && bodies.Count == 0) continue;
 
-            // One short transaction per account, so sync isn't held off for long. An empty preview is
-            // rebuilt the next time the message is opened. The search index's delete trigger follows the rows.
+            // One short transaction per account, so sync isn't held off for long. The search index's delete trigger follows the rows.
             await using var tx = await conn.BeginTransactionAsync();
             await using (var clear = conn.CreateCommand())
             {

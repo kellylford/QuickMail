@@ -33,9 +33,9 @@
 - Mail written in an older character set now reads correctly:
   - In ordinary English mail labeled windows-1252, as Outlook and other Windows programs send it, curly quotes, apostrophes, dashes and the euro sign used to be dropped or replaced by invisible characters.
   - In Arabic, Hebrew, Russian, Central European, Thai, Japanese, Chinese and Korean mail in those older character sets, every letter used to come out as the wrong letter.
-  - On IMAP accounts, a message QuickMail already downloaded with the wrong letters is downloaded again the next time you open it, or the next time offline reading downloads it. Its preview line in the message list is rebuilt when you open it. Until it downloads again, it isn't available offline.
-  - A plain-text message in one of these character sets, other than windows-1252, may still show the wrong letters.
-  - The subject and sender of a message QuickMail listed before this version can still show the wrong letters.
+  - On IMAP accounts, a message QuickMail already downloaded with the wrong letters is downloaded again the next time you open it, or the next time offline reading downloads it. Its preview line in the message list may stay blank or wrong for now. Until it downloads again, it isn't available offline.
+  - Much mail in Western languages, including English mail with a symbol such as © or £, is downloaded again once as well, since QuickMail can't tell it apart. Until then it isn't available offline, and its preview line may be blank. It reads the same afterward.
+  - The subject, sender and preview line of a message QuickMail listed but never downloaded before this version can still show the wrong letters. So can a calendar invite received before this version.
   - Mail already collected on POP3 accounts keeps the wrong letters. (#1280)
 
 ## Thank You to Contributors
