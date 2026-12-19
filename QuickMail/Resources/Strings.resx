@@ -19,8 +19,8 @@
     <comment>Settings, General tab: heading of the group holding the language choice.</comment>
   </data>
   <data name="Settings_LanguageLabel" xml:space="preserve">
-    <value>Lan_guage:</value>
-    <comment>Settings, General tab: label of the language box. The underscore marks the access key.</comment>
+    <value>La_nguage:</value>
+    <comment>Settings, General tab: label of the language box. The underscore marks the access key: it must differ from the tab names (Settings_General and the other tabs) and Save and Cancel, which work from every tab.</comment>
   </data>
   <data name="Settings_LanguageFollowWindows" xml:space="preserve">
     <value>Same as Windows</value>

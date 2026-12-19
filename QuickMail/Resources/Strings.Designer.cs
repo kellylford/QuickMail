@@ -14098,7 +14098,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Lan_guage:.
+        ///   Looks up a localized string similar to La_nguage:.
         /// </summary>
         public static string Settings_LanguageLabel {
             get {
