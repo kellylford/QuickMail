@@ -33,8 +33,8 @@ public interface ILocalStoreService
     /// before the legacy code pages were registered (#1280): a part with a non-ASCII character and none
     /// above U+00FF, or with an escape character (see <c>LegacyCharsetCacheRepair.MayBeLatin1Decoded</c>).
     /// Each downloads again the next time it is opened or fetched for offline reading. The list preview of
-    /// a dropped body, and any preview with a sure mark of the bad decode, is cleared, to be rebuilt when
-    /// the message is opened. A message whose body backs a calendar
+    /// a dropped body, and any preview with a sure mark of the bad decode, is cleared (see #1338 for
+    /// when it is rebuilt). A message whose body backs a calendar
     /// invite is left alone. Returns how many bodies were dropped. Never give it a POP3 account: there the
     /// cache is the only copy.
     /// </summary>

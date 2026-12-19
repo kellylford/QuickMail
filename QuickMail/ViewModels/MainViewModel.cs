@@ -6606,7 +6606,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ReplaceCts(ref _messageLoadCts, out var token);
 
             MailMessageDetail detail;
-            var fetchedFromServer = false;
             if (OnlineMode)
             {
                 detail = await _imap.GetMessageDetailAsync(
@@ -6636,7 +6635,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     detail = await _imap.GetMessageDetailAsync(
                         summary.AccountId, summary.FolderName, summary.MessageId, token);
                     NoteFetchReachable(summary.AccountId, null, "message-loaded");
-                    fetchedFromServer = true;
                 }
                 // A pre-from_addr cache row carries a bare display name where the sender's address
                 // belongs (issue #636); re-fetch it so the header and any reply get a real address.
@@ -6682,11 +6680,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 _localStore.UpdateIsReadAsync(summary.AccountId, summary.FolderName, summary.MessageId, true)
                     .LogFaults("local store: update is-read");
 
-                // Extract the preview and persist it if not already set, or whenever the body had to come
-                // from the server: the cached body was missing, so the stored preview may have been
-                // cleared with it while this list still shows the old one (#1280's cache repair runs in
-                // the background after the first list loads).
-                if (string.IsNullOrEmpty(summary.Preview) || fetchedFromServer)
+                // Extract preview and persist if not already set.
+                if (string.IsNullOrEmpty(summary.Preview))
                 {
                     var lines   = _configService.Load().GetPreviewLines(summary.AccountId);
                     var preview = ExtractPreview(detail.PlainTextBody, detail.HtmlBody, lines);

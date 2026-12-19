@@ -859,11 +859,11 @@ public partial class LocalStoreService : ILocalStoreService
                 }
             }
 
-            // A preview is rebuilt when its message is opened, so clearing one costs the list that line
-            // until then. It is cleared when its body is dropped and the preview may come from
-            // the same decode, or when it has a sure mark of the bad decode. The preview of a message with no
-            // cached body is otherwise left alone: most are correct Western text, and blanking them all would
-            // empty much of the list (#1338 covers the rest).
+            // A cleared preview is rebuilt only when the list shows it empty and the message is opened in the
+            // reading pane or a tab, so clearing one can cost the list that line for a while (#1338).
+            // It is cleared when its body is dropped and the preview may come from the same decode, or when it
+            // has a sure mark of the bad decode. The preview of a message with no cached body is otherwise left
+            // alone: most are correct Western text, and blanking them all would empty much of the list.
             var dropping = bodies.ToHashSet();
             var previews = new List<(string Uid, string Folder)>();
             await using (var read = conn.CreateCommand())
@@ -883,8 +883,7 @@ public partial class LocalStoreService : ILocalStoreService
             }
             if (previews.Count == 0 && bodies.Count == 0) continue;
 
-            // One short transaction per account, so sync isn't held off for long. An empty preview is
-            // rebuilt the next time the message is opened. The search index's delete trigger follows the rows.
+            // One short transaction per account, so sync isn't held off for long. The search index's delete trigger follows the rows.
             await using var tx = await conn.BeginTransactionAsync();
             await using (var clear = conn.CreateCommand())
             {
