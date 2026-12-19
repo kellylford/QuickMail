@@ -2565,7 +2565,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var capturedId = view.Id;
         _commandRegistry.Register(new CommandDefinition(
             id:               commandId,
-            category:         "Views",
+            category:         Strings.Commands_CategoryViews,
             title:            view.Name,
             execute:          () => _ = ApplyViewByIdAsync(capturedId, allFolders: false),
             defaultKey:       defaultKey,
@@ -2594,15 +2594,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _commandRegistry.Unregister(id);
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.manager.open", category: "Settings", title: Strings.MainVm_CmdManageThemes,
+            id: "theme.manager.open", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdManageThemes,
             execute: () => ThemeManagerRequested?.Invoke(this, EventArgs.Empty)));
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.next", category: "Settings", title: Strings.MainVm_CmdNextTheme,
+            id: "theme.next", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdNextTheme,
             execute: () => CycleTheme(+1)));
 
         _commandRegistry.Register(new CommandDefinition(
-            id: "theme.previous", category: "Settings", title: Strings.MainVm_CmdPreviousTheme,
+            id: "theme.previous", category: Strings.Commands_CategorySettings, title: Strings.MainVm_CmdPreviousTheme,
             execute: () => CycleTheme(-1)));
 
         var cfg = _configService.Load();
@@ -2618,7 +2618,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var capturedId = theme.Id;
             _commandRegistry.Register(new CommandDefinition(
                 id: commandId,
-                category: "Settings",
+                category: Strings.Commands_CategorySettings,
                 title: StringsHelper.Format(Strings.MainVm_CmdTheme, theme.Name),
                 execute: () => ApplyThemeById(capturedId),
                 defaultKey: defaultKey,
@@ -3009,7 +3009,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void RegisterCommands(ICommandRegistry registry)
     {
         registry.Register(new CommandDefinition(
-            id: "mail.new", category: "Mail", title: Strings.MainVm_CmdNewMessage,
+            id: "mail.new", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdNewMessage,
             execute: () => NewMessageCommand.Execute(null),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
 
@@ -3017,19 +3017,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // target too, and gating on the selected message alone left them unavailable — the hotkey
         // doing nothing at all — whenever no message had been selected yet (issue #566).
         registry.Register(new CommandDefinition(
-            id: "mail.reply", category: "Mail", title: Strings.MainVm_CmdReply,
+            id: "mail.reply", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReply,
             execute: () => ReplyCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.replyAll", category: "Mail", title: Strings.MainVm_CmdReplyAll,
+            id: "mail.replyAll", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReplyAll,
             execute: () => ReplyAllCommand.Execute(null),
             defaultKey: Key.R, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.forward", category: "Mail", title: Strings.MainVm_CmdForward,
+            id: "mail.forward", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdForward,
             execute: () => ForwardCommand.Execute(null),
             defaultKey: Key.F, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
@@ -3037,13 +3037,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Edit as New Message (#1151): a new message holding a copy of the selected one. No default key,
         // as in Outlook, where it has none either.
         registry.Register(new CommandDefinition(
-            id: "mail.editAsNew", category: "Mail", title: Strings.MainVm_CmdEditAsNewMessage,
+            id: "mail.editAsNew", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdEditAsNewMessage,
             description: Strings.MainVm_CmdEditAsNewMessageDescription,
             execute: () => EditAsNewMessageCommand.Execute(null),
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.delete", category: "Mail", title: Strings.MainVm_CmdDelete,
+            id: "mail.delete", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdDelete,
             execute: () => DeleteMessageCommand.Execute(null),
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             isAvailable: CanActOnSelection));
@@ -3054,13 +3054,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // is overridden in MainWindow with a focus-aware guard so the message list and group trees
         // can archive the whole selection/group via their PreviewKeyDown handlers.
         registry.Register(new CommandDefinition(
-            id: "mail.archive", category: "Mail", title: Strings.MainVm_CmdMoveToArchive,
+            id: "mail.archive", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdMoveToArchive,
             execute: () => ArchiveMessageCommand.Execute(null),
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.refresh", category: "Mail", title: Strings.MainVm_CmdRefresh,
+            id: "mail.refresh", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdRefresh,
             // Searchable in the palette, so "reload" and "folder" find it as well as its title (#874).
             description: Strings.MainVm_CmdRefreshDescription,
             // RefreshAsync itself delegates to the calendar's refresh while it's the active
@@ -3071,26 +3071,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // F9, as in other mail programs (#874): send what is waiting, then check every Inbox.
         registry.Register(new CommandDefinition(
-            id: "mail.sendReceive", category: "Mail", title: Strings.MainVm_CmdSendAndReceive,
+            id: "mail.sendReceive", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdSendAndReceive,
             description: Strings.MainVm_CmdSendAndReceiveDescription,
             execute: () => SendAndReceiveCommand.Execute(null),
             defaultKey: Key.F9, defaultModifiers: ModifierKeys.None));
 
         registry.Register(new CommandDefinition(
-            id: "mail.emptyTrash", category: "Mail", title: Strings.MainVm_CmdEmptyTrash,
+            id: "mail.emptyTrash", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdEmptyTrash,
             execute: () => EmptyTrashCommand.Execute(null),
             defaultKey: Key.E, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         // No default key: a rare, deliberate action that the Outbox drains on its own anyway (#637).
         registry.Register(new CommandDefinition(
-            id: "mail.sendOutboxNow", category: "Mail", title: Strings.MainVm_CmdSendOutboxNow,
+            id: "mail.sendOutboxNow", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdSendOutboxNow,
             description: Strings.MainVm_CmdSendOutboxNowDescription,
             execute: () => SendOutboxNowCommand.Execute(null),
             isAvailable: () => ShowOutboxFolder));
 
         // Ctrl+Shift+W, not Ctrl+W: Ctrl+W already closes a tab / the reading pane / a child window.
         registry.Register(new CommandDefinition(
-            id: "mail.toggleWatch", category: "Mail", title: Strings.MainVm_CmdWatchConversation,
+            id: "mail.toggleWatch", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdWatchConversation,
             description: Strings.MainVm_CmdWatchConversationDescription,
             execute: ToggleWatchConversation,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
@@ -3102,44 +3102,44 @@ public partial class MainViewModel : ObservableObject, IDisposable
             isAvailable: () => _watchService != null && HasWatchableSubject(ResolveWatchTarget())));
 
         registry.Register(new CommandDefinition(
-            id: "view.toggleConversation", category: "View", title: Strings.MainVm_CmdCycleViewMode,
+            id: "view.toggleConversation", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdCycleViewMode,
             execute: () => ViewMode = (ViewMode)(((int)ViewMode + 1) % 4)));
 
         // Density (#421): the same setting the Settings dialog persists, adjustable
         // from the View menu, the palette, and (via these registrations) a hotkey.
         registry.Register(new CommandDefinition(
-            id: "view.density.comfortable", category: "View", title: Strings.MainVm_CmdDensityComfortable,
+            id: "view.density.comfortable", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdDensityComfortable,
             execute: () => SetListDensity("comfortable")));
 
         registry.Register(new CommandDefinition(
-            id: "view.density.compact", category: "View", title: Strings.MainVm_CmdDensityCompact,
+            id: "view.density.compact", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdDensityCompact,
             execute: () => SetListDensity("compact")));
 
         // Clear View has existed on the View menu since saved views shipped but was never
         // registered, so it was absent from the palette and could not be bound to a key.
         registry.Register(new CommandDefinition(
-            id: "view.clearView", category: "View", title: Strings.MainVm_CmdClearView,
+            id: "view.clearView", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdClearView,
             execute: () => ClearViewCommand.Execute(null),
             isAvailable: () => ActiveView != null));
 
         registry.Register(new CommandDefinition(
-            id: "view.resetFolderView", category: "View", title: Strings.MainVm_CmdResetFolderView,
+            id: "view.resetFolderView", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdResetFolderView,
             execute: () => ResetFolderViewCommand.Execute(null),
             isAvailable: () => SelectedFolder != null && !SelectedFolder.IsHeader));
 
         registry.Register(new CommandDefinition(
-            id: "account.manage", category: "Account", title: Strings.MainVm_CmdManageAccounts,
+            id: "account.manage", category: Strings.Commands_CategoryAccount, title: Strings.MainVm_CmdManageAccounts,
             execute: () => ManageAccountsCommand.Execute(null)));
 
         // #615: no default key. Acts on the account selected in the account list; the account list's
         // context menu passes its row explicitly. Always available: on a connected account, or with
         // none selected, it says so rather than a bound key silently doing nothing.
         registry.Register(new CommandDefinition(
-            id: "account.reconnect", category: "Account", title: Strings.MainVm_CmdReconnectAccount,
+            id: "account.reconnect", category: Strings.Commands_CategoryAccount, title: Strings.MainVm_CmdReconnectAccount,
             execute: () => ReconnectAccountCommand.Execute(null)));
 
         registry.Register(new CommandDefinition(
-            id: "help.userGuide", category: "Help", title: Strings.MainVm_CmdOpenUserGuide,
+            id: "help.userGuide", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdOpenUserGuide,
             execute: () => ViewUserGuideCommand.Execute(null),
             defaultKey: Key.F1, defaultModifiers: ModifierKeys.None));
 
@@ -3147,11 +3147,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // how every other Help command is registered. The menu entry is what hides on
         // non-ARM hardware; running this on an x64 PC simply opens the releases page.
         registry.Register(new CommandDefinition(
-            id: "help.armVersion", category: "Help", title: Strings.MainVm_CmdGetTheARMVersion,
+            id: "help.armVersion", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdGetTheARMVersion,
             execute: () => OpenArmDownloadPageCommand.Execute(null)));
 
         registry.Register(new CommandDefinition(
-            id: "view.search", category: "View", title: Strings.MainVm_CmdSearchMessages,
+            id: "view.search", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSearchMessages,
             execute: () =>
             {
                 // Context-aware: in the calendar this routes to appointment search (the View
@@ -3162,86 +3162,86 @@ public partial class MainViewModel : ObservableObject, IDisposable
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterAll", category: "View", title: Strings.MainVm_CmdShowAllMessages,
+            id: "view.filterAll", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowAllMessages,
             execute: () => SetFilterCommand.Execute("all")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterUnread", category: "View", title: Strings.MainVm_CmdShowUnreadOnly,
+            id: "view.filterUnread", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowUnreadOnly,
             execute: () => SetFilterCommand.Execute("unread")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterRead", category: "View", title: Strings.MainVm_CmdShowReadOnly,
+            id: "view.filterRead", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowReadOnly,
             execute: () => SetFilterCommand.Execute("read")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterWithAttachments", category: "View", title: Strings.MainVm_CmdShowMessagesWithAttachments,
+            id: "view.filterWithAttachments", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowMessagesWithAttachments,
             execute: () => SetFilterCommand.Execute("attachments")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterReplied", category: "View", title: Strings.MainVm_CmdShowRepliedOnly,
+            id: "view.filterReplied", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowRepliedOnly,
             execute: () => SetFilterCommand.Execute("replied")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterForwarded", category: "View", title: Strings.MainVm_CmdShowForwardedOnly,
+            id: "view.filterForwarded", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowForwardedOnly,
             execute: () => SetFilterCommand.Execute("forwarded")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterToMe", category: "View", title: Strings.MainVm_CmdShowMessagesAddressedToMe,
+            id: "view.filterToMe", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowMessagesAddressedToMe,
             execute: () => SetFilterCommand.Execute("tome")));
 
         registry.Register(new CommandDefinition(
-            id: "view.filterWatched", category: "View", title: Strings.MainVm_CmdShowWatchedConversationsOnly,
+            id: "view.filterWatched", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowWatchedConversationsOnly,
             execute: () => SetFilterCommand.Execute("watched")));
 
         // View → Filter → Flagged → All Flagged. Each named flag is a command of its own, registered
         // by RegisterFlagFilterCommands as the flags load (#1010).
         registry.Register(new CommandDefinition(
-            id: "view.filterFlagged", category: "View", title: Strings.MainVm_CmdShowFlaggedOnly,
+            id: "view.filterFlagged", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdShowFlaggedOnly,
             execute: () => SetFilterCommand.Execute("flagged")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortDateDesc", category: "View", title: Strings.MainVm_CmdSortNewestFirst,
+            id: "view.sortDateDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortNewestFirst,
             execute: () => SetSortCommand.Execute("dateDesc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortDateAsc", category: "View", title: Strings.MainVm_CmdSortOldestFirst,
+            id: "view.sortDateAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortOldestFirst,
             execute: () => SetSortCommand.Execute("dateAsc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortAlphaAsc", category: "View", title: Strings.MainVm_CmdSortAToZ,
+            id: "view.sortAlphaAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortAToZ,
             execute: () => SetSortCommand.Execute("alphaAsc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortAlphaDesc", category: "View", title: Strings.MainVm_CmdSortZToA,
+            id: "view.sortAlphaDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortZToA,
             execute: () => SetSortCommand.Execute("alphaDesc")));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortCountDesc", category: "View", title: Strings.MainVm_CmdSortMostMessages,
+            id: "view.sortCountDesc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortMostMessages,
             execute: () => SetSortCommand.Execute("countDesc"),
             isAvailable: () => IsCountSortAvailable));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortCountAsc", category: "View", title: Strings.MainVm_CmdSortFewestMessages,
+            id: "view.sortCountAsc", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortFewestMessages,
             execute: () => SetSortCommand.Execute("countAsc"),
             isAvailable: () => IsCountSortAvailable));
 
         registry.Register(new CommandDefinition(
-            id: "view.sortFlaggedFirst", category: "View", title: Strings.MainVm_CmdSortFlaggedFirst,
+            id: "view.sortFlaggedFirst", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdSortFlaggedFirst,
             execute: () => SetSortCommand.Execute("flaggedFirst")));
 
         registry.Register(new CommandDefinition(
-            id: "mail.rules", category: "Mail", title: Strings.MainVm_CmdManageRules,
+            id: "mail.rules", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdManageRules,
             execute: () => OpenRulesManagerCommand.Execute(null),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         registry.Register(new CommandDefinition(
-            id: "view.calendar", category: "View", title: Strings.MainVm_CmdCalendar,
+            id: "view.calendar", category: Strings.Commands_CategoryView, title: Strings.MainVm_CmdCalendar,
             execute: () => OpenCalendarCommand.Execute(null),
             defaultKey: Key.C, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: () => CalendarVm != null));
 
         registry.Register(new CommandDefinition(
-            id: "mail.createRuleFromMessage", category: "Mail", title: Strings.MainVm_CmdCreateRuleFromMessage,
+            id: "mail.createRuleFromMessage", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdCreateRuleFromMessage,
             execute: CreateRuleFromMessageOrSayWhy,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Available on any selection, even a shared mailbox's message where execute does nothing (#678):
@@ -3250,40 +3250,40 @@ public partial class MainViewModel : ObservableObject, IDisposable
             isAvailable: CanActOnSelection));
 
         registry.Register(new CommandDefinition(
-            id: "mail.acceptInvite", category: "Mail", title: Strings.MainVm_CmdAcceptInvitation,
+            id: "mail.acceptInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdAcceptInvitation,
             execute: () => AcceptInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "mail.declineInvite", category: "Mail", title: Strings.MainVm_CmdDeclineInvitation,
+            id: "mail.declineInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdDeclineInvitation,
             execute: () => DeclineInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "mail.tentativeInvite", category: "Mail", title: Strings.MainVm_CmdTentativelyAcceptInvitation,
+            id: "mail.tentativeInvite", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdTentativelyAcceptInvitation,
             execute: () => TentativeInviteCommand.Execute(null),
             isAvailable: () => HasCalendarInvite));
 
         registry.Register(new CommandDefinition(
-            id: "help.keyboardTutorial", category: "Help", title: Strings.MainVm_CmdKeyboardTutorial,
+            id: "help.keyboardTutorial", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdKeyboardTutorial,
             execute: () => TutorialRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.soundTutorial", category: "Help", title: Strings.MainVm_CmdSoundTutorial,
+            id: "help.soundTutorial", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdSoundTutorial,
             execute: () => SoundTutorialRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.about", category: "Help", title: Strings.MainVm_CmdAboutQuickMail,
+            id: "help.about", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdAboutQuickMail,
             execute: () => AboutRequested?.Invoke(this, EventArgs.Empty)));
 
         registry.Register(new CommandDefinition(
-            id: "help.reportBug", category: "Help", title: Strings.MainVm_CmdReportABug,
+            id: "help.reportBug", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdReportABug,
             execute: () => ReportBugRequested?.Invoke(this, EventArgs.Empty)));
 
         // #607: a Global Admin grants QuickMail's Graph permissions org-wide in one screen. No default
         // hotkey — it is a rare, one-time setup action, discoverable via the Help menu and the palette.
         registry.Register(new CommandDefinition(
-            id: "help.adminConsent", category: "Help",
+            id: "help.adminConsent", category: Strings.Commands_CategoryHelp,
             title: Strings.MainVm_CmdGrantAdminConsent,
             execute: () => AdminConsentRequested?.Invoke(this, EventArgs.Empty)));
 
@@ -9083,7 +9083,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (enabled)
         {
             _commandRegistry.Register(new CommandDefinition(
-                id: "help.connectionDiagnostics", category: "Help", title: Strings.MainVm_CmdConnectionDiagnostics,
+                id: "help.connectionDiagnostics", category: Strings.Commands_CategoryHelp, title: Strings.MainVm_CmdConnectionDiagnostics,
                 execute: () => ConnectionDiagnosticsRequested?.Invoke(this, EventArgs.Empty)));
         }
         else
@@ -12569,7 +12569,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var commandId = $"view.filterFlag.{flagId}";
             _commandRegistry.Register(new CommandDefinition(
                 id: commandId,
-                category: "View",
+                category: Strings.Commands_CategoryView,
                 title: StringsHelper.Format(Strings.MainVm_CmdShowFlaggedName, flag.Name),
                 execute: () => SetFlagFilterCommand.Execute(flagId)));
         }

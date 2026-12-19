@@ -1885,6 +1885,747 @@
     <value>Syncing — {0}</value>
     <comment>Main window, status bar: screen reader name of the progress bar shown while mail syncs. {0} is the status text.</comment>
   </data>
+  <!-- MainVmParts: QuickMail/ViewModels/MainViewModel.*.cs partial files (not MainViewModel.cs) -->
+  <data name="MainVmParts_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+    <comment>Main window, status bar: connection state while accounts connect.</comment>
+  </data>
+  <data name="MainVmParts_Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+    <comment>Main window, status bar: connection state while mail syncs.</comment>
+  </data>
+  <data name="MainVmParts_NoAccounts" xml:space="preserve">
+    <value>No accounts</value>
+    <comment>Main window, status bar: connection state when no account is set up.</comment>
+  </data>
+  <data name="MainVmParts_Offline" xml:space="preserve">
+    <value>Offline</value>
+    <comment>Main window, status bar: connection state when no account is connected.</comment>
+  </data>
+  <data name="MainVmParts_AccountsConnected_One" xml:space="preserve">
+    <value>{0} account connected</value>
+    <comment>Main window, status bar: connection state. {0} is the number of connected accounts.</comment>
+  </data>
+  <data name="MainVmParts_AccountsConnected_Other" xml:space="preserve">
+    <value>{0} accounts connected</value>
+    <comment>Main window, status bar: connection state. {0} is the number of connected accounts.</comment>
+  </data>
+  <data name="MainVmParts_OfflineSpoken" xml:space="preserve">
+    <value>Offline.</value>
+    <comment>Spoken when the connection is lost, in online mode (no cached messages).</comment>
+  </data>
+  <data name="MainVmParts_OfflineShowingCached" xml:space="preserve">
+    <value>Offline. Showing cached messages.</value>
+    <comment>Spoken when the connection is lost.</comment>
+  </data>
+  <data name="MainVmParts_BackOnline" xml:space="preserve">
+    <value>Back online.</value>
+    <comment>Spoken when the connection comes back.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesDownloading" xml:space="preserve">
+    <value>Messages: downloading {0:N0} of {1:N0}</value>
+    <comment>Main window, status bar: offline reading progress. {0} is the number downloaded so far; {1} is the number to download.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesNoneYet" xml:space="preserve">
+    <value>Messages: none to download yet</value>
+    <comment>Main window, status bar: offline reading, nothing to download.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesAllDownloaded_One" xml:space="preserve">
+    <value>Messages: {0:N0} of {0:N0} downloaded</value>
+    <comment>Main window, status bar: offline reading, every message downloaded. {0} is the number of messages (here, one).</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesAllDownloaded_Other" xml:space="preserve">
+    <value>Messages: all {0:N0} downloaded</value>
+    <comment>Main window, status bar: offline reading, every message downloaded. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesSomeDownloaded" xml:space="preserve">
+    <value>Messages: {0:N0} of {1:N0} downloaded</value>
+    <comment>Main window, status bar: offline reading. {0} is the number downloaded; {1} is the total.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesPassDone_One" xml:space="preserve">
+    <value>Downloaded {0} message for offline reading.</value>
+    <comment>Spoken when a pass of offline downloads finishes. {0} is the number of messages downloaded.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesPassDone_Other" xml:space="preserve">
+    <value>Downloaded {0} messages for offline reading.</value>
+    <comment>Spoken when a pass of offline downloads finishes. {0} is the number of messages downloaded.</comment>
+  </data>
+  <data name="MainVmParts_OfflineBodiesPassPartial" xml:space="preserve">
+    <value>Downloaded {0} of {1} messages for offline reading.</value>
+    <comment>Spoken when a pass of offline downloads stops early. {0} is the number downloaded; {1} is the number planned. Word it so it reads for any number.</comment>
+  </data>
+  <data name="MainVmParts_OfflineCachedCount_One" xml:space="preserve">
+    <value>Offline — showing {0} cached message.</value>
+    <comment>Main window, status line when a folder could not load because the connection is down. {0} is the number of cached messages shown.</comment>
+  </data>
+  <data name="MainVmParts_OfflineCachedCount_Other" xml:space="preserve">
+    <value>Offline — showing {0} cached messages.</value>
+    <comment>Main window, status line when a folder could not load because the connection is down. {0} is the number of cached messages shown.</comment>
+  </data>
+  <data name="MainVmParts_FavoritesLabel" xml:space="preserve">
+    <value>Favorites</value>
+    <comment>Main window, folder tree: heading of the Favorites section.</comment>
+  </data>
+  <data name="MainVmParts_ViewsLabel" xml:space="preserve">
+    <value>Views</value>
+    <comment>Main window, folder tree: heading of the saved Views section.</comment>
+  </data>
+  <data name="MainVmParts_AllMailLabel" xml:space="preserve">
+    <value>All Mail</value>
+    <comment>Main window, folder tree: heading of the All Mail section.</comment>
+  </data>
+  <data name="MainVmParts_SelectFolderInTreeFirst" xml:space="preserve">
+    <value>Select a folder in the folder tree first.</value>
+    <comment>Status line and spoken, when a folder command (favorite, hide, rename, delete) has no folder to act on.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteRefusedCalendar" xml:space="preserve">
+    <value>'{0}' is a calendar, not a mail folder, so it cannot be a favorite.</value>
+    <comment>Status line and spoken, when Add to Favorites is refused. {0} is the item's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteRefusedAccount" xml:space="preserve">
+    <value>'{0}' is an account, not a folder, so it cannot be a favorite.</value>
+    <comment>Status line and spoken, when Add to Favorites is refused. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteRefusedGroup" xml:space="preserve">
+    <value>'{0}' only groups the folders inside it, so it cannot be a favorite.</value>
+    <comment>Status line and spoken, when Add to Favorites is refused. {0} is the heading's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteRefusedView" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so it cannot be a favorite.</value>
+    <comment>Status line and spoken, when Add to Favorites is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteAdded" xml:space="preserve">
+    <value>{0} added to Favorites.</value>
+    <comment>Status line and spoken. {0} is the folder's name (with its account's name when there is more than one account).</comment>
+  </data>
+  <data name="MainVmParts_FavoriteRemoved" xml:space="preserve">
+    <value>{0} removed from Favorites.</value>
+    <comment>Status line and spoken. {0} is the folder's name (with its account's name when there is more than one account).</comment>
+  </data>
+  <data name="MainVmParts_FavoriteNothingToReorder" xml:space="preserve">
+    <value>There is only one favorite, so there is nothing to reorder.</value>
+    <comment>Status line and spoken, when moving a favorite up or down.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteAlreadyAtStart" xml:space="preserve">
+    <value>Already at the start of Favorites.</value>
+    <comment>Status line and spoken, when moving a favorite up.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteAlreadyAtEnd" xml:space="preserve">
+    <value>Already at the end of Favorites.</value>
+    <comment>Status line and spoken, when moving a favorite down.</comment>
+  </data>
+  <data name="MainVmParts_MovedAbove" xml:space="preserve">
+    <value>Moved above {0}.</value>
+    <comment>Status line and spoken, after moving an item in the folder tree. {0} is the name of the item it now sits above.</comment>
+  </data>
+  <data name="MainVmParts_MovedBelow" xml:space="preserve">
+    <value>Moved below {0}.</value>
+    <comment>Status line and spoken, after moving an item in the folder tree. {0} is the name of the item it now sits below.</comment>
+  </data>
+  <data name="MainVmParts_FavoriteWithAccount" xml:space="preserve">
+    <value>{0} - {1}</value>
+    <comment>Main window, folder tree: a favorite's name when there is more than one account. {0} is the folder's name; {1} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_SelectItemInTreeFirst" xml:space="preserve">
+    <value>Select an item in the folder tree first.</value>
+    <comment>Status line and spoken, when Move Up or Move Down in the folder tree has nothing selected.</comment>
+  </data>
+  <data name="MainVmParts_CannotMove" xml:space="preserve">
+    <value>'{0}' cannot be moved. Only accounts, sections and favorites can be moved.</value>
+    <comment>Status line and spoken. {0} is the item's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_TreeNothingToMovePast" xml:space="preserve">
+    <value>There is nothing else in the folder list to move it past.</value>
+    <comment>Status line and spoken, when moving an account or section in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_TreeAlreadyAtTop" xml:space="preserve">
+    <value>Already at the top of the folder list.</value>
+    <comment>Status line and spoken, when moving an account or section up.</comment>
+  </data>
+  <data name="MainVmParts_TreeAlreadyAtBottom" xml:space="preserve">
+    <value>Already at the bottom of the folder list.</value>
+    <comment>Status line and spoken, when moving an account or section down.</comment>
+  </data>
+  <data name="MainVmParts_HiddenFoldersHint" xml:space="preserve">
+    <value>Show All Hidden Folders, on the Folder menu, brings hidden folders back.</value>
+    <comment>Spoken hint after a folder is hidden. "Show All Hidden Folders" and "Folder" are menu names; keep them as the menus say.</comment>
+  </data>
+  <data name="MainVmParts_HideRefusedCalendar" xml:space="preserve">
+    <value>'{0}' is a calendar, not a mail folder, so it cannot be hidden.</value>
+    <comment>Status line and spoken, when Hide Folder is refused. {0} is the item's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_HideRefusedAccount" xml:space="preserve">
+    <value>'{0}' is an account, not a folder, so it cannot be hidden.</value>
+    <comment>Status line and spoken, when Hide Folder is refused. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_HideRefusedGroup" xml:space="preserve">
+    <value>'{0}' only groups the folders inside it, so it cannot be hidden. Hide those folders instead.</value>
+    <comment>Status line and spoken, when Hide Folder is refused. {0} is the heading's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_HideRefusedView" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so it cannot be hidden.</value>
+    <comment>Status line and spoken, when Hide Folder is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_HideRefusedInbox" xml:space="preserve">
+    <value>The Inbox cannot be hidden.</value>
+    <comment>Status line and spoken, when Hide Folder is refused for an Inbox.</comment>
+  </data>
+  <data name="MainVmParts_FolderHidden" xml:space="preserve">
+    <value>{0} hidden.</value>
+    <comment>Status line and spoken, after Hide Folder. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainVmParts_FolderHiddenWithInside_One" xml:space="preserve">
+    <value>{1} and the folder inside it hidden.</value>
+    <comment>Status line and spoken, after Hide Folder. {0} is the number of folders inside it (here, one); {1} is the folder's name.</comment>
+  </data>
+  <data name="MainVmParts_FolderHiddenWithInside_Other" xml:space="preserve">
+    <value>{1} and the {0} folders inside it hidden.</value>
+    <comment>Status line and spoken, after Hide Folder. {0} is the number of folders inside it; {1} is the folder's name.</comment>
+  </data>
+  <data name="MainVmParts_HiddenStillInView" xml:space="preserve">
+    <value>It still shows in the saved view, which lists it by name.</value>
+    <comment>Status line and spoken, added after "{folder} hidden." when the folder was hidden from inside a saved view.</comment>
+  </data>
+  <data name="MainVmParts_HiddenStillInFavorites" xml:space="preserve">
+    <value>It still shows in Favorites.</value>
+    <comment>Status line and spoken, added after "{folder} hidden." when the folder is a favorite.</comment>
+  </data>
+  <data name="MainVmParts_NoFoldersHidden" xml:space="preserve">
+    <value>No folders are hidden.</value>
+    <comment>Status line and spoken, after Show All Hidden Folders when none were hidden.</comment>
+  </data>
+  <data name="MainVmParts_AllHiddenFoldersShown" xml:space="preserve">
+    <value>All hidden folders shown again.</value>
+    <comment>Status line and spoken, after Show All Hidden Folders, when the number is not known yet.</comment>
+  </data>
+  <data name="MainVmParts_HiddenFoldersShown_One" xml:space="preserve">
+    <value>{0} hidden folder shown again.</value>
+    <comment>Status line and spoken, after Show All Hidden Folders. {0} is the number of folders.</comment>
+  </data>
+  <data name="MainVmParts_HiddenFoldersShown_Other" xml:space="preserve">
+    <value>{0} hidden folders shown again.</value>
+    <comment>Status line and spoken, after Show All Hidden Folders. {0} is the number of folders.</comment>
+  </data>
+  <data name="MainVmParts_OutboxFolderName" xml:space="preserve">
+    <value>Outbox</value>
+    <comment>Main window, folder tree: name of the Outbox folder, where mail waits to be sent.</comment>
+  </data>
+  <data name="MainVmParts_OutboxRowHint" xml:space="preserve">
+    <value>This message is waiting in the Outbox. Press Enter to open it in the compose window.</value>
+    <comment>Status line and spoken, when a message command is used on an Outbox row.</comment>
+  </data>
+  <data name="MainVmParts_UnknownAccount" xml:space="preserve">
+    <value>Unknown account</value>
+    <comment>Main window, message list: the From column of an Outbox row whose account is gone.</comment>
+  </data>
+  <data name="MainVmParts_OutboxRowSubject" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Main window, message list: an Outbox row's subject. {0} is its state (such as "Waiting to send"); {1} is the message's subject.</comment>
+  </data>
+  <data name="MainVmParts_LoadingOutbox" xml:space="preserve">
+    <value>Loading Outbox…</value>
+    <comment>Main window, status line while the Outbox loads.</comment>
+  </data>
+  <data name="MainVmParts_OutboxLoadCancelled" xml:space="preserve">
+    <value>Outbox load cancelled.</value>
+    <comment>Main window, status line.</comment>
+  </data>
+  <data name="MainVmParts_OutboxLoadFailed" xml:space="preserve">
+    <value>Could not load the Outbox.</value>
+    <comment>Main window, status line.</comment>
+  </data>
+  <data name="MainVmParts_OutboxEmpty" xml:space="preserve">
+    <value>Outbox is empty.</value>
+    <comment>Main window, status line and spoken.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemCount_One" xml:space="preserve">
+    <value>{0} item in Outbox.</value>
+    <comment>Main window, status line. {0} is the number of items in the Outbox.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemCount_Other" xml:space="preserve">
+    <value>{0} items in Outbox.</value>
+    <comment>Main window, status line. {0} is the number of items in the Outbox.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemOpenFailed" xml:space="preserve">
+    <value>Could not open that Outbox item.</value>
+    <comment>Status line and spoken.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemGone" xml:space="preserve">
+    <value>That Outbox item is no longer there.</value>
+    <comment>Status line and spoken.</comment>
+  </data>
+  <data name="MainVmParts_OutboxRemoveQuestion_One" xml:space="preserve">
+    <value>Remove this message from the Outbox? It has not been sent and will be discarded.</value>
+    <comment>Message box text when deleting Outbox rows. {0} is the number of messages (here, one; not shown).</comment>
+  </data>
+  <data name="MainVmParts_OutboxRemoveQuestion_Other" xml:space="preserve">
+    <value>Remove these {0} messages from the Outbox? They have not been sent and will be discarded.</value>
+    <comment>Message box text when deleting Outbox rows. {0} is the number of messages.</comment>
+  </data>
+  <data name="MainVmParts_OutboxRemoveTitle" xml:space="preserve">
+    <value>Remove from Outbox</value>
+    <comment>Message box title when deleting Outbox rows.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemsRemoved_One" xml:space="preserve">
+    <value>{0} Outbox item removed.</value>
+    <comment>Status line and spoken. {0} is the number of items removed.</comment>
+  </data>
+  <data name="MainVmParts_OutboxItemsRemoved_Other" xml:space="preserve">
+    <value>{0} Outbox items removed.</value>
+    <comment>Status line and spoken. {0} is the number of items removed.</comment>
+  </data>
+  <data name="MainVmParts_SendingOutbox" xml:space="preserve">
+    <value>Sending Outbox…</value>
+    <comment>Status line and spoken, while Send Outbox Now runs.</comment>
+  </data>
+  <data name="MainVmParts_OutboxError" xml:space="preserve">
+    <value>Outbox: {0}</value>
+    <comment>Status line and spoken, when sending the Outbox fails. {0} is the error message.</comment>
+  </data>
+  <data name="MainVmParts_OutboxAwaitingSignIn" xml:space="preserve">
+    <value>A message in the Outbox is waiting for its account to be signed in. Reconnect the account from the Accounts list.</value>
+    <comment>Status line and spoken, after Send Outbox Now.</comment>
+  </data>
+  <data name="MainVmParts_OutboxDeferred" xml:space="preserve">
+    <value>Could not reach the server. The Outbox will try again when you're online.</value>
+    <comment>Status line and spoken, after Send Outbox Now.</comment>
+  </data>
+  <data name="MainVmParts_OutboxBusy" xml:space="preserve">
+    <value>Outbox is busy: a drain is already running, or every item is open in a compose window.</value>
+    <comment>Status line and spoken, after Send Outbox Now.</comment>
+  </data>
+  <data name="MainVmParts_OutboxMessagesSent_One" xml:space="preserve">
+    <value>{0} message sent</value>
+    <comment>Part of the Outbox summary (MainVmParts_OutboxFlushedOne/Two), spoken. {0} is the number of messages sent.</comment>
+  </data>
+  <data name="MainVmParts_OutboxMessagesSent_Other" xml:space="preserve">
+    <value>{0} messages sent</value>
+    <comment>Part of the Outbox summary (MainVmParts_OutboxFlushedOne/Two), spoken. {0} is the number of messages sent.</comment>
+  </data>
+  <data name="MainVmParts_OutboxDraftsUploaded_One" xml:space="preserve">
+    <value>{0} draft uploaded</value>
+    <comment>Part of the Outbox summary (MainVmParts_OutboxFlushedOne/Two), spoken. {0} is the number of drafts uploaded.</comment>
+  </data>
+  <data name="MainVmParts_OutboxDraftsUploaded_Other" xml:space="preserve">
+    <value>{0} drafts uploaded</value>
+    <comment>Part of the Outbox summary (MainVmParts_OutboxFlushedOne/Two), spoken. {0} is the number of drafts uploaded.</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushedOne" xml:space="preserve">
+    <value>Outbox: {0}.</value>
+    <comment>Status line and spoken after the Outbox is sent. {0} is "N messages sent" or "N drafts uploaded".</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushedTwo" xml:space="preserve">
+    <value>Outbox: {0}, {1}.</value>
+    <comment>Status line and spoken after the Outbox is sent. {0} is "N messages sent"; {1} is "N drafts uploaded".</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushedNothing" xml:space="preserve">
+    <value>Outbox:</value>
+    <comment>Status line and spoken after the Outbox is sent with nothing sent or uploaded; the sentences for failures follow it.</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushFailed" xml:space="preserve">
+    <value>{0} failed. See the Outbox folder.</value>
+    <comment>Status line and spoken, added after the Outbox summary. {0} is the number of messages that failed. Word it so it reads for any number.</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushAwaitingSignIn_One" xml:space="preserve">
+    <value>{0} waiting for its account to be signed in.</value>
+    <comment>Status line and spoken, added after the Outbox summary. {0} is the number of messages waiting.</comment>
+  </data>
+  <data name="MainVmParts_OutboxFlushAwaitingSignIn_Other" xml:space="preserve">
+    <value>{0} waiting for their accounts to be signed in.</value>
+    <comment>Status line and spoken, added after the Outbox summary. {0} is the number of messages waiting.</comment>
+  </data>
+  <data name="MainVmParts_RecentFolderInAccount" xml:space="preserve">
+    <value>{0} in {1}</value>
+    <comment>Folder picker: a recently used folder. {0} is the folder's path; {1} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectSelectAccount" xml:space="preserve">
+    <value>Select an account to reconnect.</value>
+    <comment>Status line and spoken, when Reconnect has no account selected.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectAlreadyConnected" xml:space="preserve">
+    <value>{0} is already connected.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectRemoved" xml:space="preserve">
+    <value>{0} was removed from QuickMail.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectAlreadyRunning" xml:space="preserve">
+    <value>Already reconnecting {0}…</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectSharedNeedsMicrosoft365" xml:space="preserve">
+    <value>Could not reconnect {0}: a shared mailbox can only be opened through a Microsoft 365 account.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the shared mailbox's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectParentGone" xml:space="preserve">
+    <value>Could not reconnect {0}: the account it belongs to is no longer in QuickMail.</value>
+    <comment>Status line and spoken, after Reconnect on a shared mailbox. {0} is the shared mailbox's name.</comment>
+  </data>
+  <data name="MainVmParts_Reconnecting" xml:space="preserve">
+    <value>Reconnecting {0}…</value>
+    <comment>Status line and spoken, while Reconnect runs. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectParentBusy" xml:space="preserve">
+    <value>Could not reconnect {0}: {1}, the account it belongs to, is connecting now. Try again in a moment.</value>
+    <comment>Status line and spoken, after Reconnect on a shared mailbox. {0} is the shared mailbox's name; {1} is the name of the account it belongs to.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectParentSettingsChanged" xml:space="preserve">
+    <value>Could not reconnect {0} yet: the settings for {1}, the account it belongs to, changed while it was connecting. It is reconnecting with the new settings; reconnect {0} again in a moment.</value>
+    <comment>Status line and spoken, after Reconnect on a shared mailbox. {0} is the shared mailbox's name; {1} is the name of the account it belongs to.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectParentFailed" xml:space="preserve">
+    <value>Could not reconnect {0}: {1}, the account it belongs to, did not connect. {2}</value>
+    <comment>Status line and spoken, after Reconnect on a shared mailbox. {0} is the shared mailbox's name; {1} is the name of the account it belongs to; {2} is a sentence saying why (one of the MainVmParts_ReconnectReason strings), or empty.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectSettingsChanged" xml:space="preserve">
+    <value>The settings for {0} changed while it was connecting. Connecting with the new settings.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_Reconnected" xml:space="preserve">
+    <value>{0} reconnected.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectFailed" xml:space="preserve">
+    <value>Could not reconnect {0}. {1}</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name; {1} is a sentence saying why (one of the MainVmParts_ReconnectReason strings), or empty.</comment>
+  </data>
+  <data name="MainVmParts_SignInIncomplete" xml:space="preserve">
+    <value>Sign-in for {0} did not complete.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_SignInWrongUser" xml:space="preserve">
+    <value>Signed in as {0}, not {1}. Reconnect again and sign in as {1}.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the address that signed in; {1} is the account's address.</comment>
+  </data>
+  <data name="MainVmParts_SignInTimedOut" xml:space="preserve">
+    <value>Sign-in for {0} was not finished within {1:0} minutes. Reconnect again to retry.</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name; {1} is the number of minutes (always several).</comment>
+  </data>
+  <data name="MainVmParts_SignInFailed" xml:space="preserve">
+    <value>Sign-in for {0} did not complete: {1}</value>
+    <comment>Status line and spoken, after Reconnect. {0} is the account's name; {1} is the error message.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonNoPassword" xml:space="preserve">
+    <value>It has no saved password. Enter it in Manage Accounts.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonSignIn" xml:space="preserve">
+    <value>It needs you to sign in again.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonNoNetwork" xml:space="preserve">
+    <value>There is no network connection.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonUnreachable" xml:space="preserve">
+    <value>The server could not be reached.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonRefused" xml:space="preserve">
+    <value>The server refused the connection. Check the account in Manage Accounts.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason.</comment>
+  </data>
+  <data name="MainVmParts_ReconnectReasonMaildropBusy" xml:space="preserve">
+    <value>QuickMail is still collecting mail from it. Try again in a moment.</value>
+    <comment>Spoken after "Could not reconnect (account)." as the reason, for a POP3 account whose server reports the mailbox in use.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedCalendar" xml:space="preserve">
+    <value>'{0}' is a calendar, not a mail folder, so it cannot be renamed.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the item's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedAccount" xml:space="preserve">
+    <value>'{0}' is an account, not a folder. To rename an account, use Manage Accounts.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedHeading" xml:space="preserve">
+    <value>'{0}' is a heading, not a folder, so it cannot be renamed.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the heading's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedPathPart" xml:space="preserve">
+    <value>'{0}' is part of a folder path on the server, not a folder, so it cannot be renamed.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the item's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_SelectFolderFirst" xml:space="preserve">
+    <value>Select a folder first.</value>
+    <comment>Status line and spoken, when Rename Folder has no folder to act on.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedSavedView" xml:space="preserve">
+    <value>'{0}' is a saved view, not a folder. To rename a view, use Manage Views on the View menu.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedView" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so it cannot be renamed.</value>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameRefusedStandard" xml:space="preserve">
+    <value>{0} is a standard folder, so it cannot be renamed.</value>
+    <comment>Status line and spoken, when Rename Folder is refused for Inbox, Sent, Drafts and the like. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameAlreadyRunning" xml:space="preserve">
+    <value>Another folder is being renamed. Try again when it has finished.</value>
+    <comment>Shown and spoken, when Rename Folder is refused.</comment>
+  </data>
+  <data name="MainVmParts_RenameFolderGone" xml:space="preserve">
+    <value>{0} is no longer in the folder list. It may have been renamed or deleted elsewhere.</value>
+    <comment>Shown and spoken, when Rename Folder is refused. {0} is the folder's name.</comment>
+  </data>
+  <data name="MainVmParts_RenamingFolder" xml:space="preserve">
+    <value>Renaming folder {0}…</value>
+    <comment>Status line and spoken, while a folder is renamed. {0} is the folder's old name.</comment>
+  </data>
+  <data name="MainVmParts_RenameServerTimedOut" xml:space="preserve">
+    <value>The mail server did not answer in time.</value>
+    <comment>The reason in MainVmParts_RenameFailed when the server timed out.</comment>
+  </data>
+  <data name="MainVmParts_RenameFailed" xml:space="preserve">
+    <value>Could not rename {0}. {1}</value>
+    <comment>Shown and spoken. {0} is the folder's name; {1} is the reason (an error message).</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemLocalStore" xml:space="preserve">
+    <value>the messages saved on this computer for it will download again</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemUnfinished" xml:space="preserve">
+    <value>QuickMail could not finish updating everything that names it</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemRulesUnread" xml:space="preserve">
+    <value>your rules could not be read, so a rule that files mail into it must have its folder set again</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemRulesUnsaved_One" xml:space="preserve">
+    <value>the rule {1} could not be saved, so set its folder again</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. {0} is the number of rules (here, one; not shown); {1} is the rule's name.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemRulesUnsaved_Other" xml:space="preserve">
+    <value>the rules {1} could not be saved, so set their folder again</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. {0} is the number of rules (not shown); {1} is their names, joined with commas and "and".</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemViewsUnsaved" xml:space="preserve">
+    <value>your saved views could not be saved</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemSettingsUnsaved" xml:space="preserve">
+    <value>the startup folder and remembered destinations could not be saved</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_RenameProblemAccountUnsaved" xml:space="preserve">
+    <value>its hidden, favorite or Archive setting could not be saved</value>
+    <comment>One item in the list after "But" in MainVmParts_RenameButProblems, after a folder rename. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_RenameButProblems" xml:space="preserve">
+    <value>But {0}.</value>
+    <comment>Spoken after a folder rename that could not carry everything across. {0} is the list of problems (the MainVmParts_RenameProblem strings), joined with commas and "and".</comment>
+  </data>
+  <data name="MainVmParts_Renamed" xml:space="preserve">
+    <value>Renamed {0} to {1}.</value>
+    <comment>Status line after a folder rename. {0} is the old name; {1} is the new name.</comment>
+  </data>
+  <data name="MainVmParts_OutboxCannotSave" xml:space="preserve">
+    <value>Messages waiting in the Outbox cannot be saved until they are sent.</value>
+    <comment>Status line and spoken, when Save As is used on Outbox rows.</comment>
+  </data>
+  <data name="MainVmParts_SavingMessages" xml:space="preserve">
+    <value>Saving {0} messages…</value>
+    <comment>Status line and spoken. {0} is the number of messages (always more than one).</comment>
+  </data>
+  <data name="MainVmParts_SaveFailed" xml:space="preserve">
+    <value>Could not save: {0}</value>
+    <comment>Status line and spoken. {0} is the error message.</comment>
+  </data>
+  <data name="MainVmParts_OutboxCannotPrint" xml:space="preserve">
+    <value>Messages waiting in the Outbox cannot be printed until they are sent.</value>
+    <comment>Status line and spoken, when Print is used on an Outbox row.</comment>
+  </data>
+  <data name="MainVmParts_PrintFailed" xml:space="preserve">
+    <value>Could not print: {0}</value>
+    <comment>Status line and spoken. {0} is the error message.</comment>
+  </data>
+  <data name="MainVmParts_AccountWithAddress" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>The account named in a saved or printed message's details. {0} is the account's name; {1} is its user name or address.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedCalendar" xml:space="preserve">
+    <value>'{0}' is a calendar, not a mail folder, so it cannot be deleted.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the item's name.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedAccount" xml:space="preserve">
+    <value>'{0}' is an account, not a folder. To remove an account, use Manage Accounts.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedHeading" xml:space="preserve">
+    <value>'{0}' is a heading, not a folder, so it cannot be deleted.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the heading's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedPathPart" xml:space="preserve">
+    <value>'{0}' is part of a folder path on the server, not a folder, so it cannot be deleted.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the item's name in the folder tree.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedSavedView" xml:space="preserve">
+    <value>'{0}' is a saved view, not a folder. To delete a view, use Manage Views on the View menu.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_DeleteRefusedView" xml:space="preserve">
+    <value>'{0}' is a view, not a folder, so it cannot be deleted.</value>
+    <comment>Status line and spoken, when Delete Folder is refused. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_ViewDeleteFailed" xml:space="preserve">
+    <value>The view '{0}' could not be deleted: {1}</value>
+    <comment>Status line and spoken. {0} is the view's name; {1} is the error message.</comment>
+  </data>
+  <data name="MainVmParts_ViewDeleted" xml:space="preserve">
+    <value>View '{0}' deleted.</value>
+    <comment>Status line and spoken. {0} is the view's name.</comment>
+  </data>
+  <data name="MainVmParts_SearchResultsFolder" xml:space="preserve">
+    <value>Search results: {0}</value>
+    <comment>Name of the folder that holds Advanced Search's results. {0} is what was searched for.</comment>
+  </data>
+  <data name="MainVmParts_SearchingServer" xml:space="preserve">
+    <value>Searching the server…</value>
+    <comment>Main window, status line during Advanced Search.</comment>
+  </data>
+  <data name="MainVmParts_SearchTheServer" xml:space="preserve">
+    <value>the server</value>
+    <comment>Fills in for account names in "Could not search {0}." when the servers could not be asked at all. Lower case: it continues a sentence.</comment>
+  </data>
+  <data name="MainVmParts_NoMessagesFound" xml:space="preserve">
+    <value>No messages found.</value>
+    <comment>Main window, status line after a search.</comment>
+  </data>
+  <data name="MainVmParts_MessagesFound_One" xml:space="preserve">
+    <value>{0} message found.</value>
+    <comment>Main window, status line after a search. {0} is the number of messages found.</comment>
+  </data>
+  <data name="MainVmParts_MessagesFound_Other" xml:space="preserve">
+    <value>{0} messages found.</value>
+    <comment>Main window, status line after a search. {0} is the number of messages found.</comment>
+  </data>
+  <data name="MainVmParts_Searching" xml:space="preserve">
+    <value>Searching…</value>
+    <comment>Main window, status line while a search runs.</comment>
+  </data>
+  <data name="MainVmParts_SearchCancelled" xml:space="preserve">
+    <value>Search cancelled.</value>
+    <comment>Main window, status line.</comment>
+  </data>
+  <data name="MainVmParts_SearchFailed" xml:space="preserve">
+    <value>Could not search.</value>
+    <comment>Main window, status line.</comment>
+  </data>
+  <data name="MainVmParts_SendReceiveAlreadyRunning" xml:space="preserve">
+    <value>Send and Receive is already running.</value>
+    <comment>Status line and spoken, when Send and Receive (F9) is pressed again.</comment>
+  </data>
+  <data name="MainVmParts_SendReceiveNoAccounts" xml:space="preserve">
+    <value>There are no accounts to send or receive mail for.</value>
+    <comment>Status line and spoken, after Send and Receive.</comment>
+  </data>
+  <data name="MainVmParts_SendingAndReceiving" xml:space="preserve">
+    <value>Sending and receiving…</value>
+    <comment>Status line and spoken, while Send and Receive runs.</comment>
+  </data>
+  <data name="MainVmParts_SendReceiveOffline" xml:space="preserve">
+    <value>You're offline, so QuickMail could not check for new mail.</value>
+    <comment>Status line and spoken, after Send and Receive.</comment>
+  </data>
+  <data name="MainVmParts_CouldNotCheckAccount" xml:space="preserve">
+    <value>Could not check {0} for new mail.</value>
+    <comment>Status line and spoken, after Send and Receive. {0} is the account's name.</comment>
+  </data>
+  <data name="MainVmParts_CouldNotCheckAnyAccount" xml:space="preserve">
+    <value>Could not check any account for new mail.</value>
+    <comment>Status line and spoken, after Send and Receive.</comment>
+  </data>
+  <data name="MainVmParts_CheckedForNewMail" xml:space="preserve">
+    <value>Checked for new mail.</value>
+    <comment>Status line and spoken, after Send and Receive when the number of new messages is not known.</comment>
+  </data>
+  <data name="MainVmParts_NoNewMessages" xml:space="preserve">
+    <value>No new messages.</value>
+    <comment>Status line and spoken, after Send and Receive.</comment>
+  </data>
+  <data name="MainVmParts_NewMessages_One" xml:space="preserve">
+    <value>{0} new message.</value>
+    <comment>Status line and spoken, after Send and Receive. {0} is the number of new messages.</comment>
+  </data>
+  <data name="MainVmParts_NewMessages_Other" xml:space="preserve">
+    <value>{0} new messages.</value>
+    <comment>Status line and spoken, after Send and Receive. {0} is the number of new messages.</comment>
+  </data>
+  <data name="MainVmParts_CouldNotCheckAccounts" xml:space="preserve">
+    <value>Could not check {0}.</value>
+    <comment>Status line and spoken, added after the Send and Receive result. {0} is the names of the accounts that could not be reached, separated by commas.</comment>
+  </data>
+  <data name="MainVmParts_UpdatingSenderAddresses" xml:space="preserve">
+    <value>Updating sender addresses: {0:N0} of {1:N0}</value>
+    <comment>Main window, status bar, while stored messages get their sender addresses filled in. {0} is the number done; {1} is the total.</comment>
+  </data>
+  <data name="Commands_CategoryMail" xml:space="preserve">
+    <value>Mail</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Mail" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryView" xml:space="preserve">
+    <value>View</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "View" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryCompose" xml:space="preserve">
+    <value>Compose</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Compose" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryCalendar" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Calendar" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategorySettings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Settings" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryContacts" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Contacts" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryHelp" xml:space="preserve">
+    <value>Help</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Help" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryRules" xml:space="preserve">
+    <value>Rules</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Rules" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategorySpelling" xml:space="preserve">
+    <value>Spelling</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Spelling" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryAccount" xml:space="preserve">
+    <value>Account</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Account" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryDiagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Diagnostics" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="Commands_CategoryViews" xml:space="preserve">
+    <value>Views</value>
+    <comment>Command palette (Ctrl+Shift+P): the category shown for every "Views" command, in every window. One shared key: translate it once, and use the same word as the matching menu where there is one.</comment>
+  </data>
+  <data name="MainVmParts_ExportSettingsCommand" xml:space="preserve">
+    <value>Export Settings…</value>
+    <comment>Command palette: command that exports settings to a file.</comment>
+  </data>
+  <data name="MainVmParts_ImportSettingsCommand" xml:space="preserve">
+    <value>Import Settings…</value>
+    <comment>Command palette: command that imports settings from a file.</comment>
+  </data>
+  <data name="MainVmParts_ImportArchiveFolderMissing" xml:space="preserve">
+    <value>The archive folder from your other computer was not found, so the default is used</value>
+    <comment>Part of MainVmParts_ImportHealSummary, after importing settings. No closing period: the summary is joined with ". " and shown as is.</comment>
+  </data>
+  <data name="MainVmParts_ImportHealSummary" xml:space="preserve">
+    <value>{0}, after importing settings: {1}</value>
+    <comment>Status line and spoken, once an account's folders load after a settings import. {0} is the account's name; {1} is what was changed or could not be matched.</comment>
+  </data>
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>

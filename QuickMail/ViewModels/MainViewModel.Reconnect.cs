@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -31,7 +32,7 @@ public partial class MainViewModel
         requested ??= SelectedAccount;
         if (requested == null)
         {
-            SetStatusEvenIfUnchanged("Select an account to reconnect.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(Strings.MainVmParts_ReconnectSelectAccount, AnnouncementCategory.Result);
             return;
         }
 
@@ -39,19 +40,19 @@ public partial class MainViewModel
         var label = requested.AccountLabel;
         if (requested.IsConnected)
         {
-            SetStatusEvenIfUnchanged($"{label} is already connected.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_ReconnectAlreadyConnected, label), AnnouncementCategory.Result);
             return;
         }
         if (FindAccount(id) == null)
         {
-            SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_ReconnectRemoved, label), AnnouncementCategory.Result);
             return;
         }
         // The claim spans the whole command, sign-in window included, and is released in the finally.
         var claim = TryClaimConnect(id);
         if (claim == null)
         {
-            SetStatusEvenIfUnchanged($"Already reconnecting {label}…", AnnouncementCategory.Status);
+            SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_ReconnectAlreadyRunning, label), AnnouncementCategory.Status);
             return;
         }
         // A shared mailbox's parent is connected here too, so keep the other paths off it as well. If
@@ -68,7 +69,7 @@ public partial class MainViewModel
                 // Nothing else connects one of these (AccountsNeedingConnect skips them): a shared
                 // mailbox is opened only through a Microsoft 365 account's Graph connection.
                 SetStatusEvenIfUnchanged(
-                    $"Could not reconnect {label}: a shared mailbox can only be opened through a Microsoft 365 account.",
+                    StringsHelper.Format(Strings.MainVmParts_ReconnectSharedNeedsMicrosoft365, label),
                     AnnouncementCategory.Result);
                 return;
             }
@@ -80,13 +81,13 @@ public partial class MainViewModel
                 if (parent == null)
                 {
                     SetStatusEvenIfUnchanged(
-                        $"Could not reconnect {label}: the account it belongs to is no longer in QuickMail.",
+                        StringsHelper.Format(Strings.MainVmParts_ReconnectParentGone, label),
                         AnnouncementCategory.Result);
                     return;
                 }
             }
 
-            SetStatus($"Reconnecting {label}…", AnnouncementCategory.Status);
+            SetStatus(StringsHelper.Format(Strings.MainVmParts_Reconnecting, label), AnnouncementCategory.Status);
 
             // The sign-in that backs the connection: the shared mailbox's parent, or the account itself.
             var identity = parent ?? requested;
@@ -100,7 +101,7 @@ public partial class MainViewModel
             var account = FindAccount(id);
             if (account == null)
             {
-                SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+                SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_ReconnectRemoved, label), AnnouncementCategory.Result);
                 return;
             }
             if (parent != null)
@@ -109,7 +110,7 @@ public partial class MainViewModel
                 if (parent == null)
                 {
                     SetStatusEvenIfUnchanged(
-                        $"Could not reconnect {label}: the account it belongs to is no longer in QuickMail.",
+                        StringsHelper.Format(Strings.MainVmParts_ReconnectParentGone, label),
                         AnnouncementCategory.Result);
                     return;
                 }
@@ -118,7 +119,7 @@ public partial class MainViewModel
             if (parent is { IsConnected: false } && parentHeldElsewhere)
             {
                 SetStatusEvenIfUnchanged(
-                    $"Could not reconnect {label}: {parent.AccountLabel}, the account it belongs to, is connecting now. Try again in a moment.",
+                    StringsHelper.Format(Strings.MainVmParts_ReconnectParentBusy, label, parent.AccountLabel),
                     AnnouncementCategory.Result);
                 return;
             }
@@ -129,21 +130,21 @@ public partial class MainViewModel
                 {
                     // Released below, which reconnects the parent with its new settings.
                     SetStatusEvenIfUnchanged(
-                        $"Could not reconnect {label} yet: the settings for {parent.AccountLabel}, the account it belongs to, changed while it was connecting. It is reconnecting with the new settings; reconnect {label} again in a moment.",
+                        StringsHelper.Format(Strings.MainVmParts_ReconnectParentSettingsChanged, label, parent.AccountLabel),
                         AnnouncementCategory.Result);
                     return;
                 }
                 if (parentRemoved)
                 {
                     SetStatusEvenIfUnchanged(
-                        $"Could not reconnect {label}: the account it belongs to is no longer in QuickMail.",
+                        StringsHelper.Format(Strings.MainVmParts_ReconnectParentGone, label),
                         AnnouncementCategory.Result);
                     return;
                 }
                 if (!parentOk)
                 {
                     SetStatusEvenIfUnchanged(
-                        $"Could not reconnect {label}: {parent.AccountLabel}, the account it belongs to, did not connect. {ReconnectFailureReason(parent, parentFailure)}".TrimEnd(),
+                        StringsHelper.Format(Strings.MainVmParts_ReconnectParentFailed, label, parent.AccountLabel, ReconnectFailureReason(parent, parentFailure)).TrimEnd(),
                         AnnouncementCategory.Result);
                     return;
                 }
@@ -152,19 +153,19 @@ public partial class MainViewModel
             var (ok, failure, removed, superseded) = await ConnectAndApplyAsync(claim, "reconnect-command");
             if (removed)
             {
-                SetStatusEvenIfUnchanged($"{label} was removed from QuickMail.", AnnouncementCategory.Result);
+                SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_ReconnectRemoved, label), AnnouncementCategory.Result);
                 return;
             }
             if (superseded)
             {
                 // Released below, which connects it again with the new settings.
                 SetStatusEvenIfUnchanged(
-                    $"The settings for {label} changed while it was connecting. Connecting with the new settings.",
+                    StringsHelper.Format(Strings.MainVmParts_ReconnectSettingsChanged, label),
                     AnnouncementCategory.Result);
                 return;
             }
             SetStatusEvenIfUnchanged(
-                ok ? $"{label} reconnected." : $"Could not reconnect {label}. {ReconnectFailureReason(account, failure)}".TrimEnd(),
+                ok ? StringsHelper.Format(Strings.MainVmParts_Reconnected, label) : StringsHelper.Format(Strings.MainVmParts_ReconnectFailed, label, ReconnectFailureReason(account, failure)).TrimEnd(),
                 AnnouncementCategory.Result);
         }
         finally
@@ -237,7 +238,7 @@ public partial class MainViewModel
             var result = await _oauthService.SignInInteractiveAsync(identity, signInCts.Token);
             if (string.IsNullOrEmpty(result.Username))
             {
-                SetStatusEvenIfUnchanged($"Sign-in for {identity.AccountLabel} did not complete.", AnnouncementCategory.Result);
+                SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_SignInIncomplete, identity.AccountLabel), AnnouncementCategory.Result);
                 return false;
             }
             if (!string.Equals(result.Username, identity.Username, StringComparison.OrdinalIgnoreCase))
@@ -245,7 +246,7 @@ public partial class MainViewModel
                 // The same guard the account editor applies (#202): another identity's sign-in must
                 // not stand in for this account's.
                 SetStatusEvenIfUnchanged(
-                    $"Signed in as {result.Username}, not {identity.Username}. Reconnect again and sign in as {identity.Username}.",
+                    StringsHelper.Format(Strings.MainVmParts_SignInWrongUser, result.Username, identity.Username),
                     AnnouncementCategory.Result);
                 return false;
             }
@@ -254,14 +255,14 @@ public partial class MainViewModel
         catch (OperationCanceledException) when (signInCts.IsCancellationRequested)
         {
             SetStatusEvenIfUnchanged(
-                $"Sign-in for {identity.AccountLabel} was not finished within {GoogleSignInTimeout.TotalMinutes:0} minutes. Reconnect again to retry.",
+                StringsHelper.Format(Strings.MainVmParts_SignInTimedOut, identity.AccountLabel, GoogleSignInTimeout.TotalMinutes),
                 AnnouncementCategory.Result);
             return false;
         }
         catch (Exception ex)
         {
             LogService.Log($"Reconnect/{identity.AccountLabel}: interactive sign-in failed", ex);
-            SetStatusEvenIfUnchanged($"Sign-in for {identity.AccountLabel} did not complete: {ex.Message}", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(StringsHelper.Format(Strings.MainVmParts_SignInFailed, identity.AccountLabel, ex.Message), AnnouncementCategory.Result);
             return false;
         }
     }
@@ -297,17 +298,17 @@ public partial class MainViewModel
     internal string ReconnectFailureReason(AccountModel account, ConnectFailureKind? failure) => failure switch
     {
         ConnectFailureKind.NotAttempted when account.AuthType == AuthType.Password
-            => "It has no saved password. Enter it in Manage Accounts.",
+            => Strings.MainVmParts_ReconnectReasonNoPassword,
         ConnectFailureKind.NotAttempted
-            => "It needs you to sign in again.",
+            => Strings.MainVmParts_ReconnectReasonSignIn,
         ConnectFailureKind.Transport when _connectivity is { IsNetworkAvailable: false }
-            => "There is no network connection.",
+            => Strings.MainVmParts_ReconnectReasonNoNetwork,
         ConnectFailureKind.Transport
-            => "The server could not be reached.",
+            => Strings.MainVmParts_ReconnectReasonUnreachable,
         ConnectFailureKind.ServerRefused
-            => "The server refused the connection. Check the account in Manage Accounts.",
+            => Strings.MainVmParts_ReconnectReasonRefused,
         ConnectFailureKind.MaildropBusy
-            => "QuickMail is still collecting mail from it. Try again in a moment.",
+            => Strings.MainVmParts_ReconnectReasonMaildropBusy,
         _ => "",
     };
 }
