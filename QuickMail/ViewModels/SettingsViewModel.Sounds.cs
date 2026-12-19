@@ -7,6 +7,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -21,7 +22,7 @@ public sealed record SoundChoice(string Stored, string Label)
 public static class SoundChoiceList
 {
     /// <summary>What the rule editor calls a rule's default sound, which is the scheme's "A rule matched".</summary>
-    public const string DefaultRuleSoundLabel = "Default sound";
+    public static string DefaultRuleSoundLabel => Strings.SettingsVm_DefaultRuleSound;
 
     /// <summary>Every built-in sound, playing in whatever pack the scheme in use has.</summary>
     public static SoundChoice[] BuiltIn() =>
@@ -49,13 +50,13 @@ public static class SoundChoiceList
     ];
 
     /// <summary>The entry for a sound not in the list because its file has gone. Stays listed, so it isn't silently changed.</summary>
-    public static SoundChoice Missing(SoundRef sound) => new(sound.ToStored(), sound.Name + " (missing)");
+    public static SoundChoice Missing(SoundRef sound) => new(sound.ToStored(), StringsHelper.Format(Strings.SettingsVm_SoundMissing, sound.Name));
 }
 
 /// <summary>A volume setting in the list. A screen reader reads the item from <see cref="ToString"/>.</summary>
 public sealed record SoundVolumeOption(int Percent)
 {
-    public string Label => $"{Percent}%";
+    public string Label => StringsHelper.Format(Strings.SettingsVm_VolumePercent, Percent);
 
     public override string ToString() => Label;
 }
@@ -167,7 +168,7 @@ public partial class SettingsViewModel
         get
         {
             var withSound = SoundEventRows.Count(r => r.Choice.Stored != SoundRef.None.ToStored());
-            return $"{withSound} of {SoundEventRows.Count} events have a sound";
+            return StringsHelper.Format(Strings.SettingsVm_SchemeSoundCount, withSound, SoundEventRows.Count);
         }
     }
 
@@ -291,7 +292,7 @@ public partial class SettingsViewModel
 
         // A scheme of the person's own has no pack, so it offers every built-in sound in every pack.
         SoundChoices.Clear();
-        SoundChoices.Add(new SoundChoice(SoundRef.None.ToStored(), "None"));
+        SoundChoices.Add(new SoundChoice(SoundRef.None.ToStored(), Strings.SettingsVm_SoundNone));
         foreach (var choice in scheme.IsBuiltIn ? SoundChoiceList.BuiltIn() : SoundChoiceList.BuiltInEveryPack())
             SoundChoices.Add(choice);
         foreach (var file in _sounds?.CustomSoundFiles(scheme.Id) ?? [])   // its own files only (#948)
@@ -403,12 +404,12 @@ public partial class SettingsViewModel
     public string? SchemeNameProblem(string? name, SoundScheme? renaming = null)
     {
         var text = (name ?? string.Empty).Trim();
-        if (text.Length == 0) return "Type a name for the sound scheme.";
-        if (text.Any(char.IsControl)) return "A scheme's name must be on one line.";
+        if (text.Length == 0) return Strings.SettingsVm_SchemeNameEmpty;
+        if (text.Any(char.IsControl)) return Strings.SettingsVm_SchemeNameMultiline;
         if (text.Length > SoundCatalog.MaxSchemeNameLength)
-            return $"That name is too long. Use {SoundCatalog.MaxSchemeNameLength} characters or fewer.";
+            return StringsHelper.Format(Strings.SettingsVm_SchemeNameTooLong, SoundCatalog.MaxSchemeNameLength);
         if (SoundSchemes.Any(s => s != renaming && s.Name.Equals(text, StringComparison.OrdinalIgnoreCase)))
-            return $"There is already a sound scheme called {text}. Choose another name.";
+            return StringsHelper.Format(Strings.SettingsVm_SchemeNameTaken, text);
         return null;
     }
 
@@ -440,7 +441,7 @@ public partial class SettingsViewModel
         InsertUserScheme(scheme);
         SelectedSoundScheme = scheme;
         if (!filesCopied)
-            ReportScheme($"Not all of the sound files of {source!.Name} could be copied. Events whose file is missing play a built-in sound.");
+            ReportScheme(StringsHelper.Format(Strings.SettingsVm_SchemeFilesNotCopied, source!.Name));
         return true;
     }
 
@@ -465,8 +466,8 @@ public partial class SettingsViewModel
     /// <summary>Why a rename can't happen: the name, or the scheme having gone or being built in.</summary>
     public string SchemeRenameProblem(string schemeId, string name) =>
         SoundSchemes.FirstOrDefault(s => s.Id == schemeId) is { IsBuiltIn: false } scheme
-            ? SchemeNameProblem(name, scheme) ?? "The sound scheme could not be renamed."
-            : "That sound scheme is no longer there.";
+            ? SchemeNameProblem(name, scheme) ?? Strings.SettingsVm_SchemeRenameFailed
+            : Strings.SettingsVm_SchemeGone;
 
     /// <summary>
     /// Deletes the scheme showing, after asking. Its folder of sound files goes too, on Save (#948): no
@@ -476,7 +477,7 @@ public partial class SettingsViewModel
     public bool DeleteSelectedScheme()
     {
         if (SelectedSoundScheme is not { IsBuiltIn: false } scheme) return false;
-        if (ConfirmRequested?.Invoke($"Delete the sound scheme {scheme.Name} and its sound files?", "Delete Sound Scheme") != true) return false;
+        if (ConfirmRequested?.Invoke(StringsHelper.Format(Strings.SettingsVm_DeleteSchemeQuestion, scheme.Name), Strings.SettingsVm_DeleteSchemeTitle) != true) return false;
         _schemeValues.Remove(scheme.Id);
         _shownSchemeId = null;   // nothing to keep from the rows of a scheme that's gone
         SoundSchemes.Remove(scheme);
@@ -492,11 +493,9 @@ public partial class SettingsViewModel
     public bool TryResetScheme()
     {
         if (!CanResetScheme || SelectedSoundScheme is not { } scheme) return false;
-        var question = $"Reset {scheme.Name} to how it ships? Every event goes back to the sound it ships with.";
         // Said only when there are any: on Save, the files the scheme then doesn't use are deleted (#955).
-        if (_sounds?.CustomSoundFiles(scheme.Id).Count > 0)
-            question += " The sound files you added to it are deleted when you save, unless an event still uses them.";
-        if (ConfirmRequested?.Invoke(question, "Reset Sound Scheme") != true) return false;
+        var question = ResetSchemeQuestion(scheme.Name, _sounds?.CustomSoundFiles(scheme.Id).Count > 0);
+        if (ConfirmRequested?.Invoke(question, Strings.SettingsVm_ResetSchemeTitle) != true) return false;
         foreach (var row in SoundEventRows)
             row.Choice = ChoiceFor(SoundCatalog.Shipped(row.Info));
         if (SelectedSoundEvent is not null) SelectedSoundChoice = SelectedSoundEvent.Choice;
@@ -516,17 +515,12 @@ public partial class SettingsViewModel
         {
             var leftOut = SoundSchemeFile.Export(path, scheme.Name, SoundSchemeFile.Portable(scheme.With(events: SchemeValues(scheme))), _sounds,
                 scheme.Id, scheme.Author, scheme.License, scheme.Description);
-            var message = $"Saved the sound scheme {scheme.Name} to {Path.GetFileName(path)}.";
-            // An MP3 goes in converted to WAV; only a file that has gone, or won't convert within a scheme
-            // file's limits, stays behind.
-            if (leftOut > 0)
-                message += $" {Plural(leftOut, "event")} {(leftOut == 1 ? "has" : "have")} no sound in it, because {(leftOut == 1 ? "its sound file is" : "their sound files are")} missing, or could not be made into a WAV file of 5 MB and 30 seconds or less.";
-            ReportScheme(message);
+            ReportScheme(ExportMessage(scheme.Name, Path.GetFileName(path), leftOut));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             LogService.Log("Exporting a sound scheme failed", ex);
-            ReportScheme($"The sound scheme could not be saved. {ex.Message}");
+            ReportScheme(StringsHelper.Format(Strings.SettingsVm_SchemeExportFailed, ex.Message));
         }
     }
 
@@ -609,7 +603,7 @@ public partial class SettingsViewModel
         _schemeValues[scheme.Id] = values;
         InsertUserScheme(scheme);
         SelectedSoundScheme = scheme;
-        ReportScheme(ImportMessage($"Added the sound scheme {name}", imported));
+        ReportScheme(ImportMessage(updated: false, name, imported.SoundsAdded, imported.SoundsDropped));
         return true;
     }
 
@@ -703,27 +697,63 @@ public partial class SettingsViewModel
         if (_shownSchemeId == updated.Id) _shownSchemeId = null;   // so the rows are filled again from the new values
         SoundSchemes[SoundSchemes.IndexOf(replacing)] = updated;
         SelectedSoundScheme = updated;
-        ReportScheme(ImportMessage($"Updated {updated.Name}", imported));
+        ReportScheme(ImportMessage(updated: true, updated.Name, imported.SoundsAdded, imported.SoundsDropped));
         return true;
     }
 
-    private static string ImportMessage(string done, SoundSchemeImport imported)
+    /// <summary>
+    /// What adding or updating a scheme from a file says: what was done, how many of its sound files
+    /// came with it, how many events lost a sound that couldn't be used, and to save. Whole sentences,
+    /// joined by a space.
+    /// </summary>
+    internal static string ImportMessage(bool updated, string name, int soundsAdded, int soundsDropped)
     {
-        var message = done;
-        if (imported.SoundsAdded > 0) message += $", with {Plural(imported.SoundsAdded, "sound file")}";
-        message += ".";
-        if (imported.SoundsDropped > 0)
-            message += $" {Plural(imported.SoundsDropped, "event")} had a sound file that was missing or could not be played, and now {(imported.SoundsDropped == 1 ? "has" : "have")} no sound.";
-        return message + " Save to keep it.";
+        var done = (updated, soundsAdded > 0) switch
+        {
+            (false, false) => StringsHelper.Format(Strings.SettingsVm_SchemeAdded, name),
+            (false, true)  => StringsHelper.Count(soundsAdded, Strings.SettingsVm_SchemeAddedWithFiles_One, Strings.SettingsVm_SchemeAddedWithFiles_Other, name),
+            (true, false)  => StringsHelper.Format(Strings.SettingsVm_SchemeUpdated, name),
+            (true, true)   => StringsHelper.Count(soundsAdded, Strings.SettingsVm_SchemeUpdatedWithFiles_One, Strings.SettingsVm_SchemeUpdatedWithFiles_Other, name),
+        };
+        var sentences = new List<string> { done };
+        if (soundsDropped > 0)
+            sentences.Add(StringsHelper.Count(soundsDropped, Strings.SettingsVm_SchemeImportDropped_One, Strings.SettingsVm_SchemeImportDropped_Other));
+        sentences.Add(Strings.SettingsVm_SaveToKeep);
+        return string.Join(" ", sentences);
     }
+
+    /// <summary>What saving a scheme to a file says; <paramref name="leftOut"/> events whose sound couldn't go in.</summary>
+    internal static string ExportMessage(string schemeName, string fileName, int leftOut)
+    {
+        var message = StringsHelper.Format(Strings.SettingsVm_SchemeExported, schemeName, fileName);
+        // An MP3 goes in converted to WAV; only a file that has gone, or won't convert within a scheme
+        // file's limits, stays behind.
+        return leftOut > 0
+            ? message + " " + StringsHelper.Count(leftOut, Strings.SettingsVm_SchemeExportLeftOut_One, Strings.SettingsVm_SchemeExportLeftOut_Other)
+            : message;
+    }
+
+    /// <summary>The question Reset asks, with the sentence about added sound files only when it has any.</summary>
+    internal static string ResetSchemeQuestion(string schemeName, bool hasAddedFiles)
+    {
+        var question = StringsHelper.Format(Strings.SettingsVm_ResetSchemeQuestion, schemeName);
+        return hasAddedFiles ? question + " " + Strings.SettingsVm_ResetSchemeAddedFiles : question;
+    }
+
+    /// <summary>The question Remove file asks: the file, the scheme, how many events use it, and that it goes now.</summary>
+    internal static string RemoveSoundFileQuestion(string fileName, string schemeName, int uses) =>
+        string.Join(" ",
+            StringsHelper.Format(Strings.SettingsVm_RemoveSoundFileQuestion, fileName, schemeName),
+            uses == 0
+                ? Strings.SettingsVm_RemoveSoundFileUnused
+                : StringsHelper.Count(uses, Strings.SettingsVm_RemoveSoundFileInUse_One, Strings.SettingsVm_RemoveSoundFileInUse_Other),
+            Strings.SettingsVm_RemoveSoundFileDeletedNow);
 
     private void ReportScheme(string message)
     {
         SoundSchemeMessage = message;
         SoundResultAnnounced?.Invoke(message);
     }
-
-    private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
     // ── Sounds for one event ──────────────────────────────────────────────────────
 
@@ -815,11 +845,8 @@ public partial class SettingsViewModel
 
         var uses = SoundFileUses(sound.Name);
         var schemeName = SelectedSoundScheme?.Name ?? string.Empty;
-        var question = $"Remove the sound file {sound.Name} from the sound scheme {schemeName}?"
-            + (uses == 0 ? " No event uses it."
-                : $" {Plural(uses, "event")} still {(uses == 1 ? "uses" : "use")} it, and will play a built-in sound instead.")
-            + " The file is deleted now, even if you then cancel Settings.";
-        if (ConfirmRequested?.Invoke(question, "Remove Sound File") != true) return false;
+        var question = RemoveSoundFileQuestion(sound.Name, schemeName, uses);
+        if (ConfirmRequested?.Invoke(question, Strings.SettingsVm_RemoveSoundFileTitle) != true) return false;
 
         if (!_sounds.TryRemoveCustomSound(schemeId, sound.Name, out var refusal))
         {
