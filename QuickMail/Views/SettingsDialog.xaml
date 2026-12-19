@@ -771,9 +771,8 @@
                         </GroupBox>
 
                         <!-- Startup sync -->
-                        <!-- Access keys across this whole dialog: G A K U W P (tabs), S (Save),
-                             C (Cancel). This tab therefore uses F I H L Y J X D N O M, all otherwise
-                             unused. WPF cycles between duplicates rather than activating, so a
+                        <!-- Access keys across this whole dialog: S (Save), C (Cancel); tab headers
+                             take none. This tab uses F I H L Y J X D N O M. WPF cycles between duplicates rather than activating, so a
                              collision costs the user the keystroke entirely. -->
                         <GroupBox Header="Startup S_ync" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="Startup sync settings">
@@ -880,7 +879,7 @@
                 </ScrollViewer>
             </TabItem>
             <!-- Sounds Tab (#912) -->
-            <!-- No access key: every letter of "Sounds" is already used (S Save, U Startup, O/N/D on the Startup tab). -->
+            <!-- Tabs take no access key; Ctrl+Tab moves between them. -->
             <TabItem Header="Sounds" AutomationProperties.Name="Sounds">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10">
@@ -936,7 +935,7 @@
                                     MinWidth="90" Margin="0,0,8,4" Click="BrowseSoundSchemesButton_Click"
                                     Visibility="{Binding HasSoundGallery, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </WrapPanel>
-                        <!-- #971. No access key: every letter in it is already this tab's or the dialog's (see above). -->
+                        <!-- #971. No access key: every letter in it is already this tab's or Save's or Cancel's. -->
                         <CheckBox x:Name="CheckSoundSchemeUpdatesCheck"
                                   Content="Check for updates to sound schemes from the gallery"
                                   AutomationProperties.Name="Check for updates to sound schemes from the gallery"

@@ -66,7 +66,11 @@ public class SettingsControlNameTests
             .ToList();
 
         Assert.True(headers.Count >= 7, $"Only {headers.Count} tabs were found; the scan is not reading the file.");
-        Assert.All(headers, h => Assert.DoesNotContain("_", h ?? "", StringComparison.Ordinal));
+        Assert.All(headers, h =>
+        {
+            Assert.True(h is not null, "A tab header is not set as an attribute; this test can't check it.");
+            Assert.DoesNotContain("_", h, StringComparison.Ordinal);
+        });
     }
 
     // Every CheckBox, RadioButton and Button with text Content: the text with the access-key
