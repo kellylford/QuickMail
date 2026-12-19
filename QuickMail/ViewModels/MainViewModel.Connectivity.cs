@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -118,12 +119,12 @@ public partial class MainViewModel
 
     internal static string ConnectionStatusFor(ConnectionPhase phase, bool online, int connected, int accounts) => phase switch
     {
-        ConnectionPhase.Connecting => "Connecting…",
-        ConnectionPhase.Syncing    => "Syncing…",
-        _ when accounts == 0       => "No accounts",
-        _ when !online             => "Offline",
-        _ when connected == 0      => "Offline",
-        _                          => $"{connected} account{(connected == 1 ? "" : "s")} connected",
+        ConnectionPhase.Connecting => Strings.MainVmParts_Connecting,
+        ConnectionPhase.Syncing    => Strings.MainVmParts_Syncing,
+        _ when accounts == 0       => Strings.MainVmParts_NoAccounts,
+        _ when !online             => Strings.MainVmParts_Offline,
+        _ when connected == 0      => Strings.MainVmParts_Offline,
+        _                          => StringsHelper.Count(connected, Strings.MainVmParts_AccountsConnected_One, Strings.MainVmParts_AccountsConnected_Other),
     };
 
     private bool _connectionLostSounded;
@@ -140,7 +141,7 @@ public partial class MainViewModel
             _connectionLostSounded = true;
             _sounds?.Play(SoundEvent.ConnectionLost);
         }
-        Announce(OnlineMode ? "Offline." : "Offline. Showing cached messages.", AnnouncementCategory.Status);
+        Announce(OnlineMode ? Strings.MainVmParts_OfflineSpoken : Strings.MainVmParts_OfflineShowingCached, AnnouncementCategory.Status);
     }
 
     // ── Offline bodies (#637) ───────────────────────────────────────────────────
@@ -165,11 +166,11 @@ public partial class MainViewModel
     internal static string DescribeOfflineBodies(int downloaded, int total, bool downloading)
     {
         if (downloading)
-            return $"Messages: downloading {downloaded:N0} of {total:N0}";
-        if (total == 0) return "Messages: none to download yet";
+            return StringsHelper.Format(Strings.MainVmParts_OfflineBodiesDownloading, downloaded, total);
+        if (total == 0) return Strings.MainVmParts_OfflineBodiesNoneYet;
         if (downloaded >= total)
-            return total == 1 ? "Messages: 1 of 1 downloaded" : $"Messages: all {total:N0} downloaded";
-        return $"Messages: {downloaded:N0} of {total:N0} downloaded";
+            return StringsHelper.Count(total, Strings.MainVmParts_OfflineBodiesAllDownloaded_One, Strings.MainVmParts_OfflineBodiesAllDownloaded_Other);
+        return StringsHelper.Format(Strings.MainVmParts_OfflineBodiesSomeDownloaded, downloaded, total);
     }
 
     private void OnOfflineBodyProgress(int done, int total)
@@ -242,10 +243,9 @@ public partial class MainViewModel
     {
         RefreshOfflineBodyStatusAsync().LogFaults("offline bodies status");
         if (downloaded <= 0) return;
-        var noun = downloaded == 1 ? "message" : "messages";
         Announce(downloaded >= planned
-            ? $"Downloaded {downloaded} {noun} for offline reading."
-            : $"Downloaded {downloaded} of {planned} messages for offline reading.",
+            ? StringsHelper.Count(downloaded, Strings.MainVmParts_OfflineBodiesPassDone_One, Strings.MainVmParts_OfflineBodiesPassDone_Other)
+            : StringsHelper.Format(Strings.MainVmParts_OfflineBodiesPassPartial, downloaded, planned),
             AnnouncementCategory.Status);
     }
 
@@ -300,7 +300,7 @@ public partial class MainViewModel
         => ConnectionFailure.IsConnectionFailure(ex, ct) ? offline() : error();
 
     private static string CachedCountText(int count)
-        => $"Offline — showing {count} cached {(count == 1 ? "message" : "messages")}.";
+        => StringsHelper.Count(count, Strings.MainVmParts_OfflineCachedCount_One, Strings.MainVmParts_OfflineCachedCount_Other);
 
     // ── Reacting to the verdict ─────────────────────────────────────────────────
 
@@ -323,7 +323,7 @@ public partial class MainViewModel
                 _announcedOffline = false;
                 if (_connectionLostSounded) _sounds?.Play(SoundEvent.ConnectionRestored);
                 _connectionLostSounded = false;
-                Announce("Back online.", AnnouncementCategory.Status);
+                Announce(Strings.MainVmParts_BackOnline, AnnouncementCategory.Status);
             }
         }
         else

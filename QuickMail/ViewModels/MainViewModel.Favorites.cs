@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -17,13 +18,13 @@ namespace QuickMail.ViewModels;
 public partial class MainViewModel
 {
     /// <summary>The label of the Favorites section's heading.</summary>
-    public const string FavoritesLabel = "Favorites";
+    public static string FavoritesLabel => Strings.MainVmParts_FavoritesLabel;
 
     /// <summary>The label of the Views section's heading.</summary>
-    public const string ViewsLabel = "Views";
+    public static string ViewsLabel => Strings.MainVmParts_ViewsLabel;
 
     /// <summary>The label of the All Mail section's heading.</summary>
-    public const string AllMailLabel = "All Mail";
+    public static string AllMailLabel => Strings.MainVmParts_AllMailLabel;
 
     /// <summary>
     /// Why <paramref name="node"/> cannot be a favorite, or null when it can. Only a real mail folder
@@ -32,16 +33,16 @@ public partial class MainViewModel
     public string? FavoriteFolderRefusal(FolderTreeNode? node)
     {
         if (node is null)
-            return "Select a folder in the folder tree first.";
+            return Strings.MainVmParts_SelectFolderInTreeFirst;
         if (node.IsCalendarNode || (node.Folder is { } cal && IsCalendarFolderName(cal.FullName)))
-            return $"'{node.Label}' is a calendar, not a mail folder, so it cannot be a favorite.";
+            return StringsHelper.Format(Strings.MainVmParts_FavoriteRefusedCalendar, node.Label);
         if (node.IsHeader && node.AccountId is not null)
-            return $"'{node.Label}' is an account, not a folder, so it cannot be a favorite.";
+            return StringsHelper.Format(Strings.MainVmParts_FavoriteRefusedAccount, node.Label);
         if (node.IsHeader || node.Folder is not { } folder)
-            return $"'{node.Label}' only groups the folders inside it, so it cannot be a favorite.";
+            return StringsHelper.Format(Strings.MainVmParts_FavoriteRefusedGroup, node.Label);
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0' ||
             Accounts.All(a => a.Id != folder.AccountId))
-            return $"'{node.Label}' is a view, not a folder, so it cannot be a favorite.";
+            return StringsHelper.Format(Strings.MainVmParts_FavoriteRefusedView, node.Label);
         return null;
     }
 
@@ -79,7 +80,7 @@ public partial class MainViewModel
 
         _accountService.SaveAccounts([.. Accounts]);
         BuildFolderTree();
-        return removed ? $"{label} removed from Favorites." : $"{label} added to Favorites.";
+        return StringsHelper.Format(removed ? Strings.MainVmParts_FavoriteRemoved : Strings.MainVmParts_FavoriteAdded, label);
     }
 
     /// <summary>
@@ -98,9 +99,9 @@ public partial class MainViewModel
         var result = ListMove.Apply(all, e => ResolveFavorite(e.Account, e.Entry) is not null, index, move);
         switch (result.Outcome)
         {
-            case ListMoveOutcome.NothingToReorder: return "There is only one favorite, so there is nothing to reorder.";
-            case ListMoveOutcome.AlreadyAtStart:   return "Already at the start of Favorites.";
-            case ListMoveOutcome.AlreadyAtEnd:     return "Already at the end of Favorites.";
+            case ListMoveOutcome.NothingToReorder: return Strings.MainVmParts_FavoriteNothingToReorder;
+            case ListMoveOutcome.AlreadyAtStart:   return Strings.MainVmParts_FavoriteAlreadyAtStart;
+            case ListMoveOutcome.AlreadyAtEnd:     return Strings.MainVmParts_FavoriteAlreadyAtEnd;
         }
 
         RenumberFavorites(all);
@@ -109,7 +110,7 @@ public partial class MainViewModel
 
         var (neighbourAccount, neighbourEntry) = result.Neighbour;
         var neighbourLabel = FavoriteLabel(ResolveFavorite(neighbourAccount, neighbourEntry)!, neighbourAccount);
-        return $"Moved {(result.Above ? "above" : "below")} {neighbourLabel}.";
+        return StringsHelper.Format(result.Above ? Strings.MainVmParts_MovedAbove : Strings.MainVmParts_MovedBelow, neighbourLabel);
     }
 
     /// <summary>
@@ -188,5 +189,5 @@ public partial class MainViewModel
 
     // With more than one account every favorite says whose it is: "GitHub - Kelly".
     private string FavoriteLabel(MailFolderModel folder, AccountModel account) =>
-        Accounts.Count > 1 ? $"{folder.DisplayName} - {account.AccountLabel}" : folder.DisplayName;
+        Accounts.Count > 1 ? StringsHelper.Format(Strings.MainVmParts_FavoriteWithAccount, folder.DisplayName, account.AccountLabel) : folder.DisplayName;
 }
