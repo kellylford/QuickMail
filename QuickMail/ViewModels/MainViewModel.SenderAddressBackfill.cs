@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -21,7 +22,7 @@ public partial class MainViewModel
     private string _senderAddressStatusText = string.Empty;
 
     internal static string DescribeSenderEmailBackfill(int done, int total)
-        => string.Create(CultureInfo.CurrentCulture, $"Updating sender addresses: {done:N0} of {total:N0}");
+        => StringsHelper.Format(Strings.MainVmParts_UpdatingSenderAddresses, done, total);
 
     private void OnSenderEmailBackfillProgress(int done, int total)
         => SenderAddressStatusText = DescribeSenderEmailBackfill(done, total);

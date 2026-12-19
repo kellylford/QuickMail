@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -82,15 +83,15 @@ public partial class MainViewModel
     public string? RenameFolderRefusal(FolderTreeNode? node)
     {
         if (node is null)
-            return "Select a folder in the folder tree first.";
+            return Strings.MainVmParts_SelectFolderInTreeFirst;
         if (node.IsCalendarNode || (node.Folder is { } cal && IsCalendarFolderName(cal.FullName)))
-            return $"'{node.Label}' is a calendar, not a mail folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedCalendar, node.Label);
         if (node.IsHeader && node.AccountId is not null)
-            return $"'{node.Label}' is an account, not a folder. To rename an account, use Manage Accounts.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedAccount, node.Label);
         if (node.IsHeader)
-            return $"'{node.Label}' is a heading, not a folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedHeading, node.Label);
         if (node.Folder is null)
-            return $"'{node.Label}' is part of a folder path on the server, not a folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedPathPart, node.Label);
         return RenameFolderRefusal(node.Folder, node.Label);
     }
 
@@ -101,20 +102,20 @@ public partial class MainViewModel
     public string? RenameFolderRefusal(MailFolderModel? folder, string? label = null)
     {
         if (folder is null)
-            return "Select a folder first.";
+            return Strings.MainVmParts_SelectFolderFirst;
         var name = string.IsNullOrEmpty(label) ? folder.DisplayName : label;
         if (folder.IsHeader)
-            return $"'{name}' is an account, not a folder. To rename an account, use Manage Accounts.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedAccount, name);
         if (IsCalendarFolderName(folder.FullName))
-            return $"'{name}' is a calendar, not a mail folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedCalendar, name);
         if (folder.FullName.StartsWith(ViewPrefix, StringComparison.Ordinal) ||
             folder.FullName.StartsWith(ViewAllPrefix, StringComparison.Ordinal))
-            return $"'{name}' is a saved view, not a folder. To rename a view, use Manage Views on the View menu.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedSavedView, name);
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0' ||
             Accounts.All(a => a.Id != folder.AccountId))
-            return $"'{name}' is a view, not a folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedView, name);
         if (IsStandardFolder(folder))
-            return $"{folder.DisplayName} is a standard folder, so it cannot be renamed.";
+            return StringsHelper.Format(Strings.MainVmParts_RenameRefusedStandard, folder.DisplayName);
         return null;
     }
 
@@ -151,7 +152,7 @@ public partial class MainViewModel
         if (RenameFolderRefusal(folder) is { } refusal)
             return FolderRenameResult.Refused(refusal);
         if (_folderRenameInProgress)
-            return FolderRenameResult.Refused("Another folder is being renamed. Try again when it has finished.");
+            return FolderRenameResult.Refused(Strings.MainVmParts_RenameAlreadyRunning);
 
         var account = Accounts.First(a => a.Id == folder.AccountId);
         var hadCachedFolders = _cachedFolders.TryGetValue(account.Id, out var cached) && cached.Count > 0;
@@ -159,7 +160,7 @@ public partial class MainViewModel
         // The live copy: the caller's may be from a list the cache has since replaced.
         var live = accountFolders.FirstOrDefault(f => string.Equals(f.FullName, folder.FullName, StringComparison.Ordinal));
         if (live is null)
-            return FolderRenameResult.Refused($"{folder.DisplayName} is no longer in the folder list. It may have been renamed or deleted elsewhere.");
+            return FolderRenameResult.Refused(StringsHelper.Format(Strings.MainVmParts_RenameFolderGone, folder.DisplayName));
 
         var (name, invalid) = FolderRenameReferences.ValidateName(live, proposedName, accountFolders, account.BackendKind);
         if (invalid is not null)
@@ -174,7 +175,7 @@ public partial class MainViewModel
 
         _folderRenameInProgress = true;
         IsBusy = true;
-        SetStatus($"Renaming folder {oldDisplayName}…", AnnouncementCategory.Status);
+        SetStatus(StringsHelper.Format(Strings.MainVmParts_RenamingFolder, oldDisplayName), AnnouncementCategory.Status);
         try
         {
             string newFullName;
@@ -195,8 +196,8 @@ public partial class MainViewModel
                 if (!done)
                 {
                     // A timeout's own message is "A task was canceled", which tells a listener nothing.
-                    var reason = ex is OperationCanceledException ? "The mail server did not answer in time." : ex.Message;
-                    var failed = $"Could not rename {oldDisplayName}. {reason}";
+                    var reason = ex is OperationCanceledException ? Strings.MainVmParts_RenameServerTimedOut : ex.Message;
+                    var failed = StringsHelper.Format(Strings.MainVmParts_RenameFailed, oldDisplayName, reason);
                     SetStatus(failed, AnnouncementCategory.Silent);   // the caller says it, in its own window
                     return new FolderRenameResult(false, failed, failed);
                 }
@@ -227,7 +228,7 @@ public partial class MainViewModel
                     catch (Exception ex)
                     {
                         LogService.Log("RenameFolder: local store", ex);
-                        problems.Add("the messages saved on this computer for it will download again");
+                        problems.Add(Strings.MainVmParts_RenameProblemLocalStore);
                     }
                 }
 
@@ -291,14 +292,14 @@ public partial class MainViewModel
                 // Something unforeseen while catching up. The rename itself stands, so it is reported
                 // as done, with what went wrong, rather than as a rename that failed.
                 LogService.Log("RenameFolder: after the server renamed it", ex);
-                problems.Add("QuickMail could not finish updating everything that names it");
+                problems.Add(Strings.MainVmParts_RenameProblemUnfinished);
             }
 
             var announcement = report.Summary();
             if (problems.Count > 0)
                 announcement = (announcement.Length > 0 ? announcement + " " : string.Empty)
-                               + "But " + FolderRenameReferences.JoinWithAnd(problems) + ".";
-            var message = $"Renamed {oldDisplayName} to {name}." + (announcement.Length > 0 ? " " + announcement : string.Empty);
+                               + StringsHelper.Format(Strings.MainVmParts_RenameButProblems, FolderRenameReferences.JoinWithAnd(problems));
+            var message = StringsHelper.Format(Strings.MainVmParts_Renamed, oldDisplayName, name) + (announcement.Length > 0 ? " " + announcement : string.Empty);
             // Silent: focus landing on the renamed folder says its new name, and the caller says the
             // rest (the announcement) in its own window, which may not be this one.
             SetStatus(message, AnnouncementCategory.Silent);
@@ -326,7 +327,7 @@ public partial class MainViewModel
             LogService.Log("RenameFolder: rules could not be read", ex);
             rules = null;
             if (rename.NamesChange)
-                problems.Add("your rules could not be read, so a rule that files mail into it must have its folder set again");
+                problems.Add(Strings.MainVmParts_RenameProblemRulesUnread);
         }
 
         var views = _viewService.Load();
@@ -339,9 +340,9 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 LogService.Log("RenameFolder: rules could not be saved", ex);
-                problems.Add(report.UpdatedRules.Count == 1
-                    ? $"the rule {report.UpdatedRules[0]} could not be saved, so set its folder again"
-                    : $"the rules {FolderRenameReferences.JoinWithAnd(report.UpdatedRules)} could not be saved, so set their folder again");
+                problems.Add(StringsHelper.Count(report.UpdatedRules.Count,
+                    Strings.MainVmParts_RenameProblemRulesUnsaved_One, Strings.MainVmParts_RenameProblemRulesUnsaved_Other,
+                    FolderRenameReferences.JoinWithAnd(report.UpdatedRules)));
                 report.UpdatedRules.Clear();
             }
         }
@@ -352,7 +353,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 LogService.Log("RenameFolder: views could not be saved", ex);
-                problems.Add("your saved views could not be saved");
+                problems.Add(Strings.MainVmParts_RenameProblemViewsUnsaved);
                 report.UpdatedViews.Clear();
             }
             // The views in memory are what the tree and the view commands use until the next load.
@@ -365,7 +366,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 LogService.Log("RenameFolder: settings could not be saved", ex);
-                problems.Add("the startup folder and remembered destinations could not be saved");
+                problems.Add(Strings.MainVmParts_RenameProblemSettingsUnsaved);
                 report.StartupFolderUpdated = false;
             }
         }
@@ -376,7 +377,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 LogService.Log("RenameFolder: accounts could not be saved", ex);
-                problems.Add("its hidden, favorite or Archive setting could not be saved");
+                problems.Add(Strings.MainVmParts_RenameProblemAccountUnsaved);
             }
         }
 

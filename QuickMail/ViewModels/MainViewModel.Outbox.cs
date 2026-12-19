@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -30,12 +31,12 @@ public partial class MainViewModel
     public static readonly MailFolderModel OutboxFolder = new()
     {
         FullName    = "\0Outbox",
-        DisplayName = "Outbox",
+        DisplayName = Strings.MainVmParts_OutboxFolderName,
         Kind        = SpecialFolderKind.Outbox,
     };
 
     /// <summary>What every message command other than Enter and Delete says on an Outbox row.</summary>
-    internal const string OutboxRowHint = "This message is waiting in the Outbox. Press Enter to open it in the compose window.";
+    internal static string OutboxRowHint => Strings.MainVmParts_OutboxRowHint;
 
     /// <summary>True when the Outbox exists at all: a queue is wired and there is a store behind it.</summary>
     private bool ShowOutboxFolder => !OnlineMode && _outbox is { IsAvailable: true };
@@ -73,9 +74,9 @@ public partial class MainViewModel
             AccountId         = i.AccountId,
             FolderName        = OutboxFolder.FullName,
             FolderDisplayName = OutboxFolder.DisplayName,
-            From              = labels.GetValueOrDefault(i.AccountId, "Unknown account"),
+            From              = labels.GetValueOrDefault(i.AccountId, Strings.MainVmParts_UnknownAccount),
             To                = i.To,
-            Subject           = $"{i.StateDisplay}: {i.Subject}",
+            Subject           = StringsHelper.Format(Strings.MainVmParts_OutboxRowSubject, i.StateDisplay, i.Subject),
             Date              = i.CreatedUtc,
             IsRead            = true,
             HasAttachments    = i.HasAttachments,
@@ -88,7 +89,7 @@ public partial class MainViewModel
         var loadVersion = Interlocked.Increment(ref _folderLoadVersion);
         var expectedFolder = SelectedFolder;
         ClearMessagesUnlessReloading();
-        StatusText = "Loading Outbox…";
+        StatusText = Strings.MainVmParts_LoadingOutbox;
         IsBusy = true;
 
         _folderCts?.Cancel();
@@ -106,12 +107,12 @@ public partial class MainViewModel
         catch (OperationCanceledException)
         {
             if (loadVersion == _folderLoadVersion)
-                StatusText = "Outbox load cancelled.";
+                StatusText = Strings.MainVmParts_OutboxLoadCancelled;
         }
         catch (Exception ex)
         {
             LogService.Log("FetchOutbox failed", ex);
-            StatusText = "Could not load the Outbox.";
+            StatusText = Strings.MainVmParts_OutboxLoadFailed;
         }
         finally
         {
@@ -121,7 +122,7 @@ public partial class MainViewModel
     }
 
     private static string OutboxCountText(int n)
-        => n == 0 ? "Outbox is empty." : $"{n} {(n == 1 ? "item" : "items")} in Outbox.";
+        => n == 0 ? Strings.MainVmParts_OutboxEmpty : StringsHelper.Count(n, Strings.MainVmParts_OutboxItemCount_One, Strings.MainVmParts_OutboxItemCount_Other);
 
     /// <summary>
     /// Refreshes the Outbox listing in place after the queue changed, keeping the user's selection
@@ -176,14 +177,14 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             LogService.Log("Outbox: open item", ex);
-            SetStatus("Could not open that Outbox item.", AnnouncementCategory.Result);
+            SetStatus(Strings.MainVmParts_OutboxItemOpenFailed, AnnouncementCategory.Result);
             return;
         }
 
         if (compose == null)
         {
             // Sent or removed since the list was drawn.
-            SetStatus("That Outbox item is no longer there.", AnnouncementCategory.Result);
+            SetStatus(Strings.MainVmParts_OutboxItemGone, AnnouncementCategory.Result);
             await RelistOutboxPreservingSelectionAsync();
             return;
         }
@@ -203,10 +204,8 @@ public partial class MainViewModel
         if (_outbox == null || rows.Count == 0) return false;
 
         var n = rows.Count;
-        var prompt = n == 1
-            ? "Remove this message from the Outbox? It has not been sent and will be discarded."
-            : $"Remove these {n} messages from the Outbox? They have not been sent and will be discarded.";
-        if (ConfirmationRequested != null && !ConfirmationRequested(prompt, "Remove from Outbox"))
+        var prompt = StringsHelper.Count(n, Strings.MainVmParts_OutboxRemoveQuestion_One, Strings.MainVmParts_OutboxRemoveQuestion_Other);
+        if (ConfirmationRequested != null && !ConfirmationRequested(prompt, Strings.MainVmParts_OutboxRemoveTitle))
             return false;
         beforeRemoval?.Invoke();
 
@@ -241,7 +240,7 @@ public partial class MainViewModel
 
         await RefreshOutboxCountAsync();
         _sounds?.Play(SoundEvent.MessageDeleted);
-        SetStatus(n == 1 ? "1 Outbox item removed." : $"{n} Outbox items removed.", AnnouncementCategory.MessageAction);
+        SetStatus(StringsHelper.Count(n, Strings.MainVmParts_OutboxItemsRemoved_One, Strings.MainVmParts_OutboxItemsRemoved_Other), AnnouncementCategory.MessageAction);
         return true;
     }
 
@@ -252,7 +251,7 @@ public partial class MainViewModel
     private async Task DrainOutboxNowAsync(bool sayWhenEmpty)
     {
         if (!ShowOutboxFolder) return;
-        SetStatus("Sending Outbox…", AnnouncementCategory.Status);
+        SetStatus(Strings.MainVmParts_SendingOutbox, AnnouncementCategory.Status);
         if (await ForceDrainAsync(sayWhenEmpty) is { } text)
             SetStatus(text, AnnouncementCategory.Result);
     }
@@ -272,15 +271,15 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             LogService.Log("Outbox: Send Outbox Now", ex);
-            return $"Outbox: {ex.Message}";
+            return StringsHelper.Format(Strings.MainVmParts_OutboxError, ex.Message);
         }
         finally { _manualOutboxDrain = false; }
 
         if (result.Any) return null;
-        return result.AwaitingSignIn > 0 ? "A message in the Outbox is waiting for its account to be signed in. Reconnect the account from the Accounts list."
-            : result.Deferred > 0 ? "Could not reach the server. The Outbox will try again when you're online."
-            : result.Skipped > 0 ? "Outbox is busy: a drain is already running, or every item is open in a compose window."
-            : sayWhenEmpty ? "Outbox is empty."
+        return result.AwaitingSignIn > 0 ? Strings.MainVmParts_OutboxAwaitingSignIn
+            : result.Deferred > 0 ? Strings.MainVmParts_OutboxDeferred
+            : result.Skipped > 0 ? Strings.MainVmParts_OutboxBusy
+            : sayWhenEmpty ? Strings.MainVmParts_OutboxEmpty
             : null;
     }
 
@@ -331,14 +330,21 @@ public partial class MainViewModel
     /// <summary>One sentence per drain, never one per item: "Outbox: 2 messages sent, 1 draft uploaded."</summary>
     internal static string SummariseFlush(OutboxFlushResult r)
     {
-        var parts = new List<string>(2);
-        if (r.Sent > 0)           parts.Add($"{r.Sent} {(r.Sent == 1 ? "message" : "messages")} sent");
-        if (r.DraftsUploaded > 0) parts.Add($"{r.DraftsUploaded} {(r.DraftsUploaded == 1 ? "draft" : "drafts")} uploaded");
-        var text = parts.Count > 0 ? $"Outbox: {string.Join(", ", parts)}." : "Outbox:";
+        var sent = r.Sent > 0
+            ? StringsHelper.Count(r.Sent, Strings.MainVmParts_OutboxMessagesSent_One, Strings.MainVmParts_OutboxMessagesSent_Other)
+            : null;
+        var uploaded = r.DraftsUploaded > 0
+            ? StringsHelper.Count(r.DraftsUploaded, Strings.MainVmParts_OutboxDraftsUploaded_One, Strings.MainVmParts_OutboxDraftsUploaded_Other)
+            : null;
+        var text = sent is not null && uploaded is not null
+                ? StringsHelper.Format(Strings.MainVmParts_OutboxFlushedTwo, sent, uploaded)
+            : (sent ?? uploaded) is { } one
+                ? StringsHelper.Format(Strings.MainVmParts_OutboxFlushedOne, one)
+            : Strings.MainVmParts_OutboxFlushedNothing;
         if (r.Failed > 0)
-            text += $" {r.Failed} failed. See the Outbox folder.";
+            text += " " + StringsHelper.Format(Strings.MainVmParts_OutboxFlushFailed, r.Failed);
         if (r.AwaitingSignIn > 0)
-            text += $" {r.AwaitingSignIn} waiting for {(r.AwaitingSignIn == 1 ? "its account" : "their accounts")} to be signed in.";
+            text += " " + StringsHelper.Count(r.AwaitingSignIn, Strings.MainVmParts_OutboxFlushAwaitingSignIn_One, Strings.MainVmParts_OutboxFlushAwaitingSignIn_Other);
         return text;
     }
 }

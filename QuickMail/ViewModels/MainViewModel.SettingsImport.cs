@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -58,10 +59,10 @@ public partial class MainViewModel
             // No default keys: occasional actions in a crowded keyspace. The File menu carries them,
             // and a user who wants a key can assign one.
             _commandRegistry.Register(new CommandDefinition(
-                id: "settings.export", category: "Settings", title: "Export Settings…",
+                id: "settings.export", category: Strings.MainVmParts_SettingsCategory, title: Strings.MainVmParts_ExportSettingsCommand,
                 execute: RequestExportSettings));
             _commandRegistry.Register(new CommandDefinition(
-                id: "settings.import", category: "Settings", title: "Import Settings…",
+                id: "settings.import", category: Strings.MainVmParts_SettingsCategory, title: Strings.MainVmParts_ImportSettingsCommand,
                 execute: RequestImportSettings));
         }
         else
@@ -115,10 +116,10 @@ public partial class MainViewModel
             // not be lost to a muted announcement or to speech at startup.
             var summary = report.Summary();
             if (archiveChanged && account.ArchiveFolderFullName is null)
-                summary += (summary.Length > 0 ? ". " : "") + "The archive folder from your other computer was not found, so the default is used";
+                summary += (summary.Length > 0 ? ". " : "") + Strings.MainVmParts_ImportArchiveFolderMissing;
             if (summary.Length > 0)
             {
-                var text = $"{account.AccountLabel}, after importing settings: {summary}";
+                var text = StringsHelper.Format(Strings.MainVmParts_ImportHealSummary, account.AccountLabel, summary);
                 LogService.Log("Settings import folder heal: " + text);
                 SetStatusEvenIfUnchanged(text, AnnouncementCategory.Result);
             }

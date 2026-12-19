@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -29,7 +30,7 @@ public partial class MainViewModel
         // EvenIfUnchanged: pressing F9 again must be answered again, even with the same words.
         if (_sendReceiveRunning)
         {
-            SetStatusEvenIfUnchanged("Send and Receive is already running.", AnnouncementCategory.Result);
+            SetStatusEvenIfUnchanged(Strings.MainVmParts_SendReceiveAlreadyRunning, AnnouncementCategory.Result);
             return;
         }
         _sendReceiveRunning = true;
@@ -37,16 +38,16 @@ public partial class MainViewModel
         {
             if (Accounts.Count == 0)
             {
-                SetStatusEvenIfUnchanged("There are no accounts to send or receive mail for.", AnnouncementCategory.Result);
+                SetStatusEvenIfUnchanged(Strings.MainVmParts_SendReceiveNoAccounts, AnnouncementCategory.Result);
                 return;
             }
 
-            SetStatus("Sending and receiving…", AnnouncementCategory.Status);
+            SetStatus(Strings.MainVmParts_SendingAndReceiving, AnnouncementCategory.Status);
             var sent = await SendWaitingMailAsync();
 
             // Receive. Known offline, the server would only time out; say so instead, as F5 does.
             var received = IsKnownOffline
-                ? "You're offline, so QuickMail could not check for new mail."
+                ? Strings.MainVmParts_SendReceiveOffline
                 : await CheckInboxesForNewMailAsync();
 
             // One closing sentence with both halves: said separately, the send outcome was replaced by the
@@ -181,18 +182,17 @@ public partial class MainViewModel
     {
         if (checkedCount == 0)
             return unreachable.Count == 1
-                ? $"Could not check {unreachable[0]} for new mail."
-                : "Could not check any account for new mail.";
+                ? StringsHelper.Format(Strings.MainVmParts_CouldNotCheckAccount, unreachable[0])
+                : Strings.MainVmParts_CouldNotCheckAnyAccount;
 
         var text = newCount switch
         {
-            null => "Checked for new mail.",
-            0    => "No new messages.",
-            1    => "1 new message.",
-            _    => $"{newCount} new messages.",
+            null => Strings.MainVmParts_CheckedForNewMail,
+            0    => Strings.MainVmParts_NoNewMessages,
+            _    => StringsHelper.Count(newCount.Value, Strings.MainVmParts_NewMessages_One, Strings.MainVmParts_NewMessages_Other),
         };
         if (unreachable.Count > 0)
-            text += $" Could not check {string.Join(", ", unreachable)}.";
+            text += " " + StringsHelper.Format(Strings.MainVmParts_CouldNotCheckAccounts, string.Join(", ", unreachable));
         return text;
     }
 }

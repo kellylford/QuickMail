@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -30,14 +31,14 @@ public partial class MainViewModel
     /// </summary>
     public string MoveFolderTreeNode(FolderTreeNode? node, TreeMove move)
     {
-        if (node is null) return "Select an item in the folder tree first.";
+        if (node is null) return Strings.MainVmParts_SelectItemInTreeFirst;
         if (!node.IsHeader && node.Folder != null && IsInFavoritesGroup(node)) return MoveFavorite(node, move);
         if (node.SectionKey != null || (node.IsHeader && node.AccountId != null)) return MoveTopLevel(node, move);
         return CannotMove(node);
     }
 
     private static string CannotMove(FolderTreeNode node) =>
-        $"'{node.Label}' cannot be moved. Only accounts, sections and favorites can be moved.";
+        StringsHelper.Format(Strings.MainVmParts_CannotMove, node.Label);
 
     private sealed record TopLevelSlot(string? Section, AccountModel? Account);
 
@@ -59,9 +60,9 @@ public partial class MainViewModel
         var result = ListMove.Apply(slots, IsShowing, index, move);
         switch (result.Outcome)
         {
-            case ListMoveOutcome.NothingToReorder: return "There is nothing else in the folder list to move it past.";
-            case ListMoveOutcome.AlreadyAtStart:   return "Already at the top of the folder list.";
-            case ListMoveOutcome.AlreadyAtEnd:     return "Already at the bottom of the folder list.";
+            case ListMoveOutcome.NothingToReorder: return Strings.MainVmParts_TreeNothingToMovePast;
+            case ListMoveOutcome.AlreadyAtStart:   return Strings.MainVmParts_TreeAlreadyAtTop;
+            case ListMoveOutcome.AlreadyAtEnd:     return Strings.MainVmParts_TreeAlreadyAtBottom;
         }
 
         // Accounts that passed each other change places in accounts.json too.
@@ -90,7 +91,7 @@ public partial class MainViewModel
         if (accountsMoved) RebuildFolderListFromCache();
         else BuildFolderTree();
 
-        return $"Moved {(result.Above ? "above" : "below")} {SlotLabel(result.Neighbour!)}.";
+        return StringsHelper.Format(result.Above ? Strings.MainVmParts_MovedAbove : Strings.MainVmParts_MovedBelow, SlotLabel(result.Neighbour!));
 
         bool IsShowing(TopLevelSlot slot) =>
             slot.Account != null || FolderTree?.Any(r => r.SectionKey == slot.Section) == true;
