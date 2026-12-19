@@ -62,7 +62,8 @@ public class LocalizedAccessKeyTests
     /// <summary>
     /// The sibling groups the English comments name: each menu in the main window ("Used in:
     /// Main menu &gt; File, MenuItem"), each list given as "unique among these: …", each Settings tab
-    /// together with the tab names and the Save and Cancel buttons (they work on every tab), and
+    /// together with the Save and Cancel buttons (they work on every tab; the tab headers have no
+    /// access keys), and
     /// the Add Account window.
     /// </summary>
     internal static Dictionary<string, List<string>> Groups()
@@ -76,7 +77,7 @@ public class LocalizedAccessKeyTests
 
         var settingsEverywhere = new List<string>();
         var settingsTabs = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var e in EnglishEntries().Where(e => e.English.Contains('_')))
+        foreach (var e in EnglishEntries().Where(e => e.English.Contains('_') && !IsSettingsTabHeader(e)))
         {
             var usedIn = UsedIn.Match(e.Comment);
             if (usedIn.Success)
@@ -90,8 +91,7 @@ public class LocalizedAccessKeyTests
             var among = Among.Match(e.Comment);
             if (among.Success) Add("Among: " + among.Groups[1].Value, e.Key);
 
-            if (e.Comment.StartsWith("Settings window: tab name", StringComparison.Ordinal)
-                || e.Comment.StartsWith("Settings window, buttons at the bottom", StringComparison.Ordinal))
+            if (e.Comment.StartsWith("Settings window, buttons at the bottom", StringComparison.Ordinal))
                 settingsEverywhere.Add(e.Key);
             else if (SettingsTab.Match(e.Comment) is { Success: true } tab)
             {
@@ -102,11 +102,19 @@ public class LocalizedAccessKeyTests
             if (e.Key.StartsWith("AddAccount_", StringComparison.Ordinal)) Add("Add Account window", e.Key);
         }
 
-        foreach (var key in settingsEverywhere) Add("Settings: tab names and buttons", key);
+        foreach (var key in settingsEverywhere) Add("Settings: buttons", key);
         foreach (var (tab, keys) in settingsTabs)
             foreach (var key in settingsEverywhere.Concat(keys)) Add($"Settings: {tab} tab", key);
         return groups;
     }
+
+    /// <summary>
+    /// A Settings tab header. Tab headers have no access keys (the underscores leave the English
+    /// at the next sync from main), so a translation leaves them out and they take part in no
+    /// clash check.
+    /// </summary>
+    private static bool IsSettingsTabHeader(Entry e) =>
+        e.Comment.StartsWith("Settings window: tab name", StringComparison.Ordinal);
 
     // The access key: the character after the first single underscore, or null.
     private static char? AccessKey(string text)
@@ -154,14 +162,18 @@ public class LocalizedAccessKeyTests
     public void ATranslationKeepsEveryAccessKeyAndAddsNoClash(string culture)
     {
         var ci = CultureInfo.GetCultureInfo(culture);
-        var english = EnglishEntries().ToDictionary(e => e.Key, e => e.English, StringComparer.Ordinal);
+        var entries = EnglishEntries();
+        var english = entries.ToDictionary(e => e.Key, e => e.English, StringComparer.Ordinal);
+        var tabHeaders = entries.Where(IsSettingsTabHeader).Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
         var translated = XDocument.Load(Path.Combine(ResourcesDir(), $"Strings.{culture}.resx")).Root!
             .Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet(StringComparer.Ordinal);
         string Shown(string key) => Strings.ResourceManager.GetString(key, ci) ?? english[key];
         var mixed = new List<string>();
 
         var failures = new List<string>();
-        foreach (var (key, value) in english.Where(kv => AccessKey(kv.Value) != null))
+        foreach (var key in tabHeaders.Where(k => translated.Contains(k) && AccessKey(Shown(k)) != null))
+            failures.Add($"{key}: '{Shown(key)}' is a Settings tab header; tab headers have no access key.");
+        foreach (var (key, value) in english.Where(kv => AccessKey(kv.Value) != null && !tabHeaders.Contains(kv.Key)))
             if (AccessKey(Shown(key)) == null)
                 failures.Add($"{key}: '{Shown(key)}' has no access key; the English '{value}' has one.");
 

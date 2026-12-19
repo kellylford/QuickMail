@@ -2927,7 +2927,7 @@
     <value>Aantal minuten herinnering voor een afspraak</value>
   </data>
   <data name="Settings_Advanced" xml:space="preserve">
-    <value>_Geavanceerd</value>
+    <value>Geavanceerd</value>
   </data>
   <data name="Settings_AdvancedSettingsName" xml:space="preserve">
     <value>Geavanceerde instellingen</value>
@@ -2966,7 +2966,7 @@
     <value>Slaat een afbeelding op van elk venster dat je opent, om visueel te controleren. Alleen voor deze sessie: het gaat vanzelf uit als QuickMail sluit, en zolang het aan staat waarschuwt de titelbalk van elk venster. De afbeeldingen blijven op deze computer.</value>
   </data>
   <data name="Settings_KeyboardShortcuts" xml:space="preserve">
-    <value>_Sneltoetsen</value>
+    <value>Sneltoetsen</value>
   </data>
   <data name="Settings_KeyboardShortcutsName" xml:space="preserve">
     <value>Sneltoetsen</value>
@@ -3077,7 +3077,7 @@
     <value>Controleren op updates van geluidsschema's uit de galerie</value>
   </data>
   <data name="Settings_Appearance" xml:space="preserve">
-    <value>_Weergave</value>
+    <value>Weergave</value>
   </data>
   <data name="Settings_AppearanceName" xml:space="preserve">
     <value>Weergave</value>
