@@ -56,7 +56,7 @@ public partial class MainViewModel
         // backend answers for that one itself.
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0')
             return StringsHelper.Format(Strings.MainVmParts_DeleteRefusedView, node.Label);
-        return FolderCrudRefusal(folder, "deleted");
+        return FolderCrudRefusal(folder, FolderCrudAction.Delete);
     }
 
     /// <summary>
