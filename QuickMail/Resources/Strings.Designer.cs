@@ -1039,6 +1039,4497 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to All Mail — {0}.
+        /// </summary>
+        public static string MainVm_AccountAllMail {
+            get {
+                return ResourceManager.GetString("MainVm_AccountAllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already at the start of the account list..
+        /// </summary>
+        public static string MainVm_AccountAlreadyFirst {
+            get {
+                return ResourceManager.GetString("MainVm_AccountAlreadyFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already at the end of the account list..
+        /// </summary>
+        public static string MainVm_AccountAlreadyLast {
+            get {
+                return ResourceManager.GetString("MainVm_AccountAlreadyLast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved above {0}..
+        /// </summary>
+        public static string MainVm_AccountMovedAbove {
+            get {
+                return ResourceManager.GetString("MainVm_AccountMovedAbove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved below {0}..
+        /// </summary>
+        public static string MainVm_AccountMovedBelow {
+            get {
+                return ResourceManager.GetString("MainVm_AccountMovedBelow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account &apos;{0}&apos; removed..
+        /// </summary>
+        public static string MainVm_AccountRemoved {
+            get {
+                return ResourceManager.GetString("MainVm_AccountRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account &apos;{0}&apos; removed. Cleaning up local data….
+        /// </summary>
+        public static string MainVm_AccountRemovedCleaning {
+            get {
+                return ResourceManager.GetString("MainVm_AccountRemovedCleaning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account &apos;{1}&apos; removed, along with {0} shared mailbox..
+        /// </summary>
+        public static string MainVm_AccountRemovedWithShared_One {
+            get {
+                return ResourceManager.GetString("MainVm_AccountRemovedWithShared_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account &apos;{1}&apos; removed, along with {0} shared mailboxes..
+        /// </summary>
+        public static string MainVm_AccountRemovedWithShared_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AccountRemovedWithShared_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} account(s) connected..
+        /// </summary>
+        public static string MainVm_AccountsConnected {
+            get {
+                return ResourceManager.GetString("MainVm_AccountsConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        public static string MainVm_AccountWithAddress {
+            get {
+                return ResourceManager.GetString("MainVm_AccountWithAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Archive.
+        /// </summary>
+        public static string MainVm_AllArchive {
+            get {
+                return ResourceManager.GetString("MainVm_AllArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Calendars.
+        /// </summary>
+        public static string MainVm_AllCalendars {
+            get {
+                return ResourceManager.GetString("MainVm_AllCalendars", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Drafts.
+        /// </summary>
+        public static string MainVm_AllDrafts {
+            get {
+                return ResourceManager.GetString("MainVm_AllDrafts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Flagged.
+        /// </summary>
+        public static string MainVm_AllFlagged {
+            get {
+                return ResourceManager.GetString("MainVm_AllFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Inboxes.
+        /// </summary>
+        public static string MainVm_AllInboxes {
+            get {
+                return ResourceManager.GetString("MainVm_AllInboxes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Mail.
+        /// </summary>
+        public static string MainVm_AllMail {
+            get {
+                return ResourceManager.GetString("MainVm_AllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Mail load cancelled..
+        /// </summary>
+        public static string MainVm_AllMailLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_AllMailLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Sent.
+        /// </summary>
+        public static string MainVm_AllSent {
+            get {
+                return ResourceManager.GetString("MainVm_AllSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Trash.
+        /// </summary>
+        public static string MainVm_AllTrash {
+            get {
+                return ResourceManager.GetString("MainVm_AllTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message is already in the Archive folder..
+        /// </summary>
+        public static string MainVm_AlreadyArchived {
+            get {
+                return ResourceManager.GetString("MainVm_AlreadyArchived", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already connecting {0}….
+        /// </summary>
+        public static string MainVm_AlreadyConnecting {
+            get {
+                return ResourceManager.GetString("MainVm_AlreadyConnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That message is already in {1}..
+        /// </summary>
+        public static string MainVm_AlreadyIn_One {
+            get {
+                return ResourceManager.GetString("MainVm_AlreadyIn_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Those messages are already in {1}..
+        /// </summary>
+        public static string MainVm_AlreadyIn_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AlreadyIn_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment.
+        /// </summary>
+        public static string MainVm_Appointment {
+            get {
+                return ResourceManager.GetString("MainVm_Appointment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive cancelled..
+        /// </summary>
+        public static string MainVm_ArchiveCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_ArchiveCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message archived..
+        /// </summary>
+        public static string MainVm_Archived_One {
+            get {
+                return ResourceManager.GetString("MainVm_Archived_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages archived..
+        /// </summary>
+        public static string MainVm_Archived_Other {
+            get {
+                return ResourceManager.GetString("MainVm_Archived_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archive may not have completed — refreshing..
+        /// </summary>
+        public static string MainVm_ArchiveMayNotHaveCompleted {
+            get {
+                return ResourceManager.GetString("MainVm_ArchiveMayNotHaveCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archiving message….
+        /// </summary>
+        public static string MainVm_Archiving_One {
+            get {
+                return ResourceManager.GetString("MainVm_Archiving_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Archiving {0} messages….
+        /// </summary>
+        public static string MainVm_Archiving_Other {
+            get {
+                return ResourceManager.GetString("MainVm_Archiving_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This PC has an ARM processor, and QuickMail has an ARM version that runs faster on it. Switching means uninstalling QuickMail first, then installing the ARM version. See Get the ARM Version in the Help menu..
+        /// </summary>
+        public static string MainVm_ArmAvailable {
+            get {
+                return ResourceManager.GetString("MainVm_ArmAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} copied..
+        /// </summary>
+        public static string MainVm_AttachmentsCopied_One {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsCopied_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} attachments copied..
+        /// </summary>
+        public static string MainVm_AttachmentsCopied_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsCopied_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} of {0} attachment included ({2} could not be downloaded)..
+        /// </summary>
+        public static string MainVm_AttachmentsIncluded_One {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsIncluded_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} of {0} attachments included ({2} could not be downloaded)..
+        /// </summary>
+        public static string MainVm_AttachmentsIncluded_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsIncluded_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} of {0} attachment included — attachments are not available offline..
+        /// </summary>
+        public static string MainVm_AttachmentsIncludedOffline_One {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsIncludedOffline_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} of {0} attachments included — attachments are not available offline..
+        /// </summary>
+        public static string MainVm_AttachmentsIncludedOffline_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsIncludedOffline_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachments are not available offline..
+        /// </summary>
+        public static string MainVm_AttachmentsNotOffline {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsNotOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} attachment ready..
+        /// </summary>
+        public static string MainVm_AttachmentsReady_One {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsReady_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} attachments ready..
+        /// </summary>
+        public static string MainVm_AttachmentsReady_Other {
+            get {
+                return ResourceManager.GetString("MainVm_AttachmentsReady_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bottom of list.
+        /// </summary>
+        public static string MainVm_BottomOfList {
+            get {
+                return ResourceManager.GetString("MainVm_BottomOfList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cached messages (checking for new…).
+        /// </summary>
+        public static string MainVm_CachedCheckingForNew {
+            get {
+                return ResourceManager.GetString("MainVm_CachedCheckingForNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cached message (checking for new…).
+        /// </summary>
+        public static string MainVm_CachedCheckingForNewCounted_One {
+            get {
+                return ResourceManager.GetString("MainVm_CachedCheckingForNewCounted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cached messages (checking for new…).
+        /// </summary>
+        public static string MainVm_CachedCheckingForNewCounted_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CachedCheckingForNewCounted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages (cached — offline).
+        /// </summary>
+        public static string MainVm_CachedOffline {
+            get {
+                return ResourceManager.GetString("MainVm_CachedOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages in {1} (cached — offline).
+        /// </summary>
+        public static string MainVm_CachedOfflineIn {
+            get {
+                return ResourceManager.GetString("MainVm_CachedOfflineIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages (cached — syncing…).
+        /// </summary>
+        public static string MainVm_CachedSyncing {
+            get {
+                return ResourceManager.GetString("MainVm_CachedSyncing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages in {1} (cached — syncing…).
+        /// </summary>
+        public static string MainVm_CachedSyncingIn {
+            get {
+                return ResourceManager.GetString("MainVm_CachedSyncingIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string MainVm_Calendar {
+            get {
+                return ResourceManager.GetString("MainVm_Calendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to calendar event.
+        /// </summary>
+        public static string MainVm_CalendarEventFallback {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarEventFallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar invitation.
+        /// </summary>
+        public static string MainVm_CalendarInvitation {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarInvitation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync complete. {0} event..
+        /// </summary>
+        public static string MainVm_CalendarSyncComplete_One {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarSyncComplete_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync complete. {0} events..
+        /// </summary>
+        public static string MainVm_CalendarSyncComplete_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarSyncComplete_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar updated. {0} event..
+        /// </summary>
+        public static string MainVm_CalendarUpdated_One {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarUpdated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar updated. {0} events..
+        /// </summary>
+        public static string MainVm_CalendarUpdated_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CalendarUpdated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cannot be downloaded..
+        /// </summary>
+        public static string MainVm_CannotBeDownloaded {
+            get {
+                return ResourceManager.GetString("MainVm_CannotBeDownloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages from another account cannot be copied into {0} yet..
+        /// </summary>
+        public static string MainVm_CannotCopyFromOtherAccount {
+            get {
+                return ResourceManager.GetString("MainVm_CannotCopyFromOtherAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages from another account cannot be moved into {0} yet..
+        /// </summary>
+        public static string MainVm_CannotMoveFromOtherAccount {
+            get {
+                return ResourceManager.GetString("MainVm_CannotMoveFromOtherAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot watch a conversation with no subject..
+        /// </summary>
+        public static string MainVm_CannotWatchNoSubject {
+            get {
+                return ResourceManager.GetString("MainVm_CannotWatchNoSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking {0} messages for attachments….
+        /// </summary>
+        public static string MainVm_CheckingForAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_CheckingForAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking for new messages….
+        /// </summary>
+        public static string MainVm_CheckingForNew {
+            get {
+                return ResourceManager.GetString("MainVm_CheckingForNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder to paste into..
+        /// </summary>
+        public static string MainVm_ChooseFolderToPaste {
+            get {
+                return ResourceManager.GetString("MainVm_ChooseFolderToPaste", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose folder to save attachments.
+        /// </summary>
+        public static string MainVm_ChooseSaveFolder {
+            get {
+                return ResourceManager.GetString("MainVm_ChooseSaveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Closed tab: {1}. {0} tab remaining..
+        /// </summary>
+        public static string MainVm_ClosedTab_One {
+            get {
+                return ResourceManager.GetString("MainVm_ClosedTab_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Closed tab: {1}. {0} tabs remaining..
+        /// </summary>
+        public static string MainVm_ClosedTab_Other {
+            get {
+                return ResourceManager.GetString("MainVm_ClosedTab_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About QuickMail.
+        /// </summary>
+        public static string MainVm_CmdAboutQuickMail {
+            get {
+                return ResourceManager.GetString("MainVm_CmdAboutQuickMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept Invitation.
+        /// </summary>
+        public static string MainVm_CmdAcceptInvitation {
+            get {
+                return ResourceManager.GetString("MainVm_CmdAcceptInvitation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string MainVm_CmdCalendar {
+            get {
+                return ResourceManager.GetString("MainVm_CmdCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear View.
+        /// </summary>
+        public static string MainVm_CmdClearView {
+            get {
+                return ResourceManager.GetString("MainVm_CmdClearView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection Diagnostics.
+        /// </summary>
+        public static string MainVm_CmdConnectionDiagnostics {
+            get {
+                return ResourceManager.GetString("MainVm_CmdConnectionDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create Rule from Message.
+        /// </summary>
+        public static string MainVm_CmdCreateRuleFromMessage {
+            get {
+                return ResourceManager.GetString("MainVm_CmdCreateRuleFromMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cycle View Mode.
+        /// </summary>
+        public static string MainVm_CmdCycleViewMode {
+            get {
+                return ResourceManager.GetString("MainVm_CmdCycleViewMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline Invitation.
+        /// </summary>
+        public static string MainVm_CmdDeclineInvitation {
+            get {
+                return ResourceManager.GetString("MainVm_CmdDeclineInvitation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainVm_CmdDelete {
+            get {
+                return ResourceManager.GetString("MainVm_CmdDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Density: Comfortable.
+        /// </summary>
+        public static string MainVm_CmdDensityComfortable {
+            get {
+                return ResourceManager.GetString("MainVm_CmdDensityComfortable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Density: Compact.
+        /// </summary>
+        public static string MainVm_CmdDensityCompact {
+            get {
+                return ResourceManager.GetString("MainVm_CmdDensityCompact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit as New Message.
+        /// </summary>
+        public static string MainVm_CmdEditAsNewMessage {
+            get {
+                return ResourceManager.GetString("MainVm_CmdEditAsNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start a new message with this message&apos;s recipients, subject, body and attachments.
+        /// </summary>
+        public static string MainVm_CmdEditAsNewMessageDescription {
+            get {
+                return ResourceManager.GetString("MainVm_CmdEditAsNewMessageDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty Trash.
+        /// </summary>
+        public static string MainVm_CmdEmptyTrash {
+            get {
+                return ResourceManager.GetString("MainVm_CmdEmptyTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MainVm_CmdForward {
+            get {
+                return ResourceManager.GetString("MainVm_CmdForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Get the ARM Version.
+        /// </summary>
+        public static string MainVm_CmdGetTheARMVersion {
+            get {
+                return ResourceManager.GetString("MainVm_CmdGetTheARMVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grant Admin Consent for Your Organization.
+        /// </summary>
+        public static string MainVm_CmdGrantAdminConsent {
+            get {
+                return ResourceManager.GetString("MainVm_CmdGrantAdminConsent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard Tutorial.
+        /// </summary>
+        public static string MainVm_CmdKeyboardTutorial {
+            get {
+                return ResourceManager.GetString("MainVm_CmdKeyboardTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Accounts.
+        /// </summary>
+        public static string MainVm_CmdManageAccounts {
+            get {
+                return ResourceManager.GetString("MainVm_CmdManageAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Rules.
+        /// </summary>
+        public static string MainVm_CmdManageRules {
+            get {
+                return ResourceManager.GetString("MainVm_CmdManageRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Themes.
+        /// </summary>
+        public static string MainVm_CmdManageThemes {
+            get {
+                return ResourceManager.GetString("MainVm_CmdManageThemes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Archive.
+        /// </summary>
+        public static string MainVm_CmdMoveToArchive {
+            get {
+                return ResourceManager.GetString("MainVm_CmdMoveToArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message.
+        /// </summary>
+        public static string MainVm_CmdNewMessage {
+            get {
+                return ResourceManager.GetString("MainVm_CmdNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Theme.
+        /// </summary>
+        public static string MainVm_CmdNextTheme {
+            get {
+                return ResourceManager.GetString("MainVm_CmdNextTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open User Guide.
+        /// </summary>
+        public static string MainVm_CmdOpenUserGuide {
+            get {
+                return ResourceManager.GetString("MainVm_CmdOpenUserGuide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Theme.
+        /// </summary>
+        public static string MainVm_CmdPreviousTheme {
+            get {
+                return ResourceManager.GetString("MainVm_CmdPreviousTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reconnect Account.
+        /// </summary>
+        public static string MainVm_CmdReconnectAccount {
+            get {
+                return ResourceManager.GetString("MainVm_CmdReconnectAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string MainVm_CmdRefresh {
+            get {
+                return ResourceManager.GetString("MainVm_CmdRefresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reload the folder or view you are in from the server.
+        /// </summary>
+        public static string MainVm_CmdRefreshDescription {
+            get {
+                return ResourceManager.GetString("MainVm_CmdRefreshDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MainVm_CmdReply {
+            get {
+                return ResourceManager.GetString("MainVm_CmdReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MainVm_CmdReplyAll {
+            get {
+                return ResourceManager.GetString("MainVm_CmdReplyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report a Bug.
+        /// </summary>
+        public static string MainVm_CmdReportABug {
+            get {
+                return ResourceManager.GetString("MainVm_CmdReportABug", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset Folder View.
+        /// </summary>
+        public static string MainVm_CmdResetFolderView {
+            get {
+                return ResourceManager.GetString("MainVm_CmdResetFolderView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search Messages….
+        /// </summary>
+        public static string MainVm_CmdSearchMessages {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSearchMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send and Receive.
+        /// </summary>
+        public static string MainVm_CmdSendAndReceive {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSendAndReceive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send messages waiting in the Outbox and check every account&apos;s Inbox for new mail.
+        /// </summary>
+        public static string MainVm_CmdSendAndReceiveDescription {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSendAndReceiveDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send Outbox Now.
+        /// </summary>
+        public static string MainVm_CmdSendOutboxNow {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSendOutboxNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Try to send queued messages and upload queued drafts right away.
+        /// </summary>
+        public static string MainVm_CmdSendOutboxNowDescription {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSendOutboxNowDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show All Messages.
+        /// </summary>
+        public static string MainVm_CmdShowAllMessages {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowAllMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Flagged: {0}.
+        /// </summary>
+        public static string MainVm_CmdShowFlaggedName {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowFlaggedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Flagged Only.
+        /// </summary>
+        public static string MainVm_CmdShowFlaggedOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowFlaggedOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Forwarded Only.
+        /// </summary>
+        public static string MainVm_CmdShowForwardedOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowForwardedOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Messages Addressed to Me.
+        /// </summary>
+        public static string MainVm_CmdShowMessagesAddressedToMe {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowMessagesAddressedToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Messages with Attachments.
+        /// </summary>
+        public static string MainVm_CmdShowMessagesWithAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowMessagesWithAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Read Only.
+        /// </summary>
+        public static string MainVm_CmdShowReadOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Replied Only.
+        /// </summary>
+        public static string MainVm_CmdShowRepliedOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowRepliedOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Unread Only.
+        /// </summary>
+        public static string MainVm_CmdShowUnreadOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowUnreadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Watched Conversations Only.
+        /// </summary>
+        public static string MainVm_CmdShowWatchedConversationsOnly {
+            get {
+                return ResourceManager.GetString("MainVm_CmdShowWatchedConversationsOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: A → Z.
+        /// </summary>
+        public static string MainVm_CmdSortAToZ {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortAToZ", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Fewest Messages.
+        /// </summary>
+        public static string MainVm_CmdSortFewestMessages {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortFewestMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Flagged First.
+        /// </summary>
+        public static string MainVm_CmdSortFlaggedFirst {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortFlaggedFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Most Messages.
+        /// </summary>
+        public static string MainVm_CmdSortMostMessages {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortMostMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Newest First.
+        /// </summary>
+        public static string MainVm_CmdSortNewestFirst {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortNewestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Oldest First.
+        /// </summary>
+        public static string MainVm_CmdSortOldestFirst {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortOldestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sort: Z → A.
+        /// </summary>
+        public static string MainVm_CmdSortZToA {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSortZToA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound Tutorial.
+        /// </summary>
+        public static string MainVm_CmdSoundTutorial {
+            get {
+                return ResourceManager.GetString("MainVm_CmdSoundTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentatively Accept Invitation.
+        /// </summary>
+        public static string MainVm_CmdTentativelyAcceptInvitation {
+            get {
+                return ResourceManager.GetString("MainVm_CmdTentativelyAcceptInvitation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme: {0}.
+        /// </summary>
+        public static string MainVm_CmdTheme {
+            get {
+                return ResourceManager.GetString("MainVm_CmdTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watch Conversation.
+        /// </summary>
+        public static string MainVm_CmdWatchConversation {
+            get {
+                return ResourceManager.GetString("MainVm_CmdWatchConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watch or unwatch the selected message&apos;s conversation.
+        /// </summary>
+        public static string MainVm_CmdWatchConversationDescription {
+            get {
+                return ResourceManager.GetString("MainVm_CmdWatchConversationDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Comfortable density..
+        /// </summary>
+        public static string MainVm_ComfortableDensity {
+            get {
+                return ResourceManager.GetString("MainVm_ComfortableDensity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compact density..
+        /// </summary>
+        public static string MainVm_CompactDensity {
+            get {
+                return ResourceManager.GetString("MainVm_CompactDensity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected to {0}. Press Enter on a folder to load messages..
+        /// </summary>
+        public static string MainVm_ConnectedTo {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectedTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connecting and syncing….
+        /// </summary>
+        public static string MainVm_ConnectingAndSyncing {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectingAndSyncing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connecting to {0}….
+        /// </summary>
+        public static string MainVm_ConnectingTo {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectingTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connecting to {0} accounts….
+        /// </summary>
+        public static string MainVm_ConnectingToAccounts {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectingToAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection cancelled..
+        /// </summary>
+        public static string MainVm_ConnectionCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectionCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection failed: {0}.
+        /// </summary>
+        public static string MainVm_ConnectionFailed {
+            get {
+                return ResourceManager.GetString("MainVm_ConnectionFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact mail search cancelled..
+        /// </summary>
+        public static string MainVm_ContactSearchCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_ContactSearchCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} finished converting to Microsoft 365..
+        /// </summary>
+        public static string MainVm_ConversionFinished {
+            get {
+                return ResourceManager.GetString("MainVm_ConversionFinished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} finished converting to Microsoft 365. {1}.
+        /// </summary>
+        public static string MainVm_ConversionFinishedWithSummary {
+            get {
+                return ResourceManager.GetString("MainVm_ConversionFinishedWithSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} converted to Microsoft 365, apart from its client-side rules, which can&apos;t be read yet. {1}..
+        /// </summary>
+        public static string MainVm_ConvertedExceptRules {
+            get {
+                return ResourceManager.GetString("MainVm_ConvertedExceptRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied {0} of {1} messages to {2}. The rest could not be copied: {3}.
+        /// </summary>
+        public static string MainVm_CopiedSome {
+            get {
+                return ResourceManager.GetString("MainVm_CopiedSome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message copied to {1}..
+        /// </summary>
+        public static string MainVm_CopiedTo_One {
+            get {
+                return ResourceManager.GetString("MainVm_CopiedTo_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages copied to {1}..
+        /// </summary>
+        public static string MainVm_CopiedTo_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CopiedTo_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copying {0} messages….
+        /// </summary>
+        public static string MainVm_CopyingCount {
+            get {
+                return ResourceManager.GetString("MainVm_CopyingCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copying folder &apos;{0}&apos;….
+        /// </summary>
+        public static string MainVm_CopyingFolder {
+            get {
+                return ResourceManager.GetString("MainVm_CopyingFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copying message….
+        /// </summary>
+        public static string MainVm_CopyingMessages_One {
+            get {
+                return ResourceManager.GetString("MainVm_CopyingMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copying {0} messages….
+        /// </summary>
+        public static string MainVm_CopyingMessages_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CopyingMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copying {0} of {1}….
+        /// </summary>
+        public static string MainVm_CopyingProgress {
+            get {
+                return ResourceManager.GetString("MainVm_CopyingProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message could not be read..
+        /// </summary>
+        public static string MainVm_CouldNotBeRead_One {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotBeRead_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages could not be read..
+        /// </summary>
+        public static string MainVm_CouldNotBeRead_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotBeRead_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the message: the clipboard is in use by another program. Try again..
+        /// </summary>
+        public static string MainVm_CouldNotCopy_One {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopy_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the messages: the clipboard is in use by another program. Try again..
+        /// </summary>
+        public static string MainVm_CouldNotCopy_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopy_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy {1}: {2}.
+        /// </summary>
+        public static string MainVm_CouldNotCopyAttachments_One {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopyAttachments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy {0} attachments: {2}.
+        /// </summary>
+        public static string MainVm_CouldNotCopyAttachments_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopyAttachments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy {1}: the clipboard is in use by another program..
+        /// </summary>
+        public static string MainVm_CouldNotCopyAttachmentsClipboard_One {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopyAttachmentsClipboard_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy {0} attachments: the clipboard is in use by another program..
+        /// </summary>
+        public static string MainVm_CouldNotCopyAttachmentsClipboard_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCopyAttachmentsClipboard_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not cut the message: the clipboard is in use by another program. Try again..
+        /// </summary>
+        public static string MainVm_CouldNotCut_One {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCut_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not cut the messages: the clipboard is in use by another program. Try again..
+        /// </summary>
+        public static string MainVm_CouldNotCut_Other {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotCut_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not empty {0}: {1}..
+        /// </summary>
+        public static string MainVm_CouldNotEmpty {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load flagged messages..
+        /// </summary>
+        public static string MainVm_CouldNotLoadFlagged {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotLoadFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load watched conversations..
+        /// </summary>
+        public static string MainVm_CouldNotLoadWatched {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotLoadWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not open {0}: {1}.
+        /// </summary>
+        public static string MainVm_CouldNotOpenFile {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotOpenFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not read the message from the server..
+        /// </summary>
+        public static string MainVm_CouldNotReadMessage {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotReadMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not read the messages from the server..
+        /// </summary>
+        public static string MainVm_CouldNotReadMessages {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotReadMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search for mail from {0}..
+        /// </summary>
+        public static string MainVm_CouldNotSearchFrom {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotSearchFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search for mail to {0}..
+        /// </summary>
+        public static string MainVm_CouldNotSearchTo {
+            get {
+                return ResourceManager.GetString("MainVm_CouldNotSearchTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Creating folder &apos;{0}&apos;….
+        /// </summary>
+        public static string MainVm_CreatingFolder {
+            get {
+                return ResourceManager.GetString("MainVm_CreatingFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cutting {0} messages….
+        /// </summary>
+        public static string MainVm_CuttingCount {
+            get {
+                return ResourceManager.GetString("MainVm_CuttingCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default calendar cleared. New appointments will start on Local Calendar..
+        /// </summary>
+        public static string MainVm_DefaultCalendarCleared {
+            get {
+                return ResourceManager.GetString("MainVm_DefaultCalendarCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New appointments will be created on {0}..
+        /// </summary>
+        public static string MainVm_DefaultCalendarSet {
+            get {
+                return ResourceManager.GetString("MainVm_DefaultCalendarSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete cancelled..
+        /// </summary>
+        public static string MainVm_DeleteCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_DeleteCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message deleted..
+        /// </summary>
+        public static string MainVm_Deleted_One {
+            get {
+                return ResourceManager.GetString("MainVm_Deleted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages deleted..
+        /// </summary>
+        public static string MainVm_Deleted_Other {
+            get {
+                return ResourceManager.GetString("MainVm_Deleted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message deleted. Folder is now empty..
+        /// </summary>
+        public static string MainVm_DeletedFolderEmpty_One {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFolderEmpty_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages deleted. Folder is now empty..
+        /// </summary>
+        public static string MainVm_DeletedFolderEmpty_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFolderEmpty_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message deleted from trash..
+        /// </summary>
+        public static string MainVm_DeletedFromTrash_One {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFromTrash_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages deleted from trash..
+        /// </summary>
+        public static string MainVm_DeletedFromTrash_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DeletedFromTrash_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the folder &apos;{0}&apos;? This account has no Trash folder, so any messages in it will be deleted permanently and can&apos;t be recovered..
+        /// </summary>
+        public static string MainVm_DeleteFolderNoTrashQuestion {
+            get {
+                return ResourceManager.GetString("MainVm_DeleteFolderNoTrashQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the folder &apos;{0}&apos; and move all its messages to Trash?.
+        /// </summary>
+        public static string MainVm_DeleteFolderQuestion {
+            get {
+                return ResourceManager.GetString("MainVm_DeleteFolderQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Folder.
+        /// </summary>
+        public static string MainVm_DeleteFolderTitle {
+            get {
+                return ResourceManager.GetString("MainVm_DeleteFolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete may not have completed — refreshing..
+        /// </summary>
+        public static string MainVm_DeleteMayNotHaveCompleted {
+            get {
+                return ResourceManager.GetString("MainVm_DeleteMayNotHaveCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete this message permanently?.
+        /// </summary>
+        public static string MainVm_DeletePermanently_One {
+            get {
+                return ResourceManager.GetString("MainVm_DeletePermanently_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete these {0} messages permanently?.
+        /// </summary>
+        public static string MainVm_DeletePermanently_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DeletePermanently_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Permanently.
+        /// </summary>
+        public static string MainVm_DeletePermanentlyTitle {
+            get {
+                return ResourceManager.GetString("MainVm_DeletePermanentlyTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleting message….
+        /// </summary>
+        public static string MainVm_Deleting_One {
+            get {
+                return ResourceManager.GetString("MainVm_Deleting_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleting {0} messages….
+        /// </summary>
+        public static string MainVm_Deleting_Other {
+            get {
+                return ResourceManager.GetString("MainVm_Deleting_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleting folder &apos;{0}&apos;….
+        /// </summary>
+        public static string MainVm_DeletingFolder {
+            get {
+                return ResourceManager.GetString("MainVm_DeletingFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Desktop shortcut added..
+        /// </summary>
+        public static string MainVm_DesktopShortcutAdded {
+            get {
+                return ResourceManager.GetString("MainVm_DesktopShortcutAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The desktop shortcut could not be created. You can try again from Settings, on the General page..
+        /// </summary>
+        public static string MainVm_DesktopShortcutFailed {
+            get {
+                return ResourceManager.GetString("MainVm_DesktopShortcutFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download failed: {0}.
+        /// </summary>
+        public static string MainVm_DownloadFailed {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {1} of {0} attachment….
+        /// </summary>
+        public static string MainVm_DownloadingAttachment_One {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadingAttachment_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {1} of {0} attachments….
+        /// </summary>
+        public static string MainVm_DownloadingAttachment_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadingAttachment_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {1}….
+        /// </summary>
+        public static string MainVm_DownloadingAttachments_One {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadingAttachments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {0} attachments….
+        /// </summary>
+        public static string MainVm_DownloadingAttachments_Other {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadingAttachments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {0}….
+        /// </summary>
+        public static string MainVm_DownloadingFile {
+            get {
+                return ResourceManager.GetString("MainVm_DownloadingFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draft load cancelled..
+        /// </summary>
+        public static string MainVm_DraftLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_DraftLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Emptied trash for {0}..
+        /// </summary>
+        public static string MainVm_EmptiedTrashFor {
+            get {
+                return ResourceManager.GetString("MainVm_EmptiedTrashFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Emptying trash….
+        /// </summary>
+        public static string MainVm_EmptyingTrash {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyingTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This will permanently delete the messages in the Trash of all {0} accounts. This cannot be undone..
+        /// </summary>
+        public static string MainVm_EmptyTrashAllAccounts {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashAllAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This will permanently delete the messages in the Trash of both accounts. This cannot be undone..
+        /// </summary>
+        public static string MainVm_EmptyTrashBoth {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashBoth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty trash failed: {0}..
+        /// </summary>
+        public static string MainVm_EmptyTrashFailed {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}: {0:N0} message.
+        /// </summary>
+        public static string MainVm_EmptyTrashLine_One {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashLine_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}: {0:N0} messages.
+        /// </summary>
+        public static string MainVm_EmptyTrashLine_Other {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashLine_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: all messages.
+        /// </summary>
+        public static string MainVm_EmptyTrashLineAll {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashLineAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts..
+        /// </summary>
+        public static string MainVm_EmptyTrashNoScope {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashNoScope", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This will permanently delete {0:N0} message from the Trash of {1}. This cannot be undone..
+        /// </summary>
+        public static string MainVm_EmptyTrashOne_One {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashOne_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This will permanently delete {0:N0} messages from the Trash of {1}. This cannot be undone..
+        /// </summary>
+        public static string MainVm_EmptyTrashOne_Other {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashOne_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This will permanently delete all messages in the Trash of {0}. This cannot be undone..
+        /// </summary>
+        public static string MainVm_EmptyTrashOneAll {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashOneAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to it timed out.
+        /// </summary>
+        public static string MainVm_EmptyTrashReasonTimedOut {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashReasonTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to could not reach the server.
+        /// </summary>
+        public static string MainVm_EmptyTrashReasonUnreachable {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashReasonUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty trash timed out..
+        /// </summary>
+        public static string MainVm_EmptyTrashTimedOut {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Empty Trash.
+        /// </summary>
+        public static string MainVm_EmptyTrashTitle {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can turn off this confirmation in Settings..
+        /// </summary>
+        public static string MainVm_EmptyTrashTurnOff {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashTurnOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear the search first, then empty Trash again. To clear it, press Ctrl+Shift+S to go to the search box, then Escape..
+        /// </summary>
+        public static string MainVm_EmptyTrashWhileSearching {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashWhileSearching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is an executable file type. Opening it could be dangerous. Continue?.
+        /// </summary>
+        public static string MainVm_ExecutableWarning {
+            get {
+                return ResourceManager.GetString("MainVm_ExecutableWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to copy: {0}.
+        /// </summary>
+        public static string MainVm_FailedToCopy {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToCopy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to copy folder: {0}.
+        /// </summary>
+        public static string MainVm_FailedToCopyFolder {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToCopyFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to create folder: {0}.
+        /// </summary>
+        public static string MainVm_FailedToCreateFolder {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToCreateFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to delete folder: {0}.
+        /// </summary>
+        public static string MainVm_FailedToDeleteFolder {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToDeleteFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load All Mail: {0}.
+        /// </summary>
+        public static string MainVm_FailedToLoadAllMail {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToLoadAllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load message: {0}.
+        /// </summary>
+        public static string MainVm_FailedToLoadMessage {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToLoadMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load messages: {0}.
+        /// </summary>
+        public static string MainVm_FailedToLoadMessages {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToLoadMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load {0}: {1}.
+        /// </summary>
+        public static string MainVm_FailedToLoadName {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToLoadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to move: {0}.
+        /// </summary>
+        public static string MainVm_FailedToMove {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to move folder: {0}.
+        /// </summary>
+        public static string MainVm_FailedToMoveFolder {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToMoveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to open draft: {0}.
+        /// </summary>
+        public static string MainVm_FailedToOpenDraft {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToOpenDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to refresh folders: {0}.
+        /// </summary>
+        public static string MainVm_FailedToRefreshFolders {
+            get {
+                return ResourceManager.GetString("MainVm_FailedToRefreshFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged.
+        /// </summary>
+        public static string MainVm_FilterFlagged {
+            get {
+                return ResourceManager.GetString("MainVm_FilterFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forwarded.
+        /// </summary>
+        public static string MainVm_FilterForwarded {
+            get {
+                return ResourceManager.GetString("MainVm_FilterForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read.
+        /// </summary>
+        public static string MainVm_FilterRead {
+            get {
+                return ResourceManager.GetString("MainVm_FilterRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replied.
+        /// </summary>
+        public static string MainVm_FilterReplied {
+            get {
+                return ResourceManager.GetString("MainVm_FilterReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To Me.
+        /// </summary>
+        public static string MainVm_FilterToMe {
+            get {
+                return ResourceManager.GetString("MainVm_FilterToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unread.
+        /// </summary>
+        public static string MainVm_FilterUnread {
+            get {
+                return ResourceManager.GetString("MainVm_FilterUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched.
+        /// </summary>
+        public static string MainVm_FilterWatched {
+            get {
+                return ResourceManager.GetString("MainVm_FilterWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to With Attachments.
+        /// </summary>
+        public static string MainVm_FilterWithAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_FilterWithAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged.
+        /// </summary>
+        public static string MainVm_Flagged {
+            get {
+                return ResourceManager.GetString("MainVm_Flagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged {0} message.
+        /// </summary>
+        public static string MainVm_FlaggedCount_One {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged {0} messages.
+        /// </summary>
+        public static string MainVm_FlaggedCount_Other {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged {0} message: {1}.
+        /// </summary>
+        public static string MainVm_FlaggedCountAs_One {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedCountAs_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged {0} messages: {1}.
+        /// </summary>
+        public static string MainVm_FlaggedCountAs_Other {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedCountAs_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged messages load cancelled..
+        /// </summary>
+        public static string MainVm_FlaggedLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} flagged message..
+        /// </summary>
+        public static string MainVm_FlaggedMessages_One {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} flagged messages..
+        /// </summary>
+        public static string MainVm_FlaggedMessages_Other {
+            get {
+                return ResourceManager.GetString("MainVm_FlaggedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is already in {1}..
+        /// </summary>
+        public static string MainVm_FolderAlreadyIn {
+            get {
+                return ResourceManager.GetString("MainVm_FolderAlreadyIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is already at the top level..
+        /// </summary>
+        public static string MainVm_FolderAlreadyTopLevel {
+            get {
+                return ResourceManager.GetString("MainVm_FolderAlreadyTopLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is already at the top level of {1}..
+        /// </summary>
+        public static string MainVm_FolderAlreadyTopLevelOf {
+            get {
+                return ResourceManager.GetString("MainVm_FolderAlreadyTopLevelOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; copied..
+        /// </summary>
+        public static string MainVm_FolderCopied {
+            get {
+                return ResourceManager.GetString("MainVm_FolderCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; copied to the top level..
+        /// </summary>
+        public static string MainVm_FolderCopiedTopLevel {
+            get {
+                return ResourceManager.GetString("MainVm_FolderCopiedTopLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; created..
+        /// </summary>
+        public static string MainVm_FolderCreated {
+            get {
+                return ResourceManager.GetString("MainVm_FolderCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; created, but the folder list could not be refreshed..
+        /// </summary>
+        public static string MainVm_FolderCreatedNoRefresh {
+            get {
+                return ResourceManager.GetString("MainVm_FolderCreatedNoRefresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; deleted..
+        /// </summary>
+        public static string MainVm_FolderDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_FolderDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} -- {1}.
+        /// </summary>
+        public static string MainVm_FolderInAccount {
+            get {
+                return ResourceManager.GetString("MainVm_FolderInAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} in {1}.
+        /// </summary>
+        public static string MainVm_FolderInAccountName {
+            get {
+                return ResourceManager.GetString("MainVm_FolderInAccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; moved..
+        /// </summary>
+        public static string MainVm_FolderMoved {
+            get {
+                return ResourceManager.GetString("MainVm_FolderMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; moved to the top level..
+        /// </summary>
+        public static string MainVm_FolderMovedTopLevel {
+            get {
+                return ResourceManager.GetString("MainVm_FolderMovedTopLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder &apos;{0}&apos; was not deleted..
+        /// </summary>
+        public static string MainVm_FolderNotDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_FolderNotDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder is now empty..
+        /// </summary>
+        public static string MainVm_FolderNowEmpty {
+            get {
+                return ResourceManager.GetString("MainVm_FolderNowEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is taking a long time to load. The server is slow to answer..
+        /// </summary>
+        public static string MainVm_FolderSlow {
+            get {
+                return ResourceManager.GetString("MainVm_FolderSlow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folders are still loading..
+        /// </summary>
+        public static string MainVm_FoldersStillLoading {
+            get {
+                return ResourceManager.GetString("MainVm_FoldersStillLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder view reset..
+        /// </summary>
+        public static string MainVm_FolderViewReset {
+            get {
+                return ResourceManager.GetString("MainVm_FolderViewReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft 365 mail is doing a one-time re-sync — this may take a few minutes..
+        /// </summary>
+        public static string MainVm_ImmutableIdRebuild {
+            get {
+                return ResourceManager.GetString("MainVm_ImmutableIdRebuild", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is this account&apos;s Inbox, so it cannot be deleted..
+        /// </summary>
+        public static string MainVm_InboxCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_InboxCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In progress.
+        /// </summary>
+        public static string MainVm_InProgress {
+            get {
+                return ResourceManager.GetString("MainVm_InProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot send calendar response: account not found..
+        /// </summary>
+        public static string MainVm_InviteAccountNotFound {
+            get {
+                return ResourceManager.GetString("MainVm_InviteAccountNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot send calendar response: the account for this message isn&apos;t available..
+        /// </summary>
+        public static string MainVm_InviteAccountUnavailable {
+            get {
+                return ResourceManager.GetString("MainVm_InviteAccountUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This invitation can&apos;t be answered right now. Open it again from the message list and try once it has loaded..
+        /// </summary>
+        public static string MainVm_InviteNotReady {
+            get {
+                return ResourceManager.GetString("MainVm_InviteNotReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original invitation email is no longer available, so a response can&apos;t be sent..
+        /// </summary>
+        public static string MainVm_InviteOriginalGone {
+            get {
+                return ResourceManager.GetString("MainVm_InviteOriginalGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original invitation email couldn&apos;t be opened, so a response can&apos;t be sent..
+        /// </summary>
+        public static string MainVm_InviteOriginalNotOpened {
+            get {
+                return ResourceManager.GetString("MainVm_InviteOriginalNotOpened", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message was not deleted, because {1} has no Trash folder..
+        /// </summary>
+        public static string MainVm_KeptNoTrash_One {
+            get {
+                return ResourceManager.GetString("MainVm_KeptNoTrash_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages were not deleted, because {1} has no Trash folder..
+        /// </summary>
+        public static string MainVm_KeptNoTrash_Other {
+            get {
+                return ResourceManager.GetString("MainVm_KeptNoTrash_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message was not deleted, because {1} have no Trash folder..
+        /// </summary>
+        public static string MainVm_KeptNoTrashAccounts_One {
+            get {
+                return ResourceManager.GetString("MainVm_KeptNoTrashAccounts_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages were not deleted, because {1} have no Trash folder..
+        /// </summary>
+        public static string MainVm_KeptNoTrashAccounts_Other {
+            get {
+                return ResourceManager.GetString("MainVm_KeptNoTrashAccounts_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} load cancelled..
+        /// </summary>
+        public static string MainVm_LoadCancelledName {
+            get {
+                return ResourceManager.GetString("MainVm_LoadCancelledName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading All Mail….
+        /// </summary>
+        public static string MainVm_LoadingAllMail {
+            get {
+                return ResourceManager.GetString("MainVm_LoadingAllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading flagged messages….
+        /// </summary>
+        public static string MainVm_LoadingFlagged {
+            get {
+                return ResourceManager.GetString("MainVm_LoadingFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading message….
+        /// </summary>
+        public static string MainVm_LoadingMessage {
+            get {
+                return ResourceManager.GetString("MainVm_LoadingMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading {0}….
+        /// </summary>
+        public static string MainVm_LoadingName {
+            get {
+                return ResourceManager.GetString("MainVm_LoadingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading watched conversations….
+        /// </summary>
+        public static string MainVm_LoadingWatched {
+            get {
+                return ResourceManager.GetString("MainVm_LoadingWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar.
+        /// </summary>
+        public static string MainVm_LocalCalendar {
+            get {
+                return ResourceManager.GetString("MainVm_LocalCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail from {0}.
+        /// </summary>
+        public static string MainVm_MailFrom {
+            get {
+                return ResourceManager.GetString("MainVm_MailFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail to {0}.
+        /// </summary>
+        public static string MainVm_MailTo {
+            get {
+                return ResourceManager.GetString("MainVm_MailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marked message as read..
+        /// </summary>
+        public static string MainVm_MarkedRead_One {
+            get {
+                return ResourceManager.GetString("MainVm_MarkedRead_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marked {0} messages as read..
+        /// </summary>
+        public static string MainVm_MarkedRead_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MarkedRead_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message.
+        /// </summary>
+        public static string MainVm_MessageCount_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessageCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages.
+        /// </summary>
+        public static string MainVm_MessageCount_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessageCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message list load cancelled..
+        /// </summary>
+        public static string MainVm_MessageListLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_MessageListLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message load cancelled..
+        /// </summary>
+        public static string MainVm_MessageLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_MessageLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message loaded..
+        /// </summary>
+        public static string MainVm_MessageLoaded {
+            get {
+                return ResourceManager.GetString("MainVm_MessageLoaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message was not deleted..
+        /// </summary>
+        public static string MainVm_MessageNotDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_MessageNotDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message is not available offline..
+        /// </summary>
+        public static string MainVm_MessageNotOffline {
+            get {
+                return ResourceManager.GetString("MainVm_MessageNotOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages across all accounts..
+        /// </summary>
+        public static string MainVm_MessagesAcrossAccounts {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesAcrossAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages (checking for new…).
+        /// </summary>
+        public static string MainVm_MessagesCheckingForNew {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCheckingForNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message copied..
+        /// </summary>
+        public static string MainVm_MessagesCopied_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCopied_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages copied..
+        /// </summary>
+        public static string MainVm_MessagesCopied_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCopied_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages..
+        /// </summary>
+        public static string MainVm_MessagesCount {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages.
+        /// </summary>
+        public static string MainVm_MessagesCountNoPeriod {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCountNoPeriod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message cut..
+        /// </summary>
+        public static string MainVm_MessagesCut_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCut_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages cut..
+        /// </summary>
+        public static string MainVm_MessagesCut_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesCut_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message found.
+        /// </summary>
+        public static string MainVm_MessagesFound_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesFound_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages found.
+        /// </summary>
+        public static string MainVm_MessagesFound_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesFound_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message from {1}..
+        /// </summary>
+        public static string MainVm_MessagesFrom_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesFrom_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages from {1}..
+        /// </summary>
+        public static string MainVm_MessagesFrom_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesFrom_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages in {1}..
+        /// </summary>
+        public static string MainVm_MessagesIn {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message in {1}..
+        /// </summary>
+        public static string MainVm_MessagesInCounted_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesInCounted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages in {1}..
+        /// </summary>
+        public static string MainVm_MessagesInCounted_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesInCounted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message loaded..
+        /// </summary>
+        public static string MainVm_MessagesLoaded_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesLoaded_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages loaded..
+        /// </summary>
+        public static string MainVm_MessagesLoaded_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesLoaded_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message loaded so far..
+        /// </summary>
+        public static string MainVm_MessagesLoadedSoFar_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesLoadedSoFar_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages loaded so far..
+        /// </summary>
+        public static string MainVm_MessagesLoadedSoFar_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesLoadedSoFar_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages loaded..
+        /// </summary>
+        public static string MainVm_MessagesLoadedStatus {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesLoadedStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The messages were not deleted..
+        /// </summary>
+        public static string MainVm_MessagesNotDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesNotDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message to {1}..
+        /// </summary>
+        public static string MainVm_MessagesTo_One {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesTo_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages to {1}..
+        /// </summary>
+        public static string MainVm_MessagesTo_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MessagesTo_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is taking too long to load. Try again..
+        /// </summary>
+        public static string MainVm_MessageTooSlow {
+            get {
+                return ResourceManager.GetString("MainVm_MessageTooSlow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agenda.
+        /// </summary>
+        public static string MainVm_ModeAgenda {
+            get {
+                return ResourceManager.GetString("MainVm_ModeAgenda", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Agenda.
+        /// </summary>
+        public static string MainVm_ModeAgendaHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeAgendaHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversations.
+        /// </summary>
+        public static string MainVm_ModeConversations {
+            get {
+                return ResourceManager.GetString("MainVm_ModeConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Conversations.
+        /// </summary>
+        public static string MainVm_ModeConversationsHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeConversationsHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day.
+        /// </summary>
+        public static string MainVm_ModeDay {
+            get {
+                return ResourceManager.GetString("MainVm_ModeDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Day.
+        /// </summary>
+        public static string MainVm_ModeDayHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeDayHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string MainVm_ModeFrom {
+            get {
+                return ResourceManager.GetString("MainVm_ModeFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _From.
+        /// </summary>
+        public static string MainVm_ModeFromHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeFromHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages.
+        /// </summary>
+        public static string MainVm_ModeMessages {
+            get {
+                return ResourceManager.GetString("MainVm_ModeMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Messages.
+        /// </summary>
+        public static string MainVm_ModeMessagesHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeMessagesHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Month.
+        /// </summary>
+        public static string MainVm_ModeMonth {
+            get {
+                return ResourceManager.GetString("MainVm_ModeMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to M_onth.
+        /// </summary>
+        public static string MainVm_ModeMonthHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeMonthHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string MainVm_ModeTo {
+            get {
+                return ResourceManager.GetString("MainVm_ModeTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _To.
+        /// </summary>
+        public static string MainVm_ModeToHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeToHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Week.
+        /// </summary>
+        public static string MainVm_ModeWeek {
+            get {
+                return ResourceManager.GetString("MainVm_ModeWeek", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Week.
+        /// </summary>
+        public static string MainVm_ModeWeekHeader {
+            get {
+                return ResourceManager.GetString("MainVm_ModeWeekHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move cancelled..
+        /// </summary>
+        public static string MainVm_MoveCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_MoveCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved {0} of {1} messages to {2}..
+        /// </summary>
+        public static string MainVm_MovedSome {
+            get {
+                return ResourceManager.GetString("MainVm_MovedSome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message moved to {1}..
+        /// </summary>
+        public static string MainVm_MovedTo_One {
+            get {
+                return ResourceManager.GetString("MainVm_MovedTo_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages moved to {1}..
+        /// </summary>
+        public static string MainVm_MovedTo_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MovedTo_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving folder &apos;{0}&apos;….
+        /// </summary>
+        public static string MainVm_MovingFolder {
+            get {
+                return ResourceManager.GetString("MainVm_MovingFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving message….
+        /// </summary>
+        public static string MainVm_MovingMessages_One {
+            get {
+                return ResourceManager.GetString("MainVm_MovingMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving {0} messages….
+        /// </summary>
+        public static string MainVm_MovingMessages_Other {
+            get {
+                return ResourceManager.GetString("MainVm_MovingMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moving {0} of {1}….
+        /// </summary>
+        public static string MainVm_MovingProgress {
+            get {
+                return ResourceManager.GetString("MainVm_MovingProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Never synced.
+        /// </summary>
+        public static string MainVm_NeverSynced {
+            get {
+                return ResourceManager.GetString("MainVm_NeverSynced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No accounts could be connected..
+        /// </summary>
+        public static string MainVm_NoAccountsConnected {
+            get {
+                return ResourceManager.GetString("MainVm_NoAccountsConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No active client-side rules.
+        /// </summary>
+        public static string MainVm_NoActiveRules {
+            get {
+                return ResourceManager.GetString("MainVm_NoActiveRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Archive folder for this account. Press Shift+F10 on a folder and choose Set as Archive Folder..
+        /// </summary>
+        public static string MainVm_NoArchiveFolder {
+            get {
+                return ResourceManager.GetString("MainVm_NoArchiveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message has no attachments..
+        /// </summary>
+        public static string MainVm_NoAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_NoAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No default calendar is set. New appointments already start on Local Calendar..
+        /// </summary>
+        public static string MainVm_NoDefaultCalendar {
+            get {
+                return ResourceManager.GetString("MainVm_NoDefaultCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No flagged messages..
+        /// </summary>
+        public static string MainVm_NoFlagged {
+            get {
+                return ResourceManager.GetString("MainVm_NoFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages.
+        /// </summary>
+        public static string MainVm_NoMessages {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages across connected accounts..
+        /// </summary>
+        public static string MainVm_NoMessagesAcrossAccounts {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessagesAcrossAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No message is selected..
+        /// </summary>
+        public static string MainVm_NoMessageSelected {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessageSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages found.
+        /// </summary>
+        public static string MainVm_NoMessagesFound {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessagesFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages from {0}..
+        /// </summary>
+        public static string MainVm_NoMessagesFrom {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessagesFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages in {0}..
+        /// </summary>
+        public static string MainVm_NoMessagesIn {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessagesIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages to {0}..
+        /// </summary>
+        public static string MainVm_NoMessagesTo {
+            get {
+                return ResourceManager.GetString("MainVm_NoMessagesTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None of the selected messages have attachments..
+        /// </summary>
+        public static string MainVm_NoneHaveAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_NoneHaveAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None of the messages that could be read have attachments..
+        /// </summary>
+        public static string MainVm_NoneReadableHaveAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_NoneReadableHaveAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No password stored for {0}..
+        /// </summary>
+        public static string MainVm_NoPasswordStored {
+            get {
+                return ResourceManager.GetString("MainVm_NoPasswordStored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No startup folder is set. QuickMail already opens in All Mail..
+        /// </summary>
+        public static string MainVm_NoStartupFolder {
+            get {
+                return ResourceManager.GetString("MainVm_NoStartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (no subject).
+        /// </summary>
+        public static string MainVm_NoSubject {
+            get {
+                return ResourceManager.GetString("MainVm_NoSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They can be pasted into a folder, but not as files: {0}.
+        /// </summary>
+        public static string MainVm_NotAsFiles {
+            get {
+                return ResourceManager.GetString("MainVm_NotAsFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is not a single calendar, so it cannot be the default. Choose Local Calendar, an account, or one of its calendars..
+        /// </summary>
+        public static string MainVm_NotASingleCalendar {
+            get {
+                return ResourceManager.GetString("MainVm_NotASingleCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be downloaded from the server..
+        /// </summary>
+        public static string MainVm_NotDownloaded_One {
+            get {
+                return ResourceManager.GetString("MainVm_NotDownloaded_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be downloaded from the server..
+        /// </summary>
+        public static string MainVm_NotDownloaded_Other {
+            get {
+                return ResourceManager.GetString("MainVm_NotDownloaded_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing to paste. Copy or cut messages first..
+        /// </summary>
+        public static string MainVm_NothingToPaste {
+            get {
+                return ResourceManager.GetString("MainVm_NothingToPaste", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} has no Trash folder, so deleted messages cannot be recovered..
+        /// </summary>
+        public static string MainVm_NoTrashCannotRecover {
+            get {
+                return ResourceManager.GetString("MainVm_NoTrashCannotRecover", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No trash folder found..
+        /// </summary>
+        public static string MainVm_NoTrashFolderFound {
+            get {
+                return ResourceManager.GetString("MainVm_NoTrashFolderFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No trash folder found for {0}..
+        /// </summary>
+        public static string MainVm_NoTrashFolderFoundFor {
+            get {
+                return ResourceManager.GetString("MainVm_NoTrashFolderFoundFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be saved: {1}.
+        /// </summary>
+        public static string MainVm_NotSaved_One {
+            get {
+                return ResourceManager.GetString("MainVm_NotSaved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be saved: {1}.
+        /// </summary>
+        public static string MainVm_NotSaved_Other {
+            get {
+                return ResourceManager.GetString("MainVm_NotSaved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No updates available — running version {0}.
+        /// </summary>
+        public static string MainVm_NoUpdates {
+            get {
+                return ResourceManager.GetString("MainVm_NoUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation..
+        /// </summary>
+        public static string MainVm_NoWatched {
+            get {
+                return ResourceManager.GetString("MainVm_NoWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offline.
+        /// </summary>
+        public static string MainVm_Offline {
+            get {
+                return ResourceManager.GetString("MainVm_Offline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offline — could not load {0}..
+        /// </summary>
+        public static string MainVm_OfflineCouldNotLoad {
+            get {
+                return ResourceManager.GetString("MainVm_OfflineCouldNotLoad", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offline — no cached messages..
+        /// </summary>
+        public static string MainVm_OfflineNoCached {
+            get {
+                return ResourceManager.GetString("MainVm_OfflineNoCached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offline — no cached messages in {0}..
+        /// </summary>
+        public static string MainVm_OfflineNoCachedIn {
+            get {
+                return ResourceManager.GetString("MainVm_OfflineNoCachedIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Online mode — connecting….
+        /// </summary>
+        public static string MainVm_OnlineModeConnecting {
+            get {
+                return ResourceManager.GetString("MainVm_OnlineModeConnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Online mode — offline. Nothing to show until the connection returns..
+        /// </summary>
+        public static string MainVm_OnlineModeOffline {
+            get {
+                return ResourceManager.GetString("MainVm_OnlineModeOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is only one account, so there is nothing to reorder..
+        /// </summary>
+        public static string MainVm_OnlyOneAccount {
+            get {
+                return ResourceManager.GetString("MainVm_OnlyOneAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening draft….
+        /// </summary>
+        public static string MainVm_OpeningDraft {
+            get {
+                return ResourceManager.GetString("MainVm_OpeningDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the original could not be downloaded..
+        /// </summary>
+        public static string MainVm_OriginalNotDownloaded {
+            get {
+                return ResourceManager.GetString("MainVm_OriginalNotDownloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} more was copied there, but its original could not be removed: {1}.
+        /// </summary>
+        public static string MainVm_OriginalsNotRemoved_One {
+            get {
+                return ResourceManager.GetString("MainVm_OriginalsNotRemoved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} more were copied there, but their originals could not be removed: {1}.
+        /// </summary>
+        public static string MainVm_OriginalsNotRemoved_Other {
+            get {
+                return ResourceManager.GetString("MainVm_OriginalsNotRemoved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages waiting in the Outbox have no attachments to save until they are sent..
+        /// </summary>
+        public static string MainVm_OutboxNoAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_OutboxNoAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message&apos;s pictures could not be downloaded..
+        /// </summary>
+        public static string MainVm_PicturesNotDownloaded {
+            get {
+                return ResourceManager.GetString("MainVm_PicturesNotDownloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is one of the four built-in folders of a POP3 account, so it cannot be deleted..
+        /// </summary>
+        public static string MainVm_Pop3BuiltInCannotDelete {
+            get {
+                return ResourceManager.GetString("MainVm_Pop3BuiltInCannotDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is one of the four built-in folders of a POP3 account, so it cannot be moved..
+        /// </summary>
+        public static string MainVm_Pop3BuiltInCannotMove {
+            get {
+                return ResourceManager.GetString("MainVm_Pop3BuiltInCannotMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ready.
+        /// </summary>
+        public static string MainVm_Ready {
+            get {
+                return ResourceManager.GetString("MainVm_Ready", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reminder. {1} in {0} minute, at {2:t}..
+        /// </summary>
+        public static string MainVm_Reminder_One {
+            get {
+                return ResourceManager.GetString("MainVm_Reminder_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reminder. {1} in {0} minutes, at {2:t}..
+        /// </summary>
+        public static string MainVm_Reminder_Other {
+            get {
+                return ResourceManager.GetString("MainVm_Reminder_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In {0} minute, at {1:t}.
+        /// </summary>
+        public static string MainVm_ReminderBody_One {
+            get {
+                return ResourceManager.GetString("MainVm_ReminderBody_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In {0} minutes, at {1:t}.
+        /// </summary>
+        public static string MainVm_ReminderBody_Other {
+            get {
+                return ResourceManager.GetString("MainVm_ReminderBody_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In {0} minute, at {1:t}. {2}.
+        /// </summary>
+        public static string MainVm_ReminderBodyAt_One {
+            get {
+                return ResourceManager.GetString("MainVm_ReminderBodyAt_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to In {0} minutes, at {1:t}. {2}.
+        /// </summary>
+        public static string MainVm_ReminderBodyAt_Other {
+            get {
+                return ResourceManager.GetString("MainVm_ReminderBodyAt_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the account &apos;{0}&apos;? This only removes it from QuickMail — your mail on the server is not affected..
+        /// </summary>
+        public static string MainVm_RemoveAccountQuestion {
+            get {
+                return ResourceManager.GetString("MainVm_RemoveAccountQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove Account.
+        /// </summary>
+        public static string MainVm_RemoveAccountTitle {
+            get {
+                return ResourceManager.GetString("MainVm_RemoveAccountTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removing &apos;{1}&apos; will also remove its shared mailbox: {2}. This only removes them from QuickMail — your mail on the server is not affected..
+        /// </summary>
+        public static string MainVm_RemoveAccountWithShared_One {
+            get {
+                return ResourceManager.GetString("MainVm_RemoveAccountWithShared_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removing &apos;{1}&apos; will also remove its shared mailboxes: {2}. This only removes them from QuickMail — your mail on the server is not affected..
+        /// </summary>
+        public static string MainVm_RemoveAccountWithShared_Other {
+            get {
+                return ResourceManager.GetString("MainVm_RemoveAccountWithShared_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t send your reply. You can try again..
+        /// </summary>
+        public static string MainVm_ReplyFailedCard {
+            get {
+                return ResourceManager.GetString("MainVm_ReplyFailedCard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to send calendar response: {0}.
+        /// </summary>
+        public static string MainVm_ResponseFailed {
+            get {
+                return ResourceManager.GetString("MainVm_ResponseFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar response sent: {0} — {1}..
+        /// </summary>
+        public static string MainVm_ResponseSent {
+            get {
+                return ResourceManager.GetString("MainVm_ResponseSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar response sent: accepted — {0}..
+        /// </summary>
+        public static string MainVm_ResponseSentAccepted {
+            get {
+                return ResourceManager.GetString("MainVm_ResponseSentAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar response sent: declined — {0}..
+        /// </summary>
+        public static string MainVm_ResponseSentDeclined {
+            get {
+                return ResourceManager.GetString("MainVm_ResponseSentDeclined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar response sent: tentatively accepted — {0}..
+        /// </summary>
+        public static string MainVm_ResponseSentTentative {
+            get {
+                return ResourceManager.GetString("MainVm_ResponseSentTentative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The rest could not be moved: {0}.
+        /// </summary>
+        public static string MainVm_RestNotMoved {
+            get {
+                return ResourceManager.GetString("MainVm_RestNotMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule for {0}.
+        /// </summary>
+        public static string MainVm_RuleFor {
+            get {
+                return ResourceManager.GetString("MainVm_RuleFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Client-side rules can&apos;t be read.
+        /// </summary>
+        public static string MainVm_RulesCantBeRead {
+            get {
+                return ResourceManager.GetString("MainVm_RulesCantBeRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Client-side rules: {0} active, {1} disabled — Last run: {2}.
+        /// </summary>
+        public static string MainVm_RulesStatus {
+            get {
+                return ResourceManager.GetString("MainVm_RulesStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Client-side rules: {0} active, {1} disabled — Last run: {2} matched ({3}).
+        /// </summary>
+        public static string MainVm_RulesStatusMatched {
+            get {
+                return ResourceManager.GetString("MainVm_RulesStatusMatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Client-side rules: {0} active, {1} disabled — Last run: {2} matched (not yet run).
+        /// </summary>
+        public static string MainVm_RulesStatusMatchedNotRun {
+            get {
+                return ResourceManager.GetString("MainVm_RulesStatusMatchedNotRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Client-side rules: {0} active, {1} disabled — Last run: not yet run.
+        /// </summary>
+        public static string MainVm_RulesStatusNotRun {
+            get {
+                return ResourceManager.GetString("MainVm_RulesStatusNotRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} attachment..
+        /// </summary>
+        public static string MainVm_SavedAttachments_One {
+            get {
+                return ResourceManager.GetString("MainVm_SavedAttachments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} attachments..
+        /// </summary>
+        public static string MainVm_SavedAttachments_Other {
+            get {
+                return ResourceManager.GetString("MainVm_SavedAttachments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0}..
+        /// </summary>
+        public static string MainVm_SavedFile {
+            get {
+                return ResourceManager.GetString("MainVm_SavedFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving attachments….
+        /// </summary>
+        public static string MainVm_SavingAttachments {
+            get {
+                return ResourceManager.GetString("MainVm_SavingAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searching for mail from {0}….
+        /// </summary>
+        public static string MainVm_SearchingMailFrom {
+            get {
+                return ResourceManager.GetString("MainVm_SearchingMailFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searching for mail to {0}….
+        /// </summary>
+        public static string MainVm_SearchingMailTo {
+            get {
+                return ResourceManager.GetString("MainVm_SearchingMailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Security Warning.
+        /// </summary>
+        public static string MainVm_SecurityWarningTitle {
+            get {
+                return ResourceManager.GetString("MainVm_SecurityWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select an account first..
+        /// </summary>
+        public static string MainVm_SelectAccountFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SelectAccountFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a calendar in the folder tree first..
+        /// </summary>
+        public static string MainVm_SelectCalendarFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SelectCalendarFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a folder in the folder tree first..
+        /// </summary>
+        public static string MainVm_SelectFolderFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SelectFolderFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a message to create a rule from..
+        /// </summary>
+        public static string MainVm_SelectMessageForRule {
+            get {
+                return ResourceManager.GetString("MainVm_SelectMessageForRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select messages to copy first..
+        /// </summary>
+        public static string MainVm_SelectToCopyFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SelectToCopyFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select messages to cut first..
+        /// </summary>
+        public static string MainVm_SelectToCutFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SelectToCutFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sending your reply….
+        /// </summary>
+        public static string MainVm_SendingReply {
+            get {
+                return ResourceManager.GetString("MainVm_SendingReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The mail server did not answer in time..
+        /// </summary>
+        public static string MainVm_ServerDidNotAnswer {
+            get {
+                return ResourceManager.GetString("MainVm_ServerDidNotAnswer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server returned an empty message..
+        /// </summary>
+        public static string MainVm_ServerReturnedEmpty {
+            get {
+                return ResourceManager.GetString("MainVm_ServerReturnedEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settings for {0} changed while it was connecting. Connecting with the new settings..
+        /// </summary>
+        public static string MainVm_SettingsChangedWhileConnecting {
+            get {
+                return ResourceManager.GetString("MainVm_SettingsChangedWhileConnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules for the shared mailbox {0} are managed in Outlook..
+        /// </summary>
+        public static string MainVm_SharedMailboxRules {
+            get {
+                return ResourceManager.GetString("MainVm_SharedMailboxRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules for this shared mailbox are managed in Outlook.
+        /// </summary>
+        public static string MainVm_SharedMailboxRulesStatus {
+            get {
+                return ResourceManager.GetString("MainVm_SharedMailboxRulesStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Showing {0} cached message — the server is slow to answer..
+        /// </summary>
+        public static string MainVm_ShowingCachedSlow_One {
+            get {
+                return ResourceManager.GetString("MainVm_ShowingCachedSlow_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Showing {0} cached messages — the server is slow to answer..
+        /// </summary>
+        public static string MainVm_ShowingCachedSlow_Other {
+            get {
+                return ResourceManager.GetString("MainVm_ShowingCachedSlow_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A → Z.
+        /// </summary>
+        public static string MainVm_SortAToZ {
+            get {
+                return ResourceManager.GetString("MainVm_SortAToZ", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fewest Messages.
+        /// </summary>
+        public static string MainVm_SortFewestMessages {
+            get {
+                return ResourceManager.GetString("MainVm_SortFewestMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged First.
+        /// </summary>
+        public static string MainVm_SortFlaggedFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SortFlaggedFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Most Messages.
+        /// </summary>
+        public static string MainVm_SortMostMessages {
+            get {
+                return ResourceManager.GetString("MainVm_SortMostMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Oldest First.
+        /// </summary>
+        public static string MainVm_SortOldestFirst {
+            get {
+                return ResourceManager.GetString("MainVm_SortOldestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Z → A.
+        /// </summary>
+        public static string MainVm_SortZToA {
+            get {
+                return ResourceManager.GetString("MainVm_SortZToA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a standard folder, so it cannot be deleted..
+        /// </summary>
+        public static string MainVm_StandardFolderCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_StandardFolderCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The account for startup folder &apos;{0}&apos; is no longer set up — showing All Mail..
+        /// </summary>
+        public static string MainVm_StartupAccountGone {
+            get {
+                return ResourceManager.GetString("MainVm_StartupAccountGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup folder &apos;{0}&apos; cleared. QuickMail will open in All Mail..
+        /// </summary>
+        public static string MainVm_StartupFolderCleared {
+            get {
+                return ResourceManager.GetString("MainVm_StartupFolderCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup folder &apos;{0}&apos; was not found — showing All Mail..
+        /// </summary>
+        public static string MainVm_StartupFolderNotFound {
+            get {
+                return ResourceManager.GetString("MainVm_StartupFolderNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail will open in {0}..
+        /// </summary>
+        public static string MainVm_StartupFolderSet {
+            get {
+                return ResourceManager.GetString("MainVm_StartupFolderSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup folder &apos;{0}&apos; is no longer available — showing All Mail..
+        /// </summary>
+        public static string MainVm_StartupFolderUnavailable {
+            get {
+                return ResourceManager.GetString("MainVm_StartupFolderUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a calendar, not a mail folder, so QuickMail cannot start there..
+        /// </summary>
+        public static string MainVm_StartupIsCalendar {
+            get {
+                return ResourceManager.GetString("MainVm_StartupIsCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is a view, not a folder, so it cannot be the startup folder..
+        /// </summary>
+        public static string MainVm_StartupIsView {
+            get {
+                return ResourceManager.GetString("MainVm_StartupIsView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The startup view &apos;{0}&apos; no longer exists — showing All Mail..
+        /// </summary>
+        public static string MainVm_StartupViewGone {
+            get {
+                return ResourceManager.GetString("MainVm_StartupViewGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopped watching: {0}.
+        /// </summary>
+        public static string MainVm_StoppedWatching {
+            get {
+                return ResourceManager.GetString("MainVm_StoppedWatching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: 1 Year.
+        /// </summary>
+        public static string MainVm_Sync1Year {
+            get {
+                return ResourceManager.GetString("MainVm_Sync1Year", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: 30 Days.
+        /// </summary>
+        public static string MainVm_Sync30Days {
+            get {
+                return ResourceManager.GetString("MainVm_Sync30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: 6 Months.
+        /// </summary>
+        public static string MainVm_Sync6Months {
+            get {
+                return ResourceManager.GetString("MainVm_Sync6Months", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: 7 Days.
+        /// </summary>
+        public static string MainVm_Sync7Days {
+            get {
+                return ResourceManager.GetString("MainVm_Sync7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync: All.
+        /// </summary>
+        public static string MainVm_SyncAll {
+            get {
+                return ResourceManager.GetString("MainVm_SyncAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync complete..
+        /// </summary>
+        public static string MainVm_SyncComplete {
+            get {
+                return ResourceManager.GetString("MainVm_SyncComplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Synced {0:t}.
+        /// </summary>
+        public static string MainVm_SyncedAt {
+            get {
+                return ResourceManager.GetString("MainVm_SyncedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Synced {0} of {1} folders..
+        /// </summary>
+        public static string MainVm_SyncedFolders {
+            get {
+                return ResourceManager.GetString("MainVm_SyncedFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync error: {0}.
+        /// </summary>
+        public static string MainVm_SyncError {
+            get {
+                return ResourceManager.GetString("MainVm_SyncError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncing mail….
+        /// </summary>
+        public static string MainVm_SyncingMail {
+            get {
+                return ResourceManager.GetString("MainVm_SyncingMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All mail.
+        /// </summary>
+        public static string MainVm_SyncWindowAll {
+            get {
+                return ResourceManager.GetString("MainVm_SyncWindowAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last {0} days.
+        /// </summary>
+        public static string MainVm_SyncWindowDays {
+            get {
+                return ResourceManager.GetString("MainVm_SyncWindowDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tab moved to position {0}..
+        /// </summary>
+        public static string MainVm_TabMoved {
+            get {
+                return ResourceManager.GetString("MainVm_TabMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tab {0} of {1}: {2}..
+        /// </summary>
+        public static string MainVm_TabPosition {
+            get {
+                return ResourceManager.GetString("MainVm_TabPosition", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme changed to {0}..
+        /// </summary>
+        public static string MainVm_ThemeChanged {
+            get {
+                return ResourceManager.GetString("MainVm_ThemeChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account.
+        /// </summary>
+        public static string MainVm_ThisAccount {
+            get {
+                return ResourceManager.GetString("MainVm_ThisAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many to copy as files too; you can paste them into a folder..
+        /// </summary>
+        public static string MainVm_TooManyForFiles {
+            get {
+                return ResourceManager.GetString("MainVm_TooManyForFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Top of list.
+        /// </summary>
+        public static string MainVm_TopOfList {
+            get {
+                return ResourceManager.GetString("MainVm_TopOfList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trash was already empty..
+        /// </summary>
+        public static string MainVm_TrashAlreadyEmpty {
+            get {
+                return ResourceManager.GetString("MainVm_TrashAlreadyEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is this account&apos;s Trash folder, so it cannot be deleted..
+        /// </summary>
+        public static string MainVm_TrashCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("MainVm_TrashCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permanently delete this message? It can&apos;t be recovered..
+        /// </summary>
+        public static string MainVm_TrashDeleteAll_One {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteAll_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permanently delete these {0} messages? They can&apos;t be recovered..
+        /// </summary>
+        public static string MainVm_TrashDeleteAll_Other {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteAll_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other message will be moved to Trash..
+        /// </summary>
+        public static string MainVm_TrashDeleteRest_One {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteRest_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other {0} will be moved to Trash..
+        /// </summary>
+        public static string MainVm_TrashDeleteRest_Other {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteRest_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of these {1} messages is in Trash and will be deleted permanently. It can&apos;t be recovered. {2}.
+        /// </summary>
+        public static string MainVm_TrashDeleteSome_One {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteSome_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of these {1} messages are in Trash and will be deleted permanently. They can&apos;t be recovered. {2}.
+        /// </summary>
+        public static string MainVm_TrashDeleteSome_Other {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteSome_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MainVm_TrashDeleteTitle {
+            get {
+                return ResourceManager.GetString("MainVm_TrashDeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trash emptied..
+        /// </summary>
+        public static string MainVm_TrashEmptied {
+            get {
+                return ResourceManager.GetString("MainVm_TrashEmptied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Trash folder for {0} is {1}..
+        /// </summary>
+        public static string MainVm_TrashFolderForIs {
+            get {
+                return ResourceManager.GetString("MainVm_TrashFolderForIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Trash folder is {0}..
+        /// </summary>
+        public static string MainVm_TrashFolderIs {
+            get {
+                return ResourceManager.GetString("MainVm_TrashFolderIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string MainVm_TwoSentences {
+            get {
+                return ResourceManager.GetString("MainVm_TwoSentences", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unflagged.
+        /// </summary>
+        public static string MainVm_Unflagged {
+            get {
+                return ResourceManager.GetString("MainVm_Unflagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unflagged {0} message.
+        /// </summary>
+        public static string MainVm_UnflaggedMessages_One {
+            get {
+                return ResourceManager.GetString("MainVm_UnflaggedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unflagged {0} messages.
+        /// </summary>
+        public static string MainVm_UnflaggedMessages_Other {
+            get {
+                return ResourceManager.GetString("MainVm_UnflaggedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unknown.
+        /// </summary>
+        public static string MainVm_UnknownAccount {
+            get {
+                return ResourceManager.GetString("MainVm_UnknownAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available: v{0}.
+        /// </summary>
+        public static string MainVm_UpdateAvailable {
+            get {
+                return ResourceManager.GetString("MainVm_UpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail update available: version {0}. Check the Help menu..
+        /// </summary>
+        public static string MainVm_UpdateAvailableSpoken {
+            get {
+                return ResourceManager.GetString("MainVm_UpdateAvailableSpoken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update could not be applied right now. QuickMail will try again the next time it starts..
+        /// </summary>
+        public static string MainVm_UpdateNotApplied {
+            get {
+                return ResourceManager.GetString("MainVm_UpdateNotApplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — All.
+        /// </summary>
+        public static string MainVm_ViewAll {
+            get {
+                return ResourceManager.GetString("MainVm_ViewAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View: Conversations.
+        /// </summary>
+        public static string MainVm_ViewConversations {
+            get {
+                return ResourceManager.GetString("MainVm_ViewConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View: From.
+        /// </summary>
+        public static string MainVm_ViewFrom {
+            get {
+                return ResourceManager.GetString("MainVm_ViewFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View: Messages.
+        /// </summary>
+        public static string MainVm_ViewMessages {
+            get {
+                return ResourceManager.GetString("MainVm_ViewMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View: To.
+        /// </summary>
+        public static string MainVm_ViewTo {
+            get {
+                return ResourceManager.GetString("MainVm_ViewTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched Conversations.
+        /// </summary>
+        public static string MainVm_WatchedConversations {
+            get {
+                return ResourceManager.GetString("MainVm_WatchedConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched conversations load cancelled..
+        /// </summary>
+        public static string MainVm_WatchedLoadCancelled {
+            get {
+                return ResourceManager.GetString("MainVm_WatchedLoadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} watched message..
+        /// </summary>
+        public static string MainVm_WatchedMessages_One {
+            get {
+                return ResourceManager.GetString("MainVm_WatchedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} watched messages..
+        /// </summary>
+        public static string MainVm_WatchedMessages_Other {
+            get {
+                return ResourceManager.GetString("MainVm_WatchedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watching conversation: {0}.
+        /// </summary>
+        public static string MainVm_WatchingConversation {
+            get {
+                return ResourceManager.GetString("MainVm_WatchingConversation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} - QuickMail.
+        /// </summary>
+        public static string MainVm_WindowTitle {
+            get {
+                return ResourceManager.GetString("MainVm_WindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — {1} - QuickMail.
+        /// </summary>
+        public static string MainVm_WindowTitleFilter {
+            get {
+                return ResourceManager.GetString("MainVm_WindowTitleFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} - {1}.
+        /// </summary>
+        public static string MainVm_WindowTitleFolderAccount {
+            get {
+                return ResourceManager.GetString("MainVm_WindowTitleFolderAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — Search: {1} - QuickMail.
+        /// </summary>
+        public static string MainVm_WindowTitleSearch {
+            get {
+                return ResourceManager.GetString("MainVm_WindowTitleSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You accepted this meeting. It&apos;s been added to your calendar, and your reply was sent to the organizer..
+        /// </summary>
+        public static string MainVm_YouAccepted {
+            get {
+                return ResourceManager.GetString("MainVm_YouAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You declined this meeting. Your reply was sent to the organizer..
+        /// </summary>
+        public static string MainVm_YouDeclined {
+            get {
+                return ResourceManager.GetString("MainVm_YouDeclined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You {0} this meeting. It&apos;s been added to your calendar, and your reply was sent to the organizer..
+        /// </summary>
+        public static string MainVm_YouResponded {
+            get {
+                return ResourceManager.GetString("MainVm_YouResponded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You tentatively accepted this meeting. It&apos;s been added to your calendar, and your reply was sent to the organizer..
+        /// </summary>
+        public static string MainVm_YouTentativelyAccepted {
+            get {
+                return ResourceManager.GetString("MainVm_YouTentativelyAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _About QuickMail.
         /// </summary>
         public static string MainWindow_AboutQuickMail {

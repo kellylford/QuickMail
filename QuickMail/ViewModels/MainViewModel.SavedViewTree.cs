@@ -55,7 +55,7 @@ public partial class MainViewModel
         // backend answers for that one itself.
         if (folder.AccountId == Guid.Empty || folder.FullName.Length == 0 || folder.FullName[0] == '\0')
             return $"'{node.Label}' is a view, not a folder, so it cannot be deleted.";
-        return FolderCrudRefusal(folder, "deleted");
+        return FolderCrudRefusal(folder, FolderCrudAction.Delete);
     }
 
     /// <summary>
