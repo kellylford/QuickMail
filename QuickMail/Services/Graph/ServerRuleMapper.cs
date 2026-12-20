@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services.Graph;
 
@@ -54,34 +55,35 @@ internal static class ServerRuleMapper
         "senderContains", "subjectContains", "bodyContains", "bodyOrSubjectContains",
     };
 
-    /// <summary>Friendlier labels for the predicates/actions we don't support yet.</summary>
-    private static readonly Dictionary<string, string> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Friendlier labels for the predicates/actions we don't support yet. Each is read when a rule is
+    /// mapped, not when the table is built, so it is in the UI language.</summary>
+    private static readonly Dictionary<string, Func<string>> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["headerContains"] = "header contains",
-        ["recipientContains"] = "recipient contains",
-        ["sentCcMe"] = "sent CC to me",
-        ["sentToOrCcMe"] = "sent to or CC me",
-        ["notSentToMe"] = "not sent to me",
-        ["categories"] = "categories",
-        ["sensitivity"] = "sensitivity",
-        ["messageActionFlag"] = "message flag",
-        ["withinSizeRange"] = "message size",
-        ["isAutomaticForward"] = "automatic forward",
-        ["isMeetingRequest"] = "meeting request",
-        ["isMeetingResponse"] = "meeting response",
-        ["isReadReceipt"] = "read receipt",
-        ["isPermissionControlled"] = "permission controlled",
-        ["isSigned"] = "signed",
-        ["isEncrypted"] = "encrypted",
-        ["isVoicemail"] = "voicemail",
-        ["isApprovalRequest"] = "approval request",
-        ["isAutomaticReply"] = "automatic reply",
-        ["isNonDeliveryReport"] = "non-delivery report",
-        ["forwardAsAttachmentTo"] = "forward as attachment",
-        ["redirectTo"] = "redirect to",
-        ["assignCategories"] = "assign categories",
-        ["permanentDelete"] = "permanently delete",
-        ["exceptions"] = "exceptions",
+        ["headerContains"] = () => Strings.ServerRule_UnsupportedHeaderContains,
+        ["recipientContains"] = () => Strings.ServerRule_UnsupportedRecipientContains,
+        ["sentCcMe"] = () => Strings.ServerRule_UnsupportedSentCcMe,
+        ["sentToOrCcMe"] = () => Strings.ServerRule_UnsupportedSentToOrCcMe,
+        ["notSentToMe"] = () => Strings.ServerRule_UnsupportedNotSentToMe,
+        ["categories"] = () => Strings.ServerRule_UnsupportedCategories,
+        ["sensitivity"] = () => Strings.ServerRule_UnsupportedSensitivity,
+        ["messageActionFlag"] = () => Strings.ServerRule_UnsupportedMessageActionFlag,
+        ["withinSizeRange"] = () => Strings.ServerRule_UnsupportedWithinSizeRange,
+        ["isAutomaticForward"] = () => Strings.ServerRule_UnsupportedIsAutomaticForward,
+        ["isMeetingRequest"] = () => Strings.ServerRule_UnsupportedIsMeetingRequest,
+        ["isMeetingResponse"] = () => Strings.ServerRule_UnsupportedIsMeetingResponse,
+        ["isReadReceipt"] = () => Strings.ServerRule_UnsupportedIsReadReceipt,
+        ["isPermissionControlled"] = () => Strings.ServerRule_UnsupportedIsPermissionControlled,
+        ["isSigned"] = () => Strings.ServerRule_UnsupportedIsSigned,
+        ["isEncrypted"] = () => Strings.ServerRule_UnsupportedIsEncrypted,
+        ["isVoicemail"] = () => Strings.ServerRule_UnsupportedIsVoicemail,
+        ["isApprovalRequest"] = () => Strings.ServerRule_UnsupportedIsApprovalRequest,
+        ["isAutomaticReply"] = () => Strings.ServerRule_UnsupportedIsAutomaticReply,
+        ["isNonDeliveryReport"] = () => Strings.ServerRule_UnsupportedIsNonDeliveryReport,
+        ["forwardAsAttachmentTo"] = () => Strings.ServerRule_UnsupportedForwardAsAttachmentTo,
+        ["redirectTo"] = () => Strings.ServerRule_UnsupportedRedirectTo,
+        ["assignCategories"] = () => Strings.ServerRule_UnsupportedAssignCategories,
+        ["permanentDelete"] = () => Strings.ServerRule_UnsupportedPermanentDelete,
+        ["exceptions"] = () => Strings.ServerRule_UnsupportedExceptions,
     };
 
     // ── Graph → model ───────────────────────────────────────────────────────
@@ -115,7 +117,7 @@ internal static class ServerRuleMapper
                 // Gate it rather than truncate — silent data loss is exactly what §16 exists to stop.
                 if (SingleValueStringPredicates.Contains(p.Name) && HasMultipleValues(p.Value))
                 {
-                    unsupported.Add($"{Friendly(p.Name)} (multiple values)");
+                    unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedMultipleValues, Friendly(p.Name)));
                     continue;
                 }
 
@@ -127,11 +129,11 @@ internal static class ServerRuleMapper
                     case "bodyorsubjectcontains": m.BodyOrSubjectContains = FirstString(p.Value); break;
                     case "fromaddresses":
                         if (Recipients(p.Value) is { } from) m.FromAddresses = from;
-                        else unsupported.Add($"{Friendly(p.Name)} (an entry QuickMail can't represent)");
+                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
                         break;
                     case "senttoaddresses":
                         if (Recipients(p.Value) is { } sentTo) m.SentToAddresses = sentTo;
-                        else unsupported.Add($"{Friendly(p.Name)} (an entry QuickMail can't represent)");
+                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
                         break;
                     case "senttome": m.SentToMe = p.Value.ValueKind == JsonValueKind.True; break;
                     case "sentonlytome": m.SentOnlyToMe = p.Value.ValueKind == JsonValueKind.True; break;
@@ -157,7 +159,7 @@ internal static class ServerRuleMapper
                     case "delete": m.Delete = p.Value.ValueKind == JsonValueKind.True; break;
                     case "forwardto":
                         if (Recipients(p.Value) is { } forward) m.ForwardTo = forward;
-                        else unsupported.Add($"{Friendly(p.Name)} (an entry QuickMail can't represent)");
+                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
                         break;
                     case "stopprocessingrules": m.StopProcessingRules = p.Value.ValueKind == JsonValueKind.True; break;
                 }
@@ -305,7 +307,7 @@ internal static class ServerRuleMapper
 
     private static string Friendly(string graphName)
     {
-        if (FriendlyNames.TryGetValue(graphName, out var friendly)) return friendly;
+        if (FriendlyNames.TryGetValue(graphName, out var friendly)) return friendly();
 
         // Fallback: split camelCase into words so the user sees "sent to addresses", not a raw token.
         var sb = new StringBuilder();

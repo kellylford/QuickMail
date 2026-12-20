@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -10,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -128,6 +128,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanModifySelected))]
     [NotifyPropertyChangedFor(nameof(CanTestSelected))]
     [NotifyPropertyChangedFor(nameof(ToggleEnabledLabel))]
+    [NotifyPropertyChangedFor(nameof(ToggleEnabledName))]
     [NotifyPropertyChangedFor(nameof(DetailText))]
     [NotifyCanExecuteChangedFor(nameof(EditRuleCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteRuleCommand))]
@@ -138,7 +139,11 @@ public partial class UnifiedRulesViewModel : ObservableObject
     private UnifiedRuleRow? _selectedRule;
 
     /// <summary>Enable/Disable button text: "Enable" for a disabled rule, "Disable" for an enabled one.</summary>
-    public string ToggleEnabledLabel => SelectedRule?.IsEnabled == true ? "Disable" : "Enable";
+    public string ToggleEnabledLabel => SelectedRule?.IsEnabled == true ? Strings.RulesVm_Disable : Strings.RulesVm_Enable;
+
+    /// <summary>The Enable/Disable button's screen reader name, one whole phrase per state so a translation
+    /// can word each its own way.</summary>
+    public string ToggleEnabledName => SelectedRule?.IsEnabled == true ? Strings.RulesVm_DisableName : Strings.RulesVm_EnableName;
 
     /// <summary>Detail prose for the selected rule (empty when nothing is selected).</summary>
     public string DetailText => SelectedRule?.DetailText ?? string.Empty;
@@ -197,8 +202,8 @@ public partial class UnifiedRulesViewModel : ObservableObject
                 // off), rather than coming forward with nothing. The window's account list is taken when
                 // it opens, so an account added since is the other way to get here.
                 StatusText = _sharedAccountLabels.TryGetValue(tid, out var shared)
-                    ? $"Rules for the shared mailbox {shared} are managed in Outlook."
-                    : "The Rules Manager does not list that message's account. Close it and open it again to make a rule there.";
+                    ? StringsHelper.Format(Strings.RulesVm_SharedMailboxInOutlook, shared)
+                    : Strings.RulesVm_AccountNotListed;
                 // Paired with a result announcement, as Test and Run on Existing are: the window comes forward
                 // with focus where it was, so nothing else would tell anyone who hears results.
                 Announce(StatusText, AnnouncementCategory.Result);
@@ -252,7 +257,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         // Set StatusText as well as announcing: the status line is a visible, F6-reachable surface, so a
         // user running with announcements off still gets the outcome — error included — rather than a
         // button that appears to do nothing.
-        StatusText = $"Running {account.DisplayName}'s rules on existing mail…";
+        StatusText = StringsHelper.Format(Strings.RulesVm_RunningOnExisting, account.DisplayName);
         Announce(StatusText, AnnouncementCategory.Status);
         ExistingMailRunReport report;
         try
@@ -261,7 +266,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Couldn't run rules on existing mail: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.RulesVm_RunOnExistingFailed, ex.Message);
             Announce(StatusText, AnnouncementCategory.Result);
             return;
         }
@@ -280,77 +285,103 @@ public partial class UnifiedRulesViewModel : ObservableObject
     internal static string DescribeRunOnExisting(string account, ExistingMailRunReport report)
     {
         if (report.InboxUnavailable)
-            return $"The rules didn't run: QuickMail hasn't read the Inbox for {account} yet. Try again once the account has connected.";
+            return StringsHelper.Format(Strings.RulesVm_RunInboxUnavailable, account);
         var ruleCount = report.Rules.Count;
         if (ruleCount == 0)
-            return $"There are no enabled rules to run for {account}.";
+            return StringsHelper.Format(Strings.RulesVm_RunNoEnabledRules, account);
         if (report.InspectedCount == 0)
-            return $"There are no stored Inbox messages for {account}, so there was nothing to run "
-                   + (ruleCount == 1 ? "the rule on." : "the rules on.");
+            return StringsHelper.Count(ruleCount, Strings.RulesVm_RunNoStoredMessages_One, Strings.RulesVm_RunNoStoredMessages_Other, account);
 
-        var scope = $"{N(report.InspectedCount)} stored Inbox {Plural(report.InspectedCount, "message")} for {account}";
+        var scope = StringsHelper.Count(report.InspectedCount, Strings.RulesVm_RunScope_One, Strings.RulesVm_RunScope_Other, account);
         var acted = report.Rules.Where(r => r.HasNews).ToList();
-        // Said once, at the end, wherever a failure is reported.
-        var logNote = report.TotalFailed > 0 ? " The log says why." : "";
 
+        string sentence;
         if (ruleCount == 1)
         {
             var only = report.Rules[0];
-            var opening = $"Ran {RuleLabel(only.RuleName)} on {scope}.";
-            return only.HasNews
-                ? $"{opening} It {Did(only.Moved, only.Deleted, only.Failed, withNoun: true)}.{logNote}"
-                : $"{opening} It didn't move or delete any of them.";
+            var opening = Ran(only.RuleName, scope);
+            if (!only.HasNews) return Sentences(opening, Strings.RulesVm_RunItDidNothing);
+            sentence = Sentences(opening, StringsHelper.Format(Strings.RulesVm_RunItDid, Did(only.Moved, only.Deleted, only.Failed, withNoun: true)));
         }
-
-        var start = $"Ran {N(ruleCount)} rules on {scope}.";
-        if (acted.Count == 0)
-            return $"{start} None of them moved or deleted any messages.";
-        if (acted.Count == 1)
-            return $"{start} One of them, {Name(acted[0].RuleName)}, "
-                   + $"{Did(acted[0].Moved, acted[0].Deleted, acted[0].Failed, withNoun: true)}.{logNote}";
-
-        var named = acted.Take(MaxRulesNamedInRunReport)
-            .Select(r => $"{Name(r.RuleName)} {Did(r.Moved, r.Deleted, r.Failed, withNoun: false)}")
-            .ToList();
-        var rest = acted.Skip(MaxRulesNamedInRunReport).ToList();
-        if (rest.Count > 0)
-            named.Add($"{N(rest.Count)} other {Plural(rest.Count, "rule")} "
-                      + Did(rest.Sum(r => r.Moved), rest.Sum(r => r.Deleted), rest.Sum(r => r.Failed), withNoun: false));
-        var total = report.TotalMoved + report.TotalDeleted > 0
-            ? $"They {Did(report.TotalMoved, report.TotalDeleted, 0, withNoun: true)}"
-            : "None of them moved or deleted any messages";
-        return $"{start} {total}: {string.Join("; ", named)}.{logNote}";
+        else
+        {
+            var start = StringsHelper.Count(ruleCount, Strings.RulesVm_RunRan_One, Strings.RulesVm_RunRan_Other, scope);
+            if (acted.Count == 0)
+                return Sentences(start, Strings.RulesVm_RunNoneActed);
+            if (acted.Count == 1)
+            {
+                sentence = Sentences(start, StringsHelper.Format(Strings.RulesVm_RunOneActed,
+                    Name(acted[0].RuleName), Did(acted[0].Moved, acted[0].Deleted, acted[0].Failed, withNoun: true)));
+            }
+            else
+            {
+                var named = acted.Take(MaxRulesNamedInRunReport)
+                    .Select(r => StringsHelper.Format(Strings.RulesVm_RunRuleDid, Name(r.RuleName), Did(r.Moved, r.Deleted, r.Failed, withNoun: false)))
+                    .ToList();
+                var rest = acted.Skip(MaxRulesNamedInRunReport).ToList();
+                if (rest.Count > 0)
+                    named.Add(StringsHelper.Count(rest.Count, Strings.RulesVm_RunOtherRulesDid_One, Strings.RulesVm_RunOtherRulesDid_Other,
+                        Did(rest.Sum(r => r.Moved), rest.Sum(r => r.Deleted), rest.Sum(r => r.Failed), withNoun: false)));
+                var list = string.Join(Strings.RulesVm_RunReportSeparator, named);
+                var total = report.TotalMoved + report.TotalDeleted > 0
+                    ? StringsHelper.Format(Strings.RulesVm_RunTheyDidList, Did(report.TotalMoved, report.TotalDeleted, 0, withNoun: true), list)
+                    : StringsHelper.Format(Strings.RulesVm_RunNoneActedList, list);
+                sentence = Sentences(start, total);
+            }
+        }
+        // Said once, at the end, wherever a failure is reported.
+        return report.TotalFailed > 0 ? Sentences(sentence, Strings.RulesVm_RunLogSaysWhy) : sentence;
 
         // "moved 1,886 messages and deleted 6", "moved 5 messages, deleted 2 and failed on 1", or without the noun
         // "moved 1,886 and deleted 6". The noun goes on the first number only.
         static string Did(int moved, int deleted, int failed, bool withNoun)
         {
             var parts = new List<string>(3);
-            void Add(string verb, int count)
+            void Add(int count, string one, string other, string oneWithNoun, string otherWithNoun)
             {
                 if (count <= 0) return;
-                var noun = withNoun && parts.Count == 0 ? " " + Plural(count, "message") : "";
-                parts.Add($"{verb} {N(count)}{noun}");
+                parts.Add(withNoun && parts.Count == 0
+                    ? StringsHelper.Count(count, oneWithNoun, otherWithNoun)
+                    : StringsHelper.Count(count, one, other));
             }
-            Add("moved", moved);
-            Add("deleted", deleted);
-            Add("failed on", failed);
-            return parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}";
+            Add(moved, Strings.RulesVm_RunMoved_One, Strings.RulesVm_RunMoved_Other,
+                Strings.RulesVm_RunMovedMessages_One, Strings.RulesVm_RunMovedMessages_Other);
+            Add(deleted, Strings.RulesVm_RunDeleted_One, Strings.RulesVm_RunDeleted_Other,
+                Strings.RulesVm_RunDeletedMessages_One, Strings.RulesVm_RunDeletedMessages_Other);
+            Add(failed, Strings.RulesVm_RunFailed_One, Strings.RulesVm_RunFailed_Other,
+                Strings.RulesVm_RunFailedMessages_One, Strings.RulesVm_RunFailedMessages_Other);
+            return JoinAnd(parts);
         }
 
-        // "the techtalk rule"; a name that already ends in "rule" doesn't get a second one, as AccountPhrase does
-        // for "account", and a rule with no name is just "1 rule".
-        static string RuleLabel(string? name)
+        // "Ran the techtalk rule on …"; a name that already ends in "rule" doesn't get a second one, as AccountPhrase
+        // does for "account", and a rule with no name is just "Ran 1 rule on …".
+        static string Ran(string? name, string scope)
         {
             var trimmed = name?.Trim();
-            if (string.IsNullOrEmpty(trimmed)) return "1 rule";
-            return trimmed.EndsWith(" rule", StringComparison.OrdinalIgnoreCase)
-                ? $"the {QuoteIfAmbiguous(trimmed)}"
-                : $"the {QuoteIfAmbiguous(trimmed)} rule";
+            if (string.IsNullOrEmpty(trimmed)) return StringsHelper.Format(Strings.RulesVm_RunRanUnnamed, scope);
+            return EndsWithWord(trimmed, Strings.RulesVm_RuleWord)
+                ? StringsHelper.Format(Strings.RulesVm_RunRanNamedEndingInRule, QuoteIfAmbiguous(trimmed), scope)
+                : StringsHelper.Format(Strings.RulesVm_RunRanNamed, QuoteIfAmbiguous(trimmed), scope);
         }
 
-        static string Name(string? name) => string.IsNullOrWhiteSpace(name) ? "an unnamed rule" : QuoteIfAmbiguous(name.Trim());
+        static string Name(string? name) => string.IsNullOrWhiteSpace(name) ? Strings.RulesVm_RunUnnamedRule : QuoteIfAmbiguous(name.Trim());
     }
+
+    /// <summary>Two sentences said one after the other, in the UI language's way of joining them.</summary>
+    private static string Sentences(string first, string second) => StringsHelper.Format(Strings.MainVm_TwoSentences, first, second);
+
+    /// <summary>"a", "a and b", "a, b and c": the list words come from Strings.resx.</summary>
+    internal static string JoinAnd(IReadOnlyList<string> parts) => parts.Count switch
+    {
+        0 => string.Empty,
+        1 => parts[0],
+        _ => StringsHelper.Format(Strings.RulesVm_ListAnd, string.Join(Strings.RulesVm_ListSeparator, parts.Take(parts.Count - 1)), parts[^1]),
+    };
+
+    /// <summary>Whether <paramref name="text"/> ends in <paramref name="word"/> as a word of its own ("Work rule",
+    /// not "Overrule"). The word is the UI language's, so a translation can name its own.</summary>
+    private static bool EndsWithWord(string text, string word)
+        => word.Length > 0 && text.EndsWith(" " + word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A rule name as Run on Existing's report writes it: as is, unless it could be read as part of the
@@ -365,19 +396,16 @@ public partial class UnifiedRulesViewModel : ObservableObject
     {
         var ambiguous = name.IndexOfAny(['.', ',', ';', ':']) >= 0
                         || name.Any(char.IsDigit)
-                        || ReportWords.IsMatch(name);
-        return ambiguous ? $"“{name}”" : name;
+                        || ReportWords().Any(w => System.Text.RegularExpressions.Regex.IsMatch(name,
+                            @"\b" + System.Text.RegularExpressions.Regex.Escape(w) + @"\b",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant));
+        return ambiguous ? StringsHelper.Format(Strings.RulesVm_QuotedRuleName, name) : name;
     }
 
-    // The verbs the report puts after a name, as whole words.
-    private static readonly System.Text.RegularExpressions.Regex ReportWords = new(
-        @"\b(moved|deleted|failed)\b",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
-    /// <summary>A count grouped for the reader's culture: 1,942 rather than 1942 (#949).</summary>
-    private static string N(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
-
-    private static string Plural(int count, string noun) => count == 1 ? noun : noun + "s";
+    // The verbs the report puts after a name, in the UI language: read from the strings the report uses, so a
+    // translation's own verbs are the ones a name is checked for.
+    private static string[] ReportWords()
+        => Strings.RulesVm_RunReportVerbs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     [RelayCommand(CanExecute = nameof(CanEditSelected))]
     private void EditRule()
@@ -441,7 +469,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
             else rule.IsEnabled = !newState;
         }
         // A failed Graph write returns its message; don't announce success over it.
-        Announce(error ?? (newState ? "Rule enabled." : "Rule disabled."), AnnouncementCategory.Result);
+        Announce(error ?? (newState ? Strings.RulesVm_RuleEnabled : Strings.RulesVm_RuleDisabled), AnnouncementCategory.Result);
     }
 
     [RelayCommand(CanExecute = nameof(CanModifySelected))]
@@ -450,7 +478,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         if (_rulesAccountId is not Guid accountId || SelectedRule is not { } row) return;
 
         var confirmed = ConfirmDeleteRequested?.Invoke(
-            $"Delete rule '{row.Name}'? It will stop running.", "Delete Rule") ?? false;
+            StringsHelper.Format(Strings.RulesVm_DeleteQuestion, row.Name), Strings.RulesVm_DeleteTitle) ?? false;
         if (!confirmed) return;
 
         // Remember where the deleted row sat so focus lands on a neighbour, not nowhere.
@@ -466,7 +494,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
             error = ChangeClientRules(all => all.RemoveAll(r => r.Id == row.Client!.Id));
 
         if (error is null) await ReloadAndReselectAsync(fallbackIndex: index, ct: ct);
-        Announce(error ?? "Rule deleted.", AnnouncementCategory.Result);
+        Announce(error ?? Strings.RulesVm_RuleDeleted, AnnouncementCategory.Result);
     }
 
     [RelayCommand(CanExecute = nameof(CanMoveUp))]
@@ -491,7 +519,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         var list = _selectedMessagesForTest?.ToList() ?? [];
         if (list.Count == 0)
         {
-            StatusText = "The message list is empty, so there is nothing to test the rule against.";
+            StatusText = Strings.RulesVm_TestListEmpty;
             Announce(StatusText, AnnouncementCategory.Result);
             return;
         }
@@ -507,7 +535,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         var messages = list.Where(m => m.AccountId == accountId).ToList();
         if (messages.Count == 0)
         {
-            StatusText = $"The message list has no messages for {account}, so there is nothing to test the rule against.";
+            StatusText = StringsHelper.Format(Strings.RulesVm_TestNoMessagesForAccount, account);
             Announce(StatusText, AnnouncementCategory.Result);
             return;
         }
@@ -521,16 +549,19 @@ public partial class UnifiedRulesViewModel : ObservableObject
     /// against the messages the main window's list shows for the account — not the stored Inbox, and not every rule,
     /// which is what Run on Existing uses. Numbers are grouped for the current culture.</summary>
     internal static string DescribeTest(string account, int matched, int total) => total == 1
-        ? $"This rule would {(matched == 1 ? "" : "not ")}match the only message in the message list for {account}."
-        : $"This rule would match {N(matched)} of the {N(total)} messages in the message list for {account}.";
+        ? StringsHelper.Format(matched == 1 ? Strings.RulesVm_TestMatchesTheOnly : Strings.RulesVm_TestDoesNotMatchTheOnly, account)
+        : StringsHelper.Count(total, Strings.RulesVm_TestMatches_One, Strings.RulesVm_TestMatches_Other, matched, account);
 
     /// <summary>"the Work account", for Test's result. A label that already ends in "account" does not get a
     /// second one: "the Work Account", not "the Work Account account".</summary>
     internal static string AccountPhrase(string? label)
     {
         var name = label?.Trim();
-        if (string.IsNullOrEmpty(name)) return "this account";
-        return name.EndsWith("account", StringComparison.OrdinalIgnoreCase) ? $"the {name}" : $"the {name} account";
+        if (string.IsNullOrEmpty(name)) return Strings.RulesVm_ThisAccount;
+        var word = Strings.RulesVm_AccountWord;
+        return word.Length > 0 && name.EndsWith(word, StringComparison.OrdinalIgnoreCase)
+            ? StringsHelper.Format(Strings.RulesVm_TheAccountEndingInAccount, name)
+            : StringsHelper.Format(Strings.RulesVm_TheAccount, name);
     }
 
     // ── Save routing ────────────────────────────────────────────────────────
@@ -575,7 +606,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         if (CopyingIntoTheInbox(accountId, rule) is { } loop) return loop;        // editor shows it and stays open
         if (ChangeClientRules(all => all.Add(rule)) is { } error) return error;   // editor shows it and stays open
         if (supportsServerRules)
-            Announce("Saving as a client-side rule.", AnnouncementCategory.Result);
+            Announce(Strings.RulesVm_SavingAsClientRule, AnnouncementCategory.Result);
         ReturnToAccount(accountId);
         await ReloadAndReselectAsync(clientId: rule.Id);
         return null;
@@ -644,7 +675,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         var error = await RunServerWriteAsync(
             () => _serverRules!.ReorderAsync(accountId, order, ct), reloadOnSuccess: true, selectServerId: rule.Id);
         // An action outcome is a Result, not background Status (which users can silence).
-        Announce(error ?? $"Moved {(delta < 0 ? "up" : "down")}.", AnnouncementCategory.Result);
+        Announce(error ?? (delta < 0 ? Strings.RulesVm_MovedUp : Strings.RulesVm_MovedDown), AnnouncementCategory.Result);
     }
 
     // ── Client-rule persistence (rules.json via IRuleService) ────────────────
@@ -669,8 +700,8 @@ public partial class UnifiedRulesViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             LogService.Log("UnifiedRules: client rule write failed", ex);
-            StatusText = $"Couldn't save client-side rules: {Terminated(ex.Message)}"
-                         + (ex is RulesFileUnreadableException ? " The file has been left as it is." : string.Empty);
+            var failed = StringsHelper.Format(Strings.RulesVm_ClientSaveFailed, Terminated(ex.Message));
+            StatusText = ex is RulesFileUnreadableException ? Sentences(failed, Strings.RulesVm_RulesFileLeftAsIs) : failed;
             return StatusText;
         }
     }
@@ -714,7 +745,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
         catch (Exception ex)
         {
             StatusText = ex.Message.Contains("ErrorNotSupportedMessageRule", StringComparison.OrdinalIgnoreCase)
-                ? "This rule can't be changed from QuickMail — edit it in Outlook."
+                ? Strings.RulesVm_EditInOutlook
                 : ex.Message;
             LogService.Log("UnifiedRules: server write failed", ex);
             return StatusText;
@@ -868,7 +899,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
                 catch (Exception ex)
                 {
                     serverFailed = true;
-                    failures.Add($"Couldn't load server-side rules: {ex.Message}");
+                    failures.Add(StringsHelper.Format(Strings.RulesVm_ServerLoadFailed, ex.Message));
                     LogService.Log("UnifiedRules: server load failed", ex);
                 }
             }
@@ -892,7 +923,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
             catch (Exception ex)
             {
                 clientFailed = true;
-                failures.Add($"Couldn't load client-side rules: {ex.Message}");
+                failures.Add(StringsHelper.Format(Strings.RulesVm_ClientLoadFailed, ex.Message));
                 LogService.Log("UnifiedRules: client load failed", ex);
             }
 
@@ -914,9 +945,10 @@ public partial class UnifiedRulesViewModel : ObservableObject
 
             // A load failure must survive to the status line — otherwise "couldn't reach Graph" reads
             // as "this account has no server rules", which invites the wrong next action.
-            StatusText = (_savedToAccountLabel is { } savedTo ? $"Rule saved to {savedTo}. " : string.Empty)
-                         + SharedMailboxPreamble()
-                         + BuildStatus(rows, failures, AccountSupportsServerRules, serverFailed, clientFailed);
+            var status = BuildStatus(rows, failures, AccountSupportsServerRules, serverFailed, clientFailed);
+            if (SharedMailboxPreamble() is { Length: > 0 } preamble) status = Sentences(preamble, status);
+            if (_savedToAccountLabel is { } savedTo) status = Sentences(StringsHelper.Format(Strings.RulesVm_RuleSavedTo, savedTo), status);
+            StatusText = status;
 
             // Moving through the Account list says each account's rule count (#734), which used to be heard
             // only by moving on to the list. The count, not the whole status line: the mode clause spoken on
@@ -1001,7 +1033,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
     private string? FolderButtonName(Guid accountId, string? folderId)
         => string.IsNullOrWhiteSpace(folderId) ? null
          : ResolveFolderName(accountId, folderId)
-           ?? (IsOpaqueFolderId(accountId, folderId) ? "another folder" : folderId);
+           ?? (IsOpaqueFolderId(accountId, folderId) ? Strings.RulesVm_AnotherFolder : folderId);
 
     /// <summary>A POP3 folder the user made (#794): filed under a generated id, never a readable name.</summary>
     private static bool IsLocalFolderId(string? folderId)
@@ -1031,7 +1063,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
                                                 || f.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase));
         if (inbox is null || !string.Equals(inbox.FullName, rule.CopyTargetFolder, StringComparison.Ordinal)) return null;
 
-        return "A client-side rule can't copy to the Inbox: it runs on the Inbox, so each copy would be copied again. Choose another folder.";
+        return Strings.RulesVm_CopyIntoInbox;
     }
 
     /// <summary>
@@ -1057,13 +1089,13 @@ public partial class UnifiedRulesViewModel : ObservableObject
     /// to is <em>server rules</em>.</remarks>
     internal static string ModeClause(bool supportsServerRules)
         => supportsServerRules
-            ? "This account supports server-side and client-side rules."
-            : "This account supports client-side rules only.";
+            ? Strings.RulesVm_ModeServerAndClient
+            : Strings.RulesVm_ModeClientOnly;
 
     /// <summary>The status line for an account with no rules: there are none to count, so the mode is
     /// the whole message.</summary>
     internal static string NoRulesStatus(bool supportsServerRules)
-        => CountSentence([], supportsServerRules) + " " + ModeClause(supportsServerRules);
+        => Sentences(CountSentence([], supportsServerRules), ModeClause(supportsServerRules));
 
     /// <summary>
     /// The window's title. Opened from a shared mailbox it names the account shown (#678): with one account
@@ -1071,8 +1103,8 @@ public partial class UnifiedRulesViewModel : ObservableObject
     /// what says whose rules these are as the window opens.
     /// </summary>
     public string WindowTitle => _openedFromSharedMailbox && SelectedAccount is { } shown
-        ? $"Rules Manager — {shown.DisplayName}"
-        : "Rules Manager";
+        ? StringsHelper.Format(Strings.RulesVm_TitleForAccount, shown.DisplayName)
+        : Strings.RulesVm_Title;
 
     /// <summary>
     /// The sentence that opens the status line when the Rules Manager was opened from a shared mailbox
@@ -1081,7 +1113,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
     /// </summary>
     internal string SharedMailboxPreamble()
         => _sharedMailboxLabel is { } label
-            ? $"Rules for the shared mailbox {label} are managed in Outlook. Showing {SelectedAccount?.DisplayName} instead. "
+            ? StringsHelper.Format(Strings.RulesVm_SharedMailboxShowingInstead, label, SelectedAccount?.DisplayName)
             : string.Empty;
 
     /// <summary>Ends a fragment with a full stop so the next sentence can be appended to it. Exception
@@ -1108,11 +1140,11 @@ public partial class UnifiedRulesViewModel : ObservableObject
             // arrives here as a failed client-side load, not as loaded and empty (#700).
             var oneHalfFailed = supportsServerRules && serverLoadFailed != clientLoadFailed;
             var loaded = oneHalfFailed
-                ? " " + LoadedCount(rows, supportsServerRules, serverLoadFailed)
+                ? LoadedCount(rows, supportsServerRules, serverLoadFailed)
                 : rows.Count == 0
-                    ? " " + ModeClause(supportsServerRules)
-                    : " " + Counts(rows, supportsServerRules);
-            return string.Join(" ", failures.Select(Terminated)) + loaded;
+                    ? ModeClause(supportsServerRules)
+                    : Counts(rows, supportsServerRules);
+            return failures.Select(Terminated).Append(loaded).Aggregate(Sentences);
         }
         return rows.Count == 0 ? NoRulesStatus(supportsServerRules) : Counts(rows, supportsServerRules);
 
@@ -1123,9 +1155,10 @@ public partial class UnifiedRulesViewModel : ObservableObject
         {
             var kind = serverFailed ? RuleRunsWhere.Client : RuleRunsWhere.Server;
             var n = r.Count(x => x.RunsWhere == kind);
-            var noun = kind == RuleRunsWhere.Client ? "client-side" : "server-side";
-            var count = n == 0 ? $"No {noun} rules." : $"{n} {noun} rule{(n == 1 ? "" : "s")}.";
-            return count + " " + ModeClause(supportsServer);
+            var count = kind == RuleRunsWhere.Client
+                ? n == 0 ? Strings.RulesVm_NoClientRules : StringsHelper.Count(n, Strings.RulesVm_ClientRuleCount_One, Strings.RulesVm_ClientRuleCount_Other)
+                : n == 0 ? Strings.RulesVm_NoServerRules : StringsHelper.Count(n, Strings.RulesVm_ServerRuleCount_One, Strings.RulesVm_ServerRuleCount_Other);
+            return Sentences(count, ModeClause(supportsServer));
         }
 
         static string Counts(List<UnifiedRuleRow> r, bool supportsServer)
@@ -1135,7 +1168,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
             // pass said "N client-side rules." and let the ABSENCE of the server split mean "client-only",
             // then said the presence of "0 on server" meant "server rules are possible here". Both are the
             // same trick, and the mode used to be spoken outright on every load (#550).
-            return CountSentence(r, supportsServer) + " " + ModeClause(supportsServer);
+            return Sentences(CountSentence(r, supportsServer), ModeClause(supportsServer));
         }
     }
 
@@ -1145,12 +1178,11 @@ public partial class UnifiedRulesViewModel : ObservableObject
     /// </summary>
     internal static string CountSentence(IReadOnlyCollection<UnifiedRuleRow> r, bool supportsServer)
         => r.Count == 0
-            ? "No rules yet."
+            ? Strings.RulesVm_NoRulesYet
             : supportsServer
-                ? $"{r.Count} rule{(r.Count == 1 ? "" : "s")}: " +
-                  $"{r.Count(x => x.RunsWhere == RuleRunsWhere.Server)} on server, " +
-                  $"{r.Count(x => x.RunsWhere == RuleRunsWhere.Client)} on client."
+                ? StringsHelper.Count(r.Count, Strings.RulesVm_RuleCountSplit_One, Strings.RulesVm_RuleCountSplit_Other,
+                    r.Count(x => x.RunsWhere == RuleRunsWhere.Server), r.Count(x => x.RunsWhere == RuleRunsWhere.Client))
                 // A client-only account can't have server rules, so the split would be "0 on server"
                 // clutter; the status line's mode clause says the same thing in words.
-                : $"{r.Count} rule{(r.Count == 1 ? "" : "s")}.";
+                : StringsHelper.Count(r.Count, Strings.RulesVm_RuleCount_One, Strings.RulesVm_RuleCount_Other);
 }

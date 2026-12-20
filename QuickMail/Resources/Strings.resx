@@ -2840,11 +2840,11 @@
   </data>
   <data name="MainWindow_ChooseSoundFileTitle" xml:space="preserve">
     <value>Choose Sound File</value>
-    <comment>Title of the Open dialog for choosing a sound in Settings, Sounds.</comment>
+    <comment>Title of the Open dialog for choosing a sound in Settings, Sounds, and from the rule editor's Choose Sound File button.</comment>
   </data>
   <data name="MainWindow_SoundFilesType" xml:space="preserve">
     <value>Sound files</value>
-    <comment>File type in the Open dialog for choosing a sound. Windows shows it followed by "(*.wav;*.mp3)".</comment>
+    <comment>File type in the Open dialog for choosing a sound, in Settings and in the rule editor. Windows shows it followed by "(*.wav;*.mp3)".</comment>
   </data>
   <data name="MainWindow_ExportSoundSchemeTitle" xml:space="preserve">
     <value>Export Sound Scheme</value>
@@ -4738,7 +4738,7 @@
   </data>
   <data name="MainVm_TwoSentences" xml:space="preserve">
     <value>{0} {1}</value>
-    <comment>Two sentences said one after the other. {0} is the first; {1} is the second. Change only if your language separates sentences differently.</comment>
+    <comment>Two sentences said one after the other. {0} is the first; {1} is the second. Change only if your language separates sentences differently. The Rules Manager and the rule editor use it too, for their status lines, results and errors.</comment>
   </data>
   <data name="MainVm_NoArchiveFolder" xml:space="preserve">
     <value>No Archive folder for this account. Press Shift+F10 on a folder and choose Set as Archive Folder.</value>
@@ -8552,5 +8552,1189 @@
   <data name="GroupManagerVm_GroupDeleted" xml:space="preserve">
     <value>Group deleted</value>
     <comment>Group Manager window: announced after a group is deleted.</comment>
+  </data>
+  <data name="Rules_Account" xml:space="preserve">
+    <value>Account</value>
+    <comment>Rules Manager window: label of the Account list at the top, also the list's screen reader name. No access key.</comment>
+  </data>
+  <data name="Rules_ListName" xml:space="preserve">
+    <value>Rules list</value>
+    <comment>Rules Manager window: screen reader name of the list of rules.</comment>
+  </data>
+  <data name="Rules_MenuNewRule" xml:space="preserve">
+    <value>New rule</value>
+    <comment>Rules Manager window, rules list context menu: creates a rule. No access keys in this menu.</comment>
+  </data>
+  <data name="Rules_MenuEdit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Rules Manager window, rules list context menu: edits the selected rule.</comment>
+  </data>
+  <data name="Rules_MenuMoveUp" xml:space="preserve">
+    <value>Move up</value>
+    <comment>Rules Manager window, rules list context menu: moves the selected server-side rule earlier.</comment>
+  </data>
+  <data name="Rules_MenuMoveDown" xml:space="preserve">
+    <value>Move down</value>
+    <comment>Rules Manager window, rules list context menu: moves the selected server-side rule later.</comment>
+  </data>
+  <data name="Rules_MenuTest" xml:space="preserve">
+    <value>Test</value>
+    <comment>Rules Manager window, rules list context menu: tests the selected rule against the main window's message list.</comment>
+  </data>
+  <data name="Rules_MenuDelete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Rules Manager window, rules list context menu: deletes the selected rule.</comment>
+  </data>
+  <data name="Rules_MenuRunOnExisting" xml:space="preserve">
+    <value>Run on Existing Mail</value>
+    <comment>Rules Manager window, rules list context menu: runs the account's rules on mail already in its Inbox.</comment>
+  </data>
+  <data name="Rules_DetailName" xml:space="preserve">
+    <value>Rule detail</value>
+    <comment>Rules Manager window: screen reader name of the read-only box that describes the selected rule.</comment>
+  </data>
+  <data name="Rules_New" xml:space="preserve">
+    <value>New</value>
+    <comment>Rules Manager window: button that creates a rule. No access key: Ctrl+N is its key.</comment>
+  </data>
+  <data name="Rules_NewName" xml:space="preserve">
+    <value>New rule</value>
+    <comment>Rules Manager window: screen reader name of the New button. The visible text is Rules_New; keep this a short label.</comment>
+  </data>
+  <data name="Rules_Edit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Rules Manager window: button that edits the selected rule. No access key: Enter in the list is its key.</comment>
+  </data>
+  <data name="Rules_EditName" xml:space="preserve">
+    <value>Edit selected rule</value>
+    <comment>Rules Manager window: screen reader name of the Edit button. The visible text is Rules_Edit; keep this a short label.</comment>
+  </data>
+  <data name="Rules_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Rules Manager window: button that deletes the selected rule. No access key: Delete in the list is its key.</comment>
+  </data>
+  <data name="Rules_DeleteName" xml:space="preserve">
+    <value>Delete selected rule</value>
+    <comment>Rules Manager window: screen reader name of the Delete button. The visible text is Rules_Delete; keep this a short label.</comment>
+  </data>
+  <data name="Rules_MoveUp" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>Rules Manager window: button that moves the selected server-side rule earlier. No access key.</comment>
+  </data>
+  <data name="Rules_MoveUpName" xml:space="preserve">
+    <value>Move selected rule up</value>
+    <comment>Rules Manager window: screen reader name of the Move Up button. The visible text is Rules_MoveUp; keep this a short label.</comment>
+  </data>
+  <data name="Rules_MoveDown" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>Rules Manager window: button that moves the selected server-side rule later. No access key.</comment>
+  </data>
+  <data name="Rules_MoveDownName" xml:space="preserve">
+    <value>Move selected rule down</value>
+    <comment>Rules Manager window: screen reader name of the Move Down button. The visible text is Rules_MoveDown; keep this a short label.</comment>
+  </data>
+  <data name="Rules_Test" xml:space="preserve">
+    <value>Test</value>
+    <comment>Rules Manager window: button that tests the selected rule against the main window's message list. No access key.</comment>
+  </data>
+  <data name="Rules_TestName" xml:space="preserve">
+    <value>Test selected rule against the message list</value>
+    <comment>Rules Manager window: screen reader name of the Test button. The visible text is Rules_Test.</comment>
+  </data>
+  <data name="Rules_RunOnExisting" xml:space="preserve">
+    <value>Run on Existing Mail</value>
+    <comment>Rules Manager window: button that runs the account's rules on mail already in its Inbox. No access key.</comment>
+  </data>
+  <data name="Rules_RunOnExistingName" xml:space="preserve">
+    <value>Run this account's rules on existing mail</value>
+    <comment>Rules Manager window: screen reader name of the Run on Existing Mail button. The visible text is Rules_RunOnExisting.</comment>
+  </data>
+  <data name="Rules_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Rules Manager window: button that closes the window. No access key: Escape is its key.</comment>
+  </data>
+  <data name="Rules_CloseName" xml:space="preserve">
+    <value>Close rules manager</value>
+    <comment>Rules Manager window: screen reader name of the Close button. The visible text is Rules_Close; keep this a short label. Name the window as RulesVm_Title does.</comment>
+  </data>
+  <data name="Rules_CmdNewRule" xml:space="preserve">
+    <value>New Rule</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdEditRule" xml:space="preserve">
+    <value>Edit Rule</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdDeleteRule" xml:space="preserve">
+    <value>Delete Rule</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdToggle" xml:space="preserve">
+    <value>Enable or Disable Rule</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdMoveUp" xml:space="preserve">
+    <value>Move Rule Up</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdMoveDown" xml:space="preserve">
+    <value>Move Rule Down</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdTest" xml:space="preserve">
+    <value>Test Rule Against the Message List</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdRunOnExisting" xml:space="preserve">
+    <value>Run Rules on Existing Mail</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title.</comment>
+  </data>
+  <data name="Rules_CmdClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Rules Manager window, command palette (Ctrl+Shift+P): command title that closes the window.</comment>
+  </data>
+  <data name="RulesVm_Title" xml:space="preserve">
+    <value>Rules Manager</value>
+    <comment>Rules Manager window: window title.</comment>
+  </data>
+  <data name="RulesVm_TitleForAccount" xml:space="preserve">
+    <value>Rules Manager — {0}</value>
+    <comment>Rules Manager window: window title when it was opened from a shared mailbox. {0} is the name of the account whose rules are shown.</comment>
+  </data>
+  <data name="RulesVm_Enable" xml:space="preserve">
+    <value>Enable</value>
+    <comment>Rules Manager window: button and context menu item that turns the selected (disabled) rule on. No access key: Space in the list is its key.</comment>
+  </data>
+  <data name="RulesVm_Disable" xml:space="preserve">
+    <value>Disable</value>
+    <comment>Rules Manager window: button and context menu item that turns the selected (enabled) rule off. No access key: Space in the list is its key.</comment>
+  </data>
+  <data name="RulesVm_EnableName" xml:space="preserve">
+    <value>Enable selected rule</value>
+    <comment>Rules Manager window: screen reader name of the Enable button. The visible text is RulesVm_Enable; keep this a short label.</comment>
+  </data>
+  <data name="RulesVm_DisableName" xml:space="preserve">
+    <value>Disable selected rule</value>
+    <comment>Rules Manager window: screen reader name of the Disable button. The visible text is RulesVm_Disable; keep this a short label.</comment>
+  </data>
+  <data name="RulesVm_SharedMailboxInOutlook" xml:space="preserve">
+    <value>Rules for the shared mailbox {0} are managed in Outlook.</value>
+    <comment>Rules Manager window: status line and announcement when a rule is made from a message in a shared mailbox. {0} is the shared mailbox's name.</comment>
+  </data>
+  <data name="RulesVm_SharedMailboxShowingInstead" xml:space="preserve">
+    <value>Rules for the shared mailbox {0} are managed in Outlook. Showing {1} instead.</value>
+    <comment>Rules Manager window: start of the status line when the window was opened from a shared mailbox. {0} is the shared mailbox's name; {1} is the account shown instead.</comment>
+  </data>
+  <data name="RulesVm_AccountNotListed" xml:space="preserve">
+    <value>The Rules Manager does not list that message's account. Close it and open it again to make a rule there.</value>
+    <comment>Rules Manager window: status line and announcement when a rule is made from a message in an account the window does not list.</comment>
+  </data>
+  <data name="RulesVm_RunningOnExisting" xml:space="preserve">
+    <value>Running {0}'s rules on existing mail…</value>
+    <comment>Rules Manager window: status line while Run on Existing Mail runs. {0} is the account's name.</comment>
+  </data>
+  <data name="RulesVm_RunOnExistingFailed" xml:space="preserve">
+    <value>Couldn't run rules on existing mail: {0}</value>
+    <comment>Rules Manager window: status line and announcement when Run on Existing Mail fails. {0} is the error.</comment>
+  </data>
+  <data name="RulesVm_RunInboxUnavailable" xml:space="preserve">
+    <value>The rules didn't run: QuickMail hasn't read the Inbox for {0} yet. Try again once the account has connected.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail. {0} is an account phrase such as "the Work account" (RulesVm_TheAccount).</comment>
+  </data>
+  <data name="RulesVm_RunNoEnabledRules" xml:space="preserve">
+    <value>There are no enabled rules to run for {0}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail. {0} is an account phrase such as "the Work account" (RulesVm_TheAccount).</comment>
+  </data>
+  <data name="RulesVm_RunNoStoredMessages_One" xml:space="preserve">
+    <value>There are no stored Inbox messages for {1}, so there was nothing to run the rule on.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail, for one rule. {0} is the number of rules (not shown in English); {1} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunNoStoredMessages_Other" xml:space="preserve">
+    <value>There are no stored Inbox messages for {1}, so there was nothing to run the rules on.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail, for several rules. {0} is the number of rules (not shown in English); {1} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunScope_One" xml:space="preserve">
+    <value>{0:N0} stored Inbox message for {1}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: what the rules ran on, filled into RulesVm_RunRan and RulesVm_RunRanNamed. {0} is the number of messages; {1} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunScope_Other" xml:space="preserve">
+    <value>{0:N0} stored Inbox messages for {1}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: what the rules ran on, filled into RulesVm_RunRan and RulesVm_RunRanNamed. {0} is the number of messages; {1} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunRanUnnamed" xml:space="preserve">
+    <value>Ran 1 rule on {0}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the only rule, which has no name, ran. {0} is RulesVm_RunScope, such as "1,942 stored Inbox messages for the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunRanNamed" xml:space="preserve">
+    <value>Ran the {0} rule on {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the only rule ran. {0} is the rule's name; {1} is RulesVm_RunScope, such as "1,942 stored Inbox messages for the Work account".</comment>
+  </data>
+  <data name="RulesVm_RunRanNamedEndingInRule" xml:space="preserve">
+    <value>Ran the {0} on {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: as RulesVm_RunRanNamed, for a rule whose name already ends in the word RulesVm_RuleWord ("Newsletter rule"), so the word is not said twice. {0} is the rule's name; {1} is RulesVm_RunScope.</comment>
+  </data>
+  <data name="RulesVm_RuleWord" xml:space="preserve">
+    <value>rule</value>
+    <comment>Rules Manager window: the word "rule" as it would end a rule's name, such as "Newsletter rule". A name ending in it uses RulesVm_RunRanNamedEndingInRule instead of RulesVm_RunRanNamed. Never shown on its own.</comment>
+  </data>
+  <data name="RulesVm_RunRan_One" xml:space="preserve">
+    <value>Ran {0:N0} rule on {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail, several rules ran (the one-rule form is in case a language needs it). {0} is the number of rules; {1} is RulesVm_RunScope.</comment>
+  </data>
+  <data name="RulesVm_RunRan_Other" xml:space="preserve">
+    <value>Ran {0:N0} rules on {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail, several rules ran. {0} is the number of rules; {1} is RulesVm_RunScope.</comment>
+  </data>
+  <data name="RulesVm_RunItDid" xml:space="preserve">
+    <value>It {0}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: what the only rule did, after RulesVm_RunRanNamed. {0} is a list such as "moved 5 messages and deleted 2" (RulesVm_RunMovedMessages and the like, joined by RulesVm_ListAnd).</comment>
+  </data>
+  <data name="RulesVm_RunItDidNothing" xml:space="preserve">
+    <value>It didn't move or delete any of them.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: after RulesVm_RunRanNamed, when the only rule did nothing.</comment>
+  </data>
+  <data name="RulesVm_RunNoneActed" xml:space="preserve">
+    <value>None of them moved or deleted any messages.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: after RulesVm_RunRan, when no rule did anything.</comment>
+  </data>
+  <data name="RulesVm_RunOneActed" xml:space="preserve">
+    <value>One of them, {0}, {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: after RulesVm_RunRan, when only one rule did something. {0} is the rule's name; {1} is what it did, such as "moved 5 messages and deleted 2".</comment>
+  </data>
+  <data name="RulesVm_RunTheyDidList" xml:space="preserve">
+    <value>They {0}: {1}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: after RulesVm_RunRan, when several rules did something. {0} is the total, such as "moved 7 messages and deleted 2"; {1} is each rule and what it did, separated by RulesVm_RunReportSeparator.</comment>
+  </data>
+  <data name="RulesVm_RunNoneActedList" xml:space="preserve">
+    <value>None of them moved or deleted any messages: {0}.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: after RulesVm_RunRan, when several rules only failed. {0} is each rule and what it failed on, separated by RulesVm_RunReportSeparator.</comment>
+  </data>
+  <data name="RulesVm_RunRuleDid" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: one rule in the list of what each did. {0} is the rule's name; {1} is what it did, such as "moved 5 and deleted 2". Reorder if your language puts the verb first.</comment>
+  </data>
+  <data name="RulesVm_RunOtherRulesDid_One" xml:space="preserve">
+    <value>{0:N0} other rule {1}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the rules after the first five, summed up. {0} is how many; {1} is what they did, such as "moved 5 and deleted 2".</comment>
+  </data>
+  <data name="RulesVm_RunOtherRulesDid_Other" xml:space="preserve">
+    <value>{0:N0} other rules {1}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the rules after the first five, summed up. {0} is how many; {1} is what they did, such as "moved 5 and deleted 2".</comment>
+  </data>
+  <data name="RulesVm_RunReportSeparator" xml:space="preserve">
+    <value>; </value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: separates one rule from the next in the list of what each did. Keep the space after it if your language uses one.</comment>
+  </data>
+  <data name="RulesVm_RunUnnamedRule" xml:space="preserve">
+    <value>an unnamed rule</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: stands for a rule's name in the list of what each did, when the rule has no name.</comment>
+  </data>
+  <data name="RulesVm_RunLogSaysWhy" xml:space="preserve">
+    <value>The log says why.</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: added at the end when a rule failed on some messages.</comment>
+  </data>
+  <data name="RulesVm_RunReportVerbs" xml:space="preserve">
+    <value>moved,deleted,failed</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the verbs the report puts after a rule's name, as they appear in RulesVm_RunMoved, RulesVm_RunDeleted and RulesVm_RunFailed, separated by commas. A rule whose name holds one of them is put in quotation marks (RulesVm_QuotedRuleName) so it can't be read as part of the report. Never shown.</comment>
+  </data>
+  <data name="RulesVm_QuotedRuleName" xml:space="preserve">
+    <value>“{0}”</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a rule's name in quotation marks, used when the name could be read as part of the report around it. Use your language's own quotation marks.</comment>
+  </data>
+  <data name="RulesVm_RunMovedMessages_One" xml:space="preserve">
+    <value>moved {0:N0} message</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunMovedMessages_Other" xml:space="preserve">
+    <value>moved {0:N0} messages</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunMoved_One" xml:space="preserve">
+    <value>moved {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunMoved_Other" xml:space="preserve">
+    <value>moved {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunDeletedMessages_One" xml:space="preserve">
+    <value>deleted {0:N0} message</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunDeletedMessages_Other" xml:space="preserve">
+    <value>deleted {0:N0} messages</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunDeleted_One" xml:space="preserve">
+    <value>deleted {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunDeleted_Other" xml:space="preserve">
+    <value>deleted {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunFailedMessages_One" xml:space="preserve">
+    <value>failed on {0:N0} message</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunFailedMessages_Other" xml:space="preserve">
+    <value>failed on {0:N0} messages</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: the first thing a rule did, with the noun, as in "moved 5 messages and deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunFailed_One" xml:space="preserve">
+    <value>failed on {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_RunFailed_Other" xml:space="preserve">
+    <value>failed on {0:N0}</value>
+    <comment>Rules Manager, status line and announcement after Run on Existing Mail: a later thing a rule did, or any in a rule's own entry, without the noun, as in "deleted 2". {0} is how many.</comment>
+  </data>
+  <data name="RulesVm_ListAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Rules Manager window: joins the last item of a list to the rest, as in "moved 5, deleted 2 and failed on 1". {0} is the other items, separated by RulesVm_ListSeparator; {1} is the last.</comment>
+  </data>
+  <data name="RulesVm_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Rules Manager and rule editor: separates items in a list, as in "Mark as read, Play a sound". Keep the space after it if your language uses one.</comment>
+  </data>
+  <data name="RulesVm_RuleEnabled" xml:space="preserve">
+    <value>Rule enabled.</value>
+    <comment>Rules Manager window: announced after the selected rule is turned on.</comment>
+  </data>
+  <data name="RulesVm_RuleDisabled" xml:space="preserve">
+    <value>Rule disabled.</value>
+    <comment>Rules Manager window: announced after the selected rule is turned off.</comment>
+  </data>
+  <data name="RulesVm_DeleteQuestion" xml:space="preserve">
+    <value>Delete rule '{0}'? It will stop running.</value>
+    <comment>Rules Manager window: question in the box that confirms deleting a rule. {0} is the rule's name.</comment>
+  </data>
+  <data name="RulesVm_DeleteTitle" xml:space="preserve">
+    <value>Delete Rule</value>
+    <comment>Rules Manager window: title of the box that confirms deleting a rule.</comment>
+  </data>
+  <data name="RulesVm_RuleDeleted" xml:space="preserve">
+    <value>Rule deleted.</value>
+    <comment>Rules Manager window: announced after a rule is deleted.</comment>
+  </data>
+  <data name="RulesVm_TestListEmpty" xml:space="preserve">
+    <value>The message list is empty, so there is nothing to test the rule against.</value>
+    <comment>Rules Manager window: status line and announcement after Test, when the main window's message list is empty.</comment>
+  </data>
+  <data name="RulesVm_TestNoMessagesForAccount" xml:space="preserve">
+    <value>The message list has no messages for {0}, so there is nothing to test the rule against.</value>
+    <comment>Rules Manager window: status line and announcement after Test. {0} is an account phrase such as "the Work account" (RulesVm_TheAccount).</comment>
+  </data>
+  <data name="RulesVm_TestMatchesTheOnly" xml:space="preserve">
+    <value>This rule would match the only message in the message list for {0}.</value>
+    <comment>Rules Manager window: status line and announcement after Test, when the list has one message and the rule matches it. {0} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_TestDoesNotMatchTheOnly" xml:space="preserve">
+    <value>This rule would not match the only message in the message list for {0}.</value>
+    <comment>Rules Manager window: status line and announcement after Test, when the list has one message and the rule does not match it. {0} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_TestMatches_One" xml:space="preserve">
+    <value>This rule would match {1:N0} of the {0:N0} message in the message list for {2}.</value>
+    <comment>Rules Manager window: status line and announcement after Test. {0} is how many messages the list has for the account; {1} is how many the rule matches; {2} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_TestMatches_Other" xml:space="preserve">
+    <value>This rule would match {1:N0} of the {0:N0} messages in the message list for {2}.</value>
+    <comment>Rules Manager window: status line and announcement after Test. {0} is how many messages the list has for the account; {1} is how many the rule matches; {2} is an account phrase such as "the Work account".</comment>
+  </data>
+  <data name="RulesVm_ThisAccount" xml:space="preserve">
+    <value>this account</value>
+    <comment>Rules Manager window: account phrase for an account with no name, filled into Test and Run on Existing Mail results.</comment>
+  </data>
+  <data name="RulesVm_TheAccount" xml:space="preserve">
+    <value>the {0} account</value>
+    <comment>Rules Manager window: account phrase filled into Test and Run on Existing Mail results, as in "for the Work account". {0} is the account's name.</comment>
+  </data>
+  <data name="RulesVm_TheAccountEndingInAccount" xml:space="preserve">
+    <value>the {0}</value>
+    <comment>Rules Manager window: as RulesVm_TheAccount, for an account whose name already ends in the word RulesVm_AccountWord ("Work Account"), so the word is not said twice. {0} is the account's name.</comment>
+  </data>
+  <data name="RulesVm_AccountWord" xml:space="preserve">
+    <value>account</value>
+    <comment>Rules Manager window: the word "account" as it would end an account's name, such as "Work Account". A name ending in it uses RulesVm_TheAccountEndingInAccount instead of RulesVm_TheAccount. Never shown on its own.</comment>
+  </data>
+  <data name="RulesVm_SavingAsClientRule" xml:space="preserve">
+    <value>Saving as a client-side rule.</value>
+    <comment>Rules Manager window: announced when a new rule on a Microsoft 365 account has to be saved in QuickMail instead of on the server.</comment>
+  </data>
+  <data name="RulesVm_MovedUp" xml:space="preserve">
+    <value>Moved up.</value>
+    <comment>Rules Manager window: announced after the selected rule moves earlier.</comment>
+  </data>
+  <data name="RulesVm_MovedDown" xml:space="preserve">
+    <value>Moved down.</value>
+    <comment>Rules Manager window: announced after the selected rule moves later.</comment>
+  </data>
+  <data name="RulesVm_ClientSaveFailed" xml:space="preserve">
+    <value>Couldn't save client-side rules: {0}</value>
+    <comment>Rules Manager window: status line and announcement when QuickMail's rules file can't be written. {0} is the error, ending in a full stop.</comment>
+  </data>
+  <data name="RulesVm_RulesFileLeftAsIs" xml:space="preserve">
+    <value>The file has been left as it is.</value>
+    <comment>Rules Manager window: said after RulesVm_ClientSaveFailed when the rules file could not be read, so it was not overwritten.</comment>
+  </data>
+  <data name="RulesVm_EditInOutlook" xml:space="preserve">
+    <value>This rule can't be changed from QuickMail — edit it in Outlook.</value>
+    <comment>Rules Manager window: status line and announcement when the server refuses a change to a rule.</comment>
+  </data>
+  <data name="RulesVm_ServerLoadFailed" xml:space="preserve">
+    <value>Couldn't load server-side rules: {0}</value>
+    <comment>Rules Manager window: status line when the server's rules can't be read. {0} is the error.</comment>
+  </data>
+  <data name="RulesVm_ClientLoadFailed" xml:space="preserve">
+    <value>Couldn't load client-side rules: {0}</value>
+    <comment>Rules Manager window: status line when QuickMail's rules file can't be read. {0} is the error.</comment>
+  </data>
+  <data name="RulesVm_RuleSavedTo" xml:space="preserve">
+    <value>Rule saved to {0}.</value>
+    <comment>Rules Manager window: start of the status line after a rule is saved to an account other than the one the list had moved to. {0} is the account's name.</comment>
+  </data>
+  <data name="RulesVm_AnotherFolder" xml:space="preserve">
+    <value>another folder</value>
+    <comment>Rules Manager and rule editor: stands for a folder QuickMail can't name, as in "move to another folder".</comment>
+  </data>
+  <data name="RulesVm_AFolder" xml:space="preserve">
+    <value>a folder</value>
+    <comment>Rules Manager, rules list and Rule detail box: stands for a rule's folder when it has none, as in "move to a folder".</comment>
+  </data>
+  <data name="RulesVm_CopyIntoInbox" xml:space="preserve">
+    <value>A client-side rule can't copy to the Inbox: it runs on the Inbox, so each copy would be copied again. Choose another folder.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="RulesVm_ModeServerAndClient" xml:space="preserve">
+    <value>This account supports server-side and client-side rules.</value>
+    <comment>Rules Manager window: end of the status line, for a Microsoft 365 work or school account.</comment>
+  </data>
+  <data name="RulesVm_ModeClientOnly" xml:space="preserve">
+    <value>This account supports client-side rules only.</value>
+    <comment>Rules Manager window: end of the status line, for any other account.</comment>
+  </data>
+  <data name="RulesVm_NoClientRules" xml:space="preserve">
+    <value>No client-side rules.</value>
+    <comment>Rules Manager window: status line after the server-side rules failed to load, when there are no client-side rules.</comment>
+  </data>
+  <data name="RulesVm_NoServerRules" xml:space="preserve">
+    <value>No server-side rules.</value>
+    <comment>Rules Manager window: status line after the client-side rules failed to load, when there are no server-side rules.</comment>
+  </data>
+  <data name="RulesVm_ClientRuleCount_One" xml:space="preserve">
+    <value>{0} client-side rule.</value>
+    <comment>Rules Manager window: status line after the server-side rules failed to load. {0} is how many client-side rules there are.</comment>
+  </data>
+  <data name="RulesVm_ClientRuleCount_Other" xml:space="preserve">
+    <value>{0} client-side rules.</value>
+    <comment>Rules Manager window: status line after the server-side rules failed to load. {0} is how many client-side rules there are.</comment>
+  </data>
+  <data name="RulesVm_ServerRuleCount_One" xml:space="preserve">
+    <value>{0} server-side rule.</value>
+    <comment>Rules Manager window: status line after the client-side rules failed to load. {0} is how many server-side rules there are.</comment>
+  </data>
+  <data name="RulesVm_ServerRuleCount_Other" xml:space="preserve">
+    <value>{0} server-side rules.</value>
+    <comment>Rules Manager window: status line after the client-side rules failed to load. {0} is how many server-side rules there are.</comment>
+  </data>
+  <data name="RulesVm_NoRulesYet" xml:space="preserve">
+    <value>No rules yet.</value>
+    <comment>Rules Manager window: status line and announcement for an account with no rules.</comment>
+  </data>
+  <data name="RulesVm_RuleCountSplit_One" xml:space="preserve">
+    <value>{0} rule: {1} on server, {2} on client.</value>
+    <comment>Rules Manager window: status line and announcement for a Microsoft 365 work or school account. {0} is how many rules; {1} how many run on the server; {2} how many run in QuickMail.</comment>
+  </data>
+  <data name="RulesVm_RuleCountSplit_Other" xml:space="preserve">
+    <value>{0} rules: {1} on server, {2} on client.</value>
+    <comment>Rules Manager window: status line and announcement for a Microsoft 365 work or school account. {0} is how many rules; {1} how many run on the server; {2} how many run in QuickMail.</comment>
+  </data>
+  <data name="RulesVm_RuleCount_One" xml:space="preserve">
+    <value>{0} rule.</value>
+    <comment>Rules Manager window: status line and announcement for an account with client-side rules only. {0} is how many rules.</comment>
+  </data>
+  <data name="RulesVm_RuleCount_Other" xml:space="preserve">
+    <value>{0} rules.</value>
+    <comment>Rules Manager window: status line and announcement for an account with client-side rules only. {0} is how many rules.</comment>
+  </data>
+  <data name="RulesVm_UnnamedRule" xml:space="preserve">
+    <value>Unnamed rule</value>
+    <comment>Rules Manager, rules list and Rule detail box: stands for a rule's name when it has none.</comment>
+  </data>
+  <data name="RulesVm_StateEnabled" xml:space="preserve">
+    <value>enabled</value>
+    <comment>Rules Manager, rules list and Rule detail box: a rule's state, as in "Newsletters, on server, enabled".</comment>
+  </data>
+  <data name="RulesVm_StateDisabled" xml:space="preserve">
+    <value>disabled</value>
+    <comment>Rules Manager, rules list and Rule detail box: a rule's state, as in "Newsletters, on server, disabled".</comment>
+  </data>
+  <data name="RulesVm_RowOnServer" xml:space="preserve">
+    <value>on server</value>
+    <comment>Rules Manager, rules list and Rule detail box: where a rule runs, in a list row, as in "Newsletters, on server, enabled".</comment>
+  </data>
+  <data name="RulesVm_RowOnClient" xml:space="preserve">
+    <value>on client</value>
+    <comment>Rules Manager, rules list and Rule detail box: where a rule runs, in a list row, as in "Newsletters, on client, enabled".</comment>
+  </data>
+  <data name="RulesVm_Row" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+    <comment>Rules Manager, rules list and Rule detail box: start of a row in the rules list, and its screen reader name. {0} is the rule's name; {1} is where it runs (RulesVm_RowOnServer); {2} is its state (RulesVm_StateEnabled).</comment>
+  </data>
+  <data name="RulesVm_RowLabeled" xml:space="preserve">
+    <value>Rule {0}, runs {1}, status {2}</value>
+    <comment>Rules Manager, rules list and Rule detail box: as RulesVm_Row, when Settings shows field labels in the rules list. {0} is the rule's name; {1} is where it runs (RulesVm_RowOnServer); {2} is its state (RulesVm_StateEnabled).</comment>
+  </data>
+  <data name="RulesVm_RowWithSummary" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a row in the rules list with its summary. {0} is the row's start (RulesVm_Row); {1} is the summary (RulesVm_SummaryIf).</comment>
+  </data>
+  <data name="RulesVm_MarkerReadOnly" xml:space="preserve">
+    <value>read-only</value>
+    <comment>Rules Manager, rules list and Rule detail box: added to a server-side rule's row when the server won't let it be changed.</comment>
+  </data>
+  <data name="RulesVm_MarkerError" xml:space="preserve">
+    <value>error</value>
+    <comment>Rules Manager, rules list and Rule detail box: added to a server-side rule's row when the server reports it is in an error state.</comment>
+  </data>
+  <data name="RulesVm_MarkerNotEditable" xml:space="preserve">
+    <value>not editable in QuickMail</value>
+    <comment>Rules Manager, rules list and Rule detail box: added to a server-side rule's row when it uses conditions or actions QuickMail can't edit.</comment>
+  </data>
+  <data name="RulesVm_SummaryIf" xml:space="preserve">
+    <value>If {0} → {1}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a rule's one-line summary. {0} is its conditions, joined by RulesVm_SummaryAnd; {1} is its actions.</comment>
+  </data>
+  <data name="RulesVm_SummaryAllMessages" xml:space="preserve">
+    <value>All messages → {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a rule's one-line summary when it has no conditions. {0} is its actions.</comment>
+  </data>
+  <data name="RulesVm_SummaryAnd" xml:space="preserve">
+    <value> and </value>
+    <comment>Rules Manager, rules list and Rule detail box: joins a rule's conditions in its one-line summary, as in "subject contains 'invoice' and has attachments". Keep the spaces around it if your language uses them.</comment>
+  </data>
+  <data name="RulesVm_SummaryThen" xml:space="preserve">
+    <value>, then </value>
+    <comment>Rules Manager, rules list and Rule detail box: joins a server-side rule's actions in its one-line summary, as in "move to Archive, then stop processing more rules". Keep the spaces if your language uses them.</comment>
+  </data>
+  <data name="RulesVm_SummaryDoNothing" xml:space="preserve">
+    <value>do nothing</value>
+    <comment>Rules Manager, rules list and Rule detail box: a rule's actions in its one-line summary when it has none.</comment>
+  </data>
+  <data name="RulesVm_DetailHeading" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Rules Manager, Rule detail box: first line. {0} is the rule's name; {1} is its state (RulesVm_StateEnabled).</comment>
+  </data>
+  <data name="RulesVm_DetailAppliesWhen" xml:space="preserve">
+    <value>Applies when:</value>
+    <comment>Rules Manager, Rule detail box: heading line above the rule's conditions, one per line.</comment>
+  </data>
+  <data name="RulesVm_DetailAppliesToAll" xml:space="preserve">
+    <value>Applies when: all messages</value>
+    <comment>Rules Manager, Rule detail box: line for a rule with no conditions. Begin it as RulesVm_DetailAppliesWhen does.</comment>
+  </data>
+  <data name="RulesVm_DetailDoes" xml:space="preserve">
+    <value>Does:</value>
+    <comment>Rules Manager, Rule detail box: heading line above the rule's actions, one per line.</comment>
+  </data>
+  <data name="RulesVm_DetailDoesNothing" xml:space="preserve">
+    <value>Does: nothing</value>
+    <comment>Rules Manager, Rule detail box: line for a rule with no actions. Begin it as RulesVm_DetailDoes does.</comment>
+  </data>
+  <data name="RulesVm_DetailItemNotLast" xml:space="preserve">
+    <value>{0};</value>
+    <comment>Rules Manager, Rule detail box: a condition or action line that is not the last under its heading. {0} is the condition or action.</comment>
+  </data>
+  <data name="RulesVm_DetailReasonForBlock" xml:space="preserve">
+    <value>Reason for block:</value>
+    <comment>Rules Manager, Rule detail box: heading line above why a server-side rule can't be edited.</comment>
+  </data>
+  <data name="RulesVm_DetailReadOnly" xml:space="preserve">
+    <value>This rule is read-only on the server and cannot be changed.</value>
+    <comment>Rules Manager, Rule detail box: under RulesVm_DetailReasonForBlock.</comment>
+  </data>
+  <data name="RulesVm_DetailError" xml:space="preserve">
+    <value>This rule is in an error state on the server.</value>
+    <comment>Rules Manager, Rule detail box: under RulesVm_DetailReasonForBlock.</comment>
+  </data>
+  <data name="RulesVm_DetailUnsupportedNamed" xml:space="preserve">
+    <value>This rule uses conditions or actions QuickMail can't edit yet ({0}). You can enable, disable, or delete it here, or edit it in Outlook.</value>
+    <comment>Rules Manager, Rule detail box: under RulesVm_DetailReasonForBlock. {0} is the conditions and actions, such as "header contains, redirect to" (the ServerRule_Unsupported strings).</comment>
+  </data>
+  <data name="RulesVm_DetailUnsupported" xml:space="preserve">
+    <value>This rule uses conditions or actions QuickMail can't edit yet. You can enable, disable, or delete it here, or edit it in Outlook.</value>
+    <comment>Rules Manager, Rule detail box: under RulesVm_DetailReasonForBlock.</comment>
+  </data>
+  <data name="RulesVm_DetailNote" xml:space="preserve">
+    <value>Note:</value>
+    <comment>Rules Manager, Rule detail box: heading line above the note about a server-side rule that marks messages as read.</comment>
+  </data>
+  <data name="RulesVm_DetailMarksRead" xml:space="preserve">
+    <value>This rule marks messages as read, which Outlook Classic treats as a client-side action, so Outlook Classic may not show it.</value>
+    <comment>Rules Manager, Rule detail box: under RulesVm_DetailNote, for a server-side rule that marks messages as read.</comment>
+  </data>
+  <data name="RulesVm_DetailMarksReadOnlyKeep" xml:space="preserve">
+    <value>Marking as read is all it does; to keep that, delete it and create a new rule that marks messages as read, which QuickMail saves as a client-side rule.</value>
+    <comment>Rules Manager, Rule detail box: said after RulesVm_DetailMarksRead when marking as read is the rule's only action.</comment>
+  </data>
+  <data name="RulesVm_DetailMarksReadClear" xml:space="preserve">
+    <value>To save changes to it here, edit it and clear Mark as read.</value>
+    <comment>Rules Manager, Rule detail box: said after RulesVm_DetailMarksRead when the rule does other things too. "Mark as read" is the checkbox in the rule editor.</comment>
+  </data>
+  <data name="RulesVm_CondSenderContains" xml:space="preserve">
+    <value>sender contains '{0}'</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is the text the sender must contain.</comment>
+  </data>
+  <data name="RulesVm_CondFrom" xml:space="preserve">
+    <value>from {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is one address, or RulesVm_AnyOf.</comment>
+  </data>
+  <data name="RulesVm_CondFromContains" xml:space="preserve">
+    <value>from contains {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition of a client-side rule whose sender value is a name or part of an address. {0} is the value in quotes, or RulesVm_AnyOf.</comment>
+  </data>
+  <data name="RulesVm_CondSentTo" xml:space="preserve">
+    <value>sent to {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is one address, or RulesVm_AnyOf.</comment>
+  </data>
+  <data name="RulesVm_CondToOrCcContains" xml:space="preserve">
+    <value>to or cc contains {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition of a client-side rule whose recipient value is a name or part of an address. {0} is the value in quotes, or RulesVm_AnyOf.</comment>
+  </data>
+  <data name="RulesVm_CondSubjectContains" xml:space="preserve">
+    <value>subject contains '{0}'</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is the text.</comment>
+  </data>
+  <data name="RulesVm_CondSubjectOrBodyContains" xml:space="preserve">
+    <value>subject or body contains '{0}'</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is the text.</comment>
+  </data>
+  <data name="RulesVm_CondBodyContains" xml:space="preserve">
+    <value>body contains '{0}'</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is the text.</comment>
+  </data>
+  <data name="RulesVm_CondSentToMe" xml:space="preserve">
+    <value>sent to me</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition.</comment>
+  </data>
+  <data name="RulesVm_CondSentOnlyToMe" xml:space="preserve">
+    <value>sent only to me</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition.</comment>
+  </data>
+  <data name="RulesVm_CondHasAttachments" xml:space="preserve">
+    <value>has attachments</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition.</comment>
+  </data>
+  <data name="RulesVm_CondImportanceIs" xml:space="preserve">
+    <value>importance is {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: a condition. {0} is RulesVm_ImportanceLow, RulesVm_ImportanceNormal or RulesVm_ImportanceHigh.</comment>
+  </data>
+  <data name="RulesVm_ImportanceLow" xml:space="preserve">
+    <value>low</value>
+    <comment>Rules Manager, rules list and Rule detail box: an importance, filled into RulesVm_CondImportanceIs and RulesVm_ActSetImportance.</comment>
+  </data>
+  <data name="RulesVm_ImportanceNormal" xml:space="preserve">
+    <value>normal</value>
+    <comment>Rules Manager, rules list and Rule detail box: an importance, filled into RulesVm_CondImportanceIs and RulesVm_ActSetImportance.</comment>
+  </data>
+  <data name="RulesVm_ImportanceHigh" xml:space="preserve">
+    <value>high</value>
+    <comment>Rules Manager, rules list and Rule detail box: an importance, filled into RulesVm_CondImportanceIs and RulesVm_ActSetImportance.</comment>
+  </data>
+  <data name="RulesVm_AnyOf" xml:space="preserve">
+    <value>any of {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: several values one condition accepts, any of which matches. {0} is the values, separated by RulesVm_ListSeparator.</comment>
+  </data>
+  <data name="RulesVm_QuotedValue" xml:space="preserve">
+    <value>'{0}'</value>
+    <comment>Rules Manager, rules list and Rule detail box: a value a client-side rule's condition matches, in quotes. Use your language's own quotation marks if it prefers them.</comment>
+  </data>
+  <data name="RulesVm_ActMoveTo" xml:space="preserve">
+    <value>move to {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action. {0} is the folder's name, or RulesVm_AnotherFolder.</comment>
+  </data>
+  <data name="RulesVm_ActCopyTo" xml:space="preserve">
+    <value>copy to {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action. {0} is the folder's name, or RulesVm_AnotherFolder.</comment>
+  </data>
+  <data name="RulesVm_ActMarkAsRead" xml:space="preserve">
+    <value>mark as read</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action.</comment>
+  </data>
+  <data name="RulesVm_ActMarkAsUnread" xml:space="preserve">
+    <value>mark as unread</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action of a client-side rule.</comment>
+  </data>
+  <data name="RulesVm_ActSetImportance" xml:space="preserve">
+    <value>set importance to {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action. {0} is RulesVm_ImportanceLow, RulesVm_ImportanceNormal or RulesVm_ImportanceHigh.</comment>
+  </data>
+  <data name="RulesVm_ActMoveToDeletedItems" xml:space="preserve">
+    <value>move to Deleted Items</value>
+    <comment>Rules Manager, rules list and Rule detail box: the Delete action of a server-side rule. "Deleted Items" is the Microsoft 365 folder's name; use the name Outlook uses in your language.</comment>
+  </data>
+  <data name="RulesVm_ActMoveToTrash" xml:space="preserve">
+    <value>move to Trash</value>
+    <comment>Rules Manager, rules list and Rule detail box: the Delete action of a client-side rule.</comment>
+  </data>
+  <data name="RulesVm_ActForwardTo" xml:space="preserve">
+    <value>forward to {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action. {0} is the addresses, separated by RulesVm_ListSeparator.</comment>
+  </data>
+  <data name="RulesVm_ActStopProcessing" xml:space="preserve">
+    <value>stop processing more rules</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action.</comment>
+  </data>
+  <data name="RulesVm_ActPlaySound" xml:space="preserve">
+    <value>play sound {0}</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action of a client-side rule. {0} is the sound's name.</comment>
+  </data>
+  <data name="RulesVm_ActPlayDefaultSound" xml:space="preserve">
+    <value>play the default sound</value>
+    <comment>Rules Manager, rules list and Rule detail box: an action of a client-side rule that plays the sound scheme's rule sound.</comment>
+  </data>
+  <data name="ServerRule_NewTitle" xml:space="preserve">
+    <value>New rule</value>
+    <comment>Rule editor window (New rule / Edit rule): window title, and its screen reader name, when making a rule.</comment>
+  </data>
+  <data name="ServerRule_EditTitle" xml:space="preserve">
+    <value>Edit rule</value>
+    <comment>Rule editor window (New rule / Edit rule): window title, and its screen reader name, when changing a rule.</comment>
+  </data>
+  <data name="ServerRule_RuleName" xml:space="preserve">
+    <value>Rule name</value>
+    <comment>Rule editor window (New rule / Edit rule): heading above the name box, also the box's screen reader name. No access keys in this window.</comment>
+  </data>
+  <data name="ServerRule_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox that turns the rule on.</comment>
+  </data>
+  <data name="ServerRule_EnabledName" xml:space="preserve">
+    <value>Rule enabled</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Enabled checkbox. The visible text is ServerRule_Enabled; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_MatchHeader" xml:space="preserve">
+    <value>Apply when a message matches</value>
+    <comment>Rule editor window (New rule / Edit rule): heading above the conditions.</comment>
+  </data>
+  <data name="ServerRule_SenderContains" xml:space="preserve">
+    <value>Sender contains</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox that switches on the condition, also the screen reader name of its text box.</comment>
+  </data>
+  <data name="ServerRule_FromAddresses" xml:space="preserve">
+    <value>From any of these addresses (comma-separated)</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox that switches on the condition.</comment>
+  </data>
+  <data name="ServerRule_FromAddressesName" xml:space="preserve">
+    <value>From any of these addresses</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the text box after the checkbox; also names the box in ServerRule_AddressUnclosed. The visible text is ServerRule_FromAddresses; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_SentTo" xml:space="preserve">
+    <value>Sent to any of these addresses, in To or Cc (comma-separated)</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox that switches on the condition.</comment>
+  </data>
+  <data name="ServerRule_SentToName" xml:space="preserve">
+    <value>Sent to any of these addresses</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the text box after the checkbox; also names the box in ServerRule_AddressUnclosed. The visible text is ServerRule_SentTo; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_SubjectContains" xml:space="preserve">
+    <value>Subject contains</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox that switches on the condition, also the screen reader name of its text box.</comment>
+  </data>
+  <data name="ServerRule_ActionsHeader" xml:space="preserve">
+    <value>Then do this</value>
+    <comment>Rule editor window (New rule / Edit rule): heading above the actions.</comment>
+  </data>
+  <data name="ServerRule_MoveToFolder" xml:space="preserve">
+    <value>Move to folder</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox for the action, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_ChooseFolder" xml:space="preserve">
+    <value>Choose folder…</value>
+    <comment>Rule editor window (New rule / Edit rule): text of the Move to folder and Copy to folder buttons until a folder is chosen.</comment>
+  </data>
+  <data name="ServerRule_ChooseMoveFolderName" xml:space="preserve">
+    <value>Choose move-to folder</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Move to folder button until a folder is chosen. The visible text is ServerRule_ChooseFolder.</comment>
+  </data>
+  <data name="ServerRule_MoveFolderName" xml:space="preserve">
+    <value>Move to folder: {0}</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Move to folder button once a folder is chosen. {0} is the folder's name, which is the button's visible text.</comment>
+  </data>
+  <data name="ServerRule_ChooseCopyFolderName" xml:space="preserve">
+    <value>Choose copy-to folder</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Copy to folder button until a folder is chosen. The visible text is ServerRule_ChooseFolder.</comment>
+  </data>
+  <data name="ServerRule_CopyFolderName" xml:space="preserve">
+    <value>Copy to folder: {0}</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Copy to folder button once a folder is chosen. {0} is the folder's name, which is the button's visible text.</comment>
+  </data>
+  <data name="ServerRule_MarkAsRead" xml:space="preserve">
+    <value>Mark as read (client-side only)</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox for the action. The words in parentheses are spoken too, as the only warning that the rule will run in QuickMail.</comment>
+  </data>
+  <data name="ServerRule_Delete" xml:space="preserve">
+    <value>Delete (move to Deleted Items)</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox for the action.</comment>
+  </data>
+  <data name="ServerRule_DeleteName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Delete checkbox. The visible text is ServerRule_Delete; keep this a short label, without the explanation in parentheses.</comment>
+  </data>
+  <data name="ServerRule_PlaySound" xml:space="preserve">
+    <value>Play a sound (client-side only)</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox for the action. The words in parentheses are spoken too, as the only warning that the rule will run in QuickMail.</comment>
+  </data>
+  <data name="ServerRule_SoundLabel" xml:space="preserve">
+    <value>Sound:</value>
+    <comment>Rule editor window (New rule / Edit rule): label of the box that chooses the sound.</comment>
+  </data>
+  <data name="ServerRule_SoundName" xml:space="preserve">
+    <value>Sound</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the sound box. The visible text is ServerRule_SoundLabel; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_PreviewSound" xml:space="preserve">
+    <value>Preview Sound</value>
+    <comment>Rule editor window (New rule / Edit rule): button that plays the chosen sound.</comment>
+  </data>
+  <data name="ServerRule_ChooseSoundFile" xml:space="preserve">
+    <value>Choose Sound File…</value>
+    <comment>Rule editor window (New rule / Edit rule): button that opens a file dialog to choose a sound.</comment>
+  </data>
+  <data name="ServerRule_StopProcessing" xml:space="preserve">
+    <value>Stop processing more rules</value>
+    <comment>Rule editor window (New rule / Edit rule): checkbox for the action, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_Advanced" xml:space="preserve">
+    <value>Advanced conditions &amp; actions</value>
+    <comment>Rule editor window (New rule / Edit rule): heading of the expandable section of less common conditions and actions.</comment>
+  </data>
+  <data name="ServerRule_AdvancedName" xml:space="preserve">
+    <value>Advanced conditions and actions</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the expandable section. The visible text is ServerRule_Advanced; keep this a short label, with the word for "and" written out.</comment>
+  </data>
+  <data name="ServerRule_MoreConditions" xml:space="preserve">
+    <value>More conditions</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: heading.</comment>
+  </data>
+  <data name="ServerRule_BodyOrSubjectContains" xml:space="preserve">
+    <value>Subject or body contains</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox that switches on the condition, also the screen reader name of its text box.</comment>
+  </data>
+  <data name="ServerRule_BodyContains" xml:space="preserve">
+    <value>Body contains</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox that switches on the condition, also the screen reader name of its text box.</comment>
+  </data>
+  <data name="ServerRule_SentToMe" xml:space="preserve">
+    <value>Sent to me</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox for the condition, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_SentOnlyToMe" xml:space="preserve">
+    <value>Sent only to me</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox for the condition, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_HasAttachments" xml:space="preserve">
+    <value>Has attachments</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox for the condition, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_ImportanceIs" xml:space="preserve">
+    <value>Importance is</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: label of the box for the importance condition, also the box's screen reader name.</comment>
+  </data>
+  <data name="ServerRule_MoreActions" xml:space="preserve">
+    <value>More actions</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: heading.</comment>
+  </data>
+  <data name="ServerRule_MarkAsUnread" xml:space="preserve">
+    <value>Mark as unread (client-side only)</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox for the action. The words in parentheses are spoken too, as the only warning that the rule will run in QuickMail.</comment>
+  </data>
+  <data name="ServerRule_CopyToFolder" xml:space="preserve">
+    <value>Copy to folder</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: checkbox for the action, also its screen reader name.</comment>
+  </data>
+  <data name="ServerRule_SetImportance" xml:space="preserve">
+    <value>Set importance to</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: label of the box for the importance action, also the box's screen reader name.</comment>
+  </data>
+  <data name="ServerRule_ForwardTo" xml:space="preserve">
+    <value>Forward to (comma-separated)</value>
+    <comment>Rule editor window (New rule / Edit rule), Advanced section: label above the box of addresses to forward to.</comment>
+  </data>
+  <data name="ServerRule_ForwardToName" xml:space="preserve">
+    <value>Forward to</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Forward to box; also names the box in ServerRule_AddressUnclosed. The visible text is ServerRule_ForwardTo; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Rule editor window (New rule / Edit rule): button that saves the rule. No access key: Enter is its key.</comment>
+  </data>
+  <data name="ServerRule_SaveName" xml:space="preserve">
+    <value>Save rule</value>
+    <comment>Rule editor window (New rule / Edit rule): screen reader name of the Save button. The visible text is ServerRule_Save; keep this a short label.</comment>
+  </data>
+  <data name="ServerRule_ChooseFolderTitle" xml:space="preserve">
+    <value>Choose Folder</value>
+    <comment>Rule editor window (New rule / Edit rule): title of the folder picker opened by the Move to folder and Copy to folder buttons.</comment>
+  </data>
+  <data name="ServerRule_ImportanceNotSet" xml:space="preserve">
+    <value>Not set</value>
+    <comment>Rule editor window (New rule / Edit rule): first choice in the Importance is and Set importance to boxes, meaning the rule does not use it.</comment>
+  </data>
+  <data name="ServerRule_ImportanceLow" xml:space="preserve">
+    <value>Low</value>
+    <comment>Rule editor window (New rule / Edit rule): choice in the Importance is and Set importance to boxes.</comment>
+  </data>
+  <data name="ServerRule_ImportanceNormal" xml:space="preserve">
+    <value>Normal</value>
+    <comment>Rule editor window (New rule / Edit rule): choice in the Importance is and Set importance to boxes.</comment>
+  </data>
+  <data name="ServerRule_ImportanceHigh" xml:space="preserve">
+    <value>High</value>
+    <comment>Rule editor window (New rule / Edit rule): choice in the Importance is and Set importance to boxes.</comment>
+  </data>
+  <data name="ServerRule_MarkReadNotice" xml:space="preserve">
+    <value>This rule runs on the server and marks messages as read. Outlook Classic treats marking as read as a client-side action and may not show a server-side rule that does it, so QuickMail no longer saves one.</value>
+    <comment>Rule editor window (New rule / Edit rule): notice above the fields when editing a server-side rule that marks messages as read. Followed by ServerRule_MarkReadOnlyKeep or ServerRule_MarkReadClearToSave.</comment>
+  </data>
+  <data name="ServerRule_MarkReadOnlyKeep" xml:space="preserve">
+    <value>Marking as read is all this rule does, so to keep it, delete it and create a new rule that marks messages as read; QuickMail saves that as a client-side rule.</value>
+    <comment>Rule editor window (New rule / Edit rule): said after ServerRule_MarkReadNotice when marking as read is the rule's only action.</comment>
+  </data>
+  <data name="ServerRule_MarkReadClearToSave" xml:space="preserve">
+    <value>To save changes to this rule, clear Mark as read.</value>
+    <comment>Rule editor window (New rule / Edit rule): said after ServerRule_MarkReadNotice when the rule does other things too. "Mark as read" is the checkbox ServerRule_MarkAsRead.</comment>
+  </data>
+  <data name="ServerRule_OffForClientRule" xml:space="preserve">
+    <value>This rule runs in QuickMail, and editing it doesn't change that, so these are turned off: {0}.</value>
+    <comment>Rule editor window (New rule / Edit rule): notice above the fields when editing a client-side rule on a Microsoft 365 account. {0} is ServerRule_ServerOnlyOptionNames.</comment>
+  </data>
+  <data name="ServerRule_OffForClientAccount" xml:space="preserve">
+    <value>This account only has client-side rules, so these are turned off: {0}.</value>
+    <comment>Rule editor window (New rule / Edit rule): notice above the fields on an account with client-side rules only. {0} is ServerRule_ServerOnlyOptionNames.</comment>
+  </data>
+  <data name="ServerRule_ServerOnlyOptionNames" xml:space="preserve">
+    <value>Sent to me, Sent only to me, Importance is, Set importance to, Forward to, and Stop processing more rules</value>
+    <comment>Rule editor window (New rule / Edit rule): the options turned off, filled into ServerRule_OffForClientRule and ServerRule_OffForClientAccount. Use the same words as the labels ServerRule_SentToMe, ServerRule_SentOnlyToMe, ServerRule_ImportanceIs, ServerRule_SetImportance, ServerRule_ForwardToName and ServerRule_StopProcessing.</comment>
+  </data>
+  <data name="ServerRule_NoConditionError" xml:space="preserve">
+    <value>Move, Copy and Delete need at least one condition, or the rule acts on every message.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_ReadAndUnreadError" xml:space="preserve">
+    <value>Choose Mark as read or Mark as unread, not both.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_UnreadWithMoveError" xml:space="preserve">
+    <value>Mark as unread only changes this computer's copy of the message, so it can't be combined with Move to folder or Delete.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_AddressUnclosed" xml:space="preserve">
+    <value>{0} has a quotation mark or &lt; that is never closed.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} is the box's name: ServerRule_FromAddressesName, ServerRule_SentToName or ServerRule_ForwardToName.</comment>
+  </data>
+  <data name="ServerRule_AddressWithoutAddress" xml:space="preserve">
+    <value>{0} has an entry with no address.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} is the box's name: ServerRule_FromAddressesName, ServerRule_SentToName or ServerRule_ForwardToName.</comment>
+  </data>
+  <data name="ServerRule_NameRequired" xml:space="preserve">
+    <value>Rule name is required.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_ChooseMoveFolder" xml:space="preserve">
+    <value>Choose a folder for the Move to folder action.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_ChooseCopyFolder" xml:space="preserve">
+    <value>Choose a folder for the Copy to folder action.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_ChooseAnAction" xml:space="preserve">
+    <value>Choose at least one action.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save.</comment>
+  </data>
+  <data name="ServerRule_ConflictClientAndServerOnly" xml:space="preserve">
+    <value>{0} only works in a client-side rule, but {1} only works in a server-side rule. Remove one to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} and {1} are lists of options, such as "Mark as unread" (ServerRule_FeatureMarkAsUnread) and "Forward" (ServerRule_FeatureForward).</comment>
+  </data>
+  <data name="ServerRule_ConflictAccountClientOnly" xml:space="preserve">
+    <value>This account only supports client-side rules, but {0} isn't available in a client-side rule. Remove it to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} is a list of options, such as "Forward" (ServerRule_FeatureForward).</comment>
+  </data>
+  <data name="ServerRule_ConflictClientOnlyLimits" xml:space="preserve">
+    <value>{0} only works in a client-side rule, which {1}. Change one to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} is a list of options, such as "Mark as read"; {1} is what a client-side rule can't do (ServerRule_LimitMoveAndDelete).</comment>
+  </data>
+  <data name="ServerRule_ConflictAccountLimits" xml:space="preserve">
+    <value>This account only supports client-side rules, which {0}. Change one to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save. {0} is what a client-side rule can't do (ServerRule_LimitMoveAndDelete).</comment>
+  </data>
+  <data name="ServerRule_ServerEditError" xml:space="preserve">
+    <value>{0} only works in a client-side rule, and this rule runs on the server. Remove it to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save of a server-side rule. {0} is a list of options, such as "Mark as read".</comment>
+  </data>
+  <data name="ServerRule_ClientEditServerOnly" xml:space="preserve">
+    <value>This rule runs in QuickMail, but {0} isn't available in a client-side rule. Remove it to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save of a client-side rule. {0} is a list of options, such as "Forward".</comment>
+  </data>
+  <data name="ServerRule_ClientEditLimits" xml:space="preserve">
+    <value>This rule runs in QuickMail, which {0}. Change one to save.</value>
+    <comment>Rule editor window (New rule / Edit rule): error shown and announced on Save of a client-side rule. {0} is what a client-side rule can't do (ServerRule_LimitMoveAndDelete).</comment>
+  </data>
+  <data name="ServerRule_LimitMoveAndDelete" xml:space="preserve">
+    <value>can't both move and delete a message</value>
+    <comment>Rule editor window (New rule / Edit rule): what a client-side rule can't do, following "a client-side rule, which" in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_LimitTwoSubjectConditions" xml:space="preserve">
+    <value>can't use Subject contains and Subject or body contains at the same time</value>
+    <comment>Rule editor window (New rule / Edit rule): what a client-side rule can't do, following "a client-side rule, which" in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureMarkAsRead" xml:space="preserve">
+    <value>Mark as read</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors. Use the words of ServerRule_MarkAsRead, without the parentheses.</comment>
+  </data>
+  <data name="ServerRule_FeatureMarkAsUnread" xml:space="preserve">
+    <value>Mark as unread</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors. Use the words of ServerRule_MarkAsUnread, without the parentheses.</comment>
+  </data>
+  <data name="ServerRule_FeaturePlaySound" xml:space="preserve">
+    <value>Play a sound</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors. Use the words of ServerRule_PlaySound, without the parentheses.</comment>
+  </data>
+  <data name="ServerRule_FeatureSentToMe" xml:space="preserve">
+    <value>the “sent to me” condition</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureSentOnlyToMe" xml:space="preserve">
+    <value>the “sent only to me” condition</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureImportance" xml:space="preserve">
+    <value>the importance condition</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureSetImportance" xml:space="preserve">
+    <value>Set importance</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureForward" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_FeatureStopProcessing" xml:space="preserve">
+    <value>Stop processing more rules</value>
+    <comment>Rule editor window (New rule / Edit rule): an option named in the Save errors.</comment>
+  </data>
+  <data name="ServerRule_ConsentRequired" xml:space="preserve">
+    <value>QuickMail can't manage server rules because your organization hasn't granted it permission. Ask your administrator to grant it, then sign in again.</value>
+    <comment>Rules Manager window: status line and announcement when Microsoft 365 refuses access to the account's server-side rules.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedMultipleValues" xml:space="preserve">
+    <value>{0} (multiple values)</value>
+    <comment>Rules Manager, Rule detail box: a condition QuickMail can't edit because it has several values. {0} is the condition's name.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedEntry" xml:space="preserve">
+    <value>{0} (an entry QuickMail can't represent)</value>
+    <comment>Rules Manager, Rule detail box: a condition or action QuickMail can't edit because of one of its addresses. {0} is its name.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedHeaderContains" xml:space="preserve">
+    <value>header contains</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("headerContains") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedRecipientContains" xml:space="preserve">
+    <value>recipient contains</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("recipientContains") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedSentCcMe" xml:space="preserve">
+    <value>sent CC to me</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("sentCcMe") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedSentToOrCcMe" xml:space="preserve">
+    <value>sent to or CC me</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("sentToOrCcMe") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedNotSentToMe" xml:space="preserve">
+    <value>not sent to me</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("notSentToMe") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedCategories" xml:space="preserve">
+    <value>categories</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("categories") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedSensitivity" xml:space="preserve">
+    <value>sensitivity</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("sensitivity") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedMessageActionFlag" xml:space="preserve">
+    <value>message flag</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("messageActionFlag") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedWithinSizeRange" xml:space="preserve">
+    <value>message size</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("withinSizeRange") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsAutomaticForward" xml:space="preserve">
+    <value>automatic forward</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isAutomaticForward") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsMeetingRequest" xml:space="preserve">
+    <value>meeting request</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isMeetingRequest") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsMeetingResponse" xml:space="preserve">
+    <value>meeting response</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isMeetingResponse") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsReadReceipt" xml:space="preserve">
+    <value>read receipt</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isReadReceipt") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsPermissionControlled" xml:space="preserve">
+    <value>permission controlled</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isPermissionControlled") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsSigned" xml:space="preserve">
+    <value>signed</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isSigned") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsEncrypted" xml:space="preserve">
+    <value>encrypted</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isEncrypted") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsVoicemail" xml:space="preserve">
+    <value>voicemail</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isVoicemail") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsApprovalRequest" xml:space="preserve">
+    <value>approval request</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isApprovalRequest") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsAutomaticReply" xml:space="preserve">
+    <value>automatic reply</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isAutomaticReply") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedIsNonDeliveryReport" xml:space="preserve">
+    <value>non-delivery report</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("isNonDeliveryReport") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedForwardAsAttachmentTo" xml:space="preserve">
+    <value>forward as attachment</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("forwardAsAttachmentTo") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedRedirectTo" xml:space="preserve">
+    <value>redirect to</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("redirectTo") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedAssignCategories" xml:space="preserve">
+    <value>assign categories</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("assignCategories") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedPermanentDelete" xml:space="preserve">
+    <value>permanently delete</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("permanentDelete") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
+  </data>
+  <data name="ServerRule_UnsupportedExceptions" xml:space="preserve">
+    <value>exceptions</value>
+    <comment>Rules Manager, Rule detail box: name of a Microsoft 365 rule condition or action ("exceptions") that QuickMail can't edit, listed in RulesVm_DetailUnsupportedNamed. Use the words Outlook uses in your language.</comment>
   </data>
 </root>

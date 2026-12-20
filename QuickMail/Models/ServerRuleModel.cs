@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -122,17 +123,17 @@ public sealed partial class ServerRuleModel : ObservableObject
     /// </summary>
     public override string ToString()
     {
-        var name = string.IsNullOrWhiteSpace(DisplayName) ? "Unnamed rule" : DisplayName;
-        var parts = new List<string> { name, IsEnabled ? "enabled" : "disabled" };
-        if (IsReadOnly) parts.Add("read-only");
-        if (HasError) parts.Add("error");
+        var name = string.IsNullOrWhiteSpace(DisplayName) ? Strings.RulesVm_UnnamedRule : DisplayName;
+        var parts = new List<string> { name, IsEnabled ? Strings.RulesVm_StateEnabled : Strings.RulesVm_StateDisabled };
+        if (IsReadOnly) parts.Add(Strings.RulesVm_MarkerReadOnly);
+        if (HasError) parts.Add(Strings.RulesVm_MarkerError);
         // Announced per row so a user arrowing the list hears which rules QuickMail can't fully edit
         // (they use conditions/actions outside the editable subset). Read-only rules already say so.
-        if (!IsFullyEditable && !IsReadOnly) parts.Add("not editable in QuickMail");
+        if (!IsFullyEditable && !IsReadOnly) parts.Add(Strings.RulesVm_MarkerNotEditable);
 
         var summary = OneLineSummary();
-        var head = string.Join(", ", parts);
-        return string.IsNullOrEmpty(summary) ? head : $"{head}. {summary}";
+        var head = string.Join(Strings.RulesVm_ListSeparator, parts);
+        return string.IsNullOrEmpty(summary) ? head : StringsHelper.Format(Strings.RulesVm_RowWithSummary, head, summary);
     }
 
     /// <summary>"If subject contains 'invoice' → move to Archive" — the list-row summary.</summary>
@@ -142,10 +143,16 @@ public sealed partial class ServerRuleModel : ObservableObject
         var actions = DescribeActions();
         if (conditions.Count == 0 && actions.Count == 0) return string.Empty;
 
-        var lhs = conditions.Count == 0 ? "All messages" : "If " + string.Join(" and ", conditions);
-        var rhs = actions.Count == 0 ? "do nothing" : string.Join(", then ", actions);
-        return $"{lhs} → {rhs}";
+        var rhs = actions.Count == 0 ? Strings.RulesVm_SummaryDoNothing : string.Join(Strings.RulesVm_SummaryThen, actions);
+        return Summary(conditions, rhs);
     }
+
+    /// <summary>"If a and b → rhs", or "All messages → rhs" with no conditions: the row summary both rule kinds
+    /// share, so a server and a client rule read the same way.</summary>
+    internal static string Summary(List<string> conditions, string rhs)
+        => conditions.Count == 0
+            ? StringsHelper.Format(Strings.RulesVm_SummaryAllMessages, rhs)
+            : StringsHelper.Format(Strings.RulesVm_SummaryIf, string.Join(Strings.RulesVm_SummaryAnd, conditions), rhs);
 
     /// <summary>
     /// Full prose for the detail region, including a note about anything outside the editable
@@ -155,25 +162,25 @@ public sealed partial class ServerRuleModel : ObservableObject
     public string DetailText()
     {
         var sb = new StringBuilder();
-        var name = string.IsNullOrWhiteSpace(DisplayName) ? "Unnamed rule" : DisplayName;
-        sb.AppendLine($"{name} ({(IsEnabled ? "enabled" : "disabled")})");
+        var name = string.IsNullOrWhiteSpace(DisplayName) ? Strings.RulesVm_UnnamedRule : DisplayName;
+        sb.AppendLine(StringsHelper.Format(Strings.RulesVm_DetailHeading, name, IsEnabled ? Strings.RulesVm_StateEnabled : Strings.RulesVm_StateDisabled));
 
         // Each condition / action on its own line under a header, so it's easy to read line by line
         // with a screen reader.
-        AppendSection(sb, "Applies when:", DescribeConditions(), "all messages");
-        AppendSection(sb, "Does:", DescribeActions(), "nothing");
+        AppendSection(sb, Strings.RulesVm_DetailAppliesWhen, DescribeConditions(), Strings.RulesVm_DetailAppliesToAll);
+        AppendSection(sb, Strings.RulesVm_DetailDoes, DescribeActions(), Strings.RulesVm_DetailDoesNothing);
 
         var reasons = new List<string>();
-        if (IsReadOnly) reasons.Add("This rule is read-only on the server and cannot be changed.");
-        if (HasError) reasons.Add("This rule is in an error state on the server.");
+        if (IsReadOnly) reasons.Add(Strings.RulesVm_DetailReadOnly);
+        if (HasError) reasons.Add(Strings.RulesVm_DetailError);
         if (!IsFullyEditable)
             reasons.Add(UnsupportedFields.Count > 0
-                ? $"This rule uses conditions or actions QuickMail can't edit yet ({string.Join(", ", UnsupportedFields)}). You can enable, disable, or delete it here, or edit it in Outlook."
-                : "This rule uses conditions or actions QuickMail can't edit yet. You can enable, disable, or delete it here, or edit it in Outlook.");
+                ? StringsHelper.Format(Strings.RulesVm_DetailUnsupportedNamed, string.Join(Strings.RulesVm_ListSeparator, UnsupportedFields))
+                : Strings.RulesVm_DetailUnsupported);
 
         if (reasons.Count > 0)
         {
-            sb.AppendLine("Reason for block:");
+            sb.AppendLine(Strings.RulesVm_DetailReasonForBlock);
             foreach (var r in reasons) sb.AppendLine(r);
         }
 
@@ -182,14 +189,13 @@ public sealed partial class ServerRuleModel : ObservableObject
         // Outlook, and what to do about it where QuickMail can edit the rule.
         if (MarkAsRead)
         {
-            sb.AppendLine("Note:");
+            sb.AppendLine(Strings.RulesVm_DetailNote);
             var marksReadOnly = DescribeActions().Count == 1;
-            sb.AppendLine("This rule marks messages as read, which Outlook Classic treats as a client-side action, so Outlook Classic may not show it."
-                + (!IsFullyEditable || IsReadOnly
-                    ? string.Empty
-                    : marksReadOnly
-                        ? " Marking as read is all it does; to keep that, delete it and create a new rule that marks messages as read, which QuickMail saves as a client-side rule."
-                        : " To save changes to it here, edit it and clear Mark as read."));
+            var note = Strings.RulesVm_DetailMarksRead;
+            if (IsFullyEditable && !IsReadOnly)
+                note = StringsHelper.Format(Strings.MainVm_TwoSentences, note,
+                    marksReadOnly ? Strings.RulesVm_DetailMarksReadOnlyKeep : Strings.RulesVm_DetailMarksReadClear);
+            sb.AppendLine(note);
         }
 
         return sb.ToString().TrimEnd();
@@ -197,35 +203,36 @@ public sealed partial class ServerRuleModel : ObservableObject
 
     /// <summary>
     /// Appends a titled section with one item per line. Non-empty: the header on its own line, then
-    /// each item on its own line separated by ";" (no trailing ";" on the last). Empty: the header
-    /// and the empty text on one line ("Applies when: all messages").
+    /// each item on its own line ending in ";" (none on the last). Empty: <paramref name="emptyLine"/>,
+    /// the header and the empty text as one line ("Applies when: all messages"). A client rule's detail
+    /// uses this too (<see cref="UnifiedRuleRow.DetailText"/>), so both kinds read with the same shape.
     /// </summary>
-    private static void AppendSection(StringBuilder sb, string header, List<string> items, string emptyText)
+    internal static void AppendSection(StringBuilder sb, string header, List<string> items, string emptyLine)
     {
         if (items.Count == 0)
         {
-            sb.AppendLine($"{header} {emptyText}");
+            sb.AppendLine(emptyLine);
             return;
         }
 
         sb.AppendLine(header);
         for (var i = 0; i < items.Count; i++)
-            sb.AppendLine(i < items.Count - 1 ? $"{items[i]};" : items[i]);
+            sb.AppendLine(i < items.Count - 1 ? StringsHelper.Format(Strings.RulesVm_DetailItemNotLast, items[i]) : items[i]);
     }
 
     private List<string> DescribeConditions()
     {
         var c = new List<string>();
-        if (!string.IsNullOrWhiteSpace(SenderContains)) c.Add($"sender contains '{SenderContains}'");
-        if (FromAddresses.Count > 0) c.Add($"from {AnyOf(FromAddresses)}");
-        if (SentToAddresses.Count > 0) c.Add($"sent to {AnyOf(SentToAddresses)}");
-        if (!string.IsNullOrWhiteSpace(SubjectContains)) c.Add($"subject contains '{SubjectContains}'");
-        if (!string.IsNullOrWhiteSpace(BodyOrSubjectContains)) c.Add($"subject or body contains '{BodyOrSubjectContains}'");
-        if (!string.IsNullOrWhiteSpace(BodyContains)) c.Add($"body contains '{BodyContains}'");
-        if (SentToMe) c.Add("sent to me");
-        if (SentOnlyToMe) c.Add("sent only to me");
-        if (HasAttachments) c.Add("has attachments");
-        if (!string.IsNullOrWhiteSpace(Importance)) c.Add($"importance is {Importance}");
+        if (!string.IsNullOrWhiteSpace(SenderContains)) c.Add(StringsHelper.Format(Strings.RulesVm_CondSenderContains, SenderContains));
+        if (FromAddresses.Count > 0) c.Add(StringsHelper.Format(Strings.RulesVm_CondFrom, AnyOf(FromAddresses)));
+        if (SentToAddresses.Count > 0) c.Add(StringsHelper.Format(Strings.RulesVm_CondSentTo, AnyOf(SentToAddresses)));
+        if (!string.IsNullOrWhiteSpace(SubjectContains)) c.Add(StringsHelper.Format(Strings.RulesVm_CondSubjectContains, SubjectContains));
+        if (!string.IsNullOrWhiteSpace(BodyOrSubjectContains)) c.Add(StringsHelper.Format(Strings.RulesVm_CondSubjectOrBodyContains, BodyOrSubjectContains));
+        if (!string.IsNullOrWhiteSpace(BodyContains)) c.Add(StringsHelper.Format(Strings.RulesVm_CondBodyContains, BodyContains));
+        if (SentToMe) c.Add(Strings.RulesVm_CondSentToMe);
+        if (SentOnlyToMe) c.Add(Strings.RulesVm_CondSentOnlyToMe);
+        if (HasAttachments) c.Add(Strings.RulesVm_CondHasAttachments);
+        if (!string.IsNullOrWhiteSpace(Importance)) c.Add(StringsHelper.Format(Strings.RulesVm_CondImportanceIs, ImportanceWord(Importance)));
         return c;
     }
 
@@ -236,20 +243,32 @@ public sealed partial class ServerRuleModel : ObservableObject
     /// says the same (<see cref="UnifiedRuleRow"/>) — both kinds are read from the one list.
     /// </summary>
     private static string AnyOf(List<RuleRecipient> addresses)
-        => addresses.Count == 1 ? addresses[0].ToDisplayText() : "any of " + string.Join(", ", addresses.Select(r => r.ToDisplayText()));
+        => addresses.Count == 1
+            ? addresses[0].ToDisplayText()
+            : StringsHelper.Format(Strings.RulesVm_AnyOf, string.Join(Strings.RulesVm_ListSeparator, addresses.Select(r => r.ToDisplayText())));
+
+    /// <summary>An importance as the rule prose says it. The stored value is Graph's ("low", "normal", "high"),
+    /// which stays as it is in the rule; only what is shown is translated. Anything else is shown as stored.</summary>
+    internal static string ImportanceWord(string importance) => importance switch
+    {
+        "low" => Strings.RulesVm_ImportanceLow,
+        "normal" => Strings.RulesVm_ImportanceNormal,
+        "high" => Strings.RulesVm_ImportanceHigh,
+        _ => importance,
+    };
 
     private List<string> DescribeActions()
     {
         var a = new List<string>();
         if (!string.IsNullOrWhiteSpace(MoveToFolderId))
-            a.Add($"move to {(string.IsNullOrWhiteSpace(MoveToFolderName) ? "another folder" : MoveToFolderName)}");
+            a.Add(StringsHelper.Format(Strings.RulesVm_ActMoveTo, string.IsNullOrWhiteSpace(MoveToFolderName) ? Strings.RulesVm_AnotherFolder : MoveToFolderName));
         if (!string.IsNullOrWhiteSpace(CopyToFolderId))
-            a.Add($"copy to {(string.IsNullOrWhiteSpace(CopyToFolderName) ? "another folder" : CopyToFolderName)}");
-        if (MarkAsRead) a.Add("mark as read");
-        if (!string.IsNullOrWhiteSpace(MarkImportance)) a.Add($"set importance to {MarkImportance}");
-        if (Delete) a.Add("move to Deleted Items");
-        if (ForwardTo.Count > 0) a.Add($"forward to {string.Join(", ", ForwardTo.Select(r => r.ToDisplayText()))}");
-        if (StopProcessingRules) a.Add("stop processing more rules");
+            a.Add(StringsHelper.Format(Strings.RulesVm_ActCopyTo, string.IsNullOrWhiteSpace(CopyToFolderName) ? Strings.RulesVm_AnotherFolder : CopyToFolderName));
+        if (MarkAsRead) a.Add(Strings.RulesVm_ActMarkAsRead);
+        if (!string.IsNullOrWhiteSpace(MarkImportance)) a.Add(StringsHelper.Format(Strings.RulesVm_ActSetImportance, ImportanceWord(MarkImportance)));
+        if (Delete) a.Add(Strings.RulesVm_ActMoveToDeletedItems);
+        if (ForwardTo.Count > 0) a.Add(StringsHelper.Format(Strings.RulesVm_ActForwardTo, string.Join(Strings.RulesVm_ListSeparator, ForwardTo.Select(r => r.ToDisplayText()))));
+        if (StopProcessingRules) a.Add(Strings.RulesVm_ActStopProcessing);
         return a;
     }
 }

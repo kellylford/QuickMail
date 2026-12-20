@@ -492,7 +492,9 @@ public class LocalizationTests
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/MessageWindow.xaml",
+        "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
+        "Views/UnifiedRulesWindow.xaml",
         "Styles/ThemedControls.xaml",
     ];
 

@@ -5,6 +5,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -25,7 +26,7 @@ public partial class ServerRuleEditorViewModel : ObservableObject
 
     public bool IsNew { get; private init; }
 
-    public string Title => IsNew ? "New rule" : "Edit rule";
+    public string Title => IsNew ? Strings.ServerRule_NewTitle : Strings.ServerRule_EditTitle;
 
     // ── Events (View subscribes) ────────────────────────────────────────────
 
@@ -409,13 +410,12 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// </summary>
     public string ServerMarkAsReadNotice => !HasServerMarkAsReadNotice
         ? string.Empty
-        : "This rule runs on the server and marks messages as read. Outlook Classic treats marking as read as a "
-          + "client-side action and may not show a server-side rule that does it, so QuickMail no longer saves one. "
-          + (MarksReadAndNothingElse
-              // Clearing the only action leaves a rule that does nothing, which Save refuses too, so don't send the
-              // user round that loop: say what actually keeps the rule's effect.
-              ? "Marking as read is all this rule does, so to keep it, delete it and create a new rule that marks messages as read; QuickMail saves that as a client-side rule."
-              : "To save changes to this rule, clear Mark as read.");
+        : StringsHelper.Format(Strings.MainVm_TwoSentences, Strings.ServerRule_MarkReadNotice,
+            MarksReadAndNothingElse
+                // Clearing the only action leaves a rule that does nothing, which Save refuses too, so don't send the
+                // user round that loop: say what actually keeps the rule's effect.
+                ? Strings.ServerRule_MarkReadOnlyKeep
+                : Strings.ServerRule_MarkReadClearToSave);
 
     /// <summary>The notice's wording turns on the rule's other actions, so it is re-read whenever one changes.</summary>
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
@@ -469,9 +469,9 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// </summary>
     public string ServerOnlyOptionsDisabledReason => CanUseServerOnlyOptions
         ? string.Empty
-        : (IsEditingClientRule && AccountSupportsServerRules
-            ? "This rule runs in QuickMail, and editing it doesn't change that, so these are turned off: "
-            : "This account only has client-side rules, so these are turned off: ") + ServerOnlyOptionNames + ".";
+        : StringsHelper.Format(IsEditingClientRule && AccountSupportsServerRules
+            ? Strings.ServerRule_OffForClientRule
+            : Strings.ServerRule_OffForClientAccount, ServerOnlyOptionNames);
 
     /// <summary>
     /// The options turned off, named. Whoever cannot see which controls are greyed cannot work out what
@@ -479,8 +479,7 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// name what was in the way. Said once here, which is not the six repeated "(server rules only)"
     /// labels that were turned down.
     /// </summary>
-    internal const string ServerOnlyOptionNames =
-        "Sent to me, Sent only to me, Importance is, Set importance to, Forward to, and Stop processing more rules";
+    internal static string ServerOnlyOptionNames => Strings.ServerRule_ServerOnlyOptionNames;
 
     /// <summary>Whether there is a reason to show — what the notice's tab stop is gated on, so it is a
     /// stop only when it has something to say.</summary>
@@ -501,13 +500,13 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// stays in the name because the folder alone ("Kept") would not say which of the two folder buttons it is.
     /// </summary>
     public string MoveToFolderButtonName => string.IsNullOrWhiteSpace(MoveToFolderName)
-        ? "Choose move-to folder"
-        : $"Move to folder: {MoveToFolderName}";
+        ? Strings.ServerRule_ChooseMoveFolderName
+        : StringsHelper.Format(Strings.ServerRule_MoveFolderName, MoveToFolderName);
 
     /// <summary>The copy-to folder button's name, composed as <see cref="MoveToFolderButtonName"/> is.</summary>
     public string CopyToFolderButtonName => string.IsNullOrWhiteSpace(CopyToFolderName)
-        ? "Choose copy-to folder"
-        : $"Copy to folder: {CopyToFolderName}";
+        ? Strings.ServerRule_ChooseCopyFolderName
+        : StringsHelper.Format(Strings.ServerRule_CopyFolderName, CopyToFolderName);
 
     // Validation surfaces
     [ObservableProperty] private string _nameError = string.Empty;
@@ -521,10 +520,10 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// <summary>Importance choices for both the condition and the action ComboBoxes.</summary>
     public static List<ImportanceOption> ImportanceOptions { get; } =
     [
-        new() { Value = null, DisplayName = "Not set" },
-        new() { Value = "low", DisplayName = "Low" },
-        new() { Value = "normal", DisplayName = "Normal" },
-        new() { Value = "high", DisplayName = "High" },
+        new() { Value = null },
+        new() { Value = "low" },
+        new() { Value = "normal" },
+        new() { Value = "high" },
     ];
 
     // ── Commands ────────────────────────────────────────────────────────────
@@ -753,15 +752,13 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     }
 
     /// <summary>Shown when a Move, Copy or Delete rule tests nothing. Public so tests can pin the whole string.</summary>
-    public const string NoConditionError =
-        "Move, Copy and Delete need at least one condition, or the rule acts on every message.";
+    public static string NoConditionError => Strings.ServerRule_NoConditionError;
 
     /// <summary>Shown when a rule would mark a message both read and unread. Public so tests can pin it.</summary>
-    public const string ReadAndUnreadError = "Choose Mark as read or Mark as unread, not both.";
+    public static string ReadAndUnreadError => Strings.ServerRule_ReadAndUnreadError;
 
     /// <summary>Shown when a rule would mark a message unread and then move or delete it. Public so tests can pin it.</summary>
-    public const string UnreadWithMoveError =
-        "Mark as unread only changes this computer's copy of the message, so it can't be combined with Move to folder or Delete.";
+    public static string UnreadWithMoveError => Strings.ServerRule_UnreadWithMoveError;
 
     public bool Validate()
     {
@@ -773,36 +770,36 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         // count: a switched-off condition never reaches the saved rule (#665).
         var addressProblems = new[]
             {
-                ("From any of these addresses", UseFromAddresses ? FromAddresses : null),
-                ("Sent to any of these addresses", UseSentToAddresses ? SentToAddresses : null),
-                ("Forward to", ForwardTo),
+                (Strings.ServerRule_FromAddressesName, UseFromAddresses ? FromAddresses : null),
+                (Strings.ServerRule_SentToName, UseSentToAddresses ? SentToAddresses : null),
+                (Strings.ServerRule_ForwardToName, ForwardTo),
             }
-            .Select(f => RuleRecipient.FindProblem(f.Item2) is { } problem ? $"{f.Item1} {problem}." : null)
-            .Where(p => p is not null);
-        AddressError = string.Join(" ", addressProblems);
+            .Select(f => RuleRecipient.FindProblem(f.Item2) is { } problem ? StringsHelper.Format(problem, f.Item1) : null)
+            .OfType<string>();
+        AddressError = JoinSentences(addressProblems);
         if (AddressError.Length > 0) valid = false;
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            NameError = "Rule name is required.";
+            NameError = Strings.ServerRule_NameRequired;
             valid = false;
         }
 
         if (MoveToFolder && string.IsNullOrWhiteSpace(MoveToFolderId))
         {
-            FolderError = "Choose a folder for the Move to folder action.";
+            FolderError = Strings.ServerRule_ChooseMoveFolder;
             valid = false;
         }
 
         if (CopyToFolder && string.IsNullOrWhiteSpace(CopyToFolderId))
         {
-            FolderError = "Choose a folder for the Copy to folder action.";
+            FolderError = Strings.ServerRule_ChooseCopyFolder;
             valid = false;
         }
 
         if (!HasAnyAction())
         {
-            ActionsError = "Choose at least one action.";
+            ActionsError = Strings.ServerRule_ChooseAnAction;
             valid = false;
         }
 
@@ -812,7 +809,7 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         {
             ActionsError = string.IsNullOrEmpty(ActionsError)
                 ? ReadAndUnreadError
-                : ActionsError + " " + ReadAndUnreadError;
+                : JoinSentences([ActionsError, ReadAndUnreadError]);
             valid = false;
         }
 
@@ -826,7 +823,7 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         {
             ActionsError = string.IsNullOrEmpty(ActionsError)
                 ? UnreadWithMoveError
-                : ActionsError + " " + UnreadWithMoveError;
+                : JoinSentences([ActionsError, UnreadWithMoveError]);
             valid = false;
         }
 
@@ -840,14 +837,14 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         {
             ActionsError = string.IsNullOrEmpty(ActionsError)
                 ? NoConditionError
-                : ActionsError + " " + NoConditionError;
+                : JoinSentences([ActionsError, NoConditionError]);
             valid = false;
         }
 
         if (!valid)
         {
             var errors = new[] { NameError, AddressError, FolderError, ActionsError }.Where(e => !string.IsNullOrEmpty(e));
-            AnnouncementRequested?.Invoke(string.Join(" ", errors), AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(JoinSentences(errors), AnnouncementCategory.Result);
         }
 
         return valid;
@@ -878,16 +875,14 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         // because nothing but this stands between a hand-made caller and an unsaveable rule.
         var serverOnly = ServerOnlyFeaturesUsed();
         var clientOnly = ClientOnlyFeaturesUsed();
-        var runsOnClientBecause = accountSupportsServerRules && clientOnly.Count > 0
-            ? $"{Join(clientOnly)} only works in a client-side rule"
-            : "This account only supports client-side rules";
+        var clientOnlyIsWhy = accountSupportsServerRules && clientOnly.Count > 0;
 
         string conflict;
         if (serverOnly.Count > 0)
         {
-            conflict = accountSupportsServerRules && clientOnly.Count > 0
-                ? $"{Join(clientOnly)} only works in a client-side rule, but {Join(serverOnly)} only works in a server-side rule. Remove one to save."
-                : $"This account only supports client-side rules, but {Join(serverOnly)} isn't available in a client-side rule. Remove it to save.";
+            conflict = clientOnlyIsWhy
+                ? StringsHelper.Format(Strings.ServerRule_ConflictClientAndServerOnly, Join(clientOnly), Join(serverOnly))
+                : StringsHelper.Format(Strings.ServerRule_ConflictAccountClientOnly, Join(serverOnly));
         }
         else
         {
@@ -898,7 +893,9 @@ public partial class ServerRuleEditorViewModel : ObservableObject
             // sent client-side by the mark, and a client-side rule can't both move and delete ("Mark as read only works
             // in a client-side rule, which can't both move and delete a message"). The same form with Mark as unread
             // stays unreachable — Validate refuses unread with move or delete before a save gets this far.
-            conflict = $"{runsOnClientBecause}, which {Join(ClientModelLimits())}. Change one to save.";
+            conflict = clientOnlyIsWhy
+                ? StringsHelper.Format(Strings.ServerRule_ConflictClientOnlyLimits, Join(clientOnly), Join(ClientModelLimits()))
+                : StringsHelper.Format(Strings.ServerRule_ConflictAccountLimits, Join(ClientModelLimits()));
         }
         return new RuleClassification { ConflictError = conflict };
     }
@@ -910,7 +907,7 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     /// rule's kind, and a server rule can't carry a client-only action (#684).</summary>
     public string? ServerEditError => IsServerRepresentable
         ? null
-        : $"{Join(ClientOnlyFeaturesUsed())} only works in a client-side rule, and this rule runs on the server. Remove it to save.";
+        : StringsHelper.Format(Strings.ServerRule_ServerEditError, Join(ClientOnlyFeaturesUsed()));
 
     /// <summary>
     /// Why an edited client rule can't be saved as it stands, or null when it can — the mirror of
@@ -931,11 +928,11 @@ public partial class ServerRuleEditorViewModel : ObservableObject
             // has none. Kept as the backstop for a caller that assembles a VM by hand.
             var serverOnly = ServerOnlyFeaturesUsed();
             if (serverOnly.Count > 0)
-                return $"This rule runs in QuickMail, but {Join(serverOnly)} isn't available in a client-side rule. Remove it to save.";
+                return StringsHelper.Format(Strings.ServerRule_ClientEditServerOnly, Join(serverOnly));
 
             var limits = ClientModelLimits();
             if (limits.Count > 0)
-                return $"This rule runs in QuickMail, which {Join(limits)}. Change one to save.";
+                return StringsHelper.Format(Strings.ServerRule_ClientEditLimits, Join(limits));
 
             // Nothing left but an actionless rule, which Validate refuses before this is read.
             return null;
@@ -958,12 +955,12 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     private List<string> ClientModelLimits()
     {
         var f = new List<string>();
-        if (MoveToFolder && Delete) f.Add("can't both move and delete a message");
+        if (MoveToFolder && Delete) f.Add(Strings.ServerRule_LimitMoveAndDelete);
         // A client rule has one subject condition, which "Subject or body contains" widens rather than
         // joins (#682, MailRule.SubjectAlsoMatchesBody), so the two can't both be switched on.
         if (!string.IsNullOrWhiteSpace(EffectiveSubjectContains)
             && !string.IsNullOrWhiteSpace(EffectiveBodyOrSubjectContains))
-            f.Add("can't use Subject contains and Subject or body contains at the same time");
+            f.Add(Strings.ServerRule_LimitTwoSubjectConditions);
         return f;
     }
 
@@ -973,9 +970,9 @@ public partial class ServerRuleEditorViewModel : ObservableObject
     {
         var f = new List<string>();
         // Mark as read joined it with #810: Outlook Classic itself makes "mark it as read" client-only.
-        if (MarkAsRead) f.Add("Mark as read");
-        if (MarkAsUnread) f.Add("Mark as unread");
-        if (PlaySound) f.Add("Play a sound");
+        if (MarkAsRead) f.Add(Strings.ServerRule_FeatureMarkAsRead);
+        if (MarkAsUnread) f.Add(Strings.ServerRule_FeatureMarkAsUnread);
+        if (PlaySound) f.Add(Strings.ServerRule_FeaturePlaySound);
         return f;
     }
 
@@ -991,19 +988,23 @@ public partial class ServerRuleEditorViewModel : ObservableObject
         // Conditions with no client equivalent. Several From or Sent-to addresses, Sender contains
         // alongside them, and the subject-or-body condition were here until #682, which gave the client
         // rule model all four.
-        if (SentToMe) f.Add("the “sent to me” condition");
-        if (SentOnlyToMe) f.Add("the “sent only to me” condition");
-        if (SelectedImportance?.Value is not null) f.Add("the importance condition");
+        if (SentToMe) f.Add(Strings.ServerRule_FeatureSentToMe);
+        if (SentOnlyToMe) f.Add(Strings.ServerRule_FeatureSentOnlyToMe);
+        if (SelectedImportance?.Value is not null) f.Add(Strings.ServerRule_FeatureImportance);
 
         // Actions with no client equivalent.
-        if (SelectedMarkImportance?.Value is not null) f.Add("Set importance");
-        if (SplitAddresses(ForwardTo).Count > 0) f.Add("Forward");
-        if (StopProcessingRules) f.Add("Stop processing more rules");
+        if (SelectedMarkImportance?.Value is not null) f.Add(Strings.ServerRule_FeatureSetImportance);
+        if (SplitAddresses(ForwardTo).Count > 0) f.Add(Strings.ServerRule_FeatureForward);
+        if (StopProcessingRules) f.Add(Strings.ServerRule_FeatureStopProcessing);
 
         return f;
     }
 
-    private static string Join(List<string> items) => string.Join(", ", items);
+    private static string Join(List<string> items) => string.Join(Strings.RulesVm_ListSeparator, items);
+
+    /// <summary>Sentences said one after another, joined the UI language's way.</summary>
+    private static string JoinSentences(IEnumerable<string> sentences)
+        => sentences.Aggregate(string.Empty, (said, next) => said.Length == 0 ? next : StringsHelper.Format(Strings.MainVm_TwoSentences, said, next));
 
     /// <summary>
     /// True when any field that lives in the Advanced section is set — used to auto-expand it when
@@ -1098,6 +1099,15 @@ public class ImportanceOption
 {
     /// <summary>Graph value ("low"/"normal"/"high"), or null for "not set".</summary>
     public string? Value { get; set; }
-    public string DisplayName { get; set; } = string.Empty;
+    /// <summary>What the box shows. Read when shown, not when the list is built, so it is in the UI language.</summary>
+    public string DisplayName => Value switch
+    {
+        null => Strings.ServerRule_ImportanceNotSet,
+        "low" => Strings.ServerRule_ImportanceLow,
+        "normal" => Strings.ServerRule_ImportanceNormal,
+        "high" => Strings.ServerRule_ImportanceHigh,
+        _ => Value,
+    };
+
     public override string ToString() => DisplayName;
 }

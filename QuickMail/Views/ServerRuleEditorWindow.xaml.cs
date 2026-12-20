@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -68,8 +69,8 @@ public partial class ServerRuleEditorWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choose Sound File",
-            Filter = "Sound files (*.wav;*.mp3)|*.wav;*.mp3",
+            Title = Strings.MainWindow_ChooseSoundFileTitle,
+            Filter = $"{Strings.MainWindow_SoundFilesType} (*.wav;*.mp3)|*.wav;*.mp3",
         };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
@@ -85,7 +86,7 @@ public partial class ServerRuleEditorWindow : Window
     private (string Id, string Name)? OnPickFolderRequested(string? currentFolderId)
     {
         var picker = FolderPickerWindow.ForRuleTarget(
-            _accounts, _cachedFolders, _ruleAccountId?.Invoke(), currentFolderId, title: "Choose Folder",
+            _accounts, _cachedFolders, _ruleAccountId?.Invoke(), currentFolderId, title: Strings.ServerRule_ChooseFolderTitle,
             folderCreator: _folderCreation?.CreateAsync,
             folderRenamer: _folderCreation?.Rename);
         picker.Owner = this;

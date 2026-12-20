@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services.Graph;
 
 namespace QuickMail.Services;
@@ -26,9 +27,8 @@ public sealed class GraphServerRuleService : IServerRuleService
 {
     private const string RulesPath = "/me/mailFolders/inbox/messageRules";
 
-    private const string ConsentMessage =
-        "QuickMail can't manage server rules because your organization hasn't granted it permission. " +
-        "Ask your administrator to grant it, then sign in again.";
+    // Shown on the Rules Manager's status line, so it is read in the UI language when thrown.
+    private static string ConsentMessage => Strings.ServerRule_ConsentRequired;
 
     private readonly IAccountService _accounts;
     private readonly GraphClient _client;
