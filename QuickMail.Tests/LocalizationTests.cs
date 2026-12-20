@@ -468,6 +468,10 @@ public class LocalizationTests
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyOrSubjectContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyContains))] = "the text the user types",
         [("UnifiedRulesWindow.xaml", nameof(Strings.Rules_DetailName))] = "the selected rule's description, the box's value",
+        [("ExportSettingsWindow.xaml", nameof(Strings.ExportSettings_SummaryName))] = "the summary of what will be exported, the read-only box's value",
+        [("ImportSettingsWindow.xaml", nameof(Strings.ImportSettings_PreviewName))] = "the summary of the settings file, the read-only box's value",
+        [("SettingsImportedWindow.xaml", nameof(Strings.SettingsImported_ReportName))] = "the import report, the read-only box's value",
+        [("ViewManagerWindow.xaml", nameof(Strings.ViewManager_AssignedShortcutName))] = "the view's keyboard shortcut, the read-only box's value",
         // Status and error lines: the name labels the line; the bound text is the message it shows,
         // the value of the control, which follows the UI language on its own.
         [("AccountManagerDialog.xaml", nameof(Strings.AddAccount_StatusName))] = "a status line's message",
