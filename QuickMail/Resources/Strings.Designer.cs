@@ -319,6 +319,672 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Accept _invalid certificates.
+        /// </summary>
+        public static string AccountManager_AcceptInvalidCerts {
+            get {
+                return ResourceManager.GetString("AccountManager_AcceptInvalidCerts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account list.
+        /// </summary>
+        public static string AccountManager_AccountListName {
+            get {
+                return ResourceManager.GetString("AccountManager_AccountListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account na_me:.
+        /// </summary>
+        public static string AccountManager_AccountNameLabel {
+            get {
+                return ResourceManager.GetString("AccountManager_AccountNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string AccountManager_AccountsHeading {
+            get {
+                return ResourceManager.GetString("AccountManager_AccountsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add shared mail_box….
+        /// </summary>
+        public static string AccountManager_AddShared {
+            get {
+                return ResourceManager.GetString("AccountManager_AddShared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add shared mailbox.
+        /// </summary>
+        public static string AccountManager_AddSharedName {
+            get {
+                return ResourceManager.GetString("AccountManager_AddSharedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string AccountManager_CalendarHeading {
+            get {
+                return ResourceManager.GetString("AccountManager_CalendarHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string AccountManager_Close {
+            get {
+                return ResourceManager.GetString("AccountManager_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts.
+        /// </summary>
+        public static string AccountManager_ContactsHeading {
+            get {
+                return ResourceManager.GetString("AccountManager_ContactsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Convert to Microsoft 365.
+        /// </summary>
+        public static string AccountManager_ConvertTitle {
+            get {
+                return ResourceManager.GetString("AccountManager_ConvertTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Convert to Microsoft _365.
+        /// </summary>
+        public static string AccountManager_ConvertToGraph {
+            get {
+                return ResourceManager.GetString("AccountManager_ConvertToGraph", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Convert to Microsoft 365.
+        /// </summary>
+        public static string AccountManager_ConvertToGraphName {
+            get {
+                return ResourceManager.GetString("AccountManager_ConvertToGraphName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to  - default.
+        /// </summary>
+        public static string AccountManager_DefaultMarker {
+            get {
+                return ResourceManager.GetString("AccountManager_DefaultMarker", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string AccountManager_Delete {
+            get {
+                return ResourceManager.GetString("AccountManager_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete account.
+        /// </summary>
+        public static string AccountManager_DeleteName {
+            get {
+                return ResourceManager.GetString("AccountManager_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sender displa_y name:.
+        /// </summary>
+        public static string AccountManager_DisplayNameLabel {
+            get {
+                return ResourceManager.GetString("AccountManager_DisplayNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IMAP accept invalid SSL certificates.
+        /// </summary>
+        public static string AccountManager_ImapAcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AccountManager_ImapAcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use SSL (port _993).
+        /// </summary>
+        public static string AccountManager_ImapUseSsl {
+            get {
+                return ResourceManager.GetString("AccountManager_ImapUseSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New.
+        /// </summary>
+        public static string AccountManager_New {
+            get {
+                return ResourceManager.GetString("AccountManager_New", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New account.
+        /// </summary>
+        public static string AccountManager_NewName {
+            get {
+                return ResourceManager.GetString("AccountManager_NewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account Not Saved.
+        /// </summary>
+        public static string AccountManager_NotSavedTitle {
+            get {
+                return ResourceManager.GetString("AccountManager_NotSavedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 accept invalid SSL certificates.
+        /// </summary>
+        public static string AccountManager_Pop3AcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AccountManager_Pop3AcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use SSL (port _995).
+        /// </summary>
+        public static string AccountManager_Pop3UseSsl {
+            get {
+                return ResourceManager.GetString("AccountManager_Pop3UseSsl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Provider:.
+        /// </summary>
+        public static string AccountManager_ProviderLabel {
+            get {
+                return ResourceManager.GetString("AccountManager_ProviderLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} - default.
+        /// </summary>
+        public static string AccountManager_RowDefault {
+            get {
+                return ResourceManager.GetString("AccountManager_RowDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, shared mailbox.
+        /// </summary>
+        public static string AccountManager_RowShared {
+            get {
+                return ResourceManager.GetString("AccountManager_RowShared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, shared mailbox - default.
+        /// </summary>
+        public static string AccountManager_RowSharedDefault {
+            get {
+                return ResourceManager.GetString("AccountManager_RowSharedDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string AccountManager_Save {
+            get {
+                return ResourceManager.GetString("AccountManager_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Changes?.
+        /// </summary>
+        public static string AccountManager_SaveChangesTitle {
+            get {
+                return ResourceManager.GetString("AccountManager_SaveChangesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string AccountManager_SaveName {
+            get {
+                return ResourceManager.GetString("AccountManager_SaveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set De_fault.
+        /// </summary>
+        public static string AccountManager_SetDefault {
+            get {
+                return ResourceManager.GetString("AccountManager_SetDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set as default.
+        /// </summary>
+        public static string AccountManager_SetDefaultName {
+            get {
+                return ResourceManager.GetString("AccountManager_SetDefaultName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account Settings.
+        /// </summary>
+        public static string AccountManager_SettingsHeading {
+            get {
+                return ResourceManager.GetString("AccountManager_SettingsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox:.
+        /// </summary>
+        public static string AccountManager_SharedLabel {
+            get {
+                return ResourceManager.GetString("AccountManager_SharedLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notify me of ne_w mail in this shared mailbox.
+        /// </summary>
+        public static string AccountManager_SharedNotify {
+            get {
+                return ResourceManager.GetString("AccountManager_SharedNotify", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reads through {0}. Mail only — no separate sign-in..
+        /// </summary>
+        public static string AccountManager_SharedSummary {
+            get {
+                return ResourceManager.GetString("AccountManager_SharedSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept invalid certificates.
+        /// </summary>
+        public static string AccountManager_SmtpAcceptInvalidCerts {
+            get {
+                return ResourceManager.GetString("AccountManager_SmtpAcceptInvalidCerts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SMTP accept invalid SSL certificates.
+        /// </summary>
+        public static string AccountManager_SmtpAcceptInvalidName {
+            get {
+                return ResourceManager.GetString("AccountManager_SmtpAcceptInvalidName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pulls this account&apos;s contacts into the address book. Enabling asks for a one-time read-only permission..
+        /// </summary>
+        public static string AccountManager_SyncContactsHint {
+            get {
+                return ResourceManager.GetString("AccountManager_SyncContactsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Accounts.
+        /// </summary>
+        public static string AccountManager_Title {
+            get {
+                return ResourceManager.GetString("AccountManager_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account added..
+        /// </summary>
+        public static string AccountManagerVm_AccountAdded {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AccountAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account saved..
+        /// </summary>
+        public static string AccountManagerVm_AccountSaved {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AccountSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account added. Calendar sync enabled — this account&apos;s events will appear in the Calendar..
+        /// </summary>
+        public static string AccountManagerVm_AddedCalendarSyncEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AddedCalendarSyncEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account added, but calendar sync couldn&apos;t be enabled: {0}.
+        /// </summary>
+        public static string AccountManagerVm_AddedCalendarSyncFailed {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AddedCalendarSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account added. Contact sync enabled — new contact data will be available in QuickMail..
+        /// </summary>
+        public static string AccountManagerVm_AddedContactSyncEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AddedContactSyncEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account added, but contact sync couldn&apos;t be enabled: {0}.
+        /// </summary>
+        public static string AccountManagerVm_AddedContactSyncFailed {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AddedContactSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to another account.
+        /// </summary>
+        public static string AccountManagerVm_AnotherAccount {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_AnotherAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync disabled..
+        /// </summary>
+        public static string AccountManagerVm_CalendarSyncDisabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_CalendarSyncDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync enabled — this account&apos;s events will appear in the Calendar..
+        /// </summary>
+        public static string AccountManagerVm_CalendarSyncEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_CalendarSyncEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar sync not enabled: {0}.
+        /// </summary>
+        public static string AccountManagerVm_CalendarSyncNotEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_CalendarSyncNotEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact sync disabled..
+        /// </summary>
+        public static string AccountManagerVm_ContactSyncDisabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ContactSyncDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact sync enabled — new contact data will be available in QuickMail..
+        /// </summary>
+        public static string AccountManagerVm_ContactSyncEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ContactSyncEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact sync not enabled: {0}.
+        /// </summary>
+        public static string AccountManagerVm_ContactSyncNotEnabled {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ContactSyncNotEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversion didn&apos;t start: {0}.
+        /// </summary>
+        public static string AccountManagerVm_ConvertDidNotStart {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ConvertDidNotStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} now connects through Microsoft 365 and is re-downloading..
+        /// </summary>
+        public static string AccountManagerVm_Converted {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_Converted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Convert {0} to Microsoft 365? This re-downloads the mailbox once. Mail older than your sync window stays on the server and is not kept on this PC. Continue?.
+        /// </summary>
+        public static string AccountManagerVm_ConvertQuestion {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ConvertQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is converting to Microsoft 365; a step didn&apos;t finish ({1}). It will resume on the next restart..
+        /// </summary>
+        public static string AccountManagerVm_ConvertUnfinished {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ConvertUnfinished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account deleted..
+        /// </summary>
+        public static string AccountManagerVm_Deleted {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_Deleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account deleted. Cleaning up….
+        /// </summary>
+        public static string AccountManagerVm_DeletedCleaningUp {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_DeletedCleaningUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account deleted, along with {0} shared mailbox..
+        /// </summary>
+        public static string AccountManagerVm_DeletedWithShared_One {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_DeletedWithShared_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account deleted, along with {0} shared mailboxes..
+        /// </summary>
+        public static string AccountManagerVm_DeletedWithShared_Other {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_DeletedWithShared_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was added, but calendar sync couldn&apos;t be enabled: {1}.
+        /// </summary>
+        public static string AccountManagerVm_NamedCalendarSyncFailed {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_NamedCalendarSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was added, but contact sync couldn&apos;t be enabled: {1}.
+        /// </summary>
+        public static string AccountManagerVm_NamedContactSyncFailed {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_NamedContactSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no accounts to delete..
+        /// </summary>
+        public static string AccountManagerVm_NoAccountsToDelete {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_NoAccountsToDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Requesting permission to read your calendar….
+        /// </summary>
+        public static string AccountManagerVm_RequestingCalendar {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_RequestingCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Requesting permission to read your contacts….
+        /// </summary>
+        public static string AccountManagerVm_RequestingContacts {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_RequestingContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you want to save the changes to {0} before closing?.
+        /// </summary>
+        public static string AccountManagerVm_SaveChangesPrompt {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SaveChangesPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select an account in the list first..
+        /// </summary>
+        public static string AccountManagerVm_SelectAccountFirst {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SelectAccountFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} set as default..
+        /// </summary>
+        public static string AccountManagerVm_SetAsDefault {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SetAsDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox added..
+        /// </summary>
+        public static string AccountManagerVm_SharedAdded {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SharedAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New-mail notifications disabled for this shared mailbox..
+        /// </summary>
+        public static string AccountManagerVm_SharedNotifyOff {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SharedNotifyOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New-mail notifications enabled for this shared mailbox..
+        /// </summary>
+        public static string AccountManagerVm_SharedNotifyOn {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SharedNotifyOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Signing in to Microsoft 365….
+        /// </summary>
+        public static string AccountManagerVm_SigningInMicrosoft365 {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_SigningInMicrosoft365", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to this account.
+        /// </summary>
+        public static string AccountManagerVm_ThisAccount {
+            get {
+                return ResourceManager.GetString("AccountManagerVm_ThisAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Accept invalid certificates.
         /// </summary>
         public static string AddAccount_AcceptInvalidCerts {
@@ -2241,6 +2907,78 @@ namespace QuickMail.Resources {
         public static string AddressBookVm_Updated {
             get {
                 return ResourceManager.GetString("AddressBookVm_Updated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Microsoft admin consent.
+        /// </summary>
+        public static string AdminConsent_BrowserName {
+            get {
+                return ResourceManager.GetString("AdminConsent_BrowserName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string AdminConsent_Cancel {
+            get {
+                return ResourceManager.GetString("AdminConsent_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Close.
+        /// </summary>
+        public static string AdminConsent_Close {
+            get {
+                return ResourceManager.GetString("AdminConsent_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Admin consent was not granted. Nothing changed for your organization..
+        /// </summary>
+        public static string AdminConsent_Declined {
+            get {
+                return ResourceManager.GetString("AdminConsent_Declined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Admin consent could not be completed: {0}.
+        /// </summary>
+        public static string AdminConsent_Failed {
+            get {
+                return ResourceManager.GetString("AdminConsent_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Admin consent granted for your organization. Everyone can now sign in without consent prompts..
+        /// </summary>
+        public static string AdminConsent_Granted {
+            get {
+                return ResourceManager.GetString("AdminConsent_Granted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign in as a Global Administrator to grant QuickMail access for your whole organization. This is a one-time setup — afterwards everyone in your organization signs in with no consent prompts..
+        /// </summary>
+        public static string AdminConsent_Instructions {
+            get {
+                return ResourceManager.GetString("AdminConsent_Instructions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grant admin consent for your organization.
+        /// </summary>
+        public static string AdminConsent_Title {
+            get {
+                return ResourceManager.GetString("AdminConsent_Title", resourceCulture);
             }
         }
         
@@ -5715,6 +6453,447 @@ namespace QuickMail.Resources {
         public static string ComposeVm_WindowTitle {
             get {
                 return ResourceManager.GetString("ComposeVm_WindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Enter to test whether the selected account is really reachable..
+        /// </summary>
+        public static string Diagnostics_AccountListHint {
+            get {
+                return ResourceManager.GetString("Diagnostics_AccountListHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string Diagnostics_AccountsHeading {
+            get {
+                return ResourceManager.GetString("Diagnostics_AccountsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string Diagnostics_AccountsName {
+            get {
+                return ResourceManager.GetString("Diagnostics_AccountsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Buttons.
+        /// </summary>
+        public static string Diagnostics_ButtonsPane {
+            get {
+                return ResourceManager.GetString("Diagnostics_ButtonsPane", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Diagnostics_Close {
+            get {
+                return ResourceManager.GetString("Diagnostics_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string Diagnostics_CmdCloseWindow {
+            get {
+                return ResourceManager.GetString("Diagnostics_CmdCloseWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Report.
+        /// </summary>
+        public static string Diagnostics_CmdCopyReport {
+            get {
+                return ResourceManager.GetString("Diagnostics_CmdCopyReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string Diagnostics_CmdRefresh {
+            get {
+                return ResourceManager.GetString("Diagnostics_CmdRefresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Report.
+        /// </summary>
+        public static string Diagnostics_CmdSaveReport {
+            get {
+                return ResourceManager.GetString("Diagnostics_CmdSaveReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test This Account.
+        /// </summary>
+        public static string Diagnostics_CmdTestAccount {
+            get {
+                return ResourceManager.GetString("Diagnostics_CmdTestAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the report. {0}.
+        /// </summary>
+        public static string Diagnostics_CopyFailed {
+            get {
+                return ResourceManager.GetString("Diagnostics_CopyFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy report.
+        /// </summary>
+        public static string Diagnostics_CopyReport {
+            get {
+                return ResourceManager.GetString("Diagnostics_CopyReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy report.
+        /// </summary>
+        public static string Diagnostics_CopyReportName {
+            get {
+                return ResourceManager.GetString("Diagnostics_CopyReportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection events.
+        /// </summary>
+        public static string Diagnostics_EventsHeading {
+            get {
+                return ResourceManager.GetString("Diagnostics_EventsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection events.
+        /// </summary>
+        public static string Diagnostics_EventsName {
+            get {
+                return ResourceManager.GetString("Diagnostics_EventsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter events by account.
+        /// </summary>
+        public static string Diagnostics_FilterName {
+            get {
+                return ResourceManager.GetString("Diagnostics_FilterName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Refresh.
+        /// </summary>
+        public static string Diagnostics_Refresh {
+            get {
+                return ResourceManager.GetString("Diagnostics_Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string Diagnostics_RefreshName {
+            get {
+                return ResourceManager.GetString("Diagnostics_RefreshName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report saved to {0}..
+        /// </summary>
+        public static string Diagnostics_ReportSaved {
+            get {
+                return ResourceManager.GetString("Diagnostics_ReportSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save connection report.
+        /// </summary>
+        public static string Diagnostics_SaveDialogTitle {
+            get {
+                return ResourceManager.GetString("Diagnostics_SaveDialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save the report. {0}.
+        /// </summary>
+        public static string Diagnostics_SaveFailed {
+            get {
+                return ResourceManager.GetString("Diagnostics_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save report….
+        /// </summary>
+        public static string Diagnostics_SaveReport {
+            get {
+                return ResourceManager.GetString("Diagnostics_SaveReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save report.
+        /// </summary>
+        public static string Diagnostics_SaveReportName {
+            get {
+                return ResourceManager.GetString("Diagnostics_SaveReportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Test this account.
+        /// </summary>
+        public static string Diagnostics_TestAccount {
+            get {
+                return ResourceManager.GetString("Diagnostics_TestAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test this account.
+        /// </summary>
+        public static string Diagnostics_TestAccountName {
+            get {
+                return ResourceManager.GetString("Diagnostics_TestAccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text files.
+        /// </summary>
+        public static string Diagnostics_TextFilesType {
+            get {
+                return ResourceManager.GetString("Diagnostics_TextFilesType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection Diagnostics.
+        /// </summary>
+        public static string Diagnostics_Title {
+            get {
+                return ResourceManager.GetString("Diagnostics_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All accounts.
+        /// </summary>
+        public static string DiagnosticsVm_AllAccounts {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_AllAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server answered normally at {0}. The disconnected status is wrong..
+        /// </summary>
+        public static string DiagnosticsVm_AnsweredShownDisconnected {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_AnsweredShownDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot be tested ({0})..
+        /// </summary>
+        public static string DiagnosticsVm_CannotBeTested {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_CannotBeTested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirmed reachable at {0}..
+        /// </summary>
+        public static string DiagnosticsVm_ConfirmedReachable {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_ConfirmedReachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirmed unreachable at {0}: {1}.
+        /// </summary>
+        public static string DiagnosticsVm_ConfirmedUnreachable {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_ConfirmedUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to connected.
+        /// </summary>
+        public static string DiagnosticsVm_Connected {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_Connected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The test of {0} could not run. {1}.
+        /// </summary>
+        public static string DiagnosticsVm_CouldNotRun {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_CouldNotRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} did not answer. {1}.
+        /// </summary>
+        public static string DiagnosticsVm_DidNotAnswer {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_DidNotAnswer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to disconnected.
+        /// </summary>
+        public static string DiagnosticsVm_Disconnected {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_Disconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shown as connected but the server did not answer at {0}: {1}.
+        /// </summary>
+        public static string DiagnosticsVm_NoAnswerShownConnected {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_NoAnswerShownConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not reachable. {1}.
+        /// </summary>
+        public static string DiagnosticsVm_NotReachable {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_NotReachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not yet tested..
+        /// </summary>
+        public static string DiagnosticsVm_NotYetTested {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_NotYetTested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is reachable..
+        /// </summary>
+        public static string DiagnosticsVm_Reachable {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_Reachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is reachable. The disconnected status is incorrect..
+        /// </summary>
+        public static string DiagnosticsVm_ReachableShownDisconnected {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_ReachableShownDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refreshed..
+        /// </summary>
+        public static string DiagnosticsVm_Refreshed {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_Refreshed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report copied. {0} events..
+        /// </summary>
+        public static string DiagnosticsVm_ReportCopied_One {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_ReportCopied_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report copied. {0} events..
+        /// </summary>
+        public static string DiagnosticsVm_ReportCopied_Other {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_ReportCopied_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}. {2}.
+        /// </summary>
+        public static string DiagnosticsVm_RowName {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_RowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} cannot be tested. {1}.
+        /// </summary>
+        public static string DiagnosticsVm_SpokenCannotBeTested {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_SpokenCannotBeTested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Testing {0}..
+        /// </summary>
+        public static string DiagnosticsVm_Testing {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_Testing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The test of {0} timed out after 45 seconds..
+        /// </summary>
+        public static string DiagnosticsVm_TimedOut {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_TimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection diagnostics have been turned off. Turn them back on in Settings, Advanced, to test an account..
+        /// </summary>
+        public static string DiagnosticsVm_TurnedOff {
+            get {
+                return ResourceManager.GetString("DiagnosticsVm_TurnedOff", resourceCulture);
             }
         }
         
@@ -27396,6 +28575,87 @@ namespace QuickMail.Resources {
         public static string SettingsVm_VolumePercent {
             get {
                 return ResourceManager.GetString("SettingsVm_VolumePercent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Add.
+        /// </summary>
+        public static string SharedMailbox_Add {
+            get {
+                return ResourceManager.GetString("SharedMailbox_Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox _address:.
+        /// </summary>
+        public static string SharedMailbox_AddressLabel {
+            get {
+                return ResourceManager.GetString("SharedMailbox_AddressLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string SharedMailbox_Cancel {
+            get {
+                return ResourceManager.GetString("SharedMailbox_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Parent account:.
+        /// </summary>
+        public static string SharedMailbox_ParentLabel {
+            get {
+                return ResourceManager.GetString("SharedMailbox_ParentLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add shared mailbox.
+        /// </summary>
+        public static string SharedMailbox_Title {
+            get {
+                return ResourceManager.GetString("SharedMailbox_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account with that address already exists..
+        /// </summary>
+        public static string SharedMailboxVm_AlreadyExists {
+            get {
+                return ResourceManager.GetString("SharedMailboxVm_AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailboxes update every few minutes, not instantly..
+        /// </summary>
+        public static string SharedMailboxVm_GraphPollNote {
+            get {
+                return ResourceManager.GetString("SharedMailboxVm_GraphPollNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid email address for the shared mailbox..
+        /// </summary>
+        public static string SharedMailboxVm_InvalidAddress {
+            get {
+                return ResourceManager.GetString("SharedMailboxVm_InvalidAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a Microsoft 365 work or school account first — a shared mailbox reads through one, and only work or school accounts have them..
+        /// </summary>
+        public static string SharedMailboxVm_NoEligibleParent {
+            get {
+                return ResourceManager.GetString("SharedMailboxVm_NoEligibleParent", resourceCulture);
             }
         }
         

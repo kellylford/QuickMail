@@ -66,15 +66,15 @@
   </data>
   <data name="AddAccount_EmailLabel" xml:space="preserve">
     <value>_Email address:</value>
-    <comment>Add Account: label of the email address box.</comment>
+    <comment>Add Account: label of the email address box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_PasswordLabel" xml:space="preserve">
     <value>Pass_word:</value>
-    <comment>Add Account: label of the password box.</comment>
+    <comment>Add Account: label of the password box. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_AppPasswordLinkName" xml:space="preserve">
     <value>Create an app password</value>
-    <comment>Add Account: screen reader name of the link to the provider's app password page. The link shows the web address.</comment>
+    <comment>Add Account: screen reader name of the link to the provider's app password page. The link shows the web address. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AccountNameLabel" xml:space="preserve">
     <value>Account _name:</value>
@@ -86,27 +86,27 @@
   </data>
   <data name="AddAccount_SyncContacts" xml:space="preserve">
     <value>Sync _contacts from this account</value>
-    <comment>Add Account: check box.</comment>
+    <comment>Add Account: check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SyncContactsName" xml:space="preserve">
     <value>Sync contacts from this account</value>
-    <comment>Add Account: screen reader name of the Sync contacts check box. The same words as AddAccount_SyncContacts, without the underscore.</comment>
+    <comment>Add Account: screen reader name of the Sync contacts check box. The same words as AddAccount_SyncContacts, without the underscore. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_SyncCalendar" xml:space="preserve">
     <value>Sync ca_lendar from this account</value>
-    <comment>Add Account: check box.</comment>
+    <comment>Add Account: check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SyncCalendarName" xml:space="preserve">
     <value>Sync calendar from this account</value>
-    <comment>Add Account: screen reader name of the Sync calendar check box. The same words as AddAccount_SyncCalendar, without the underscore.</comment>
+    <comment>Add Account: screen reader name of the Sync calendar check box. The same words as AddAccount_SyncCalendar, without the underscore. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_Advanced" xml:space="preserve">
     <value>Ad_vanced settings</value>
-    <comment>Add Account: heading of the section that opens to show server settings.</comment>
+    <comment>Add Account: heading of the section that opens to show server settings. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_AdvancedName" xml:space="preserve">
     <value>Advanced settings</value>
-    <comment>Add Account: screen reader name of the Advanced settings section. The same words as AddAccount_Advanced, without the underscore.</comment>
+    <comment>Add Account: screen reader name of the Advanced settings section. The same words as AddAccount_Advanced, without the underscore. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_ConnectionMethodLabel" xml:space="preserve">
     <value>Connection _method:</value>
@@ -118,39 +118,39 @@
   </data>
   <data name="AddAccount_AuthenticationLabel" xml:space="preserve">
     <value>Authentication:</value>
-    <comment>Add Account, Advanced settings: label of the sign-in method box. No access key.</comment>
+    <comment>Add Account, Advanced settings: label of the sign-in method box. No access key. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AuthenticationName" xml:space="preserve">
     <value>Authentication</value>
-    <comment>Add Account: screen reader name of the Authentication box. The same words as AddAccount_AuthenticationLabel, without the underscore or the colon.</comment>
+    <comment>Add Account: screen reader name of the Authentication box. The same words as AddAccount_AuthenticationLabel, without the underscore or the colon. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AuthPassword" xml:space="preserve">
     <value>Password</value>
-    <comment>Add Account, Authentication box: sign in with a password.</comment>
+    <comment>Add Account, Authentication box: sign in with a password. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AuthMicrosoft" xml:space="preserve">
     <value>Microsoft OAuth2 (Outlook.com)</value>
-    <comment>Add Account, Authentication box: sign in through Microsoft's sign-in page.</comment>
+    <comment>Add Account, Authentication box: sign in through Microsoft's sign-in page. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AuthGoogle" xml:space="preserve">
     <value>Google OAuth (Gmail)</value>
-    <comment>Add Account, Authentication box: sign in through Google's sign-in page.</comment>
+    <comment>Add Account, Authentication box: sign in through Google's sign-in page. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_LoginUsernameLabel" xml:space="preserve">
     <value>Login _username:</value>
-    <comment>Add Account, Advanced settings: label of the box for a server login that is not the email address.</comment>
+    <comment>Add Account, Advanced settings: label of the box for a server login that is not the email address. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_IncomingImapHeading" xml:space="preserve">
     <value>Incoming Mail (IMAP)</value>
-    <comment>Add Account, Advanced settings: section heading.</comment>
+    <comment>Add Account, Advanced settings: section heading. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_ImapHostLabel" xml:space="preserve">
     <value>IMAP _host:</value>
-    <comment>Add Account: label of the incoming server name box. Same access key as POP3 host: only one is shown at a time.</comment>
+    <comment>Add Account: label of the incoming server name box. Same access key as POP3 host: only one is shown at a time. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_ImapPortLabel" xml:space="preserve">
     <value>IMAP port:</value>
-    <comment>Add Account: label of the incoming port box.</comment>
+    <comment>Add Account: label of the incoming port box. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_ImapUseSsl" xml:space="preserve">
     <value>Use _SSL (port 993)</value>
@@ -158,7 +158,7 @@
   </data>
   <data name="AddAccount_ImapUseSslName" xml:space="preserve">
     <value>IMAP use SSL</value>
-    <comment>Add Account: screen reader name of the IMAP SSL check box. The visible text is AddAccount_ImapUseSsl; the name says which server it is for, without the port, so translate the two together.</comment>
+    <comment>Add Account: screen reader name of the IMAP SSL check box. The visible text is AddAccount_ImapUseSsl and AccountManager_ImapUseSsl, Manage Accounts' own; the name says which server it is for, without the port, so translate the two together. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AcceptInvalidCerts" xml:space="preserve">
     <value>Accept invalid certificates</value>
@@ -170,15 +170,15 @@
   </data>
   <data name="AddAccount_IncomingPop3Heading" xml:space="preserve">
     <value>Incoming Mail (POP3)</value>
-    <comment>Add Account, Advanced settings: section heading.</comment>
+    <comment>Add Account, Advanced settings: section heading. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_Pop3HostLabel" xml:space="preserve">
     <value>POP3 _host:</value>
-    <comment>Add Account: label of the incoming server name box.</comment>
+    <comment>Add Account: label of the incoming server name box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_Pop3PortLabel" xml:space="preserve">
     <value>POP3 port:</value>
-    <comment>Add Account: label of the incoming port box.</comment>
+    <comment>Add Account: label of the incoming port box. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_Pop3UseSsl" xml:space="preserve">
     <value>Use _SSL (port 995)</value>
@@ -186,7 +186,7 @@
   </data>
   <data name="AddAccount_Pop3UseSslName" xml:space="preserve">
     <value>POP3 use SSL</value>
-    <comment>Add Account: screen reader name of the POP3 SSL check box. The visible text is AddAccount_Pop3UseSsl; the name says which server it is for, without the port, so translate the two together.</comment>
+    <comment>Add Account: screen reader name of the POP3 SSL check box. The visible text is AddAccount_Pop3UseSsl and AccountManager_Pop3UseSsl, Manage Accounts' own; the name says which server it is for, without the port, so translate the two together. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_Pop3AcceptInvalidName" xml:space="preserve">
     <value>POP3 accept invalid SSL certificates</value>
@@ -194,27 +194,27 @@
   </data>
   <data name="AddAccount_Pop3KeepOnServer" xml:space="preserve">
     <value>_Keep mail on the server after downloading</value>
-    <comment>Add Account: POP3 check box.</comment>
+    <comment>Add Account: POP3 check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
     <value>Outgoing Mail (SMTP)</value>
-    <comment>Add Account, Advanced settings: section heading.</comment>
+    <comment>Add Account, Advanced settings: section heading. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_SmtpHostLabel" xml:space="preserve">
     <value>SMTP h_ost:</value>
-    <comment>Add Account: label of the outgoing server name box.</comment>
+    <comment>Add Account: label of the outgoing server name box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpPortLabel" xml:space="preserve">
     <value>SMTP po_rt:</value>
-    <comment>Add Account: label of the outgoing port box.</comment>
+    <comment>Add Account: label of the outgoing port box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpImplicitSsl" xml:space="preserve">
     <value>Implicit SSL on connect (port _465; uncheck for STARTTLS on port 587)</value>
-    <comment>Add Account: check box. The access key is on the 4 of 465.</comment>
+    <comment>Add Account: check box. The access key is on the 4 of 465. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpImplicitSslName" xml:space="preserve">
     <value>SMTP implicit SSL on connect</value>
-    <comment>Add Account: screen reader name of the SMTP SSL check box. The ports are spoken as a hint. The visible text is AddAccount_SmtpImplicitSsl; the name says which server it is for, without the ports, so translate the two together.</comment>
+    <comment>Add Account: screen reader name of the SMTP SSL check box. The ports are spoken as a hint. The visible text is AddAccount_SmtpImplicitSsl; the name says which server it is for, without the ports, so translate the two together. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_SmtpAcceptInvalid" xml:space="preserve">
     <value>Accept invalid certi_ficates</value>
@@ -226,39 +226,39 @@
   </data>
   <data name="AddAccount_SignatureHeading" xml:space="preserve">
     <value>Email Signature</value>
-    <comment>Add Account, Advanced settings: section heading.</comment>
+    <comment>Add Account, Advanced settings: section heading. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_SignatureLabel" xml:space="preserve">
     <value>Si_gnature (plain text, appended to new messages):</value>
-    <comment>Add Account: label of the signature box.</comment>
+    <comment>Add Account: label of the signature box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInMicrosoft" xml:space="preserve">
     <value>Sign in _with Microsoft…</value>
-    <comment>Add Account: button. Same access key as the Google one: only one is shown at a time.</comment>
+    <comment>Add Account: button. Same access key as the Google one: only one is shown at a time. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
     <value>Sign in with Microsoft</value>
-    <comment>Add Account: screen reader name of the Microsoft sign-in button. The same words as AddAccount_SignInMicrosoft, without the underscore or the ellipsis.</comment>
+    <comment>Add Account: screen reader name of the Microsoft sign-in button. The same words as AddAccount_SignInMicrosoft, without the underscore or the ellipsis. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_SignInGoogle" xml:space="preserve">
     <value>Sign in _with Google…</value>
-    <comment>Add Account: button.</comment>
+    <comment>Add Account: button. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInGoogleName" xml:space="preserve">
     <value>Sign in with Google</value>
-    <comment>Add Account: screen reader name of the Google sign-in button. The same words as AddAccount_SignInGoogle, without the underscore or the ellipsis.</comment>
+    <comment>Add Account: screen reader name of the Google sign-in button. The same words as AddAccount_SignInGoogle, without the underscore or the ellipsis. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_StatusName" xml:space="preserve">
     <value>Status</value>
-    <comment>Add Account: screen reader name of the status line.</comment>
+    <comment>Add Account: screen reader name of the status line. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_ImportSettings" xml:space="preserve">
     <value>_Import Settings…</value>
-    <comment>Add Account, first run only: button. Its access key is named in AddAccount_ImportSettingsHint.</comment>
+    <comment>Add Account, first run only: button. Its access key is named in AddAccount_ImportSettingsHint. Manage Accounts uses it too. In Manage Accounts its I is shared on purpose between Import Settings and Accept invalid certificates: Import Settings shows only while there are no accounts, when the settings form is empty and disabled. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_ImportSettingsName" xml:space="preserve">
     <value>Import settings</value>
-    <comment>Add Account: screen reader name of the Import Settings button. The same words as AddAccount_ImportSettings, without the underscore or the ellipsis.</comment>
+    <comment>Add Account: screen reader name of the Import Settings button. The same words as AddAccount_ImportSettings, without the underscore or the ellipsis. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AddButton" xml:space="preserve">
     <value>_Add Account</value>
@@ -270,11 +270,11 @@
   </data>
   <data name="AddAccount_TestConnection" xml:space="preserve">
     <value>_Test Connection</value>
-    <comment>Add Account: button.</comment>
+    <comment>Add Account: button. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_TestConnectionName" xml:space="preserve">
     <value>Test connection</value>
-    <comment>Add Account: screen reader name of the Test Connection button. The same words as AddAccount_TestConnection, without the underscore.</comment>
+    <comment>Add Account: screen reader name of the Test Connection button. The same words as AddAccount_TestConnection, without the underscore. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_AddAnotherPrompt" xml:space="preserve">
     <value>Add another account, or choose Done to go to your mail.</value>
@@ -298,7 +298,7 @@
   </data>
   <data name="AddAccount_IdentityMismatchTitle" xml:space="preserve">
     <value>Different account signed in</value>
-    <comment>Add Account: title of the message box shown when sign-in completed as someone else.</comment>
+    <comment>Add Account: title of the message box shown when sign-in completed as someone else. Manage Accounts uses it too.</comment>
   </data>
   <data name="AddAccount_EnterServerSettingsHint" xml:space="preserve">
     <value>Enter your server settings under Advanced settings.</value>
@@ -2444,7 +2444,7 @@
   </data>
   <data name="MainWindow_AllFilesType" xml:space="preserve">
     <value>All files</value>
-    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)". Also used by the Theme Manager window's Save and Open dialogs.</comment>
+    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)". Connection Diagnostics and the Theme Manager window's Save and Open dialogs use it too.</comment>
   </data>
   <data name="MainWindow_AppointmentExported" xml:space="preserve">
     <value>Appointment exported to {0}.</value>
@@ -4974,19 +4974,19 @@
   </data>
   <data name="MainVm_RemoveAccountQuestion" xml:space="preserve">
     <value>Remove the account '{0}'? This only removes it from QuickMail — your mail on the server is not affected.</value>
-    <comment>Question asked before an account is removed. {0} is the account name.</comment>
+    <comment>Question asked before an account is removed. {0} is the account name. Manage Accounts uses it too.</comment>
   </data>
   <data name="MainVm_RemoveAccountWithShared_One" xml:space="preserve">
     <value>Removing '{1}' will also remove its shared mailbox: {2}. This only removes them from QuickMail — your mail on the server is not affected.</value>
-    <comment>Question asked before an account with a shared mailbox is removed. {0}, the number of shared mailboxes (1), is not shown; {1} is the account name; {2} is the shared mailbox's name.</comment>
+    <comment>Question asked before an account with a shared mailbox is removed. {0}, the number of shared mailboxes (1), is not shown; {1} is the account name; {2} is the shared mailbox's name. Manage Accounts uses it too.</comment>
   </data>
   <data name="MainVm_RemoveAccountWithShared_Other" xml:space="preserve">
     <value>Removing '{1}' will also remove its shared mailboxes: {2}. This only removes them from QuickMail — your mail on the server is not affected.</value>
-    <comment>Question asked before an account with shared mailboxes is removed. {0}, the number of shared mailboxes, is not shown; {1} is the account name; {2} is a comma-separated list of the shared mailboxes.</comment>
+    <comment>Question asked before an account with shared mailboxes is removed. {0}, the number of shared mailboxes, is not shown; {1} is the account name; {2} is a comma-separated list of the shared mailboxes. Manage Accounts uses it too.</comment>
   </data>
   <data name="MainVm_RemoveAccountTitle" xml:space="preserve">
     <value>Remove Account</value>
-    <comment>Title of the question asked before an account is removed.</comment>
+    <comment>Title of the question asked before an account is removed. Manage Accounts uses it too.</comment>
   </data>
   <data name="MainVm_AccountRemovedCleaning" xml:space="preserve">
     <value>Account '{0}' removed. Cleaning up local data…</value>
@@ -11859,6 +11859,567 @@
   <data name="FolderPicker_ChooseAFolder" xml:space="preserve">
     <value>Choose a folder.</value>
     <comment>Folder picker: spoken when Open is pressed on something that is not a folder, such as an account.</comment>
+  </data>
+  <!-- Manage Accounts, Add shared mailbox, admin consent and Connection Diagnostics (#1313). -->
+  <data name="AccountManager_Title" xml:space="preserve">
+    <value>Manage Accounts</value>
+    <comment>Manage Accounts: window title.</comment>
+  </data>
+  <data name="AccountManager_AccountsHeading" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Manage Accounts: heading above the list of accounts.</comment>
+  </data>
+  <data name="AccountManager_New" xml:space="preserve">
+    <value>_New</value>
+    <comment>Manage Accounts, under the account list: button that opens Add Account. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_NewName" xml:space="preserve">
+    <value>New account</value>
+    <comment>Manage Accounts: screen reader name of the New button. The visible text is AccountManager_New; the name says what is new, so translate the two together.</comment>
+  </data>
+  <data name="AccountManager_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Manage Accounts, under the account list: button that removes the selected account. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_DeleteName" xml:space="preserve">
+    <value>Delete account</value>
+    <comment>Manage Accounts: screen reader name of the Delete button. The visible text is AccountManager_Delete; the name says what is deleted, so translate the two together.</comment>
+  </data>
+  <data name="AccountManager_SetDefault" xml:space="preserve">
+    <value>Set De_fault</value>
+    <comment>Manage Accounts, under the account list: button that makes the selected account the default. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_SetDefaultName" xml:space="preserve">
+    <value>Set as default</value>
+    <comment>Manage Accounts: screen reader name of the Set Default button. The visible text is AccountManager_SetDefault.</comment>
+  </data>
+  <data name="AccountManager_AddShared" xml:space="preserve">
+    <value>Add shared mail_box…</value>
+    <comment>Manage Accounts, under the account list: button that opens Add shared mailbox. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_AddSharedName" xml:space="preserve">
+    <value>Add shared mailbox</value>
+    <comment>Manage Accounts: screen reader name of the Add shared mailbox button. Use the same words as AccountManager_AddShared, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="AccountManager_ConvertToGraph" xml:space="preserve">
+    <value>Convert to Microsoft _365</value>
+    <comment>Manage Accounts, under the account list: button that moves a Microsoft account from IMAP to Microsoft 365 (Graph). The access key is on the 3. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_ConvertToGraphName" xml:space="preserve">
+    <value>Convert to Microsoft 365</value>
+    <comment>Manage Accounts: screen reader name of the Convert button. Use the same words as AccountManager_ConvertToGraph, without the underscore.</comment>
+  </data>
+  <data name="AccountManager_AccountListName" xml:space="preserve">
+    <value>Account list</value>
+    <comment>Manage Accounts: screen reader name of the list of accounts. It has no visible label besides AccountManager_AccountsHeading.</comment>
+  </data>
+  <data name="AccountManager_DefaultMarker" xml:space="preserve">
+    <value> - default</value>
+    <comment>Manage Accounts, account list: shown after the default account's name. Keep the leading space.</comment>
+  </data>
+  <data name="AccountManager_RowDefault" xml:space="preserve">
+    <value>{0} - default</value>
+    <comment>Manage Accounts, account list: the default account, as typed to find it and as a screen reader reads it. {0} is the account's name. Use the same words as AccountManager_DefaultMarker. Keep {0} at the start: typing the account's name finds it in the list.</comment>
+  </data>
+  <data name="AccountManager_RowShared" xml:space="preserve">
+    <value>{0}, shared mailbox</value>
+    <comment>Manage Accounts, account list: screen reader name of a shared mailbox. {0} is its name.</comment>
+  </data>
+  <data name="AccountManager_RowSharedDefault" xml:space="preserve">
+    <value>{0}, shared mailbox - default</value>
+    <comment>Manage Accounts, account list: screen reader name of a shared mailbox that is the default account. {0} is its name. Combine AccountManager_RowShared and AccountManager_RowDefault.</comment>
+  </data>
+  <data name="AccountManager_SettingsHeading" xml:space="preserve">
+    <value>Account Settings</value>
+    <comment>Manage Accounts: heading above the selected account's settings.</comment>
+  </data>
+  <data name="AccountManager_ProviderLabel" xml:space="preserve">
+    <value>Provider:</value>
+    <comment>Manage Accounts: label of the read-only box naming the mail provider (Gmail, Outlook.com and so on). No access key.</comment>
+  </data>
+  <data name="AccountManager_AccountNameLabel" xml:space="preserve">
+    <value>Account na_me:</value>
+    <comment>Manage Accounts: label of the box for the account's name in QuickMail's folder list. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_DisplayNameLabel" xml:space="preserve">
+    <value>Sender displa_y name:</value>
+    <comment>Manage Accounts: label of the box for the name recipients see. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_SharedLabel" xml:space="preserve">
+    <value>Shared mailbox:</value>
+    <comment>Manage Accounts, for a shared mailbox: label of the read-only box saying which account it reads through. No access key.</comment>
+  </data>
+  <data name="AccountManager_SharedSummary" xml:space="preserve">
+    <value>Reads through {0}. Mail only — no separate sign-in.</value>
+    <comment>Manage Accounts, for a shared mailbox: the read-only box under AccountManager_SharedLabel. {0} is the name of the account it reads through, or AccountManagerVm_AnotherAccount.</comment>
+  </data>
+  <data name="AccountManager_SharedNotify" xml:space="preserve">
+    <value>Notify me of ne_w mail in this shared mailbox</value>
+    <comment>Manage Accounts, for a shared mailbox: check box. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_ContactsHeading" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Manage Accounts: heading above Sync contacts.</comment>
+  </data>
+  <data name="AccountManager_CalendarHeading" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Manage Accounts: heading above Sync calendar.</comment>
+  </data>
+  <data name="AccountManager_ImapUseSsl" xml:space="preserve">
+    <value>Use SSL (port _993)</value>
+    <comment>Manage Accounts, Advanced settings: check box for the IMAP server. The access key is on the 9. Its 9 is shared on purpose with the other Use SSL check box (IMAP port 993, POP3 port 995): only the IMAP or the POP3 section shows, by the account's connection method. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_Pop3UseSsl" xml:space="preserve">
+    <value>Use SSL (port _995)</value>
+    <comment>Manage Accounts, Advanced settings: check box for the POP3 server. The access key is on the 9. Its 9 is shared on purpose with the other Use SSL check box (IMAP port 993, POP3 port 995): only the IMAP or the POP3 section shows, by the account's connection method. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_AcceptInvalidCerts" xml:space="preserve">
+    <value>Accept _invalid certificates</value>
+    <comment>Manage Accounts, Advanced settings: check box for the incoming server, IMAP or POP3 (only one is shown at a time). The screen reader names are AccountManager_ImapAcceptInvalidName and AccountManager_Pop3AcceptInvalidName. In Manage Accounts its I is shared on purpose between Import Settings and Accept invalid certificates: Import Settings shows only while there are no accounts, when the settings form is empty and disabled. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_ImapAcceptInvalidName" xml:space="preserve">
+    <value>IMAP accept invalid SSL certificates</value>
+    <comment>Manage Accounts: screen reader name of the IMAP certificate check box. The visible text is AccountManager_AcceptInvalidCerts; the name says which server it is for, so translate the two together. Add Account says the same in AddAccount_ImapAcceptInvalidName.</comment>
+  </data>
+  <data name="AccountManager_Pop3AcceptInvalidName" xml:space="preserve">
+    <value>POP3 accept invalid SSL certificates</value>
+    <comment>Manage Accounts: screen reader name of the POP3 certificate check box. The visible text is AccountManager_AcceptInvalidCerts; the name says which server it is for, so translate the two together. Add Account says the same in AddAccount_Pop3AcceptInvalidName.</comment>
+  </data>
+  <data name="AccountManager_SmtpAcceptInvalidCerts" xml:space="preserve">
+    <value>Accept invalid certificates</value>
+    <comment>Manage Accounts, Advanced settings: check box for the outgoing (SMTP) server. No access key. The screen reader name is AccountManager_SmtpAcceptInvalidName.</comment>
+  </data>
+  <data name="AccountManager_SmtpAcceptInvalidName" xml:space="preserve">
+    <value>SMTP accept invalid SSL certificates</value>
+    <comment>Manage Accounts: screen reader name of the SMTP certificate check box. The visible text is AccountManager_SmtpAcceptInvalidCerts; the name says which server it is for, so translate the two together. Add Account says the same in AddAccount_SmtpAcceptInvalidName.</comment>
+  </data>
+  <data name="AccountManager_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Manage Accounts: button that saves the selected account's settings. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+  </data>
+  <data name="AccountManager_SaveName" xml:space="preserve">
+    <value>Save</value>
+    <comment>Manage Accounts: screen reader name of the Save button. Use the same words as AccountManager_Save, without the underscore.</comment>
+  </data>
+  <data name="AccountManager_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Manage Accounts: the Close button, its text and its screen reader name. No access key: Escape is its key.</comment>
+  </data>
+  <data name="AccountManager_SaveChangesTitle" xml:space="preserve">
+    <value>Save Changes?</value>
+    <comment>Manage Accounts: title of the question asked when the window closes with unsaved changes. The question is AccountManagerVm_SaveChangesPrompt.</comment>
+  </data>
+  <data name="AccountManager_NotSavedTitle" xml:space="preserve">
+    <value>Account Not Saved</value>
+    <comment>Manage Accounts: title of the message box saying why an account could not be saved.</comment>
+  </data>
+  <data name="AccountManager_ConvertTitle" xml:space="preserve">
+    <value>Convert to Microsoft 365</value>
+    <comment>Manage Accounts: title of the question asked before an account is converted. The question is AccountManagerVm_ConvertQuestion.</comment>
+  </data>
+  <data name="AccountManager_SyncContactsHint" xml:space="preserve">
+    <value>Pulls this account's contacts into the address book. Enabling asks for a one-time read-only permission.</value>
+    <comment>Manage Accounts: spoken when the Sync contacts check box gets focus.</comment>
+  </data>
+  <data name="AccountManagerVm_AnotherAccount" xml:space="preserve">
+    <value>another account</value>
+    <comment>Manage Accounts: fills {0} in AccountManager_SharedSummary when the account a shared mailbox reads through is not found.</comment>
+  </data>
+  <data name="AccountManagerVm_ThisAccount" xml:space="preserve">
+    <value>this account</value>
+    <comment>Manage Accounts: fills {0} in AccountManagerVm_SaveChangesPrompt when no account is selected.</comment>
+  </data>
+  <data name="AccountManagerVm_SaveChangesPrompt" xml:space="preserve">
+    <value>Do you want to save the changes to {0} before closing?</value>
+    <comment>Manage Accounts: the question asked when the window closes with unsaved changes. {0} is the account's name. The answers are Yes, No and Cancel.</comment>
+  </data>
+  <data name="AccountManagerVm_RequestingContacts" xml:space="preserve">
+    <value>Requesting permission to read your contacts…</value>
+    <comment>Manage Accounts status, after Sync contacts is checked.</comment>
+  </data>
+  <data name="AccountManagerVm_ContactSyncEnabled" xml:space="preserve">
+    <value>Contact sync enabled — new contact data will be available in QuickMail.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_ContactSyncDisabled" xml:space="preserve">
+    <value>Contact sync disabled.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_ContactSyncNotEnabled" xml:space="preserve">
+    <value>Contact sync not enabled: {0}</value>
+    <comment>Manage Accounts status. {0} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_RequestingCalendar" xml:space="preserve">
+    <value>Requesting permission to read your calendar…</value>
+    <comment>Manage Accounts status, after Sync calendar is checked.</comment>
+  </data>
+  <data name="AccountManagerVm_CalendarSyncEnabled" xml:space="preserve">
+    <value>Calendar sync enabled — this account's events will appear in the Calendar.</value>
+    <comment>Manage Accounts status. "Calendar" is the main window's Calendar view.</comment>
+  </data>
+  <data name="AccountManagerVm_CalendarSyncDisabled" xml:space="preserve">
+    <value>Calendar sync disabled.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_CalendarSyncNotEnabled" xml:space="preserve">
+    <value>Calendar sync not enabled: {0}</value>
+    <comment>Manage Accounts status. {0} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_SharedNotifyOn" xml:space="preserve">
+    <value>New-mail notifications enabled for this shared mailbox.</value>
+    <comment>Manage Accounts status, after AccountManager_SharedNotify is checked.</comment>
+  </data>
+  <data name="AccountManagerVm_SharedNotifyOff" xml:space="preserve">
+    <value>New-mail notifications disabled for this shared mailbox.</value>
+    <comment>Manage Accounts status, after AccountManager_SharedNotify is cleared.</comment>
+  </data>
+  <data name="AccountManagerVm_AccountAdded" xml:space="preserve">
+    <value>Account added.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_AddedContactSyncEnabled" xml:space="preserve">
+    <value>Account added. Contact sync enabled — new contact data will be available in QuickMail.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_AddedContactSyncFailed" xml:space="preserve">
+    <value>Account added, but contact sync couldn't be enabled: {0}</value>
+    <comment>Manage Accounts status. {0} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_NamedContactSyncFailed" xml:space="preserve">
+    <value>{0} was added, but contact sync couldn't be enabled: {1}</value>
+    <comment>Spoken after adding accounts, from Manage Accounts or the main window. {0} is the account's name; {1} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_AddedCalendarSyncEnabled" xml:space="preserve">
+    <value>Account added. Calendar sync enabled — this account's events will appear in the Calendar.</value>
+    <comment>Manage Accounts status. "Calendar" is the main window's Calendar view.</comment>
+  </data>
+  <data name="AccountManagerVm_AddedCalendarSyncFailed" xml:space="preserve">
+    <value>Account added, but calendar sync couldn't be enabled: {0}</value>
+    <comment>Manage Accounts status. {0} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_NamedCalendarSyncFailed" xml:space="preserve">
+    <value>{0} was added, but calendar sync couldn't be enabled: {1}</value>
+    <comment>Spoken after adding accounts, from Manage Accounts or the main window. {0} is the account's name; {1} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_AccountSaved" xml:space="preserve">
+    <value>Account saved.</value>
+    <comment>Manage Accounts status, after Save.</comment>
+  </data>
+  <data name="AccountManagerVm_ConvertQuestion" xml:space="preserve">
+    <value>Convert {0} to Microsoft 365? This re-downloads the mailbox once. Mail older than your sync window stays on the server and is not kept on this PC. Continue?</value>
+    <comment>Manage Accounts: the question asked before an account is converted. {0} is the account's name. The answers are Yes and No.</comment>
+  </data>
+  <data name="AccountManagerVm_SigningInMicrosoft365" xml:space="preserve">
+    <value>Signing in to Microsoft 365…</value>
+    <comment>Manage Accounts status, while converting an account.</comment>
+  </data>
+  <data name="AccountManagerVm_Converted" xml:space="preserve">
+    <value>{0} now connects through Microsoft 365 and is re-downloading.</value>
+    <comment>Manage Accounts status. {0} is the account's name.</comment>
+  </data>
+  <data name="AccountManagerVm_ConvertUnfinished" xml:space="preserve">
+    <value>{0} is converting to Microsoft 365; a step didn't finish ({1}). It will resume on the next restart.</value>
+    <comment>Manage Accounts status. {0} is the account's name; {1} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_ConvertDidNotStart" xml:space="preserve">
+    <value>Conversion didn't start: {0}</value>
+    <comment>Manage Accounts status. {0} is the error.</comment>
+  </data>
+  <data name="AccountManagerVm_NoAccountsToDelete" xml:space="preserve">
+    <value>There are no accounts to delete.</value>
+    <comment>Manage Accounts status, after Delete with no accounts.</comment>
+  </data>
+  <data name="AccountManagerVm_SelectAccountFirst" xml:space="preserve">
+    <value>Select an account in the list first.</value>
+    <comment>Manage Accounts status, after Delete with no account selected.</comment>
+  </data>
+  <data name="AccountManagerVm_DeletedCleaningUp" xml:space="preserve">
+    <value>Account deleted. Cleaning up…</value>
+    <comment>Manage Accounts status, while a removed account's mail is cleared from this computer.</comment>
+  </data>
+  <data name="AccountManagerVm_Deleted" xml:space="preserve">
+    <value>Account deleted.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_DeletedWithShared_One" xml:space="preserve">
+    <value>Account deleted, along with {0} shared mailbox.</value>
+    <comment>Manage Accounts status. {0} is the number of shared mailboxes removed with the account (1).</comment>
+  </data>
+  <data name="AccountManagerVm_DeletedWithShared_Other" xml:space="preserve">
+    <value>Account deleted, along with {0} shared mailboxes.</value>
+    <comment>Manage Accounts status. {0} is the number of shared mailboxes removed with the account.</comment>
+  </data>
+  <data name="AccountManagerVm_SharedAdded" xml:space="preserve">
+    <value>Shared mailbox added.</value>
+    <comment>Manage Accounts status.</comment>
+  </data>
+  <data name="AccountManagerVm_SetAsDefault" xml:space="preserve">
+    <value>{0} set as default.</value>
+    <comment>Manage Accounts status. {0} is the account's name.</comment>
+  </data>
+  <data name="SharedMailbox_Title" xml:space="preserve">
+    <value>Add shared mailbox</value>
+    <comment>Add shared mailbox: window title, also the window's screen reader name.</comment>
+  </data>
+  <data name="SharedMailbox_AddressLabel" xml:space="preserve">
+    <value>Shared mailbox _address:</value>
+    <comment>Add shared mailbox: label of the address box. The underscore marks the access key, which must be unique among these: Shared mailbox address, Parent account, Add, Cancel.</comment>
+  </data>
+  <data name="SharedMailbox_ParentLabel" xml:space="preserve">
+    <value>_Parent account:</value>
+    <comment>Add shared mailbox: label of the box choosing the account the shared mailbox reads through. The underscore marks the access key, which must be unique among these: Shared mailbox address, Parent account, Add, Cancel.</comment>
+  </data>
+  <data name="SharedMailbox_Add" xml:space="preserve">
+    <value>_Add</value>
+    <comment>Add shared mailbox: button. The underscore marks the access key, which must be unique among these: Shared mailbox address, Parent account, Add, Cancel.</comment>
+  </data>
+  <data name="SharedMailbox_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Add shared mailbox: button. The underscore marks the access key, which must be unique among these: Shared mailbox address, Parent account, Add, Cancel.</comment>
+  </data>
+  <data name="SharedMailboxVm_NoEligibleParent" xml:space="preserve">
+    <value>Add a Microsoft 365 work or school account first — a shared mailbox reads through one, and only work or school accounts have them.</value>
+    <comment>Manage Accounts status and Add shared mailbox: shown when no account can hold a shared mailbox.</comment>
+  </data>
+  <data name="SharedMailboxVm_GraphPollNote" xml:space="preserve">
+    <value>Shared mailboxes update every few minutes, not instantly.</value>
+    <comment>Add shared mailbox: a note under the boxes, also spoken when the window opens.</comment>
+  </data>
+  <data name="SharedMailboxVm_InvalidAddress" xml:space="preserve">
+    <value>Enter a valid email address for the shared mailbox.</value>
+    <comment>Add shared mailbox: shown and spoken when Add is pressed with an address that is not one.</comment>
+  </data>
+  <data name="SharedMailboxVm_AlreadyExists" xml:space="preserve">
+    <value>An account with that address already exists.</value>
+    <comment>Add shared mailbox: shown and spoken when Add is pressed with an address QuickMail already has.</comment>
+  </data>
+  <data name="AdminConsent_Title" xml:space="preserve">
+    <value>Grant admin consent for your organization</value>
+    <comment>Admin consent window: title, also the window's screen reader name.</comment>
+  </data>
+  <data name="AdminConsent_Instructions" xml:space="preserve">
+    <value>Sign in as a Global Administrator to grant QuickMail access for your whole organization. This is a one-time setup — afterwards everyone in your organization signs in with no consent prompts.</value>
+    <comment>Admin consent window: the text above the Microsoft sign-in page, also spoken when the window opens. "Global Administrator" is the Microsoft 365 role, as Microsoft names it in your language.</comment>
+  </data>
+  <data name="AdminConsent_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Admin consent window: the button while signing in. When the sign-in finishes it becomes AdminConsent_Close. The underscore marks the access key, which must be unique among these: Cancel.</comment>
+  </data>
+  <data name="AdminConsent_Close" xml:space="preserve">
+    <value>_Close</value>
+    <comment>Admin consent window: the button once the sign-in has finished. The underscore marks the access key, which must be unique among these: Close.</comment>
+  </data>
+  <data name="AdminConsent_BrowserName" xml:space="preserve">
+    <value>Microsoft admin consent</value>
+    <comment>Admin consent window: screen reader name of the embedded Microsoft sign-in page.</comment>
+  </data>
+  <data name="AdminConsent_Granted" xml:space="preserve">
+    <value>Admin consent granted for your organization. Everyone can now sign in without consent prompts.</value>
+    <comment>Admin consent window: shown and spoken when consent was granted.</comment>
+  </data>
+  <data name="AdminConsent_Declined" xml:space="preserve">
+    <value>Admin consent was not granted. Nothing changed for your organization.</value>
+    <comment>Admin consent window: shown and spoken when consent was declined.</comment>
+  </data>
+  <data name="AdminConsent_Failed" xml:space="preserve">
+    <value>Admin consent could not be completed: {0}</value>
+    <comment>Admin consent window: shown and spoken when consent failed. {0} is the error, from Microsoft, often in English.</comment>
+  </data>
+  <data name="Diagnostics_Title" xml:space="preserve">
+    <value>Connection Diagnostics</value>
+    <comment>Connection Diagnostics: window title.</comment>
+  </data>
+  <data name="Diagnostics_TestAccount" xml:space="preserve">
+    <value>_Test this account</value>
+    <comment>Connection Diagnostics: button. The underscore marks the access key, which must be unique among these: Test this account, Copy report, Save report, Refresh.</comment>
+  </data>
+  <data name="Diagnostics_TestAccountName" xml:space="preserve">
+    <value>Test this account</value>
+    <comment>Connection Diagnostics: screen reader name of the Test button. Use the same words as Diagnostics_TestAccount, without the underscore.</comment>
+  </data>
+  <data name="Diagnostics_CopyReport" xml:space="preserve">
+    <value>_Copy report</value>
+    <comment>Connection Diagnostics: button. The underscore marks the access key, which must be unique among these: Test this account, Copy report, Save report, Refresh.</comment>
+  </data>
+  <data name="Diagnostics_CopyReportName" xml:space="preserve">
+    <value>Copy report</value>
+    <comment>Connection Diagnostics: screen reader name of the Copy button. Use the same words as Diagnostics_CopyReport, without the underscore.</comment>
+  </data>
+  <data name="Diagnostics_SaveReport" xml:space="preserve">
+    <value>_Save report…</value>
+    <comment>Connection Diagnostics: button. The underscore marks the access key, which must be unique among these: Test this account, Copy report, Save report, Refresh.</comment>
+  </data>
+  <data name="Diagnostics_SaveReportName" xml:space="preserve">
+    <value>Save report</value>
+    <comment>Connection Diagnostics: screen reader name of the Save button. Use the same words as Diagnostics_SaveReport, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="Diagnostics_Refresh" xml:space="preserve">
+    <value>_Refresh</value>
+    <comment>Connection Diagnostics: button. The underscore marks the access key, which must be unique among these: Test this account, Copy report, Save report, Refresh.</comment>
+  </data>
+  <data name="Diagnostics_RefreshName" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Connection Diagnostics: screen reader name of the Refresh button. Use the same words as Diagnostics_Refresh, without the underscore.</comment>
+  </data>
+  <data name="Diagnostics_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Connection Diagnostics: the Close button, its text and its screen reader name. No access key: Escape is its key.</comment>
+  </data>
+  <data name="Diagnostics_AccountsHeading" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Connection Diagnostics: heading above the list of accounts.</comment>
+  </data>
+  <data name="Diagnostics_AccountsName" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Connection Diagnostics: screen reader name of the list of accounts, also spoken when F6 moves there. Use the same words as Diagnostics_AccountsHeading.</comment>
+  </data>
+  <data name="Diagnostics_EventsHeading" xml:space="preserve">
+    <value>Connection events</value>
+    <comment>Connection Diagnostics: heading above the list of connection events.</comment>
+  </data>
+  <data name="Diagnostics_EventsName" xml:space="preserve">
+    <value>Connection events</value>
+    <comment>Connection Diagnostics: screen reader name of the list of connection events, also spoken when F6 moves there. Use the same words as Diagnostics_EventsHeading.</comment>
+  </data>
+  <data name="Diagnostics_FilterName" xml:space="preserve">
+    <value>Filter events by account</value>
+    <comment>Connection Diagnostics: screen reader name of the box choosing which account's events are listed. It has no visible label.</comment>
+  </data>
+  <data name="Diagnostics_ButtonsPane" xml:space="preserve">
+    <value>Buttons</value>
+    <comment>Connection Diagnostics: spoken when F6 moves to the row of buttons.</comment>
+  </data>
+  <data name="Diagnostics_CmdTestAccount" xml:space="preserve">
+    <value>Test This Account</value>
+    <comment>Connection Diagnostics, command palette: command name.</comment>
+  </data>
+  <data name="Diagnostics_CmdCopyReport" xml:space="preserve">
+    <value>Copy Report</value>
+    <comment>Connection Diagnostics, command palette: command name.</comment>
+  </data>
+  <data name="Diagnostics_CmdSaveReport" xml:space="preserve">
+    <value>Save Report</value>
+    <comment>Connection Diagnostics, command palette: command name.</comment>
+  </data>
+  <data name="Diagnostics_CmdRefresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Connection Diagnostics, command palette: command name.</comment>
+  </data>
+  <data name="Diagnostics_CmdCloseWindow" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Connection Diagnostics, command palette: command name.</comment>
+  </data>
+  <data name="Diagnostics_AccountListHint" xml:space="preserve">
+    <value>Press Enter to test whether the selected account is really reachable.</value>
+    <comment>Connection Diagnostics: spoken the first time the list of accounts gets focus.</comment>
+  </data>
+  <data name="Diagnostics_CopyFailed" xml:space="preserve">
+    <value>Could not copy the report. {0}</value>
+    <comment>Connection Diagnostics: spoken when copying failed. {0} is the reason, a sentence of its own, from Windows.</comment>
+  </data>
+  <data name="Diagnostics_SaveDialogTitle" xml:space="preserve">
+    <value>Save connection report</value>
+    <comment>Connection Diagnostics: title of the Save dialog.</comment>
+  </data>
+  <data name="Diagnostics_TextFilesType" xml:space="preserve">
+    <value>Text files</value>
+    <comment>Connection Diagnostics: file type in the Save dialog. Windows shows it followed by "(*.txt)".</comment>
+  </data>
+  <data name="Diagnostics_ReportSaved" xml:space="preserve">
+    <value>Report saved to {0}.</value>
+    <comment>Connection Diagnostics: spoken after saving. {0} is the file name.</comment>
+  </data>
+  <data name="Diagnostics_SaveFailed" xml:space="preserve">
+    <value>Could not save the report. {0}</value>
+    <comment>Connection Diagnostics: spoken when saving failed. {0} is the reason, a sentence of its own, from Windows.</comment>
+  </data>
+  <data name="DiagnosticsVm_AllAccounts" xml:space="preserve">
+    <value>All accounts</value>
+    <comment>Connection Diagnostics: the first choice in the event filter (Diagnostics_FilterName); the others are account names.</comment>
+  </data>
+  <data name="DiagnosticsVm_Connected" xml:space="preserve">
+    <value>connected</value>
+    <comment>Connection Diagnostics, account list: what the main window shows for the account. Lower case: it follows the account's name and a dash.</comment>
+  </data>
+  <data name="DiagnosticsVm_Disconnected" xml:space="preserve">
+    <value>disconnected</value>
+    <comment>Connection Diagnostics, account list: what the main window shows for the account. Lower case: it follows the account's name and a dash.</comment>
+  </data>
+  <data name="DiagnosticsVm_RowName" xml:space="preserve">
+    <value>{0}, {1}. {2}</value>
+    <comment>Connection Diagnostics, account list: a row's screen reader name. {0} is the account's name; {1} is DiagnosticsVm_Connected or DiagnosticsVm_Disconnected; {2} is what the last test found, one of the DiagnosticsVm_ sentences.</comment>
+  </data>
+  <data name="DiagnosticsVm_NotYetTested" xml:space="preserve">
+    <value>Not yet tested.</value>
+    <comment>Connection Diagnostics, account list: no test has run for the account.</comment>
+  </data>
+  <data name="DiagnosticsVm_CannotBeTested" xml:space="preserve">
+    <value>Cannot be tested ({0}).</value>
+    <comment>Connection Diagnostics, account list. {0} is the reason, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_AnsweredShownDisconnected" xml:space="preserve">
+    <value>Server answered normally at {0}. The disconnected status is wrong.</value>
+    <comment>Connection Diagnostics, account list. {0} is the time of the test.</comment>
+  </data>
+  <data name="DiagnosticsVm_ConfirmedUnreachable" xml:space="preserve">
+    <value>Confirmed unreachable at {0}: {1}</value>
+    <comment>Connection Diagnostics, account list. {0} is the time of the test; {1} is what failed, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_ConfirmedReachable" xml:space="preserve">
+    <value>Confirmed reachable at {0}.</value>
+    <comment>Connection Diagnostics, account list. {0} is the time of the test.</comment>
+  </data>
+  <data name="DiagnosticsVm_NoAnswerShownConnected" xml:space="preserve">
+    <value>Shown as connected but the server did not answer at {0}: {1}</value>
+    <comment>Connection Diagnostics, account list. {0} is the time of the test; {1} is what failed, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_TurnedOff" xml:space="preserve">
+    <value>Connection diagnostics have been turned off. Turn them back on in Settings, Advanced, to test an account.</value>
+    <comment>Connection Diagnostics: spoken when Test is pressed after diagnostics were turned off. "Settings, Advanced" names the Settings window and its Advanced tab.</comment>
+  </data>
+  <data name="DiagnosticsVm_Testing" xml:space="preserve">
+    <value>Testing {0}.</value>
+    <comment>Connection Diagnostics: spoken when a test starts. {0} is the account's name.</comment>
+  </data>
+  <data name="DiagnosticsVm_SpokenCannotBeTested" xml:space="preserve">
+    <value>{0} cannot be tested. {1}</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name; {1} is the reason, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_ReachableShownDisconnected" xml:space="preserve">
+    <value>{0} is reachable. The disconnected status is incorrect.</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name.</comment>
+  </data>
+  <data name="DiagnosticsVm_NotReachable" xml:space="preserve">
+    <value>{0} is not reachable. {1}</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name; {1} is what failed, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_Reachable" xml:space="preserve">
+    <value>{0} is reachable.</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name.</comment>
+  </data>
+  <data name="DiagnosticsVm_DidNotAnswer" xml:space="preserve">
+    <value>{0} did not answer. {1}</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name; {1} is what failed, from the test, in English.</comment>
+  </data>
+  <data name="DiagnosticsVm_TimedOut" xml:space="preserve">
+    <value>The test of {0} timed out after 45 seconds.</value>
+    <comment>Connection Diagnostics: spoken after a test. {0} is the account's name.</comment>
+  </data>
+  <data name="DiagnosticsVm_CouldNotRun" xml:space="preserve">
+    <value>The test of {0} could not run. {1}</value>
+    <comment>Connection Diagnostics: spoken when a test failed to start. {0} is the account's name; {1} is the error.</comment>
+  </data>
+  <data name="DiagnosticsVm_ReportCopied_One" xml:space="preserve">
+    <value>Report copied. {0} events.</value>
+    <comment>Connection Diagnostics: spoken after Copy report. {0} is the number of connection events in the report (1). The English has always said "events" here; translate it as the singular.</comment>
+  </data>
+  <data name="DiagnosticsVm_ReportCopied_Other" xml:space="preserve">
+    <value>Report copied. {0} events.</value>
+    <comment>Connection Diagnostics: spoken after Copy report. {0} is the number of connection events in the report.</comment>
+  </data>
+  <data name="DiagnosticsVm_Refreshed" xml:space="preserve">
+    <value>Refreshed.</value>
+    <comment>Connection Diagnostics: spoken after Refresh.</comment>
   </data>
   <!-- Export Settings, Import Settings, Settings Imported, Theme Manager and View Manager (#1313). -->
   <data name="ExportSettings_Title" xml:space="preserve">
