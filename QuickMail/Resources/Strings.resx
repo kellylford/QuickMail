@@ -12443,7 +12443,7 @@
   </data>
   <data name="About_Close" xml:space="preserve">
     <value>_Close</value>
-    <comment>About window: button. The underscore marks the access key, which must be unique among these: Close, MIT License.</comment>
+    <comment>About window: button. The underscore marks the access key; it is the window's only one (the license link has none).</comment>
   </data>
   <data name="About_CloseName" xml:space="preserve">
     <value>Close</value>
@@ -12579,7 +12579,7 @@
   </data>
   <data name="ReportBug_OpenIssue" xml:space="preserve">
     <value>Open issue: {0}</value>
-    <comment>Report a Bug window: the button shown after a report is sent. {0} is the new issue's web address.</comment>
+    <comment>Report a Bug window: meant as the text of the button shown after a report is sent, with {0} the new issue's web address. Not shown yet: the button shows only the address today.</comment>
   </data>
   <data name="ReportBug_OpenIssueName" xml:space="preserve">
     <value>Open issue in browser</value>

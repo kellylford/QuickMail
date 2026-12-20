@@ -76,6 +76,18 @@ public class AboutUpdateTextTests
     }
 
     [Fact]
+    public void TheCounterIsRaisedOnStartAndOnEachStep()
+    {
+        var vm = new TutorialViewModel();
+        var raised = 0;
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TutorialViewModel.StepCounterText)) raised++; };
+        vm.Start();
+        Assert.Equal(1, raised);
+        vm.CheckKeyPress(System.Windows.Input.Key.F6, System.Windows.Input.ModifierKeys.None);
+        Assert.Equal(2, raised);
+    }
+
+    [Fact]
     public async Task ASentReportSaysWhereTheIssueIs()
     {
         var ui = CultureInfo.CurrentUICulture;
@@ -103,7 +115,6 @@ public class AboutUpdateTextTests
             English(() => ReportBugViewModel.PublicNotice));
         Assert.Equal("Report copied. Opening GitHub in your browser.", English(() => Strings.ReportBugVm_Copied));
         Assert.Equal("Sending report…", English(() => Strings.ReportBugVm_Sending));
-        Assert.Equal("Open issue: https://example.org/1", English(() => string.Format(CultureInfo.InvariantCulture, Strings.ReportBug_OpenIssue, "https://example.org/1")));
     }
 
     [Fact]

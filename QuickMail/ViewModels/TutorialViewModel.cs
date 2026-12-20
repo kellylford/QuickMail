@@ -17,6 +17,7 @@ public class TutorialStep
 public partial class TutorialViewModel : ObservableObject
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StepCounterText))]
     private int _currentStepIndex;
 
     [ObservableProperty]
@@ -123,7 +124,6 @@ public partial class TutorialViewModel : ObservableObject
         {
             CurrentStepIndex++;
             OnPropertyChanged(nameof(CurrentStepNumber));
-            OnPropertyChanged(nameof(StepCounterText));
             // Notify the view to announce the new step
             OnPropertyChanged(nameof(CurrentStep));
         }
@@ -147,6 +147,7 @@ public partial class TutorialViewModel : ObservableObject
         IsActive = true;
         OnPropertyChanged(nameof(CurrentStep));
         OnPropertyChanged(nameof(CurrentStepNumber));
+        // The index may already be 0, when setting it raises nothing.
         OnPropertyChanged(nameof(StepCounterText));
     }
 }
