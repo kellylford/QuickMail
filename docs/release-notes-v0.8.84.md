@@ -3,6 +3,7 @@
 ## Fixed
 
 - Switching a message from HTML to Markdown now asks first when the message has underlining, which Markdown can't keep. Before, a stray Left arrow on the Compose mode box switched to Markdown and the underlining was lost. (#1360)
+- Curly quotes, apostrophes, dashes and the euro sign now show in mail labeled Western European (iso-8859-1) or US-ASCII, as Outlook often sends it. They used to be missing or invisible. QuickMail now reads such mail as other mail programs and browsers do. On IMAP accounts, a message QuickMail already downloaded with these characters missing is downloaded again the next time you open it. On POP3 accounts, new mail reads correctly, but mail already collected still has the characters missing. (#1341)
 
 ## Reporting Issues
 

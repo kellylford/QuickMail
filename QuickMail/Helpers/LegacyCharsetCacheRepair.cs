@@ -33,6 +33,14 @@ public static class LegacyCharsetCacheRepair
     internal const string MarkerFileName = ".legacy-charset-bodies-dropped-2";
 
     /// <summary>
+    /// The second pass, from 0.8.84 (#1341): mail labeled iso-8859-1 or us-ascii is now read as
+    /// windows-1252, so a body cached before then with C1 control characters where its curly quotes,
+    /// dashes and euro sign belong is dropped and downloads again. Only sure marks are used, so correct
+    /// Western mail isn't downloaded again a second time.
+    /// </summary>
+    internal const string Windows1252MarkerFileName = ".windows-1252-bodies-dropped";
+
+    /// <summary>
     /// True when the text has a non-ASCII character and none above U+00FF: what a Latin-1 decode of
     /// anything but plain ASCII produces. Text from any correct decode of non-Western mail, or with curly
     /// quotes, dashes or emoji, has characters above U+00FF and is not matched.
@@ -60,28 +68,36 @@ public static class LegacyCharsetCacheRepair
     internal static bool LooksMisdecoded(string plain, string html) => MayBeLatin1Decoded(plain) || MayBeLatin1Decoded(html);
 
     /// <summary>
-    /// Runs the repair unless the profile's marker says it already has. The marker is written only after
-    /// a successful run, so a locked or damaged database is retried at the next launch, and a failure is
-    /// logged rather than thrown: startup must never stop over a cache repair. Returns how many bodies
-    /// were dropped.
+    /// Runs each pass unless the profile's marker says it already has: the #1280 pass, then the #1341
+    /// pass. A marker is written only after its pass succeeds, so a locked or damaged database is retried
+    /// at the next launch, and a failure is logged rather than thrown: startup must never stop over a
+    /// cache repair. Returns how many bodies were dropped.
     /// </summary>
     public static async Task<int> RunOnceAsync(string profileDir, IEnumerable<AccountModel> accounts, ILocalStoreService store)
     {
-        var marker = Path.Combine(profileDir, MarkerFileName);
+        var imapIds = accounts.Where(a => a.BackendKind == BackendKind.ImapSmtp).Select(a => a.Id).ToList();
+        var dropped = await RunPassAsync(profileDir, MarkerFileName, imapIds, store, onlySureMarks: false, "#1280").ConfigureAwait(false);
+        dropped += await RunPassAsync(profileDir, Windows1252MarkerFileName, imapIds, store, onlySureMarks: true, "#1341").ConfigureAwait(false);
+        return dropped;
+    }
+
+    private static async Task<int> RunPassAsync(string profileDir, string markerName, List<Guid> imapIds,
+        ILocalStoreService store, bool onlySureMarks, string issue)
+    {
+        var marker = Path.Combine(profileDir, markerName);
         if (File.Exists(marker)) return 0;
 
         try
         {
-            var imapIds = accounts.Where(a => a.BackendKind == BackendKind.ImapSmtp).Select(a => a.Id).ToList();
-            var dropped = await store.ForgetLegacyCharsetBodiesAsync(imapIds).ConfigureAwait(false);
+            var dropped = await store.ForgetLegacyCharsetBodiesAsync(imapIds, onlySureMarks).ConfigureAwait(false);
             File.WriteAllText(marker, DateTime.UtcNow.ToString("o"));
             if (dropped > 0)
-                LogService.Log($"LegacyCharsetCacheRepair: dropped {dropped} cached bodies decoded with the wrong charset (#1280).");
+                LogService.Log($"LegacyCharsetCacheRepair: dropped {dropped} cached bodies decoded with the wrong charset ({issue}).");
             return dropped;
         }
         catch (Exception ex)
         {
-            LogService.Log("LegacyCharsetCacheRepair failed; will retry next launch.", ex);
+            LogService.Log($"LegacyCharsetCacheRepair ({issue}) failed; will retry next launch.", ex);
             return 0;
         }
     }
