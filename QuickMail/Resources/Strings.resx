@@ -4594,7 +4594,7 @@
   </data>
   <data name="MainVm_NoSubject" xml:space="preserve">
     <value>(no subject)</value>
-    <comment>Spoken in place of a conversation's subject when it has none.</comment>
+    <comment>Spoken in place of a conversation's subject when it has none. Also used by SubjectText, wherever a message with no subject is shown or spoken (the new-mail notification, for one).</comment>
   </data>
   <data name="MainVm_Unflagged" xml:space="preserve">
     <value>Unflagged</value>
@@ -7177,13 +7177,9 @@
     <value>{0}%</value>
     <comment>Settings, Sounds: an item of the Volume list. {0} is the volume as a percentage number.</comment>
   </data>
-  <data name="SettingsVm_SchemeSoundCount" xml:space="preserve">
-    <value>{0} of {1} events have a sound</value>
-    <comment>Settings, Sounds: how many events in the scheme shown make a sound. {0} is the number with a sound; {1} is the number of events.</comment>
-  </data>
   <data name="SettingsVm_SoundNone" xml:space="preserve">
     <value>None</value>
-    <comment>Settings, Sounds: first item of the Sound list, meaning the event plays no sound.</comment>
+    <comment>Settings, Sounds: first item of the Sound list, meaning the event plays no sound. Also used as the name of no sound wherever one is shown, such as a rule's Play sound action.</comment>
   </data>
   <data name="SettingsVm_SchemeNameEmpty" xml:space="preserve">
     <value>Type a name for the sound scheme.</value>
@@ -14339,5 +14335,1213 @@
   <data name="SoundTutorialVm_FileMissing" xml:space="preserve">
     <value>Its sound file is missing, so the built-in sound plays.</value>
     <comment>Sound Tutorial window: shown and spoken after playing an event whose custom sound file is gone.</comment>
+  </data>
+  <data name="RegionalDates_DateAtTime" xml:space="preserve">
+    <value>{0} at {1}</value>
+    <comment>A date and a time of day together, shown in the calendar (the appointment details, announcements). {0} is the date, already formatted the Windows way; {1} is the time. Invitations sent to other people keep the English.</comment>
+  </data>
+  <data name="CalendarVm_PeriodDay" xml:space="preserve">
+    <value>Day: {0}</value>
+    <comment>Calendar pane: the heading above the list in Day view, and the start of what is spoken on moving to another day. {0} is the long date.</comment>
+  </data>
+  <data name="CalendarVm_PeriodWeek" xml:space="preserve">
+    <value>Week of {0} to {1}</value>
+    <comment>Calendar pane: the heading above the list in Week view. {0} is the first day of the week, {1} the last, each as month and day.</comment>
+  </data>
+  <data name="CalendarVm_PeriodAgendaToday" xml:space="preserve">
+    <value>Agenda: today</value>
+    <comment>Calendar pane: the heading above the list in Agenda view when only today's appointments are shown.</comment>
+  </data>
+  <data name="CalendarVm_PeriodAgendaAll" xml:space="preserve">
+    <value>Agenda: all appointments</value>
+    <comment>Calendar pane: the heading above the list in Agenda view showing every appointment.</comment>
+  </data>
+  <data name="CalendarVm_PeriodCount_One" xml:space="preserve">
+    <value>{1}. {0} event.</value>
+    <comment>Calendar pane: spoken after moving to another day, week or month, or another view. {1} is the heading (CalendarVm_PeriodDay, a month and year, and so on); {0} is how many events it shows (1).</comment>
+  </data>
+  <data name="CalendarVm_PeriodCount_Other" xml:space="preserve">
+    <value>{1}. {0} events.</value>
+    <comment>Calendar pane: spoken after moving to another day, week or month, or another view. {1} is the heading; {0} is how many events it shows.</comment>
+  </data>
+  <data name="CalendarVm_CancellationNotSent" xml:space="preserve">
+    <value>The cancellation was not sent: {0}</value>
+    <comment>Calendar pane: spoken after deleting a meeting, when the cancellation to the people invited could not be sent. {0} is the reason, a sentence from the mail server or from CalendarInvitations_TimedOut.</comment>
+  </data>
+  <data name="CalendarVm_InvitationsNotSent" xml:space="preserve">
+    <value>The invitations were not sent: {0}</value>
+    <comment>Calendar pane: spoken after saving a new meeting, when its invitations could not be sent. {0} is the reason.</comment>
+  </data>
+  <data name="CalendarVm_UpdateNotSent" xml:space="preserve">
+    <value>The update was not sent: {0}</value>
+    <comment>Calendar pane: spoken after changing a meeting, when the update to the people invited could not be sent. {0} is the reason.</comment>
+  </data>
+  <data name="CalendarVm_InvitationSent_One" xml:space="preserve">
+    <value>Invitation sent to {0} person.</value>
+    <comment>Calendar pane: spoken after saving a meeting, at the end of the announcement. {0} is how many people were invited (1).</comment>
+  </data>
+  <data name="CalendarVm_InvitationSent_Other" xml:space="preserve">
+    <value>Invitation sent to {0} people.</value>
+    <comment>Calendar pane: spoken after saving a meeting, at the end of the announcement. {0} is how many people were invited.</comment>
+  </data>
+  <data name="CalendarVm_UpdateSent_One" xml:space="preserve">
+    <value>Update sent to {0} person.</value>
+    <comment>Calendar pane: spoken after changing a meeting. {0} is how many people were sent the update (1).</comment>
+  </data>
+  <data name="CalendarVm_UpdateSent_Other" xml:space="preserve">
+    <value>Update sent to {0} people.</value>
+    <comment>Calendar pane: spoken after changing a meeting. {0} is how many people were sent the update.</comment>
+  </data>
+  <data name="CalendarVm_CancellationSent_One" xml:space="preserve">
+    <value>Cancellation sent to {0} person.</value>
+    <comment>Calendar pane: spoken after deleting a meeting or removing people from it. {0} is how many people were told it is cancelled (1).</comment>
+  </data>
+  <data name="CalendarVm_CancellationSent_Other" xml:space="preserve">
+    <value>Cancellation sent to {0} people.</value>
+    <comment>Calendar pane: spoken after deleting a meeting or removing people from it. {0} is how many people were told it is cancelled.</comment>
+  </data>
+  <data name="CalendarVm_UnavailableNeedsCache" xml:space="preserve">
+    <value>Calendar is unavailable in online mode. It requires the local message cache.</value>
+    <comment>Calendar pane: spoken on opening the calendar when QuickMail was started with --online. Keep "--online" as it is wherever it appears; it is a command-line switch.</comment>
+  </data>
+  <data name="CalendarVm_Unavailable" xml:space="preserve">
+    <value>Calendar is unavailable in online mode.</value>
+    <comment>Calendar pane: spoken when a calendar command is used after QuickMail was started with --online.</comment>
+  </data>
+  <data name="CalendarVm_Refreshing" xml:space="preserve">
+    <value>Refreshing calendar.</value>
+    <comment>Calendar pane: spoken when F5 starts reloading the calendar.</comment>
+  </data>
+  <data name="CalendarVm_Updated_One" xml:space="preserve">
+    <value>Calendar updated. {0} event.</value>
+    <comment>Calendar pane: spoken when F5 has reloaded the calendar. {0} is how many events the list shows (1).</comment>
+  </data>
+  <data name="CalendarVm_Updated_Other" xml:space="preserve">
+    <value>Calendar updated. {0} events.</value>
+    <comment>Calendar pane: spoken when F5 has reloaded the calendar. {0} is how many events the list shows.</comment>
+  </data>
+  <data name="CalendarVm_TodayCount_One" xml:space="preserve">
+    <value>Today. {0} event.</value>
+    <comment>Calendar pane: spoken when T switches Agenda view to today's appointments. {0} is how many there are (1).</comment>
+  </data>
+  <data name="CalendarVm_TodayCount_Other" xml:space="preserve">
+    <value>Today. {0} events.</value>
+    <comment>Calendar pane: spoken when T switches Agenda view to today's appointments. {0} is how many there are.</comment>
+  </data>
+  <data name="CalendarVm_AllEventsCount_One" xml:space="preserve">
+    <value>All events. {0} event.</value>
+    <comment>Calendar pane: spoken when T switches Agenda view back to every appointment. {0} is how many there are (1).</comment>
+  </data>
+  <data name="CalendarVm_AllEventsCount_Other" xml:space="preserve">
+    <value>All events. {0} events.</value>
+    <comment>Calendar pane: spoken when T switches Agenda view back to every appointment. {0} is how many there are.</comment>
+  </data>
+  <data name="CalendarVm_NoDate" xml:space="preserve">
+    <value>no date</value>
+    <comment>Calendar pane: takes the place of the date and time in CalendarVm_CreatedOn for an appointment with no date. Lowercase in English because it follows a comma.</comment>
+  </data>
+  <data name="CalendarVm_CreatedOn" xml:space="preserve">
+    <value>Appointment created on {0}. {1}, {2}.</value>
+    <comment>Calendar pane: spoken after a new appointment is saved to an online calendar. {0} is the account's name; {1} is the appointment's title; {2} is its date and time (RegionalDates_DateAtTime) or CalendarVm_NoDate. What happened to its invitations may follow.</comment>
+  </data>
+  <data name="CalendarVm_SavedLocally" xml:space="preserve">
+    <value>Could not save to {0}. Saved to Local Calendar instead.</value>
+    <comment>Calendar pane: spoken when a new appointment could not be saved to an online calendar and was kept on this computer. {0} is the account's name. "Local Calendar" is the name of the local calendar in the folder tree.</comment>
+  </data>
+  <data name="CalendarVm_SavedLocallyNobodyInvited" xml:space="preserve">
+    <value>Could not save to {0}. Saved to Local Calendar instead. Nobody was invited.</value>
+    <comment>Calendar pane: as CalendarVm_SavedLocally, for a meeting with people invited: the local calendar can't send invitations. {0} is the account's name.</comment>
+  </data>
+  <data name="CalendarVm_RepeatingCantBeEdited" xml:space="preserve">
+    <value>Repeating events from your online calendar can't be edited yet.</value>
+    <comment>Calendar pane: spoken when E or Enter is used on a repeating event from an online calendar.</comment>
+  </data>
+  <data name="CalendarVm_SyncedCantBeEdited" xml:space="preserve">
+    <value>This event syncs from your online calendar and can't be edited here.</value>
+    <comment>Calendar pane: spoken when E is used on an event QuickMail can't change.</comment>
+  </data>
+  <data name="CalendarVm_OnlyYoursCanBeEdited" xml:space="preserve">
+    <value>Only appointments you created can be edited.</value>
+    <comment>Calendar pane: spoken when E is used on an invitation that came by mail.</comment>
+  </data>
+  <data name="CalendarVm_SyncedCantBeDeleted" xml:space="preserve">
+    <value>This event syncs from your online calendar and can't be deleted here.</value>
+    <comment>Calendar pane: spoken when Delete is used on an event QuickMail can't change.</comment>
+  </data>
+  <data name="CalendarVm_OnlyYoursCanBeDeleted" xml:space="preserve">
+    <value>Only appointments you created can be deleted.</value>
+    <comment>Calendar pane: spoken when Delete is used on an invitation that came by mail.</comment>
+  </data>
+  <data name="CalendarVm_ExportFileName" xml:space="preserve">
+    <value>appointment</value>
+    <comment>Calendar pane: the file name offered when exporting an appointment that has no title, before ".ics". It becomes a file name, so avoid characters Windows doesn't allow in one (\ / : * ? " &lt; &gt; |).</comment>
+  </data>
+  <data name="CalendarVm_NoEventsInFile" xml:space="preserve">
+    <value>No calendar events were found in {0}.</value>
+    <comment>Calendar pane: error shown after importing a .ics file with no appointments in it. {0} is the file's name.</comment>
+  </data>
+  <data name="CalendarVm_NoEventsInFiles" xml:space="preserve">
+    <value>No calendar events were found in these files:</value>
+    <comment>Calendar pane: error shown after importing several .ics files of which more than one held no appointments. The files' names follow, one to a line.</comment>
+  </data>
+  <data name="CalendarVm_ImportNotSaved" xml:space="preserve">
+    <value>The appointments could not be saved to the Local Calendar. See the log for details.</value>
+    <comment>Calendar pane: error shown when imported appointments could not be stored. "Local Calendar" is the name of the local calendar in the folder tree.</comment>
+  </data>
+  <data name="CalendarVm_Imported_One" xml:space="preserve">
+    <value>Imported {0} appointment to Local Calendar.</value>
+    <comment>Calendar pane: spoken after importing .ics files. {0} is how many appointments were added (1).</comment>
+  </data>
+  <data name="CalendarVm_Imported_Other" xml:space="preserve">
+    <value>Imported {0} appointments to Local Calendar.</value>
+    <comment>Calendar pane: spoken after importing .ics files. {0} is how many appointments were added.</comment>
+  </data>
+  <data name="CalendarVm_ImportUpdated_One" xml:space="preserve">
+    <value>Updated {0} appointment in Local Calendar.</value>
+    <comment>Calendar pane: spoken after importing .ics files whose appointments were all there already. {0} is how many were updated (1).</comment>
+  </data>
+  <data name="CalendarVm_ImportUpdated_Other" xml:space="preserve">
+    <value>Updated {0} appointments in Local Calendar.</value>
+    <comment>Calendar pane: spoken after importing .ics files whose appointments were all there already. {0} is how many were updated.</comment>
+  </data>
+  <data name="CalendarVm_ImportedAndUpdated_One" xml:space="preserve">
+    <value>Imported {0} appointment to Local Calendar and updated {1}.</value>
+    <comment>Calendar pane: spoken after importing .ics files that added appointments and updated others. {0} is how many were added (1); {1} is how many were updated, worded by CalendarVm_ImportUpdatedTally_One or _Other.</comment>
+  </data>
+  <data name="CalendarVm_ImportedAndUpdated_Other" xml:space="preserve">
+    <value>Imported {0} appointments to Local Calendar and updated {1}.</value>
+    <comment>Calendar pane: spoken after importing .ics files that added appointments and updated others. {0} is how many were added; {1} is how many were updated, worded by CalendarVm_ImportUpdatedTally_One or _Other.</comment>
+  </data>
+  <data name="CalendarVm_ImportUpdatedTally_One" xml:space="preserve">
+    <value>{0}</value>
+    <comment>Calendar pane: how many appointments were updated, as it goes into {1} of CalendarVm_ImportedAndUpdated_One and _Other (1). English needs only the number; add a word if your language needs one for one appointment.</comment>
+  </data>
+  <data name="CalendarVm_ImportUpdatedTally_Other" xml:space="preserve">
+    <value>{0}</value>
+    <comment>Calendar pane: how many appointments were updated, as it goes into {1} of CalendarVm_ImportedAndUpdated_One and _Other. English needs only the number; add a word if your language needs one for several.</comment>
+  </data>
+  <data name="CalendarVm_ImportSkipped_One" xml:space="preserve">
+    <value>{1} {0} skipped.</value>
+    <comment>Calendar pane: the import announcement when some events in the files could not be used. {1} is the announcement before it (CalendarVm_Imported_One and the like); {0} is how many events were skipped (1).</comment>
+  </data>
+  <data name="CalendarVm_ImportSkipped_Other" xml:space="preserve">
+    <value>{1} {0} skipped.</value>
+    <comment>Calendar pane: the import announcement when some events in the files could not be used. {1} is the announcement before it; {0} is how many events were skipped.</comment>
+  </data>
+  <data name="CalendarVm_DeleteRepeatingQuestion" xml:space="preserve">
+    <value>Delete the repeating appointment “{0}” and all its occurrences?</value>
+    <comment>Calendar pane: the question asked before deleting a whole repeating series. {0} is its title. Use your language's quotation marks.</comment>
+  </data>
+  <data name="CalendarVm_DeleteQuestion" xml:space="preserve">
+    <value>Delete the appointment “{0}”?</value>
+    <comment>Calendar pane: the question asked before deleting an appointment. {0} is its title. Use your language's quotation marks.</comment>
+  </data>
+  <data name="CalendarVm_CancellationWillGo_One" xml:space="preserve">
+    <value>{1} will be sent a cancellation.</value>
+    <comment>Calendar pane: a second paragraph of the delete question, for a meeting with one person invited. {1} is that person's name or address. {0}, which English leaves out, is 1.</comment>
+  </data>
+  <data name="CalendarVm_CancellationWillGo_Other" xml:space="preserve">
+    <value>The {0} people invited will be sent a cancellation.</value>
+    <comment>Calendar pane: a second paragraph of the delete question, for a meeting with several people invited. {0} is how many; {1}, which English leaves out, is the first person's name.</comment>
+  </data>
+  <data name="CalendarVm_UpdatedOnline" xml:space="preserve">
+    <value>Updated on your online calendar. {0}.</value>
+    <comment>Calendar pane: spoken after a change to an online calendar's event is saved. {0} is its title. What happened to its invitations may follow.</comment>
+  </data>
+  <data name="CalendarVm_DeletedOnline" xml:space="preserve">
+    <value>Deleted from your online calendar. {0}.</value>
+    <comment>Calendar pane: spoken after an online calendar's event is deleted. {0} is its title. What happened to its invitations may follow.</comment>
+  </data>
+  <data name="CalendarVm_OccurrenceUpdated" xml:space="preserve">
+    <value>This occurrence updated. {0}, {1}. The rest of the series is unchanged.</value>
+    <comment>Calendar pane: spoken after saving a change to one occurrence of a repeating appointment. {0} is its title; {1} is its date and time as the When column shows them.</comment>
+  </data>
+  <data name="CalendarVm_OccurrenceDeleted" xml:space="preserve">
+    <value>Occurrence deleted. {0}. The rest of the series is unchanged.</value>
+    <comment>Calendar pane: spoken after deleting one occurrence of a repeating appointment. {0} is its title.</comment>
+  </data>
+  <data name="CalendarVm_AppointmentCreated" xml:space="preserve">
+    <value>Appointment created. {0}, {1}.</value>
+    <comment>Calendar pane: spoken after saving a new appointment on this computer. {0} is its title; {1} is its date and time as the When column shows them.</comment>
+  </data>
+  <data name="CalendarVm_AppointmentUpdated" xml:space="preserve">
+    <value>Appointment updated. {0}, {1}.</value>
+    <comment>Calendar pane: spoken after saving a change to an appointment on this computer. {0} is its title; {1} is its date and time as the When column shows them.</comment>
+  </data>
+  <data name="CalendarVm_AppointmentDeleted" xml:space="preserve">
+    <value>Appointment deleted. {0}.</value>
+    <comment>Calendar pane: spoken after deleting an appointment on this computer. {0} is its title.</comment>
+  </data>
+  <data name="CalendarVm_SyncsFromOnline" xml:space="preserve">
+    <value>This event syncs from your online calendar.</value>
+    <comment>Calendar pane: spoken when Enter is used to open the invitation message of an event that came from an online calendar, which has none.</comment>
+  </data>
+  <data name="CalendarVm_InvitationNotCached" xml:space="preserve">
+    <value>The original invitation email is no longer in your local message cache.</value>
+    <comment>Calendar pane: spoken when Enter is used to open an event's invitation message and the message is gone.</comment>
+  </data>
+  <data name="CalendarVm_OpeningMessage" xml:space="preserve">
+    <value>Opening message. {0}.</value>
+    <comment>Calendar pane: spoken when Enter opens an event's invitation message. {0} is the event's title.</comment>
+  </data>
+  <data name="CalendarVm_OpenHintNoEvents" xml:space="preserve">
+    <value>Calendar. No events. Press N to create an appointment.</value>
+    <comment>Calendar pane: the hint spoken on opening an empty calendar. N is the shortcut for a new appointment, the same in every language: keep it.</comment>
+  </data>
+  <data name="CalendarVm_OpenHint_One" xml:space="preserve">
+    <value>Calendar. {0} upcoming event. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list.</value>
+    <comment>Calendar pane: the hint spoken on opening the calendar. {0} is how many events the list shows (1). The keys named (N, E, Delete, A, D, W, Control plus Left or Right, Escape) are the calendar's shortcuts, which are the same in every language: keep each key as it is.</comment>
+  </data>
+  <data name="CalendarVm_OpenHint_Other" xml:space="preserve">
+    <value>Calendar. {0} upcoming events. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list.</value>
+    <comment>Calendar pane: the hint spoken on opening the calendar. {0} is how many events the list shows. The keys named (N, E, Delete, A, D, W, Control plus Left or Right, Escape) are the calendar's shortcuts, which are the same in every language: keep each key as it is.</comment>
+  </data>
+  <data name="CalendarVm_RowWithCalendarLabeled" xml:space="preserve">
+    <value>{0}, calendar {1}</value>
+    <comment>Calendar pane: a row of the appointment list, its screen reader name, when field labels are on (Settings). {0} is the rest of the row (CalendarEvent_LabeledSubject and the rest); {1} is the calendar it is on. "calendar" is a field label, lowercase in English because it follows a comma.</comment>
+  </data>
+  <data name="CalendarEvent_Untitled" xml:space="preserve">
+    <value>Calendar event</value>
+    <comment>Calendar pane: the title a row of the appointment list is read with when the appointment has none.</comment>
+  </data>
+  <data name="CalendarEvent_FieldSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Calendar pane: what goes between the parts of a row's screen reader name, between days in a repeat ("Weekly on Monday, Wednesday") and between the people in the details. In English a comma and a space.</comment>
+  </data>
+  <data name="CalendarEvent_RowToday" xml:space="preserve">
+    <value>today</value>
+    <comment>Calendar pane: a row's screen reader name, the date of an appointment today. Use the same words as CalendarEvent_WhenToday, lowercase as it falls inside the row's name.</comment>
+  </data>
+  <data name="CalendarEvent_RowTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+    <comment>Calendar pane: a row's screen reader name, the date of an appointment tomorrow. Use the same words as CalendarEvent_WhenTomorrow, lowercase as it falls inside the row's name.</comment>
+  </data>
+  <data name="CalendarEvent_RowYesterday" xml:space="preserve">
+    <value>yesterday</value>
+    <comment>Calendar pane: a row's screen reader name, the date of an appointment yesterday. Use the same words as CalendarEvent_WhenYesterday, lowercase as it falls inside the row's name.</comment>
+  </data>
+  <data name="CalendarEvent_RowAllDay" xml:space="preserve">
+    <value>{0} all day</value>
+    <comment>Calendar pane: a row's screen reader name, when an all-day appointment is. {0} is the day: CalendarEvent_RowToday and the like, or a short weekday and date. The visible text is CalendarEvent_WhenAllDay.</comment>
+  </data>
+  <data name="CalendarEvent_RowTime" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Calendar pane: a row's screen reader name, when an appointment is. {0} is the day; {1} the time it starts. The visible text is CalendarEvent_WhenTime.</comment>
+  </data>
+  <data name="CalendarEvent_RowTimeRange" xml:space="preserve">
+    <value>{0} {1} to {2}</value>
+    <comment>Calendar pane: a row's screen reader name, when an appointment is. {0} is the day; {1} the time it starts; {2} the time it ends. The visible text is CalendarEvent_WhenTimeRange.</comment>
+  </data>
+  <data name="CalendarEvent_LabeledSubject" xml:space="preserve">
+    <value>Subject {0}</value>
+    <comment>Calendar pane: a row's screen reader name when field labels are on (Settings), its first part. {0} is the appointment's title or CalendarEvent_LabeledNoTitle.</comment>
+  </data>
+  <data name="CalendarEvent_LabeledNoTitle" xml:space="preserve">
+    <value>no title</value>
+    <comment>Calendar pane: takes the place of the title in CalendarEvent_LabeledSubject for an appointment with none.</comment>
+  </data>
+  <data name="CalendarEvent_LabeledWhen" xml:space="preserve">
+    <value>when {0}</value>
+    <comment>Calendar pane: part of a row's screen reader name when field labels are on. {0} is its date and time as the When column shows them. Lowercase in English because it follows a comma.</comment>
+  </data>
+  <data name="CalendarEvent_LabeledStatus" xml:space="preserve">
+    <value>status {0}</value>
+    <comment>Calendar pane: part of a row's screen reader name when field labels are on, for an invitation. {0} is the response (CalendarEvent_StatusAccepted and the like).</comment>
+  </data>
+  <data name="CalendarEvent_LabeledLocation" xml:space="preserve">
+    <value>location {0}</value>
+    <comment>Calendar pane: part of a row's screen reader name when field labels are on. {0} is where the appointment is.</comment>
+  </data>
+  <data name="CalendarEvent_LabeledOrganizer" xml:space="preserve">
+    <value>organizer {0}</value>
+    <comment>Calendar pane: part of a row's screen reader name when field labels are on, for an invitation. {0} is who sent it.</comment>
+  </data>
+  <data name="CalendarEvent_StatusPending" xml:space="preserve">
+    <value>Pending</value>
+    <comment>Calendar pane: an invitation's response, in the Status column, a row's screen reader name and the details: not answered yet.</comment>
+  </data>
+  <data name="CalendarEvent_StatusAccepted" xml:space="preserve">
+    <value>Accepted</value>
+    <comment>Calendar pane: an invitation's response, in the Status column, a row's screen reader name and the details.</comment>
+  </data>
+  <data name="CalendarEvent_StatusTentative" xml:space="preserve">
+    <value>Tentative</value>
+    <comment>Calendar pane: an invitation's response, in the Status column, a row's screen reader name and the details: accepted tentatively.</comment>
+  </data>
+  <data name="CalendarEvent_StatusDeclined" xml:space="preserve">
+    <value>Declined</value>
+    <comment>Calendar pane: an invitation's response, in the Status column, a row's screen reader name and the details.</comment>
+  </data>
+  <data name="CalendarEvent_StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+    <comment>Calendar pane: an invitation's status in the Status column, a row's screen reader name and the details, when the organizer cancelled the meeting.</comment>
+  </data>
+  <data name="CalendarEvent_StatusAppointment" xml:space="preserve">
+    <value>Appointment</value>
+    <comment>Calendar pane: the Status column for an appointment created on this computer, which has no response.</comment>
+  </data>
+  <data name="CalendarEvent_NoDate" xml:space="preserve">
+    <value>No date</value>
+    <comment>Calendar pane: the When column for an appointment with no date.</comment>
+  </data>
+  <data name="CalendarEvent_WhenToday" xml:space="preserve">
+    <value>Today</value>
+    <comment>Calendar pane: the When column, the date of an appointment today.</comment>
+  </data>
+  <data name="CalendarEvent_WhenTomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+    <comment>Calendar pane: the When column, the date of an appointment tomorrow.</comment>
+  </data>
+  <data name="CalendarEvent_WhenYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+    <comment>Calendar pane: the When column, the date of an appointment yesterday.</comment>
+  </data>
+  <data name="CalendarEvent_WhenAllDay" xml:space="preserve">
+    <value>{0} (all day)</value>
+    <comment>Calendar pane: the When column for an all-day appointment. {0} is the day: CalendarEvent_WhenToday and the like, or a short weekday and date.</comment>
+  </data>
+  <data name="CalendarEvent_WhenTime" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Calendar pane: the When column. {0} is the day; {1} the time it starts.</comment>
+  </data>
+  <data name="CalendarEvent_WhenTimeRange" xml:space="preserve">
+    <value>{0} {1}–{2}</value>
+    <comment>Calendar pane: the When column. {0} is the day; {1} the time it starts; {2} the time it ends. In English an en dash with no spaces.</comment>
+  </data>
+  <data name="CalendarEvent_DetailNoTitle" xml:space="preserve">
+    <value>(no title)</value>
+    <comment>Calendar pane: the first line of the Details box for an appointment with no title.</comment>
+  </data>
+  <data name="CalendarEvent_DetailWhenAllDay" xml:space="preserve">
+    <value>When: {0} (all day)</value>
+    <comment>Calendar pane: a line of the Details box for an all-day appointment. {0} is the long date.</comment>
+  </data>
+  <data name="CalendarEvent_DetailWhenAllDayRange" xml:space="preserve">
+    <value>When: {0} (all day) to {1}</value>
+    <comment>Calendar pane: a line of the Details box for an all-day appointment over several days. {0} is the first day; {1} the last, each as a long date.</comment>
+  </data>
+  <data name="CalendarEvent_DetailWhen" xml:space="preserve">
+    <value>When: {0}</value>
+    <comment>Calendar pane: a line of the Details box. {0} is the start date and time (RegionalDates_DateAtTime).</comment>
+  </data>
+  <data name="CalendarEvent_DetailWhenRange" xml:space="preserve">
+    <value>When: {0} to {1}</value>
+    <comment>Calendar pane: a line of the Details box. {0} is the start date and time (RegionalDates_DateAtTime); {1} is the end time, with its date when it ends on another day.</comment>
+  </data>
+  <data name="CalendarEvent_DetailNoDate" xml:space="preserve">
+    <value>When: no date set</value>
+    <comment>Calendar pane: a line of the Details box for an appointment with no date.</comment>
+  </data>
+  <data name="CalendarEvent_DetailRepeats" xml:space="preserve">
+    <value>Repeats: {0}</value>
+    <comment>Calendar pane: a line of the Details box for a repeating appointment. {0} is how it repeats (RecurrenceRule_Weeks_One and the like).</comment>
+  </data>
+  <data name="CalendarEvent_DetailLocation" xml:space="preserve">
+    <value>Location: {0}</value>
+    <comment>Calendar pane: a line of the Details box. {0} is where the appointment is.</comment>
+  </data>
+  <data name="CalendarEvent_DetailStatus" xml:space="preserve">
+    <value>Status: {0}</value>
+    <comment>Calendar pane: a line of the Details box for an invitation. {0} is the response (CalendarEvent_StatusAccepted and the like).</comment>
+  </data>
+  <data name="CalendarEvent_DetailOrganizer" xml:space="preserve">
+    <value>Organizer: {0}</value>
+    <comment>Calendar pane: a line of the Details box for an invitation. {0} is who sent it.</comment>
+  </data>
+  <data name="CalendarEvent_DetailInvited" xml:space="preserve">
+    <value>Invited: {0}</value>
+    <comment>Calendar pane: a line of the Details box for a meeting. {0} is the people invited, each as EventAttendee_Required, EventAttendee_Optional or EventAttendee_Room.</comment>
+  </data>
+  <data name="EventAttendee_Accepted" xml:space="preserve">
+    <value>accepted</value>
+    <comment>Calendar pane, Details box: what a person invited answered. Lowercase in English because it falls inside the brackets of EventAttendee_Required.</comment>
+  </data>
+  <data name="EventAttendee_Tentative" xml:space="preserve">
+    <value>tentative</value>
+    <comment>Calendar pane, Details box: what a person invited answered, accepted tentatively.</comment>
+  </data>
+  <data name="EventAttendee_Declined" xml:space="preserve">
+    <value>declined</value>
+    <comment>Calendar pane, Details box: what a person invited answered.</comment>
+  </data>
+  <data name="EventAttendee_NoReply" xml:space="preserve">
+    <value>no reply</value>
+    <comment>Calendar pane, Details box: a person invited who hasn't answered.</comment>
+  </data>
+  <data name="EventAttendee_Required" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Calendar pane, Details box: one person in the Invited line. {0} is their name or address; {1} is their answer (EventAttendee_Accepted and the like).</comment>
+  </data>
+  <data name="EventAttendee_Optional" xml:space="preserve">
+    <value>{0} (optional, {1})</value>
+    <comment>Calendar pane, Details box: one person in the Invited line whose attendance is optional. {0} is their name or address; {1} is their answer.</comment>
+  </data>
+  <data name="EventAttendee_Room" xml:space="preserve">
+    <value>{0} (room, {1})</value>
+    <comment>Calendar pane, Details box: a room or equipment booked for the meeting, in the Invited line. {0} is its name or address; {1} is its answer.</comment>
+  </data>
+  <data name="MonthCell_Day" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Calendar pane, Month view: a day's screen reader name, its first part. {0} is the weekday ("Tuesday"); {1} the month and day ("June 9"), both the Windows way.</comment>
+  </data>
+  <data name="MonthCell_Name" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Calendar pane, Month view: a day's screen reader name. {0} is the day (MonthCell_Day); {1} is how many events it has (MonthCell_Events_One and the like).</comment>
+  </data>
+  <data name="MonthCell_NameToday" xml:space="preserve">
+    <value>{0}, today, {1}</value>
+    <comment>Calendar pane, Month view: today's screen reader name. {0} is the day (MonthCell_Day); {1} is how many events it has.</comment>
+  </data>
+  <data name="MonthCell_NoEvents" xml:space="preserve">
+    <value>no events</value>
+    <comment>Calendar pane, Month view: in a day's screen reader name, a day with no events. Lowercase in English because it follows a comma.</comment>
+  </data>
+  <data name="MonthCell_Events_One" xml:space="preserve">
+    <value>{0} event</value>
+    <comment>Calendar pane, Month view: in a day's screen reader name, how many events the day has (1).</comment>
+  </data>
+  <data name="MonthCell_Events_Other" xml:space="preserve">
+    <value>{0} events</value>
+    <comment>Calendar pane, Month view: in a day's screen reader name, how many events the day has.</comment>
+  </data>
+  <data name="MonthCell_DetailNoEvents" xml:space="preserve">
+    <value>No events.</value>
+    <comment>Calendar pane, Month view: the Details box for a day with no events, on the line below the date.</comment>
+  </data>
+  <data name="RecurrenceRule_Days_One" xml:space="preserve">
+    <value>Daily</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every day. The pair's other half covers every few days; {0}, which English leaves out here, is 1.</comment>
+  </data>
+  <data name="RecurrenceRule_Days_Other" xml:space="preserve">
+    <value>Every {0} days</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every few days. {0} is how many.</comment>
+  </data>
+  <data name="RecurrenceRule_Weeks_One" xml:space="preserve">
+    <value>Weekly</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every week. {0}, which English leaves out here, is 1.</comment>
+  </data>
+  <data name="RecurrenceRule_Weeks_Other" xml:space="preserve">
+    <value>Every {0} weeks</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every few weeks. {0} is how many.</comment>
+  </data>
+  <data name="RecurrenceRule_Months_One" xml:space="preserve">
+    <value>Monthly</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every month. {0}, which English leaves out here, is 1.</comment>
+  </data>
+  <data name="RecurrenceRule_Months_Other" xml:space="preserve">
+    <value>Every {0} months</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every few months. {0} is how many.</comment>
+  </data>
+  <data name="RecurrenceRule_Years_One" xml:space="preserve">
+    <value>Yearly</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every year. {0}, which English leaves out here, is 1.</comment>
+  </data>
+  <data name="RecurrenceRule_Years_Other" xml:space="preserve">
+    <value>Every {0} years</value>
+    <comment>Calendar pane, Details box: an appointment that repeats every few years. {0} is how many.</comment>
+  </data>
+  <data name="RecurrenceRule_OnDays" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>Calendar pane, Details box: a weekly repeat on chosen days. {0} is RecurrenceRule_Weeks_One or _Other; {1} is the days ("Monday, Wednesday").</comment>
+  </data>
+  <data name="RecurrenceRule_Times_One" xml:space="preserve">
+    <value>{1}, {0} times</value>
+    <comment>Calendar pane, Details box: a repeat that ends after a number of times. {1} is how it repeats (RecurrenceRule_OnDays and the like); {0} is the number (1). English has always said "times" here; translate it as the singular.</comment>
+  </data>
+  <data name="RecurrenceRule_Times_Other" xml:space="preserve">
+    <value>{1}, {0} times</value>
+    <comment>Calendar pane, Details box: a repeat that ends after a number of times. {1} is how it repeats; {0} is the number.</comment>
+  </data>
+  <data name="RecurrenceRule_Until" xml:space="preserve">
+    <value>{0}, until {1}</value>
+    <comment>Calendar pane, Details box: a repeat that ends on a date. {0} is how it repeats; {1} is the last date, as a long date.</comment>
+  </data>
+  <data name="Ics_UntitledEvent" xml:space="preserve">
+    <value>Calendar Event</value>
+    <comment>An invitation's one-line summary when it has no title.</comment>
+  </data>
+  <data name="Ics_BriefSummary" xml:space="preserve">
+    <value>{0} — {1}</value>
+    <comment>An invitation's one-line summary. {0} is its title; {1} its start date and time.</comment>
+  </data>
+  <data name="CalendarRefusal_GenericFailure" xml:space="preserve">
+    <value>Could not update your online calendar.</value>
+    <comment>Calendar pane: spoken when a change to an online calendar's event failed for a reason QuickMail can't name.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyThisEdit" xml:space="preserve">
+    <value>Your account can only read this calendar, so this event can't be edited here.</value>
+    <comment>Calendar pane: spoken when E is used on an event in a calendar the account may only read, whose name isn't known.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyThisDelete" xml:space="preserve">
+    <value>Your account can only read this calendar, so this event can't be deleted here.</value>
+    <comment>Calendar pane: spoken when Delete is used on an event in a calendar the account may only read, whose name isn't known.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyNamedEdit" xml:space="preserve">
+    <value>Your account can only read the {0} calendar, so this event can't be edited here.</value>
+    <comment>Calendar pane: spoken when E is used on an event in a calendar the account may only read. {0} is the calendar's name, from the provider.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyNamedDelete" xml:space="preserve">
+    <value>Your account can only read the {0} calendar, so this event can't be deleted here.</value>
+    <comment>Calendar pane: spoken when Delete is used on an event in a calendar the account may only read. {0} is the calendar's name, from the provider.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyCalendarNameEdit" xml:space="preserve">
+    <value>Your account can only read the {0}, so this event can't be edited here.</value>
+    <comment>Calendar pane: as CalendarRefusal_ReadOnlyNamedEdit, for a calendar whose name already ends with the word "calendar" ("Work Calendar"), so English doesn't say it twice. Use the same sentence as CalendarRefusal_ReadOnlyNamedEdit if your language has no such problem.</comment>
+  </data>
+  <data name="CalendarRefusal_ReadOnlyCalendarNameDelete" xml:space="preserve">
+    <value>Your account can only read the {0}, so this event can't be deleted here.</value>
+    <comment>Calendar pane: as CalendarRefusal_ReadOnlyNamedDelete, for a calendar whose name already ends with the word "calendar".</comment>
+  </data>
+  <data name="CalendarRefusal_ProviderForbids" xml:space="preserve">
+    <value>{0} doesn't allow your account to change this event.</value>
+    <comment>Calendar pane: spoken when the online calendar refused a change. {0} is the provider's name: Google, Microsoft or iCloud.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleBirthday" xml:space="preserve">
+    <value>Google doesn't let other programs change birthday events. Change the birthday on the contact in Google Contacts.</value>
+    <comment>Calendar pane: spoken when a change to a Google birthday event is refused. Google Contacts is the name of Google's product.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleOutOfOffice" xml:space="preserve">
+    <value>Google doesn't let other programs change out of office events. Change it in Google Calendar.</value>
+    <comment>Calendar pane: spoken when a change to a Google out of office event is refused. Google Calendar is the name of Google's product.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleFocusTime" xml:space="preserve">
+    <value>Google doesn't let other programs change focus time events. Change it in Google Calendar.</value>
+    <comment>Calendar pane: spoken when a change to a Google focus time event is refused.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleWorkingLocation" xml:space="preserve">
+    <value>Google doesn't let other programs change working location events. Change it in Google Calendar.</value>
+    <comment>Calendar pane: spoken when a change to a Google working location event is refused.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleFromGmail" xml:space="preserve">
+    <value>Google doesn't let other programs change events Gmail created. Change it from the original message in Gmail.</value>
+    <comment>Calendar pane: spoken when a change to an event Gmail made from a message is refused.</comment>
+  </data>
+  <data name="CalendarRefusal_GoogleOtherKind" xml:space="preserve">
+    <value>Google doesn't let other programs change this kind of event. Change it in Google Calendar.</value>
+    <comment>Calendar pane: spoken when a change to another of Google's own kinds of event is refused.</comment>
+  </data>
+  <data name="CalendarInvitations_TimedOut" xml:space="preserve">
+    <value>the mail server did not answer in time.</value>
+    <comment>Calendar pane: why a meeting's invitations, update or cancellation were not sent; it goes into {0} of CalendarVm_InvitationsNotSent and the like, so it starts in lowercase in English.</comment>
+  </data>
+  <data name="CalDav_NoPrincipal" xml:space="preserve">
+    <value>The server did not report an account principal — check the server address.</value>
+    <comment>Calendar and contact sync (CalDAV and CardDAV): error when the server didn't say which account it is. Also used for contacts.</comment>
+  </data>
+  <data name="CalDav_NoCalendarHome" xml:space="preserve">
+    <value>The server did not report a calendar home for this account.</value>
+    <comment>Calendar sync (CalDAV): error when the server didn't say where the account's calendars are.</comment>
+  </data>
+  <data name="CalDav_NoEventCalendar" xml:space="preserve">
+    <value>No event calendar was found for this account.</value>
+    <comment>Calendar sync (CalDAV): error when the account has no calendar that holds events.</comment>
+  </data>
+  <data name="CalDav_TooManyRedirects" xml:space="preserve">
+    <value>CalDAV request failed: too many redirects.</value>
+    <comment>Calendar sync: error when the server kept sending QuickMail elsewhere. CalDAV is the name of the protocol.</comment>
+  </data>
+  <data name="CardDav_NoAddressBookHome" xml:space="preserve">
+    <value>The server did not report an address-book home for this account.</value>
+    <comment>Contact sync (CardDAV): error when the server didn't say where the account's address books are.</comment>
+  </data>
+  <data name="CardDav_NoAddressBook" xml:space="preserve">
+    <value>No address book was found for this account.</value>
+    <comment>Contact sync (CardDAV): error when the account has no address book.</comment>
+  </data>
+  <data name="CardDav_TooManyRedirects" xml:space="preserve">
+    <value>CardDAV request failed: too many redirects.</value>
+    <comment>Contact sync: error when the server kept sending QuickMail elsewhere. CardDAV is the name of the protocol.</comment>
+  </data>
+  <data name="CalendarSync_NoICloudCalendarSelected" xml:space="preserve">
+    <value>No iCloud calendar was selected for the new appointment.</value>
+    <comment>Calendar pane: why a new appointment could not be saved to an iCloud account.</comment>
+  </data>
+  <data name="CalendarSync_NoCalendarToUpdate" xml:space="preserve">
+    <value>This iCloud appointment has no calendar to update.</value>
+    <comment>Calendar pane: why a change to an iCloud appointment could not be saved.</comment>
+  </data>
+  <data name="CalendarSync_NoCalendarToDeleteFrom" xml:space="preserve">
+    <value>This iCloud appointment has no calendar to delete from.</value>
+    <comment>Calendar pane: why an iCloud appointment could not be deleted.</comment>
+  </data>
+  <data name="SoundCatalog_EventMessageSent" xml:space="preserve">
+    <value>Message sent</value>
+    <comment>Settings, Sounds: an event in the list of things that can make a sound.</comment>
+  </data>
+  <data name="SoundCatalog_EventMessageQueued" xml:space="preserve">
+    <value>Message queued</value>
+    <comment>Settings, Sounds: an event in the list, a message put in the Outbox to send later.</comment>
+  </data>
+  <data name="SoundCatalog_EventSendFailed" xml:space="preserve">
+    <value>Send failed</value>
+    <comment>Settings, Sounds: an event in the list, a message that could not be sent.</comment>
+  </data>
+  <data name="SoundCatalog_EventNewMail" xml:space="preserve">
+    <value>New mail</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventWatchedMail" xml:space="preserve">
+    <value>Watched conversation mail</value>
+    <comment>Settings, Sounds: an event in the list, new mail in a conversation the user watches.</comment>
+  </data>
+  <data name="SoundCatalog_EventActionFailed" xml:space="preserve">
+    <value>Delete, move, archive or empty trash failed</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventConnectionLost" xml:space="preserve">
+    <value>Connection lost</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventConnectionRestored" xml:space="preserve">
+    <value>Connection restored</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventCalendarReminder" xml:space="preserve">
+    <value>Calendar reminder</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventMessageDeleted" xml:space="preserve">
+    <value>Message deleted</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventMessageArchived" xml:space="preserve">
+    <value>Message archived</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventMessageMoved" xml:space="preserve">
+    <value>Message moved</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventTrashEmptied" xml:space="preserve">
+    <value>Trash emptied</value>
+    <comment>Settings, Sounds: an event in the list.</comment>
+  </data>
+  <data name="SoundCatalog_EventListEnd" xml:space="preserve">
+    <value>Reached the end of a list</value>
+    <comment>Settings, Sounds: an event in the list, pressing Up or Home at the top of the message list, or Down or End at the bottom.</comment>
+  </data>
+  <data name="SoundCatalog_EventRuleMatched" xml:space="preserve">
+    <value>A rule matched</value>
+    <comment>Settings, Sounds: an event in the list, a mail rule set to the default sound matched new mail. The rule editor's sound list calls it by SettingsVm_DefaultRuleSound.</comment>
+  </data>
+  <data name="SoundCatalog_EventAddressSuggestions" xml:space="preserve">
+    <value>Address suggestions appeared</value>
+    <comment>Settings, Sounds: an event in the list, the address suggestions showing below a To, Cc, Bcc or Invite field while typing.</comment>
+  </data>
+  <data name="SoundCatalog_EventAddressInserted" xml:space="preserve">
+    <value>Address inserted from suggestions</value>
+    <comment>Settings, Sounds: an event in the list, an address from the suggestions going into the field.</comment>
+  </data>
+  <data name="SoundCatalog_SoundSent" xml:space="preserve">
+    <value>Sent</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one Message sent plays as it ships.</comment>
+  </data>
+  <data name="SoundCatalog_SoundQueued" xml:space="preserve">
+    <value>Queued</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundFailed" xml:space="preserve">
+    <value>Failed</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundArrived" xml:space="preserve">
+    <value>Arrived</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one New mail plays as it ships.</comment>
+  </data>
+  <data name="SoundCatalog_SoundAttention" xml:space="preserve">
+    <value>Attention</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundError" xml:space="preserve">
+    <value>Error</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundDisconnected" xml:space="preserve">
+    <value>Disconnected</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundConnected" xml:space="preserve">
+    <value>Connected</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundReminder" xml:space="preserve">
+    <value>Reminder</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundRemoved" xml:space="preserve">
+    <value>Removed</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundFiled" xml:space="preserve">
+    <value>Filed</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one Message archived plays as it ships.</comment>
+  </data>
+  <data name="SoundCatalog_SoundMoved" xml:space="preserve">
+    <value>Moved</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundEmptied" xml:space="preserve">
+    <value>Emptied</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundEdge" xml:space="preserve">
+    <value>Edge</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one Reached the end of a list plays as it ships.</comment>
+  </data>
+  <data name="SoundCatalog_SoundMatched" xml:space="preserve">
+    <value>Matched</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one A rule matched plays as it ships.</comment>
+  </data>
+  <data name="SoundCatalog_SoundSuggest" xml:space="preserve">
+    <value>Suggest</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list, the one for Address suggestions appeared.</comment>
+  </data>
+  <data name="SoundCatalog_SoundInserted" xml:space="preserve">
+    <value>Inserted</value>
+    <comment>Settings, Sounds, and the rule editor: a built-in sound in the Sound list.</comment>
+  </data>
+  <data name="SoundCatalog_SoundInPack" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Settings, Sounds: a built-in sound in a scheme of the user's own, which can take any pack's. {0} is the sound (SoundCatalog_SoundArrived and the like); {1} is its pack (SoundCatalog_PackGlass and the like).</comment>
+  </data>
+  <data name="SoundCatalog_PackGlass" xml:space="preserve">
+    <value>Glass</value>
+    <comment>Settings, Sounds: a built-in sound scheme, in the Scheme list and wherever a scheme is named; also the tone of its sounds.</comment>
+  </data>
+  <data name="SoundCatalog_PackSoftBell" xml:space="preserve">
+    <value>Soft bell</value>
+    <comment>Settings, Sounds: a built-in sound scheme, in the Scheme list and wherever a scheme is named; also the tone of its sounds.</comment>
+  </data>
+  <data name="SoundCatalog_PackWood" xml:space="preserve">
+    <value>Wood</value>
+    <comment>Settings, Sounds: a built-in sound scheme, in the Scheme list and wherever a scheme is named; also the tone of its sounds.</comment>
+  </data>
+  <data name="SettingsVm_SoundRow" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Settings, Sounds: an event's row in the list, its screen reader name. {0} is the event; {1} is its sound. The visible text is SoundCatalog_EventMessageSent, SoundCatalog_EventMessageQueued, SoundCatalog_EventSendFailed, SoundCatalog_EventNewMail, SoundCatalog_EventWatchedMail, SoundCatalog_EventActionFailed, SoundCatalog_EventConnectionLost, SoundCatalog_EventConnectionRestored, SoundCatalog_EventCalendarReminder, SoundCatalog_EventMessageDeleted, SoundCatalog_EventMessageArchived, SoundCatalog_EventMessageMoved, SoundCatalog_EventTrashEmptied, SoundCatalog_EventListEnd, SoundCatalog_EventRuleMatched, SoundCatalog_EventAddressSuggestions, SoundCatalog_EventAddressInserted; its sound is one of SoundCatalog_SoundSent, SoundCatalog_SoundQueued, SoundCatalog_SoundFailed, SoundCatalog_SoundArrived, SoundCatalog_SoundAttention, SoundCatalog_SoundError, SoundCatalog_SoundDisconnected, SoundCatalog_SoundConnected, SoundCatalog_SoundReminder, SoundCatalog_SoundRemoved, SoundCatalog_SoundFiled, SoundCatalog_SoundMoved, SoundCatalog_SoundEmptied, SoundCatalog_SoundEdge, SoundCatalog_SoundMatched, SoundCatalog_SoundSuggest, SoundCatalog_SoundInserted, SoundCatalog_SoundInPack, SettingsVm_SoundMissing or SettingsVm_SoundNone.</comment>
+  </data>
+  <data name="SettingsVm_SchemeSoundCount_One" xml:space="preserve">
+    <value>{0} of {1} events have a sound</value>
+    <comment>Settings, Sounds: how many events in the scheme shown make a sound. {0} is the number with a sound (1); {1} is the number of events. The English has always said "have" here; translate it as the singular.</comment>
+  </data>
+  <data name="SettingsVm_SchemeSoundCount_Other" xml:space="preserve">
+    <value>{0} of {1} events have a sound</value>
+    <comment>Settings, Sounds: how many events in the scheme shown make a sound. {0} is the number with a sound; {1} is the number of events.</comment>
+  </data>
+  <data name="SoundSchemeFile_FileType" xml:space="preserve">
+    <value>QuickMail sound scheme</value>
+    <comment>Import and export sound scheme dialogs: the file type's name in the Files of type list. The pattern (*.qmsounds) follows it.</comment>
+  </data>
+  <data name="SoundSchemeFile_Unreadable" xml:space="preserve">
+    <value>This file could not be read as a sound scheme for {0}.</value>
+    <comment>Settings, Sounds: error importing a sound scheme file. {0} is the app's name, QuickMail.</comment>
+  </data>
+  <data name="SoundSchemeFile_NewerVersion" xml:space="preserve">
+    <value>This sound scheme was made by a newer version of {0}. Update {0} and try again.</value>
+    <comment>Settings, Sounds: error importing a sound scheme file from a newer version. {0} is the app's name, QuickMail.</comment>
+  </data>
+  <data name="SoundSchemeFile_ForAnotherApp" xml:space="preserve">
+    <value>This is a sound scheme for {0}, so {1} can't use it.</value>
+    <comment>Settings, Sounds: error importing a sound scheme file made for another app. {0} is that app's name, or SoundSchemeFile_AnotherApp; {1} is QuickMail.</comment>
+  </data>
+  <data name="SoundSchemeFile_AnotherApp" xml:space="preserve">
+    <value>another app</value>
+    <comment>Settings, Sounds: takes the place of the app's name in SoundSchemeFile_ForAnotherApp when the file doesn't name it. Lowercase in English because it falls inside a sentence.</comment>
+  </data>
+  <data name="SoundSchemeFile_ImportedName" xml:space="preserve">
+    <value>Imported scheme</value>
+    <comment>Settings, Sounds: the name a scheme gets when its file gives none. It becomes the scheme's name, which the user can change.</comment>
+  </data>
+  <data name="SoundSchemeFile_TooLarge" xml:space="preserve">
+    <value>This sound scheme is too large to use.</value>
+    <comment>Settings, Sounds: error importing a sound scheme file over the size limit.</comment>
+  </data>
+  <data name="SoundSchemeFile_NotCopied" xml:space="preserve">
+    <value>The scheme's sounds could not be copied into QuickMail. {0}</value>
+    <comment>Settings, Sounds: error importing a sound scheme file. {0} is the reason, a sentence from Windows.</comment>
+  </data>
+  <data name="SoundSchemeFile_NotOpened" xml:space="preserve">
+    <value>The file could not be opened. {0}</value>
+    <comment>Settings, Sounds: error importing a sound scheme file. {0} is the reason, a sentence from Windows.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Notice_One" xml:space="preserve">
+    <value>An update is available for the {2} sound scheme. Settings, Sounds, Browse schemes.</value>
+    <comment>Status bar and spoken: one sound scheme from the gallery has a newer version. {2} is its name; {1}, which this one leaves out, is empty; {0} is 1. The end names where to find it: the Settings window, its Sounds tab (Settings_Sounds) and the Browse schemes button (Settings_BrowseSchemesName); use those words.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Notice_Other" xml:space="preserve">
+    <value>Updates are available for the {1} and {2} sound schemes. Settings, Sounds, Browse schemes.</value>
+    <comment>Status bar and spoken: several sound schemes from the gallery have newer versions. {1} is every name but the last, joined by SoundSchemeUpdate_NoticeSeparator; {2} is the last; {0} is how many. The end names where to find them, as in SoundSchemeUpdate_Notice_One.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_NoticeSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Status bar: what goes between the scheme names in {1} of SoundSchemeUpdate_Notice_Other. In English a comma and a space.</comment>
+  </data>
+  <data name="SoundService_NotRemoved" xml:space="preserve">
+    <value>{0} could not be removed. It may be open in another program; try again later.</value>
+    <comment>Settings, Sounds: error after Remove file. {0} is the sound file's name.</comment>
+  </data>
+  <data name="SoundService_NoFolder" xml:space="preserve">
+    <value>QuickMail can't keep sound files for this sound scheme.</value>
+    <comment>Settings, Sounds: error after Choose file, for a scheme with no folder of its own.</comment>
+  </data>
+  <data name="SoundService_WavOrMp3" xml:space="preserve">
+    <value>QuickMail can play WAV and MP3 files. Choose one of those.</value>
+    <comment>Settings, Sounds: error after Choose file picked another kind of file.</comment>
+  </data>
+  <data name="SoundService_TooLarge" xml:space="preserve">
+    <value>That file is larger than {0} MB. Choose a shorter sound.</value>
+    <comment>Settings, Sounds: error after Choose file picked a file over the size limit. {0} is the limit in megabytes.</comment>
+  </data>
+  <data name="SoundService_TooLong" xml:space="preserve">
+    <value>That sound is longer than {0} seconds. Choose a shorter one.</value>
+    <comment>Settings, Sounds: error after Choose file picked a sound over the length limit. {0} is the limit in seconds, 30.</comment>
+  </data>
+  <data name="SoundService_NotPlayable" xml:space="preserve">
+    <value>That file could not be played. It may be damaged, or not really a sound file.</value>
+    <comment>Settings, Sounds: error after Choose file picked a file that won't play.</comment>
+  </data>
+  <data name="SoundService_NotCopied" xml:space="preserve">
+    <value>That file could not be copied into QuickMail's sounds folder. Check that it can be opened, and try again.</value>
+    <comment>Settings, Sounds: error after Choose file, when the copy failed.</comment>
+  </data>
+  <data name="SoundService_CustomSoundFileName" xml:space="preserve">
+    <value>Custom sound</value>
+    <comment>Settings, Sounds: the file name a chosen sound is kept under when its own name can't be used, before ".wav" or ".mp3"; it is then the sound's name in the list. It becomes a file name, so avoid characters Windows doesn't allow in one (\ / : * ? " &lt; &gt; |).</comment>
+  </data>
+  <data name="ThemeService_SystemShowing" xml:space="preserve">
+    <value>System, showing {0}</value>
+    <comment>The theme in use when it follows Windows, as the status bar and "Theme changed" say it. {0} is the theme it shows (ThemeService_Parchment or ThemeService_ParchmentDark). "System" is ThemeService_System.</comment>
+  </data>
+  <data name="ThemeService_System" xml:space="preserve">
+    <value>System</value>
+    <comment>A theme in the Settings box, the View menu and Theme Manager: follow Windows' light or dark setting.</comment>
+  </data>
+  <data name="ThemeService_HighContrast" xml:space="preserve">
+    <value>High Contrast</value>
+    <comment>The theme in use while Windows' high contrast is on, as the status bar and "Theme changed" say it.</comment>
+  </data>
+  <data name="ThemeService_Parchment" xml:space="preserve">
+    <value>Parchment</value>
+    <comment>A built-in theme's name, in the Settings box, the View menu, Theme Manager and "Theme changed": a warm light theme.</comment>
+  </data>
+  <data name="ThemeService_ParchmentDark" xml:space="preserve">
+    <value>Parchment Dark</value>
+    <comment>A built-in theme's name, in the Settings box, the View menu, Theme Manager and "Theme changed": the dark version of Parchment (ThemeService_Parchment).</comment>
+  </data>
+  <data name="ThemeService_Ember" xml:space="preserve">
+    <value>Ember</value>
+    <comment>A built-in theme's name, in the Settings box, the View menu, Theme Manager and "Theme changed": a warm dark theme.</comment>
+  </data>
+  <data name="ThemeService_Fjord" xml:space="preserve">
+    <value>Fjord</value>
+    <comment>A built-in theme's name, in the Settings box, the View menu, Theme Manager and "Theme changed": a cool blue theme.</comment>
+  </data>
+  <data name="ThemeService_Heather" xml:space="preserve">
+    <value>Heather</value>
+    <comment>A built-in theme's name, in the Settings box, the View menu, Theme Manager and "Theme changed": a soft purple theme.</comment>
+  </data>
+  <data name="ThemeService_ImportedName" xml:space="preserve">
+    <value>{0} (imported)</value>
+    <comment>Theme Manager: the name an imported theme is saved under when a theme of that name is already here. {0} is the name in the file. It becomes the theme's own name.</comment>
+  </data>
+  <data name="ThemeService_NotRead" xml:space="preserve">
+    <value>The file could not be read: {0}</value>
+    <comment>Theme Manager: error importing a theme file. {0} is the reason, a sentence from Windows.</comment>
+  </data>
+  <data name="ThemeService_SystemNotExported" xml:space="preserve">
+    <value>The System theme follows the OS and cannot be exported.</value>
+    <comment>Theme Manager: error exporting the System theme (ThemeService_System).</comment>
+  </data>
+  <data name="ThemeStore_TooLarge" xml:space="preserve">
+    <value>The theme file is too large ({0} KB). Theme files must be under {1} KB.</value>
+    <comment>Theme Manager: error importing a theme file over the size limit. {0} is the file's size; {1} the limit, both in kilobytes.</comment>
+  </data>
+  <data name="ThemeDefinition_NotJson" xml:space="preserve">
+    <value>The file is not valid JSON: {0}</value>
+    <comment>Theme Manager: error importing a theme file. {0} is the reason, in English, from the JSON reader. JSON is the name of the file format.</comment>
+  </data>
+  <data name="ThemeDefinition_Empty" xml:space="preserve">
+    <value>The file is empty.</value>
+    <comment>Theme Manager: error importing an empty theme file.</comment>
+  </data>
+  <data name="ThemeDefinition_NewerFormat" xml:space="preserve">
+    <value>This theme uses format version {0}, which was created by a newer version of QuickMail. Update QuickMail to use it.</value>
+    <comment>Theme Manager: error importing a theme file from a newer version. {0} is the file's format number.</comment>
+  </data>
+  <data name="ThemeDefinition_NoId" xml:space="preserve">
+    <value>The theme has no "id". Every theme needs a short identifier, e.g. "my-theme".</value>
+    <comment>Theme Manager: error importing a theme file. "id" is the name of a field in the file and "my-theme" an example value: keep both in English.</comment>
+  </data>
+  <data name="ThemeDefinition_NoName" xml:space="preserve">
+    <value>The theme has no "name". Give it a display name, e.g. "My Theme".</value>
+    <comment>Theme Manager: error importing a theme file. "name" is the name of a field in the file: keep it in English. "My Theme" is an example name and can be translated.</comment>
+  </data>
+  <data name="ThemeDefinition_BadBase" xml:space="preserve">
+    <value>The "base" value "{0}" is not recognized. Use "light" or "dark".</value>
+    <comment>Theme Manager: error importing a theme file. "base", "light" and "dark" are a field and its values in the file: keep them in English. {0} is the value found.</comment>
+  </data>
+  <data name="ThemeDefinition_BadColor" xml:space="preserve">
+    <value>The color "{0}" has the value "{1}", which is not a hex color. Use #RGB, #RRGGBB, or #AARRGGBB, e.g. "#3D5A80".</value>
+    <comment>Theme Manager: error importing a theme file. {0} is the color's name in the file; {1} its value. Keep the color formats and the example as they are.</comment>
+  </data>
+  <data name="ThemeDefinition_FontSizeOutOfRange" xml:space="preserve">
+    <value>The "baseFontSize" value {0} is out of range. Use a size between {1} and {2}.</value>
+    <comment>Theme Manager: error importing a theme file. "baseFontSize" is a field in the file: keep it in English. {0} is the value found; {1} and {2} the smallest and largest allowed.</comment>
+  </data>
+  <data name="ThemeDefinition_BaseMissingColor" xml:space="preserve">
+    <value>The base theme "{0}" is missing the color "{1}". Built-in themes must define every token.</value>
+    <comment>Theme Manager: error in a built-in theme, which should never be seen. {0} is the theme's id; {1} the color's name.</comment>
+  </data>
+  <data name="ThemeDefinition_IdTooLong_One" xml:space="preserve">
+    <value>The "id" is too long ({0} characters). Keep it under {1}.</value>
+    <comment>Theme Manager: error importing a theme file. "id" is a field in the file: keep it in English. {0} is its length in characters (1); {1} the limit. The English has always said "characters" here; translate it as the singular.</comment>
+  </data>
+  <data name="ThemeDefinition_IdTooLong_Other" xml:space="preserve">
+    <value>The "id" is too long ({0} characters). Keep it under {1}.</value>
+    <comment>Theme Manager: error importing a theme file. "id" is a field in the file: keep it in English. {0} is its length in characters; {1} the limit.</comment>
+  </data>
+  <data name="ThemeDefinition_BadIdCharacter" xml:space="preserve">
+    <value>The "id" value "{0}" contains an unsupported character. Use only letters, digits, '.', '_', or '-'.</value>
+    <comment>Theme Manager: error importing a theme file. "id" is a field in the file: keep it in English. {0} is the value found.</comment>
+  </data>
+  <data name="ThemeDefinition_NameTooLong_One" xml:space="preserve">
+    <value>The "name" is too long ({0} characters). Keep it under {1}.</value>
+    <comment>Theme Manager: error importing a theme file. "name" is a field in the file: keep it in English. {0} is its length in characters (1); {1} the limit. The English has always said "characters" here; translate it as the singular.</comment>
+  </data>
+  <data name="ThemeDefinition_NameTooLong_Other" xml:space="preserve">
+    <value>The "name" is too long ({0} characters). Keep it under {1}.</value>
+    <comment>Theme Manager: error importing a theme file. "name" is a field in the file: keep it in English. {0} is its length in characters; {1} the limit.</comment>
+  </data>
+  <data name="ThemeDefinition_NameControlCharacter" xml:space="preserve">
+    <value>The "name" contains a control character (such as a line break), which is not allowed.</value>
+    <comment>Theme Manager: error importing a theme file. "name" is a field in the file: keep it in English.</comment>
+  </data>
+  <data name="ThemeDefinition_BadFontFamily" xml:space="preserve">
+    <value>The "{0}" value "{1}" is not a plain font-family name. Use only letters, digits, spaces, and simple punctuation, e.g. "Segoe UI".</value>
+    <comment>Theme Manager: error importing a theme file. {0} is the field's name in the file (fontFamily or monoFontFamily); {1} the value found. Keep "Segoe UI", a font's name.</comment>
+  </data>
+  <data name="MailService_NoPassword" xml:space="preserve">
+    <value>No password is available for account {0}.</value>
+    <comment>Error shown when an account's saved password is missing. {0} is the account's address.</comment>
+  </data>
+  <data name="MailService_MessageGone" xml:space="preserve">
+    <value>The message is no longer on the server. It may have been moved or deleted from another device.</value>
+    <comment>Error when a message's original or headers are asked for (View Source, Save As, copying) and the server no longer has it.</comment>
+  </data>
+  <data name="MailService_NoOriginal" xml:space="preserve">
+    <value>This account cannot provide the original message.</value>
+    <comment>Error when View Source or Save As is used on an account that can't give the original.</comment>
+  </data>
+  <data name="MailService_NoHeaders" xml:space="preserve">
+    <value>This account cannot provide the message's headers.</value>
+    <comment>Error when the message's headers are asked for on an account that can't give them.</comment>
+  </data>
+  <data name="MailService_NoCrossAccount" xml:space="preserve">
+    <value>This account cannot take messages from another account.</value>
+    <comment>Error when messages are moved or copied to an account that can't take them.</comment>
+  </data>
+  <data name="MailService_NoFolderMove" xml:space="preserve">
+    <value>This account cannot move folders.</value>
+    <comment>Error when Move Folder is used on an account that can't move them.</comment>
+  </data>
+  <data name="MailService_NoTrashFolder" xml:space="preserve">
+    <value>No trash folder found.</value>
+    <comment>Error when an account has no folder QuickMail recognizes as its trash.</comment>
+  </data>
+  <data name="MailService_NotConnected" xml:space="preserve">
+    <value>Account is not connected.</value>
+    <comment>Error when something needs an account that has no live connection.</comment>
+  </data>
+  <data name="Imap_NoDraftsFolder" xml:space="preserve">
+    <value>No Drafts folder found for this account.</value>
+    <comment>Error saving a draft to an account with no Drafts folder.</comment>
+  </data>
+  <data name="Imap_InboxCannotBeDeleted" xml:space="preserve">
+    <value>This is the account's Inbox, so it can't be deleted.</value>
+    <comment>Delete Folder: refused for the Inbox.</comment>
+  </data>
+  <data name="Imap_StandardFolderCannotBeDeleted" xml:space="preserve">
+    <value>This is one of the account's standard folders, so it can't be deleted.</value>
+    <comment>Delete Folder: refused for Sent, Drafts, Junk, Archive and the like.</comment>
+  </data>
+  <data name="Imap_StandardFolderCannotBeRenamed" xml:space="preserve">
+    <value>This is one of the account's standard folders, so it can't be renamed.</value>
+    <comment>Rename Folder: refused for the Inbox, Sent, Drafts and the like.</comment>
+  </data>
+  <data name="Imap_TrashCannotBeDeleted" xml:space="preserve">
+    <value>This is the account's Trash folder, so it can't be deleted.</value>
+    <comment>Delete Folder: refused for the Trash.</comment>
+  </data>
+  <data name="Imap_TrashNotChecked" xml:space="preserve">
+    <value>Couldn't check this account for a Trash folder, so the folder wasn't deleted.</value>
+    <comment>Delete Folder: refused when the server's folder list could not be read.</comment>
+  </data>
+  <data name="Imap_FoldersNotChecked" xml:space="preserve">
+    <value>Couldn't check this account's folders, so the folder wasn't deleted.</value>
+    <comment>Delete Folder: refused when the server's folder list could not be read.</comment>
+  </data>
+  <data name="Imap_NoTrashFolderForDelete" xml:space="preserve">
+    <value>This account has no Trash folder, so the folder's messages would be deleted permanently.</value>
+    <comment>Delete Folder: the reason the folder's mail can't be moved to Trash first.</comment>
+  </data>
+  <data name="Imap_FolderPlaceUnknown" xml:space="preserve">
+    <value>This mail server did not say where the folder is, so it cannot be renamed.</value>
+    <comment>Rename Folder: error from a server that gave no place for the folder.</comment>
+  </data>
+  <data name="Imap_TopLevelUnknown" xml:space="preserve">
+    <value>This mail server did not say where its top-level folders are, so a folder cannot be moved or copied to the top level.</value>
+    <comment>Move Folder and Copy Folder: error from a server that gave no place for top-level folders.</comment>
+  </data>
+  <data name="Imap_EveryFolderInside" xml:space="preserve">
+    <value>This mail server keeps every folder inside {0}, so a folder cannot be moved or copied to the top level.</value>
+    <comment>Move Folder and Copy Folder: error from a server that keeps every folder inside one. {0} is that folder's name on the server, often INBOX.</comment>
+  </data>
+  <data name="Imap_DestinationNotCreated" xml:space="preserve">
+    <value>Failed to create destination folder '{0}'.</value>
+    <comment>Copy Folder: error when the copy could not be made on the server. {0} is the folder's name.</comment>
+  </data>
+  <data name="Imap_AttachmentUnreadable" xml:space="preserve">
+    <value>The mail server sent this attachment in a form that could not be read.</value>
+    <comment>Error opening or saving an attachment.</comment>
+  </data>
+  <data name="Graph_SharedNoInbox" xml:space="preserve">
+    <value>Shared mailbox '{0}' returned no Inbox — check that access is granted and the address is correct.</value>
+    <comment>Error connecting a shared mailbox on a Microsoft 365 account. {0} is its address.</comment>
+  </data>
+  <data name="Pop3_NoPassword" xml:space="preserve">
+    <value>POP3 account {0} has no password. POP3 accounts authenticate with a password; OAuth is not offered for this backend.</value>
+    <comment>Error connecting a POP3 account with no saved password. {0} is its user name. POP3 and OAuth are names of protocols.</comment>
+  </data>
+  <data name="Pop3_NoPasswordAvailable" xml:space="preserve">
+    <value>No password is available for POP3 account {0}.</value>
+    <comment>Error connecting a POP3 account whose saved password is missing. {0} is its user name.</comment>
+  </data>
+  <data name="Pop3_NotInStore" xml:space="preserve">
+    <value>POP3 message {0} is not in the local store. POP3 messages are only readable after they have been downloaded by a sync.</value>
+    <comment>Error opening a POP3 message that has not been downloaded. {0} is the message's id.</comment>
+  </data>
+  <data name="Pop3_NoStoredBytes" xml:space="preserve">
+    <value>No stored message bytes for POP3 message {0} in {1}, so its attachment cannot be extracted. POP3 cannot re-fetch a single part from the server.</value>
+    <comment>Error opening an attachment of a POP3 message. {0} is the message's id; {1} the folder.</comment>
+  </data>
+  <data name="Pop3_CannotMoveIntoItself" xml:space="preserve">
+    <value>'{0}' cannot be moved into itself or into a folder inside it.</value>
+    <comment>Move Folder on a POP3 account: refused. {0} is the folder's name.</comment>
+  </data>
+  <data name="Pop3_CannotCopyIntoItself" xml:space="preserve">
+    <value>'{0}' cannot be copied into itself or into a folder inside it.</value>
+    <comment>Copy Folder on a POP3 account: refused. {0} is the folder's name.</comment>
+  </data>
+  <data name="Pop3_BuiltInCannotBeRenamed" xml:space="preserve">
+    <value>{0} is one of the four built-in folders of a POP3 account, so it cannot be renamed or moved.</value>
+    <comment>Rename Folder on a POP3 account: refused for Inbox, Sent, Drafts or Trash. {0} is the folder's name.</comment>
+  </data>
+  <data name="Pop3_BuiltInCannotBeMoved" xml:space="preserve">
+    <value>{0} is one of the four built-in folders of a POP3 account, so it cannot be moved.</value>
+    <comment>Move Folder on a POP3 account: refused for Inbox, Sent, Drafts or Trash. {0} is the folder's name.</comment>
+  </data>
+  <data name="Pop3_BuiltInCannotBeDeleted" xml:space="preserve">
+    <value>{0} is one of the four built-in folders of a POP3 account, so it cannot be deleted.</value>
+    <comment>Delete Folder on a POP3 account: refused for Inbox, Sent, Drafts or Trash. {0} is the folder's name.</comment>
+  </data>
+  <data name="Pop3_FolderGone" xml:space="preserve">
+    <value>That folder no longer exists on this account.</value>
+    <comment>Error from a folder command on a POP3 account whose folder has gone.</comment>
+  </data>
+  <data name="Pop3_FolderNeedsName" xml:space="preserve">
+    <value>A folder needs a name.</value>
+    <comment>New Folder and Rename Folder on a POP3 account: error for a blank name.</comment>
+  </data>
+  <data name="Pop3_FolderNameSlash" xml:space="preserve">
+    <value>A folder name cannot contain a slash (/).</value>
+    <comment>New Folder and Rename Folder on a POP3 account: error for a name with a slash.</comment>
+  </data>
+  <data name="Pop3_FolderNameControl" xml:space="preserve">
+    <value>A folder name cannot contain control characters.</value>
+    <comment>New Folder and Rename Folder on a POP3 account: error for a name with a control character, such as a line break.</comment>
+  </data>
+  <data name="Pop3_FolderNameTaken" xml:space="preserve">
+    <value>There is already a folder named '{0}' there.</value>
+    <comment>New Folder, Rename Folder, Move Folder and Copy Folder on a POP3 account: error for a name a folder beside it already has. {0} is the name.</comment>
+  </data>
+  <data name="Pop3_OriginalNotKept" xml:space="preserve">
+    <value>QuickMail did not keep the original of this message when it was downloaded, and it is no longer on the server.</value>
+    <comment>View Source or Save As on a POP3 message whose original is gone.</comment>
+  </data>
+  <data name="Pop3_ServerReplied" xml:space="preserve">
+    <value>{0} The server replied: {1}</value>
+    <comment>Error signing in to a POP3 account. {0} is the sign-in error, in English, from the mail library; {1} is the server's reply, as it sent it.</comment>
+  </data>
+  <data name="Pop3_OnlineMode" xml:space="preserve">
+    <value>POP3 accounts store their mail locally, and --online mode runs without the local store. Restart QuickMail without --online to use this account.</value>
+    <comment>Error using a POP3 account when QuickMail was started with --online. Keep "--online" as it is; it is a command-line switch.</comment>
+  </data>
+  <data name="Pop3_MaildropBusy" xml:space="preserve">
+    <value>QuickMail is still collecting mail from this account, so it did not connect again yet.</value>
+    <comment>Status shown when a POP3 account is asked to connect while it is already downloading.</comment>
+  </data>
+  <data name="OpenedMessage_NotInAMailbox" xml:space="preserve">
+    <value>This message is not in a mailbox, so it cannot be changed.</value>
+    <comment>Error when a command that changes a message (delete, move, flag) is used on a message opened from a file.</comment>
+  </data>
+  <data name="OpenedMessage_FileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+    <comment>Error opening an .eml file that is empty.</comment>
+  </data>
+  <data name="OpenedMessage_NotAnEmail" xml:space="preserve">
+    <value>The file is not an email message.</value>
+    <comment>Error opening a file that isn't an email message.</comment>
+  </data>
+  <data name="OpenedMessage_NoLongerOpen" xml:space="preserve">
+    <value>The message is no longer open.</value>
+    <comment>Error when a message opened from a file is asked for after it was closed.</comment>
+  </data>
+  <data name="Outbox_OnlineMode" xml:space="preserve">
+    <value>The Outbox is not available in --online mode: there is no local store to keep the message in.</value>
+    <comment>Error sending later when QuickMail was started with --online. Keep "--online" as it is; it is a command-line switch.</comment>
+  </data>
+  <data name="ServerRules_NotFullyEditable" xml:space="preserve">
+    <value>Rule '{0}' uses conditions or actions QuickMail can't represent yet, so it cannot be saved from here without losing them. Edit it in Outlook.</value>
+    <comment>Rules window: error saving a server rule with parts QuickMail can't show. {0} is the rule's name. Outlook is the name of Microsoft's program.</comment>
+  </data>
+  <data name="ServerRules_MarkAsReadClientOnly" xml:space="preserve">
+    <value>Mark as read only works in a client-side rule, so it can't be saved in a server-side rule. Remove it to save.</value>
+    <comment>Rules window: error saving a server rule with the Mark as read action.</comment>
+  </data>
+  <data name="ClipboardStaging_EmptyMessage" xml:space="preserve">
+    <value>The server returned an empty message.</value>
+    <comment>Error copying a message to the clipboard when the server sent nothing.</comment>
+  </data>
+  <data name="InlineImages_TooLarge" xml:space="preserve">
+    <value>The message is larger than {0} MB; its pictures are not downloaded.</value>
+    <comment>Reading pane: why a message's pictures were not shown. {0} is the limit in megabytes.</comment>
+  </data>
+  <data name="WebPictures_PublicOnly" xml:space="preserve">
+    <value>Pictures are fetched from public addresses only.</value>
+    <comment>Reading pane: why a picture from a private network address was not shown.</comment>
+  </data>
+  <data name="LaunchAtSignIn_NotSupported" xml:space="preserve">
+    <value>This copy of QuickMail cannot start at sign-in.</value>
+    <comment>Settings, Startup: error for a copy of QuickMail that wasn't installed.</comment>
+  </data>
+  <data name="OAuth_SharedNoParent" xml:space="preserve">
+    <value>Shared mailbox '{0}' has no signed-in parent account.</value>
+    <comment>Error connecting a shared mailbox whose account is not signed in. {0} is the shared mailbox's address.</comment>
+  </data>
+  <data name="OAuth_SharedDisconnected" xml:space="preserve">
+    <value>Shared mailbox '{0}' is disconnected — sign in to its parent account.</value>
+    <comment>Error connecting a shared mailbox whose account needs signing in again. {0} is the shared mailbox's address.</comment>
+  </data>
+  <data name="GoogleOAuth_NoCredentials" xml:space="preserve">
+    <value>No Google credentials stored for {0}. Sign in first.</value>
+    <comment>Error connecting a Google account that has not signed in. {0} is its address.</comment>
+  </data>
+  <data name="GoogleOAuth_NoAddress" xml:space="preserve">
+    <value>Google sign-in completed but the signed-in address could not be determined.</value>
+    <comment>Error after signing in to Google.</comment>
+  </data>
+  <data name="ICloudContacts_NoPassword" xml:space="preserve">
+    <value>no app-specific password saved for {0} — re-enter it in Manage Accounts.</value>
+    <comment>Contacts: why iCloud contacts could not be read. {0} is the account's address. Starts in lowercase in English because it follows the name of what failed. Manage Accounts is the name of the window.</comment>
   </data>
 </root>

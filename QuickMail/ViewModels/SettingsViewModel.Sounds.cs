@@ -73,7 +73,7 @@ public sealed partial class SoundEventRow(SoundEventInfo info, SoundChoice choic
     private SoundChoice _choice = choice;
 
     /// <summary>What the row says: the event and its sound, so arrowing the list reads what's set.</summary>
-    public string AccessibleName => $"{Label}: {Choice.Label}";
+    public string AccessibleName => StringsHelper.Format(Strings.SettingsVm_SoundRow, Label, Choice.Label);
 
     public override string ToString() => AccessibleName;
 }
@@ -168,7 +168,7 @@ public partial class SettingsViewModel
         get
         {
             var withSound = SoundEventRows.Count(r => r.Choice.Stored != SoundRef.None.ToStored());
-            return StringsHelper.Format(Strings.SettingsVm_SchemeSoundCount, withSound, SoundEventRows.Count);
+            return StringsHelper.Count(withSound, Strings.SettingsVm_SchemeSoundCount_One, Strings.SettingsVm_SchemeSoundCount_Other, SoundEventRows.Count);
         }
     }
 

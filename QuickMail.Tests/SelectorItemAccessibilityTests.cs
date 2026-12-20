@@ -189,7 +189,7 @@ public class SelectorItemAccessibilityTests
         // Sounds tab in Settings (#912).
         Assert.Equal("Arrived", new SoundChoice("builtin:arrived", "Arrived").ToString());
         Assert.Equal("40%", new SoundVolumeOption(40).ToString());
-        Assert.Equal("Soft bell", new SoundPack("softbell", "Soft bell").ToString());
+        Assert.Equal("Soft bell", new SoundPack("softbell").ToString());
         // Sound scheme gallery list (#937).
         var galleryEntry = new QuickMail.Services.SoundGalleryEntry("rain", "Rain", "Pat", "", "CC0-1.0", "rain.qmsounds", 1, new string('0', 64), 3);
         Assert.Equal($"Rain, by Pat. 3 of {SoundCatalog.Events.Count} events have a sound.", galleryEntry.ToString());

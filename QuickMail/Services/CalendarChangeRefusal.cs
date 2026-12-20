@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -30,7 +31,7 @@ namespace QuickMail.Services;
 public static class CalendarChangeRefusal
 {
     /// <summary>Spoken when the failure is not one we can explain more specifically.</summary>
-    public const string GenericFailure = "Could not update your online calendar.";
+    public static string GenericFailure => Strings.CalendarRefusal_GenericFailure;
 
     /// <summary>
     /// Why <paramref name="evt"/> cannot be edited or deleted because its calendar is read-only for
@@ -54,10 +55,14 @@ public static class CalendarChangeRefusal
 
         var name = (string.IsNullOrWhiteSpace(source.CalendarName) ? evt.CalendarName : source.CalendarName).Trim();
         // "the Calendar calendar" / "the Work Calendar calendar" read badly; the name already says it.
-        var calendar = name.Length == 0 ? "this calendar"
-            : name.EndsWith("calendar", StringComparison.OrdinalIgnoreCase) ? $"the {name}"
-            : $"the {name} calendar";
-        return $"Your account can only read {calendar}, so this event can't be {(delete ? "deleted" : "edited")} here.";
+        // The check reads the name, which is the provider's and usually English; a translation can
+        // make both named sentences the same when its word order doesn't double the word.
+        if (name.Length == 0)
+            return delete ? Strings.CalendarRefusal_ReadOnlyThisDelete : Strings.CalendarRefusal_ReadOnlyThisEdit;
+        var template = name.EndsWith("calendar", StringComparison.OrdinalIgnoreCase)
+            ? delete ? Strings.CalendarRefusal_ReadOnlyCalendarNameDelete : Strings.CalendarRefusal_ReadOnlyCalendarNameEdit
+            : delete ? Strings.CalendarRefusal_ReadOnlyNamedDelete : Strings.CalendarRefusal_ReadOnlyNamedEdit;
+        return StringsHelper.Format(template, name);
     }
 
     /// <summary>The id of the calendar Google generates from the birthdays in Google Contacts.</summary>
@@ -106,26 +111,20 @@ public static class CalendarChangeRefusal
             var typeRestricted = reasons.Contains("eventTypeRestriction", StringComparer.OrdinalIgnoreCase);
             if (typeRestricted || (forbidden && !string.IsNullOrEmpty(evt.ProviderEventType)))
                 return GoogleKindMessage(evt.ProviderEventType);
-            return forbidden ? $"{provider} doesn't allow your account to change this event." : GenericFailure;
+            return forbidden ? StringsHelper.Format(Strings.CalendarRefusal_ProviderForbids, provider) : GenericFailure;
         }
 
-        return forbidden ? $"{provider} doesn't allow your account to change this event." : GenericFailure;
+        return forbidden ? StringsHelper.Format(Strings.CalendarRefusal_ProviderForbids, provider) : GenericFailure;
     }
 
     /// <summary>The explanation for one of Google's own kinds of event, with where to change it instead.</summary>
     internal static string GoogleKindMessage(string? eventType) => eventType?.ToLowerInvariant() switch
     {
-        "birthday" =>
-            "Google doesn't let other programs change birthday events. Change the birthday on the contact in Google Contacts.",
-        "outofoffice" =>
-            "Google doesn't let other programs change out of office events. Change it in Google Calendar.",
-        "focustime" =>
-            "Google doesn't let other programs change focus time events. Change it in Google Calendar.",
-        "workinglocation" =>
-            "Google doesn't let other programs change working location events. Change it in Google Calendar.",
-        "fromgmail" =>
-            "Google doesn't let other programs change events Gmail created. Change it from the original message in Gmail.",
-        _ =>
-            "Google doesn't let other programs change this kind of event. Change it in Google Calendar.",
+        "birthday"        => Strings.CalendarRefusal_GoogleBirthday,
+        "outofoffice"     => Strings.CalendarRefusal_GoogleOutOfOffice,
+        "focustime"       => Strings.CalendarRefusal_GoogleFocusTime,
+        "workinglocation" => Strings.CalendarRefusal_GoogleWorkingLocation,
+        "fromgmail"       => Strings.CalendarRefusal_GoogleFromGmail,
+        _                 => Strings.CalendarRefusal_GoogleOtherKind,
     };
 }

@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -120,11 +121,12 @@ public partial class CalendarViewModel : ObservableObject
     /// <summary>Human-readable label for the current view + period, shown above the list.</summary>
     public string PeriodLabel => ViewMode switch
     {
-        CalendarViewMode.Day   => "Day: " + RegionalDates.LongDate(ReferenceDate),
-        CalendarViewMode.Week  => "Week of " + RegionalDates.MonthDay(WeekStart(ReferenceDate))
-                                  + " to " + RegionalDates.MonthDay(WeekStart(ReferenceDate).AddDays(6)),
+        CalendarViewMode.Day   => StringsHelper.Format(Strings.CalendarVm_PeriodDay, RegionalDates.LongDate(ReferenceDate)),
+        CalendarViewMode.Week  => StringsHelper.Format(Strings.CalendarVm_PeriodWeek,
+                                      RegionalDates.MonthDay(WeekStart(ReferenceDate)),
+                                      RegionalDates.MonthDay(WeekStart(ReferenceDate).AddDays(6))),
         CalendarViewMode.Month => RegionalDates.YearMonth(ReferenceDate),
-        _                      => IsTodayFilter ? "Agenda: today" : "Agenda: all appointments",
+        _                      => IsTodayFilter ? Strings.CalendarVm_PeriodAgendaToday : Strings.CalendarVm_PeriodAgendaAll,
     };
 
     /// <summary>Day cells for the Month grid (leading/trailing days pad to full weeks).</summary>
@@ -254,23 +256,23 @@ public partial class CalendarViewModel : ObservableObject
     internal static string DescribeInvitations(InvitationOutcome outcome)
     {
         if (outcome.IsNone) return string.Empty;
-        static string People(int n) => n == 1 ? "1 person" : $"{n} people";
         if (outcome.Error is { } error)
         {
             // Name what was lost: a delete loses its cancellation, a first save its invitations.
-            var what = outcome is { Invited: 0, Updated: 0 } ? "The cancellation was"
-                     : outcome is { Updated: 0, Cancelled: 0 } ? "The invitations were"
-                     : "The update was";
-            return $" {what} not sent: {error}";
+            var notSent = outcome is { Invited: 0, Updated: 0 } ? Strings.CalendarVm_CancellationNotSent
+                        : outcome is { Updated: 0, Cancelled: 0 } ? Strings.CalendarVm_InvitationsNotSent
+                        : Strings.CalendarVm_UpdateNotSent;
+            return " " + StringsHelper.Format(notSent, error);
         }
+        // Each is a sentence of its own, so the sentences only need a space between them.
         var parts = new List<string>();
         if (outcome.Invited > 0)
-            parts.Add("Invitation sent to " + People(outcome.Invited));
+            parts.Add(StringsHelper.Count(outcome.Invited, Strings.CalendarVm_InvitationSent_One, Strings.CalendarVm_InvitationSent_Other));
         if (outcome.Updated > 0)
-            parts.Add("Update sent to " + People(outcome.Updated));
+            parts.Add(StringsHelper.Count(outcome.Updated, Strings.CalendarVm_UpdateSent_One, Strings.CalendarVm_UpdateSent_Other));
         if (outcome.Cancelled > 0)
-            parts.Add("Cancellation sent to " + People(outcome.Cancelled));
-        return " " + string.Join(". ", parts) + ".";
+            parts.Add(StringsHelper.Count(outcome.Cancelled, Strings.CalendarVm_CancellationSent_One, Strings.CalendarVm_CancellationSent_Other));
+        return " " + string.Join(" ", parts);
     }
 
     /// <summary>
@@ -321,7 +323,7 @@ public partial class CalendarViewModel : ObservableObject
         if (_onlineMode)
         {
             IsUnavailable = true;
-            Announce("Calendar is unavailable in online mode. It requires the local message cache.",
+            Announce(Strings.CalendarVm_UnavailableNeedsCache,
                      AnnouncementCategory.Hint);
             return;
         }
@@ -362,10 +364,10 @@ public partial class CalendarViewModel : ObservableObject
     private async Task RefreshAsync()
     {
         if (_onlineMode) return;
-        Announce("Refreshing calendar.", AnnouncementCategory.Status);
+        Announce(Strings.CalendarVm_Refreshing, AnnouncementCategory.Status);
         await _calendarService.RefreshAsync();
         ApplyFilters();
-        Announce($"Calendar updated. {VisibleEvents.Count} event{(VisibleEvents.Count == 1 ? "" : "s")}.",
+        Announce(StringsHelper.Count(VisibleEvents.Count, Strings.CalendarVm_Updated_One, Strings.CalendarVm_Updated_Other),
                  AnnouncementCategory.Result);
     }
 
@@ -382,8 +384,8 @@ public partial class CalendarViewModel : ObservableObject
             OnPropertyChanged(nameof(PeriodLabel));
             ApplyFilters();
             Announce(IsTodayFilter
-                    ? $"Today. {VisibleEvents.Count} event{(VisibleEvents.Count == 1 ? "" : "s")}."
-                    : $"All events. {VisibleEvents.Count} event{(VisibleEvents.Count == 1 ? "" : "s")}.",
+                    ? StringsHelper.Count(VisibleEvents.Count, Strings.CalendarVm_TodayCount_One, Strings.CalendarVm_TodayCount_Other)
+                    : StringsHelper.Count(VisibleEvents.Count, Strings.CalendarVm_AllEventsCount_One, Strings.CalendarVm_AllEventsCount_Other),
                 AnnouncementCategory.Result);
         }
         else
@@ -450,7 +452,7 @@ public partial class CalendarViewModel : ObservableObject
     }
 
     private void AnnouncePeriod()
-        => Announce($"{PeriodLabel}. {VisibleEvents.Count} event{(VisibleEvents.Count == 1 ? "" : "s")}.",
+        => Announce(StringsHelper.Count(VisibleEvents.Count, Strings.CalendarVm_PeriodCount_One, Strings.CalendarVm_PeriodCount_Other, PeriodLabel),
                     AnnouncementCategory.Status);
 
     /// <summary>Raised to open the Go To Date picker, seeded with the current reference date.</summary>
@@ -466,7 +468,7 @@ public partial class CalendarViewModel : ObservableObject
     {
         if (_onlineMode)
         {
-            Announce("Calendar is unavailable in online mode.", AnnouncementCategory.Result);
+            Announce(Strings.CalendarVm_Unavailable, AnnouncementCategory.Result);
             return;
         }
         var seed = ViewMode == CalendarViewMode.Agenda ? DateTime.Today : ReferenceDate;
@@ -495,7 +497,7 @@ public partial class CalendarViewModel : ObservableObject
     [RelayCommand]
     private void NewEvent()
     {
-        if (_onlineMode) { Announce("Calendar is unavailable in online mode.", AnnouncementCategory.Result); return; }
+        if (_onlineMode) { Announce(Strings.CalendarVm_Unavailable, AnnouncementCategory.Result); return; }
 
         // Save targets: the local calendar (always, default; added by the editor), then every
         // calendar the user can write to, on every server-backed account — "Apple: Family",
@@ -575,9 +577,9 @@ public partial class CalendarViewModel : ObservableObject
             ApplyFilters();
             SelectedEvent = Events.FirstOrDefault(e => e.Uid == created.Uid && e.AccountId == created.AccountId);
             var when = created.StartTime is { } createdStart
-                ? RegionalDates.ShortWeekdayMonthDay(createdStart) + " at " + RegionalDates.ShortTime(createdStart)
-                : "no date";
-            Announce($"Appointment created on {account.AccountLabel}. {created.Summary}, {when}."
+                ? RegionalDates.DateAtTimeShown(RegionalDates.ShortWeekdayMonthDay(createdStart), RegionalDates.ShortTime(createdStart))
+                : Strings.CalendarVm_NoDate;
+            Announce(StringsHelper.Format(Strings.CalendarVm_CreatedOn, account.AccountLabel, created.Summary, when)
                      + DescribeInvitations(invitations),
                      AnnouncementCategory.Result);
             ListFocusRequested?.Invoke();
@@ -597,8 +599,8 @@ public partial class CalendarViewModel : ObservableObject
             await _calendarService.UpsertEventAsync(evt);
             ApplyFilters();
             SelectedEvent = Events.FirstOrDefault(e => e.Uid == evt.Uid && e.AccountId == evt.AccountId);
-            Announce($"Could not save to {account.AccountLabel}. Saved to Local Calendar instead."
-                     + (hadAttendees ? " Nobody was invited." : string.Empty),
+            Announce(StringsHelper.Format(hadAttendees ? Strings.CalendarVm_SavedLocallyNobodyInvited : Strings.CalendarVm_SavedLocally,
+                                          account.AccountLabel),
                      AnnouncementCategory.Result);
             ListFocusRequested?.Invoke();
         }
@@ -627,7 +629,7 @@ public partial class CalendarViewModel : ObservableObject
                 }
                 if (evt.IsRecurring)
                 {
-                    Announce("Repeating events from your online calendar can't be edited yet.",
+                    Announce(Strings.CalendarVm_RepeatingCantBeEdited,
                              AnnouncementCategory.Result);
                     return;
                 }
@@ -640,8 +642,8 @@ public partial class CalendarViewModel : ObservableObject
                 return;
             }
             Announce(evt.IsGraph
-                    ? "This event syncs from your online calendar and can't be edited here."
-                    : "Only appointments you created can be edited.",
+                    ? Strings.CalendarVm_SyncedCantBeEdited
+                    : Strings.CalendarVm_OnlyYoursCanBeEdited,
                 AnnouncementCategory.Result);
             return;
         }
@@ -673,7 +675,7 @@ public partial class CalendarViewModel : ObservableObject
         var master = _calendarService.Events.FirstOrDefault(x => x.Uid == evt.Uid && x.AccountId == evt.AccountId) ?? evt;
         var ics = IcsModel.ExportEvent(master);
 
-        var baseName = string.IsNullOrWhiteSpace(master.Summary) ? "appointment" : master.Summary;
+        var baseName = string.IsNullOrWhiteSpace(master.Summary) ? Strings.CalendarVm_ExportFileName : master.Summary;
         foreach (var c in System.IO.Path.GetInvalidFileNameChars())
             baseName = baseName.Replace(c, '_');
         ExportRequested?.Invoke(baseName + ".ics", ics);
@@ -683,7 +685,7 @@ public partial class CalendarViewModel : ObservableObject
     [RelayCommand]
     private void ImportIcs()
     {
-        if (_onlineMode) { Announce("Calendar is unavailable in online mode.", AnnouncementCategory.Result); return; }
+        if (_onlineMode) { Announce(Strings.CalendarVm_Unavailable, AnnouncementCategory.Result); return; }
         ImportRequested?.Invoke();
     }
 
@@ -725,8 +727,9 @@ public partial class CalendarViewModel : ObservableObject
         string? error = emptyFiles.Count switch
         {
             0 => null,
-            1 => $"No calendar events were found in {emptyFiles[0]}.",
-            _ => "No calendar events were found in these files:\n" + string.Join("\n", emptyFiles),
+            1 => StringsHelper.Format(Strings.CalendarVm_NoEventsInFile, emptyFiles[0]),
+            // The heading and each file on a line of its own; a line break can't go in a resource.
+            _ => Strings.CalendarVm_NoEventsInFiles + "\n" + string.Join("\n", emptyFiles),
         };
         if (pending.Count == 0) return error;
 
@@ -738,7 +741,7 @@ public partial class CalendarViewModel : ObservableObject
         catch (Exception ex)
         {
             LogService.Log("Calendar .ics import", ex);
-            return "The appointments could not be saved to the Local Calendar. See the log for details.";
+            return Strings.CalendarVm_ImportNotSaved;
         }
 
         ApplyFilters();
@@ -756,14 +759,16 @@ public partial class CalendarViewModel : ObservableObject
     /// <summary>The Result announcement for an import: "Imported 12 appointments to Local Calendar. 1 skipped."</summary>
     internal static string ImportSummary(int added, int updated, int skipped)
     {
-        static string Appts(int n) => n == 1 ? "1 appointment" : $"{n} appointments";
         var text = (added, updated) switch
         {
-            (> 0, 0) => $"Imported {Appts(added)} to Local Calendar.",
-            (0, > 0) => $"Updated {Appts(updated)} in Local Calendar.",
-            _        => $"Imported {Appts(added)} to Local Calendar and updated {updated}.",
+            (> 0, 0) => StringsHelper.Count(added, Strings.CalendarVm_Imported_One, Strings.CalendarVm_Imported_Other),
+            (0, > 0) => StringsHelper.Count(updated, Strings.CalendarVm_ImportUpdated_One, Strings.CalendarVm_ImportUpdated_Other),
+            _        => StringsHelper.Count(added, Strings.CalendarVm_ImportedAndUpdated_One, Strings.CalendarVm_ImportedAndUpdated_Other,
+                            StringsHelper.Count(updated, Strings.CalendarVm_ImportUpdatedTally_One, Strings.CalendarVm_ImportUpdatedTally_Other)),
         };
-        return skipped > 0 ? $"{text} {skipped} skipped." : text;
+        return skipped > 0
+            ? StringsHelper.Count(skipped, Strings.CalendarVm_ImportSkipped_One, Strings.CalendarVm_ImportSkipped_Other, text)
+            : text;
     }
 
     /// <summary>Deletes the selected local event (with confirmation). Bound to Delete.</summary>
@@ -787,8 +792,8 @@ public partial class CalendarViewModel : ObservableObject
                 return;
             }
             Announce(evt.IsGraph
-                    ? "This event syncs from your online calendar and can't be deleted here."
-                    : "Only appointments you created can be deleted.",
+                    ? Strings.CalendarVm_SyncedCantBeDeleted
+                    : Strings.CalendarVm_OnlyYoursCanBeDeleted,
                 AnnouncementCategory.Result);
             return;
         }
@@ -814,15 +819,17 @@ public partial class CalendarViewModel : ObservableObject
     public string DeletePrompt(CalendarEvent evt)
     {
         var question = evt.IsRecurring
-            ? $"Delete the repeating appointment “{evt.Summary}” and all its occurrences?"
-            : $"Delete the appointment “{evt.Summary}”?";
+            ? StringsHelper.Format(Strings.CalendarVm_DeleteRepeatingQuestion, evt.Summary)
+            : StringsHelper.Format(Strings.CalendarVm_DeleteQuestion, evt.Summary);
         var account = ServerAccountFor(evt);
         if (account is null || !evt.HasAttendees || !evt.IsOrganizedBy(account.Username, account.AuthUsername))
             return question;
         var people = EventAttendees.People(evt.Attendees);
         if (people.Count == 0) return question;
-        var who = people.Count == 1 ? people[0].DisplayName : $"The {people.Count} people invited";
-        return $"{question}\n\n{who} will be sent a cancellation.";
+        // The two sentences are kept apart by a blank line, which a resource can't hold.
+        var told = StringsHelper.Count(people.Count, Strings.CalendarVm_CancellationWillGo_One,
+                                       Strings.CalendarVm_CancellationWillGo_Other, people[0].DisplayName);
+        return $"{question}\n\n{told}";
     }
 
     /// <summary>
@@ -838,7 +845,10 @@ public partial class CalendarViewModel : ObservableObject
     private string? ReadOnlyCalendarReason(CalendarEvent evt, bool delete)
         => CalendarChangeRefusal.ReadOnlyCalendarReason(evt, _calendarSourcesProvider?.Invoke() ?? [], delete);
 
-    /// <summary>The provider's name as the user knows it, for a refusal message.</summary>
+    /// <summary>
+    /// The provider's name as the user knows it, for a refusal message. Brand names, the same in every
+    /// language, so they stay out of Strings.resx.
+    /// </summary>
     private static string ProviderName(AccountModel account)
         => account.AuthType == AuthType.OAuth2Google ? "Google"
          : IsICloudAccount(account) ? "iCloud"
@@ -866,7 +876,7 @@ public partial class CalendarViewModel : ObservableObject
             await _calendarService.RefreshAsync();
             ApplyFilters();
             SelectedEvent = Events.FirstOrDefault(e => e.Uid == updated.Uid && e.AccountId == account.Id);
-            Announce($"Updated on your online calendar. {updated.Summary}."
+            Announce(StringsHelper.Format(Strings.CalendarVm_UpdatedOnline, updated.Summary)
                      + DescribeInvitations(invitations),
                      AnnouncementCategory.Result);
         }
@@ -894,7 +904,7 @@ public partial class CalendarViewModel : ObservableObject
             SelectedEvent = VisibleEvents.Count > 0
                 ? Events[Math.Min(Math.Max(index, 0), VisibleEvents.Count - 1)]
                 : null;
-            Announce($"Deleted from your online calendar. {evt.Summary}."
+            Announce(StringsHelper.Format(Strings.CalendarVm_DeletedOnline, evt.Summary)
                      + DescribeInvitations(invitations),
                      AnnouncementCategory.Result);
         }
@@ -947,9 +957,8 @@ public partial class CalendarViewModel : ObservableObject
         await _calendarService.UpsertEventAsync(standalone);
         ApplyFilters();
         SelectedEvent = Events.FirstOrDefault(e => e.Uid == standalone.Uid);
-        Announce($"This occurrence updated. {standalone.Summary}, " +
-                 $"{standalone.WhenText}. " +
-                 "The rest of the series is unchanged.", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.CalendarVm_OccurrenceUpdated, standalone.Summary, standalone.WhenText),
+                 AnnouncementCategory.Result);
         ListFocusRequested?.Invoke();
     }
 
@@ -973,7 +982,7 @@ public partial class CalendarViewModel : ObservableObject
         {
             SelectedEvent = null;
         }
-        Announce($"Occurrence deleted. {occurrence.Summary}. The rest of the series is unchanged.",
+        Announce(StringsHelper.Format(Strings.CalendarVm_OccurrenceDeleted, occurrence.Summary),
                  AnnouncementCategory.Result);
         ListFocusRequested?.Invoke();
     }
@@ -985,7 +994,7 @@ public partial class CalendarViewModel : ObservableObject
         ApplyFilters();
         SelectedEvent = Events.FirstOrDefault(e => e.Uid == evt.Uid && e.AccountId == evt.AccountId);
         var when = evt.WhenText;
-        Announce($"Appointment {(isNew ? "created" : "updated")}. {evt.Summary}, {when}.",
+        Announce(StringsHelper.Format(isNew ? Strings.CalendarVm_AppointmentCreated : Strings.CalendarVm_AppointmentUpdated, evt.Summary, when),
                  AnnouncementCategory.Result);
         ListFocusRequested?.Invoke();
     }
@@ -1005,7 +1014,7 @@ public partial class CalendarViewModel : ObservableObject
         {
             SelectedEvent = null;
         }
-        Announce($"Appointment deleted. {evt.Summary}.", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.CalendarVm_AppointmentDeleted, evt.Summary), AnnouncementCategory.Result);
         ListFocusRequested?.Invoke();
     }
 
@@ -1018,16 +1027,16 @@ public partial class CalendarViewModel : ObservableObject
         {
             // Server-synced rows (Microsoft or Google) never had a source invite email; the
             // stale-cache message would be wrong and confusing for them.
-            Announce("This event syncs from your online calendar.", AnnouncementCategory.Result);
+            Announce(Strings.CalendarVm_SyncsFromOnline, AnnouncementCategory.Result);
             return;
         }
         if (string.IsNullOrEmpty(evt.SourceMessageId))
         {
-            Announce("The original invitation email is no longer in your local message cache.",
+            Announce(Strings.CalendarVm_InvitationNotCached,
                      AnnouncementCategory.Result);
             return;
         }
-        Announce($"Opening message. {evt.Summary}.", AnnouncementCategory.Status);
+        Announce(StringsHelper.Format(Strings.CalendarVm_OpeningMessage, evt.Summary), AnnouncementCategory.Status);
         OpenSourceMessageRequested?.Invoke(evt.AccountId, evt.SourceFolder, evt.SourceMessageId);
     }
 
@@ -1164,7 +1173,7 @@ public partial class CalendarViewModel : ObservableObject
             var baseName = _showFieldLabels ? evt.LabeledLine : evt.DisplayLine;
             evt.AccessibleName = string.IsNullOrEmpty(source)
                 ? baseName
-                : _showFieldLabels ? $"{baseName}, calendar {source}" : $"{baseName}, {source}";
+                : _showFieldLabels ? StringsHelper.Format(Strings.CalendarVm_RowWithCalendarLabeled, baseName, source) : $"{baseName}, {source}";
         }
 
         using (Events.BeginBatchScope())
@@ -1244,15 +1253,12 @@ public partial class CalendarViewModel : ObservableObject
         var count = VisibleEvents.Count;
         if (count == 0)
         {
-            Announce("Calendar. No events. Press N to create an appointment.",
+            Announce(Strings.CalendarVm_OpenHintNoEvents,
                      AnnouncementCategory.Hint);
         }
         else
         {
-            Announce($"Calendar. {count} upcoming event{(count == 1 ? "" : "s")}. " +
-                     "Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, " +
-                     "E to edit, Delete to remove. Press A for agenda, D for day, W for week; " +
-                     "Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list.",
+            Announce(StringsHelper.Count(count, Strings.CalendarVm_OpenHint_One, Strings.CalendarVm_OpenHint_Other),
                      AnnouncementCategory.Hint);
         }
     }

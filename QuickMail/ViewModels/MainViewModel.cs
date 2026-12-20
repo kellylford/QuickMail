@@ -9863,9 +9863,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             To        = detail.To,
             Cc        = detail.Cc,
             Bcc       = detail.Bcc,
-            // The backends show a message with no subject as "(no subject)"; that is a label, not a
+            // The backends store a message with no subject as "(no subject)"; that is a stand-in, not a
             // subject, and sent on it would become one.
-            Subject   = detail.Subject == "(no subject)" ? string.Empty : detail.Subject,
+            Subject   = detail.Subject == SubjectText.NoSubjectStored ? string.Empty : detail.Subject,
             Body      = detail.PlainTextBody,
             Mode      = mode,
             HtmlBody  = mode == ComposeMode.Html ? detail.HtmlBody : null,
@@ -11281,7 +11281,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusText = StringsHelper.Format(Strings.MainVm_FolderDeleted, node.Label);
             return true;
         }
-        catch (InvalidOperationException ex) when (ex.Message == ImapMailService.StandardFolderCannotBeDeleted)
+        catch (StandardFolderRefusedException)
         {
             // The server's folder list says this is one of the account's own standard folders,
             // though the one the tree was built from did not (it changed since, #1281). Nothing was

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -239,7 +240,7 @@ public interface IMailService : IDisposable
     /// of the message; the caller discards it. The default is for backends with no way to get it.</para>
     /// </summary>
     Task CopyOriginalMessageToAsync(Guid accountId, string folderName, string messageId, Stream destination, CancellationToken ct = default)
-        => Task.FromException(new MessageOriginalUnavailableException("This account cannot provide the original message."));
+        => Task.FromException(new MessageOriginalUnavailableException(Strings.MailService_NoOriginal));
 
     /// <summary>
     /// The message's header block as the server holds it — every header line, folding intact, up to
@@ -251,7 +252,7 @@ public interface IMailService : IDisposable
     /// default is for backends with no way to get them.</para>
     /// </summary>
     Task<MessageHeaders> GetRawHeadersAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
-        => Task.FromException<MessageHeaders>(new MessageOriginalUnavailableException("This account cannot provide the message's headers."));
+        => Task.FromException<MessageHeaders>(new MessageOriginalUnavailableException(Strings.MailService_NoHeaders));
 
     // ── Copy / Move messages ─────────────────────────────────────────────────
     /// <summary>
@@ -269,7 +270,7 @@ public interface IMailService : IDisposable
     /// </summary>
     Task AppendMessageAsync(Guid accountId, string folderName, Stream original, bool isRead, bool isFlagged,
                             DateTimeOffset received, CancellationToken ct = default)
-        => Task.FromException(new NotSupportedException("This account cannot take messages from another account."));
+        => Task.FromException(new NotSupportedException(Strings.MailService_NoCrossAccount));
     Task CopyMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default);
     Task MoveMessagesAsync(Guid accountId, string folderName, IList<string> messageIds, string destinationFolder, CancellationToken ct = default);
 
@@ -303,7 +304,7 @@ public interface IMailService : IDisposable
     /// any backend with no folders of its own.
     /// </summary>
     Task MoveFolderAsync(Guid accountId, string folderName, string? newParentFolderName, CancellationToken ct = default)
-        => Task.FromException(new NotSupportedException("This account cannot move folders."));
+        => Task.FromException(new NotSupportedException(Strings.MailService_NoFolderMove));
     /// <summary>Recursively copies a folder and all its messages into a new parent folder.</summary>
     Task CopyFolderAsync(Guid accountId, string folderName, string? destinationParentName, CancellationToken ct = default);
 }

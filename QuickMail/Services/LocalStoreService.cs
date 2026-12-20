@@ -1308,7 +1308,7 @@ public partial class LocalStoreService : ILocalStoreService
                                           AddressListFormat.Mailbox(
                                               r.IsDBNull(5)  ? null : r.GetString(5),
                                               r.IsDBNull(13) ? null : r.GetString(13))),
-            Subject       = r.IsDBNull(6) ? "(no subject)" : r.GetString(6),
+            Subject       = r.IsDBNull(6) ? SubjectText.NoSubjectStored : r.GetString(6),
             Date          = r.IsDBNull(7) ? DateTimeOffset.MinValue : new DateTimeOffset(r.GetInt64(7), TimeSpan.Zero),
             IsRead        = !r.IsDBNull(8) && r.GetInt64(8) != 0,
             // Carried from the summary row so a reply composed from a cached message still threads:

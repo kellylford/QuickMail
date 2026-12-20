@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
 using QuickMail.Services.Graph;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -596,7 +597,7 @@ public sealed class GraphCalendarSyncService : IGraphCalendarSyncService
     {
         var password = ICloudPassword(account);
         if (string.IsNullOrWhiteSpace(evt.CalendarId))
-            throw new InvalidOperationException("No iCloud calendar was selected for the new appointment.");
+            throw new InvalidOperationException(Strings.CalendarSync_NoICloudCalendarSelected);
         if (string.IsNullOrWhiteSpace(evt.Uid))
             evt.Uid = Guid.NewGuid().ToString("N") + "@quickmail";
         if (evt.HasAttendees)
@@ -624,7 +625,7 @@ public sealed class GraphCalendarSyncService : IGraphCalendarSyncService
     {
         var password = ICloudPassword(account);
         if (string.IsNullOrWhiteSpace(evt.CalendarId))
-            throw new InvalidOperationException("This iCloud appointment has no calendar to update.");
+            throw new InvalidOperationException(Strings.CalendarSync_NoCalendarToUpdate);
 
         // A meeting the user organizes: attendees must see this as a newer version than the one
         // they have, or their calendars ignore the update (RFC 5546 §2.1.4). Someone else's meeting
@@ -657,7 +658,7 @@ public sealed class GraphCalendarSyncService : IGraphCalendarSyncService
     {
         var password = ICloudPassword(account);
         if (string.IsNullOrWhiteSpace(evt.CalendarId))
-            throw new InvalidOperationException("This iCloud appointment has no calendar to delete from.");
+            throw new InvalidOperationException(Strings.CalendarSync_NoCalendarToDeleteFrom);
 
         // Delete the resource where it actually lives: the real href captured on read-sync when we
         // have one (Apple names iPhone/web-created resources randomly, ≠ UID), else the

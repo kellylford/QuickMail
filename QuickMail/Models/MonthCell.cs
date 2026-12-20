@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -30,12 +31,10 @@ public sealed class MonthCell
     {
         get
         {
-            var sb = new StringBuilder();
-            sb.Append(Date.ToString("dddd ")).Append(Helpers.RegionalDates.MonthDay(Date));
-            if (Date == DateTime.Today) sb.Append(", today");
-            sb.Append(", ").Append(EventCount == 0 ? "no events"
-                : $"{EventCount} event{(EventCount == 1 ? "" : "s")}");
-            return sb.ToString();
+            var day = StringsHelper.Format(Strings.MonthCell_Day, Date.ToString("dddd"), Helpers.RegionalDates.MonthDay(Date));
+            var events = EventCount == 0 ? Strings.MonthCell_NoEvents
+                : StringsHelper.Count(EventCount, Strings.MonthCell_Events_One, Strings.MonthCell_Events_Other);
+            return StringsHelper.Format(Date == DateTime.Today ? Strings.MonthCell_NameToday : Strings.MonthCell_Name, day, events);
         }
     }
 
@@ -44,8 +43,9 @@ public sealed class MonthCell
     {
         get
         {
+            // The date and each event on a line of its own; a resource can't hold a line break.
             if (EventCount == 0)
-                return Helpers.RegionalDates.LongDate(Date) + "\nNo events.";
+                return Helpers.RegionalDates.LongDate(Date) + "\n" + Strings.MonthCell_DetailNoEvents;
             var sb = new StringBuilder(Helpers.RegionalDates.LongDate(Date));
             foreach (var e in DayEvents.OrderBy(e => e.StartTimeTicks ?? long.MaxValue))
                 sb.Append('\n').Append(e.DisplayLine);

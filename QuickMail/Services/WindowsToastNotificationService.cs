@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Toolkit.Uwp.Notifications;
 using QuickMail.Models;
+using QuickMail.Helpers;
 
 namespace QuickMail.Services;
 
@@ -88,7 +89,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
                 var m = newMessages[0];
                 var display = SenderDisplayName(m.From);
                 var sender  = string.IsNullOrWhiteSpace(display) ? accountLabel : display;
-                var subject = string.IsNullOrWhiteSpace(m.Subject) ? "(no subject)" : m.Subject;
+                var subject = SubjectText.Shown(m.Subject);
                 builder.AddArgument("messageId", m.MessageId)
                        .AddText(sender)
                        .AddText(subject);
@@ -132,7 +133,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
             // Lead with the conversation, because that is what the user subscribed to — the
             // sender of any one reply is secondary here, unlike an ordinary new-mail toast.
             var conversation = ConversationBuilder.NormalizeSubject(newMessages[0].Subject ?? string.Empty);
-            if (conversation.Length == 0) conversation = "(no subject)";
+            conversation = SubjectText.Shown(conversation);
 
             if (newMessages.Count == 1)
             {

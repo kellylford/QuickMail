@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.Win32;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -77,7 +78,7 @@ public sealed class LaunchAtSignInService : ILaunchAtSignInService
 
     public void Enable()
     {
-        if (!IsSupported) throw new InvalidOperationException("This copy of QuickMail cannot start at sign-in.");
+        if (!IsSupported) throw new InvalidOperationException(Strings.LaunchAtSignIn_NotSupported);
 
         using (var run = Registry.CurrentUser.CreateSubKey(_runKeyPath))
             run.SetValue(ValueName, Command, RegistryValueKind.String);

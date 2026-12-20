@@ -16,6 +16,7 @@ using MailKit.Security;
 using MimeKit;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -64,7 +65,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         if (account.AuthType == AuthType.Password)
         {
             if (password is null && !_passwords.TryGetValue(account.Id, out password))
-                throw new InvalidOperationException($"No password is available for account {account.Username}.");
+                throw new InvalidOperationException(StringsHelper.Format(Strings.MailService_NoPassword, account.Username));
         }
 
         var maxConnections = GetMaxConnectionsPerAccount();
@@ -549,7 +550,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 Cc            = AddressListFormat.Full(s.Envelope?.Cc),
                 Bcc           = AddressListFormat.Full(s.Envelope?.Bcc),
                 ReplyTo       = AddressListFormat.Full(s.Envelope?.ReplyTo),
-                Subject       = s.Envelope?.Subject ?? "(no subject)",
+                Subject       = s.Envelope?.Subject ?? SubjectText.NoSubjectStored,
                 Date          = s.Envelope?.Date ?? DateTimeOffset.MinValue,
                 IsRead        = markRead || (s.Flags & MessageFlags.Seen) != 0,
                 InternetMessageId = s.Envelope?.MessageId ?? string.Empty,
@@ -740,7 +741,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var account = _accounts[accountId];
 
         var draftsFolder = await FindSpecialFolderAsync(client, ct, SpecialFolder.Drafts)
-            ?? throw new InvalidOperationException("No Drafts folder found for this account.");
+            ?? throw new InvalidOperationException(Strings.Imap_NoDraftsFolder);
 
         var msg = MimeMessageBuilder.Build(draft, account);
 
@@ -1017,9 +1018,9 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     public Task DeleteFolderAsync(Guid accountId, string folderName, CancellationToken ct = default)
         => DeleteFolderAsync(accountId, folderName, deleteMailIfNoTrash: false, ct);
 
-    internal const string InboxCannotBeDeleted = "This is the account's Inbox, so it can't be deleted.";
-    internal const string StandardFolderCannotBeDeleted = "This is one of the account's standard folders, so it can't be deleted.";
-    internal const string StandardFolderCannotBeRenamed = "This is one of the account's standard folders, so it can't be renamed.";
+    internal static string InboxCannotBeDeleted => Strings.Imap_InboxCannotBeDeleted;
+    internal static string StandardFolderCannotBeDeleted => Strings.Imap_StandardFolderCannotBeDeleted;
+    internal static string StandardFolderCannotBeRenamed => Strings.Imap_StandardFolderCannotBeRenamed;
 
     public async Task DeleteFolderAsync(Guid accountId, string folderName, bool deleteMailIfNoTrash, CancellationToken ct = default)
     {
@@ -1043,7 +1044,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // lookup below, which says so in its own words.
         var tagged = KindFromAttributes(folder.Attributes);
         if (tagged is not SpecialFolderKind.None and not SpecialFolderKind.Trash)
-            throw new InvalidOperationException(StandardFolderCannotBeDeleted);
+            throw new StandardFolderRefusedException(StandardFolderCannotBeDeleted);
 
         // Its mail goes to Trash, so Trash itself cannot be deleted this way: its mail would be
         // moved into itself and then deleted with it (#1211). Looked up afresh, as Empty Trash does,
@@ -1051,11 +1052,11 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         ForgetListedSpecialFolders(client);
         var (trash, known, _) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash != null && string.Equals(trash.FullName, folder.FullName, StringComparison.Ordinal))
-            throw new InvalidOperationException("This is the account's Trash folder, so it can't be deleted.");
+            throw new InvalidOperationException(Strings.Imap_TrashCannotBeDeleted);
         // No Trash means the folder's mail is deleted for good below. That must come from a folder
         // list that was read and had no Trash, never from one the server would not give.
         if (trash == null && !known)
-            throw new InvalidOperationException("Couldn't check this account for a Trash folder, so the folder wasn't deleted.");
+            throw new InvalidOperationException(Strings.Imap_TrashNotChecked);
 
         // The rest of the account's own standard folders, by the rule the folder tree marks them by
         // (OwnStandardFolders): a second tagged Trash, and on a server that tags nothing, the folder
@@ -1063,9 +1064,9 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         // the name is the user's, and is deleted like any other. The list is the one the Trash lookup
         // just read, if it needed one; a list the server refuses stops the delete.
         var listed = await ListFoldersForSpecialUseAsync(client, ct)
-            ?? throw new InvalidOperationException("Couldn't check this account's folders, so the folder wasn't deleted.");
+            ?? throw new InvalidOperationException(Strings.Imap_FoldersNotChecked);
         if (OwnStandardFolders(client, listed).Contains(folder.FullName))
-            throw new InvalidOperationException(StandardFolderCannotBeDeleted);
+            throw new StandardFolderRefusedException(StandardFolderCannotBeDeleted);
 
         // Move all messages to Trash first. With no Trash they are deleted with the folder, but only
         // when the caller says the user agreed to that (#1263): the question was asked from a lookup
@@ -1078,7 +1079,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             {
                 if (trash != null) await folder.MoveToAsync(uids, trash, ct);
                 else if (deleteMailIfNoTrash) await folder.AddFlagsAsync(uids, MessageFlags.Deleted, true, ct);
-                else throw new TrashFolderNotFoundException("This account has no Trash folder, so the folder's messages would be deleted permanently.");
+                else throw new TrashFolderNotFoundException(Strings.Imap_NoTrashFolderForDelete);
             }
         }
         catch (Exception ex) when (IsFolderRefusal(ex))
@@ -1117,7 +1118,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             ? folder.ParentFolder
               ?? (client.PersonalNamespaces.Count > 0
                   ? client.GetFolder(client.PersonalNamespaces[0])
-                  : throw new NotSupportedException("This mail server did not say where the folder is, so it cannot be renamed."))
+                  : throw new NotSupportedException(Strings.Imap_FolderPlaceUnknown))
             : await client.GetFolderAsync(newParentFolderName, ct);
         await RenameUnderAsync(folder, parent, newName, ct);
         // MailKit updates the folder's own FullName on a successful RENAME, so this is the server's
@@ -1149,16 +1150,14 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     private static IMailFolder TopLevelFolder(ImapClient client)
     {
         if (client.PersonalNamespaces.Count == 0)
-            throw new NotSupportedException(
-                "This mail server did not say where its top-level folders are, so a folder cannot be moved or copied to the top level.");
+            throw new NotSupportedException(Strings.Imap_TopLevelUnknown);
 
         var ns = client.PersonalNamespaces[0];
         var prefix = ns.Path.TrimEnd(ns.DirectorySeparator);
         // No "choose X instead": the prefix is not always a folder the picker can open (a "Mail/"
         // namespace is only a path segment), and a direct child of INBOX is already in it.
         if (prefix.Length > 0)
-            throw new NotSupportedException(
-                $"This mail server keeps every folder inside {prefix}, so a folder cannot be moved or copied to the top level.");
+            throw new NotSupportedException(StringsHelper.Format(Strings.Imap_EveryFolderInside, prefix));
 
         return client.GetFolder(ns);
     }
@@ -1215,7 +1214,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             : await client.GetFolderAsync(destinationParentName, ct);
 
         var newFolder = await destParent.CreateAsync(srcFolder.Name, true, ct)
-            ?? throw new InvalidOperationException($"Failed to create destination folder '{srcFolder.Name}'.");
+            ?? throw new InvalidOperationException(StringsHelper.Format(Strings.Imap_DestinationNotCreated, srcFolder.Name));
         await SubscribeAsync(newFolder, ct);
 
         await srcFolder.OpenAsync(FolderAccess.ReadOnly, ct);
@@ -1696,7 +1695,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             if (decoded is MimePart mp)
             {
                 if (mp.Content is null)
-                    throw new InvalidOperationException("The mail server sent this attachment in a form that could not be read.");
+                    throw new InvalidOperationException(Strings.Imap_AttachmentUnreadable);
                 mp.Content.DecodeTo(stream, CancellationToken.None);
             }
             else if (decoded is MessagePart msgPart)
@@ -1741,8 +1740,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         }
         catch (MessageNotFoundException)
         {
-            throw new MessageOriginalUnavailableException(
-                "The message is no longer on the server. It may have been moved or deleted from another device.");
+            throw new MessageOriginalUnavailableException(Strings.MailService_MessageGone);
         }
         finally { await folder.CloseAsync(false, ct); }
     }
@@ -1768,8 +1766,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         }
         catch (MessageNotFoundException)
         {
-            throw new MessageOriginalUnavailableException(
-                "The message is no longer on the server. It may have been moved or deleted from another device.");
+            throw new MessageOriginalUnavailableException(Strings.MailService_MessageGone);
         }
         finally { await folder.CloseAsync(false, ct); }
     }
@@ -1886,7 +1883,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             else
             {
                 if (password is null)
-                    throw new InvalidOperationException($"No password is available for account {account.Username}.");
+                    throw new InvalidOperationException(StringsHelper.Format(Strings.MailService_NoPassword, account.Username));
                 await client.AuthenticateAsync(account.AuthUsername, password, ct);
             }
 
@@ -2395,7 +2392,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             FromEmail   = AddressListFormat.Emails(s.Envelope?.From),
             To          = AddressListFormat.Full(s.Envelope?.To),
             Cc          = AddressListFormat.Full(s.Envelope?.Cc),
-            Subject     = s.Envelope?.Subject ?? "(no subject)",
+            Subject     = s.Envelope?.Subject ?? SubjectText.NoSubjectStored,
             Date        = s.Envelope?.Date ?? DateTimeOffset.MinValue,
             IsRead         = (s.Flags & MessageFlags.Seen)     != 0,
             IsReplied      = (s.Flags & MessageFlags.Answered) != 0,

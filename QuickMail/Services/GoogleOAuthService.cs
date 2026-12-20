@@ -9,6 +9,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Util.Store;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -85,7 +86,7 @@ public partial class GoogleOAuthService : IGoogleOAuthService
         {
             var refreshToken = _credentialService.GetSecret(TokenKey(username));
             if (string.IsNullOrEmpty(refreshToken))
-                throw new InvalidOperationException($"No Google credentials stored for {username}. Sign in first.");
+                throw new InvalidOperationException(StringsHelper.Format(Strings.GoogleOAuth_NoCredentials, username));
 
             // Scopes: null — a refresh request must OMIT the scope parameter so Google returns a token
             // with everything the stored refresh token was granted (mail, calendar, contacts).
@@ -120,7 +121,7 @@ public partial class GoogleOAuthService : IGoogleOAuthService
 
         var email = ExtractEmailFromIdToken(credential.Token.IdToken) ?? loginHint;
         if (string.IsNullOrEmpty(email))
-            throw new InvalidOperationException("Google sign-in completed but the signed-in address could not be determined.");
+            throw new InvalidOperationException(Strings.GoogleOAuth_NoAddress);
 
         var refreshToken = credential.Token.RefreshToken;
         if (!string.IsNullOrEmpty(refreshToken))

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -61,7 +62,6 @@ public enum SoundOrigin
 /// <summary>One event's place in Settings and config.ini.</summary>
 /// <param name="Event">The event.</param>
 /// <param name="ConfigKey">Its key in the [sounds] section of config.ini.</param>
-/// <param name="Label">What Settings calls it.</param>
 /// <param name="BuiltInSound">The built-in sound it uses unless the person chooses another.</param>
 /// <param name="Origin">Why it plays.</param>
 /// <param name="ShipsSilent">
@@ -69,13 +69,19 @@ public enum SoundOrigin
 /// built-in sound is still the one offered for it, and still stands in for a custom file that's gone.
 /// </param>
 public sealed record SoundEventInfo(
-    SoundEvent Event, string ConfigKey, string Label, string BuiltInSound, SoundOrigin Origin, bool ShipsSilent = false);
+    SoundEvent Event, string ConfigKey, string BuiltInSound, SoundOrigin Origin, bool ShipsSilent = false)
+{
+    /// <summary>What Settings calls it, in the UI language. Read when shown, never stored.</summary>
+    public string Label => SoundCatalog.EventLabel(Event);
+}
 
 /// <summary>A tone of built-in sound: a folder of WAVs. A screen reader reads the item from <see cref="ToString"/>.</summary>
 /// <param name="Id">Its folder under Sounds/BuiltIn, and the id of the built-in scheme that uses it.</param>
-/// <param name="Label">What Settings calls it.</param>
-public sealed record SoundPack(string Id, string Label)
+public sealed record SoundPack(string Id)
 {
+    /// <summary>What Settings calls it, in the UI language. Read when shown, never stored.</summary>
+    public string Label => SoundCatalog.PackLabel(Id);
+
     public override string ToString() => Label;
 }
 
@@ -97,9 +103,9 @@ public static class SoundCatalog
     /// <summary>Every pack has every sound, with the same melody; only the tone differs. Each is also a built-in scheme.</summary>
     public static readonly IReadOnlyList<SoundPack> Packs =
     [
-        new("glass", "Glass"),
-        new("softbell", "Soft bell"),
-        new("wood", "Wood"),
+        new("glass"),
+        new("softbell"),
+        new("wood"),
     ];
 
     /// <summary>
@@ -119,24 +125,24 @@ public static class SoundCatalog
 
     public static readonly IReadOnlyList<SoundEventInfo> Events =
     [
-        new(SoundEvent.MessageSent,        "MessageSent",        "Message sent",               "sent",         SoundOrigin.Direct),
-        new(SoundEvent.MessageQueued,      "MessageQueued",      "Message queued",             "queued",       SoundOrigin.Direct),
-        new(SoundEvent.SendFailed,         "SendFailed",         "Send failed",                "failed",       SoundOrigin.Direct),
-        new(SoundEvent.NewMail,            "NewMail",            "New mail",                   "arrived",      SoundOrigin.Arrival),
-        new(SoundEvent.WatchedMail,        "WatchedMail",        "Watched conversation mail",  "attention",    SoundOrigin.Arrival),
-        new(SoundEvent.ActionFailed,       "ActionFailed",       "Delete, move, archive or empty trash failed", "error",    SoundOrigin.Direct),
-        new(SoundEvent.ConnectionLost,     "ConnectionLost",     "Connection lost",            "disconnected", SoundOrigin.Background),
-        new(SoundEvent.ConnectionRestored, "ConnectionRestored", "Connection restored",        "connected",    SoundOrigin.Background),
-        new(SoundEvent.CalendarReminder,   "CalendarReminder",   "Calendar reminder",          "reminder",     SoundOrigin.Background),
-        new(SoundEvent.MessageDeleted,     "MessageDeleted",     "Message deleted",            "removed",      SoundOrigin.Direct),
-        new(SoundEvent.MessageArchived,    "MessageArchived",    "Message archived",           "filed",        SoundOrigin.Direct),
-        new(SoundEvent.MessageMoved,       "MessageMoved",       "Message moved",              "moved",        SoundOrigin.Direct),
-        new(SoundEvent.TrashEmptied,       "TrashEmptied",       "Trash emptied",              "emptied",      SoundOrigin.Direct),
-        new(SoundEvent.ListEnd,            "ListEnd",            "Reached the end of a list",  "edge",         SoundOrigin.Navigation),
-        new(SoundEvent.RuleMatched,        "RuleMatched",        "A rule matched",             DefaultRuleSound, SoundOrigin.Rule),
+        new(SoundEvent.MessageSent,            "MessageSent",        "sent",           SoundOrigin.Direct),
+        new(SoundEvent.MessageQueued,          "MessageQueued",      "queued",         SoundOrigin.Direct),
+        new(SoundEvent.SendFailed,             "SendFailed",         "failed",         SoundOrigin.Direct),
+        new(SoundEvent.NewMail,                "NewMail",            "arrived",        SoundOrigin.Arrival),
+        new(SoundEvent.WatchedMail,            "WatchedMail",        "attention",      SoundOrigin.Arrival),
+        new(SoundEvent.ActionFailed,           "ActionFailed",       "error",          SoundOrigin.Direct),
+        new(SoundEvent.ConnectionLost,         "ConnectionLost",     "disconnected",   SoundOrigin.Background),
+        new(SoundEvent.ConnectionRestored,     "ConnectionRestored", "connected",      SoundOrigin.Background),
+        new(SoundEvent.CalendarReminder,       "CalendarReminder",   "reminder",       SoundOrigin.Background),
+        new(SoundEvent.MessageDeleted,         "MessageDeleted",     "removed",        SoundOrigin.Direct),
+        new(SoundEvent.MessageArchived,        "MessageArchived",    "filed",          SoundOrigin.Direct),
+        new(SoundEvent.MessageMoved,           "MessageMoved",       "moved",          SoundOrigin.Direct),
+        new(SoundEvent.TrashEmptied,           "TrashEmptied",       "emptied",        SoundOrigin.Direct),
+        new(SoundEvent.ListEnd,                "ListEnd",            "edge",           SoundOrigin.Navigation),
+        new(SoundEvent.RuleMatched,            "RuleMatched",        DefaultRuleSound, SoundOrigin.Rule),
         // Ships silent (#1048): screen readers play their own sound when a suggestion list appears.
-        new(SoundEvent.AddressSuggestions, "AddressSuggestions", "Address suggestions appeared", "suggest",     SoundOrigin.Navigation, ShipsSilent: true),
-        new(SoundEvent.AddressInserted,    "AddressInserted",    "Address inserted from suggestions", "inserted", SoundOrigin.Navigation),
+        new(SoundEvent.AddressSuggestions,     "AddressSuggestions", "suggest",        SoundOrigin.Navigation, ShipsSilent: true),
+        new(SoundEvent.AddressInserted,        "AddressInserted",    "inserted",       SoundOrigin.Navigation),
     ];
 
     /// <summary>
@@ -162,16 +168,67 @@ public static class SoundCatalog
     /// <summary>Identifies a message between the rule that sounded for it and the new-mail sound.</summary>
     public static string MessageKey(Guid accountId, string messageId) => $"{accountId:N}|{messageId}";
 
-    /// <summary>What Settings calls a built-in sound: "arrived" is "Arrived".</summary>
-    public static string BuiltInLabel(string name) =>
-        name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
+    /// <summary>
+    /// What Settings calls a built-in sound, in the UI language: "arrived" is "Arrived". A name this
+    /// build doesn't know (from a newer QuickMail's config.ini) is shown capitalized, as it always was.
+    /// </summary>
+    public static string BuiltInLabel(string name) => name switch
+    {
+        "sent"         => Strings.SoundCatalog_SoundSent,
+        "queued"       => Strings.SoundCatalog_SoundQueued,
+        "failed"       => Strings.SoundCatalog_SoundFailed,
+        "arrived"      => Strings.SoundCatalog_SoundArrived,
+        "attention"    => Strings.SoundCatalog_SoundAttention,
+        "error"        => Strings.SoundCatalog_SoundError,
+        "disconnected" => Strings.SoundCatalog_SoundDisconnected,
+        "connected"    => Strings.SoundCatalog_SoundConnected,
+        "reminder"     => Strings.SoundCatalog_SoundReminder,
+        "removed"      => Strings.SoundCatalog_SoundRemoved,
+        "filed"        => Strings.SoundCatalog_SoundFiled,
+        "moved"        => Strings.SoundCatalog_SoundMoved,
+        "emptied"      => Strings.SoundCatalog_SoundEmptied,
+        "edge"         => Strings.SoundCatalog_SoundEdge,
+        "matched"      => Strings.SoundCatalog_SoundMatched,
+        "suggest"      => Strings.SoundCatalog_SoundSuggest,
+        "inserted"     => Strings.SoundCatalog_SoundInserted,
+        _ => name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..],
+    };
+
+    /// <summary>What Settings calls an event, in the UI language.</summary>
+    public static string EventLabel(SoundEvent e) => e switch
+    {
+        SoundEvent.MessageSent        => Strings.SoundCatalog_EventMessageSent,
+        SoundEvent.MessageQueued      => Strings.SoundCatalog_EventMessageQueued,
+        SoundEvent.SendFailed         => Strings.SoundCatalog_EventSendFailed,
+        SoundEvent.NewMail            => Strings.SoundCatalog_EventNewMail,
+        SoundEvent.WatchedMail        => Strings.SoundCatalog_EventWatchedMail,
+        SoundEvent.ActionFailed       => Strings.SoundCatalog_EventActionFailed,
+        SoundEvent.ConnectionLost     => Strings.SoundCatalog_EventConnectionLost,
+        SoundEvent.ConnectionRestored => Strings.SoundCatalog_EventConnectionRestored,
+        SoundEvent.CalendarReminder   => Strings.SoundCatalog_EventCalendarReminder,
+        SoundEvent.MessageDeleted     => Strings.SoundCatalog_EventMessageDeleted,
+        SoundEvent.MessageArchived    => Strings.SoundCatalog_EventMessageArchived,
+        SoundEvent.MessageMoved       => Strings.SoundCatalog_EventMessageMoved,
+        SoundEvent.TrashEmptied       => Strings.SoundCatalog_EventTrashEmptied,
+        SoundEvent.ListEnd            => Strings.SoundCatalog_EventListEnd,
+        SoundEvent.RuleMatched        => Strings.SoundCatalog_EventRuleMatched,
+        SoundEvent.AddressSuggestions => Strings.SoundCatalog_EventAddressSuggestions,
+        SoundEvent.AddressInserted    => Strings.SoundCatalog_EventAddressInserted,
+        _ => e.ToString(),
+    };
 
     /// <summary>A rule's "default sound": the unqualified built-in rule sound, which is what every rule stored before #932.</summary>
     public static bool IsDefaultRuleSound(SoundRef sound) =>
         sound.Kind == SoundRefKind.BuiltIn && sound.Pack is null && sound.Name == DefaultRuleSound;
 
-    /// <summary>What Settings calls a pack, or its id if this build doesn't have it.</summary>
-    public static string PackLabel(string id) => Packs.FirstOrDefault(p => p.Id == id)?.Label ?? id;
+    /// <summary>What Settings calls a pack, in the UI language, or its id if this build doesn't have it.</summary>
+    public static string PackLabel(string id) => id switch
+    {
+        "glass"    => Strings.SoundCatalog_PackGlass,
+        "softbell" => Strings.SoundCatalog_PackSoftBell,
+        "wood"     => Strings.SoundCatalog_PackWood,
+        _          => id,
+    };
 
     public static bool IsBuiltInSchemeId(string? id) => Packs.Any(p => p.Id == id);
 

@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using QuickMail.Models;
 using QuickMail.Theming;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -86,8 +87,44 @@ public class ThemeService : IThemeService
     /// </summary>
     public string ConfiguredThemeName =>
         string.Equals(_configuredThemeId, SystemThemeId, StringComparison.OrdinalIgnoreCase)
-            ? $"System, showing {_resolved.Name}"
+            ? StringsHelper.Format(Strings.ThemeService_SystemShowing, _resolved.Name)
             : _resolved.Name;
+
+    /// <summary>
+    /// What a built-in theme is called in the UI language, chosen by its id, or null for an id that
+    /// isn't a built-in theme's. config.ini keeps the id, so every place that shows the theme (the
+    /// Settings box, the View menu, Theme Manager, "Theme changed") says the same name.
+    /// </summary>
+    public static string? BuiltInThemeName(string id) => id.ToLowerInvariant() switch
+    {
+        "parchment"     => Strings.ThemeService_Parchment,
+        "dark"          => Strings.ThemeService_ParchmentDark,
+        "ember"         => Strings.ThemeService_Ember,
+        "fjord"         => Strings.ThemeService_Fjord,
+        "heather"       => Strings.ThemeService_Heather,
+        SystemThemeId   => Strings.ThemeService_System,
+        HighContrastId  => Strings.ThemeService_HighContrast,
+        _               => null,
+    };
+
+    // The English name of a built-in theme, which a theme file brought in from another computer may
+    // well use; the import compares against it as well as against the names shown.
+    private static string? BuiltInThemeEnglishName(string id) =>
+        BuiltInThemeName(id) is null ? null
+        : Strings.ResourceManager.GetString(BuiltInThemeNameKey(id), System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string BuiltInThemeNameKey(string id) => id.ToLowerInvariant() switch
+    {
+        "parchment"     => nameof(Strings.ThemeService_Parchment),
+        "dark"          => nameof(Strings.ThemeService_ParchmentDark),
+        "ember"         => nameof(Strings.ThemeService_Ember),
+        "fjord"         => nameof(Strings.ThemeService_Fjord),
+        "heather"       => nameof(Strings.ThemeService_Heather),
+        SystemThemeId   => nameof(Strings.ThemeService_System),
+        _               => nameof(Strings.ThemeService_HighContrast),
+    };
+
+    private const string HighContrastId = "high-contrast";
 
     public ThemeDefinition ResolvedTheme => _resolved;
     public bool IsHighContrastActive => _isHighContrast;
@@ -237,7 +274,7 @@ public class ThemeService : IThemeService
             new()
             {
                 Id = SystemThemeId,
-                Name = "System",
+                Name = Strings.ThemeService_System,
                 Base = "light",
                 IsBuiltIn = true,
             },
@@ -262,7 +299,7 @@ public class ThemeService : IThemeService
         }
         catch (Exception ex)
         {
-            throw new ThemeFormatException($"The file could not be read: {ex.Message}", ex);
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeService_NotRead, ex.Message), ex);
         }
 
         var theme = ThemeDefinition.Parse(json);
@@ -271,8 +308,12 @@ public class ThemeService : IThemeService
         var existing = GetAvailableThemes();
         if (existing.Any(t => string.Equals(t.Id, theme.Id, StringComparison.OrdinalIgnoreCase)))
             theme.Id = Guid.NewGuid().ToString("N");
-        if (existing.Any(t => string.Equals(t.Name, theme.Name, StringComparison.OrdinalIgnoreCase)))
-            theme.Name += " (imported)";
+        // Compared with the names as stored and shown, and with the built-in themes' English names,
+        // which the shown ones replace in another language. The suffix becomes part of the user's
+        // own theme name, so it is worded once here and never compared again.
+        if (existing.Any(t => string.Equals(t.Name, theme.Name, StringComparison.OrdinalIgnoreCase)
+                              || (t.IsBuiltIn && string.Equals(BuiltInThemeEnglishName(t.Id), theme.Name, StringComparison.OrdinalIgnoreCase))))
+            theme.Name = StringsHelper.Format(Strings.ThemeService_ImportedName, theme.Name);
 
         _store.SaveUserTheme(theme);
         return theme;
@@ -284,7 +325,7 @@ public class ThemeService : IThemeService
                 string.Equals(t.Id, themeId, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"No theme with id \"{themeId}\".");
         if (theme.Id == SystemThemeId)
-            throw new InvalidOperationException("The System theme follows the OS and cannot be exported.");
+            throw new InvalidOperationException(Strings.ThemeService_SystemNotExported);
         Helpers.AtomicFile.WriteAllText(filePath, theme.ToJson());
     }
 
@@ -363,8 +404,8 @@ public class ThemeService : IThemeService
 
         var theme = new ThemeDefinition
         {
-            Id = "high-contrast",
-            Name = "High Contrast",
+            Id = HighContrastId,
+            Name = Strings.ThemeService_HighContrast,
             Base = "light",
             IsBuiltIn = true,
             // Font/scale still apply — typography matters more to low-vision HC users.

@@ -88,9 +88,7 @@ public sealed class GraphServerRuleService : IServerRuleService
         // rewriting a rule we can't fully represent would silently delete predicates the user set in
         // Outlook. Refuse rather than corrupt the mailbox (spec §16).
         if (!rule.IsFullyEditable)
-            throw new InvalidOperationException(
-                $"Rule '{rule.DisplayName}' uses conditions or actions QuickMail can't represent " +
-                "yet, so it cannot be saved from here without losing them. Edit it in Outlook.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.ServerRules_NotFullyEditable, rule.DisplayName));
 
         RefuseMarkAsRead(rule);
 
@@ -109,8 +107,7 @@ public sealed class GraphServerRuleService : IServerRuleService
     private static void RefuseMarkAsRead(ServerRuleModel rule)
     {
         if (rule.MarkAsRead)
-            throw new InvalidOperationException(
-                "Mark as read only works in a client-side rule, so it can't be saved in a server-side rule. Remove it to save.");
+            throw new InvalidOperationException(Strings.ServerRules_MarkAsReadClientOnly);
     }
 
     public async Task SetEnabledAsync(Guid accountId, string ruleId, bool enabled, CancellationToken ct = default)

@@ -18,7 +18,7 @@ public sealed class SoundScheme
         IEnumerable<KeyValuePair<string, string>>? galleryBaseline = null)
     {
         Id = id;
-        Name = name;
+        _name = name;
         IsBuiltIn = isBuiltIn;
         Pack = pack;
         Author = string.IsNullOrWhiteSpace(author) ? null : author;
@@ -39,8 +39,14 @@ public sealed class SoundScheme
     /// <summary>Its section in config.ini is <c>[sounds.&lt;Id&gt;]</c>; a built-in scheme's id is its pack.</summary>
     public string Id { get; }
 
-    /// <summary>What Settings calls it.</summary>
-    public string Name { get; }
+    private readonly string _name;
+
+    /// <summary>
+    /// What Settings calls it. A built-in scheme's name is its pack's, in the UI language, read when
+    /// shown: config.ini is loaded before the UI language is applied, so a name stored then would stay
+    /// English (#1313). A scheme of the person's own has the name they gave it.
+    /// </summary>
+    public string Name => IsBuiltIn ? SoundCatalog.PackLabel(Id) : _name;
 
     public bool IsBuiltIn { get; }
 

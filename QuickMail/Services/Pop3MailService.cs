@@ -9,6 +9,7 @@ using MailKit.Net.Pop3;
 using MimeKit;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -116,9 +117,7 @@ public class Pop3MailService : IMailService
         ThrowIfDisposed();
 
         if (string.IsNullOrEmpty(password))
-            throw new InvalidOperationException(
-                $"POP3 account {account.AuthUsername} has no password. POP3 accounts authenticate with a password; " +
-                "OAuth is not offered for this backend.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_NoPassword, account.AuthUsername));
 
         // Probe first, register second, so a failed sign-in does not leave the account looking
         // connected to IsConnected (and so the router never dispatches work at a bad credential).
@@ -345,9 +344,7 @@ public class Pop3MailService : IMailService
 
         var detail = await _store.LoadDetailAsync(accountId, folderName, messageId);
         if (detail is null)
-            throw new InvalidOperationException(
-                $"POP3 message {messageId} is not in the local store. POP3 messages are only readable " +
-                "after they have been downloaded by a sync.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_NotInStore, messageId));
         return detail;
     }
 
@@ -489,9 +486,7 @@ public class Pop3MailService : IMailService
             throw new InvalidOperationException(OnlineModeExplanation);
 
         var mimeBytes = await _store.LoadMimeBytesAsync(accountId, folderName, messageId)
-            ?? throw new InvalidOperationException(
-                $"No stored message bytes for POP3 message {messageId} in {folderName}, so its attachment " +
-                "cannot be extracted. POP3 cannot re-fetch a single part from the server.");
+            ?? throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_NoStoredBytes, messageId, folderName));
 
         using var ms = new MemoryStream(mimeBytes);
         var message  = await MimeMessage.LoadAsync(ms, ct);
@@ -746,7 +741,7 @@ public class Pop3MailService : IMailService
     private async Task RenameFolderCoreAsync(Guid accountId, string folderName, string newName, string? newParentFolderName)
     {
         ThrowIfOnlineMode();
-        ThrowIfBuiltIn(folderName, "renamed or moved");
+        ThrowIfBuiltIn(folderName, Strings.Pop3_BuiltInCannotBeRenamed);
         var locals = await _store.LoadPop3LocalFoldersAsync(accountId);
         var folder = FindLocal(folderName, locals);
 
@@ -754,8 +749,7 @@ public class Pop3MailService : IMailService
             ? folder.ParentId
             : ResolveParent(newParentFolderName, locals);
         if (parent != null && SubtreeIds(folder.Id, locals).Contains(parent))
-            throw new InvalidOperationException(
-                $"'{folder.DisplayName}' cannot be moved into itself or into a folder inside it.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_CannotMoveIntoItself, folder.DisplayName));
 
         var clean = ValidateName(newName, parent, locals, renaming: folder.Id);
         await _store.SavePop3LocalFolderAsync(accountId, folder with { DisplayName = clean, ParentId = parent });
@@ -771,14 +765,13 @@ public class Pop3MailService : IMailService
     private async Task MoveFolderCoreAsync(Guid accountId, string folderName, string? newParentFolderName)
     {
         ThrowIfOnlineMode();
-        ThrowIfBuiltIn(folderName, "moved");
+        ThrowIfBuiltIn(folderName, Strings.Pop3_BuiltInCannotBeMoved);
         var locals = await _store.LoadPop3LocalFoldersAsync(accountId);
         var folder = FindLocal(folderName, locals);
 
         var parent = ResolveParent(newParentFolderName, locals);
         if (parent != null && SubtreeIds(folder.Id, locals).Contains(parent))
-            throw new InvalidOperationException(
-                $"'{folder.DisplayName}' cannot be moved into itself or into a folder inside it.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_CannotMoveIntoItself, folder.DisplayName));
 
         var clean = ValidateName(folder.DisplayName, parent, locals, renaming: folder.Id);
         await _store.SavePop3LocalFolderAsync(accountId, folder with { DisplayName = clean, ParentId = parent });
@@ -794,7 +787,7 @@ public class Pop3MailService : IMailService
     private async Task DeleteFolderCoreAsync(Guid accountId, string folderName)
     {
         ThrowIfOnlineMode();
-        ThrowIfBuiltIn(folderName, "deleted");
+        ThrowIfBuiltIn(folderName, Strings.Pop3_BuiltInCannotBeDeleted);
         var locals = await _store.LoadPop3LocalFoldersAsync(accountId);
         await _store.DeletePop3LocalFoldersAsync(
             accountId, SubtreeIds(FindLocal(folderName, locals).Id, locals), refileTo: TrashFolder);
@@ -816,8 +809,7 @@ public class Pop3MailService : IMailService
             ? new Pop3LocalFolder(builtIn, builtIn, null)
             : FindLocal(folderName, locals);
         if (parent != null && SubtreeIds(source.Id, locals).Contains(parent))
-            throw new InvalidOperationException(
-                $"'{source.DisplayName}' cannot be copied into itself or into a folder inside it.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_CannotCopyIntoItself, source.DisplayName));
 
         var name = ValidateName(source.DisplayName, parent, locals, renaming: null);
         await CopyFolderTreeAsync(accountId, source, name, parent, locals);
@@ -843,11 +835,11 @@ public class Pop3MailService : IMailService
     private static string? BuiltInName(string? folderName) =>
         BuiltInFolders.FirstOrDefault(f => string.Equals(f, folderName, StringComparison.OrdinalIgnoreCase));
 
-    private static void ThrowIfBuiltIn(string folderName, string what)
+    /// <param name="refusal">The whole sentence, with the folder's name as {0}.</param>
+    private static void ThrowIfBuiltIn(string folderName, string refusal)
     {
         if (BuiltInName(folderName) is { } builtIn)
-            throw new NotSupportedException(
-                $"{builtIn} is one of the four built-in folders of a POP3 account, so it cannot be {what}.");
+            throw new NotSupportedException(StringsHelper.Format(refusal, builtIn));
     }
 
     private void ThrowIfOnlineMode()
@@ -857,7 +849,7 @@ public class Pop3MailService : IMailService
 
     private static Pop3LocalFolder FindLocal(string folderName, List<Pop3LocalFolder> locals) =>
         locals.FirstOrDefault(f => string.Equals(f.Id, folderName, StringComparison.Ordinal))
-        ?? throw new InvalidOperationException("That folder no longer exists on this account.");
+        ?? throw new InvalidOperationException(Strings.Pop3_FolderGone);
 
     /// <summary>The stored parent for a folder going under <paramref name="parentFolderName"/>:
     /// null for the top level, else the canonical built-in name or an existing local folder's id.</summary>
@@ -891,11 +883,11 @@ public class Pop3MailService : IMailService
     {
         var clean = (name ?? string.Empty).Trim();
         if (clean.Length == 0)
-            throw new ArgumentException("A folder needs a name.");
+            throw new ArgumentException(Strings.Pop3_FolderNeedsName);
         if (clean.Contains('/'))
-            throw new ArgumentException("A folder name cannot contain a slash (/).");
+            throw new ArgumentException(Strings.Pop3_FolderNameSlash);
         if (clean.Any(char.IsControl))
-            throw new ArgumentException("A folder name cannot contain control characters.");
+            throw new ArgumentException(Strings.Pop3_FolderNameControl);
 
         var siblings = locals
             .Where(f => string.Equals(f.ParentId, parent, StringComparison.Ordinal) &&
@@ -904,7 +896,7 @@ public class Pop3MailService : IMailService
         if (parent is null) siblings = siblings.Concat(BuiltInFolders);
 
         if (siblings.Any(s => string.Equals(s, clean, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException($"There is already a folder named '{clean}' there.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_FolderNameTaken, clean));
         return clean;
     }
 
@@ -1154,8 +1146,7 @@ public class Pop3MailService : IMailService
             return;
         }
 
-        const string notKept =
-            "QuickMail did not keep the original of this message when it was downloaded, and it is no longer on the server.";
+        var notKept = Strings.Pop3_OriginalNotKept;
 
         // A message written here (a sent copy, a draft) never came from the server to be fetched again.
         if (messageId.StartsWith(LocalIdPrefix, StringComparison.Ordinal))
@@ -1297,7 +1288,7 @@ public class Pop3MailService : IMailService
             FromEmail         = AddressListFormat.Emails(msg.From),
             To                = AddressListFormat.Full(msg.To),
             Cc                = AddressListFormat.Full(msg.Cc),
-            Subject           = string.IsNullOrEmpty(msg.Subject) ? "(no subject)" : msg.Subject,
+            Subject           = string.IsNullOrEmpty(msg.Subject) ? SubjectText.NoSubjectStored : msg.Subject,
             Date              = NormalizeDate(msg.Date),
             IsRead            = isRead,
             Preview           = BuildPreview(msg),
@@ -1355,7 +1346,7 @@ public class Pop3MailService : IMailService
             Cc                = AddressListFormat.Full(msg.Cc),
             Bcc               = AddressListFormat.Full(msg.Bcc),
             ReplyTo           = AddressListFormat.Full(msg.ReplyTo),
-            Subject           = string.IsNullOrEmpty(msg.Subject) ? "(no subject)" : msg.Subject,
+            Subject           = string.IsNullOrEmpty(msg.Subject) ? SubjectText.NoSubjectStored : msg.Subject,
             Date              = NormalizeDate(msg.Date),
             IsRead            = isRead,
             PlainTextBody     = msg.TextBody ?? string.Empty,
@@ -1432,7 +1423,7 @@ public class Pop3MailService : IMailService
         if (!_accounts.TryGetValue(accountId, out var account))
             throw new InvalidOperationException($"Account {accountId} is not registered with the POP3 backend.");
         if (!_passwords.TryGetValue(accountId, out var password) || string.IsNullOrEmpty(password))
-            throw new InvalidOperationException($"No password is available for POP3 account {account.AuthUsername}.");
+            throw new InvalidOperationException(StringsHelper.Format(Strings.Pop3_NoPasswordAvailable, account.AuthUsername));
         return OpenConnectionAsync(account, password, ct);
     }
 
@@ -1460,7 +1451,7 @@ public class Pop3MailService : IMailService
                 // server's reply. That reply is the only way to tell a refused password from a mailbox
                 // in use or a server that is busy ([IN-USE], [LOGIN-DELAY], [SYS/TEMP]), which must be
                 // retried rather than left for the user (#1137, MainViewModel.IsRefusedSignIn).
-                throw new MailKit.Security.AuthenticationException($"{ex.Message} The server replied: {WithoutSecret(reply, password)}", ex);
+                throw new MailKit.Security.AuthenticationException(StringsHelper.Format(Strings.Pop3_ServerReplied, ex.Message, WithoutSecret(reply, password)), ex);
             }
             lastReply.Stop();   // signed in: nothing after this is needed, and a download is large
             return client;
@@ -1539,9 +1530,7 @@ public class Pop3MailService : IMailService
     /// <c>--online</c> — which is defined as "no local store" — leaves a POP3 account with nothing to
     /// read, file or attach. Said plainly rather than surfaced as a SQLite "no such table" error.
     /// </summary>
-    private const string OnlineModeExplanation =
-        "POP3 accounts store their mail locally, and --online mode runs without the local store. " +
-        "Restart QuickMail without --online to use this account.";
+    private static string OnlineModeExplanation => Strings.Pop3_OnlineMode;
 
     private static bool IsInbox(string folderName) =>
         string.Equals(folderName, InboxFolder, StringComparison.OrdinalIgnoreCase);
@@ -1573,7 +1562,7 @@ public sealed class MaildropBusyException : Exception
     // The message can reach the status bar (Select account shows "Connection failed: …"), so it names
     // no account id.
     public MaildropBusyException()
-        : base("QuickMail is still collecting mail from this account, so it did not connect again yet.") { }
+        : base(Strings.Pop3_MaildropBusy) { }
     public MaildropBusyException(string message) : base(message) { }
     public MaildropBusyException(string message, Exception inner) : base(message, inner) { }
 }

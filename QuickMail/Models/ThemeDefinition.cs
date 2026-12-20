@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using QuickMail.Theming;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -142,27 +143,24 @@ public class ThemeDefinition
         }
         catch (JsonException ex)
         {
-            throw new ThemeFormatException($"The file is not valid JSON: {ex.Message}", ex);
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_NotJson, ex.Message), ex);
         }
 
         if (raw is null)
-            throw new ThemeFormatException("The file is empty.");
+            throw new ThemeFormatException(Strings.ThemeDefinition_Empty);
 
         var version = raw.FormatVersion ?? 1;
         if (version > CurrentFormatVersion)
-            throw new ThemeFormatException(
-                $"This theme uses format version {version}, which was created by a newer version of QuickMail. " +
-                "Update QuickMail to use it.");
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_NewerFormat, version));
 
         if (string.IsNullOrWhiteSpace(raw.Id))
-            throw new ThemeFormatException("The theme has no \"id\". Every theme needs a short identifier, e.g. \"my-theme\".");
+            throw new ThemeFormatException(Strings.ThemeDefinition_NoId);
         if (string.IsNullOrWhiteSpace(raw.Name))
-            throw new ThemeFormatException("The theme has no \"name\". Give it a display name, e.g. \"My Theme\".");
+            throw new ThemeFormatException(Strings.ThemeDefinition_NoName);
 
         var baseName = (raw.Base ?? "light").Trim().ToLowerInvariant();
         if (baseName is not ("light" or "dark"))
-            throw new ThemeFormatException(
-                $"The \"base\" value \"{raw.Base}\" is not recognized. Use \"light\" or \"dark\".");
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_BadBase, raw.Base));
 
         var theme = new ThemeDefinition
         {
@@ -180,9 +178,7 @@ public class ThemeDefinition
                 if (!ThemeKeys.ColorTokens.ContainsKey(key))
                     continue;
                 if (!IsValidHexColor(value))
-                    throw new ThemeFormatException(
-                        $"The color \"{key}\" has the value \"{value}\", which is not a hex color. " +
-                        "Use #RGB, #RRGGBB, or #AARRGGBB, e.g. \"#3D5A80\".");
+                    throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_BadColor, key, value));
                 theme.Colors[key] = NormalizeHex(value);
             }
         }
@@ -196,8 +192,7 @@ public class ThemeDefinition
             if (raw.Typography.BaseFontSize is double size)
             {
                 if (double.IsNaN(size) || size < MinBaseFontSize || size > MaxBaseFontSize)
-                    throw new ThemeFormatException(
-                        $"The \"baseFontSize\" value {size} is out of range. Use a size between {MinBaseFontSize} and {MaxBaseFontSize}.");
+                    throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_FontSizeOutOfRange, size, MinBaseFontSize, MaxBaseFontSize));
                 theme.Typography.BaseFontSize = size;
             }
         }
@@ -250,8 +245,7 @@ public class ThemeDefinition
             else if (baseTheme.Colors.TryGetValue(jsonKey, out var baseHex))
                 resolved.Colors[jsonKey] = baseHex;
             else
-                throw new ThemeFormatException(
-                    $"The base theme \"{baseTheme.Id}\" is missing the color \"{jsonKey}\". Built-in themes must define every token.");
+                throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_BaseMissingColor, baseTheme.Id, jsonKey));
         }
         return resolved;
     }
@@ -290,14 +284,11 @@ public class ThemeDefinition
     private static string ValidateId(string id)
     {
         if (id.Length > MaxIdLength)
-            throw new ThemeFormatException(
-                $"The \"id\" is too long ({id.Length} characters). Keep it under {MaxIdLength}.");
+            throw new ThemeFormatException(StringsHelper.Count(id.Length, Strings.ThemeDefinition_IdTooLong_One, Strings.ThemeDefinition_IdTooLong_Other, MaxIdLength));
         foreach (var ch in id)
         {
             if (char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-') continue;
-            throw new ThemeFormatException(
-                $"The \"id\" value \"{id}\" contains an unsupported character. " +
-                "Use only letters, digits, '.', '_', or '-'.");
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_BadIdCharacter, id));
         }
         return id;
     }
@@ -311,12 +302,10 @@ public class ThemeDefinition
     private static string ValidateName(string name)
     {
         if (name.Length > MaxNameLength)
-            throw new ThemeFormatException(
-                $"The \"name\" is too long ({name.Length} characters). Keep it under {MaxNameLength}.");
+            throw new ThemeFormatException(StringsHelper.Count(name.Length, Strings.ThemeDefinition_NameTooLong_One, Strings.ThemeDefinition_NameTooLong_Other, MaxNameLength));
         foreach (var ch in name)
             if (char.IsControl(ch))
-                throw new ThemeFormatException(
-                    "The \"name\" contains a control character (such as a line break), which is not allowed.");
+                throw new ThemeFormatException(Strings.ThemeDefinition_NameControlCharacter);
         return name;
     }
 
@@ -350,9 +339,7 @@ public class ThemeDefinition
     private static string ValidateFontFamily(string value, string jsonKey)
     {
         if (!IsValidFontFamily(value))
-            throw new ThemeFormatException(
-                $"The \"{jsonKey}\" value \"{value}\" is not a plain font-family name. " +
-                "Use only letters, digits, spaces, and simple punctuation, e.g. \"Segoe UI\".");
+            throw new ThemeFormatException(StringsHelper.Format(Strings.ThemeDefinition_BadFontFamily, jsonKey, value));
         return value;
     }
 

@@ -8,6 +8,7 @@ using Microsoft.Identity.Client;
 using Microsoft.Identity.Client.Desktop;
 using Microsoft.Identity.Client.Extensions.Msal;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -298,8 +299,7 @@ public class OAuthService : IOAuthService
         if (!account.IsShared) return account;
         if (account.ParentAccountId is { } pid && ResolveAccount?.Invoke(pid) is { } parent)
             return parent;
-        throw new InteractiveSignInRequiredException(
-            $"Shared mailbox '{account.SharedAddress}' has no signed-in parent account.");
+        throw new InteractiveSignInRequiredException(StringsHelper.Format(Strings.OAuth_SharedNoParent, account.SharedAddress));
     }
 
     public Task<string> GetAccessTokenAsync(AccountModel account, CancellationToken ct = default)
@@ -331,8 +331,7 @@ public class OAuthService : IOAuthService
         // background read (the #456 sweep) must not spawn a sign-in window. When the parent's token isn't
         // silently available the shared mailbox is simply disconnected, surfaced by the caller.
         if (account.IsShared)
-            throw new InteractiveSignInRequiredException(
-                $"Shared mailbox '{account.SharedAddress}' is disconnected — sign in to its parent account.");
+            throw new InteractiveSignInRequiredException(StringsHelper.Format(Strings.OAuth_SharedDisconnected, account.SharedAddress));
 
         // #607: this interactive fallback fires when a cached token is gone (revoked/expired) and something
         // needs one — most visibly a re-auth after a manual refresh, but GetAccessTokenAsync is the shared
