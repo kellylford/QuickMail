@@ -4594,7 +4594,7 @@
   </data>
   <data name="MainVm_NoSubject" xml:space="preserve">
     <value>(no subject)</value>
-    <comment>Spoken in place of a conversation's subject when it has none. Also used wherever a message with no subject is named: a saved or printed message, a message tab's title and tooltip, and Windows notifications.</comment>
+    <comment>Spoken in place of a conversation's subject when it has none. Also used by SubjectText, wherever a message with no subject is shown or spoken (the new-mail notification, for one).</comment>
   </data>
   <data name="MainVm_Unflagged" xml:space="preserve">
     <value>Unflagged</value>

@@ -183,7 +183,7 @@ public static class MessageExport
             if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value.Trim(), isSubject));
         }
 
-        Add(Strings.PropertiesVm_Subject, SubjectDisplay.Of(detail.Subject), isSubject: true);
+        Add(Strings.PropertiesVm_Subject, SubjectText.Shown(detail.Subject), isSubject: true);
         Add(Strings.PropertiesVm_From, detail.From);
         if (!string.Equals(detail.ReplyTo?.Trim(), detail.From?.Trim(), StringComparison.OrdinalIgnoreCase))
             Add(Strings.MessageExport_ReplyTo, detail.ReplyTo);
@@ -328,7 +328,7 @@ public static class MessageExport
         SavedPictures? pictures = null, long maxPictureChars = MaxPicturePageChars)
     {
         var e = (Func<string?, string>)(s => WebUtility.HtmlEncode(s ?? string.Empty));
-        var title = SubjectDisplay.Of(detail.Subject).Trim();
+        var title = SubjectText.Shown(detail.Subject).Trim();
 
         // Each picture is encoded once, however often the message shows it, and the pictures
         // written into one page stop at MaxPicturePageChars: a message repeating one large picture

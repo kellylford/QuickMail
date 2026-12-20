@@ -82,7 +82,7 @@ public class SharedMessagesTextTests
             MessageSaver.Describe(3, ["a", "b"], "C:/x", 1, "Disk full").Text!,
             MessageSaver.Describe(3, ["a"], "C:/x", 2, "Disk full").Text!,
             MessageSaver.PrintTitle(""),
-            MessageSaver.PrintTitle(SubjectDisplay.StoredPlaceholder),
+            MessageSaver.PrintTitle(SubjectText.NoSubjectStored),
             MessageSaveUi.AlreadySavedText(1, 3, "Mail"),
             string.Join("|", MessageSaveFormats.All.Select(MessageSaveFormats.DisplayName)),
             StringsHelper.Count(1, Strings.MessageSaveUi_SaveManyTitle_One, Strings.MessageSaveUi_SaveManyTitle_Other),
@@ -119,7 +119,7 @@ public class SharedMessagesTextTests
         var (rows, text, html) = English(() =>
         {
             var one = Detail("", new AttachmentModel { FileName = "a.pdf", FileSize = 2048 });
-            var two = Detail(SubjectDisplay.StoredPlaceholder, new AttachmentModel { FileName = "", FileSize = 10 }, new AttachmentModel { FileName = "b", FileSize = 3 * 1_048_576 });
+            var two = Detail(SubjectText.NoSubjectStored, new AttachmentModel { FileName = "", FileSize = 10 }, new AttachmentModel { FileName = "b", FileSize = 3 * 1_048_576 });
             return (MessageExport.BuildDetails(one, Context).Concat(MessageExport.BuildDetails(two, Context)).ToList(),
                     MessageExport.BuildTextDocument(one, Context),
                     MessageExport.BuildHtmlDocument(two, Context));
@@ -207,7 +207,7 @@ public class SharedMessagesTextTests
             new OutboxItem { State = OutboxState.Pending, LastError = OutboxItem.AwaitingSignInReason }.StateDisplay,
             new OutboxItem { Kind = OutboxKind.Send, State = OutboxState.Sending, Subject = "Hi" }.ToString(),
             new ConversationGroup().ToString(), new SenderGroup().ToString(),
-            MessageTabViewModel.TruncateTitle(""), MessageTabViewModel.TruncateTitle(SubjectDisplay.StoredPlaceholder),
+            MessageTabViewModel.TruncateTitle(""), MessageTabViewModel.TruncateTitle(SubjectText.NoSubjectStored),
             MessageTabViewModel.TooltipFor(""),
             new MessageListTabViewModel().Title, new MessageListTabViewModel().Model.Tooltip,
             StartupFolderMigration.ShownLabel("AllWatched", "", "Watched Conversations"),
@@ -283,7 +283,7 @@ public class SharedMessagesTextTests
             list.Add(new OutboxItem { State = OutboxState.Pending, LastError = OutboxItem.AwaitingSignInReason }.StateDisplay);
             list.Add(new OutboxItem { Kind = OutboxKind.Draft }.StateDisplay);
             list.Add(new ConversationGroup().ToString());
-            list.Add(MessageTabViewModel.TruncateTitle(SubjectDisplay.StoredPlaceholder));
+            list.Add(MessageTabViewModel.TruncateTitle(SubjectText.NoSubjectStored));
             list.Add(new MessageListTabViewModel().Title);
             list.Add(StartupFolderMigration.ShownLabel("AllMail", "", "All Mail"));
             list.Add(StringsHelper.Format(Strings.Toast_Watched, "1"));
@@ -313,7 +313,7 @@ public class SharedMessagesTextTests
             "main table{max-width:100%;border-collapse:collapse;}main td,main th{vertical-align:top;}",
             "main img{max-width:100%;height:auto;}"] },
         { "Helpers/RowSpeechBuilder.cs", 8, [] },
-        { "Helpers/SubjectDisplay.cs", 1, ["(no subject)"] },
+        { "Helpers/SubjectText.cs", 1, ["(no subject)"] },
         { "ViewModels/MessageSaver.cs", 25, [] },
         { "Views/MessageSaveUi.cs", 15, ["*.html;*.htm", "Page.printToPDF", "data", "QuickMail", "WebView2"] },
         { "Models/MessageSaveFormat.cs", 4, [] },

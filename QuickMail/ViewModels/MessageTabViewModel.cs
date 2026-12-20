@@ -52,11 +52,11 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
     // The subject in full; empty stays empty, and the backends' stored "(no subject)" is worded
     // in the UI language.
     internal static string TooltipFor(string? subject) =>
-        string.IsNullOrWhiteSpace(subject) ? subject ?? string.Empty : SubjectDisplay.Of(subject);
+        string.IsNullOrWhiteSpace(subject) ? subject ?? string.Empty : SubjectText.Shown(subject);
 
     internal static string TruncateTitle(string? raw)
     {
-        var s = string.IsNullOrWhiteSpace(raw) ? Resources.Strings.MessageTab_Untitled : SubjectDisplay.Of(raw).Trim();
+        var s = string.IsNullOrWhiteSpace(raw) ? Resources.Strings.MessageTab_Untitled : SubjectText.Shown(raw).Trim();
         return s.Length > MaxTitleLength ? s[..MaxTitleLength] + "…" : s;
     }
 }

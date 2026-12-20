@@ -257,7 +257,7 @@ public sealed class MessageSaver
 
     /// <summary>The name a printout goes by: its subject, or a word for a message with none.</summary>
     internal static string PrintTitle(string? subject) =>
-        string.IsNullOrWhiteSpace(subject) ? Strings.MessageSaver_PrintTitleNoSubject : SubjectDisplay.Of(subject).Trim();
+        string.IsNullOrWhiteSpace(subject) ? Strings.MessageSaver_PrintTitleNoSubject : SubjectText.Shown(subject).Trim();
 
     /// <summary>Saves one message, and returns the path it was written to.</summary>
     private async Task<string> WriteOneAsync(

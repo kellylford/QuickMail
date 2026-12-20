@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Toolkit.Uwp.Notifications;
-using QuickMail.Helpers;
 using QuickMail.Models;
-using QuickMail.Resources;
+using QuickMail.Helpers;
 
 namespace QuickMail.Services;
 
@@ -90,7 +89,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
                 var m = newMessages[0];
                 var display = SenderDisplayName(m.From);
                 var sender  = string.IsNullOrWhiteSpace(display) ? accountLabel : display;
-                var subject = SubjectDisplay.Of(m.Subject);
+                var subject = SubjectText.Shown(m.Subject);
                 builder.AddArgument("messageId", m.MessageId)
                        .AddText(sender)
                        .AddText(subject);
@@ -99,7 +98,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
             }
             else
             {
-                builder.AddText(StringsHelper.Count(newMessages.Count, Strings.Toast_NewMessages_One, Strings.Toast_NewMessages_Other))
+                builder.AddText(Resources.StringsHelper.Count(newMessages.Count, Resources.Strings.Toast_NewMessages_One, Resources.Strings.Toast_NewMessages_Other))
                        .AddText(accountLabel);
             }
 
@@ -134,7 +133,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
             // Lead with the conversation, because that is what the user subscribed to — the
             // sender of any one reply is secondary here, unlike an ordinary new-mail toast.
             var conversation = ConversationBuilder.NormalizeSubject(newMessages[0].Subject ?? string.Empty);
-            conversation = SubjectDisplay.Of(conversation);
+            conversation = SubjectText.Shown(conversation);
 
             if (newMessages.Count == 1)
             {
@@ -142,14 +141,14 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
                 var display = SenderDisplayName(m.From);
                 var sender  = string.IsNullOrWhiteSpace(display) ? accountLabel : display;
                 builder.AddArgument("messageId", m.MessageId)
-                       .AddText(StringsHelper.Format(Strings.Toast_Watched, conversation))
+                       .AddText(Resources.StringsHelper.Format(Resources.Strings.Toast_Watched, conversation))
                        .AddText(sender);
                 if (!string.IsNullOrWhiteSpace(m.Preview))
                     builder.AddText(m.Preview);
             }
             else
             {
-                builder.AddText(StringsHelper.Count(newMessages.Count, Strings.Toast_NewWatched_One, Strings.Toast_NewWatched_Other))
+                builder.AddText(Resources.StringsHelper.Count(newMessages.Count, Resources.Strings.Toast_NewWatched_One, Resources.Strings.Toast_NewWatched_Other))
                        .AddText(accountLabel);
             }
 
