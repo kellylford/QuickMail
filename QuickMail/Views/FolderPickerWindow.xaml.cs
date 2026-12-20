@@ -10,6 +10,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -128,7 +129,8 @@ public partial class FolderPickerWindow : Window
         IEnumerable<AccountModel> accounts,
         IReadOnlyDictionary<Guid, List<MailFolderModel>> cachedFolders,
         IEnumerable<MailFolderModel>? virtualFolders = null,
-        string title = "Go to Folder",
+        // Null is Go to Folder's own title, which has to come from Strings at run time.
+        string? title = null,
         // The folder to open on: normally the one the user came from. Honoured by both
         // presentations. When it is not in the tree, SelectOpeningNode stands something in for it —
         // the picker never opens with nothing selected.
@@ -148,7 +150,7 @@ public partial class FolderPickerWindow : Window
         _folderRenamer = folderRenamer;
 
         InitializeComponent();
-        Title = title;
+        Title = title ?? Strings.FolderPicker_Title;
 
         // Rename Folder (#1083) only where the caller can rename: without it there is no context
         // menu to offer, so the items' DynamicResource finds nothing and they get none.
@@ -418,7 +420,7 @@ public partial class FolderPickerWindow : Window
         IEnumerable<AccountModel> accounts,
         IReadOnlyDictionary<Guid, List<MailFolderModel>> cachedFolders,
         MailFolderModel? allMailFolder,
-        string title = "Go to Folder")
+        string? title = null)
         : this(accounts, cachedFolders,
                allMailFolder != null ? new[] { allMailFolder } : null,
                title,
@@ -602,7 +604,7 @@ public partial class FolderPickerWindow : Window
             accounts,
             cachedFolders,
             virtualFolders: virtualList,
-            title: "Choose Startup Folder",
+            title: Strings.FolderPicker_StartupTitle,
             initialFolder: initial,
             useTreeView: true);
     }
@@ -863,20 +865,22 @@ public partial class FolderPickerWindow : Window
         if (Keyboard.Modifiers != ModifierKeys.Alt)
             return;
 
-        switch (key)
+        // The letters are Strings beside the button labels, so a translation that renames a button
+        // can give it a matching letter.
+        if (key == LetterKey(Strings.FolderPicker_NewFolderLetter) && NewFolderButton.Visibility == Visibility.Visible)
         {
-            case Key.N when NewFolderButton.Visibility == Visibility.Visible:
-                e.Handled = true;
-                NewFolderButton_Click(NewFolderButton, new RoutedEventArgs());
-                break;
-            case Key.O:
-                e.Handled = true;
-                Commit();
-                break;
-            case Key.C:
-                e.Handled = true;
-                DialogResult = false;
-                break;
+            e.Handled = true;
+            NewFolderButton_Click(NewFolderButton, new RoutedEventArgs());
+        }
+        else if (key == LetterKey(Strings.FolderPicker_OpenLetter))
+        {
+            e.Handled = true;
+            Commit();
+        }
+        else if (key == LetterKey(Strings.FolderPicker_CancelLetter))
+        {
+            e.Handled = true;
+            DialogResult = false;
         }
     }
 
@@ -921,7 +925,7 @@ public partial class FolderPickerWindow : Window
             // silence is how it reads to a screen reader, so name the missing input. "Where" rather
             // than "which folder": an account header is a legal parent too.
             AccessibilityHelper.Announce(
-                this, "Choose where to create the folder.",
+                this, Strings.FolderPicker_ChooseWhereToCreate,
                 category: AnnouncementCategory.Result);
             return;
         }
@@ -948,7 +952,9 @@ public partial class FolderPickerWindow : Window
             // folder was made.
             AccessibilityHelper.Announce(
                 this,
-                reason is null ? $"Could not create the folder '{name}'." : $"Could not create the folder '{name}'. {reason}",
+                reason is null
+                    ? StringsHelper.Format(Strings.FolderPicker_CouldNotCreate, name)
+                    : StringsHelper.Format(Strings.FolderPicker_CouldNotCreateBecause, name, reason),
                 category: AnnouncementCategory.Result);
             return;
         }
@@ -1091,10 +1097,10 @@ public partial class FolderPickerWindow : Window
         switch (selection)
         {
             case FolderTreeNode { IsHeader: true } header:
-                Say($"'{header.Label}' is an account, not a folder. To rename an account, use Manage Accounts.");
+                Say(StringsHelper.Format(Strings.MainVmParts_RenameRefusedAccount, header.Label));
                 return false;
             case FolderTreeNode { Folder: null } segment:
-                Say($"'{segment.Label}' is part of a folder path on the server, not a folder, so it cannot be renamed.");
+                Say(StringsHelper.Format(Strings.MainVmParts_RenameRefusedPathPart, segment.Label));
                 return false;
             case FolderTreeNode { Folder: { } nodeFolder } node:
                 folder = nodeFolder;
@@ -1105,7 +1111,7 @@ public partial class FolderPickerWindow : Window
                 label  = item.Folder.DisplayName;
                 break;
             default:
-                Say("Choose a folder to rename.");
+                Say(Strings.FolderPicker_ChooseFolderToRename);
                 return false;
         }
 
@@ -1117,7 +1123,7 @@ public partial class FolderPickerWindow : Window
 
         _renaming = folder;
         // A Label reads a single underscore as an access key, which would swallow it from "to_do".
-        RenameLabel.Content = $"New name for {label.Replace("_", "__", StringComparison.Ordinal)}:";
+        RenameLabel.Content = StringsHelper.Format(Strings.RenameFolderVm_Prompt, label.Replace("_", "__", StringComparison.Ordinal));
         RenameBox.Text = folder.DisplayName;
         SearchBox.Visibility = Visibility.Collapsed;
         RenamePanel.Visibility = Visibility.Visible;
@@ -1173,7 +1179,7 @@ public partial class FolderPickerWindow : Window
             // The renamer reports its own failures; this is for one it did not foresee, which must
             // still be heard rather than leave the box looking stuck.
             LogService.Log("FolderPicker: rename", ex);
-            var reason = $"Could not rename {folder.DisplayName}. {ex.Message}";
+            var reason = StringsHelper.Format(Strings.MainVmParts_RenameFailed, folder.DisplayName, ex.Message);
             result = new FolderRenameResult(false, reason, reason);
         }
         finally
@@ -1260,6 +1266,15 @@ public partial class FolderPickerWindow : Window
         FocusSelectedFolder();
     }
 
+    /// <summary>
+    /// The key for an Alt shortcut written as one letter in Strings; <see cref="Key.None"/> for
+    /// anything else, which then matches no key press.
+    /// </summary>
+    internal static Key LetterKey(string letter) =>
+        letter.Length == 1 && char.IsAsciiLetter(letter[0])
+            ? Key.A + (char.ToUpperInvariant(letter[0]) - 'A')
+            : Key.None;
+
     private void Say(string text) =>
         AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Result);
 
@@ -1269,7 +1284,7 @@ public partial class FolderPickerWindow : Window
         if (_renameBusy)
         {
             e.Cancel = true;
-            Say("The folder is being renamed. Wait for it to finish.");
+            Say(Strings.RenameFolder_WaitForRename);
         }
         base.OnClosing(e);
     }
@@ -1297,7 +1312,7 @@ public partial class FolderPickerWindow : Window
                     accountMailFolder,
                     account,
                     accountMailFolder.DisplayName,
-                    $"{account.AccountLabel} - {accountMailFolder.DisplayName}"));
+                    StringsHelper.Format(Strings.FolderPicker_ItemName, account.AccountLabel, accountMailFolder.DisplayName)));
             }
 
             // Graph references parents by id, so a folder's FullName is an opaque id — build a
@@ -1317,7 +1332,7 @@ public partial class FolderPickerWindow : Window
                     folder,
                     account,
                     folderPath,
-                    $"{account.AccountLabel} - {folderPath}"));
+                    StringsHelper.Format(Strings.FolderPicker_ItemName, account.AccountLabel, folderPath)));
             }
         }
     }
@@ -1420,7 +1435,7 @@ public partial class FolderPickerWindow : Window
             // hierarchy produces for a parent that is not itself a mailbox, carry no folder — there
             // is nothing to open. Say so rather than swallowing Enter and leaving the dialog looking
             // stuck.
-            AccessibilityHelper.Announce(this, "Choose a folder.", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.FolderPicker_ChooseAFolder, category: AnnouncementCategory.Result);
             return false;
         }
 

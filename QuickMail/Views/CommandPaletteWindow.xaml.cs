@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -354,7 +355,7 @@ public partial class CommandPaletteWindow : Window
             if (_reportedEmpty) return;
             _reportedEmpty = true;
             _lastReported  = null;
-            AccessibilityHelper.Announce(this, "No matching commands",
+            AccessibilityHelper.Announce(this, Strings.CommandPalette_NoMatchingCommands,
                 category: AnnouncementCategory.Result);
             return;
         }
@@ -402,8 +403,8 @@ public partial class CommandPaletteWindow : Window
         }
     }
 
-    private static string CountText(int count) =>
-        count == 1 ? "1 command" : $"{count} commands";
+    internal static string CountText(int count) =>
+        StringsHelper.Count(count, Strings.CommandPalette_CommandCount_One, Strings.CommandPalette_CommandCount_Other);
 
     /// <summary>
     /// Raises the element-selected event on the selected row, which is what a screen reader

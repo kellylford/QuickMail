@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:QuickMail.Models"
-        Title="Go to Folder"
+        xmlns:res="clr-namespace:QuickMail.Resources"
+        Title="{x:Static res:Strings.FolderPicker_Title}"
         Height="420" Width="420"
         MinHeight="220" MinWidth="300"
         WindowStartupLocation="CenterOwner"
@@ -21,11 +22,11 @@
              command registry, so F2 is written out: InputGestureText is only drawn, and
              AcceleratorKey is what a screen reader is told. -->
         <ContextMenu x:Key="PickerItemContextMenu"
-                     AutomationProperties.Name="Folder actions">
-            <MenuItem Header="_Rename Folder…"
-                      InputGestureText="F2"
-                      AutomationProperties.AcceleratorKey="F2"
-                      AutomationProperties.Name="Rename Folder"
+                     AutomationProperties.Name="{x:Static res:Strings.MainWindow_FolderActionsName}">
+            <MenuItem Header="{x:Static res:Strings.MainWindow_RenameFolder}"
+                      InputGestureText="{x:Static res:Strings.FolderPicker_RenameKeys}"
+                      AutomationProperties.AcceleratorKey="{x:Static res:Strings.FolderPicker_RenameKeys}"
+                      AutomationProperties.Name="{x:Static res:Strings.MainWindow_RenameFolderName}"
                       Click="ContextMenu_RenameFolder_Click"/>
         </ContextMenu>
     </Window.Resources>
@@ -47,7 +48,7 @@
                  Margin="0,0,0,8"
                  TextChanged="SearchBox_TextChanged"
                  PreviewKeyDown="SearchBox_PreviewKeyDown"
-                 AutomationProperties.Name="Folder search"/>
+                 AutomationProperties.Name="{x:Static res:Strings.FolderPicker_SearchName}"/>
 
         <!-- Rename Folder (#1083) happens here, inside the picker, rather than in a window of its
              own: the picker is already modal over the main window's WebView2, and a second window
@@ -71,7 +72,7 @@
              typing a folder name jumps to it (without this it matched the item's type name). -->
         <ListBox x:Name="FolderListBox"
                  Grid.Row="1"
-                 AutomationProperties.Name="Folders"
+                 AutomationProperties.Name="{x:Static res:Strings.FolderPicker_FoldersName}"
                  TextSearch.TextPath="FolderPath"
                  BorderThickness="1"
                  KeyboardNavigation.TabNavigation="Once"
@@ -123,7 +124,7 @@
         <TreeView x:Name="FolderTreeView"
                   Grid.Row="1"
                   Visibility="Collapsed"
-                  AutomationProperties.Name="Folders"
+                  AutomationProperties.Name="{x:Static res:Strings.FolderPicker_FoldersName}"
                   BorderThickness="1"
                   KeyboardNavigation.TabNavigation="Once"
                   PreviewKeyDown="FolderTreeView_PreviewKeyDown"
@@ -161,7 +162,7 @@
                                 <Condition Binding="{Binding IsHeader}" Value="True"/>
                                 <Condition Binding="{Binding AccountRootIsDestination, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
                             </MultiDataTrigger.Conditions>
-                            <Setter Property="AutomationProperties.HelpText" Value="Top level of the account"/>
+                            <Setter Property="AutomationProperties.HelpText" Value="{x:Static res:Strings.FolderPicker_AccountRootHelp}"/>
                         </MultiDataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -175,28 +176,28 @@
                  code-behind instead; the accessible name still reads "New Folder". -->
             <Button x:Name="NewFolderButton"
                     DockPanel.Dock="Left"
-                    Content="New Folder…"
+                    Content="{x:Static res:Strings.FolderPicker_NewFolder}"
                     MinWidth="90"
                     Visibility="Collapsed"
                     Click="NewFolderButton_Click"
-                    AutomationProperties.Name="New Folder"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FolderPicker_NewFolderName}"/>
             <!-- Open and Cancel carry no access-key underscore for the same reason as New Folder
                  above: a bare "o" or "c" typed for type-ahead in the list or tree would activate
                  the button (Cancel would close the picker). Enter (IsDefault), Escape (IsCancel),
                  and explicit Alt+O / Alt+C in code-behind keep both reachable from the keyboard. -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="OpenButton"
-                        Content="Open"
+                        Content="{x:Static res:Strings.FolderPicker_Open}"
                         IsDefault="True"
                         MinWidth="75"
                         Margin="0,0,6,0"
                         Click="OpenButton_Click"
-                        AutomationProperties.Name="Open selected folder"/>
+                        AutomationProperties.Name="{x:Static res:Strings.FolderPicker_OpenName}"/>
                 <Button x:Name="CancelButton"
-                        Content="Cancel"
+                        Content="{x:Static res:Strings.Common_Cancel}"
                         IsCancel="True"
                         MinWidth="75"
-                        AutomationProperties.Name="Cancel"/>
+                        AutomationProperties.Name="{x:Static res:Strings.Common_Cancel}"/>
             </StackPanel>
         </DockPanel>
 

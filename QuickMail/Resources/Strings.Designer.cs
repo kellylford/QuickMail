@@ -2245,6 +2245,465 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Accounts to searc_h:.
+        /// </summary>
+        public static string AdvancedSearch_AccountsToSearch {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_AccountsToSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts to search.
+        /// </summary>
+        public static string AdvancedSearch_AccountsToSearchName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_AccountsToSearchName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also search the _mail server.
+        /// </summary>
+        public static string AdvancedSearch_AlsoSearchServer {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_AlsoSearchServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachment _name:.
+        /// </summary>
+        public static string AdvancedSearch_AttachmentName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_AttachmentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachment name.
+        /// </summary>
+        public static string AdvancedSearch_AttachmentNameName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_AttachmentNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Body:.
+        /// </summary>
+        public static string AdvancedSearch_Body {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Body", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Body.
+        /// </summary>
+        public static string AdvancedSearch_BodyName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_BodyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cc:.
+        /// </summary>
+        public static string AdvancedSearch_Cc {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Cc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cc.
+        /// </summary>
+        public static string AdvancedSearch_CcName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_CcName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear.
+        /// </summary>
+        public static string AdvancedSearch_Clear {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string AdvancedSearch_Close {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Fields.
+        /// </summary>
+        public static string AdvancedSearch_CmdClearFields {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_CmdClearFields", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Advanced Search.
+        /// </summary>
+        public static string AdvancedSearch_CmdClose {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        public static string AdvancedSearch_CmdSearch {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_CmdSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not search..
+        /// </summary>
+        public static string AdvancedSearch_CouldNotSearch {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_CouldNotSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every folder of these accounts.
+        /// </summary>
+        public static string AdvancedSearch_EveryFolderOfTheseAccounts {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_EveryFolderOfTheseAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to F_lag:.
+        /// </summary>
+        public static string AdvancedSearch_Flag {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Flag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flag.
+        /// </summary>
+        public static string AdvancedSearch_FlagName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_FlagName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _From:.
+        /// </summary>
+        public static string AdvancedSearch_From {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string AdvancedSearch_FromName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_FromName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Has _attachments.
+        /// </summary>
+        public static string AdvancedSearch_HasAttachments {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_HasAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Look in.
+        /// </summary>
+        public static string AdvancedSearch_LookIn {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_LookIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages found..
+        /// </summary>
+        public static string AdvancedSearch_NoMessagesFound {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_NoMessagesFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages found on this computer, and could not search the server..
+        /// </summary>
+        public static string AdvancedSearch_NoneAndServerFailed {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_NoneAndServerFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages found on this computer. Check Also search the mail server to look there too..
+        /// </summary>
+        public static string AdvancedSearch_NoneOnThisComputer {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_NoneOnThisComputer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No messages found. No account&apos;s mail server could be searched..
+        /// </summary>
+        public static string AdvancedSearch_NoServerSearched {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_NoServerSearched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Read state:.
+        /// </summary>
+        public static string AdvancedSearch_ReadState {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReadState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read state.
+        /// </summary>
+        public static string AdvancedSearch_ReadStateName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReadStateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recei_ved from:.
+        /// </summary>
+        public static string AdvancedSearch_ReceivedFrom {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReceivedFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Received from.
+        /// </summary>
+        public static string AdvancedSearch_ReceivedFromName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReceivedFromName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Received _up to:.
+        /// </summary>
+        public static string AdvancedSearch_ReceivedUpTo {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReceivedUpTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Received up to.
+        /// </summary>
+        public static string AdvancedSearch_ReceivedUpToName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ReceivedUpToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        public static string AdvancedSearch_Search {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Search", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Subject:.
+        /// </summary>
+        public static string AdvancedSearch_Subject {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Subject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject.
+        /// </summary>
+        public static string AdvancedSearch_SubjectName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_SubjectName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced Search.
+        /// </summary>
+        public static string AdvancedSearch_Title {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _To:.
+        /// </summary>
+        public static string AdvancedSearch_To {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_To", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string AdvancedSearch_ToName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_ToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Words anywhere:.
+        /// </summary>
+        public static string AdvancedSearch_WordsAnywhere {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_WordsAnywhere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Words anywhere.
+        /// </summary>
+        public static string AdvancedSearch_WordsAnywhereName {
+            get {
+                return ResourceManager.GetString("AdvancedSearch_WordsAnywhereName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose at least one account to search..
+        /// </summary>
+        public static string AdvancedSearchVm_ChooseAnAccount {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_ChooseAnAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Received to date is before the Received from date..
+        /// </summary>
+        public static string AdvancedSearchVm_DatesReversed {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_DatesReversed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter something to search for..
+        /// </summary>
+        public static string AdvancedSearchVm_EnterSomething {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_EnterSomething", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged.
+        /// </summary>
+        public static string AdvancedSearchVm_Flagged {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_Flagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged or not.
+        /// </summary>
+        public static string AdvancedSearchVm_FlaggedOrNot {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_FlaggedOrNot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not flagged.
+        /// </summary>
+        public static string AdvancedSearchVm_NotFlagged {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_NotFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read.
+        /// </summary>
+        public static string AdvancedSearchVm_Read {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_Read", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read or unread.
+        /// </summary>
+        public static string AdvancedSearchVm_ReadOrUnread {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_ReadOrUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This folder.
+        /// </summary>
+        public static string AdvancedSearchVm_ThisFolder {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_ThisFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This folder ({0}).
+        /// </summary>
+        public static string AdvancedSearchVm_ThisFolderNamed {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_ThisFolderNamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unread.
+        /// </summary>
+        public static string AdvancedSearchVm_Unread {
+            get {
+                return ResourceManager.GetString("AdvancedSearchVm_Unread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Calendar_SourceAccount {
@@ -2268,6 +2727,78 @@ namespace QuickMail.Resources {
         public static string Calendar_SourceLocal {
             get {
                 return ResourceManager.GetString("Calendar_SourceLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} command.
+        /// </summary>
+        public static string CommandPalette_CommandCount_One {
+            get {
+                return ResourceManager.GetString("CommandPalette_CommandCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} commands.
+        /// </summary>
+        public static string CommandPalette_CommandCount_Other {
+            get {
+                return ResourceManager.GetString("CommandPalette_CommandCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Commands.
+        /// </summary>
+        public static string CommandPalette_CommandsName {
+            get {
+                return ResourceManager.GetString("CommandPalette_CommandsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter commands.
+        /// </summary>
+        public static string CommandPalette_FilterName {
+            get {
+                return ResourceManager.GetString("CommandPalette_FilterName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No matching commands.
+        /// </summary>
+        public static string CommandPalette_NoMatchingCommands {
+            get {
+                return ResourceManager.GetString("CommandPalette_NoMatchingCommands", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Command Palette.
+        /// </summary>
+        public static string CommandPalette_Title {
+            get {
+                return ResourceManager.GetString("CommandPalette_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {2} of {0}.
+        /// </summary>
+        public static string CommandPaletteVm_ActiveSummary_One {
+            get {
+                return ResourceManager.GetString("CommandPaletteVm_ActiveSummary_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {2} of {0}.
+        /// </summary>
+        public static string CommandPaletteVm_ActiveSummary_Other {
+            get {
+                return ResourceManager.GetString("CommandPaletteVm_ActiveSummary_Other", resourceCulture);
             }
         }
         
@@ -6039,6 +6570,177 @@ namespace QuickMail.Resources {
         public static string EventEditorVm_UnitYears_Other {
             get {
                 return ResourceManager.GetString("EventEditorVm_UnitYears_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Top level of the account.
+        /// </summary>
+        public static string FolderPicker_AccountRootHelp {
+            get {
+                return ResourceManager.GetString("FolderPicker_AccountRootHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C.
+        /// </summary>
+        public static string FolderPicker_CancelLetter {
+            get {
+                return ResourceManager.GetString("FolderPicker_CancelLetter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder..
+        /// </summary>
+        public static string FolderPicker_ChooseAFolder {
+            get {
+                return ResourceManager.GetString("FolderPicker_ChooseAFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder to rename..
+        /// </summary>
+        public static string FolderPicker_ChooseFolderToRename {
+            get {
+                return ResourceManager.GetString("FolderPicker_ChooseFolderToRename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose where to create the folder..
+        /// </summary>
+        public static string FolderPicker_ChooseWhereToCreate {
+            get {
+                return ResourceManager.GetString("FolderPicker_ChooseWhereToCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not create the folder &apos;{0}&apos;..
+        /// </summary>
+        public static string FolderPicker_CouldNotCreate {
+            get {
+                return ResourceManager.GetString("FolderPicker_CouldNotCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not create the folder &apos;{0}&apos;. {1}.
+        /// </summary>
+        public static string FolderPicker_CouldNotCreateBecause {
+            get {
+                return ResourceManager.GetString("FolderPicker_CouldNotCreateBecause", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folders.
+        /// </summary>
+        public static string FolderPicker_FoldersName {
+            get {
+                return ResourceManager.GetString("FolderPicker_FoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} - {1}.
+        /// </summary>
+        public static string FolderPicker_ItemName {
+            get {
+                return ResourceManager.GetString("FolderPicker_ItemName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Folder….
+        /// </summary>
+        public static string FolderPicker_NewFolder {
+            get {
+                return ResourceManager.GetString("FolderPicker_NewFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to N.
+        /// </summary>
+        public static string FolderPicker_NewFolderLetter {
+            get {
+                return ResourceManager.GetString("FolderPicker_NewFolderLetter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Folder.
+        /// </summary>
+        public static string FolderPicker_NewFolderName {
+            get {
+                return ResourceManager.GetString("FolderPicker_NewFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        public static string FolderPicker_Open {
+            get {
+                return ResourceManager.GetString("FolderPicker_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to O.
+        /// </summary>
+        public static string FolderPicker_OpenLetter {
+            get {
+                return ResourceManager.GetString("FolderPicker_OpenLetter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open selected folder.
+        /// </summary>
+        public static string FolderPicker_OpenName {
+            get {
+                return ResourceManager.GetString("FolderPicker_OpenName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to F2.
+        /// </summary>
+        public static string FolderPicker_RenameKeys {
+            get {
+                return ResourceManager.GetString("FolderPicker_RenameKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder search.
+        /// </summary>
+        public static string FolderPicker_SearchName {
+            get {
+                return ResourceManager.GetString("FolderPicker_SearchName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Startup Folder.
+        /// </summary>
+        public static string FolderPicker_StartupTitle {
+            get {
+                return ResourceManager.GetString("FolderPicker_StartupTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Folder.
+        /// </summary>
+        public static string FolderPicker_Title {
+            get {
+                return ResourceManager.GetString("FolderPicker_Title", resourceCulture);
             }
         }
         
@@ -18454,6 +19156,78 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string NewFolder_Cancel {
+            get {
+                return ResourceManager.GetString("NewFolder_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string NewFolder_CancelName {
+            get {
+                return ResourceManager.GetString("NewFolder_CancelName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a name for the new folder.
+        /// </summary>
+        public static string NewFolder_FolderNameHelp {
+            get {
+                return ResourceManager.GetString("NewFolder_FolderNameHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder name.
+        /// </summary>
+        public static string NewFolder_FolderNameName {
+            get {
+                return ResourceManager.GetString("NewFolder_FolderNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _OK.
+        /// </summary>
+        public static string NewFolder_Ok {
+            get {
+                return ResourceManager.GetString("NewFolder_Ok", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create folder.
+        /// </summary>
+        public static string NewFolder_OkName {
+            get {
+                return ResourceManager.GetString("NewFolder_OkName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Parent folder: {0}.
+        /// </summary>
+        public static string NewFolder_ParentFolder {
+            get {
+                return ResourceManager.GetString("NewFolder_ParentFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Folder.
+        /// </summary>
+        public static string NewFolder_Title {
+            get {
+                return ResourceManager.GetString("NewFolder_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0}, {1}.
         /// </summary>
         public static string PeopleSentTo_Row {
@@ -18765,6 +19539,60 @@ namespace QuickMail.Resources {
         public static string Providers_YahooAppPasswordHint {
             get {
                 return ResourceManager.GetString("Providers_YahooAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string RenameFolder_CmdCancel {
+            get {
+                return ResourceManager.GetString("RenameFolder_CmdCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename.
+        /// </summary>
+        public static string RenameFolder_CmdRename {
+            get {
+                return ResourceManager.GetString("RenameFolder_CmdRename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rename.
+        /// </summary>
+        public static string RenameFolder_Rename {
+            get {
+                return ResourceManager.GetString("RenameFolder_Rename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Folder.
+        /// </summary>
+        public static string RenameFolder_Title {
+            get {
+                return ResourceManager.GetString("RenameFolder_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The folder is being renamed. Wait for it to finish..
+        /// </summary>
+        public static string RenameFolder_WaitForRename {
+            get {
+                return ResourceManager.GetString("RenameFolder_WaitForRename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New name for {0}:.
+        /// </summary>
+        public static string RenameFolderVm_Prompt {
+            get {
+                return ResourceManager.GetString("RenameFolderVm_Prompt", resourceCulture);
             }
         }
         

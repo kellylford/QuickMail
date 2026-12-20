@@ -40,8 +40,8 @@ public class AdvancedSearchViewModelTests
         vm.Subject = "\"quarterly report\"";
         vm.Attachment = "pdf";
         vm.HasAttachments = true;
-        vm.ReadState = AdvancedSearchViewModel.ReadChoices[1];
-        vm.FlagState = AdvancedSearchViewModel.FlagChoices[2];
+        vm.ReadState = vm.ReadOptions[1];
+        vm.FlagState = vm.FlagOptions[2];
         vm.ReceivedFrom = new DateTime(2026, 1, 15);
         vm.ReceivedTo = new DateTime(2026, 1, 31);
 
