@@ -6574,6 +6574,276 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string ExportSettings_CmdClose {
+            get {
+                return ResourceManager.GetString("ExportSettings_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export….
+        /// </summary>
+        public static string ExportSettings_CmdExport {
+            get {
+                return ResourceManager.GetString("ExportSettings_CmdExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settings could not be exported. {0}.
+        /// </summary>
+        public static string ExportSettings_CouldNotExport {
+            get {
+                return ResourceManager.GetString("ExportSettings_CouldNotExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Export….
+        /// </summary>
+        public static string ExportSettings_Export {
+            get {
+                return ResourceManager.GetString("ExportSettings_Export", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail settings.
+        /// </summary>
+        public static string ExportSettings_FileType {
+            get {
+                return ResourceManager.GetString("ExportSettings_FileType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Summary.
+        /// </summary>
+        public static string ExportSettings_SummaryName {
+            get {
+                return ResourceManager.GetString("ExportSettings_SummaryName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export Settings.
+        /// </summary>
+        public static string ExportSettings_Title {
+            get {
+                return ResourceManager.GetString("ExportSettings_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What _to export:.
+        /// </summary>
+        public static string ExportSettings_WhatToExport {
+            get {
+                return ResourceManager.GetString("ExportSettings_WhatToExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What to export.
+        /// </summary>
+        public static string ExportSettings_WhatToExportName {
+            get {
+                return ResourceManager.GetString("ExportSettings_WhatToExportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Local Calendar could not be read here and was not included..
+        /// </summary>
+        public static string ExportSettingsVm_CalendarNotIncluded {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CalendarNotIncluded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts and signatures.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryAccounts {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address book.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryAddressBook {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Themes and message list layout.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryAppearance {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryAppearance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard shortcuts.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryKeyboard {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryKeyboard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryLocalCalendar {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryLocalCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preferences and custom dictionary.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryPreferences {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryPreferences", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules, saved views, flags and watched conversations.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryRulesAndViews {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryRulesAndViews", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message templates.
+        /// </summary>
+        public static string ExportSettingsVm_CategoryTemplates {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_CategoryTemplates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings exported. {0} category, {1}..
+        /// </summary>
+        public static string ExportSettingsVm_Exported_One {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Exported_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings exported. {0} categories, {1}..
+        /// </summary>
+        public static string ExportSettingsVm_Exported_Other {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Exported_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file will contain {0}..
+        /// </summary>
+        public static string ExportSettingsVm_FileWillContain {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_FileWillContain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to email addresses, server names and signatures.
+        /// </summary>
+        public static string ExportSettingsVm_HoldsAccounts {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_HoldsAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to your address book.
+        /// </summary>
+        public static string ExportSettingsVm_HoldsAddressBook {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_HoldsAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to your Local Calendar.
+        /// </summary>
+        public static string ExportSettingsVm_HoldsLocalCalendar {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_HoldsLocalCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} kilobytes.
+        /// </summary>
+        public static string ExportSettingsVm_Kilobytes_One {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Kilobytes_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} kilobytes.
+        /// </summary>
+        public static string ExportSettingsVm_Kilobytes_Other {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Kilobytes_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}.
+        /// </summary>
+        public static string ExportSettingsVm_ListAnd {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_ListAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It never contains passwords or sign-ins. Mail is not included: it comes back from your mail servers, apart from POP3 mail that is not left on the server, and unsent mail in the Outbox..
+        /// </summary>
+        public static string ExportSettingsVm_NeverContains {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_NeverContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} selected..
+        /// </summary>
+        public static string ExportSettingsVm_Selected_One {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Selected_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} selected..
+        /// </summary>
+        public static string ExportSettingsVm_Selected_Other {
+            get {
+                return ResourceManager.GetString("ExportSettingsVm_Selected_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Top level of the account.
         /// </summary>
         public static string FolderPicker_AccountRootHelp {
@@ -7137,6 +7407,537 @@ namespace QuickMail.Resources {
         public static string Groups_Renamed {
             get {
                 return ResourceManager.GetString("Groups_Renamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Accounts:.
+        /// </summary>
+        public static string ImportSettings_Accounts {
+            get {
+                return ResourceManager.GetString("ImportSettings_Accounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts.
+        /// </summary>
+        public static string ImportSettings_AccountsName {
+            get {
+                return ResourceManager.GetString("ImportSettings_AccountsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string ImportSettings_CmdClose {
+            get {
+                return ResourceManager.GetString("ImportSettings_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import and Restart.
+        /// </summary>
+        public static string ImportSettings_CmdImportAndRestart {
+            get {
+                return ResourceManager.GetString("ImportSettings_CmdImportAndRestart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settings file could not be copied into your QuickMail data folder. {0}.
+        /// </summary>
+        public static string ImportSettings_CouldNotStage {
+            get {
+                return ResourceManager.GetString("ImportSettings_CouldNotStage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Import and Restart.
+        /// </summary>
+        public static string ImportSettings_ImportAndRestart {
+            get {
+                return ResourceManager.GetString("ImportSettings_ImportAndRestart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import preview.
+        /// </summary>
+        public static string ImportSettings_PreviewName {
+            get {
+                return ResourceManager.GetString("ImportSettings_PreviewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Settings.
+        /// </summary>
+        public static string ImportSettings_Title {
+            get {
+                return ResourceManager.GetString("ImportSettings_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _What will be imported:.
+        /// </summary>
+        public static string ImportSettings_WhatWillBeImported {
+            get {
+                return ResourceManager.GetString("ImportSettings_WhatWillBeImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What will be imported.
+        /// </summary>
+        public static string ImportSettings_WhatWillBeImportedName {
+            get {
+                return ResourceManager.GetString("ImportSettings_WhatWillBeImportedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} account.
+        /// </summary>
+        public static string ImportSettingsVm_Accounts_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Accounts_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} accounts.
+        /// </summary>
+        public static string ImportSettingsVm_Accounts_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Accounts_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, none removed.
+        /// </summary>
+        public static string ImportSettingsVm_AccountsDetail {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_AccountsDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} will be added and {1} updated; no account is removed..
+        /// </summary>
+        public static string ImportSettingsVm_AccountsWillChange {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_AccountsWillChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}, replacing the {2} and {3} here; synced contacts are kept.
+        /// </summary>
+        public static string ImportSettingsVm_AddressBookDetail {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_AddressBookDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to another computer.
+        /// </summary>
+        public static string ImportSettingsVm_AnotherComputer {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_AnotherComputer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} appointment.
+        /// </summary>
+        public static string ImportSettingsVm_Appointments_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Appointments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} appointments.
+        /// </summary>
+        public static string ImportSettingsVm_Appointments_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Appointments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, added or updated, never removed.
+        /// </summary>
+        public static string ImportSettingsVm_CalendarDetail {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_CalendarDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string ImportSettingsVm_CategoryLine {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_CategoryLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contact.
+        /// </summary>
+        public static string ImportSettingsVm_Contacts_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Contacts_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contacts.
+        /// </summary>
+        public static string ImportSettingsVm_Contacts_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Contacts_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be opened. {0}.
+        /// </summary>
+        public static string ImportSettingsVm_CouldNotOpen {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_CouldNotOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom sounds: {0}, added; any with the same name as one here keeps the one here.
+        /// </summary>
+        public static string ImportSettingsVm_CustomSoundsLine {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_CustomSoundsLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This settings file is damaged: {0} could not be read..
+        /// </summary>
+        public static string ImportSettingsVm_Damaged {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Damaged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} group.
+        /// </summary>
+        public static string ImportSettingsVm_Groups_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Groups_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} groups.
+        /// </summary>
+        public static string ImportSettingsVm_Groups_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Groups_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Importing replaces the other settings listed with the ones in the file. A copy of your current settings is kept, and QuickMail restarts to finish..
+        /// </summary>
+        public static string ImportSettingsVm_ImportingReplaces {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_ImportingReplaces", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, in place of the {1} here.
+        /// </summary>
+        public static string ImportSettingsVm_InPlaceOf {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_InPlaceOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}, in place of the {2} and {3} here.
+        /// </summary>
+        public static string ImportSettingsVm_InPlaceOfTwo {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_InPlaceOfTwo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file was made by a newer version of QuickMail. Update QuickMail and try again..
+        /// </summary>
+        public static string ImportSettingsVm_MadeByNewer {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_MadeByNewer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file was made by a newer version of QuickMail ({0}). Update QuickMail and try again..
+        /// </summary>
+        public static string ImportSettingsVm_MadeByNewerVersion {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_MadeByNewerVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file could not be read as a QuickMail settings file..
+        /// </summary>
+        public static string ImportSettingsVm_NotASettingsFile {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_NotASettingsFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to replaced, apart from settings that belong to this computer.
+        /// </summary>
+        public static string ImportSettingsVm_OtherDetail {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_OtherDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to replaced, including every sound scheme here, apart from settings that belong to this computer.
+        /// </summary>
+        public static string ImportSettingsVm_PreferencesDetail {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_PreferencesDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to it matches more than one account on this computer.
+        /// </summary>
+        public static string ImportSettingsVm_ReasonAmbiguous {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_ReasonAmbiguous", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to this computer also has this address as a different kind of account.
+        /// </summary>
+        public static string ImportSettingsVm_ReasonOtherKind {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_ReasonOtherKind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the account it belongs to is not being imported.
+        /// </summary>
+        public static string ImportSettingsVm_ReasonParentNotImported {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_ReasonParentNotImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, replacing the {1} here.
+        /// </summary>
+        public static string ImportSettingsVm_Replacing {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Replacing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}, replacing the {2} and {3} here.
+        /// </summary>
+        public static string ImportSettingsVm_ReplacingTwo {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_ReplacingTwo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, will be added.
+        /// </summary>
+        public static string ImportSettingsVm_RowAdded {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_RowAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, will be added; {1}.
+        /// </summary>
+        public static string ImportSettingsVm_RowAddedBecause {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_RowAddedBecause", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, already on this computer, settings will be updated.
+        /// </summary>
+        public static string ImportSettingsVm_RowMatched {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_RowMatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, not on this computer and not in the file.
+        /// </summary>
+        public static string ImportSettingsVm_RowNotInFile {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_RowNotInFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, skipped: {1}.
+        /// </summary>
+        public static string ImportSettingsVm_RowSkipped {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_RowSkipped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rule.
+        /// </summary>
+        public static string ImportSettingsVm_Rules_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Rules_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rules.
+        /// </summary>
+        public static string ImportSettingsVm_Rules_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Rules_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} saved view.
+        /// </summary>
+        public static string ImportSettingsVm_SavedViews_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_SavedViews_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} saved views.
+        /// </summary>
+        public static string ImportSettingsVm_SavedViews_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_SavedViews_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings from {0}..
+        /// </summary>
+        public static string ImportSettingsVm_SettingsFrom {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_SettingsFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings from {0}, saved {1}..
+        /// </summary>
+        public static string ImportSettingsVm_SettingsFromSaved {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_SettingsFromSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} customized shortcut.
+        /// </summary>
+        public static string ImportSettingsVm_Shortcuts_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Shortcuts_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} customized shortcuts.
+        /// </summary>
+        public static string ImportSettingsVm_Shortcuts_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Shortcuts_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sound.
+        /// </summary>
+        public static string ImportSettingsVm_Sounds_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Sounds_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sounds.
+        /// </summary>
+        public static string ImportSettingsVm_Sounds_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Sounds_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} template.
+        /// </summary>
+        public static string ImportSettingsVm_Templates_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Templates_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} templates.
+        /// </summary>
+        public static string ImportSettingsVm_Templates_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Templates_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} custom theme.
+        /// </summary>
+        public static string ImportSettingsVm_Themes_One {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Themes_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} custom themes.
+        /// </summary>
+        public static string ImportSettingsVm_Themes_Other {
+            get {
+                return ResourceManager.GetString("ImportSettingsVm_Themes_Other", resourceCulture);
             }
         }
         
@@ -22972,6 +23773,393 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Accounts to _sign in:.
+        /// </summary>
+        public static string SettingsImported_AccountsToSignIn {
+            get {
+                return ResourceManager.GetString("SettingsImported_AccountsToSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts to sign in.
+        /// </summary>
+        public static string SettingsImported_AccountsToSignInName {
+            get {
+                return ResourceManager.GetString("SettingsImported_AccountsToSignInName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string SettingsImported_Close {
+            get {
+                return ResourceManager.GetString("SettingsImported_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string SettingsImported_CmdClose {
+            get {
+                return ResourceManager.GetString("SettingsImported_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Report.
+        /// </summary>
+        public static string SettingsImported_CmdCopyReport {
+            get {
+                return ResourceManager.GetString("SettingsImported_CmdCopyReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign In.
+        /// </summary>
+        public static string SettingsImported_CmdSignIn {
+            get {
+                return ResourceManager.GetString("SettingsImported_CmdSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy Report.
+        /// </summary>
+        public static string SettingsImported_CopyReport {
+            get {
+                return ResourceManager.GetString("SettingsImported_CopyReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the report. {0}.
+        /// </summary>
+        public static string SettingsImported_CouldNotCopy {
+            get {
+                return ResourceManager.GetString("SettingsImported_CouldNotCopy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Password:.
+        /// </summary>
+        public static string SettingsImported_Password {
+            get {
+                return ResourceManager.GetString("SettingsImported_Password", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password.
+        /// </summary>
+        public static string SettingsImported_PasswordName {
+            get {
+                return ResourceManager.GetString("SettingsImported_PasswordName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report copied..
+        /// </summary>
+        public static string SettingsImported_ReportCopied {
+            get {
+                return ResourceManager.GetString("SettingsImported_ReportCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import report.
+        /// </summary>
+        public static string SettingsImported_ReportName {
+            get {
+                return ResourceManager.GetString("SettingsImported_ReportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign _In.
+        /// </summary>
+        public static string SettingsImported_SignIn {
+            get {
+                return ResourceManager.GetString("SettingsImported_SignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your settings arrived without passwords. Choose an account and press Enter to sign in..
+        /// </summary>
+        public static string SettingsImported_SignInHint {
+            get {
+                return ResourceManager.GetString("SettingsImported_SignInHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was not imported: {1}..
+        /// </summary>
+        public static string SettingsImportedVm_AccountNotImported {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_AccountNotImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accounts: {0} added, {1} updated..
+        /// </summary>
+        public static string SettingsImportedVm_AccountsLine {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_AccountsLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address book: {0}, {1}..
+        /// </summary>
+        public static string SettingsImportedVm_AddressBookLine {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_AddressBookLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A copy of your previous settings is in the folder {0} in your QuickMail data folder..
+        /// </summary>
+        public static string SettingsImportedVm_BackupIn {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_BackupIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar: the appointments could not be added..
+        /// </summary>
+        public static string SettingsImportedVm_CalendarFailed {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CalendarFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar: the appointments could not be added. They are kept in {0} in your QuickMail data folder; File, Import Calendar File can bring them in..
+        /// </summary>
+        public static string SettingsImportedVm_CalendarFailedKept {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CalendarFailedKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Local Calendar from your imported settings..
+        /// </summary>
+        public static string SettingsImportedVm_CalendarHeading {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CalendarHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar: {1} added, {0} updated..
+        /// </summary>
+        public static string SettingsImportedVm_CalendarLine_One {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CalendarLine_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar: {1} added, {0} updated..
+        /// </summary>
+        public static string SettingsImportedVm_CalendarLine_Other {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CalendarLine_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The import could not be completed. {0}.
+        /// </summary>
+        public static string SettingsImportedVm_CouldNotComplete {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CouldNotComplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your current settings could not be copied before importing, so nothing was changed. {0}.
+        /// </summary>
+        public static string SettingsImportedVm_CouldNotCopyCurrent {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CouldNotCopyCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your current settings could not be read before importing, so nothing was changed. {0}.
+        /// </summary>
+        public static string SettingsImportedVm_CouldNotReadCurrent {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_CouldNotReadCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The import failed, and these could not be put back: {0}. Copy them back by hand from the folder {1} in your QuickMail data folder, with QuickMail closed. {2}.
+        /// </summary>
+        public static string SettingsImportedVm_FailedNotRestored {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_FailedNotRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The import failed and your previous settings were restored from {0}. {1}.
+        /// </summary>
+        public static string SettingsImportedVm_FailedRestored {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_FailedRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings imported from {0}..
+        /// </summary>
+        public static string SettingsImportedVm_ImportedFrom {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_ImportedFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} group member synced from a server could not be found here and was left out..
+        /// </summary>
+        public static string SettingsImportedVm_MembersLeftOut_One {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_MembersLeftOut_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} group members synced from a server could not be found here and were left out..
+        /// </summary>
+        public static string SettingsImportedVm_MembersLeftOut_Other {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_MembersLeftOut_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings were not imported..
+        /// </summary>
+        public static string SettingsImportedVm_NotImported {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_NotImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preferences and custom dictionary: updated. Settings that belong to this computer were kept..
+        /// </summary>
+        public static string SettingsImportedVm_PreferencesLine {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_PreferencesLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turned off a rule for an account that is not on this computer: {1}..
+        /// </summary>
+        public static string SettingsImportedVm_RulesTurnedOff_One {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_RulesTurnedOff_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turned off rules for an account that is not on this computer: {1}..
+        /// </summary>
+        public static string SettingsImportedVm_RulesTurnedOff_Other {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_RulesTurnedOff_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom sounds: {0} added..
+        /// </summary>
+        public static string SettingsImportedVm_SoundsAdded {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_SoundsAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom sounds: {1} added, {0} already here kept..
+        /// </summary>
+        public static string SettingsImportedVm_SoundsAddedKept_One {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_SoundsAddedKept_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom sounds: {1} added, {0} already here kept..
+        /// </summary>
+        public static string SettingsImportedVm_SoundsAddedKept_Other {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_SoundsAddedKept_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar Imported.
+        /// </summary>
+        public static string SettingsImportedVm_TitleCalendarImported {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_TitleCalendarImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings Imported.
+        /// </summary>
+        public static string SettingsImportedVm_TitleImported {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_TitleImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings Not Imported.
+        /// </summary>
+        public static string SettingsImportedVm_TitleNotImported {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_TitleNotImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removed folders of an account that is not on this computer from the saved view: {1}..
+        /// </summary>
+        public static string SettingsImportedVm_ViewFoldersRemoved_One {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_ViewFoldersRemoved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removed folders of an account that is not on this computer from the saved views: {1}..
+        /// </summary>
+        public static string SettingsImportedVm_ViewFoldersRemoved_Other {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_ViewFoldersRemoved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Couldn&apos;t clear the recent folders. {0}.
         /// </summary>
         public static string SettingsVm_ClearRecentFoldersFailed {
@@ -23931,6 +25119,2247 @@ namespace QuickMail.Resources {
         public static string Tabs_Opened {
             get {
                 return ResourceManager.GetString("Tabs_Opened", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to a {0}.
+        /// </summary>
+        public static string ThemeDescriber_A {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_A", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A {0}.
+        /// </summary>
+        public static string ThemeDescriber_ACapital {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ACapital", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accent.
+        /// </summary>
+        public static string ThemeDescriber_Accent {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Accent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subtle accent.
+        /// </summary>
+        public static string ThemeDescriber_AccentSubtle {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_AccentSubtle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to soft accent fills, such as hover backgrounds.
+        /// </summary>
+        public static string ThemeDescriber_AccentSubtleUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_AccentSubtleUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to primary highlights — default buttons and the unread marker.
+        /// </summary>
+        public static string ThemeDescriber_AccentUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_AccentUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to an {0}.
+        /// </summary>
+        public static string ThemeDescriber_An {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_An", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An {0}.
+        /// </summary>
+        public static string ThemeDescriber_AnCapital {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_AnCapital", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to black.
+        /// </summary>
+        public static string ThemeDescriber_Black {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Black", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to blue.
+        /// </summary>
+        public static string ThemeDescriber_Blue {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Blue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Border.
+        /// </summary>
+        public static string ThemeDescriber_Border {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Border", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subtle border.
+        /// </summary>
+        public static string ThemeDescriber_BorderSubtle {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_BorderSubtle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to faint dividers, such as between list rows.
+        /// </summary>
+        public static string ThemeDescriber_BorderSubtleUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_BorderSubtleUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to lines around controls and between panels.
+        /// </summary>
+        public static string ThemeDescriber_BorderUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_BorderUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toolbar background.
+        /// </summary>
+        public static string ThemeDescriber_ChromeBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ChromeBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the menu bar, toolbars, and the status bar.
+        /// </summary>
+        public static string ThemeDescriber_ChromeBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ChromeBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code font: {0}..
+        /// </summary>
+        public static string ThemeDescriber_CodeFont {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_CodeFont", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}, like {2}).
+        /// </summary>
+        public static string ThemeDescriber_Color {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Color", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to cool.
+        /// </summary>
+        public static string ThemeDescriber_Cool {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Cool", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to cyan.
+        /// </summary>
+        public static string ThemeDescriber_Cyan {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Cyan", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to dark.
+        /// </summary>
+        public static string ThemeDescriber_Dark {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Dark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — a dark theme..
+        /// </summary>
+        public static string ThemeDescriber_DarkTheme {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_DarkTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string ThemeDescriber_Error {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error background.
+        /// </summary>
+        public static string ThemeDescriber_ErrorBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ErrorBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the fill behind error messages.
+        /// </summary>
+        public static string ThemeDescriber_ErrorBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ErrorBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to error text and icons.
+        /// </summary>
+        public static string ThemeDescriber_ErrorUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ErrorUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus outline.
+        /// </summary>
+        public static string ThemeDescriber_FocusIndicator {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_FocusIndicator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the keyboard focus rectangle around the focused control.
+        /// </summary>
+        public static string ThemeDescriber_FocusIndicatorUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_FocusIndicatorUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fonts.
+        /// </summary>
+        public static string ThemeDescriber_Fonts {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Fonts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to gray.
+        /// </summary>
+        public static string ThemeDescriber_Gray {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Gray", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to green.
+        /// </summary>
+        public static string ThemeDescriber_Green {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Green", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hyperlink.
+        /// </summary>
+        public static string ThemeDescriber_Hyperlink {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Hyperlink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to clickable links in messages and text.
+        /// </summary>
+        public static string ThemeDescriber_HyperlinkUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_HyperlinkUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to indigo.
+        /// </summary>
+        public static string ThemeDescriber_Indigo {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Indigo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Information.
+        /// </summary>
+        public static string ThemeDescriber_Info {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Info", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Information background.
+        /// </summary>
+        public static string ThemeDescriber_InfoBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InfoBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the fill behind informational messages.
+        /// </summary>
+        public static string ThemeDescriber_InfoBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InfoBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to informational text and icons.
+        /// </summary>
+        public static string ThemeDescriber_InfoUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InfoUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Input background.
+        /// </summary>
+        public static string ThemeDescriber_InputBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InputBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to inside text boxes, search fields, and dropdowns.
+        /// </summary>
+        public static string ThemeDescriber_InputBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InputBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Input border.
+        /// </summary>
+        public static string ThemeDescriber_InputBorder {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InputBorder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the outline of text boxes and dropdowns.
+        /// </summary>
+        public static string ThemeDescriber_InputBorderUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InputBorderUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Interface font: {0}, base size {1} pixels..
+        /// </summary>
+        public static string ThemeDescriber_InterfaceFont {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_InterfaceFont", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to light.
+        /// </summary>
+        public static string ThemeDescriber_Light {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Light", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — a light theme..
+        /// </summary>
+        public static string ThemeDescriber_LightTheme {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_LightTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to magenta.
+        /// </summary>
+        public static string ThemeDescriber_Magenta {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Magenta", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to medium.
+        /// </summary>
+        public static string ThemeDescriber_Medium {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Medium", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to muted.
+        /// </summary>
+        public static string ThemeDescriber_Muted {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Muted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to off-white.
+        /// </summary>
+        public static string ThemeDescriber_OffWhite {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_OffWhite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to orange.
+        /// </summary>
+        public static string ThemeDescriber_Orange {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Orange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Overall.
+        /// </summary>
+        public static string ThemeDescriber_Overall {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Overall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} background with {1} text and {2} accent..
+        /// </summary>
+        public static string ThemeDescriber_OverallLine {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_OverallLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to pale.
+        /// </summary>
+        public static string ThemeDescriber_Pale {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Pale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to pink.
+        /// </summary>
+        public static string ThemeDescriber_Pink {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Pink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to purple.
+        /// </summary>
+        public static string ThemeDescriber_Purple {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Purple", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to red.
+        /// </summary>
+        public static string ThemeDescriber_Red {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Red", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accent and selection.
+        /// </summary>
+        public static string ThemeDescriber_SectionAccent {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SectionAccent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Backgrounds and borders.
+        /// </summary>
+        public static string ThemeDescriber_SectionBackgrounds {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SectionBackgrounds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status colors.
+        /// </summary>
+        public static string ThemeDescriber_SectionStatus {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SectionStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text.
+        /// </summary>
+        public static string ThemeDescriber_SectionText {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SectionText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selection background.
+        /// </summary>
+        public static string ThemeDescriber_SelectionBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the highlighted background of the selected list or tree item.
+        /// </summary>
+        public static string ThemeDescriber_SelectionBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inactive selection.
+        /// </summary>
+        public static string ThemeDescriber_SelectionInactive {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the selected item when its list does not have keyboard focus.
+        /// </summary>
+        public static string ThemeDescriber_SelectionInactiveUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionInactiveUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selection text.
+        /// </summary>
+        public static string ThemeDescriber_SelectionText {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to text of the selected item, over the selection background.
+        /// </summary>
+        public static string ThemeDescriber_SelectionTextUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SelectionTextUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Success.
+        /// </summary>
+        public static string ThemeDescriber_Success {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Success", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Success background.
+        /// </summary>
+        public static string ThemeDescriber_SuccessBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SuccessBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the fill behind success messages.
+        /// </summary>
+        public static string ThemeDescriber_SuccessBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SuccessBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to success text and confirmations.
+        /// </summary>
+        public static string ThemeDescriber_SuccessUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SuccessUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Panel background.
+        /// </summary>
+        public static string ThemeDescriber_SurfaceBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SurfaceBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to raised surfaces — the message list, the folder tree, and dialogs.
+        /// </summary>
+        public static string ThemeDescriber_SurfaceBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SurfaceBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It currently shows the {0} colors, described below..
+        /// </summary>
+        public static string ThemeDescriber_SystemShows {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SystemShows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System theme — follows the Windows light and dark setting..
+        /// </summary>
+        public static string ThemeDescriber_SystemTheme {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_SystemTheme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to teal.
+        /// </summary>
+        public static string ThemeDescriber_Teal {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Teal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disabled text.
+        /// </summary>
+        public static string ThemeDescriber_TextDisabled {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to labels on disabled buttons and unavailable options.
+        /// </summary>
+        public static string ThemeDescriber_TextDisabledUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextDisabledUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text on accent.
+        /// </summary>
+        public static string ThemeDescriber_TextOnAccent {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextOnAccent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to text drawn on top of the accent color, such as on a selected button.
+        /// </summary>
+        public static string ThemeDescriber_TextOnAccentUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextOnAccentUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Primary text.
+        /// </summary>
+        public static string ThemeDescriber_TextPrimary {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextPrimary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to body text — messages, list items, and labels.
+        /// </summary>
+        public static string ThemeDescriber_TextPrimaryUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextPrimaryUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Secondary text.
+        /// </summary>
+        public static string ThemeDescriber_TextSecondary {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextSecondary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to supporting detail — timestamps, previews, and hints.
+        /// </summary>
+        public static string ThemeDescriber_TextSecondaryUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TextSecondaryUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1} {2}.
+        /// </summary>
+        public static string ThemeDescriber_ThreeWords {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_ThreeWords", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} — {2}..
+        /// </summary>
+        public static string ThemeDescriber_TokenLine {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TokenLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string ThemeDescriber_TwoWords {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_TwoWords", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to very dark.
+        /// </summary>
+        public static string ThemeDescriber_VeryDark {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_VeryDark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to vivid.
+        /// </summary>
+        public static string ThemeDescriber_Vivid {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Vivid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to warm.
+        /// </summary>
+        public static string ThemeDescriber_Warm {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Warm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warning.
+        /// </summary>
+        public static string ThemeDescriber_Warning {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Warning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Warning background.
+        /// </summary>
+        public static string ThemeDescriber_WarningBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WarningBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the fill behind warnings.
+        /// </summary>
+        public static string ThemeDescriber_WarningBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WarningBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to warning text and icons.
+        /// </summary>
+        public static string ThemeDescriber_WarningUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WarningUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to white.
+        /// </summary>
+        public static string ThemeDescriber_White {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_White", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Window background.
+        /// </summary>
+        public static string ThemeDescriber_WindowBackground {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WindowBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the main window and the message reading area.
+        /// </summary>
+        public static string ThemeDescriber_WindowBackgroundUsage {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WindowBackgroundUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to yellow.
+        /// </summary>
+        public static string ThemeDescriber_Yellow {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_Yellow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to yellow-green.
+        /// </summary>
+        public static string ThemeDescriber_YellowGreen {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_YellowGreen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All files.
+        /// </summary>
+        public static string ThemeManager_AllFilesType {
+            get {
+                return ResourceManager.GetString("ThemeManager_AllFilesType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Apply.
+        /// </summary>
+        public static string ThemeManager_Apply {
+            get {
+                return ResourceManager.GetString("ThemeManager_Apply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string ThemeManager_ApplyName {
+            get {
+                return ResourceManager.GetString("ThemeManager_ApplyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string ThemeManager_Cancel {
+            get {
+                return ResourceManager.GetString("ThemeManager_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string ThemeManager_CancelName {
+            get {
+                return ResourceManager.GetString("ThemeManager_CancelName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clo_se.
+        /// </summary>
+        public static string ThemeManager_Close {
+            get {
+                return ResourceManager.GetString("ThemeManager_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string ThemeManager_CloseName {
+            get {
+                return ResourceManager.GetString("ThemeManager_CloseName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply Selected Theme.
+        /// </summary>
+        public static string ThemeManager_CmdApply {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdApply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Theme Manager.
+        /// </summary>
+        public static string ThemeManager_CmdClose {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Selected Theme.
+        /// </summary>
+        public static string ThemeManager_CmdDelete {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duplicate Selected Theme.
+        /// </summary>
+        public static string ThemeManager_CmdDuplicate {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdDuplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export Theme….
+        /// </summary>
+        public static string ThemeManager_CmdExport {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Theme….
+        /// </summary>
+        public static string ThemeManager_CmdImport {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdImport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Themes Folder.
+        /// </summary>
+        public static string ThemeManager_CmdOpenFolder {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdOpenFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Selected Theme.
+        /// </summary>
+        public static string ThemeManager_CmdRename {
+            get {
+                return ResourceManager.GetString("ThemeManager_CmdRename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string ThemeManager_Delete {
+            get {
+                return ResourceManager.GetString("ThemeManager_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string ThemeManager_DeleteName {
+            get {
+                return ResourceManager.GetString("ThemeManager_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme description.
+        /// </summary>
+        public static string ThemeManager_Description {
+            get {
+                return ResourceManager.GetString("ThemeManager_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to D_uplicate.
+        /// </summary>
+        public static string ThemeManager_Duplicate {
+            get {
+                return ResourceManager.GetString("ThemeManager_Duplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duplicate.
+        /// </summary>
+        public static string ThemeManager_DuplicateName {
+            get {
+                return ResourceManager.GetString("ThemeManager_DuplicateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Export….
+        /// </summary>
+        public static string ThemeManager_Export {
+            get {
+                return ResourceManager.GetString("ThemeManager_Export", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export.
+        /// </summary>
+        public static string ThemeManager_ExportName {
+            get {
+                return ResourceManager.GetString("ThemeManager_ExportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export Theme.
+        /// </summary>
+        public static string ThemeManager_ExportTitle {
+            get {
+                return ResourceManager.GetString("ThemeManager_ExportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail theme.
+        /// </summary>
+        public static string ThemeManager_FileType {
+            get {
+                return ResourceManager.GetString("ThemeManager_FileType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Import….
+        /// </summary>
+        public static string ThemeManager_Import {
+            get {
+                return ResourceManager.GetString("ThemeManager_Import", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import.
+        /// </summary>
+        public static string ThemeManager_ImportName {
+            get {
+                return ResourceManager.GetString("ThemeManager_ImportName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import Theme.
+        /// </summary>
+        public static string ThemeManager_ImportTitle {
+            get {
+                return ResourceManager.GetString("ThemeManager_ImportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Tab for actions on the selected theme..
+        /// </summary>
+        public static string ThemeManager_ListHint {
+            get {
+                return ResourceManager.GetString("ThemeManager_ListHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Name:.
+        /// </summary>
+        public static string ThemeManager_NameLabel {
+            get {
+                return ResourceManager.GetString("ThemeManager_NameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to O_K.
+        /// </summary>
+        public static string ThemeManager_OK {
+            get {
+                return ResourceManager.GetString("ThemeManager_OK", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OK.
+        /// </summary>
+        public static string ThemeManager_OKName {
+            get {
+                return ResourceManager.GetString("ThemeManager_OKName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Open themes folder.
+        /// </summary>
+        public static string ThemeManager_OpenThemesFolder {
+            get {
+                return ResourceManager.GetString("ThemeManager_OpenThemesFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open themes folder.
+        /// </summary>
+        public static string ThemeManager_OpenThemesFolderName {
+            get {
+                return ResourceManager.GetString("ThemeManager_OpenThemesFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rename.
+        /// </summary>
+        public static string ThemeManager_Rename {
+            get {
+                return ResourceManager.GetString("ThemeManager_Rename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename.
+        /// </summary>
+        public static string ThemeManager_RenameName {
+            get {
+                return ResourceManager.GetString("ThemeManager_RenameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Themes.
+        /// </summary>
+        public static string ThemeManager_ThemesName {
+            get {
+                return ResourceManager.GetString("ThemeManager_ThemesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme Manager.
+        /// </summary>
+        public static string ThemeManager_Title {
+            get {
+                return ResourceManager.GetString("ThemeManager_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} copy.
+        /// </summary>
+        public static string ThemeManagerVm_CopyName {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_CopyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme could not be deleted: {0}.
+        /// </summary>
+        public static string ThemeManagerVm_CouldNotDelete {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_CouldNotDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme could not be exported: {0}.
+        /// </summary>
+        public static string ThemeManagerVm_CouldNotExport {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_CouldNotExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme could not be imported: {0}.
+        /// </summary>
+        public static string ThemeManagerVm_CouldNotImport {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_CouldNotImport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme could not be saved: {0}.
+        /// </summary>
+        public static string ThemeManagerVm_CouldNotSave {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_CouldNotSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme {0} created..
+        /// </summary>
+        public static string ThemeManagerVm_Created {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_Created", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme deleted..
+        /// </summary>
+        public static string ThemeManagerVm_Deleted {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_Deleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete theme {0}? This cannot be undone..
+        /// </summary>
+        public static string ThemeManagerVm_DeleteQuestion {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DeleteQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Theme.
+        /// </summary>
+        public static string ThemeManagerVm_DeleteTitle {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Built-in.
+        /// </summary>
+        public static string ThemeManagerVm_DetailBuiltIn {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DetailBuiltIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Built-in · current theme.
+        /// </summary>
+        public static string ThemeManagerVm_DetailBuiltInCurrent {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DetailBuiltInCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom.
+        /// </summary>
+        public static string ThemeManagerVm_DetailCustom {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DetailCustom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom · current theme.
+        /// </summary>
+        public static string ThemeManagerVm_DetailCustomCurrent {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_DetailCustomCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme exported..
+        /// </summary>
+        public static string ThemeManagerVm_Exported {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_Exported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme {0} imported..
+        /// </summary>
+        public static string ThemeManagerVm_Imported {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_Imported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme renamed to {0}..
+        /// </summary>
+        public static string ThemeManagerVm_Renamed {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_Renamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, built-in.
+        /// </summary>
+        public static string ThemeManagerVm_RowBuiltIn {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_RowBuiltIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, built-in, current theme.
+        /// </summary>
+        public static string ThemeManagerVm_RowBuiltInCurrent {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_RowBuiltInCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, custom.
+        /// </summary>
+        public static string ThemeManagerVm_RowCustom {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_RowCustom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, custom, current theme.
+        /// </summary>
+        public static string ThemeManagerVm_RowCustomCurrent {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_RowCustomCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Theme changed to {0}..
+        /// </summary>
+        public static string ThemeManagerVm_ThemeChanged {
+            get {
+                return ResourceManager.GetString("ThemeManagerVm_ThemeChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Also configurable in File → Settings → Keyboard Shortcuts..
+        /// </summary>
+        public static string ViewManager_AlsoInSettings {
+            get {
+                return ResourceManager.GetString("ViewManager_AlsoInSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Apply View.
+        /// </summary>
+        public static string ViewManager_ApplyView {
+            get {
+                return ResourceManager.GetString("ViewManager_ApplyView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Activate this view and close the dialog.
+        /// </summary>
+        public static string ViewManager_ApplyViewTip {
+            get {
+                return ResourceManager.GetString("ViewManager_ApplyViewTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assigned shortcut.
+        /// </summary>
+        public static string ViewManager_AssignedShortcutName {
+            get {
+                return ResourceManager.GetString("ViewManager_AssignedShortcutName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ca_ncel.
+        /// </summary>
+        public static string ViewManager_Cancel {
+            get {
+                return ResourceManager.GetString("ViewManager_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to C_lear.
+        /// </summary>
+        public static string ViewManager_Clear {
+            get {
+                return ResourceManager.GetString("ViewManager_Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Close.
+        /// </summary>
+        public static string ViewManager_Close {
+            get {
+                return ResourceManager.GetString("ViewManager_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to view &quot;{0}&quot;.
+        /// </summary>
+        public static string ViewManager_ConflictView {
+            get {
+                return ResourceManager.GetString("ViewManager_ConflictView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create New View from Current State.
+        /// </summary>
+        public static string ViewManager_CreateNewView {
+            get {
+                return ResourceManager.GetString("ViewManager_CreateNewView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current state: .
+        /// </summary>
+        public static string ViewManager_CurrentState {
+            get {
+                return ResourceManager.GetString("ViewManager_CurrentState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day Limit.
+        /// </summary>
+        public static string ViewManager_DayLimit {
+            get {
+                return ResourceManager.GetString("ViewManager_DayLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day limit — number of days of mail to show.
+        /// </summary>
+        public static string ViewManager_DayLimitName {
+            get {
+                return ResourceManager.GetString("ViewManager_DayLimitName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to days.
+        /// </summary>
+        public static string ViewManager_Days {
+            get {
+                return ResourceManager.GetString("ViewManager_Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string ViewManager_Delete {
+            get {
+                return ResourceManager.GetString("ViewManager_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete this view.
+        /// </summary>
+        public static string ViewManager_DeleteTip {
+            get {
+                return ResourceManager.GetString("ViewManager_DeleteTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Edit.
+        /// </summary>
+        public static string ViewManager_Edit {
+            get {
+                return ResourceManager.GetString("ViewManager_Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit this view&apos;s name, shortcut, and options.
+        /// </summary>
+        public static string ViewManager_EditTip {
+            get {
+                return ResourceManager.GetString("ViewManager_EditTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder Changed.
+        /// </summary>
+        public static string ViewManager_FolderChangedTitle {
+            get {
+                return ResourceManager.GetString("ViewManager_FolderChangedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard Shortcut.
+        /// </summary>
+        public static string ViewManager_KeyboardShortcut {
+            get {
+                return ResourceManager.GetString("ViewManager_KeyboardShortcut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name.
+        /// </summary>
+        public static string ViewManager_Name {
+            get {
+                return ResourceManager.GetString("ViewManager_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sa_ve.
+        /// </summary>
+        public static string ViewManager_Save {
+            get {
+                return ResourceManager.GetString("ViewManager_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save As _New.
+        /// </summary>
+        public static string ViewManager_SaveAsNew {
+            get {
+                return ResourceManager.GetString("ViewManager_SaveAsNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create a new view from current app state.
+        /// </summary>
+        public static string ViewManager_SaveAsNewTip {
+            get {
+                return ResourceManager.GetString("ViewManager_SaveAsNewTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved Folders.
+        /// </summary>
+        public static string ViewManager_SavedFolders {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved folders.
+        /// </summary>
+        public static string ViewManager_SavedFoldersName {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedFoldersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved Settings.
+        /// </summary>
+        public static string ViewManager_SavedSettings {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved view settings.
+        /// </summary>
+        public static string ViewManager_SavedSettingsName {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedSettingsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved Views.
+        /// </summary>
+        public static string ViewManager_SavedViews {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedViews", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved views.
+        /// </summary>
+        public static string ViewManager_SavedViewsName {
+            get {
+                return ResourceManager.GetString("ViewManager_SavedViewsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save current app state to this view.
+        /// </summary>
+        public static string ViewManager_SaveTip {
+            get {
+                return ResourceManager.GetString("ViewManager_SaveTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _View.
+        /// </summary>
+        public static string ViewManager_SaveView {
+            get {
+                return ResourceManager.GetString("ViewManager_SaveView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save View.
+        /// </summary>
+        public static string ViewManager_SaveViewTitle {
+            get {
+                return ResourceManager.GetString("ViewManager_SaveViewTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a view from the list, or create a new one..
+        /// </summary>
+        public static string ViewManager_SelectOrCreate {
+            get {
+                return ResourceManager.GetString("ViewManager_SelectOrCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Set….
+        /// </summary>
+        public static string ViewManager_Set {
+            get {
+                return ResourceManager.GetString("ViewManager_Set", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show _all messages (no day limit).
+        /// </summary>
+        public static string ViewManager_ShowAllMessages {
+            get {
+                return ResourceManager.GetString("ViewManager_ShowAllMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View Manager.
+        /// </summary>
+        public static string ViewManager_Title {
+            get {
+                return ResourceManager.GetString("ViewManager_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View name.
+        /// </summary>
+        public static string ViewManager_ViewNameName {
+            get {
+                return ResourceManager.GetString("ViewManager_ViewNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string ViewManagerVm_AccountFolder {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AccountFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Archive.
+        /// </summary>
+        public static string ViewManagerVm_AllArchive {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to all days.
+        /// </summary>
+        public static string ViewManagerVm_AllDays {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Drafts.
+        /// </summary>
+        public static string ViewManagerVm_AllDrafts {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllDrafts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Flagged.
+        /// </summary>
+        public static string ViewManagerVm_AllFlagged {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Inboxes.
+        /// </summary>
+        public static string ViewManagerVm_AllInboxes {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllInboxes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Mail.
+        /// </summary>
+        public static string ViewManagerVm_AllMail {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Mail for {0}.
+        /// </summary>
+        public static string ViewManagerVm_AllMailFor {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllMailFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Mail for one account.
+        /// </summary>
+        public static string ViewManagerVm_AllMailForOneAccount {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllMailForOneAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Sent.
+        /// </summary>
+        public static string ViewManagerVm_AllSent {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Trash.
+        /// </summary>
+        public static string ViewManagerVm_AllTrash {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched Conversations.
+        /// </summary>
+        public static string ViewManagerVm_AllWatched {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AllWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to another saved view.
+        /// </summary>
+        public static string ViewManagerVm_AnotherSavedView {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_AnotherSavedView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel = do nothing.
+        /// </summary>
+        public static string ViewManagerVm_ConflictCancel {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This view shows {0}, so the current folder ({1}) can&apos;t be added to it..
+        /// </summary>
+        public static string ViewManagerVm_ConflictCombined {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictCombined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No  = add {1} alongside the existing folder(s).
+        /// </summary>
+        public static string ViewManagerVm_ConflictNoAdd_One {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictNoAdd_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No  = add {1} alongside the existing folder(s).
+        /// </summary>
+        public static string ViewManagerVm_ConflictNoAdd_Other {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictNoAdd_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No  = save a new view of {0}.
+        /// </summary>
+        public static string ViewManagerVm_ConflictNoSaveNew {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictNoSaveNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The current folder ({0}) is not in this view&apos;s folder list ({1})..
+        /// </summary>
+        public static string ViewManagerVm_ConflictNotInView {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictNotInView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OK = save a new view of {0}.
+        /// </summary>
+        public static string ViewManagerVm_ConflictOkSaveNew {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictOkSaveNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This view shows {0}, so the current folder ({1}) can&apos;t be added to it, and a folder can&apos;t take the search&apos;s place..
+        /// </summary>
+        public static string ViewManagerVm_ConflictSearch {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes = replace the existing folder(s) with {1}.
+        /// </summary>
+        public static string ViewManagerVm_ConflictYesReplace_One {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictYesReplace_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes = replace the existing folder(s) with {1}.
+        /// </summary>
+        public static string ViewManagerVm_ConflictYesReplace_Other {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictYesReplace_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes = replace {0} with {1}.
+        /// </summary>
+        public static string ViewManagerVm_ConflictYesReplaceCombined {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ConflictYesReplaceCombined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mail.
+        /// </summary>
+        public static string ViewManagerVm_DefaultFolderName {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_DefaultFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the view &apos;{0}&apos;? Its folders and messages are not deleted..
+        /// </summary>
+        public static string ViewManagerVm_DeleteViewQuestion {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_DeleteViewQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete View.
+        /// </summary>
+        public static string ViewManagerVm_DeleteViewTitle {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_DeleteViewTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All.
+        /// </summary>
+        public static string ViewManagerVm_FilterAll {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to With Attachments.
+        /// </summary>
+        public static string ViewManagerVm_FilterAttachments {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flagged.
+        /// </summary>
+        public static string ViewManagerVm_FilterFlagged {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forwarded.
+        /// </summary>
+        public static string ViewManagerVm_FilterForwarded {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read.
+        /// </summary>
+        public static string ViewManagerVm_FilterRead {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replied.
+        /// </summary>
+        public static string ViewManagerVm_FilterReplied {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To Me.
+        /// </summary>
+        public static string ViewManagerVm_FilterToMe {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unread.
+        /// </summary>
+        public static string ViewManagerVm_FilterUnread {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched.
+        /// </summary>
+        public static string ViewManagerVm_FilterWatched {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_FilterWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to last {0} days.
+        /// </summary>
+        public static string ViewManagerVm_LastDays_One {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_LastDays_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to last {0} days.
+        /// </summary>
+        public static string ViewManagerVm_LastDays_Other {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_LastDays_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last {0} days.
+        /// </summary>
+        public static string ViewManagerVm_LastDaysCapital_One {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_LastDaysCapital_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last {0} days.
+        /// </summary>
+        public static string ViewManagerVm_LastDaysCapital_Other {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_LastDaysCapital_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mail from {0}.
+        /// </summary>
+        public static string ViewManagerVm_MailFrom {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_MailFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mail to {0}.
+        /// </summary>
+        public static string ViewManagerVm_MailTo {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_MailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversations.
+        /// </summary>
+        public static string ViewManagerVm_ModeConversations {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ModeConversations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string ViewManagerVm_ModeFrom {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ModeFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages.
+        /// </summary>
+        public static string ViewManagerVm_ModeMessages {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ModeMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string ViewManagerVm_ModeTo {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_ModeTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (no folders).
+        /// </summary>
+        public static string ViewManagerVm_NoFolders {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_NoFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to search results for &apos;{0}&apos;.
+        /// </summary>
+        public static string ViewManagerVm_SearchResultsFor {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SearchResultsFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mail from several folders.
+        /// </summary>
+        public static string ViewManagerVm_SeveralFolders {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SeveralFolders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A → Z.
+        /// </summary>
+        public static string ViewManagerVm_SortAToZ {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortAToZ", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fewest Messages.
+        /// </summary>
+        public static string ViewManagerVm_SortFewestMessages {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortFewestMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Most Messages.
+        /// </summary>
+        public static string ViewManagerVm_SortMostMessages {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortMostMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newest First.
+        /// </summary>
+        public static string ViewManagerVm_SortNewestFirst {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortNewestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Oldest First.
+        /// </summary>
+        public static string ViewManagerVm_SortOldestFirst {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortOldestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Z → A.
+        /// </summary>
+        public static string ViewManagerVm_SortZToA {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_SortZToA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the view &apos;{0}&apos;.
+        /// </summary>
+        public static string ViewManagerVm_TheView {
+            get {
+                return ResourceManager.GetString("ViewManagerVm_TheView", resourceCulture);
             }
         }
     }

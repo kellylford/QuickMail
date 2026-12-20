@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -104,13 +105,13 @@ public sealed class SettingsBundle
         catch (SettingsBundleException) { throw; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new SettingsBundleException("The file could not be opened. " + ex.Message, ex);
+            throw new SettingsBundleException(StringsHelper.Format(Strings.ImportSettingsVm_CouldNotOpen, ex.Message), ex);
         }
     }
 
     public static SettingsBundle Open(Stream stream)
     {
-        const string notASettingsFile = "This file could not be read as a QuickMail settings file.";
+        var notASettingsFile = Strings.ImportSettingsVm_NotASettingsFile;
         var entries = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -158,8 +159,9 @@ public sealed class SettingsBundle
             throw new SettingsBundleException(notASettingsFile);
         if (manifest.SchemaVersion > SettingsBundleManifest.CurrentSchemaVersion)
         {
-            var from = string.IsNullOrWhiteSpace(manifest.AppVersion) ? "a newer version of QuickMail" : $"a newer version of QuickMail ({manifest.AppVersion})";
-            throw new SettingsBundleException($"This file was made by {from}. Update QuickMail and try again.");
+            throw new SettingsBundleException(string.IsNullOrWhiteSpace(manifest.AppVersion)
+                ? Strings.ImportSettingsVm_MadeByNewer
+                : StringsHelper.Format(Strings.ImportSettingsVm_MadeByNewerVersion, manifest.AppVersion));
         }
 
         return new SettingsBundle(manifest, entries);

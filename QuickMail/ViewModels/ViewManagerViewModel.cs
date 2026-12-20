@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -118,10 +119,10 @@ public partial class ViewManagerViewModel : ObservableObject
     public string SelectedFoldersSummary =>
         SelectedView == null ? string.Empty
         : SelectedView.Folders.Count > 0
-            ? string.Join(" + ", SelectedView.Folders.Select(f => $"{f.AccountDisplayName} {f.FolderDisplayName}"))
+            ? string.Join(" + ", SelectedView.Folders.Select(f => StringsHelper.Format(Strings.ViewManagerVm_AccountFolder, f.AccountDisplayName, f.FolderDisplayName)))
         : !string.IsNullOrEmpty(SelectedView.VirtualFolderKey)
             ? Capitalized(VirtualFolderDisplayName(SelectedView.VirtualFolderKey))
-        : "(no folders)";
+        : Strings.ViewManagerVm_NoFolders;
 
     /// <summary>
     /// What a view shows instead of a list of folders (All Inboxes, a saved search, …), worded to
@@ -145,30 +146,30 @@ public partial class ViewManagerViewModel : ObservableObject
     {
         var sentinel = "\u0000" + key;
         if (MainViewModel.TryGetSearchResultsFromSentinel(sentinel, out var query, out _))
-            return $"search results for '{query}'";
+            return StringsHelper.Format(Strings.ViewManagerVm_SearchResultsFor, query);
         if (MainViewModel.TryGetContactMailFromSentinel(sentinel, out var address, out var direction))
-            return direction == MainViewModel.ContactMailDirection.To ? $"mail to {address}" : $"mail from {address}";
+            return StringsHelper.Format(direction == MainViewModel.ContactMailDirection.To ? Strings.ViewManagerVm_MailTo : Strings.ViewManagerVm_MailFrom, address);
         if (key.StartsWith("AccountMail:", StringComparison.Ordinal))
             return Guid.TryParse(key.AsSpan("AccountMail:".Length), out var accountId) &&
                    _accounts.FirstOrDefault(a => a.Id == accountId) is { } account
-                ? $"All Mail for {account.AccountLabel}"
-                : "All Mail for one account";
+                ? StringsHelper.Format(Strings.ViewManagerVm_AllMailFor, account.AccountLabel)
+                : Strings.ViewManagerVm_AllMailForOneAccount;
         if (MainViewModel.TryGetViewIdFromSentinel(sentinel, out var viewId) ||
             MainViewModel.TryGetViewAllIdFromSentinel(sentinel, out viewId))
             return SavedViews.FirstOrDefault(v => v.Id == viewId) is { } other
-                ? $"the view '{other.Name}'"
-                : "another saved view";
+                ? StringsHelper.Format(Strings.ViewManagerVm_TheView, other.Name)
+                : Strings.ViewManagerVm_AnotherSavedView;
         return key switch
         {
-            "AllMail"    => "All Mail",
-            "AllInboxes" => "All Inboxes",
-            "AllDrafts"  => "All Drafts",
-            "AllSent"    => "All Sent",
-            "AllArchive" => "All Archive",
-            "AllTrash"   => "All Trash",
-            "AllFlagged" => "All Flagged",
-            "AllWatched" => "Watched Conversations",
-            _            => "mail from several folders",
+            "AllMail"    => Strings.ViewManagerVm_AllMail,
+            "AllInboxes" => Strings.ViewManagerVm_AllInboxes,
+            "AllDrafts"  => Strings.ViewManagerVm_AllDrafts,
+            "AllSent"    => Strings.ViewManagerVm_AllSent,
+            "AllArchive" => Strings.ViewManagerVm_AllArchive,
+            "AllTrash"   => Strings.ViewManagerVm_AllTrash,
+            "AllFlagged" => Strings.ViewManagerVm_AllFlagged,
+            "AllWatched" => Strings.ViewManagerVm_AllWatched,
+            _            => Strings.ViewManagerVm_SeveralFolders,
         };
     }
 
@@ -181,8 +182,8 @@ public partial class ViewManagerViewModel : ObservableObject
         {
             if (SelectedView == null) return string.Empty;
             var s = $"{ModeLabel(SelectedView.ViewMode)}  ·  {FilterLabel(SelectedView.Filter)}  ·  {SortLabel(SelectedView.Sort)}";
-            if (SelectedView.DaysOfMail.HasValue)
-                s += $"  ·  Last {SelectedView.DaysOfMail} days";
+            if (SelectedView.DaysOfMail is { } days)
+                s += "  ·  " + StringsHelper.Count(days, Strings.ViewManagerVm_LastDaysCapital_One, Strings.ViewManagerVm_LastDaysCapital_Other);
             return s;
         }
     }
@@ -253,8 +254,8 @@ public partial class ViewManagerViewModel : ObservableObject
                 extras.Add(FilterLabel(FilterKey(CurrentFilter)));
             if (CurrentSort != MessageSort.DateDescending)
                 extras.Add(SortLabel(CurrentSort.ToString()));
-            if (CurrentDayLimit.HasValue)
-                extras.Add($"last {CurrentDayLimit} days");
+            if (CurrentDayLimit is { } limit)
+                extras.Add(LastDays(limit));
             if (extras.Count > 0)
                 sb.Append(", ").Append(string.Join(" ", extras));
             return sb.ToString();
@@ -303,9 +304,9 @@ public partial class ViewManagerViewModel : ObservableObject
     /// so the two say the same thing.
     /// </summary>
     public static string DeleteViewQuestion(string viewName) =>
-        $"Delete the view '{viewName}'? Its folders and messages are not deleted.";
+        StringsHelper.Format(Strings.ViewManagerVm_DeleteViewQuestion, viewName);
 
-    public const string DeleteViewTitle = "Delete View";
+    public static string DeleteViewTitle => Strings.ViewManagerVm_DeleteViewTitle;
 
     /// <summary>
     /// Set when the user presses "Apply View". The caller reads this after ShowDialog() returns
@@ -680,7 +681,7 @@ public partial class ViewManagerViewModel : ObservableObject
             sb.Append(' ');
         }
 
-        sb.Append(CurrentFolder?.DisplayName ?? "Mail");
+        sb.Append(CurrentFolder?.DisplayName ?? Strings.ViewManagerVm_DefaultFolderName);
 
         var extras = new System.Collections.Generic.List<string>();
         if (CurrentViewMode != ViewMode.Messages)
@@ -690,7 +691,7 @@ public partial class ViewManagerViewModel : ObservableObject
             extras.Add(FilterLabel(FilterKey(CurrentFilter)));
         if (CurrentSort != MessageSort.DateDescending)
             extras.Add(SortLabel(CurrentSort.ToString()));
-        extras.Add(dayLimit.HasValue ? $"last {dayLimit} days" : "all days");
+        extras.Add(dayLimit is { } days ? LastDays(days) : Strings.ViewManagerVm_AllDays);
 
         if (extras.Count > 0)
             sb.Append(", ").Append(string.Join(" ", extras));
@@ -780,39 +781,43 @@ public partial class ViewManagerViewModel : ObservableObject
 
     // ── Label helpers (keep in sync with existing label patterns) ─────────────────
 
+    /// <summary>"last 30 days", to sit inside a view's summary or suggested name.</summary>
+    private static string LastDays(int days) =>
+        StringsHelper.Count(days, Strings.ViewManagerVm_LastDays_One, Strings.ViewManagerVm_LastDays_Other);
+
     private static string ModeLabel(string mode) => mode switch
     {
-        "conversations" => "Conversations",
-        "from"          => "From",
-        "to"            => "To",
-        _               => "Messages",
+        "conversations" => Strings.ViewManagerVm_ModeConversations,
+        "from"          => Strings.ViewManagerVm_ModeFrom,
+        "to"            => Strings.ViewManagerVm_ModeTo,
+        _               => Strings.ViewManagerVm_ModeMessages,
     };
 
     private static string FilterLabel(string filter) => filter switch
     {
-        "unread"      => "Unread",
-        "read"        => "Read",
-        "attachments" => "With Attachments",
-        "replied"     => "Replied",
-        "forwarded"   => "Forwarded",
+        "unread"      => Strings.ViewManagerVm_FilterUnread,
+        "read"        => Strings.ViewManagerVm_FilterRead,
+        "attachments" => Strings.ViewManagerVm_FilterAttachments,
+        "replied"     => Strings.ViewManagerVm_FilterReplied,
+        "forwarded"   => Strings.ViewManagerVm_FilterForwarded,
         // "tome" was missing until the enum-coverage test in WatchedConversationsPhase2Tests went
         // looking: FilterKey has always written it, so a saved view using the To Me filter
         // described itself as "All" in the View Manager. Every key FilterKey can produce needs an
         // arm here — that test now enforces it.
-        "tome"        => "To Me",
-        "flagged"     => "Flagged",
-        "watched"     => "Watched",
-        _             => "All",
+        "tome"        => Strings.ViewManagerVm_FilterToMe,
+        "flagged"     => Strings.ViewManagerVm_FilterFlagged,
+        "watched"     => Strings.ViewManagerVm_FilterWatched,
+        _             => Strings.ViewManagerVm_FilterAll,
     };
 
     private static string SortLabel(string sort) => sort switch
     {
-        "dateAsc"   or nameof(MessageSort.DateAscending)   => "Oldest First",
-        "alphaAsc"  or nameof(MessageSort.AlphaAscending)  => "A → Z",
-        "alphaDesc" or nameof(MessageSort.AlphaDescending) => "Z → A",
-        "countDesc" or nameof(MessageSort.CountDescending) => "Most Messages",
-        "countAsc"  or nameof(MessageSort.CountAscending)  => "Fewest Messages",
-        _                                                   => "Newest First",
+        "dateAsc"   or nameof(MessageSort.DateAscending)   => Strings.ViewManagerVm_SortOldestFirst,
+        "alphaAsc"  or nameof(MessageSort.AlphaAscending)  => Strings.ViewManagerVm_SortAToZ,
+        "alphaDesc" or nameof(MessageSort.AlphaDescending) => Strings.ViewManagerVm_SortZToA,
+        "countDesc" or nameof(MessageSort.CountDescending) => Strings.ViewManagerVm_SortMostMessages,
+        "countAsc"  or nameof(MessageSort.CountAscending)  => Strings.ViewManagerVm_SortFewestMessages,
+        _                                                   => Strings.ViewManagerVm_SortNewestFirst,
     };
 
     // These were local copies of the ConfigModel mappings and they drifted: SortKey had no
@@ -845,21 +850,32 @@ public class FolderConflictEventArgs(string newFolder, IReadOnlyList<string> exi
     public string? CombinedFolder { get; } = combinedFolder;
 
     /// <summary>The question to ask, and what Yes and No do, in the words the user reads.</summary>
-    public string Question =>
-        !OffersReplace
-        ? $"This view shows {CombinedFolder}, so the current folder ({NewFolder}) can't be added to it, " +
-          "and a folder can't take the search's place.\n\n" +
-          $"OK = save a new view of {NewFolder}\n" +
-          "Cancel = do nothing"
-        : CombinedFolder is { } combined
-        ? $"This view shows {combined}, so the current folder ({NewFolder}) can't be added to it.\n\n" +
-          $"Yes = replace {combined} with {NewFolder}\n" +
-          $"No  = save a new view of {NewFolder}\n" +
-          "Cancel = do nothing"
-        : $"The current folder ({NewFolder}) is not in this view's folder list ({string.Join(", ", ExistingFolders)}).\n\n" +
-          $"Yes = replace the existing folder(s) with {NewFolder}\n" +
-          $"No  = add {NewFolder} alongside the existing folder(s)\n" +
-          "Cancel = do nothing";
+    public string Question
+    {
+        get
+        {
+            // The question, a blank line, then one line per button. Each line is its own string:
+            // a line break inside a resource would break the pseudo-language check.
+            var (question, choices) =
+                !OffersReplace
+                ? (StringsHelper.Format(Strings.ViewManagerVm_ConflictSearch, CombinedFolder, NewFolder),
+                   new[] { StringsHelper.Format(Strings.ViewManagerVm_ConflictOkSaveNew, NewFolder) })
+                : CombinedFolder is { } combined
+                ? (StringsHelper.Format(Strings.ViewManagerVm_ConflictCombined, combined, NewFolder),
+                   new[]
+                   {
+                       StringsHelper.Format(Strings.ViewManagerVm_ConflictYesReplaceCombined, combined, NewFolder),
+                       StringsHelper.Format(Strings.ViewManagerVm_ConflictNoSaveNew, NewFolder),
+                   })
+                : (StringsHelper.Format(Strings.ViewManagerVm_ConflictNotInView, NewFolder, string.Join(", ", ExistingFolders)),
+                   new[]
+                   {
+                       StringsHelper.Count(ExistingFolders.Count, Strings.ViewManagerVm_ConflictYesReplace_One, Strings.ViewManagerVm_ConflictYesReplace_Other, NewFolder),
+                       StringsHelper.Count(ExistingFolders.Count, Strings.ViewManagerVm_ConflictNoAdd_One, Strings.ViewManagerVm_ConflictNoAdd_Other, NewFolder),
+                   });
+            return question + "\n\n" + string.Join("\n", choices.Append(Strings.ViewManagerVm_ConflictCancel));
+        }
+    }
 
     /// <summary>What No means for this question.</summary>
     public FolderConflictResolution NoMeans =>

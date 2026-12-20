@@ -142,6 +142,11 @@ public class LocalizedAccessKeyTests
         Assert.Contains("Add Account window", groups.Keys);
         Assert.Equal(3, groups["Among: All day, Invite, Save"].Count);   // the appointment editor
         Assert.Equal(10, groups["Among: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close"].Count);   // Spelling
+        Assert.Equal(2, groups["Among: What to export, Export"].Count);
+        Assert.Equal(3, groups["Among: What will be imported, Accounts, Import and Restart"].Count);
+        Assert.Equal(4, groups["Among: Accounts to sign in, Password, Sign In, Copy Report"].Count);
+        Assert.Equal(11, groups["Among: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close"].Count);   // Theme Manager
+        Assert.Equal(11, groups["Among: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close"].Count);   // View Manager
     }
 
     /// <summary>

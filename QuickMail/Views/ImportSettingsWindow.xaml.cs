@@ -47,7 +47,7 @@ public partial class ImportSettingsWindow : Window
         // Checked before anything is staged, so declining leaves nothing waiting for the next start.
         if (_whyNotRestart() is { } reason)
         {
-            MessageBox.Show(this, reason, "Import Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, reason, Strings.ImportSettings_Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         try
@@ -57,8 +57,8 @@ public partial class ImportSettingsWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             LogService.Log("Import settings: staging", ex);
-            MessageBox.Show(this, $"The settings file could not be copied into your QuickMail data folder. {ex.Message}",
-                            "Import Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, StringsHelper.Format(Strings.ImportSettings_CouldNotStage, ex.Message),
+                            Strings.ImportSettings_Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         ImportStarted = true;
@@ -93,9 +93,9 @@ public partial class ImportSettingsWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(id: "importSettings.import", category: Strings.Commands_CategorySettings,
-            title: "Import and Restart", execute: () => Import_Click(this, new RoutedEventArgs())));
+            title: Strings.ImportSettings_CmdImportAndRestart, execute: () => Import_Click(this, new RoutedEventArgs())));
         _localRegistry.Register(new CommandDefinition(id: "importSettings.close", category: Strings.Commands_CategorySettings,
-            title: "Close Window", execute: Close));
+            title: Strings.ImportSettings_CmdClose, execute: Close));
     }
 
     // F6 ring: summary → categories → accounts (when there are any) → buttons.
