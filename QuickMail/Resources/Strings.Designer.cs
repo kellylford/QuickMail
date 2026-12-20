@@ -20398,6 +20398,2670 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account.
+        /// </summary>
+        public static string Rules_Account {
+            get {
+                return ResourceManager.GetString("Rules_Account", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Rules_Close {
+            get {
+                return ResourceManager.GetString("Rules_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close rules manager.
+        /// </summary>
+        public static string Rules_CloseName {
+            get {
+                return ResourceManager.GetString("Rules_CloseName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Rules_CmdClose {
+            get {
+                return ResourceManager.GetString("Rules_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Rule.
+        /// </summary>
+        public static string Rules_CmdDeleteRule {
+            get {
+                return ResourceManager.GetString("Rules_CmdDeleteRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit Rule.
+        /// </summary>
+        public static string Rules_CmdEditRule {
+            get {
+                return ResourceManager.GetString("Rules_CmdEditRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Rule Down.
+        /// </summary>
+        public static string Rules_CmdMoveDown {
+            get {
+                return ResourceManager.GetString("Rules_CmdMoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Rule Up.
+        /// </summary>
+        public static string Rules_CmdMoveUp {
+            get {
+                return ResourceManager.GetString("Rules_CmdMoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Rule.
+        /// </summary>
+        public static string Rules_CmdNewRule {
+            get {
+                return ResourceManager.GetString("Rules_CmdNewRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run Rules on Existing Mail.
+        /// </summary>
+        public static string Rules_CmdRunOnExisting {
+            get {
+                return ResourceManager.GetString("Rules_CmdRunOnExisting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test Rule Against the Message List.
+        /// </summary>
+        public static string Rules_CmdTest {
+            get {
+                return ResourceManager.GetString("Rules_CmdTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable or Disable Rule.
+        /// </summary>
+        public static string Rules_CmdToggle {
+            get {
+                return ResourceManager.GetString("Rules_CmdToggle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Rules_Delete {
+            get {
+                return ResourceManager.GetString("Rules_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete selected rule.
+        /// </summary>
+        public static string Rules_DeleteName {
+            get {
+                return ResourceManager.GetString("Rules_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule detail.
+        /// </summary>
+        public static string Rules_DetailName {
+            get {
+                return ResourceManager.GetString("Rules_DetailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Rules_Edit {
+            get {
+                return ResourceManager.GetString("Rules_Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit selected rule.
+        /// </summary>
+        public static string Rules_EditName {
+            get {
+                return ResourceManager.GetString("Rules_EditName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules list.
+        /// </summary>
+        public static string Rules_ListName {
+            get {
+                return ResourceManager.GetString("Rules_ListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Rules_MenuDelete {
+            get {
+                return ResourceManager.GetString("Rules_MenuDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Rules_MenuEdit {
+            get {
+                return ResourceManager.GetString("Rules_MenuEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move down.
+        /// </summary>
+        public static string Rules_MenuMoveDown {
+            get {
+                return ResourceManager.GetString("Rules_MenuMoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move up.
+        /// </summary>
+        public static string Rules_MenuMoveUp {
+            get {
+                return ResourceManager.GetString("Rules_MenuMoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New rule.
+        /// </summary>
+        public static string Rules_MenuNewRule {
+            get {
+                return ResourceManager.GetString("Rules_MenuNewRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run on Existing Mail.
+        /// </summary>
+        public static string Rules_MenuRunOnExisting {
+            get {
+                return ResourceManager.GetString("Rules_MenuRunOnExisting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test.
+        /// </summary>
+        public static string Rules_MenuTest {
+            get {
+                return ResourceManager.GetString("Rules_MenuTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Down.
+        /// </summary>
+        public static string Rules_MoveDown {
+            get {
+                return ResourceManager.GetString("Rules_MoveDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move selected rule down.
+        /// </summary>
+        public static string Rules_MoveDownName {
+            get {
+                return ResourceManager.GetString("Rules_MoveDownName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move Up.
+        /// </summary>
+        public static string Rules_MoveUp {
+            get {
+                return ResourceManager.GetString("Rules_MoveUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move selected rule up.
+        /// </summary>
+        public static string Rules_MoveUpName {
+            get {
+                return ResourceManager.GetString("Rules_MoveUpName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New.
+        /// </summary>
+        public static string Rules_New {
+            get {
+                return ResourceManager.GetString("Rules_New", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New rule.
+        /// </summary>
+        public static string Rules_NewName {
+            get {
+                return ResourceManager.GetString("Rules_NewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run on Existing Mail.
+        /// </summary>
+        public static string Rules_RunOnExisting {
+            get {
+                return ResourceManager.GetString("Rules_RunOnExisting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run this account&apos;s rules on existing mail.
+        /// </summary>
+        public static string Rules_RunOnExistingName {
+            get {
+                return ResourceManager.GetString("Rules_RunOnExistingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test.
+        /// </summary>
+        public static string Rules_Test {
+            get {
+                return ResourceManager.GetString("Rules_Test", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test selected rule against the message list.
+        /// </summary>
+        public static string Rules_TestName {
+            get {
+                return ResourceManager.GetString("Rules_TestName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Rules Manager does not list that message&apos;s account. Close it and open it again to make a rule there..
+        /// </summary>
+        public static string RulesVm_AccountNotListed {
+            get {
+                return ResourceManager.GetString("RulesVm_AccountNotListed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to account.
+        /// </summary>
+        public static string RulesVm_AccountWord {
+            get {
+                return ResourceManager.GetString("RulesVm_AccountWord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to copy to {0}.
+        /// </summary>
+        public static string RulesVm_ActCopyTo {
+            get {
+                return ResourceManager.GetString("RulesVm_ActCopyTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to forward to {0}.
+        /// </summary>
+        public static string RulesVm_ActForwardTo {
+            get {
+                return ResourceManager.GetString("RulesVm_ActForwardTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mark as read.
+        /// </summary>
+        public static string RulesVm_ActMarkAsRead {
+            get {
+                return ResourceManager.GetString("RulesVm_ActMarkAsRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mark as unread.
+        /// </summary>
+        public static string RulesVm_ActMarkAsUnread {
+            get {
+                return ResourceManager.GetString("RulesVm_ActMarkAsUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to move to {0}.
+        /// </summary>
+        public static string RulesVm_ActMoveTo {
+            get {
+                return ResourceManager.GetString("RulesVm_ActMoveTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to move to Deleted Items.
+        /// </summary>
+        public static string RulesVm_ActMoveToDeletedItems {
+            get {
+                return ResourceManager.GetString("RulesVm_ActMoveToDeletedItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to move to Trash.
+        /// </summary>
+        public static string RulesVm_ActMoveToTrash {
+            get {
+                return ResourceManager.GetString("RulesVm_ActMoveToTrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to play the default sound.
+        /// </summary>
+        public static string RulesVm_ActPlayDefaultSound {
+            get {
+                return ResourceManager.GetString("RulesVm_ActPlayDefaultSound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to play sound {0}.
+        /// </summary>
+        public static string RulesVm_ActPlaySound {
+            get {
+                return ResourceManager.GetString("RulesVm_ActPlaySound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to set importance to {0}.
+        /// </summary>
+        public static string RulesVm_ActSetImportance {
+            get {
+                return ResourceManager.GetString("RulesVm_ActSetImportance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to stop processing more rules.
+        /// </summary>
+        public static string RulesVm_ActStopProcessing {
+            get {
+                return ResourceManager.GetString("RulesVm_ActStopProcessing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to a folder.
+        /// </summary>
+        public static string RulesVm_AFolder {
+            get {
+                return ResourceManager.GetString("RulesVm_AFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to another folder.
+        /// </summary>
+        public static string RulesVm_AnotherFolder {
+            get {
+                return ResourceManager.GetString("RulesVm_AnotherFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to any of {0}.
+        /// </summary>
+        public static string RulesVm_AnyOf {
+            get {
+                return ResourceManager.GetString("RulesVm_AnyOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t load client-side rules: {0}.
+        /// </summary>
+        public static string RulesVm_ClientLoadFailed {
+            get {
+                return ResourceManager.GetString("RulesVm_ClientLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} client-side rule..
+        /// </summary>
+        public static string RulesVm_ClientRuleCount_One {
+            get {
+                return ResourceManager.GetString("RulesVm_ClientRuleCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} client-side rules..
+        /// </summary>
+        public static string RulesVm_ClientRuleCount_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_ClientRuleCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t save client-side rules: {0}.
+        /// </summary>
+        public static string RulesVm_ClientSaveFailed {
+            get {
+                return ResourceManager.GetString("RulesVm_ClientSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to body contains &apos;{0}&apos;.
+        /// </summary>
+        public static string RulesVm_CondBodyContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondBodyContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to from {0}.
+        /// </summary>
+        public static string RulesVm_CondFrom {
+            get {
+                return ResourceManager.GetString("RulesVm_CondFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to from contains {0}.
+        /// </summary>
+        public static string RulesVm_CondFromContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondFromContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to has attachments.
+        /// </summary>
+        public static string RulesVm_CondHasAttachments {
+            get {
+                return ResourceManager.GetString("RulesVm_CondHasAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to importance is {0}.
+        /// </summary>
+        public static string RulesVm_CondImportanceIs {
+            get {
+                return ResourceManager.GetString("RulesVm_CondImportanceIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sender contains &apos;{0}&apos;.
+        /// </summary>
+        public static string RulesVm_CondSenderContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSenderContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent only to me.
+        /// </summary>
+        public static string RulesVm_CondSentOnlyToMe {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSentOnlyToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent to {0}.
+        /// </summary>
+        public static string RulesVm_CondSentTo {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent to me.
+        /// </summary>
+        public static string RulesVm_CondSentToMe {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSentToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to subject contains &apos;{0}&apos;.
+        /// </summary>
+        public static string RulesVm_CondSubjectContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSubjectContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to subject or body contains &apos;{0}&apos;.
+        /// </summary>
+        public static string RulesVm_CondSubjectOrBodyContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondSubjectOrBodyContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to to or cc contains {0}.
+        /// </summary>
+        public static string RulesVm_CondToOrCcContains {
+            get {
+                return ResourceManager.GetString("RulesVm_CondToOrCcContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A client-side rule can&apos;t copy to the Inbox: it runs on the Inbox, so each copy would be copied again. Choose another folder..
+        /// </summary>
+        public static string RulesVm_CopyIntoInbox {
+            get {
+                return ResourceManager.GetString("RulesVm_CopyIntoInbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete rule &apos;{0}&apos;? It will stop running..
+        /// </summary>
+        public static string RulesVm_DeleteQuestion {
+            get {
+                return ResourceManager.GetString("RulesVm_DeleteQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Rule.
+        /// </summary>
+        public static string RulesVm_DeleteTitle {
+            get {
+                return ResourceManager.GetString("RulesVm_DeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applies when: all messages.
+        /// </summary>
+        public static string RulesVm_DetailAppliesToAll {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailAppliesToAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applies when:.
+        /// </summary>
+        public static string RulesVm_DetailAppliesWhen {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailAppliesWhen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Does:.
+        /// </summary>
+        public static string RulesVm_DetailDoes {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailDoes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Does: nothing.
+        /// </summary>
+        public static string RulesVm_DetailDoesNothing {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailDoesNothing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule is in an error state on the server..
+        /// </summary>
+        public static string RulesVm_DetailError {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        public static string RulesVm_DetailHeading {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0};.
+        /// </summary>
+        public static string RulesVm_DetailItemNotLast {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailItemNotLast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule marks messages as read, which Outlook Classic treats as a client-side action, so Outlook Classic may not show it..
+        /// </summary>
+        public static string RulesVm_DetailMarksRead {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailMarksRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To save changes to it here, edit it and clear Mark as read..
+        /// </summary>
+        public static string RulesVm_DetailMarksReadClear {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailMarksReadClear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marking as read is all it does; to keep that, delete it and create a new rule that marks messages as read, which QuickMail saves as a client-side rule..
+        /// </summary>
+        public static string RulesVm_DetailMarksReadOnlyKeep {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailMarksReadOnlyKeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Note:.
+        /// </summary>
+        public static string RulesVm_DetailNote {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule is read-only on the server and cannot be changed..
+        /// </summary>
+        public static string RulesVm_DetailReadOnly {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reason for block:.
+        /// </summary>
+        public static string RulesVm_DetailReasonForBlock {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailReasonForBlock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule uses conditions or actions QuickMail can&apos;t edit yet. You can enable, disable, or delete it here, or edit it in Outlook..
+        /// </summary>
+        public static string RulesVm_DetailUnsupported {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailUnsupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule uses conditions or actions QuickMail can&apos;t edit yet ({0}). You can enable, disable, or delete it here, or edit it in Outlook..
+        /// </summary>
+        public static string RulesVm_DetailUnsupportedNamed {
+            get {
+                return ResourceManager.GetString("RulesVm_DetailUnsupportedNamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable.
+        /// </summary>
+        public static string RulesVm_Disable {
+            get {
+                return ResourceManager.GetString("RulesVm_Disable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable selected rule.
+        /// </summary>
+        public static string RulesVm_DisableName {
+            get {
+                return ResourceManager.GetString("RulesVm_DisableName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule can&apos;t be changed from QuickMail — edit it in Outlook..
+        /// </summary>
+        public static string RulesVm_EditInOutlook {
+            get {
+                return ResourceManager.GetString("RulesVm_EditInOutlook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable.
+        /// </summary>
+        public static string RulesVm_Enable {
+            get {
+                return ResourceManager.GetString("RulesVm_Enable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable selected rule.
+        /// </summary>
+        public static string RulesVm_EnableName {
+            get {
+                return ResourceManager.GetString("RulesVm_EnableName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to high.
+        /// </summary>
+        public static string RulesVm_ImportanceHigh {
+            get {
+                return ResourceManager.GetString("RulesVm_ImportanceHigh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to low.
+        /// </summary>
+        public static string RulesVm_ImportanceLow {
+            get {
+                return ResourceManager.GetString("RulesVm_ImportanceLow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to normal.
+        /// </summary>
+        public static string RulesVm_ImportanceNormal {
+            get {
+                return ResourceManager.GetString("RulesVm_ImportanceNormal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}.
+        /// </summary>
+        public static string RulesVm_ListAnd {
+            get {
+                return ResourceManager.GetString("RulesVm_ListAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string RulesVm_ListSeparator {
+            get {
+                return ResourceManager.GetString("RulesVm_ListSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to error.
+        /// </summary>
+        public static string RulesVm_MarkerError {
+            get {
+                return ResourceManager.GetString("RulesVm_MarkerError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to not editable in QuickMail.
+        /// </summary>
+        public static string RulesVm_MarkerNotEditable {
+            get {
+                return ResourceManager.GetString("RulesVm_MarkerNotEditable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to read-only.
+        /// </summary>
+        public static string RulesVm_MarkerReadOnly {
+            get {
+                return ResourceManager.GetString("RulesVm_MarkerReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account supports client-side rules only..
+        /// </summary>
+        public static string RulesVm_ModeClientOnly {
+            get {
+                return ResourceManager.GetString("RulesVm_ModeClientOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account supports server-side and client-side rules..
+        /// </summary>
+        public static string RulesVm_ModeServerAndClient {
+            get {
+                return ResourceManager.GetString("RulesVm_ModeServerAndClient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved down..
+        /// </summary>
+        public static string RulesVm_MovedDown {
+            get {
+                return ResourceManager.GetString("RulesVm_MovedDown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved up..
+        /// </summary>
+        public static string RulesVm_MovedUp {
+            get {
+                return ResourceManager.GetString("RulesVm_MovedUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No client-side rules..
+        /// </summary>
+        public static string RulesVm_NoClientRules {
+            get {
+                return ResourceManager.GetString("RulesVm_NoClientRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No rules yet..
+        /// </summary>
+        public static string RulesVm_NoRulesYet {
+            get {
+                return ResourceManager.GetString("RulesVm_NoRulesYet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No server-side rules..
+        /// </summary>
+        public static string RulesVm_NoServerRules {
+            get {
+                return ResourceManager.GetString("RulesVm_NoServerRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to “{0}”.
+        /// </summary>
+        public static string RulesVm_QuotedRuleName {
+            get {
+                return ResourceManager.GetString("RulesVm_QuotedRuleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos;.
+        /// </summary>
+        public static string RulesVm_QuotedValue {
+            get {
+                return ResourceManager.GetString("RulesVm_QuotedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}, {2}.
+        /// </summary>
+        public static string RulesVm_Row {
+            get {
+                return ResourceManager.GetString("RulesVm_Row", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule {0}, runs {1}, status {2}.
+        /// </summary>
+        public static string RulesVm_RowLabeled {
+            get {
+                return ResourceManager.GetString("RulesVm_RowLabeled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to on client.
+        /// </summary>
+        public static string RulesVm_RowOnClient {
+            get {
+                return ResourceManager.GetString("RulesVm_RowOnClient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to on server.
+        /// </summary>
+        public static string RulesVm_RowOnServer {
+            get {
+                return ResourceManager.GetString("RulesVm_RowOnServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}. {1}.
+        /// </summary>
+        public static string RulesVm_RowWithSummary {
+            get {
+                return ResourceManager.GetString("RulesVm_RowWithSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rule..
+        /// </summary>
+        public static string RulesVm_RuleCount_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rules..
+        /// </summary>
+        public static string RulesVm_RuleCount_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rule: {1} on server, {2} on client..
+        /// </summary>
+        public static string RulesVm_RuleCountSplit_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleCountSplit_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rules: {1} on server, {2} on client..
+        /// </summary>
+        public static string RulesVm_RuleCountSplit_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleCountSplit_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule deleted..
+        /// </summary>
+        public static string RulesVm_RuleDeleted {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule disabled..
+        /// </summary>
+        public static string RulesVm_RuleDisabled {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule enabled..
+        /// </summary>
+        public static string RulesVm_RuleEnabled {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule saved to {0}..
+        /// </summary>
+        public static string RulesVm_RuleSavedTo {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleSavedTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file has been left as it is..
+        /// </summary>
+        public static string RulesVm_RulesFileLeftAsIs {
+            get {
+                return ResourceManager.GetString("RulesVm_RulesFileLeftAsIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to rule.
+        /// </summary>
+        public static string RulesVm_RuleWord {
+            get {
+                return ResourceManager.GetString("RulesVm_RuleWord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to deleted {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunDeleted_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunDeleted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to deleted {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunDeleted_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunDeleted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to deleted {0:N0} message.
+        /// </summary>
+        public static string RulesVm_RunDeletedMessages_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunDeletedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to deleted {0:N0} messages.
+        /// </summary>
+        public static string RulesVm_RunDeletedMessages_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunDeletedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to failed on {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunFailed_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunFailed_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to failed on {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunFailed_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunFailed_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to failed on {0:N0} message.
+        /// </summary>
+        public static string RulesVm_RunFailedMessages_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunFailedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to failed on {0:N0} messages.
+        /// </summary>
+        public static string RulesVm_RunFailedMessages_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunFailedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The rules didn&apos;t run: QuickMail hasn&apos;t read the Inbox for {0} yet. Try again once the account has connected..
+        /// </summary>
+        public static string RulesVm_RunInboxUnavailable {
+            get {
+                return ResourceManager.GetString("RulesVm_RunInboxUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It {0}..
+        /// </summary>
+        public static string RulesVm_RunItDid {
+            get {
+                return ResourceManager.GetString("RulesVm_RunItDid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It didn&apos;t move or delete any of them..
+        /// </summary>
+        public static string RulesVm_RunItDidNothing {
+            get {
+                return ResourceManager.GetString("RulesVm_RunItDidNothing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The log says why..
+        /// </summary>
+        public static string RulesVm_RunLogSaysWhy {
+            get {
+                return ResourceManager.GetString("RulesVm_RunLogSaysWhy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to moved {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunMoved_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunMoved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to moved {0:N0}.
+        /// </summary>
+        public static string RulesVm_RunMoved_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunMoved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to moved {0:N0} message.
+        /// </summary>
+        public static string RulesVm_RunMovedMessages_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunMovedMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to moved {0:N0} messages.
+        /// </summary>
+        public static string RulesVm_RunMovedMessages_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunMovedMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Running {0}&apos;s rules on existing mail….
+        /// </summary>
+        public static string RulesVm_RunningOnExisting {
+            get {
+                return ResourceManager.GetString("RulesVm_RunningOnExisting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no enabled rules to run for {0}..
+        /// </summary>
+        public static string RulesVm_RunNoEnabledRules {
+            get {
+                return ResourceManager.GetString("RulesVm_RunNoEnabledRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None of them moved or deleted any messages..
+        /// </summary>
+        public static string RulesVm_RunNoneActed {
+            get {
+                return ResourceManager.GetString("RulesVm_RunNoneActed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None of them moved or deleted any messages: {0}..
+        /// </summary>
+        public static string RulesVm_RunNoneActedList {
+            get {
+                return ResourceManager.GetString("RulesVm_RunNoneActedList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no stored Inbox messages for {1}, so there was nothing to run the rule on..
+        /// </summary>
+        public static string RulesVm_RunNoStoredMessages_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunNoStoredMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no stored Inbox messages for {1}, so there was nothing to run the rules on..
+        /// </summary>
+        public static string RulesVm_RunNoStoredMessages_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunNoStoredMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One of them, {0}, {1}..
+        /// </summary>
+        public static string RulesVm_RunOneActed {
+            get {
+                return ResourceManager.GetString("RulesVm_RunOneActed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t run rules on existing mail: {0}.
+        /// </summary>
+        public static string RulesVm_RunOnExistingFailed {
+            get {
+                return ResourceManager.GetString("RulesVm_RunOnExistingFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:N0} other rule {1}.
+        /// </summary>
+        public static string RulesVm_RunOtherRulesDid_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunOtherRulesDid_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:N0} other rules {1}.
+        /// </summary>
+        public static string RulesVm_RunOtherRulesDid_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunOtherRulesDid_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran {0:N0} rule on {1}..
+        /// </summary>
+        public static string RulesVm_RunRan_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRan_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran {0:N0} rules on {1}..
+        /// </summary>
+        public static string RulesVm_RunRan_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRan_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran the {0} rule on {1}..
+        /// </summary>
+        public static string RulesVm_RunRanNamed {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRanNamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran the {0} on {1}..
+        /// </summary>
+        public static string RulesVm_RunRanNamedEndingInRule {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRanNamedEndingInRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran 1 rule on {0}..
+        /// </summary>
+        public static string RulesVm_RunRanUnnamed {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRanUnnamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ; .
+        /// </summary>
+        public static string RulesVm_RunReportSeparator {
+            get {
+                return ResourceManager.GetString("RulesVm_RunReportSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to moved,deleted,failed.
+        /// </summary>
+        public static string RulesVm_RunReportVerbs {
+            get {
+                return ResourceManager.GetString("RulesVm_RunReportVerbs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string RulesVm_RunRuleDid {
+            get {
+                return ResourceManager.GetString("RulesVm_RunRuleDid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:N0} stored Inbox message for {1}.
+        /// </summary>
+        public static string RulesVm_RunScope_One {
+            get {
+                return ResourceManager.GetString("RulesVm_RunScope_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:N0} stored Inbox messages for {1}.
+        /// </summary>
+        public static string RulesVm_RunScope_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_RunScope_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They {0}: {1}..
+        /// </summary>
+        public static string RulesVm_RunTheyDidList {
+            get {
+                return ResourceManager.GetString("RulesVm_RunTheyDidList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to an unnamed rule.
+        /// </summary>
+        public static string RulesVm_RunUnnamedRule {
+            get {
+                return ResourceManager.GetString("RulesVm_RunUnnamedRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving as a client-side rule..
+        /// </summary>
+        public static string RulesVm_SavingAsClientRule {
+            get {
+                return ResourceManager.GetString("RulesVm_SavingAsClientRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t load server-side rules: {0}.
+        /// </summary>
+        public static string RulesVm_ServerLoadFailed {
+            get {
+                return ResourceManager.GetString("RulesVm_ServerLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} server-side rule..
+        /// </summary>
+        public static string RulesVm_ServerRuleCount_One {
+            get {
+                return ResourceManager.GetString("RulesVm_ServerRuleCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} server-side rules..
+        /// </summary>
+        public static string RulesVm_ServerRuleCount_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_ServerRuleCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules for the shared mailbox {0} are managed in Outlook..
+        /// </summary>
+        public static string RulesVm_SharedMailboxInOutlook {
+            get {
+                return ResourceManager.GetString("RulesVm_SharedMailboxInOutlook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules for the shared mailbox {0} are managed in Outlook. Showing {1} instead..
+        /// </summary>
+        public static string RulesVm_SharedMailboxShowingInstead {
+            get {
+                return ResourceManager.GetString("RulesVm_SharedMailboxShowingInstead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to disabled.
+        /// </summary>
+        public static string RulesVm_StateDisabled {
+            get {
+                return ResourceManager.GetString("RulesVm_StateDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to enabled.
+        /// </summary>
+        public static string RulesVm_StateEnabled {
+            get {
+                return ResourceManager.GetString("RulesVm_StateEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All messages → {0}.
+        /// </summary>
+        public static string RulesVm_SummaryAllMessages {
+            get {
+                return ResourceManager.GetString("RulesVm_SummaryAllMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to  and .
+        /// </summary>
+        public static string RulesVm_SummaryAnd {
+            get {
+                return ResourceManager.GetString("RulesVm_SummaryAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to do nothing.
+        /// </summary>
+        public static string RulesVm_SummaryDoNothing {
+            get {
+                return ResourceManager.GetString("RulesVm_SummaryDoNothing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If {0} → {1}.
+        /// </summary>
+        public static string RulesVm_SummaryIf {
+            get {
+                return ResourceManager.GetString("RulesVm_SummaryIf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , then .
+        /// </summary>
+        public static string RulesVm_SummaryThen {
+            get {
+                return ResourceManager.GetString("RulesVm_SummaryThen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule would not match the only message in the message list for {0}..
+        /// </summary>
+        public static string RulesVm_TestDoesNotMatchTheOnly {
+            get {
+                return ResourceManager.GetString("RulesVm_TestDoesNotMatchTheOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message list is empty, so there is nothing to test the rule against..
+        /// </summary>
+        public static string RulesVm_TestListEmpty {
+            get {
+                return ResourceManager.GetString("RulesVm_TestListEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule would match {1:N0} of the {0:N0} message in the message list for {2}..
+        /// </summary>
+        public static string RulesVm_TestMatches_One {
+            get {
+                return ResourceManager.GetString("RulesVm_TestMatches_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule would match {1:N0} of the {0:N0} messages in the message list for {2}..
+        /// </summary>
+        public static string RulesVm_TestMatches_Other {
+            get {
+                return ResourceManager.GetString("RulesVm_TestMatches_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule would match the only message in the message list for {0}..
+        /// </summary>
+        public static string RulesVm_TestMatchesTheOnly {
+            get {
+                return ResourceManager.GetString("RulesVm_TestMatchesTheOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message list has no messages for {0}, so there is nothing to test the rule against..
+        /// </summary>
+        public static string RulesVm_TestNoMessagesForAccount {
+            get {
+                return ResourceManager.GetString("RulesVm_TestNoMessagesForAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the {0} account.
+        /// </summary>
+        public static string RulesVm_TheAccount {
+            get {
+                return ResourceManager.GetString("RulesVm_TheAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the {0}.
+        /// </summary>
+        public static string RulesVm_TheAccountEndingInAccount {
+            get {
+                return ResourceManager.GetString("RulesVm_TheAccountEndingInAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to this account.
+        /// </summary>
+        public static string RulesVm_ThisAccount {
+            get {
+                return ResourceManager.GetString("RulesVm_ThisAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules Manager.
+        /// </summary>
+        public static string RulesVm_Title {
+            get {
+                return ResourceManager.GetString("RulesVm_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules Manager — {0}.
+        /// </summary>
+        public static string RulesVm_TitleForAccount {
+            get {
+                return ResourceManager.GetString("RulesVm_TitleForAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unnamed rule.
+        /// </summary>
+        public static string RulesVm_UnnamedRule {
+            get {
+                return ResourceManager.GetString("RulesVm_UnnamedRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Then do this.
+        /// </summary>
+        public static string ServerRule_ActionsHeader {
+            get {
+                return ResourceManager.GetString("ServerRule_ActionsHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} has a quotation mark or &lt; that is never closed..
+        /// </summary>
+        public static string ServerRule_AddressUnclosed {
+            get {
+                return ResourceManager.GetString("ServerRule_AddressUnclosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} has an entry with no address..
+        /// </summary>
+        public static string ServerRule_AddressWithoutAddress {
+            get {
+                return ResourceManager.GetString("ServerRule_AddressWithoutAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced conditions &amp; actions.
+        /// </summary>
+        public static string ServerRule_Advanced {
+            get {
+                return ResourceManager.GetString("ServerRule_Advanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced conditions and actions.
+        /// </summary>
+        public static string ServerRule_AdvancedName {
+            get {
+                return ResourceManager.GetString("ServerRule_AdvancedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Body contains.
+        /// </summary>
+        public static string ServerRule_BodyContains {
+            get {
+                return ResourceManager.GetString("ServerRule_BodyContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject or body contains.
+        /// </summary>
+        public static string ServerRule_BodyOrSubjectContains {
+            get {
+                return ResourceManager.GetString("ServerRule_BodyOrSubjectContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose at least one action..
+        /// </summary>
+        public static string ServerRule_ChooseAnAction {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseAnAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder for the Copy to folder action..
+        /// </summary>
+        public static string ServerRule_ChooseCopyFolder {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseCopyFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose copy-to folder.
+        /// </summary>
+        public static string ServerRule_ChooseCopyFolderName {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseCopyFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose folder….
+        /// </summary>
+        public static string ServerRule_ChooseFolder {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Folder.
+        /// </summary>
+        public static string ServerRule_ChooseFolderTitle {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseFolderTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a folder for the Move to folder action..
+        /// </summary>
+        public static string ServerRule_ChooseMoveFolder {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseMoveFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose move-to folder.
+        /// </summary>
+        public static string ServerRule_ChooseMoveFolderName {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseMoveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Sound File….
+        /// </summary>
+        public static string ServerRule_ChooseSoundFile {
+            get {
+                return ResourceManager.GetString("ServerRule_ChooseSoundFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule runs in QuickMail, which {0}. Change one to save..
+        /// </summary>
+        public static string ServerRule_ClientEditLimits {
+            get {
+                return ResourceManager.GetString("ServerRule_ClientEditLimits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule runs in QuickMail, but {0} isn&apos;t available in a client-side rule. Remove it to save..
+        /// </summary>
+        public static string ServerRule_ClientEditServerOnly {
+            get {
+                return ResourceManager.GetString("ServerRule_ClientEditServerOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account only supports client-side rules, but {0} isn&apos;t available in a client-side rule. Remove it to save..
+        /// </summary>
+        public static string ServerRule_ConflictAccountClientOnly {
+            get {
+                return ResourceManager.GetString("ServerRule_ConflictAccountClientOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account only supports client-side rules, which {0}. Change one to save..
+        /// </summary>
+        public static string ServerRule_ConflictAccountLimits {
+            get {
+                return ResourceManager.GetString("ServerRule_ConflictAccountLimits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} only works in a client-side rule, but {1} only works in a server-side rule. Remove one to save..
+        /// </summary>
+        public static string ServerRule_ConflictClientAndServerOnly {
+            get {
+                return ResourceManager.GetString("ServerRule_ConflictClientAndServerOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} only works in a client-side rule, which {1}. Change one to save..
+        /// </summary>
+        public static string ServerRule_ConflictClientOnlyLimits {
+            get {
+                return ResourceManager.GetString("ServerRule_ConflictClientOnlyLimits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail can&apos;t manage server rules because your organization hasn&apos;t granted it permission. Ask your administrator to grant it, then sign in again..
+        /// </summary>
+        public static string ServerRule_ConsentRequired {
+            get {
+                return ResourceManager.GetString("ServerRule_ConsentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy to folder: {0}.
+        /// </summary>
+        public static string ServerRule_CopyFolderName {
+            get {
+                return ResourceManager.GetString("ServerRule_CopyFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy to folder.
+        /// </summary>
+        public static string ServerRule_CopyToFolder {
+            get {
+                return ResourceManager.GetString("ServerRule_CopyToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete (move to Deleted Items).
+        /// </summary>
+        public static string ServerRule_Delete {
+            get {
+                return ResourceManager.GetString("ServerRule_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string ServerRule_DeleteName {
+            get {
+                return ResourceManager.GetString("ServerRule_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit rule.
+        /// </summary>
+        public static string ServerRule_EditTitle {
+            get {
+                return ResourceManager.GetString("ServerRule_EditTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enabled.
+        /// </summary>
+        public static string ServerRule_Enabled {
+            get {
+                return ResourceManager.GetString("ServerRule_Enabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule enabled.
+        /// </summary>
+        public static string ServerRule_EnabledName {
+            get {
+                return ResourceManager.GetString("ServerRule_EnabledName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string ServerRule_FeatureForward {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the importance condition.
+        /// </summary>
+        public static string ServerRule_FeatureImportance {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureImportance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as read.
+        /// </summary>
+        public static string ServerRule_FeatureMarkAsRead {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureMarkAsRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as unread.
+        /// </summary>
+        public static string ServerRule_FeatureMarkAsUnread {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureMarkAsUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play a sound.
+        /// </summary>
+        public static string ServerRule_FeaturePlaySound {
+            get {
+                return ResourceManager.GetString("ServerRule_FeaturePlaySound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the “sent only to me” condition.
+        /// </summary>
+        public static string ServerRule_FeatureSentOnlyToMe {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureSentOnlyToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the “sent to me” condition.
+        /// </summary>
+        public static string ServerRule_FeatureSentToMe {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureSentToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set importance.
+        /// </summary>
+        public static string ServerRule_FeatureSetImportance {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureSetImportance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop processing more rules.
+        /// </summary>
+        public static string ServerRule_FeatureStopProcessing {
+            get {
+                return ResourceManager.GetString("ServerRule_FeatureStopProcessing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward to (comma-separated).
+        /// </summary>
+        public static string ServerRule_ForwardTo {
+            get {
+                return ResourceManager.GetString("ServerRule_ForwardTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward to.
+        /// </summary>
+        public static string ServerRule_ForwardToName {
+            get {
+                return ResourceManager.GetString("ServerRule_ForwardToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From any of these addresses (comma-separated).
+        /// </summary>
+        public static string ServerRule_FromAddresses {
+            get {
+                return ResourceManager.GetString("ServerRule_FromAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From any of these addresses.
+        /// </summary>
+        public static string ServerRule_FromAddressesName {
+            get {
+                return ResourceManager.GetString("ServerRule_FromAddressesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Has attachments.
+        /// </summary>
+        public static string ServerRule_HasAttachments {
+            get {
+                return ResourceManager.GetString("ServerRule_HasAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to High.
+        /// </summary>
+        public static string ServerRule_ImportanceHigh {
+            get {
+                return ResourceManager.GetString("ServerRule_ImportanceHigh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Importance is.
+        /// </summary>
+        public static string ServerRule_ImportanceIs {
+            get {
+                return ResourceManager.GetString("ServerRule_ImportanceIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Low.
+        /// </summary>
+        public static string ServerRule_ImportanceLow {
+            get {
+                return ResourceManager.GetString("ServerRule_ImportanceLow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Normal.
+        /// </summary>
+        public static string ServerRule_ImportanceNormal {
+            get {
+                return ResourceManager.GetString("ServerRule_ImportanceNormal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not set.
+        /// </summary>
+        public static string ServerRule_ImportanceNotSet {
+            get {
+                return ResourceManager.GetString("ServerRule_ImportanceNotSet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to can&apos;t both move and delete a message.
+        /// </summary>
+        public static string ServerRule_LimitMoveAndDelete {
+            get {
+                return ResourceManager.GetString("ServerRule_LimitMoveAndDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to can&apos;t use Subject contains and Subject or body contains at the same time.
+        /// </summary>
+        public static string ServerRule_LimitTwoSubjectConditions {
+            get {
+                return ResourceManager.GetString("ServerRule_LimitTwoSubjectConditions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as read (client-side only).
+        /// </summary>
+        public static string ServerRule_MarkAsRead {
+            get {
+                return ResourceManager.GetString("ServerRule_MarkAsRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as unread (client-side only).
+        /// </summary>
+        public static string ServerRule_MarkAsUnread {
+            get {
+                return ResourceManager.GetString("ServerRule_MarkAsUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To save changes to this rule, clear Mark as read..
+        /// </summary>
+        public static string ServerRule_MarkReadClearToSave {
+            get {
+                return ResourceManager.GetString("ServerRule_MarkReadClearToSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule runs on the server and marks messages as read. Outlook Classic treats marking as read as a client-side action and may not show a server-side rule that does it, so QuickMail no longer saves one..
+        /// </summary>
+        public static string ServerRule_MarkReadNotice {
+            get {
+                return ResourceManager.GetString("ServerRule_MarkReadNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marking as read is all this rule does, so to keep it, delete it and create a new rule that marks messages as read; QuickMail saves that as a client-side rule..
+        /// </summary>
+        public static string ServerRule_MarkReadOnlyKeep {
+            get {
+                return ResourceManager.GetString("ServerRule_MarkReadOnlyKeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply when a message matches.
+        /// </summary>
+        public static string ServerRule_MatchHeader {
+            get {
+                return ResourceManager.GetString("ServerRule_MatchHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More actions.
+        /// </summary>
+        public static string ServerRule_MoreActions {
+            get {
+                return ResourceManager.GetString("ServerRule_MoreActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More conditions.
+        /// </summary>
+        public static string ServerRule_MoreConditions {
+            get {
+                return ResourceManager.GetString("ServerRule_MoreConditions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to folder: {0}.
+        /// </summary>
+        public static string ServerRule_MoveFolderName {
+            get {
+                return ResourceManager.GetString("ServerRule_MoveFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to folder.
+        /// </summary>
+        public static string ServerRule_MoveToFolder {
+            get {
+                return ResourceManager.GetString("ServerRule_MoveToFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule name is required..
+        /// </summary>
+        public static string ServerRule_NameRequired {
+            get {
+                return ResourceManager.GetString("ServerRule_NameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New rule.
+        /// </summary>
+        public static string ServerRule_NewTitle {
+            get {
+                return ResourceManager.GetString("ServerRule_NewTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move, Copy and Delete need at least one condition, or the rule acts on every message..
+        /// </summary>
+        public static string ServerRule_NoConditionError {
+            get {
+                return ResourceManager.GetString("ServerRule_NoConditionError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account only has client-side rules, so these are turned off: {0}..
+        /// </summary>
+        public static string ServerRule_OffForClientAccount {
+            get {
+                return ResourceManager.GetString("ServerRule_OffForClientAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This rule runs in QuickMail, and editing it doesn&apos;t change that, so these are turned off: {0}..
+        /// </summary>
+        public static string ServerRule_OffForClientRule {
+            get {
+                return ResourceManager.GetString("ServerRule_OffForClientRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play a sound (client-side only).
+        /// </summary>
+        public static string ServerRule_PlaySound {
+            get {
+                return ResourceManager.GetString("ServerRule_PlaySound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview Sound.
+        /// </summary>
+        public static string ServerRule_PreviewSound {
+            get {
+                return ResourceManager.GetString("ServerRule_PreviewSound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose Mark as read or Mark as unread, not both..
+        /// </summary>
+        public static string ServerRule_ReadAndUnreadError {
+            get {
+                return ResourceManager.GetString("ServerRule_ReadAndUnreadError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule name.
+        /// </summary>
+        public static string ServerRule_RuleName {
+            get {
+                return ResourceManager.GetString("ServerRule_RuleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string ServerRule_Save {
+            get {
+                return ResourceManager.GetString("ServerRule_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save rule.
+        /// </summary>
+        public static string ServerRule_SaveName {
+            get {
+                return ResourceManager.GetString("ServerRule_SaveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sender contains.
+        /// </summary>
+        public static string ServerRule_SenderContains {
+            get {
+                return ResourceManager.GetString("ServerRule_SenderContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent only to me.
+        /// </summary>
+        public static string ServerRule_SentOnlyToMe {
+            get {
+                return ResourceManager.GetString("ServerRule_SentOnlyToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent to any of these addresses, in To or Cc (comma-separated).
+        /// </summary>
+        public static string ServerRule_SentTo {
+            get {
+                return ResourceManager.GetString("ServerRule_SentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent to me.
+        /// </summary>
+        public static string ServerRule_SentToMe {
+            get {
+                return ResourceManager.GetString("ServerRule_SentToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent to any of these addresses.
+        /// </summary>
+        public static string ServerRule_SentToName {
+            get {
+                return ResourceManager.GetString("ServerRule_SentToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} only works in a client-side rule, and this rule runs on the server. Remove it to save..
+        /// </summary>
+        public static string ServerRule_ServerEditError {
+            get {
+                return ResourceManager.GetString("ServerRule_ServerEditError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent to me, Sent only to me, Importance is, Set importance to, Forward to, and Stop processing more rules.
+        /// </summary>
+        public static string ServerRule_ServerOnlyOptionNames {
+            get {
+                return ResourceManager.GetString("ServerRule_ServerOnlyOptionNames", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set importance to.
+        /// </summary>
+        public static string ServerRule_SetImportance {
+            get {
+                return ResourceManager.GetString("ServerRule_SetImportance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound:.
+        /// </summary>
+        public static string ServerRule_SoundLabel {
+            get {
+                return ResourceManager.GetString("ServerRule_SoundLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound.
+        /// </summary>
+        public static string ServerRule_SoundName {
+            get {
+                return ResourceManager.GetString("ServerRule_SoundName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop processing more rules.
+        /// </summary>
+        public static string ServerRule_StopProcessing {
+            get {
+                return ResourceManager.GetString("ServerRule_StopProcessing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject contains.
+        /// </summary>
+        public static string ServerRule_SubjectContains {
+            get {
+                return ResourceManager.GetString("ServerRule_SubjectContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as unread only changes this computer&apos;s copy of the message, so it can&apos;t be combined with Move to folder or Delete..
+        /// </summary>
+        public static string ServerRule_UnreadWithMoveError {
+            get {
+                return ResourceManager.GetString("ServerRule_UnreadWithMoveError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to assign categories.
+        /// </summary>
+        public static string ServerRule_UnsupportedAssignCategories {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedAssignCategories", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to categories.
+        /// </summary>
+        public static string ServerRule_UnsupportedCategories {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedCategories", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (an entry QuickMail can&apos;t represent).
+        /// </summary>
+        public static string ServerRule_UnsupportedEntry {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedEntry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to exceptions.
+        /// </summary>
+        public static string ServerRule_UnsupportedExceptions {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedExceptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to forward as attachment.
+        /// </summary>
+        public static string ServerRule_UnsupportedForwardAsAttachmentTo {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedForwardAsAttachmentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to header contains.
+        /// </summary>
+        public static string ServerRule_UnsupportedHeaderContains {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedHeaderContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to approval request.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsApprovalRequest {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsApprovalRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to automatic forward.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsAutomaticForward {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsAutomaticForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to automatic reply.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsAutomaticReply {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsAutomaticReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to encrypted.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsEncrypted {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsEncrypted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to meeting request.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsMeetingRequest {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsMeetingRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to meeting response.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsMeetingResponse {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsMeetingResponse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to non-delivery report.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsNonDeliveryReport {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsNonDeliveryReport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to permission controlled.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsPermissionControlled {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsPermissionControlled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to read receipt.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsReadReceipt {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsReadReceipt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to signed.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsSigned {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsSigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to voicemail.
+        /// </summary>
+        public static string ServerRule_UnsupportedIsVoicemail {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedIsVoicemail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to message flag.
+        /// </summary>
+        public static string ServerRule_UnsupportedMessageActionFlag {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedMessageActionFlag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (multiple values).
+        /// </summary>
+        public static string ServerRule_UnsupportedMultipleValues {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedMultipleValues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to not sent to me.
+        /// </summary>
+        public static string ServerRule_UnsupportedNotSentToMe {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedNotSentToMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to permanently delete.
+        /// </summary>
+        public static string ServerRule_UnsupportedPermanentDelete {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedPermanentDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to recipient contains.
+        /// </summary>
+        public static string ServerRule_UnsupportedRecipientContains {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedRecipientContains", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to redirect to.
+        /// </summary>
+        public static string ServerRule_UnsupportedRedirectTo {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedRedirectTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sensitivity.
+        /// </summary>
+        public static string ServerRule_UnsupportedSensitivity {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedSensitivity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent CC to me.
+        /// </summary>
+        public static string ServerRule_UnsupportedSentCcMe {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedSentCcMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to sent to or CC me.
+        /// </summary>
+        public static string ServerRule_UnsupportedSentToOrCcMe {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedSentToOrCcMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to message size.
+        /// </summary>
+        public static string ServerRule_UnsupportedWithinSizeRange {
+            get {
+                return ResourceManager.GetString("ServerRule_UnsupportedWithinSizeRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to 1,000 messages.
         /// </summary>
         public static string Settings_1000Messages {

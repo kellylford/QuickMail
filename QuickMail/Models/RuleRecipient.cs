@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -68,16 +69,18 @@ public sealed record RuleRecipient(string Address, string? Name = null)
     /// something the user did not mean, or null when nothing is. A quote or <c>&lt;</c> left open swallows
     /// every entry after it into one, and <c>Name &lt;&gt;</c> has no address to keep; both would save a
     /// rule that matches less than it says, without a word, so the editor refuses them instead.
+    /// The problem is a whole sentence with <c>{0}</c> where the box's name goes, so a translation can
+    /// word it in its own order.
     /// </summary>
     public static string? FindProblem(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var entries = SplitEntries(text, out var unclosed);
-        if (unclosed) return "has a quotation mark or < that is never closed";
+        if (unclosed) return Strings.ServerRule_AddressUnclosed;
         foreach (var token in entries)
         {
             var t = token.Trim();
-            if (t.Length > 0 && ParseEntry(t) is null) return "has an entry with no address";
+            if (t.Length > 0 && ParseEntry(t) is null) return Strings.ServerRule_AddressWithoutAddress;
         }
         return null;
     }

@@ -1,6 +1,7 @@
 <Window x:Class="QuickMail.Views.UnifiedRulesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         Title="{Binding WindowTitle, Mode=OneWay}"
         Width="780" Height="560"
         MinWidth="620" MinHeight="440"
@@ -28,11 +29,11 @@
              more than one account (a single account needs no choice). -->
         <StackPanel Grid.Row="0" x:Name="AccountPicker" Margin="0,0,0,8"
                     Visibility="{Binding ShowAccountSelector, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="Account"/>
+            <TextBlock Text="{x:Static res:Strings.Rules_Account}"/>
             <ComboBox x:Name="AccountCombo"
                       ItemsSource="{Binding AccountOptions}"
                       SelectedItem="{Binding SelectedAccount}"
-                      Margin="0,2,0,0" AutomationProperties.Name="Account"/>
+                      Margin="0,2,0,0" AutomationProperties.Name="{x:Static res:Strings.Rules_Account}"/>
         </StackPanel>
 
         <!-- Status line: focusable (F6 ring) so counts can be re-read on demand; not in the Tab order.
@@ -53,7 +54,7 @@
             <ListBox Grid.Column="0" x:Name="RulesListBox"
                      ItemsSource="{Binding Rules}"
                      SelectedItem="{Binding SelectedRule}"
-                     AutomationProperties.Name="Rules list"
+                     AutomationProperties.Name="{x:Static res:Strings.Rules_ListName}"
                      PreviewKeyDown="RulesListBox_PreviewKeyDown"
                      KeyDown="RulesListBox_KeyDown"
                      VirtualizingPanel.IsVirtualizing="False">
@@ -67,16 +68,16 @@
                 </ListBox.ItemContainerStyle>
                 <ListBox.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="New rule" Command="{Binding NewRuleCommand}"/>
-                        <MenuItem Header="Edit" Command="{Binding EditRuleCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuNewRule}" Command="{Binding NewRuleCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuEdit}" Command="{Binding EditRuleCommand}"/>
                         <MenuItem Header="{Binding ToggleEnabledLabel}" Command="{Binding ToggleEnabledCommand}"/>
-                        <MenuItem Header="Move up" Command="{Binding MoveUpCommand}"/>
-                        <MenuItem Header="Move down" Command="{Binding MoveDownCommand}"/>
-                        <MenuItem Header="Test" Command="{Binding TestRuleCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuMoveUp}" Command="{Binding MoveUpCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuMoveDown}" Command="{Binding MoveDownCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuTest}" Command="{Binding TestRuleCommand}"/>
                         <Separator/>
-                        <MenuItem Header="Delete" Command="{Binding DeleteRuleCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuDelete}" Command="{Binding DeleteRuleCommand}"/>
                         <Separator/>
-                        <MenuItem Header="Run on Existing Mail" Command="{Binding RunOnExistingCommand}"/>
+                        <MenuItem Header="{x:Static res:Strings.Rules_MenuRunOnExisting}" Command="{Binding RunOnExistingCommand}"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
             </ListBox>
@@ -90,7 +91,7 @@
                      IsReadOnly="True" IsReadOnlyCaretVisible="True"
                      AcceptsReturn="True" TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"
-                     AutomationProperties.Name="Rule detail"/>
+                     AutomationProperties.Name="{x:Static res:Strings.Rules_DetailName}"/>
         </Grid>
 
         <!-- Buttons last in Tab order (row 3): New … Test, then Close on the right. -->
@@ -100,17 +101,17 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <WrapPanel Grid.Column="0" Orientation="Horizontal">
-                <Button Content="New" Command="{Binding NewRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="New rule"/>
-                <Button Content="Edit" Command="{Binding EditRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="Edit selected rule"/>
-                <Button Content="Delete" Command="{Binding DeleteRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="Delete selected rule"/>
+                <Button Content="{x:Static res:Strings.Rules_New}" Command="{Binding NewRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_NewName}"/>
+                <Button Content="{x:Static res:Strings.Rules_Edit}" Command="{Binding EditRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_EditName}"/>
+                <Button Content="{x:Static res:Strings.Rules_Delete}" Command="{Binding DeleteRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_DeleteName}"/>
                 <Button Content="{Binding ToggleEnabledLabel}" Command="{Binding ToggleEnabledCommand}" Padding="10,0" Margin="0,0,6,4"
-                        AutomationProperties.Name="{Binding ToggleEnabledLabel, StringFormat={}{0} selected rule}"/>
-                <Button Content="Move Up" Command="{Binding MoveUpCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="Move selected rule up"/>
-                <Button Content="Move Down" Command="{Binding MoveDownCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="Move selected rule down"/>
-                <Button Content="Test" Command="{Binding TestRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="Test selected rule against the message list"/>
-                <Button Content="Run on Existing Mail" Command="{Binding RunOnExistingCommand}" Padding="10,0" Margin="0,0,0,4" AutomationProperties.Name="Run this account's rules on existing mail"/>
+                        AutomationProperties.Name="{Binding ToggleEnabledName}"/>
+                <Button Content="{x:Static res:Strings.Rules_MoveUp}" Command="{Binding MoveUpCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_MoveUpName}"/>
+                <Button Content="{x:Static res:Strings.Rules_MoveDown}" Command="{Binding MoveDownCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_MoveDownName}"/>
+                <Button Content="{x:Static res:Strings.Rules_Test}" Command="{Binding TestRuleCommand}" Padding="10,0" Margin="0,0,6,4" AutomationProperties.Name="{x:Static res:Strings.Rules_TestName}"/>
+                <Button Content="{x:Static res:Strings.Rules_RunOnExisting}" Command="{Binding RunOnExistingCommand}" Padding="10,0" Margin="0,0,0,4" AutomationProperties.Name="{x:Static res:Strings.Rules_RunOnExistingName}"/>
             </WrapPanel>
-            <Button Grid.Column="1" Content="Close" Click="CloseButton_Click" Padding="12,0" VerticalAlignment="Top" AutomationProperties.Name="Close rules manager"/>
+            <Button Grid.Column="1" Content="{x:Static res:Strings.Rules_Close}" Click="CloseButton_Click" Padding="12,0" VerticalAlignment="Top" AutomationProperties.Name="{x:Static res:Strings.Rules_CloseName}"/>
         </Grid>
     </Grid>
 </Window>
