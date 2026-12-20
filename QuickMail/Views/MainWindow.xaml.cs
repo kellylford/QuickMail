@@ -918,7 +918,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private async Task<bool> CloseComposeWindowsForExitAsync()
     {
-        var deadline = DateTime.UtcNow + ComposeCloseWorkWait;
+        // The limit runs from when exit starts waiting, not from the first question: time spent
+        // answering "Save Draft?" is not clean-up time.
+        DateTime? deadline = null;
+        var announced = false;
         // A few rounds at most: one that closed nothing must not spin the UI thread.
         for (var round = 0; round < 5 && HasComposeWorkForExit(); round++)
         {
@@ -927,15 +930,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (!await window.CloseForExitAsync())
                     return false;
             }
-            var left = deadline - DateTime.UtcNow;
             if (_closingComposeWindows.Count == 0) continue;
-            if (left <= TimeSpan.Zero)
-            {
-                LogService.Log("Exit: draft clean-up after closing a message did not finish in time");
-                break;
-            }
-            try { await Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork)).WaitAsync(left); }
-            catch (TimeoutException)
+            deadline ??= DateTime.UtcNow + ComposeCloseWorkWait;
+            var work = Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork));
+            // Silent when it is quick; said once when it is not (#1349).
+            var finished = await ExitWait.WaitAsync(work, announced ? TimeSpan.MaxValue : ExitWait.NoticeAfter,
+                deadline.Value - DateTime.UtcNow, () =>
+                {
+                    announced = true;
+                    AccessibilityHelper.Announce(this, "Removing discarded drafts", category: AnnouncementCategory.Status);
+                });
+            if (!finished)
             {
                 // A save that never answers (#781) must not hold every later exit too.
                 LogService.Log("Exit: draft clean-up after closing a message did not finish in time");

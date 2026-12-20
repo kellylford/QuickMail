@@ -3,6 +3,8 @@
 ## Changed
 
 - Ctrl+N now starts a new message from a message window and from any message you are writing, including a reply or forward. It is also on their File menu. (#1350)
+- When File, Exit stops because a message could not be saved, a message box now says so and gives the reason. QuickMail stays open with the message. (#1323)
+- When File, Exit takes more than a second to remove discarded drafts, screen readers now hear "Removing discarded drafts". (#1349)
 
 ## Fixed
 

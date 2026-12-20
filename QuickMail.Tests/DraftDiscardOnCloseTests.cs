@@ -450,8 +450,10 @@ public class DraftDiscardOnCloseTests
     }
 
     [Fact]
-    public async Task ALateAutoSaveAsNewAsTheDraftKeptOfflineReplacesItAfterACleanClose()
+    public async Task ALateAutoSaveAsNewAsTheDraftKeptOfflineLeavesTheRowAfterACleanClose()
     {
+        // Review finding 6: the row and the late copy hold the same edit. Once the window has closed
+        // the row is released and may already be uploading, so it is the one that stays.
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = new DraftsServer { AppendGate = gate };
         var outbox = new StubOutboxService();
@@ -465,9 +467,9 @@ public class DraftDiscardOnCloseTests
         await vm.AbandonedDraftSave;
         await vm.PendingCloseWork;
 
-        var only = Assert.Single(server.Drafts);
-        Assert.Equal("the words", server.Subjects[only]);
-        Assert.Contains(row, outbox.Removed);
+        Assert.Empty(server.Drafts);
+        Assert.DoesNotContain(row, outbox.Removed);
+        Assert.Equal("the words", outbox.Composes[row].Subject);
     }
 
     [Fact]

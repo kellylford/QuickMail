@@ -121,7 +121,11 @@ public partial class ComposeWindow : Window
 
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText))
+            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText)
+                // A save that fails while File, Exit closes this window is reported by the box that
+                // says the exit stopped, which carries the same text; announcing it too says it twice.
+                && !(_closingForExit && vm.LastSaveOutcome == DraftSaveOutcome.Failed
+                     && vm.StatusCategory == AnnouncementCategory.Result))
                 // The VM classifies its own status text: progress as Status, the outcome of a
                 // command as Result. An outcome also interrupts, because "Send failed" arriving
                 // behind a queued "Sending…" is heard after the user has already moved on. (#396)
@@ -224,6 +228,7 @@ public partial class ComposeWindow : Window
         CommandManager.AddPreviewExecutedHandler(RichBodyBox, RichBodyBox_PreviewExecuted);
         DataObject.AddCopyingHandler(RichBodyBox, RichBodyBox_Copying);
         Closing += OnWindowClosing;
+        ShowExitStopped = text => SafeModal.MessageBox(this, text, "Exit", MessageBoxButton.OK, MessageBoxImage.Warning);
         ConfirmSaveOnClose = () =>
         {
             var r = MessageBox.Show(this,
@@ -308,6 +313,23 @@ public partial class ComposeWindow : Window
     /// Set to null in headless/test contexts to skip the dialog and discard.
     /// </summary>
     internal Func<Task<bool?>>? ConfirmSaveOnClose { get; set; }
+
+    /// <summary>
+    /// Tells the user an exit stopped because this message could not be saved (#1323): a message box
+    /// owned by this window. Replaced in tests.
+    /// </summary>
+    internal Action<string> ShowExitStopped { get; set; }
+
+    /// <summary>The text of the box <see cref="ShowExitStopped"/> shows, given why the save failed.</summary>
+    internal static string ExitStoppedMessage(string? reason) =>
+        string.IsNullOrWhiteSpace(reason)
+            ? "This message could not be saved, so QuickMail is still open."
+            : $"This message could not be saved, so QuickMail is still open.{Environment.NewLine}{Environment.NewLine}{reason}";
+
+    /// <summary>True while File, Exit is closing this window (<see cref="CloseForExitAsync"/>).</summary>
+    private bool _closingForExit;
+    /// <summary>True when the Yes save asked for during that close failed.</summary>
+    private bool _exitSaveFailed;
 
     // ── Autocomplete ─────────────────────────────────────────────────────────
 
@@ -581,6 +603,8 @@ public partial class ComposeWindow : Window
         void OnAbandoned() => done.TrySetResult(false);
         Closed += OnClosedForExit;
         CloseAbandoned += OnAbandoned;
+        _closingForExit = true;
+        _exitSaveFailed = false;
         try
         {
             // With several messages open, the question is asked over the one it is about.
@@ -603,11 +627,22 @@ public partial class ComposeWindow : Window
 
         async Task<bool> Unhook(Task<bool> result)
         {
-            try { return await result; }
+            try
+            {
+                var closed = await result;
+                // After the Closing handler has returned (the result completes asynchronously), so the
+                // box is not shown from inside a close. The box carries the reason the status line
+                // would have announced.
+                if (!closed && _exitSaveFailed && !_windowClosed)
+                    ShowExitStopped(ExitStoppedMessage(_vm.StatusText));
+                return closed;
+            }
             finally
             {
                 Closed -= OnClosedForExit;
                 CloseAbandoned -= OnAbandoned;
+                _closingForExit = false;
+                _exitSaveFailed = false;
             }
         }
     }
@@ -685,10 +720,13 @@ public partial class ComposeWindow : Window
             // the status text missed "No Drafts folder found" and discarded the message (#637).
             if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
             {
+                if (_closingForExit) _exitSaveFailed = true;
                 _vm.ResumeAutoSave();
                 CloseAbandoned?.Invoke();
                 return;
             }
+            // Saved: the copy just written is the message, and a hung auto-save landing later goes (#1349).
+            _vm.KeepAutoSavedCopy();
             CloseNow(e, inHandler);
         }
         catch

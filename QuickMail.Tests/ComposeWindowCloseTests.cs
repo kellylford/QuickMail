@@ -433,6 +433,91 @@ public class ComposeWindowCloseTests
     }
 
     [StaFact]
+    public void ExitStoppedByAFailedSaveSaysSoInABoxAndOnlyThere()
+    {
+        var (window, vm, _) = ExitWindow(answer: true, outboxAvailable: false);
+        var boxes = new System.Collections.Generic.List<string>();
+        window.ShowExitStopped = boxes.Add;
+        var results = new System.Collections.Generic.List<string>();
+        AccessibilityHelper.AnnouncementObserver = (text, category) =>
+        {
+            if (category == AnnouncementCategory.Result) results.Add(text);
+        };
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            var box = Assert.Single(boxes);
+            Assert.StartsWith("This message could not be saved, so QuickMail is still open.", box);
+            Assert.Equal(DraftSaveOutcome.Failed, vm.LastSaveOutcome);
+            Assert.Empty(results);   // the box carries it; announcing it as well says it twice
+
+            // Outside an exit, the same failure is announced as before.
+            vm.Subject = "changed again";
+            vm.SaveDraftCommand.Execute(null);
+            DoEvents();
+            Assert.NotEmpty(results);
+            Assert.Single(boxes);
+        }
+        finally
+        {
+            AccessibilityHelper.AnnouncementObserver = null;
+            if (closed == 0) Discard(window);
+        }
+    }
+
+    [StaFact]
+    public void ExitThatClosesShowsNoBox()
+    {
+        var (window, _, _) = ExitWindow(answer: false);
+        var boxes = 0;
+        window.ShowExitStopped = _ => boxes++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.Result);
+        Assert.Equal(0, boxes);
+    }
+
+    [StaFact]
+    public void ExitCancelShowsNoBox()
+    {
+        var (window, _, _) = ExitWindow(answer: null);
+        var boxes = 0;
+        window.ShowExitStopped = _ => boxes++;
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.False(exit.Result);
+            Assert.Equal(0, boxes);
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [Theory]
+    [InlineData(null, "This message could not be saved, so QuickMail is still open.")]
+    [InlineData("  ", "This message could not be saved, so QuickMail is still open.")]
+    public void ExitStoppedMessageWithoutAReasonIsTheSentenceAlone(string? reason, string expected) =>
+        Assert.Equal(expected, ComposeWindow.ExitStoppedMessage(reason));
+
+    [Fact]
+    public void ExitStoppedMessageGivesTheReasonAfterABlankLine() =>
+        Assert.Equal(
+            "This message could not be saved, so QuickMail is still open." + System.Environment.NewLine
+                + System.Environment.NewLine + "Draft save failed: no connection",
+            ComposeWindow.ExitStoppedMessage("Draft save failed: no connection"));
+
+    [StaFact]
     public void ExitWithNothingUnsavedClosesWithoutAsking()
     {
         var (window, vm, asked) = ExitWindow(answer: true);

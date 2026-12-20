@@ -1619,7 +1619,7 @@ Closing a message that has unsaved changes asks whether to save it as a draft: *
 
 **No** also removes the copy auto-save made, so nothing is left in Drafts. A draft you saved yourself, or opened from Drafts, stays as it was when you last saved it.
 
-**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message. If **Yes** cannot save the message, the exit stops and the message stays open. Closing the main window with messages open, when QuickMail is not set to close to the notification area, works the same way.
+**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message. If **Yes** cannot save the message, the exit stops, a message box says the message could not be saved and why, and the message stays open. If removing discarded drafts takes more than a second, screen readers hear "Removing discarded drafts" while QuickMail waits. Closing the main window with messages open, when QuickMail is not set to close to the notification area, works the same way.
 
 ### Auto-Save Drafts
 
