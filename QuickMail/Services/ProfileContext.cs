@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -54,13 +55,13 @@ public sealed class ProfileContext
         }
         catch (Exception ex)
         {
-            error = $"The path is not valid: {ex.Message}";
+            error = StringsHelper.Format(Strings.Profile_PathNotValid, ex.Message);
             return null;
         }
 
         if (File.Exists(fullPath))
         {
-            error = "The path exists as a file, not a directory.";
+            error = Strings.Profile_PathIsFile;
             return null;
         }
 
@@ -70,7 +71,7 @@ public sealed class ProfileContext
         }
         catch (Exception ex)
         {
-            error = $"Could not create the directory: {ex.Message}";
+            error = StringsHelper.Format(Strings.Profile_CouldNotCreate, ex.Message);
             return null;
         }
 
@@ -82,7 +83,7 @@ public sealed class ProfileContext
         }
         catch (Exception ex)
         {
-            error = $"The directory is not writable: {ex.Message}";
+            error = StringsHelper.Format(Strings.Profile_NotWritable, ex.Message);
             return null;
         }
 

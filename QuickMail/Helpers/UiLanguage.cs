@@ -64,6 +64,26 @@ public static class UiLanguage
         return windows.TwoLetterISOLanguageName == "en" ? null : CultureInfo.GetCultureInfo("en");
     }
 
+    /// <summary>
+    /// Runs <paramref name="text"/> with the UI culture following Windows would give, for what is worded
+    /// before <see cref="Apply"/> has run: --help, a bad --profileDir, a missing WebView2 Runtime, a failed
+    /// start. Until then the UI culture is the Windows display language as it is, and ResourceManager
+    /// would show a translation built into the app but not yet offered. The setting itself can't be read
+    /// yet (the profile isn't known), so a language chosen in Settings isn't used here. The thread's
+    /// culture is put back afterwards, so Apply still records the Windows language. After Apply this
+    /// changes nothing: every language Apply leaves in place is offered. Word the text inside the
+    /// callback and show it at once; nothing worded here may be kept.
+    /// </summary>
+    public static T BeforeApply<T>(Func<T> text)
+    {
+        var gated = FollowingWindows(CultureInfo.CurrentUICulture, Available);
+        if (gated is null) return text();
+        var windows = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = gated;
+        try { return text(); }
+        finally { CultureInfo.CurrentUICulture = windows; }
+    }
+
     /// <summary>True when following Windows pinned the UI to English (see <see cref="FollowingWindows"/>).</summary>
     public static bool PinnedToEnglish { get; private set; }
 

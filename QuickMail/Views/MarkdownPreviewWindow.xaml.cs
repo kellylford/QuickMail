@@ -315,7 +315,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         {
             if (!BodyKeyRelay.CanRun(this)) return;
             WindowOpenGuard.Run("command palette", OpenCommandPalette,
-                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed(ReportedWindow.CommandPalette), ex, this));
         }, DispatcherPriority.Input);
 
     private void OpenCommandPalette()

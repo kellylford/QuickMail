@@ -3442,6 +3442,150 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail could not start..
+        /// </summary>
+        public static string App_CouldNotStart {
+            get {
+                return ResourceManager.GetString("App_CouldNotStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write verbose debug output to quickmail.log..
+        /// </summary>
+        public static string App_HelpDebug {
+            get {
+                return ResourceManager.GetString("App_HelpDebug", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open this email file in its own window. If QuickMail is already running, it opens there. A file marked X-Unsent: 1 opens as a new message to edit and send..
+        /// </summary>
+        public static string App_HelpFile {
+            get {
+                return ResourceManager.GetString("App_HelpFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show this message and exit..
+        /// </summary>
+        public static string App_HelpHelp {
+            get {
+                return ResourceManager.GetString("App_HelpHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run in fully online mode: fetch everything live from IMAP on every folder selection. Nothing is read from or written to the local SQLite cache..
+        /// </summary>
+        public static string App_HelpOnline {
+            get {
+                return ResourceManager.GetString("App_HelpOnline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Options:.
+        /// </summary>
+        public static string App_HelpOptions {
+            get {
+                return ResourceManager.GetString("App_HelpOptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Store all data in &lt;path&gt; instead of the default %AppData%\QuickMail directory. The directory is created if it does not already exist..
+        /// </summary>
+        public static string App_HelpProfileDir {
+            get {
+                return ResourceManager.GetString("App_HelpProfileDir", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show and speak every translatable string in brackets, to find text that is still hard-coded in English. Findings go to l10n-english.log in the profile. Use a test profile, and don&apos;t send real mail..
+        /// </summary>
+        public static string App_HelpPseudoLocale {
+            get {
+                return ResourceManager.GetString("App_HelpPseudoLocale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse sound schemes in &lt;path&gt; (a folder or https URL) instead of the published gallery. It must be signed with the gallery&apos;s key..
+        /// </summary>
+        public static string App_HelpSoundGallery {
+            get {
+                return ResourceManager.GetString("App_HelpSoundGallery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Passed by Windows when it starts QuickMail as you sign in (Settings &gt; Startup). Starts minimized if that option is on..
+        /// </summary>
+        public static string App_HelpStartup {
+            get {
+                return ResourceManager.GetString("App_HelpStartup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for updates in &lt;path&gt; (a folder or URL of Velopack packages) instead of GitHub Releases. For testing update delivery..
+        /// </summary>
+        public static string App_HelpUpdateFeed {
+            get {
+                return ResourceManager.GetString("App_HelpUpdateFeed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Usage: QuickMail.exe [options] [file.eml].
+        /// </summary>
+        public static string App_HelpUsage {
+            get {
+                return ResourceManager.GetString("App_HelpUsage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot use profile directory:.
+        /// </summary>
+        public static string App_ProfileDirCannotUse {
+            get {
+                return ResourceManager.GetString("App_ProfileDirCannotUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail — Invalid Profile Directory.
+        /// </summary>
+        public static string App_ProfileDirCaption {
+            get {
+                return ResourceManager.GetString("App_ProfileDirCaption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check the --profileDir argument and try again..
+        /// </summary>
+        public static string App_ProfileDirCheck {
+            get {
+                return ResourceManager.GetString("App_ProfileDirCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An unexpected error occurred and was logged..
+        /// </summary>
+        public static string App_UnexpectedError {
+            get {
+                return ResourceManager.GetString("App_UnexpectedError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Calendar_SourceAccount {
@@ -6907,6 +7051,69 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Access to the file was denied..
+        /// </summary>
+        public static string EmailFile_AccessDenied {
+            get {
+                return ResourceManager.GetString("EmailFile_AccessDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open {0}. {1}.
+        /// </summary>
+        public static string EmailFile_CouldNotOpen {
+            get {
+                return ResourceManager.GetString("EmailFile_CouldNotOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be opened..
+        /// </summary>
+        public static string EmailFile_CouldNotOpenUnexpected {
+            get {
+                return ResourceManager.GetString("EmailFile_CouldNotOpenUnexpected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be read..
+        /// </summary>
+        public static string EmailFile_CouldNotRead {
+            get {
+                return ResourceManager.GetString("EmailFile_CouldNotRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is in use by another program..
+        /// </summary>
+        public static string EmailFile_InUse {
+            get {
+                return ResourceManager.GetString("EmailFile_InUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file name is not valid..
+        /// </summary>
+        public static string EmailFile_NameNotValid {
+            get {
+                return ResourceManager.GetString("EmailFile_NameNotValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be found..
+        /// </summary>
+        public static string EmailFile_NotFound {
+            get {
+                return ResourceManager.GetString("EmailFile_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Accept.
         /// </summary>
         public static string EventCard_Accept {
@@ -8032,6 +8239,186 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t finish that command..
+        /// </summary>
+        public static string FailureReport_CommandFailed {
+            get {
+                return ResourceManager.GetString("FailureReport_CommandFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the command palette..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenCommandPalette {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenCommandPalette", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the draft window..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenDraft {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the forward window..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenForward {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the message..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenMessage {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the new message window..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenNewMessage {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the reply window..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenReply {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the Rules Manager..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenRulesManager {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenRulesManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the sound tutorial..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenSoundTutorial {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenSoundTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail couldn&apos;t open the template window..
+        /// </summary>
+        public static string FailureReport_CouldNotOpenTemplate {
+            get {
+                return ResourceManager.GetString("FailureReport_CouldNotOpenTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The details are in this file:.
+        /// </summary>
+        public static string FailureReport_DetailsInFile {
+            get {
+                return ResourceManager.GetString("FailureReport_DetailsInFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The command palette opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorCommandPalette {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorCommandPalette", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The draft window opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorDraft {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The forward window opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorForward {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorMessage {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new message window opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorNewMessage {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The reply window opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorReply {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Rules Manager opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorRulesManager {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorRulesManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound tutorial opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorSoundTutorial {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorSoundTutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The template window opened, but something went wrong while it was opening..
+        /// </summary>
+        public static string FailureReport_OpenedWithErrorTemplate {
+            get {
+                return ResourceManager.GetString("FailureReport_OpenedWithErrorTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Top level of the account.
         /// </summary>
         public static string FolderPicker_AccountRootHelp {
@@ -8199,6 +8586,222 @@ namespace QuickMail.Resources {
         public static string FolderPicker_Title {
             get {
                 return ResourceManager.GetString("FolderPicker_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rule updated.
+        /// </summary>
+        public static string FolderRemap_RulesUpdated_One {
+            get {
+                return ResourceManager.GetString("FolderRemap_RulesUpdated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rules updated.
+        /// </summary>
+        public static string FolderRemap_RulesUpdated_Other {
+            get {
+                return ResourceManager.GetString("FolderRemap_RulesUpdated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string FolderRemap_Separator {
+            get {
+                return ResourceManager.GetString("FolderRemap_Separator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to startup folder updated.
+        /// </summary>
+        public static string FolderRemap_StartupFolderUpdated {
+            get {
+                return ResourceManager.GetString("FolderRemap_StartupFolderUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turned off rule whose folder could not be matched — set a folder to re-enable: {1}.
+        /// </summary>
+        public static string FolderRemap_TurnedOff_One {
+            get {
+                return ResourceManager.GetString("FolderRemap_TurnedOff_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turned off rules whose folder could not be matched — set a folder to re-enable: {1}.
+        /// </summary>
+        public static string FolderRemap_TurnedOff_Other {
+            get {
+                return ResourceManager.GetString("FolderRemap_TurnedOff_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}. {1}.
+        /// </summary>
+        public static string FolderRemap_TwoSentences {
+            get {
+                return ResourceManager.GetString("FolderRemap_TwoSentences", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} view updated.
+        /// </summary>
+        public static string FolderRemap_ViewsUpdated_One {
+            get {
+                return ResourceManager.GetString("FolderRemap_ViewsUpdated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} views updated.
+        /// </summary>
+        public static string FolderRemap_ViewsUpdated_Other {
+            get {
+                return ResourceManager.GetString("FolderRemap_ViewsUpdated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is already a folder named {0} there..
+        /// </summary>
+        public static string FolderRename_AlreadyExists {
+            get {
+                return ResourceManager.GetString("FolderRename_AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} already has that name..
+        /// </summary>
+        public static string FolderRename_AlreadyHasName {
+            get {
+                return ResourceManager.GetString("FolderRename_AlreadyHasName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name on this account cannot contain {0}..
+        /// </summary>
+        public static string FolderRename_CannotContain {
+            get {
+                return ResourceManager.GetString("FolderRename_CannotContain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name cannot contain control characters..
+        /// </summary>
+        public static string FolderRename_ControlCharacters {
+            get {
+                return ResourceManager.GetString("FolderRename_ControlCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} and {1}.
+        /// </summary>
+        public static string FolderRename_ListAnd {
+            get {
+                return ResourceManager.GetString("FolderRename_ListAnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string FolderRename_ListSeparator {
+            get {
+                return ResourceManager.GetString("FolderRename_ListSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rule.
+        /// </summary>
+        public static string FolderRename_Rules_One {
+            get {
+                return ResourceManager.GetString("FolderRename_Rules_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} rules.
+        /// </summary>
+        public static string FolderRename_Rules_Other {
+            get {
+                return ResourceManager.GetString("FolderRename_Rules_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} saved view.
+        /// </summary>
+        public static string FolderRename_SavedViews_One {
+            get {
+                return ResourceManager.GetString("FolderRename_SavedViews_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} saved views.
+        /// </summary>
+        public static string FolderRename_SavedViews_Other {
+            get {
+                return ResourceManager.GetString("FolderRename_SavedViews_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the startup folder.
+        /// </summary>
+        public static string FolderRename_StartupFolder {
+            get {
+                return ResourceManager.GetString("FolderRename_StartupFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name can be at most {0} character..
+        /// </summary>
+        public static string FolderRename_TooLong_One {
+            get {
+                return ResourceManager.GetString("FolderRename_TooLong_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name can be at most {0} characters..
+        /// </summary>
+        public static string FolderRename_TooLong_Other {
+            get {
+                return ResourceManager.GetString("FolderRename_TooLong_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type a name for the folder..
+        /// </summary>
+        public static string FolderRename_TypeAName {
+            get {
+                return ResourceManager.GetString("FolderRename_TypeAName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} updated..
+        /// </summary>
+        public static string FolderRename_Updated {
+            get {
+                return ResourceManager.GetString("FolderRename_Updated", resourceCulture);
             }
         }
         
@@ -9405,6 +10008,69 @@ namespace QuickMail.Resources {
         public static string InsertLink_UrlLabel {
             get {
                 return ResourceManager.GetString("InsertLink_UrlLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Address.
+        /// </summary>
+        public static string LinkMenu_CopyAddress {
+            get {
+                return ResourceManager.GetString("LinkMenu_CopyAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy Text.
+        /// </summary>
+        public static string LinkMenu_CopyText {
+            get {
+                return ResourceManager.GetString("LinkMenu_CopyText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the link address..
+        /// </summary>
+        public static string LinkMenu_CouldNotCopyAddress {
+            get {
+                return ResourceManager.GetString("LinkMenu_CouldNotCopyAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not copy the link text..
+        /// </summary>
+        public static string LinkMenu_CouldNotCopyText {
+            get {
+                return ResourceManager.GetString("LinkMenu_CouldNotCopyText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message to This Address.
+        /// </summary>
+        public static string LinkMenu_NewMessageToAddress {
+            get {
+                return ResourceManager.GetString("LinkMenu_NewMessageToAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        public static string LinkMenu_Open {
+            get {
+                return ResourceManager.GetString("LinkMenu_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail: {0}.
+        /// </summary>
+        public static string LinkMenu_StatusLine {
+            get {
+                return ResourceManager.GetString("LinkMenu_StatusLine", resourceCulture);
             }
         }
         
@@ -21802,6 +22468,42 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not create the directory: {0}.
+        /// </summary>
+        public static string Profile_CouldNotCreate {
+            get {
+                return ResourceManager.GetString("Profile_CouldNotCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The directory is not writable: {0}.
+        /// </summary>
+        public static string Profile_NotWritable {
+            get {
+                return ResourceManager.GetString("Profile_NotWritable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The path exists as a file, not a directory..
+        /// </summary>
+        public static string Profile_PathIsFile {
+            get {
+                return ResourceManager.GetString("Profile_PathIsFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The path is not valid: {0}.
+        /// </summary>
+        public static string Profile_PathNotValid {
+            get {
+                return ResourceManager.GetString("Profile_PathNotValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Gmail.
         /// </summary>
         public static string Providers_Gmail {
@@ -21879,6 +22581,24 @@ namespace QuickMail.Resources {
         public static string Providers_YahooAppPasswordHint {
             get {
                 return ResourceManager.GetString("Providers_YahooAppPasswordHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Other Folder….
+        /// </summary>
+        public static string RecentFolderMenu_OtherFolder {
+            get {
+                return ResourceManager.GetString("RecentFolderMenu_OtherFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other Folder.
+        /// </summary>
+        public static string RecentFolderMenu_OtherFolderName {
+            get {
+                return ResourceManager.GetString("RecentFolderMenu_OtherFolderName", resourceCulture);
             }
         }
         
@@ -32166,6 +32886,33 @@ namespace QuickMail.Resources {
         public static string ViewManagerVm_TheView {
             get {
                 return ResourceManager.GetString("ViewManagerVm_TheView", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail needs the Microsoft Edge WebView2 Runtime to show messages, and it is not installed on this PC..
+        /// </summary>
+        public static string WebView2_Missing {
+            get {
+                return ResourceManager.GetString("WebView2_Missing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It is free from Microsoft. On Microsoft&apos;s page, choose Download WebView2, run the file it downloads, then start QuickMail again. The page is:.
+        /// </summary>
+        public static string WebView2_MissingHowTo {
+            get {
+                return ResourceManager.GetString("WebView2_MissingHowTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the page now? QuickMail will close either way..
+        /// </summary>
+        public static string WebView2_MissingOpenPage {
+            get {
+                return ResourceManager.GetString("WebView2_MissingOpenPage", resourceCulture);
             }
         }
     }
