@@ -491,6 +491,7 @@ public class LocalizationTests
         "Views/AddressBookWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
+        "Views/MessageWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",
     ];

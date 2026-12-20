@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:QuickMail.Views"
         xmlns:vm="clr-namespace:QuickMail.ViewModels"
         xmlns:sc="clr-namespace:QuickMail.Helpers"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
         AutomationProperties.Name="{Binding WindowTitle}"
@@ -29,89 +30,89 @@
         <Menu x:Name="MainMenuBar" DockPanel.Dock="Top" IsMainMenu="True"
               IsTabStop="False"
               KeyboardNavigation.TabNavigation="None">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Save"
-                          AutomationProperties.Name="Save"
+            <MenuItem Header="{x:Static res:Strings.MessageWindow_File}">
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Save}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_SaveName}"
                           Command="{Binding SaveMessageCommand}"
                           sc:CommandShortcut.Id="message.save"/>
-                <MenuItem Header="Save _As…"
-                          AutomationProperties.Name="Save As"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_SaveAs}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_SaveAsName}"
                           Command="{Binding SaveMessageAsCommand}"
                           sc:CommandShortcut.Id="message.saveAs"/>
-                <MenuItem Header="_Print…"
-                          AutomationProperties.Name="Print"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Print}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_PrintName}"
                           Command="{Binding PrintMessageCommand}"
                           sc:CommandShortcut.Id="message.print"/>
                 <Separator/>
-                <MenuItem Header="Close _Window"
-                          AutomationProperties.Name="Close Window"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_CloseWindow}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_CloseWindowName}"
                           Command="{Binding CloseCommand}"
                           sc:CommandShortcut.Id="window.close"/>
             </MenuItem>
-            <MenuItem Header="_Message">
-                <MenuItem Header="_Reply"
-                          AutomationProperties.Name="Reply"
+            <MenuItem Header="{x:Static res:Strings.MessageWindow_Message}">
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Reply}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ReplyName}"
                           Command="{Binding ReplyCommand}"
                           sc:CommandShortcut.Id="message.reply"/>
-                <MenuItem Header="Reply _All"
-                          AutomationProperties.Name="Reply All"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_ReplyAll}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ReplyAllName}"
                           Command="{Binding ReplyAllCommand}"
                           sc:CommandShortcut.Id="message.replyAll"/>
-                <MenuItem Header="_Forward"
-                          AutomationProperties.Name="Forward"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Forward}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ForwardName}"
                           Command="{Binding ForwardCommand}"
                           sc:CommandShortcut.Id="message.forward"/>
-                <MenuItem Header="_Edit as New Message"
-                          AutomationProperties.Name="Edit as New Message"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_EditAsNew}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_EditAsNewName}"
                           Command="{Binding EditAsNewMessageCommand}"
                           sc:CommandShortcut.Id="message.editAsNew"/>
                 <Separator/>
-                <MenuItem Header="_Delete"
-                          AutomationProperties.Name="Delete"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Delete}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_DeleteName}"
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                           Command="{Binding DeleteMessageCommand}"
                           sc:CommandShortcut.Id="message.delete"/>
-                <MenuItem Header="Move to Arc_hive"
-                          AutomationProperties.Name="Move to Archive"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_MoveToArchive}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_MoveToArchiveName}"
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                           Command="{Binding ArchiveMessageCommand}"
                           sc:CommandShortcut.Id="message.archive"/>
-                <MenuItem Header="_Mark as Read"
-                          AutomationProperties.Name="Mark as Read"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_MarkAsRead}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_MarkAsReadName}"
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                           Command="{Binding MarkReadCommand}"
                           sc:CommandShortcut.Id="message.markRead"/>
                 <Separator/>
-                <MenuItem Header="_Grab Addresses from Message"
-                          AutomationProperties.Name="Grab Addresses from Message"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_GrabAddresses}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_GrabAddressesName}"
                           Command="{Binding GrabAddressesCommand}"
                           sc:CommandShortcut.Id="message.grabAddresses"/>
-                <MenuItem Header="Crea_te Rule from Message…"
-                          AutomationProperties.Name="Create Rule from Message"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_CreateRule}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_CreateRuleName}"
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                           Command="{Binding CreateRuleFromMessageCommand}"
                           sc:CommandShortcut.Id="message.createRule"/>
             </MenuItem>
-            <MenuItem Header="_Navigate">
-                <MenuItem Header="_Previous Message"
-                          AutomationProperties.Name="Previous Message"
+            <MenuItem Header="{x:Static res:Strings.MessageWindow_Navigate}">
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_PreviousMessage}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_PreviousMessageName}"
                           Command="{Binding PreviousMessageCommand}"
                           sc:CommandShortcut.Id="window.previousMessage"/>
-                <MenuItem Header="_Next Message"
-                          AutomationProperties.Name="Next Message"
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_NextMessage}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_NextMessageName}"
                           Command="{Binding NextMessageCommand}"
                           sc:CommandShortcut.Id="window.nextMessage"/>
                 <Separator/>
-                <MenuItem sc:CommandShortcut.Id="window.moveToMainWindow" Header="Move to _Main Window"
+                <MenuItem sc:CommandShortcut.Id="window.moveToMainWindow" Header="{x:Static res:Strings.MessageWindow_MoveToMainWindow}"
                           Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
-                          AutomationProperties.Name="Move to Main Window"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_MoveToMainWindowName}"
                           Command="{Binding MoveToMainWindowCommand}"/>
             </MenuItem>
             <!-- The main window's Tools > Rules…, so the Rules Manager is reachable from the message
                  you have just read. -->
-            <MenuItem Header="_Tools">
-                <MenuItem Header="_Rules…"
-                          AutomationProperties.Name="Manage Rules"
+            <MenuItem Header="{x:Static res:Strings.MessageWindow_Tools}">
+                <MenuItem Header="{x:Static res:Strings.MessageWindow_Rules}"
+                          AutomationProperties.Name="{x:Static res:Strings.MessageWindow_RulesName}"
                           Command="{Binding ManageRulesCommand}"
                           sc:CommandShortcut.Id="window.manageRules"/>
             </MenuItem>
@@ -122,57 +123,57 @@
              toolbar button focus was on, rather than to the last header field. -->
         <ToolBarTray DockPanel.Dock="Top" IsLocked="True">
             <ToolBar x:Name="MessageToolbar" Band="1" BandIndex="1"
-                     AutomationProperties.Name="Message"
+                     AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ToolbarName}"
                      FocusManager.IsFocusScope="False"
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle">
                 <Button x:Name="PrevButton"
-                        Content="◀ Previous"
+                        Content="{x:Static res:Strings.MessageWindow_PreviousButton}"
                         Command="{Binding PreviousMessageCommand}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="window.previousMessage" sc:CommandShortcut.ToolTip="Previous message"
-                        AutomationProperties.Name="Previous message"/>
+                        sc:CommandShortcut.Id="window.previousMessage" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_PreviousButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_PreviousButtonName}"/>
                 <Button x:Name="NextButton"
-                        Content="Next ▶"
+                        Content="{x:Static res:Strings.MessageWindow_NextButton}"
                         Command="{Binding NextMessageCommand}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="window.nextMessage" sc:CommandShortcut.ToolTip="Next message"
-                        AutomationProperties.Name="Next message"/>
+                        sc:CommandShortcut.Id="window.nextMessage" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_NextButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_NextButtonName}"/>
                 <Separator/>
-                <Button Content="Reply"
+                <Button Content="{x:Static res:Strings.MessageWindow_ReplyButton}"
                         Command="{Binding ReplyCommand}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="message.reply" sc:CommandShortcut.ToolTip="Reply"
-                        AutomationProperties.Name="Reply"/>
-                <Button Content="Reply All"
+                        sc:CommandShortcut.Id="message.reply" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_ReplyButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ReplyButtonName}"/>
+                <Button Content="{x:Static res:Strings.MessageWindow_ReplyAllButton}"
                         Command="{Binding ReplyAllCommand}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="message.replyAll" sc:CommandShortcut.ToolTip="Reply All"
-                        AutomationProperties.Name="Reply All"/>
-                <Button Content="Forward"
+                        sc:CommandShortcut.Id="message.replyAll" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_ReplyAllButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ReplyAllButtonName}"/>
+                <Button Content="{x:Static res:Strings.MessageWindow_ForwardButton}"
                         Command="{Binding ForwardCommand}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="message.forward" sc:CommandShortcut.ToolTip="Forward"
-                        AutomationProperties.Name="Forward"/>
+                        sc:CommandShortcut.Id="message.forward" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_ForwardButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_ForwardButtonName}"/>
                 <Separator/>
-                <Button Content="Delete"
+                <Button Content="{x:Static res:Strings.MessageWindow_DeleteButton}"
                         Command="{Binding DeleteMessageCommand}"
                         Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                         Padding="6,2"
-                        sc:CommandShortcut.Id="message.delete" sc:CommandShortcut.ToolTip="Delete"
-                        AutomationProperties.Name="Delete"/>
+                        sc:CommandShortcut.Id="message.delete" sc:CommandShortcut.ToolTip="{x:Static res:Strings.MessageWindow_DeleteButtonTip}"
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_DeleteButtonName}"/>
                 <Separator/>
-                <Button Content="Move to Main Window"
+                <Button Content="{x:Static res:Strings.MessageWindow_MoveToMainWindowButton}"
                         Command="{Binding MoveToMainWindowCommand}"
                         Visibility="{Binding IsInMailbox, Converter={StaticResource BoolToVisibilityConverter}}"
                         Padding="6,2"
-                        AutomationProperties.Name="Move this message to the main window as a tab"/>
+                        AutomationProperties.Name="{x:Static res:Strings.MessageWindow_MoveToMainWindowButtonName}"/>
             </ToolBar>
         </ToolBarTray>
 
         <!-- Status bar -->
         <StatusBar DockPanel.Dock="Bottom"
-                   AutomationProperties.Name="Status">
+                   AutomationProperties.Name="{x:Static res:Strings.MessageWindow_StatusName}">
             <StatusBarItem>
                 <TextBlock Text="{Binding PositionText, Mode=OneWay}"
                            AutomationProperties.LiveSetting="Off"/>
@@ -190,23 +191,23 @@
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
                          FontWeight="SemiBold" TextWrapping="Wrap"
-                         AutomationProperties.Name="Subject"/>
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_SubjectName}"/>
                 <TextBox x:Name="FromField"
                          Text="{Binding MessageDetail.From, FallbackValue='', Mode=OneWay}"
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
                          Margin="0,2,0,0"
-                         AutomationProperties.Name="From"/>
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_FromName}"/>
                 <TextBox x:Name="ToField"
                          Text="{Binding MessageDetail.To, FallbackValue='', Mode=OneWay}"
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
-                         AutomationProperties.Name="To"/>
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_ToName}"/>
                 <TextBox x:Name="CcField"
                          Text="{Binding MessageDetail.Cc, FallbackValue='', Mode=OneWay}"
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
-                         AutomationProperties.Name="Cc">
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_CcName}">
                     <TextBox.Style>
                         <Style TargetType="TextBox">
                             <Style.Triggers>
@@ -224,7 +225,7 @@
                          Text="{Binding MessageDetail.DateFullDisplay, FallbackValue='', Mode=OneWay}"
                          IsReadOnly="True" IsReadOnlyCaretVisible="True"
                          BorderThickness="0" Background="Transparent"
-                         AutomationProperties.Name="Date"/>
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_DateName}"/>
 
                 <!-- Attachments -->
                 <ListBox x:Name="AttachmentList"
@@ -238,7 +239,7 @@
                          KeyboardNavigation.TabNavigation="Once"
                          KeyboardNavigation.DirectionalNavigation="Contained"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         AutomationProperties.Name="Attachments"
+                         AutomationProperties.Name="{x:Static res:Strings.MainWindow_AttachmentsName}"
                          PreviewKeyDown="AttachmentList_PreviewKeyDown"
                          GotKeyboardFocus="AttachmentList_GotKeyboardFocus"
                          MouseDoubleClick="AttachmentList_MouseDoubleClick">
@@ -264,26 +265,26 @@
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Header="_Save…"
+                            <MenuItem Header="{x:Static res:Strings.MainWindow_Save2}"
                                       Command="{Binding PlacementTarget.DataContext.SaveAttachmentCommand,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItem,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                            <MenuItem Header="Save _All…"
+                            <MenuItem Header="{x:Static res:Strings.MainWindow_SaveAll}"
                                       Command="{Binding PlacementTarget.DataContext.SaveAllAttachmentsCommand,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                            <MenuItem Header="_Open"
+                            <MenuItem Header="{x:Static res:Strings.MainWindow_Open}"
                                       Command="{Binding PlacementTarget.DataContext.OpenAttachmentCommand,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItem,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                             <!-- Copy to the Windows clipboard as files (#929). -->
-                            <MenuItem Header="_Copy" sc:CommandShortcut.Id="message.copyAttachment"
+                            <MenuItem Header="{x:Static res:Strings.MainWindow_Copy}" sc:CommandShortcut.Id="message.copyAttachment"
                                       Command="{Binding PlacementTarget.DataContext.CopyAttachmentCommand,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItem,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                            <MenuItem Header="Copy A_ll" sc:CommandShortcut.Id="message.copyAllAttachments"
+                            <MenuItem Header="{x:Static res:Strings.MainWindow_CopyAll}" sc:CommandShortcut.Id="message.copyAllAttachments"
                                       Command="{Binding PlacementTarget.DataContext.CopyAllAttachmentsCommand,
                                                 RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         </ContextMenu>
@@ -295,13 +296,13 @@
         <!-- Message body + loading overlay -->
         <Grid>
             <local:MessageBodyWebView x:Name="MessageBody"
-                          AutomationProperties.Name="Message body"
+                          AutomationProperties.Name="{x:Static res:Strings.MainWindow_MessageBodyName}"
                           KeyboardNavigation.IsTabStop="True"
                           GotKeyboardFocus="MessageBody_GotKeyboardFocus"/>
             <Border Background="{DynamicResource Theme.WindowBackground}"
                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}"
                     IsHitTestVisible="False">
-                <TextBlock Text="Loading…"
+                <TextBlock Text="{x:Static res:Strings.MessageWindow_Loading}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            FontSize="{DynamicResource Theme.FontSizeLarge}"
