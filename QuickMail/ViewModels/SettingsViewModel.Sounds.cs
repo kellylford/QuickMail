@@ -509,11 +509,14 @@ public partial class SettingsViewModel
     private void ExportScheme()
     {
         if (_sounds is null || SelectedSoundScheme is not { } scheme) return;
-        var safeName = string.Concat(scheme.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        // The file, and the name suggested for it, carry a built-in scheme's English name: the file is
+        // read on other computers, in other languages.
+        var nameInFile = scheme.NameInFiles;
+        var safeName = string.Concat(nameInFile.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         if (PickSchemeExportPathRequested?.Invoke(safeName + SoundSchemeFile.FileExtension) is not { } path) return;
         try
         {
-            var leftOut = SoundSchemeFile.Export(path, scheme.Name, SoundSchemeFile.Portable(scheme.With(events: SchemeValues(scheme))), _sounds,
+            var leftOut = SoundSchemeFile.Export(path, nameInFile, SoundSchemeFile.Portable(scheme.With(events: SchemeValues(scheme))), _sounds,
                 scheme.Id, scheme.Author, scheme.License, scheme.Description);
             ReportScheme(ExportMessage(scheme.Name, Path.GetFileName(path), leftOut));
         }

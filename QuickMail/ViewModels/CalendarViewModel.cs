@@ -1173,7 +1173,7 @@ public partial class CalendarViewModel : ObservableObject
             var baseName = _showFieldLabels ? evt.LabeledLine : evt.DisplayLine;
             evt.AccessibleName = string.IsNullOrEmpty(source)
                 ? baseName
-                : _showFieldLabels ? StringsHelper.Format(Strings.CalendarVm_RowWithCalendarLabeled, baseName, source) : $"{baseName}, {source}";
+                : _showFieldLabels ? StringsHelper.Format(Strings.CalendarVm_RowWithCalendarLabeled, baseName, source) : string.Join(Strings.CalendarEvent_FieldSeparator, baseName, source);
         }
 
         using (Events.BeginBatchScope())

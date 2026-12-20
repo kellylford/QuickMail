@@ -16574,7 +16574,7 @@
   </data>
   <data name="SoundSchemeFile_FileType" xml:space="preserve">
     <value>QuickMail sound scheme</value>
-    <comment>Import and export sound scheme dialogs: the file type's name in the Files of type list. The pattern (*.qmsounds) follows it.</comment>
+    <comment>Import and export sound scheme dialogs: the file type's name in the Files of type list. The pattern (*.qmsounds) follows it. Don't use the | character.</comment>
   </data>
   <data name="SoundSchemeFile_Unreadable" xml:space="preserve">
     <value>This file could not be read as a sound scheme for {0}.</value>
@@ -16647,10 +16647,6 @@
   <data name="SoundService_NotCopied" xml:space="preserve">
     <value>That file could not be copied into QuickMail's sounds folder. Check that it can be opened, and try again.</value>
     <comment>Settings, Sounds: error after Choose file, when the copy failed.</comment>
-  </data>
-  <data name="SoundService_CustomSoundFileName" xml:space="preserve">
-    <value>Custom sound</value>
-    <comment>Settings, Sounds: the file name a chosen sound is kept under when its own name can't be used, before ".wav" or ".mp3"; it is then the sound's name in the list. It becomes a file name, so avoid characters Windows doesn't allow in one (\ / : * ? " &lt; &gt; |).</comment>
   </data>
   <data name="ThemeService_SystemShowing" xml:space="preserve">
     <value>System, showing {0}</value>

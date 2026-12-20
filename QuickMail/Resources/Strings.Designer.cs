@@ -35896,15 +35896,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Custom sound.
-        /// </summary>
-        public static string SoundService_CustomSoundFileName {
-            get {
-                return ResourceManager.GetString("SoundService_CustomSoundFileName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to QuickMail can&apos;t keep sound files for this sound scheme..
         /// </summary>
         public static string SoundService_NoFolder {

@@ -397,7 +397,6 @@ public class SharedCodeTextTests
                 StringsHelper.Format(Strings.SoundService_TooLong, "30"));
             Assert.Equal("That file is larger than 5 MB. Choose a shorter sound.",
                 StringsHelper.Format(Strings.SoundService_TooLarge, 5));
-            Assert.Equal("Custom sound", Strings.SoundService_CustomSoundFileName);
             return 0;
         });
     }
@@ -460,6 +459,100 @@ public class SharedCodeTextTests
     {
         var ex = English(() => Assert.Throws<ThemeFormatException>(() => ThemeDefinition.Parse(json.Length == 0 ? "null" : json)));
         Assert.Equal(expected, ex.Message);
+    }
+
+    [Fact]
+    public void ABuiltInThemeIsExportedUnderItsEnglishName()
+    {
+        // The file is read on other computers in other languages; the name shown here stays here.
+        var dir = Path.Combine(Path.GetTempPath(), "qm-theme-text-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (var (id, english) in new[] { ("parchment", "Parchment"), ("dark", "Parchment Dark"), ("ember", "Ember"), ("fjord", "Fjord"), ("heather", "Heather") })
+            {
+                var file = Path.Combine(dir, id + ".json");
+                var shown = Pseudo(() =>
+                {
+                    var service = new ThemeService(new ThemeStore(new ProfileContext(dir)));
+                    service.ExportTheme(id, file);
+                    return service.GetAvailableThemes().Single(t => t.Id == id).Name;
+                });
+                Assert.NotEqual(english, shown);
+                Assert.Equal(english, ThemeDefinition.Parse(File.ReadAllText(file)).Name);
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void EveryBuiltInThemeNameComesFromOneList()
+    {
+        Assert.Null(ThemeService.BuiltInThemeName("my-own"));
+        Assert.Null(ThemeService.BuiltInThemeEnglishName("my-own"));
+        Assert.Equal("High Contrast", Pseudo(() => ThemeService.BuiltInThemeEnglishName("high-contrast")));
+        Assert.Equal("Parchment Dark", Pseudo(() => ThemeService.BuiltInThemeEnglishName("DARK")));
+        foreach (var id in new[] { "parchment", "dark", "ember", "fjord", "heather", "system", "high-contrast" })
+        {
+            Assert.Equal(ThemeService.BuiltInThemeEnglishName(id), English(() => ThemeService.BuiltInThemeName(id)));
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(Pseudo(() => ThemeService.BuiltInThemeName(id))!), id);
+        }
+    }
+
+    [Fact]
+    public void ABuiltInSchemeIsWrittenToFilesUnderItsEnglishName()
+    {
+        // config.ini's comment and an exported scheme carry the English; the shown name follows the UI.
+        foreach (var (id, english) in new[] { ("glass", "Glass"), ("softbell", "Soft bell"), ("wood", "Wood") })
+        {
+            var scheme = SoundCatalog.BuiltInScheme(id);
+            Assert.Equal(english, Pseudo(() => scheme.NameInFiles));
+            Assert.NotEqual(english, Pseudo(() => scheme.Name));
+            var config = new ConfigModel();
+            config.SoundSchemes[id] = scheme.With(events: new Dictionary<string, string> { ["NewMail"] = "none" });
+            var text = Pseudo(() => ConfigService.BuildFileText(config));
+            Assert.Contains($"# Changes to the {english} sound scheme.", text, StringComparison.Ordinal);
+        }
+        var own = new SoundScheme("user-1", "My calm", isBuiltIn: false);
+        Assert.Equal("My calm", Pseudo(() => own.NameInFiles));
+        Assert.Equal("someday", SoundCatalog.PackEnglishLabel("someday"));
+    }
+
+    [Fact]
+    public void TheSchemeFileFilterHasOneSeparatorWhateverTheTranslation()
+    {
+        Assert.Equal(1, Pseudo(() => SoundSchemeFile.FileFilter).Count(c => c == '|'));
+        Assert.DoesNotContain("|", Strings.ResourceManager.GetString(nameof(Strings.SoundSchemeFile_FileType), System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InvitationsSentToOtherPeopleStayEnglish()
+    {
+        // The people invited read the message in their own language, which QuickMail can't know.
+        var evt = Invite("Planning");
+        evt.Attendees = [new EventAttendee { Name = "Sam", Email = "sam@example.com" }];
+        var (describe, plain, cancel) = Pseudo(() => (CalendarInvitationService.Describe(evt),
+            CalendarInvitationService.PlainText(evt, "REQUEST"), CalendarInvitationService.PlainText(evt, "CANCEL")));
+        foreach (var text in new[] { describe, plain, cancel })
+            Assert.DoesNotContain(UiLanguage.PseudoOpen.ToString(), text, StringComparison.Ordinal);
+        Assert.StartsWith("Planning, ", describe, StringComparison.Ordinal);
+        Assert.Contains(" at ", describe, StringComparison.Ordinal);
+        Assert.StartsWith("Planning\nWhen: ", plain, StringComparison.Ordinal);
+        Assert.Contains("\nLocation: Room 4\nOrganizer: Pat\nInvited: Sam\n", plain, StringComparison.Ordinal);
+        Assert.StartsWith("This meeting has been cancelled.\n\nPlanning\n", cancel, StringComparison.Ordinal);
+        var untitled = new CalendarEvent { Uid = "u" };
+        Assert.Equal("Appointment", Pseudo(() => CalendarInvitationService.Describe(untitled)));
+    }
+
+    [Fact]
+    public void TheConciseCalendarRowJoinsWithTheFieldSeparator()
+    {
+        var source = File.ReadAllText(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "ViewModels", "CalendarViewModel.cs"));
+        Assert.DoesNotContain("$\"{baseName}, {source}\"", source, StringComparison.Ordinal);
+        Assert.Contains("string.Join(Strings.CalendarEvent_FieldSeparator, baseName, source)", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -651,7 +744,7 @@ public class SharedCodeTextTests
             ("Models/SoundCatalog.cs", ["\"Message sent\"", "\"Soft bell\"", "\"A rule matched\""], @"Strings\.SoundCatalog_", 37),
             ("Services/ThemeService.cs", ["\"System\"", "\"High Contrast\"", "\" (imported)\"", "\"System, showing"], @"Strings\.ThemeService_", 12),
             ("Models/ThemeDefinition.cs", ["\"The file is empty.\"", "is not a hex color"], @"Strings\.ThemeDefinition_", 15),
-            ("Services/SoundService.cs", ["\"QuickMail can play WAV", "Choose a shorter"], @"Strings\.SoundService_", 8),
+            ("Services/SoundService.cs", ["\"QuickMail can play WAV", "Choose a shorter", "SoundService_CustomSoundFileName"], @"Strings\.SoundService_", 6),
             ("Services/Pop3MailService.cs", ["\"A folder needs a name.\"", "--online mode runs without"], @"Strings\.Pop3_", 15),
             ("Services/ImapMailService.cs", ["so it can't be deleted.\"", "no longer on the server"], @"Strings\.(Imap|MailService)_", 14),
             ("Services/CalendarChangeRefusal.cs", ["\"Could not update", "doesn't let other programs"], @"Strings\.CalendarRefusal_", 13),

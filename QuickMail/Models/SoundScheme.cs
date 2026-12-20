@@ -48,6 +48,12 @@ public sealed class SoundScheme
     /// </summary>
     public string Name => IsBuiltIn ? SoundCatalog.PackLabel(Id) : _name;
 
+    /// <summary>
+    /// The name written into files: a built-in scheme's in English, as other computers expect it
+    /// whatever their language; a scheme of the person's own under the name they gave it.
+    /// </summary>
+    public string NameInFiles => IsBuiltIn ? SoundCatalog.PackEnglishLabel(Id) : _name;
+
     public bool IsBuiltIn { get; }
 
     /// <summary>The folder of built-in WAVs a built-in scheme plays in; null for a scheme of the person's own.</summary>

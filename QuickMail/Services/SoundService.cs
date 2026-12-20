@@ -493,7 +493,7 @@ public sealed class SoundService : ISoundService
     {
         var original = Path.GetFileName(sourcePath);
         // A name that isn't safe here, such as COM1.wav, gets a plain one rather than refusing a good sound.
-        var stem = SoundRef.IsSafeCustomFileName(original) ? Path.GetFileNameWithoutExtension(original) : PlainStem(extension);
+        var stem = SoundRef.IsSafeCustomFileName(original) ? Path.GetFileNameWithoutExtension(original) : "Custom sound";
         var candidate = stem + extension;
         for (var n = 2; ; n++)
         {
@@ -505,16 +505,6 @@ public sealed class SoundService : ISoundService
             candidate = $"{shortened} {n}{extension}";
         }
     }
-
-    /// <summary>
-    /// The plain name for a sound whose own name can't be used: "Custom sound" in the UI language. It is
-    /// a file name, shown as the sound's name and never compared with anything, so it can be worded;
-    /// a translation that isn't a safe file name falls back to the English.
-    /// </summary>
-    private static string PlainStem(string extension) =>
-        SoundRef.IsSafeCustomFileName(Strings.SoundService_CustomSoundFileName + extension)
-            ? Strings.SoundService_CustomSoundFileName
-            : "Custom sound";
 
     private static bool SameBytes(string a, string b) =>
         new FileInfo(a).Length == new FileInfo(b).Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));

@@ -50,7 +50,9 @@ public static class SoundSchemeFile
 {
     public const string FileExtension = ".qmsounds";
     /// <summary>The Open and Save dialogs' filter: the file type's name in the UI language, then the pattern.</summary>
-    public static string FileFilter => $"{Strings.SoundSchemeFile_FileType} (*{FileExtension})|*{FileExtension}";
+    // A "|" in the translated words would split the filter in the wrong place, so it is taken out.
+    public static string FileFilter =>
+        $"{Strings.SoundSchemeFile_FileType.Replace("|", string.Empty, StringComparison.Ordinal)} (*{FileExtension})|*{FileExtension}";
 
     /// <summary>QuickMail's id in app-kit's <c>sounds/apps.json</c>, written into every scheme file.</summary>
     public const string AppId = "quickmail";

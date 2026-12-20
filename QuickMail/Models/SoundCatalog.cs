@@ -222,12 +222,24 @@ public static class SoundCatalog
         sound.Kind == SoundRefKind.BuiltIn && sound.Pack is null && sound.Name == DefaultRuleSound;
 
     /// <summary>What Settings calls a pack, in the UI language, or its id if this build doesn't have it.</summary>
-    public static string PackLabel(string id) => id switch
+    public static string PackLabel(string id) =>
+        PackLabelKeys.TryGetValue(id, out var key) ? Strings.ResourceManager.GetString(key, Strings.Culture) ?? id : id;
+
+    /// <summary>
+    /// A pack's name in English, or its id if this build doesn't have it: what goes into files read on
+    /// other computers (an exported scheme, the comments in config.ini), whatever language is shown here.
+    /// </summary>
+    public static string PackEnglishLabel(string id) =>
+        PackLabelKeys.TryGetValue(id, out var key)
+            ? Strings.ResourceManager.GetString(key, System.Globalization.CultureInfo.InvariantCulture) ?? id
+            : id;
+
+    // Each pack's id and the Strings key of its name: the one list both names come from.
+    private static readonly Dictionary<string, string> PackLabelKeys = new(StringComparer.Ordinal)
     {
-        "glass"    => Strings.SoundCatalog_PackGlass,
-        "softbell" => Strings.SoundCatalog_PackSoftBell,
-        "wood"     => Strings.SoundCatalog_PackWood,
-        _          => id,
+        ["glass"]    = nameof(Strings.SoundCatalog_PackGlass),
+        ["softbell"] = nameof(Strings.SoundCatalog_PackSoftBell),
+        ["wood"]     = nameof(Strings.SoundCatalog_PackWood),
     };
 
     public static bool IsBuiltInSchemeId(string? id) => Packs.Any(p => p.Id == id);

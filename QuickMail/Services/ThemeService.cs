@@ -95,33 +95,29 @@ public class ThemeService : IThemeService
     /// isn't a built-in theme's. config.ini keeps the id, so every place that shows the theme (the
     /// Settings box, the View menu, Theme Manager, "Theme changed") says the same name.
     /// </summary>
-    public static string? BuiltInThemeName(string id) => id.ToLowerInvariant() switch
-    {
-        "parchment"     => Strings.ThemeService_Parchment,
-        "dark"          => Strings.ThemeService_ParchmentDark,
-        "ember"         => Strings.ThemeService_Ember,
-        "fjord"         => Strings.ThemeService_Fjord,
-        "heather"       => Strings.ThemeService_Heather,
-        SystemThemeId   => Strings.ThemeService_System,
-        HighContrastId  => Strings.ThemeService_HighContrast,
-        _               => null,
-    };
+    public static string? BuiltInThemeName(string id) =>
+        BuiltInThemeNameKeys.TryGetValue(id, out var key) ? Strings.ResourceManager.GetString(key, Strings.Culture) : null;
 
-    // The English name of a built-in theme, which a theme file brought in from another computer may
-    // well use; the import compares against it as well as against the names shown.
-    private static string? BuiltInThemeEnglishName(string id) =>
-        BuiltInThemeName(id) is null ? null
-        : Strings.ResourceManager.GetString(BuiltInThemeNameKey(id), System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>
+    /// The English name of a built-in theme, or null for an id that isn't one. A theme file brought in
+    /// from another computer may well use it, so the import compares against it as well as against the
+    /// names shown, and an exported built-in theme is written with it.
+    /// </summary>
+    public static string? BuiltInThemeEnglishName(string id) =>
+        BuiltInThemeNameKeys.TryGetValue(id, out var key)
+            ? Strings.ResourceManager.GetString(key, System.Globalization.CultureInfo.InvariantCulture)
+            : null;
 
-    private static string BuiltInThemeNameKey(string id) => id.ToLowerInvariant() switch
+    // Each built-in theme's id and the Strings key of its name: the one list both names come from.
+    private static readonly Dictionary<string, string> BuiltInThemeNameKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "parchment"     => nameof(Strings.ThemeService_Parchment),
-        "dark"          => nameof(Strings.ThemeService_ParchmentDark),
-        "ember"         => nameof(Strings.ThemeService_Ember),
-        "fjord"         => nameof(Strings.ThemeService_Fjord),
-        "heather"       => nameof(Strings.ThemeService_Heather),
-        SystemThemeId   => nameof(Strings.ThemeService_System),
-        _               => nameof(Strings.ThemeService_HighContrast),
+        ["parchment"]   = nameof(Strings.ThemeService_Parchment),
+        ["dark"]        = nameof(Strings.ThemeService_ParchmentDark),
+        ["ember"]       = nameof(Strings.ThemeService_Ember),
+        ["fjord"]       = nameof(Strings.ThemeService_Fjord),
+        ["heather"]     = nameof(Strings.ThemeService_Heather),
+        [SystemThemeId] = nameof(Strings.ThemeService_System),
+        [HighContrastId] = nameof(Strings.ThemeService_HighContrast),
     };
 
     private const string HighContrastId = "high-contrast";
@@ -326,6 +322,13 @@ public class ThemeService : IThemeService
             ?? throw new InvalidOperationException($"No theme with id \"{themeId}\".");
         if (theme.Id == SystemThemeId)
             throw new InvalidOperationException(Strings.ThemeService_SystemNotExported);
+        // A file is read on other computers in other languages, so a built-in theme goes out under its
+        // English name, the one its own file has, not the name shown here.
+        if (theme.IsBuiltIn && BuiltInThemeEnglishName(theme.Id) is { } english)
+        {
+            theme = theme.Clone();
+            theme.Name = english;
+        }
         Helpers.AtomicFile.WriteAllText(filePath, theme.ToJson());
     }
 
