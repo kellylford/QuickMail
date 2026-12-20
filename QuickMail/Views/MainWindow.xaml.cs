@@ -884,7 +884,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // Let the menu item or key that asked for exit finish first. A File menu still closing
             // hands activation back to this window, over the first "Save Draft?" question, which
             // then sits behind it with focus in the message list.
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await Dispatcher.Yield(DispatcherPriority.Background);
             if (!await CloseComposeWindowsForExitAsync())
             {
                 _exitInProgress = false;

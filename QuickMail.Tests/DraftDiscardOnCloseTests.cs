@@ -36,6 +36,8 @@ public class DraftDiscardOnCloseTests
         public TaskCompletionSource? AppendGate { get; set; }
         /// <summary>When set, appends report no id, as an IMAP server without UIDPLUS does.</summary>
         public bool ReportNoId { get; set; }
+        /// <summary>When set, deletes wait for it: a server slow to remove a copy.</summary>
+        public TaskCompletionSource? DeleteGate { get; set; }
 
         public DraftsServer(params string[] existing) => Drafts.AddRange(existing);
 
@@ -53,11 +55,11 @@ public class DraftDiscardOnCloseTests
             return ReportNoId ? string.Empty : id;
         }
 
-        public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        public override async Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
         {
+            if (DeleteGate is { } gate) await gate.Task;
             PermanentlyDeleted.AddRange(messageIds);
             Drafts.RemoveAll(messageIds.Contains);
-            return Task.CompletedTask;
         }
 
         public override Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
@@ -718,5 +720,58 @@ public class DraftDiscardOnCloseTests
         Assert.False(NewVm(new DraftsServer()).DraftsDiscarded);
         Assert.False(kept.DraftsDiscarded);   // exit's wait is then not announced as removing drafts
         Assert.True(discarded.DraftsDiscarded);
+    }
+
+    [Fact]
+    public async Task NoRemovesTheOutboxRowBeforeWaitingOnTheServer()
+    {
+        var server = new DraftsServer();
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "online";
+        await vm.AutoSaveAsync();
+        server.AppendFailure = Unreachable();
+        vm.Subject = "offline";
+        await vm.AutoSaveAsync();
+        var row = Assert.Single(outbox.Items).Id;
+
+        server.DeleteGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.DiscardAutoSavedCopy();
+        var cleanUp = vm.PendingCloseWork;
+
+        // The row is gone while the server copy is still being removed: exit's wait is limited.
+        Assert.Contains(row, outbox.Removed);
+        Assert.False(cleanUp.IsCompleted);
+        server.DeleteGate.SetResult();
+        await cleanUp;
+        Assert.Empty(server.Drafts);
+    }
+
+    [Fact]
+    public async Task AnExplicitOfflineSaveDuringAnOfflineAutoSaveStaysTheUsers()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "typed";
+        Task? save = null;
+        outbox.DuringEnqueue = () =>
+        {
+            outbox.DuringEnqueue = null;
+            save = vm.SaveDraftCommand.ExecuteAsync(null);   // Ctrl+S while auto-save writes the row
+        };
+
+        await vm.AutoSaveAsync();
+        Assert.NotNull(save);
+        await save!;
+
+        // The writes ran one after the other: auto-save's made the row, the user's save rewrote it.
+        Assert.Equal(2, outbox.Enqueued.Count);
+        Assert.Equal(outbox.Enqueued[0].Id, outbox.Enqueued[1].ExistingId);
+        var row = Assert.Single(outbox.Items).Id;
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+        Assert.DoesNotContain(row, outbox.Removed);   // No keeps the save the user asked for
     }
 }

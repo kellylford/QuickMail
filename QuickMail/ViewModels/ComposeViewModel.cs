@@ -181,6 +181,29 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// </summary>
     private string? _rowBeingWritten;
 
+    /// <summary>The last Outbox write queued; the next one waits for it.</summary>
+    private Task _rowWriteTail = Task.CompletedTask;
+
+    /// <summary>
+    /// Waits for the Outbox write before this one, so this window's writes to the Outbox run one at a
+    /// time, in the order they began. Two at once (Ctrl+S during an offline auto-save) could pick the
+    /// same row, finish in either order, and leave the user's save recorded as auto-save's, which No
+    /// then removes. Dispose the result when the write and its bookkeeping are done.
+    /// </summary>
+    private async Task<IDisposable> TakeRowWriteTurnAsync()
+    {
+        var before = _rowWriteTail;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _rowWriteTail = done.Task;
+        await before;
+        return new RowWriteTurn(done);
+    }
+
+    private sealed class RowWriteTurn(TaskCompletionSource done) : IDisposable
+    {
+        public void Dispose() => done.TrySetResult();
+    }
+
     /// <summary>Every copy of the message as the window knows them now. For tests.</summary>
     internal IReadOnlyList<DraftCopy> Copies => _copies;
     private bool _isDirty;
@@ -620,6 +643,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private async Task<bool> TryKeepDraftLocallyAsync(AccountModel account, bool auto)
     {
         if (_outbox?.IsAvailable != true) return false;
+        using var turn = await TakeRowWriteTurnAsync();
         try
         {
             var version = _editVersion;
@@ -637,6 +661,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 Carries: CarriedBy(compose)));
             if (_editVersion == version) _isDirty = false;
             LogService.Log(auto ? "AutoSave: kept the draft on this computer" : "SaveDraft: kept the draft on this computer");
+            // The next write need not wait for the removals settling starts.
+            turn.Dispose();
             // A copy that landed while the row was written is not in it; and No may have come meanwhile.
             await SettleCopiesAsync();
             return true;
@@ -693,6 +719,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private async Task<bool> QueueSendAsync(ComposeModel compose, AccountModel account, string? queuedMessage = null)
     {
         if (_outbox?.IsAvailable != true) return false;
+        using var turn = await TakeRowWriteTurnAsync();
         string id;
         try
         {
@@ -959,7 +986,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
         async Task RemoveAllAsync(IReadOnlyList<DraftCopy> copies, bool toTrash)
         {
-            foreach (var copy in copies)
+            // Rows first: removing one is local and quick, and exit's wait is limited. A row left
+            // behind uploads at the next start, after the user said No to it.
+            foreach (var copy in copies.OrderBy(c => c.Place == DraftPlace.Outbox ? 0 : 1))
             {
                 if (copy.Place == DraftPlace.Outbox) await RemoveOutboxRowAsync(copy.Id);
                 else await RemoveServerCopyAsync(copy, toTrash);
