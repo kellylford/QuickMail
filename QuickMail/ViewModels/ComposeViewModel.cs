@@ -80,7 +80,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsSpellNavAvailable))]
     private ComposeMode _currentMode = ComposeMode.PlainText;
 
-    /// <summary>True in HTML mode — some formatting (underline) is HTML-only.</summary>
+    /// <summary>True in HTML mode.</summary>
     public bool IsHtmlMode => CurrentMode == ComposeMode.Html;
 
     /// <summary>True in Markdown mode — drives preview availability.</summary>
@@ -147,11 +147,65 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     [ObservableProperty] private ObservableCollection<AttachmentModel> _attachments = [];
 
     private string? _inReplyToMessageId;
-    private string? _draftMessageId;
+
+    // Every copy of the message this window is writing (#1349): drafts on the server and the
+    // window's Outbox row (#637), each tagged with the edit it holds and whether it is the user's
+    // own. After every change to the list (a save landing, on time or late; a close decided; a
+    // send) DraftCopies.Settle decides which copies stay, and the rest are removed. So auto-save
+    // never replaces or removes the user's own draft, No removes what auto-save wrote, a clean
+    // close, Yes or an explicit save leaves one copy, and a send trashes them all.
+
+    private readonly List<DraftCopy> _copies = [];
+    private DraftStage _stage = DraftStage.Editing;
+    /// <summary>Counts the writes this window has begun: see <see cref="DraftCopy.Sequence"/>.</summary>
+    private int _writeSequence;
+    /// <summary>The account's Drafts folder, once known.</summary>
     private string? _draftFolderName;
-    /// <summary>The local Outbox row this compose owns (#637): the one it was opened from, or the one
-    /// its last offline save went into. Every later save or send replaces that row.</summary>
-    private string? _outboxId;
+    /// <summary>True when the window was opened from an Outbox row (#637).</summary>
+    private bool _openedFromOutbox;
+
+    /// <summary>The window's Outbox row, if it has one.</summary>
+    /// <summary>The window's Outbox rows: usually one, two when auto-save wrote beside the user's row.</summary>
+    private List<DraftCopy> OutboxRows => [.. _copies.Where(c => c.Place == DraftPlace.Outbox)];
+
+    /// <summary>
+    /// The Outbox row a write replaces (#1349), like <see cref="ReplaceTarget"/> on the server: auto-save
+    /// rewrites only a row auto-save wrote, never the user's; an explicit save or a send, the newest row.
+    /// </summary>
+    private DraftCopy? RowTarget(bool auto) =>
+        DraftCopies.Newest(OutboxRows.Where(c => !auto || !c.IsUsers));
+
+    /// <summary>
+    /// The Outbox row being rewritten now, if any. Settling leaves it alone until the write returns:
+    /// removing it then races the write on the same row and can delete what was just written.
+    /// </summary>
+    private string? _rowBeingWritten;
+
+    /// <summary>The last Outbox write queued; the next one waits for it.</summary>
+    private Task _rowWriteTail = Task.CompletedTask;
+
+    /// <summary>
+    /// Waits for the Outbox write before this one, so this window's writes to the Outbox run one at a
+    /// time, in the order they began. Two at once (Ctrl+S during an offline auto-save) could pick the
+    /// same row, finish in either order, and leave the user's save recorded as auto-save's, which No
+    /// then removes. Dispose the result when the write and its bookkeeping are done.
+    /// </summary>
+    private async Task<IDisposable> TakeRowWriteTurnAsync()
+    {
+        var before = _rowWriteTail;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _rowWriteTail = done.Task;
+        await before;
+        return new RowWriteTurn(done);
+    }
+
+    private sealed class RowWriteTurn(TaskCompletionSource done) : IDisposable
+    {
+        public void Dispose() => done.TrySetResult();
+    }
+
+    /// <summary>Every copy of the message as the window knows them now. For tests.</summary>
+    internal IReadOnlyList<DraftCopy> Copies => _copies;
     private bool _isDirty;
 
     /// <summary>Bumped on every edit, so a save clears dirty only if nothing was typed while it ran.</summary>
@@ -194,7 +248,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// first <see cref="SetMode"/>: the reply's quoted HTML is consumed when the editor loads it.
     /// </summary>
     public ComposeMode InitialMode(ComposeMode defaultMode, bool replyInOriginalFormat) =>
-        ResolveInitialMode(ComposeKind, _seededMode, _seededHtmlBody != null, _outboxId != null,
+        ResolveInitialMode(ComposeKind, _seededMode, _seededHtmlBody != null, _openedFromOutbox,
             defaultMode, replyInOriginalFormat);
 
     /// <summary>The decision behind <see cref="InitialMode"/>, kept pure so it can be tested directly.</summary>
@@ -346,6 +400,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public Action<ComposeModel>? OpenComposeAction { get; set; }
 
     /// <summary>
+    /// Starts another, blank message (Ctrl+N, #1350), given this message's sending account so the
+    /// opener can choose the account it would for that account's folders. Null where nothing can.
+    /// </summary>
+    public Action<Guid?>? NewMessageAction { get; set; }
+
+    [RelayCommand]
+    private void NewMessage() => NewMessageAction?.Invoke(SenderAccount?.Id);
+
+    /// <summary>
     /// Opens a new message for an email link in the Markdown preview (issue #1225), from the account
     /// this message is being sent from. It takes what the reading pane takes from the same link
     /// (<see cref="Helpers.MailtoLink"/>): the recipients and the subject, cleaned to one short line,
@@ -400,14 +463,35 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     partial void OnCcChanged(string value)      => MarkEdited();
     partial void OnBccChanged(string value)     => MarkEdited();
     partial void OnSubjectChanged(string value) => MarkEdited();
-    partial void OnBodyChanged(string value)    => MarkEdited();
+    partial void OnBodyChanged(string value)
+    {
+        MarkEdited();
+        // An edit in Markdown mode: the HTML kept from the last switch no longer matches (#1360).
+        if (!_changingMode) _modeMemory.Forget();
+    }
+
+    /// <summary>The body the last switch between HTML and Markdown left behind (#1360).</summary>
+    private readonly ComposeModeMemory _modeMemory = new();
+
+    /// <summary>True while <see cref="SetMode"/> sets <see cref="Body"/> itself.</summary>
+    private bool _changingMode;
+
+    /// <summary>For tests: whether a body is kept from the last mode switch.</summary>
+    internal bool HasKeptModeBody => _modeMemory.HasCopy;
 
     public void Seed(ComposeModel model)
     {
         _inReplyToMessageId = model.InReplyToMessageId;
-        _draftMessageId     = model.DraftMessageId;
         _draftFolderName    = model.DraftFolderName;
-        _outboxId           = model.OutboxId;
+        _openedFromOutbox   = model.OutboxId != null;
+        _stage              = DraftStage.Editing;
+        _copies.Clear();
+        // The server copies the window opens with are the user's own: the draft opened from Drafts,
+        // or those the Outbox row it was opened from carries (#1349).
+        foreach (var id in new[] { model.DraftMessageId }.Concat(model.SupersededDraftIds)
+                     .Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+            _copies.Add(new DraftCopy(DraftPlace.Server, id!, DraftCopy.Opened, 0, IsUsers: true,
+                model.AccountId, model.DraftFolderName));
         _inlineImages.Clear();
         foreach (var image in model.InlineImages.Where(i => i.IsLoaded && !string.IsNullOrEmpty(i.ContentId)))
             _inlineImages[image.ContentId!] = image;
@@ -415,7 +499,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             ? (sourceAccount, model.SourceFolderName ?? string.Empty, sourceId)
             : null;
         // Reopened from the Outbox: the row is ours until this window closes (#637).
-        if (_outboxId != null) _outbox?.Hold(_outboxId);
+        if (model.OutboxId != null) _outbox?.Hold(model.OutboxId);
         ComposeKind         = model.Kind;
         OnPropertyChanged(nameof(WindowTitle));
 
@@ -440,6 +524,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
         // Loading existing data (reply, forward, or re-opened draft) is not itself a dirty edit
         _isDirty = false;
+        // The row holds the message as it was just loaded: newer than the server copies it carries.
+        if (model.OutboxId is { } rowId)
+            _copies.Add(new DraftCopy(DraftPlace.Outbox, rowId, _editVersion, 0, IsUsers: true, model.AccountId,
+                Carries: [.. _copies.Where(c => c.Place == DraftPlace.Server).Select(c => c.Id)]));
 
         var accounts = _accountService.LoadAccounts();
         SenderAccounts = new ObservableCollection<AccountModel>(accounts);
@@ -527,7 +615,6 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         try
         {
             await SaveDraftCoreAsync(account, "manual");
-            await ForgetLocalCopyAsync();
             LastSaveOutcome = DraftSaveOutcome.SavedToServer;
             SetStatusOutcome("Draft saved.");
         }
@@ -539,7 +626,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             // deliberate exception is "no Drafts folder": the text the user typed is worth more than
             // folder purity, so it is kept locally, fails on upload with that reason, and stays
             // reopenable instead of being discarded when the window closes.
-            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account))
+            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: false))
             {
                 LastSaveOutcome = DraftSaveOutcome.SavedLocally;
                 SetStatusOutcome("Draft saved on this computer. It will upload when you're online.");
@@ -567,24 +654,31 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private static bool ShouldKeepLocally(Exception ex)
         => ex is DraftFolderMissingException || ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None);
 
-    private async Task<bool> TryKeepDraftLocallyAsync(AccountModel account)
+    private async Task<bool> TryKeepDraftLocallyAsync(AccountModel account, bool auto)
     {
         if (_outbox?.IsAvailable != true) return false;
+        using var turn = await TakeRowWriteTurnAsync();
         try
         {
             var version = _editVersion;
+            var sequence = ++_writeSequence;
             var compose = BuildComposeModel(account.Id);
-            _outboxId = await _outbox.EnqueueDraftAsync(compose, account.Id, _outboxId);
+            var target = RowTarget(auto);
+            string id;
+            _rowBeingWritten = target?.Id;
+            try { id = await _outbox.EnqueueDraftAsync(compose, account.Id, _rowBeingWritten); }
+            finally { _rowBeingWritten = null; }
             // Ours while this window is open: a drain must not upload or send it from under the edit.
-            _outbox.Hold(_outboxId);
+            _outbox.Hold(id);
+            _copies.RemoveAll(c => c.Place == DraftPlace.Outbox && (c.Id == id || c.Id == target?.Id));
+            _copies.Add(new DraftCopy(DraftPlace.Outbox, id, version, sequence, IsUsers: !auto, account.Id,
+                Carries: CarriedBy(compose)));
             if (_editVersion == version) _isDirty = false;
-            // An abandoned server save that finished during the enqueue has been adopted as the
-            // draft on the server (#781). This row replaces the id it was built with, not that one,
-            // so it would upload a second copy beside it; staying unsaved has the next save replace
-            // the late copy and drop the row.
-            if (!string.Equals(compose.DraftMessageId, _draftMessageId, StringComparison.Ordinal))
-                _isDirty = true;
-            LogService.Log("SaveDraft: kept the draft on this computer");
+            LogService.Log(auto ? "AutoSave: kept the draft on this computer" : "SaveDraft: kept the draft on this computer");
+            // The next write need not wait for the removals settling starts.
+            turn.Dispose();
+            // A copy that landed while the row was written is not in it; and No may have come meanwhile.
+            await SettleCopiesAsync();
             return true;
         }
         catch (Exception ex)
@@ -594,12 +688,39 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The server now holds this message, so the local Outbox row is redundant. Best effort.</summary>
+    /// <summary>The server copies an Outbox row written from <paramref name="compose"/> settles.</summary>
+    private static List<string> CarriedBy(ComposeModel compose) =>
+        [.. new[] { compose.DraftMessageId }.Concat(compose.SupersededDraftIds)
+            .Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>The server copies in <paramref name="accountId"/>'s Drafts folder.</summary>
+    /// A copy whose id the server never reported is left out: nothing can replace or name it.
+    private IEnumerable<DraftCopy> ServerCopiesIn(Guid accountId) =>
+        _copies.Where(c => c.Place == DraftPlace.Server && !string.IsNullOrEmpty(c.Id)
+                           && (c.AccountId == accountId || c.AccountId == Guid.Empty));
+
+    /// <summary>
+    /// The server copy a save replaces as it writes (#1349): for auto-save, the newest copy auto-save
+    /// wrote, never one of the user's own; for an explicit save, the newest copy. Whatever else the
+    /// write leaves behind, settling removes.
+    /// </summary>
+    private DraftCopy? ReplaceTarget(bool auto, Guid accountId) =>
+        DraftCopies.Newest(ServerCopiesIn(accountId).Where(c => !auto || !c.IsUsers));
+
+    /// <summary>Drops the window's Outbox row: the message is on the server, or has been sent.</summary>
     private async Task ForgetLocalCopyAsync()
     {
-        if (_outboxId == null || _outbox == null) return;
-        var id = _outboxId;
-        _outboxId = null;
+        foreach (var row in OutboxRows)
+        {
+            _copies.Remove(row);
+            await RemoveOutboxRowAsync(row.Id);
+        }
+    }
+
+    /// <summary>Removes an Outbox row this window held. Best effort; never throws.</summary>
+    private async Task RemoveOutboxRowAsync(string id)
+    {
+        if (_outbox == null) return;
         _outbox.Release(id);
         try { await _outbox.RemoveAsync(id); }
         catch (Exception ex) { LogService.Log("Compose: removing the local Outbox copy failed", ex); }
@@ -612,16 +733,27 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private async Task<bool> QueueSendAsync(ComposeModel compose, AccountModel account, string? queuedMessage = null)
     {
         if (_outbox?.IsAvailable != true) return false;
+        using var turn = await TakeRowWriteTurnAsync();
+        string id;
         try
         {
-            _outboxId = await _outbox.EnqueueSendAsync(compose, account.Id, _outboxId);
+            _rowBeingWritten = RowTarget(auto: false)?.Id;
+            id = await _outbox.EnqueueSendAsync(compose, account.Id, _rowBeingWritten);
         }
         catch (Exception ex)
         {
             LogService.Log("Send: queueing the message in the Outbox failed", ex);
             return false;
         }
+        finally { _rowBeingWritten = null; }
+        // The queued send carries every server copy, and trashes them once it goes out (#1349). Settling
+        // removes any other row.
+        _copies.RemoveAll(c => c.Place == DraftPlace.Outbox && c.Id == id);
+        _copies.Add(new DraftCopy(DraftPlace.Outbox, id, _editVersion, ++_writeSequence, IsUsers: true, account.Id,
+            Carries: CarriedBy(compose)));
         _isSent = true;
+        _stage = DraftStage.Sent;
+        _ = SettleCopiesAsync();
         _isDirty = false;
         RememberRecipients(compose);
         SetStatusOutcome(queuedMessage ?? "Message queued. It will be sent when you're online.");
@@ -653,8 +785,32 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// </summary>
     internal Task AbandonedDraftSave { get; private set; } = Task.CompletedTask;
 
-    /// <summary>What one upload produced: the server's id for the draft, and the edit it captured.</summary>
-    private readonly record struct DraftUpload(string MessageId, int EditVersion);
+    /// <summary>
+    /// What one upload produced: the server's id for the draft, the edit it holds, the order its write
+    /// began, whether auto-save wrote it, the account and folder it went to, and the copy it replaced.
+    /// </summary>
+    private readonly record struct DraftUpload(string MessageId, int EditVersion, int Sequence, bool IsAuto,
+        Guid AccountId, string Folder, string? Replaced);
+
+    /// <summary>
+    /// Records a finished upload, on time or late (#781), in the list of copies and settles it
+    /// (#1349): the copy it replaced is gone, and it joins as the user's or auto-save's. Returns the
+    /// removals settling started.
+    /// </summary>
+    private Task AdoptUpload(DraftUpload upload)
+    {
+        if (upload.Replaced is { } replaced)
+            _copies.RemoveAll(c => c.Place == DraftPlace.Server && c.Id == replaced);
+        if (string.IsNullOrEmpty(upload.MessageId))
+            LogService.Log("SaveDraft: the server reported no id for the saved draft, so it cannot be removed later");
+        // A save with no id still joins the list, so settling knows it is the newest and removes what it
+        // supersedes; with no id it is never replaced or removed itself (ServerCopiesIn, RemoveServerCopyAsync).
+        var id = upload.MessageId ?? string.Empty;
+        _copies.RemoveAll(c => c.Place == DraftPlace.Server && c.Id == id);
+        _copies.Add(new DraftCopy(DraftPlace.Server, id, upload.EditVersion,
+            upload.Sequence, IsUsers: !upload.IsAuto, upload.AccountId, upload.Folder));
+        return SettleCopiesAsync();
+    }
 
     /// <summary>
     /// Uploads the current compose state as a draft, replacing any previous draft. Returns or throws
@@ -681,7 +837,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         var abandoned = false;
         try
         {
-            var upload = UploadDraftAsync(account, linked.Token);
+            var upload = UploadDraftAsync(account, auto: trigger == "auto", linked.Token);
 
             // Wait for the upload or the hard deadline (or the window closing), whichever comes
             // first. Deciding from one look at the upload afterwards, rather than from which
@@ -702,7 +858,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 abandoned = true;
                 try { timeoutCts.Cancel(); }
                 catch (AggregateException) { /* a registered callback threw; the save is abandoned either way */ }
-                AbandonedDraftSave = WatchAbandonedSaveAsync(upload, account.Id, serial, tag, sw, timeoutCts, linked);
+                AbandonedDraftSave = WatchAbandonedSaveAsync(upload, tag, sw, timeoutCts, linked);
+                TrackCloseWork(AbandonedDraftSave);
                 if (externalCt.IsCancellationRequested)
                 {
                     LogService.Log($"{tag}: abandoned after {sw.ElapsedMilliseconds} ms because the window is closing");
@@ -731,9 +888,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             }
 
             LogService.Log($"{tag}: saved to the server in {sw.ElapsedMilliseconds} ms");
-            _draftMessageId = result.MessageId;
+            var settling = AdoptUpload(result);
             // Anything typed while the save ran is not in it: stay dirty so the next tick saves it.
             if (_editVersion == result.EditVersion) _isDirty = false;
+            await settling;
         }
         finally
         {
@@ -746,38 +904,179 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Finds the Drafts folder if it is not known yet and appends the draft. Changes no state but
-    /// the folder name, so a save abandoned mid-flight cannot overwrite what a newer save recorded.
+    /// Finds the Drafts folder if it is not known yet and appends the draft, replacing
+    /// <see cref="ReplaceTarget"/>. Changes no state but the folder name and the write count, so a save
+    /// abandoned mid-flight cannot overwrite what a newer save recorded; what it wrote is settled
+    /// when it lands (<see cref="AdoptUpload"/>).
     /// </summary>
-    private async Task<DraftUpload> UploadDraftAsync(AccountModel account, CancellationToken ct)
+    private async Task<DraftUpload> UploadDraftAsync(AccountModel account, bool auto, CancellationToken ct)
     {
         _draftFolderName ??= await _imap.FindDraftsFolderNameAsync(account.Id, ct);
         if (_draftFolderName == null)
             throw new DraftFolderMissingException();
+        var folder = _draftFolderName;
 
         // An abandoned save whose folder lookup came back late must not go on to append.
         ct.ThrowIfCancellationRequested();
         var version = _editVersion;
+        var sequence = ++_writeSequence;
         var compose = BuildComposeModel(account.Id);
-        var messageId = await _imap.AppendDraftAsync(account.Id, compose, _draftMessageId, ct);
-        return new DraftUpload(messageId, version);
+        var replace = ReplaceTarget(auto, account.Id)?.Id;
+        var messageId = await _imap.AppendDraftAsync(account.Id, compose, replace, ct);
+        return new DraftUpload(messageId, version, sequence, auto, account.Id, folder, replace);
     }
 
     /// <summary>
-    /// Waits out a save that was abandoned (#781) and decides what its late result means:
-    /// <list type="bullet">
-    /// <item>The message has been sent since: the late copy is a draft of a sent message, so it is
-    /// moved to Trash, best effort.</item>
-    /// <item>A newer save has started: that save's state wins, and the late copy is only logged. It
-    /// may be left on the server as a duplicate.</item>
-    /// <item>Otherwise the late copy is the draft on the server, and becomes the one the next save
-    /// replaces. If the draft was kept on this computer meanwhile, that Outbox row would upload a
-    /// second copy later (it replaces the older id), so it is dropped when the server copy is
-    /// current, and the compose is marked unsaved when it is not, so the next save replaces the late
-    /// copy and drops the row.</item>
-    /// </list>
+    /// Removes one server copy: for good, as replacing a draft does, or to Trash once the message has
+    /// been sent; then from the local cache. Best effort, never throws, and bounded so a dead
+    /// connection cannot hold a close.
     /// </summary>
-    private async Task WatchAbandonedSaveAsync(Task<DraftUpload> upload, Guid accountId, int serial, string tag,
+    private async Task RemoveServerCopyAsync(DraftCopy copy, bool trash)
+    {
+        var what = $"{(copy.IsUsers ? "a draft" : "an auto-saved copy")} ({copy.Id})";
+        if (string.IsNullOrEmpty(copy.Id))
+        {
+            LogService.Log($"Compose: cannot remove {what}: the server reported no id for it");
+            return;
+        }
+        var folder = copy.Folder ?? _draftFolderName;
+        var accountId = copy.AccountId != Guid.Empty ? copy.AccountId : SenderAccount?.Id ?? Guid.Empty;
+        if (folder == null || accountId == Guid.Empty)
+        {
+            LogService.Log($"Compose: cannot remove {what}: its account or Drafts folder is not known");
+            return;
+        }
+        try
+        {
+            using var cts = new CancellationTokenSource(DraftRemoveTimeout);
+            if (trash)
+                await _imap.MoveToTrashAsync(accountId, folder, copy.Id, cts.Token);
+            else
+                await _imap.PermanentlyDeleteBatchAsync(accountId, folder, [copy.Id], cts.Token);
+            LogService.Log($"Compose: {(trash ? "moved to Trash" : "removed")} {what}");
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Compose: removing {what} failed", ex);
+            return;
+        }
+        try
+        {
+            if (ForgetCachedDraftAction is { } forget) await forget(accountId, folder, copy.Id);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Compose: removing {what} from the local cache failed", ex);
+        }
+    }
+
+    /// <summary>How long removing a draft copy is waited for. Settable for tests.</summary>
+    internal TimeSpan DraftRemoveTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Called with the account, folder and id of each draft copy this window removed from the server
+    /// (#1349), so the opener can drop it from the local message cache. Null where nothing is cached;
+    /// the next sync of Drafts then catches up.
+    /// </summary>
+    public Func<Guid, string, string, Task>? ForgetCachedDraftAction { get; set; }
+
+    /// <summary>
+    /// Runs <see cref="DraftCopies.Settle"/> over the copies at the window's stage and removes what it
+    /// says goes, one at a time: server copies for good (to Trash once sent), the Outbox row from the
+    /// Outbox. The copies leave the list at once. The task never faults, and exit waits for it
+    /// through <see cref="PendingCloseWork"/>.
+    /// </summary>
+    private Task SettleCopiesAsync()
+    {
+        // The row being written stays in the list; the writer replaces it and settles again.
+        var remove = DraftCopies.Settle(_copies, _stage).Remove
+            .Where(c => !(c.Place == DraftPlace.Outbox && c.Id == _rowBeingWritten)).ToList();
+        if (remove.Count == 0) return Task.CompletedTask;
+        foreach (var copy in remove) _copies.Remove(copy);
+        var trash = _stage == DraftStage.Sent;
+        var work = RemoveAllAsync(remove, trash);
+        TrackCloseWork(work);
+        return work;
+
+        async Task RemoveAllAsync(IReadOnlyList<DraftCopy> copies, bool toTrash)
+        {
+            // Rows first: removing one is local and quick, and exit's wait is limited. A row left
+            // behind uploads at the next start, after the user said No to it.
+            foreach (var copy in copies.OrderBy(c => c.Place == DraftPlace.Outbox ? 0 : 1))
+            {
+                if (copy.Place == DraftPlace.Outbox) await RemoveOutboxRowAsync(copy.Id);
+                else await RemoveServerCopyAsync(copy, toTrash);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Completes when the clean-up a close started has finished (#1349): removing a discarded
+    /// auto-saved copy or the older draft a kept one replaced, and an auto-save still running at the
+    /// close, including one that was abandoned and lands later. Each read waits for everything
+    /// started so far and for whatever that work starts in turn. Never faults; each step logs its
+    /// own failure. File, Exit waits on it, with a limit, before the app shuts down.
+    /// </summary>
+    public Task PendingCloseWork => WaitForCloseWorkAsync();
+
+    /// <summary>True once No at "Save Draft?" discarded this window's auto-saved copies.</summary>
+    public bool DraftsDiscarded => _stage == DraftStage.Discarded;
+
+    private Task _closeWork = Task.CompletedTask;
+    /// <summary>The auto-save running now, or the last one.</summary>
+    private Task _autoSaveRun = Task.CompletedTask;
+
+    private void TrackCloseWork(Task work) => _closeWork = Task.WhenAll(_closeWork, work);
+
+    private async Task WaitForCloseWorkAsync()
+    {
+        while (true)
+        {
+            var work = _closeWork;
+            var save = _autoSaveRun;
+            var late = AbandonedDraftSave;
+            await Task.WhenAll(work, save, late).ConfigureAwait(
+                ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            if (work == _closeWork && save == _autoSaveRun && late == AbandonedDraftSave) return;
+        }
+    }
+
+    /// <summary>
+    /// No at "Save Draft?" (#1349): removes what auto-save wrote, as Outlook, Thunderbird and Gmail
+    /// do: its copies on the server, and an Outbox row on this computer that only auto-save wrote.
+    /// The user's own drafts (the one this window was opened from, or their last explicit Save Draft)
+    /// are never touched, so a draft opened from Drafts is left as it was before the window opened.
+    /// An auto-save still on its way is removed when it lands. Returns at once;
+    /// <see cref="PendingCloseWork"/> completes when the removal has finished.
+    /// </summary>
+    public void DiscardAutoSavedCopy()
+    {
+        if (_stage != DraftStage.Editing) return;
+        _stage = DraftStage.Discarded;
+        _autoSaveCts.Cancel();
+        _ = SettleCopiesAsync();
+    }
+
+    /// <summary>
+    /// The window closed keeping the message (#1349): with nothing unsaved, so no question was asked,
+    /// or after Yes saved it. The newest copy is the message as the user left it, so it stays and
+    /// every older copy goes. Without this, closing a draft right after an auto-save left two copies
+    /// in Drafts. An auto-save still on its way stays only if it lands as the newest copy.
+    /// </summary>
+    public void KeepAutoSavedCopy()
+    {
+        if (_stage != DraftStage.Editing) return;
+        _stage = DraftStage.Kept;
+        _ = SettleCopiesAsync();
+    }
+
+    /// <summary>
+    /// Waits out a save that was abandoned (#781) and, when it lands, settles its copy like any other
+    /// (#1349): it stays if the rule keeps it at the window's stage by then, and is removed if not. A
+    /// copy landing after the message was sent goes to Trash; one older than what a newer save or
+    /// the Outbox row holds is removed rather than left as a duplicate.
+    /// </summary>
+    private async Task WatchAbandonedSaveAsync(Task<DraftUpload> upload, string tag,
         Stopwatch sw, CancellationTokenSource timeoutCts, CancellationTokenSource linked)
     {
         try
@@ -793,58 +1092,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var finished = $"{tag}: finished {sw.ElapsedMilliseconds} ms after it started, after it was abandoned";
-            if (_isSent)
-            {
-                LogService.Log($"{finished}; the message has been sent since, so draft {late.MessageId} is being removed");
-                await RemoveLateDraftAsync(accountId, late.MessageId, tag);
-            }
-            else if (serial != _draftSaveSerial)
-            {
-                LogService.Log($"{finished}; a newer save had started, so draft {late.MessageId} may be left on the server as a duplicate");
-            }
-            else
-            {
-                _draftMessageId = late.MessageId;
-                if (_outboxId == null)
-                {
-                    LogService.Log($"{finished}; no newer save had started, so the next save replaces this copy");
-                }
-                else if (late.EditVersion == _editVersion)
-                {
-                    LogService.Log($"{finished}; it is current, so the copy kept on this computer is no longer needed");
-                    await ForgetLocalCopyAsync();
-                }
-                else
-                {
-                    _isDirty = true;
-                    LogService.Log($"{finished}; edits made since are only on this computer, so the next save replaces this copy");
-                }
-            }
+            LogService.Log($"{tag}: finished {sw.ElapsedMilliseconds} ms after it started, after it was abandoned; settling it ({_stage})");
+            await AdoptUpload(late);
         }
         finally
         {
             linked.Dispose();
             timeoutCts.Dispose();
-        }
-    }
-
-    /// <summary>Moves a draft that landed after the message was sent to Trash. Best effort.</summary>
-    private async Task RemoveLateDraftAsync(Guid accountId, string messageId, string tag)
-    {
-        if (string.IsNullOrEmpty(messageId) || _draftFolderName == null)
-        {
-            LogService.Log($"{tag}: the late draft has no id the server reported, so it cannot be removed");
-            return;
-        }
-        try
-        {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            await _imap.MoveToTrashAsync(accountId, _draftFolderName, messageId, cts.Token);
-        }
-        catch (Exception ex)
-        {
-            LogService.Log($"{tag}: removing the late draft of a sent message failed", ex);
         }
     }
 
@@ -857,10 +1111,23 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     // ── Auto-save ──────────────────────────────────────────────────────────────
 
-    private readonly CancellationTokenSource _autoSaveCts = new();
+    private CancellationTokenSource _autoSaveCts = new();
 
     /// <summary>Cancels any in-flight autosave. Called by the window on closing.</summary>
     public void CancelAutoSave() => _autoSaveCts.Cancel();
+
+    /// <summary>
+    /// Starts auto-save again after a close the user turned back from: Cancel at "Save Draft?", or a
+    /// save there that failed. Closing cancelled it, and it used to stay off for the rest of the
+    /// window's life.
+    /// </summary>
+    public void ResumeAutoSave()
+    {
+        if (!_autoSaveCts.IsCancellationRequested || _stage != DraftStage.Editing) return;
+        var old = _autoSaveCts;
+        _autoSaveCts = new CancellationTokenSource();
+        old.Dispose();
+    }
 
     public void Dispose()
     {
@@ -869,7 +1136,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         _sourceImagesCts.Cancel();
         _sourceImagesCts.Dispose();
         // The window is gone; whatever row it held can be drained now (#637).
-        if (_outboxId != null) _outbox?.Release(_outboxId);
+        foreach (var row in OutboxRows) _outbox?.Release(row.Id);
         GC.SuppressFinalize(this);
     }
 
@@ -929,24 +1196,31 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (skip != null) return;
 
         var account = SenderAccount!;
+        // This run's own token source: ResumeAutoSave may replace the field while it runs.
+        var autoSaveCts = _autoSaveCts;
+        var run = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _autoSaveRun = run.Task;
         IsBusy = true;
         try
         {
-            await SaveDraftCoreAsync(account, "auto", _autoSaveCts.Token);
-            await ForgetLocalCopyAsync();
+            // Settling drops a row only auto-save wrote, which this copy supersedes; never the user's (#1349).
+            await SaveDraftCoreAsync(account, "auto", autoSaveCts.Token);
             AutoSaveText = $"Auto-saved {DateTime.Now:t}";
             _autoSaveFailureAnnounced = false;
             // _localAutoSaveNoticed is deliberately not reset (#901): on a connection that comes
             // and goes it was said again after every server save, in the middle of editing.
         }
-        catch (OperationCanceledException) when (_autoSaveCts.IsCancellationRequested)
+        catch (OperationCanceledException) when (autoSaveCts.IsCancellationRequested)
         {
             // The window is closing; its own close-time save decides what happens to the draft.
         }
         catch (Exception ex)
         {
             LogService.Log("AutoSaveAsync: draft auto-save failed", ex);
-            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account))
+            // A close decided while this save ran settles the draft itself (#1349): keeping it on this
+            // computer now would bring back a message the user said No to.
+            if (_stage == DraftStage.Editing && !autoSaveCts.IsCancellationRequested
+                && ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: true))
             {
                 AutoSaveText = $"Kept on this computer {DateTime.Now:t}";
                 if (!_localAutoSaveNoticed)
@@ -966,6 +1240,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         finally
         {
             IsBusy = false;
+            run.SetResult();
         }
     }
 
@@ -1111,6 +1386,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 throw;
             }
             _isSent = true;
+            _stage = DraftStage.Sent;
             RememberRecipients(compose);
             SetStatusOutcome("Message sent.");
             _sounds?.Play(SoundEvent.MessageSent);
@@ -1133,19 +1409,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 }
             });
 
-            // Delete the draft from the server (if one was saved)
-            if (!string.IsNullOrEmpty(_draftMessageId) && _draftFolderName != null)
-            {
-                try
-                {
-                    using var delCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                    await _imap.MoveToTrashAsync(account.Id, _draftFolderName, _draftMessageId, delCts.Token);
-                }
-                catch (Exception ex)
-                {
-                    LogService.Log("SendAsync: failed to delete draft after send", ex);
-                }
-            }
+            // Every copy of the draft on the server goes to Trash: the user's and any auto-save
+            // wrote beside it (#1349).
+            await SettleCopiesAsync();
 
             CloseRequested?.Invoke();
         }
@@ -1178,6 +1444,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// HTML, Markdown, and plain text. Null until the View wires it.
     /// </summary>
     public Func<RichBodySnapshot>? RichBodyProvider { get; set; }
+
+    /// <summary>
+    /// Set by the View. Returns only the rich editor's HTML, for callers that need nothing
+    /// else, so they don't also run the Markdown and plain-text writers over a long message.
+    /// Falls back to <see cref="RichBodyProvider"/> when unset.
+    /// </summary>
+    public Func<string>? RichHtmlProvider { get; set; }
+
+    /// <summary>The rich editor's HTML, or null when the View has wired neither provider.</summary>
+    private string? CurrentRichHtml() =>
+        RichHtmlProvider?.Invoke() ?? RichBodyProvider?.Invoke().Html;
 
     /// <summary>
     /// Raised when content must flow into the rich editor (entering HTML mode).
@@ -1215,6 +1492,26 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (!confirmed) return false;
         }
 
+        // Only a switch between HTML and Markdown keeps what it left (#1360); see each case below.
+        if (CurrentMode == ComposeMode.PlainText || newMode == ComposeMode.PlainText)
+            _modeMemory.Forget();
+
+        _changingMode = true;
+        try
+        {
+            SwitchBody(newMode);
+        }
+        finally
+        {
+            _changingMode = false;
+        }
+
+        CurrentMode = newMode;
+        return true;
+    }
+
+    private void SwitchBody(ComposeMode newMode)
+    {
         switch (CurrentMode, newMode)
         {
             case (ComposeMode.PlainText, ComposeMode.Markdown):
@@ -1246,9 +1543,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.Html):
-                LoadHtmlIntoEditorRequested?.Invoke(IsUntouchedNewMessageBody
-                    ? _markdown.PlainTextToHtml(Body)
-                    : _markdown.ToHtml(Body));
+                // Back from a switch with nothing edited: the HTML exactly as it was left.
+                var leftMarkdown = Body;
+                LoadHtmlIntoEditorRequested?.Invoke(_modeMemory.Restore(ComposeMode.Html, leftMarkdown)
+                    ?? (IsUntouchedNewMessageBody
+                        ? _markdown.PlainTextToHtml(leftMarkdown)
+                        : _markdown.ToHtml(leftMarkdown)));
+                // Keep the Markdown, with the HTML the editor now holds to tell whether it is edited.
+                if (CurrentRichHtml() is { } loadedHtml)
+                    _modeMemory.Remember(ComposeMode.Markdown, leftMarkdown, loadedHtml);
+                else
+                    _modeMemory.Forget();
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.PlainText):
@@ -1260,7 +1565,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 var mdSnap = RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty;
                 if (mdSnap.IsEmpty && RichBodyProvider != null)
                     LogService.Debug("SetMode Html→Markdown: provider returned empty snapshot");
-                Body = mdSnap.Markdown;
+                // Back from a switch with nothing edited: the Markdown exactly as it was left.
+                Body = _modeMemory.Restore(ComposeMode.Markdown, mdSnap.Html) ?? mdSnap.Markdown;
+                _modeMemory.Remember(ComposeMode.Html, mdSnap.Html, Body);
                 break;
 
             case (ComposeMode.Html, ComposeMode.PlainText):
@@ -1270,9 +1577,6 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 Body = ptSnap.PlainText;
                 break;
         }
-
-        CurrentMode = newMode;
-        return true;
     }
 
     /// <summary>
@@ -1282,7 +1586,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// "--" line, so typing would run into the signature again.
     /// </summary>
     private bool IsUntouchedNewMessageBody =>
-        ComposeKind == ComposeKind.NewMessage && _draftMessageId == null && _outboxId == null
+        ComposeKind == ComposeKind.NewMessage && _copies.Count == 0
         && !string.IsNullOrEmpty(Body) && Body == _seededHtmlForBody;
 
     private bool HasFormattingWorthConfirming() => CurrentMode switch
@@ -1295,20 +1599,22 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     // The Markdown of text with no formatting is that text, so when the two agree nothing is lost
     // going to plain text — a Plain → HTML → Plain round trip doesn't ask (#887). A picture is
-    // always lost, and so is underline, which has no Markdown form; either always asks.
+    // always lost, and so is underline (written "++" in Markdown, but plain text can't show it);
+    // either always asks.
     private bool HtmlHasFormattingWorthConfirming(RichBodySnapshot snap)
     {
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
         if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
         // Empty lines don't count, nor quote lines with nothing in them (">", "> >"). Plain text
-        // keeps each line and each empty line as it is (#1130); Markdown must put a blank line
-        // between paragraphs, written ">" inside a quote, and cannot hold an empty one, so
-        // the two differ there even when no formatting would be lost.
+        // keeps each line and each empty line as it is (#1130); Markdown puts a blank line between
+        // paragraphs, written ">" inside a quote, and one more for each empty line, so the two
+        // differ there even when no formatting would be lost.
         static string Norm(string s) => string.Join("\n",
             s.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd())
              .Where(l => l.Any(c => c != '>' && !char.IsWhiteSpace(c))));
-        return Norm(snap.Markdown) != Norm(snap.PlainText);
+        // Without the backslashes that keep text that looks like Markdown from being read as it (#1360).
+        return Norm(Helpers.RichTextDocumentConverter.WithoutMarkdownEscapes(snap.Markdown)) != Norm(snap.PlainText);
     }
 
     /// <summary>Renders the current Markdown body as a full HTML document for the preview pane.</summary>
@@ -1319,12 +1625,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         ComposeMode.Markdown => _markdown.ToHtml(Body),
         // As it is sent: each line one line high (#1130).
-        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml(CurrentRichHtml() ?? string.Empty),
         _                    => string.Empty,
     };
 
     /// <summary>Called by the View when the rich editor content changes (RichTextBox has no Body binding).</summary>
-    public void MarkBodyDirty() => MarkEdited();
+    public void MarkBodyDirty()
+    {
+        MarkEdited();
+        // An edit in the HTML editor: the Markdown kept from the last switch no longer matches (#1360).
+        _modeMemory.Forget();
+    }
 
     /// <summary>
     /// Opens the template picker. The View subscribes to this event to show the dialog.
@@ -1356,6 +1667,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 .Replace("{date}", now.ToString("d"), StringComparison.OrdinalIgnoreCase)
                 .Replace("{time}", now.ToString("t"), StringComparison.OrdinalIgnoreCase);
 
+        _modeMemory.Forget();
         // The editor inserts at the caret, as one undo step, on lines of its own (#888, #889).
         // Unwired (tests), plain text falls back to appending.
         if (InsertTextIntoEditorRequested != null)
@@ -1494,8 +1806,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         switch (CurrentMode)
         {
             case ComposeMode.Markdown when !string.IsNullOrWhiteSpace(Body):
+                // The trimmed body when sending: blank lines at the end are empty lines (#1360).
                 htmlBody = _markdown.WrapDocument(
-                    Helpers.InlineImages.RestoreUndescribed(_markdown.ToHtml(Body)), Subject);
+                    Helpers.InlineImages.RestoreUndescribed(_markdown.ToHtml(body)), Subject);
                 break;
 
             case ComposeMode.Html:
@@ -1513,11 +1826,16 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 break;
         }
 
+        // The newest server copy is what an Outbox row or a queued send replaces; it carries the
+        // others, so whatever settles the row settles them too (#1349).
+        var serverCopies = ServerCopiesIn(accountId).ToList();
+        var newestServer = DraftCopies.Newest(serverCopies);
+
         return new ComposeModel
         {
             // Kind and the Outbox row travel with the model so a queued reply reopens as a reply.
             Kind                = ComposeKind,
-            OutboxId            = _outboxId,
+            OutboxId            = DraftCopies.Newest(OutboxRows)?.Id,
             AccountId           = accountId,
             To                  = To,
             Cc                  = Cc,
@@ -1527,7 +1845,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             Mode                = CurrentMode,
             HtmlBody            = htmlBody,
             InReplyToMessageId  = _inReplyToMessageId,
-            DraftMessageId      = _draftMessageId,
+            DraftMessageId      = newestServer?.Id,
+            SupersededDraftIds  = [.. serverCopies.Where(c => c != newestServer).Select(c => c.Id)],
             DraftFolderName     = _draftFolderName,
             Attachments         = Attachments.ToList(),
             // Only the pictures the body still shows: one deleted from the body is not sent.
@@ -1597,7 +1916,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// <summary>The pictures the body shows now, in whichever mode it is in.</summary>
     private List<AttachmentModel> ReferencedInlineImages() => CurrentMode switch
     {
-        ComposeMode.Html => PicturesReferencedBy((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html => PicturesReferencedBy(CurrentRichHtml() ?? string.Empty),
         ComposeMode.Markdown => PicturesWithIds(Helpers.InlineImages.ReferencedInMarkdown(Body)),
         _ => [],
     };

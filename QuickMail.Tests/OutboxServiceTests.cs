@@ -83,6 +83,14 @@ public class OutboxServiceTests
             Trashed.Add((folderName, messageId));
             return Task.CompletedTask;
         }
+
+        public List<(string Folder, string Id)> PermanentlyDeleted { get; } = [];
+
+        public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        {
+            PermanentlyDeleted.AddRange(messageIds.Select(id => (folderName, id)));
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class Fixture
@@ -168,6 +176,43 @@ public class OutboxServiceTests
         Assert.Equal(("Drafts", "4242"), Assert.Single(f.Mail.Trashed));
         Assert.Empty(await svc.ListAsync());
         Assert.Equal(result, Assert.Single(f.Completed));
+    }
+
+    // #1349: a draft edited after auto-save wrote a copy beside the user's own has two server copies.
+    // The row replaces the newest and carries the older one, through the store's JSON, so the drain
+    // settles both.
+
+    [Fact]
+    public async Task FlushSendTrashesTheOlderDraftCopiesTheRowCarries()
+    {
+        var f = new Fixture();
+        using var svc = f.Build();
+        var compose = f.Compose();
+        compose.SupersededDraftIds = ["1111"];
+        await svc.EnqueueSendAsync(compose, f.Account.Id, null, TestContext.Current.CancellationToken);
+
+        await svc.FlushAsync(ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal([("Drafts", "4242"), ("Drafts", "1111")], f.Mail.Trashed);
+        Assert.Empty(f.Mail.PermanentlyDeleted);
+    }
+
+    [Fact]
+    public async Task FlushDraftUploadRemovesTheOlderDraftCopiesTheRowCarries()
+    {
+        var f = new Fixture();
+        using var svc = f.Build();
+        var compose = f.Compose();
+        compose.SupersededDraftIds = ["1111", "4242"];
+        await svc.EnqueueDraftAsync(compose, f.Account.Id, null, TestContext.Current.CancellationToken);
+
+        await svc.FlushAsync(ct: TestContext.Current.CancellationToken);
+
+        var (_, replaced) = Assert.Single(f.Mail.AppendedDrafts);
+        Assert.Equal("4242", replaced);
+        // Only the older copy: the one the append replaced is already gone.
+        Assert.Equal(("Drafts", "1111"), Assert.Single(f.Mail.PermanentlyDeleted));
+        Assert.Empty(await svc.ListAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

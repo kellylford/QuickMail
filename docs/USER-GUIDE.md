@@ -1225,6 +1225,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl+N` | New message |
 | `Ctrl+R` | Reply |
 | `Ctrl+Shift+R` | Reply All |
 | `Ctrl+Shift+F` | Forward |
@@ -1396,6 +1397,8 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 | `Ctrl+Shift+R` | Reply All |
 | `Ctrl+Shift+F` | Forward |
 
+**Ctrl+N** also works in a message window and in any message you are writing, including a reply or forward, and is on their **File** menu. The new message comes from your default account. With no default account, it comes from the account of the message you are reading or writing.
+
 ### Compose Panes
 
 Press **Tab** to move through From, To, Cc, Bcc, Subject and Add Files (and the attachments, when there are any) to the message body. In the body, Tab types a tab. **Shift+Tab** moves back out of the body through those fields to From, then on to the **Compose mode** box and the buttons: Cancel, Save Draft, Save as Template, Insert Template and Send. In HTML mode the formatting toolbar comes between From and the Compose mode box. Send with **Alt+S** or **Ctrl+Enter**.
@@ -1473,9 +1476,19 @@ Every compose window offers three modes, switchable at any time with `Ctrl+Shift
 
 You can also switch with the **Compose mode** list in the window's status row. Your text converts as you switch: Markdown becomes real formatting in HTML mode, and formatting becomes Markdown when you leave it. Switching from a rich mode to Plain Text asks for confirmation because formatting would be lost. The mode new messages start in is **Default compose mode** in **Settings → General → Composing**. Replies follow the format of the message you are replying to, whatever that setting says. A reply to a message that has formatting (HTML) opens in HTML mode, so the original is quoted as a real quote rather than as lines beginning with `>`; forwards of those messages do too. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Turn off **Reply in the original message's format**, in the same place, to have replies use the default mode.
 
-**What Markdown understands:** headings (`#` to `######`), bold, italic, strikethrough (`~~`), inline code and fenced code blocks (with a language name after the opening fence), bullet, numbered and nested lists, links, bare web addresses, pictures (`![description](address)`), quotes (`>`), horizontal rules (`---`), and tables written with pipes (`| A | B |`). HTML typed into a Markdown message is never run; it stays as visible text. A task list (`- [x] done`) is sent as the text you typed, since mail programs strip checkboxes and they are not accessible in email.
+**What Markdown understands:** headings (`#` to `######`), bold, italic, underline (`++underlined++`), strikethrough (`~~`), inline code and fenced code blocks (with a language name after the opening fence), bullet, numbered and nested lists, links, bare web addresses, pictures (`![description](address)`), quotes (`>`), horizontal rules (`---`), and tables written with pipes (`| A | B |`). HTML typed into a Markdown message is never run; it stays as visible text. A task list (`- [x] done`) is sent as the text you typed, since mail programs strip checkboxes and they are not accessible in email.
 
-**Switching Markdown to HTML and back gives you what you wrote:** heading levels, table header rows and column alignment, picture descriptions, code-block languages, quotes, and link addresses all come back unchanged.
+**Switching between Markdown and HTML keeps your message:** heading levels, table header rows and column alignment, picture descriptions and sizes, code-block languages, quotes, and link addresses all come back unchanged. If you switch and switch straight back without changing anything, you get exactly the message you left. When HTML becomes Markdown, a few things are written in a form Markdown can hold:
+
+- An empty line is one more blank line. One blank line separates two paragraphs, as always in Markdown; each blank line beyond that is an empty line in the message. The same goes for blank lines at the start and end, and for lines that are just `>` inside a quote.
+- Underlining is `++text++`.
+- A line break made with Shift+Enter is a new line. A line break at the very end of a paragraph or heading is a space and a backslash (` \`) at the end of its last line, and an empty line inside a paragraph is a line holding only a backslash. A heading with a line break is written as one heading line per line, each but the last ending in a space and a backslash.
+- A line break in a table cell is `<br>`. A table with no header row gets an empty one.
+- A picture's size goes at the end of its title: `![Chart](cid:… "320x200")`.
+- Text that would otherwise be read as Markdown gets a backslash in front, such as `1\. not a list` or `\*not italic*`. Only what Markdown would misread is escaped.
+- Two lists of the same kind in a row are written with different markers (`-` then `*`, or `1.` then `1)`), so they stay two lists.
+
+A web address typed as plain text in HTML mode (one starting with `https://` or `www.`) becomes a link after a trip through Markdown, as it would in the message a recipient reads. Markdown can't place formatting between punctuation and a letter, so in text such as **Note:**text the colon loses its bold; the rest keeps it.
 
 **What recipients get:** a Markdown or HTML message goes out as a complete HTML document that declares its language, uses your subject as its title, keeps picture descriptions, and marks table header cells so a recipient's screen reader announces column headers. A plain text part goes alongside it.
 
@@ -1485,7 +1498,7 @@ You can also switch with the **Compose mode** list in the window's status row. Y
 |---------|----------|
 | Bold | `Ctrl+B` |
 | Italic | `Ctrl+I` |
-| Underline (HTML only) | `Ctrl+U` |
+| Underline | `Ctrl+U` |
 | Strikethrough | `Ctrl+Shift+X` |
 | Normal text | `Ctrl+Alt+0` |
 | Heading 1 to 6 | `Ctrl+Alt+1` to `Ctrl+Alt+6` |
@@ -1501,7 +1514,7 @@ You can also switch with the **Compose mode** list in the window's status row. Y
 
 **Nested lists:** In a list, press **Tab** to indent an item (creating a sub-list); press **Shift+Tab** to dedent.
 
-In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. Underline has no Markdown form, so it works in HTML mode only, and QuickMail says so if you try it in Markdown. Each command says what it did, for example "Bold on" or "Bullet list off".
+In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `++` for underline, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. Each command says what it did, for example "Bold on" or "Bullet list off".
 
 Every compose action is also on the menu bar, which you reach with **Alt** or **F10**: **File** (Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close), **Edit**, **View** (the three modes, with the current one checked, and Preview), **Format**, **Insert** (Link, Image, Image Properties), and **Tools** (Check Spelling, Next and Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette). Format items are unavailable in Plain Text mode.
 
@@ -1617,6 +1630,10 @@ To ask before each send, turn on **Confirm before sending a message** in **Setti
 **Ctrl+S** saves the message to your account's Drafts folder, replacing any earlier save. To pick it up again, go to **Drafts**, select it, and press **Enter**: it opens in the compose window, attachments included, and on IMAP and POP3 accounts in the mode you wrote it in. When you send it, it leaves the Drafts folder.
 
 Closing a message that has unsaved changes asks whether to save it as a draft: **Yes** saves and closes, **No** closes without saving, and **Cancel** goes back to the message.
+
+**No** also removes the copy auto-save made, so nothing is left in Drafts. A draft you saved yourself, or opened from Drafts, stays as it was when you last saved it.
+
+**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message. If **Yes** cannot save the message, the exit stops, a message box says the message could not be saved and why, and the message stays open. If removing discarded drafts takes more than a second, screen readers hear "Removing discarded drafts" while QuickMail waits. Closing the main window with messages open, when QuickMail is not set to close to the notification area, works the same way.
 
 ### Auto-Save Drafts
 
@@ -3259,6 +3276,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Alt+Y` | Focus message body |
 | `Alt+S` or `Ctrl+Enter` | Send |
 | `Ctrl+S` | Save draft |
+| `Ctrl+N` | Start another new message |
 | `Ctrl+Shift+B` | Address Book (add to To, Cc, Bcc) |
 | `Ctrl+Shift+1/2/3` | Switch to Plain Text / Markdown / HTML mode |
 | `Ctrl+Down` / `Ctrl+Up` | Next paragraph / start of this or the previous paragraph, in the message body. A paragraph is a line ended by Enter; an empty line counts as one |
@@ -3269,7 +3287,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `F8` | Open preview (Markdown and HTML) |
 | `Ctrl+B` | Bold |
 | `Ctrl+I` | Italic |
-| `Ctrl+U` | Underline (HTML only) |
+| `Ctrl+U` | Underline |
 | `Ctrl+Shift+X` | Strikethrough |
 | `Ctrl+Alt+0` | Normal text |
 | `Ctrl+Alt+1` to `Ctrl+Alt+6` | Heading 1 to 6 |

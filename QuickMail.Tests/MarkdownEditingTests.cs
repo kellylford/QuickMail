@@ -76,6 +76,73 @@ public class MarkdownEditingTests
         Assert.Equal("~~gone~~", Apply("gone", edit));
     }
 
+    [Fact]
+    public void ToggleInlineUnderlineWrapsSelectionInPlusMarkersAndRendersAsUnderline()
+    {
+        const string text = "make this underlined please";
+        var edit = MarkdownEditing.ToggleInline(text, 5, 15, "++");   // "this underlined"
+        var result = Apply(text, edit);
+
+        Assert.Equal("make ++this underlined++ please", result);
+        Assert.True(edit.TurnedOn);
+        Assert.Equal(7, edit.SelectionStart);
+        Assert.Equal(15, edit.SelectionLength);
+        Assert.Contains("<ins>this underlined</ins>", new QuickMail.Services.MarkdownService().ToHtml(result), StringComparison.Ordinal);
+
+        // Pressed again on the same selection, the markers come off.
+        var off = MarkdownEditing.ToggleInline(result, edit.SelectionStart, edit.SelectionLength, "++");
+        Assert.False(off.TurnedOn);
+        Assert.Equal(text, Apply(result, off));
+    }
+
+    [Fact]
+    public void PlusMarkersRightAfterAPlusAtTheEndOfTheTextRenderAsTheyAreParsed()
+    {
+        // Markdig closes on the first two of "++++": the last two pluses are left over as text.
+        Assert.Equal("<p><ins>C</ins>++</p>\n", new QuickMail.Services.MarkdownService().ToHtml("++C++++"));
+    }
+
+    [Theory]
+    [InlineData("I write C++ daily", 8, 3, "I write ++C\\+\\+++ daily", "C++")]
+    [InlineData("count ++i now", 6, 3, "count ++\\+\\+i++ now", "++i")]
+    public void ToggleInlineUnderlineEscapesPlusesAtTheEdgesAndUnwrapsBackToTheText(
+        string text, int start, int length, string wrapped, string underlined)
+    {
+        var edit = MarkdownEditing.ToggleInline(text, start, length, "++");
+        var result = Apply(text, edit);
+        Assert.Equal(wrapped, result);
+        Assert.Contains($"<ins>{underlined}</ins>", new QuickMail.Services.MarkdownService().ToHtml(result), StringComparison.Ordinal);
+
+        // The escaped text stays selected, and a second press gives back exactly what was typed.
+        Assert.Equal(result.Substring(edit.SelectionStart, edit.SelectionLength).Replace("\\", ""), underlined);
+        var off = MarkdownEditing.ToggleInline(result, edit.SelectionStart, edit.SelectionLength, "++");
+        Assert.False(off.TurnedOn);
+        Assert.Equal(text, Apply(result, off));
+    }
+
+    [Fact]
+    public void ToggleInlineBoldEscapesAnAsteriskAtTheEdge()
+    {
+        var edit = MarkdownEditing.ToggleInline("a b* c", 2, 2, "**");
+        var result = Apply("a b* c", edit);
+        Assert.Equal("a **b\\*** c", result);
+        Assert.Contains("<strong>b*</strong>", new QuickMail.Services.MarkdownService().ToHtml(result), StringComparison.Ordinal);
+        var off = MarkdownEditing.ToggleInline(result, edit.SelectionStart, edit.SelectionLength, "**");
+        Assert.Equal("a b* c", Apply(result, off));
+    }
+
+    [Fact]
+    public void ToggleInlineUnderlineAtCaretInsertsEmptyPairAndRemovesItWhenPressedAgain()
+    {
+        var edit = MarkdownEditing.ToggleInline("hello ", 6, 0, "++");
+        var result = Apply("hello ", edit);
+        Assert.Equal("hello ++++", result);
+        Assert.Equal(8, edit.SelectionStart);
+
+        var off = MarkdownEditing.ToggleInline(result, 8, 0, "++");
+        Assert.Equal("hello ", Apply(result, off));
+    }
+
     // ── ToggleHeading ─────────────────────────────────────────────────────────
 
     [Fact]
@@ -179,6 +246,14 @@ public class MarkdownEditingTests
     }
 
     [Fact]
+    public void ClearFormattingStripsUnderlineMarkersButLeavesCPlusPlus()
+    {
+        var text = "I ++really++ like C++ and **++both++**";
+        var edit = MarkdownEditing.ClearFormatting(text, 0, text.Length);
+        Assert.Equal("I really like C++ and both", Apply(text, edit));
+    }
+
+    [Fact]
     public void ClearFormatting_NoSelection_ClearsCurrentLine()
     {
         var text = "plain\n- **listed** item\nplain";
@@ -231,12 +306,21 @@ public class MarkdownEditingTests
         var text = "## some **bold** title";
         var parts = MarkdownEditing.DescribeFormattingParts(text, 12);   // inside "bold"
 
-        Assert.Equal(5, parts.Count);
-        Assert.Equal("Heading 2", parts[0]);
-        Assert.Equal("Bold on", parts[1]);
-        Assert.Equal("Italic off", parts[2]);
-        Assert.Equal("Strikethrough off", parts[3]);
-        Assert.Equal("Code off", parts[4]);
+        Assert.Equal(["Heading 2", "Bold on", "Italic off", "Underline off", "Strikethrough off", "Code off"], parts);
+    }
+
+    [Theory]
+    [InlineData("say ++this++ now", 7, "Underline on")]
+    [InlineData("say ++this++ now", 2, "Underline off")]
+    [InlineData("say ++this++ now", 14, "Underline off")]
+    [InlineData("I use C++ and ++i daily", 20, "Underline off")]
+    [InlineData("a ++C\\+\\+++ b", 5, "Underline on")]
+    public void DescribeFormattingReportsUnderlineAfterItalic(string text, int caret, string expected)
+    {
+        var parts = MarkdownEditing.DescribeFormattingParts(text, caret);
+        Assert.Equal(expected, parts[3]);
+        Assert.StartsWith("Italic", parts[2]);
+        Assert.Contains($"{parts[2]}, {expected}, Strikethrough", MarkdownEditing.DescribeFormatting(text, caret), StringComparison.Ordinal);
     }
 
     // ── Quote and Normal text (#729) ──────────────────────────────────────────

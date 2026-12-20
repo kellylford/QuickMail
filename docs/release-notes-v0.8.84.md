@@ -1,18 +1,26 @@
 # QuickMail v0.8.84 Release Notes
 
+## Changed
+
+- Ctrl+N now starts a new message from a message window and from any message you are writing, including a reply or forward. It is also on their File menu. (#1350)
+- When File, Exit stops because a message could not be saved, a message box now says so and gives the reason. QuickMail stays open with the message. (#1323)
+- When File, Exit takes more than a second to remove discarded drafts, screen readers now hear "Removing discarded drafts". (#1349)
+
 ## Fixed
 
+- Answering No at "Save Draft?" now removes the copy auto-save made. A draft you saved yourself, or opened from Drafts, stays as it was. (#1349)
+- File, Exit with an unsaved message no longer shows an unexpected error after Yes, or asks twice. Yes saves and exits, No discards and exits, and Cancel stops the exit. Closing the main window with messages open works the same way. (#1323)
 - In a new message, F6 and Shift+F6 now move between the address fields, the formatting toolbar, the message body and the buttons at the bottom. The formatting toolbar is in HTML mode only, so Plain Text and Markdown skip it. (#1304)
 - On the Paragraph style box, Left and Right with Ctrl or Shift held now move to the next toolbar item, as they do without. Up and Down with Ctrl or Shift held no longer change the style. (#1302)
 - Curly quotes, apostrophes, dashes and the euro sign now show in mail labeled Western European (iso-8859-1) or US-ASCII, as Outlook often sends it. They used to be missing or invisible. QuickMail now reads such mail as other mail programs and browsers do. On IMAP accounts, a message QuickMail already downloaded with these characters missing is downloaded again the next time you open it. On POP3 accounts, new mail reads correctly, but mail already collected still has the characters missing. (#1341)
 - Ctrl+1 puts focus on the selected account, so the account is read right away. Ctrl+Alt+1 and F6 do the same. (#1354)
 - Press Escape in the search box, and "Search cleared" gives the number of messages in the whole folder, not the number the search had found. A search's count and the count after Escape are each spoken once, and the status bar's count is no longer read after them. A search's count is a result, so it follows the setting for result announcements. (#1326)
-- The Save View and View Manager windows are read with their own titles. Save View was read as "View Manager", and the screen reader command that reads the window title gave the main window's title. They are now separate windows, so they appear in the taskbar and in Alt+Tab while open. They open over the main window, and minimize and restore with it. (#1307)
+- The Save View and View Manager windows are read with their own titles. Save View was read as "View Manager", and the screen reader command that reads the window title gave the main window's title. They are now separate windows, so they appear in the taskbar and in Alt+Tab while open. (#1307)
 - The Empty Trash question gives each account's count as the server has it now, so it is right just after you delete messages from Trash. When every Trash is already empty, it says so instead of asking. (#1325)
 - If you are viewing Trash when Empty Trash finds it already empty on the server, the messages still listed there are removed from the list. (#1325)
 - Some results were spoken twice. They are now spoken once. These include Empty Trash's result, such as "7 messages deleted from trash.", the folder tree's actions such as Hide Folder and Set as Startup Folder, and "Folders are still loading."
-- Watch Conversation on a message with no subject, and Print with more than one message selected, now say why in a message box, as Empty Trash does.
 - After a folder loads, one message is reported as "1 message loaded.", not "1 messages loaded."
+- Switching a message you're writing between HTML and Markdown now keeps it as it was. Blank lines, underlining, picture sizes and line breaks you made with Shift+Enter all come back, and text that only looks like Markdown, such as a line starting "1. " or a word in asterisks, stays as you wrote it. Switching to Markdown and straight back, with no change in between, gives you exactly the message you left. In Markdown mode, each blank line beyond the one that separates two paragraphs is now sent as an empty line, and `++text++` underlines. Ctrl+U in Markdown mode types the `++` for you. (#1360)
 
 ## Reporting Issues
 

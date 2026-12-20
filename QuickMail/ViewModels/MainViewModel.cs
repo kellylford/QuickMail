@@ -9631,13 +9631,42 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void NewMessage()
+    private void NewMessage() => NewMessageFrom(SelectedAccount?.Id);
+
+    /// <summary>
+    /// Starts a blank message from the account the main window would choose with that account's folder
+    /// selected: the default account, else <paramref name="contextAccountId"/>, else the selected
+    /// account, else the first. Ctrl+N in a message window or a new message window passes its own
+    /// message's account (#1350); an opened .eml file's reserved id matches no account and falls through.
+    /// </summary>
+    public void NewMessageFrom(Guid? contextAccountId)
     {
-        var account = Accounts.FirstOrDefault(a => a.IsDefault)
-                      ?? SelectedAccount
-                      ?? Accounts.FirstOrDefault();
+        var account = NewMessageAccount(Accounts, contextAccountId, SelectedAccount);
         if (account == null) return;
         ComposeRequested?.Invoke(new ComposeModel { AccountId = account.Id });
+    }
+
+    /// <summary>
+    /// A compose window removed a draft copy from the server (#1349): the auto-saved copy of a
+    /// message the user discarded, or an older draft a newer copy replaced. Its cached row goes too,
+    /// so a later look at Drafts from the cache does not show it. A row on screen leaves at the next
+    /// refresh of the folder, as any message deleted elsewhere does.
+    /// </summary>
+    public async Task ForgetRemovedDraftAsync(Guid accountId, string folderName, string messageId)
+    {
+        if (OnlineMode) return;
+        await _localStore.DeleteSummariesAsync(accountId, folderName, [messageId]);
+    }
+
+    /// <summary>The account a new message is sent from; see <see cref="NewMessageFrom"/>.</summary>
+    internal static AccountModel? NewMessageAccount(IEnumerable<AccountModel> accounts, Guid? contextAccountId,
+        AccountModel? selectedAccount)
+    {
+        var list = accounts as IList<AccountModel> ?? accounts.ToList();
+        return list.FirstOrDefault(a => a.IsDefault)
+               ?? (contextAccountId is { } id ? list.FirstOrDefault(a => a.Id == id) : null)
+               ?? selectedAccount
+               ?? list.FirstOrDefault();
     }
 
     [RelayCommand]

@@ -105,6 +105,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     internal static readonly IReadOnlyDictionary<string, string> MainCommandIds =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["message.newMessage"]      = "mail.new",
             ["message.reply"]           = "mail.reply",
             ["message.replyAll"]        = "mail.replyAll",
             ["message.forward"]         = "mail.forward",
@@ -155,6 +156,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     private void RegisterLocalCommands()
     {
+        // New Message (#1350), as in the main window and Outlook's message window.
+        _localRegistry.Register(new CommandDefinition(
+            id: "message.newMessage", category: "Mail", title: "New Message",
+            execute: () => _vm.NewMessageCommand.Execute(null),
+            defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
+
         _localRegistry.Register(new CommandDefinition(
             id: "message.reply", category: "Mail", title: "Reply",
             execute: () => _vm.ReplyCommand.Execute(null),

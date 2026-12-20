@@ -30,6 +30,11 @@
               IsTabStop="False"
               KeyboardNavigation.TabNavigation="None">
             <MenuItem Header="_File">
+                <MenuItem Header="_New Message"
+                          AutomationProperties.Name="New Message"
+                          Command="{Binding NewMessageCommand}"
+                          sc:CommandShortcut.Id="message.newMessage"/>
+                <Separator/>
                 <MenuItem Header="_Save"
                           AutomationProperties.Name="Save"
                           Command="{Binding SaveMessageCommand}"
