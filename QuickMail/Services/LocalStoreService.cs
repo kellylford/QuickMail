@@ -825,7 +825,7 @@ public partial class LocalStoreService : ILocalStoreService
         await tx.CommitAsync();
     }
 
-    public async Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds)
+    public async Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds, bool onlySureMarks = false)
     {
         var ids = accountIds?.ToList() ?? [];
         if (ids.Count == 0) return 0;
@@ -854,7 +854,10 @@ public partial class LocalStoreService : ILocalStoreService
                     var key = (r.GetString(0), r.GetString(1));
                     // A body that backs a calendar invite is never dropped (the invite's source link needs it).
                     var invite = !r.IsDBNull(4) && r.GetString(4).Length > 0;
-                    if (!invite && LegacyCharsetCacheRepair.LooksMisdecoded(plain, html)) bodies.Add(key);
+                    var misdecoded = onlySureMarks
+                        ? LegacyCharsetCacheRepair.HasSureMark(plain) || LegacyCharsetCacheRepair.HasSureMark(html)
+                        : LegacyCharsetCacheRepair.LooksMisdecoded(plain, html);
+                    if (!invite && misdecoded) bodies.Add(key);
                     else kept.Add(key);
                 }
             }
@@ -877,7 +880,7 @@ public partial class LocalStoreService : ILocalStoreService
                     if (r.IsDBNull(2) || kept.Contains(key)) continue;
                     var preview = r.GetString(2);
                     if (LegacyCharsetCacheRepair.HasSureMark(preview)
-                        || (dropping.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(preview)))
+                        || (!onlySureMarks && dropping.Contains(key) && LegacyCharsetCacheRepair.MayBeLatin1Decoded(preview)))
                         previews.Add(key);
                 }
             }
