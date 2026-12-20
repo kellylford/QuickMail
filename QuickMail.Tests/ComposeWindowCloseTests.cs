@@ -321,4 +321,108 @@ public class ComposeWindowCloseTests
             DoEvents();
         }
     }
+
+    // ── File, Exit (#1323) ─────────────────────────────────────────────────────
+    //
+    // Exit closes each compose window and waits for it before shutting down. Shutdown closes every
+    // window with its Cancel ignored, so a Yes save still running was closed from under, then called
+    // Close on a window already closing ("unexpected error"), and the question was asked again.
+
+    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked) ExitWindow(bool? answer, bool outboxAvailable = true)
+    {
+        var (window, vm, _) = NewWindow(outboxAvailable);
+        var asked = 0;
+        window.ConfirmSaveOnClose = () => { asked++; return Task.FromResult(answer); };
+        return (window, vm, () => asked);
+    }
+
+    [StaFact]
+    public void ExitYesSavesOnceThenTheWindowCloses()
+    {
+        var (window, vm, asked) = ExitWindow(answer: true);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        Assert.False(exit.IsCompleted);   // waiting on the save
+        // The main window closing its compose windows, or the shutdown, closes it again meanwhile.
+        window.Close();
+        DoEvents();
+
+        Assert.True(exit.IsCompletedSuccessfully);
+        Assert.True(exit.Result);
+        Assert.Equal(1, asked());
+        Assert.Equal(1, closed);
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+    }
+
+    [StaFact]
+    public void ExitNoDiscardsAndCloses()
+    {
+        var (window, _, asked) = ExitWindow(answer: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.IsCompletedSuccessfully);
+        Assert.True(exit.Result);
+        Assert.Equal((1, 1), (asked(), closed));
+    }
+
+    [StaFact]
+    public void ExitCancelKeepsTheWindowOpenAndStopsTheExit()
+    {
+        var (window, _, asked) = ExitWindow(answer: null);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            Assert.Equal((1, 0), (asked(), closed));
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void ExitYesWhoseSaveWentNowhereStopsTheExit()
+    {
+        var (window, _, asked) = ExitWindow(answer: true, outboxAvailable: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            Assert.Equal(0, closed);
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void ExitWithNothingUnsavedClosesWithoutAsking()
+    {
+        var (window, vm, asked) = ExitWindow(answer: true);
+        vm.To = string.Empty;
+        // A save leaves nothing unsaved; this one goes to the Outbox.
+        vm.SaveDraftCommand.Execute(null);
+        DoEvents();
+        Assert.False(vm.IsDirty);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.Result);
+        Assert.Equal((0, 1), (asked(), closed));
+    }
 }

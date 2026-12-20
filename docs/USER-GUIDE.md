@@ -1225,6 +1225,7 @@ When **Message Open Mode** is set to **Window**, messages open in a separate win
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl+N` | New message |
 | `Ctrl+R` | Reply |
 | `Ctrl+Shift+R` | Reply All |
 | `Ctrl+Shift+F` | Forward |
@@ -1395,6 +1396,8 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 | `Ctrl+R` | Reply |
 | `Ctrl+Shift+R` | Reply All |
 | `Ctrl+Shift+F` | Forward |
+
+**Ctrl+N** also works in a message window and in a new message window, and is on their **File** menu. The new message comes from your default account. With no default account, it comes from the account of the message you are reading or writing.
 
 ### Compose Panes
 
@@ -1613,6 +1616,10 @@ To ask before each send, turn on **Confirm before sending a message** in **Setti
 **Ctrl+S** saves the message to your account's Drafts folder, replacing any earlier save. To pick it up again, go to **Drafts**, select it, and press **Enter**: it opens in the compose window, attachments included, and on IMAP and POP3 accounts in the mode you wrote it in. When you send it, it leaves the Drafts folder.
 
 Closing a message that has unsaved changes asks whether to save it as a draft: **Yes** saves and closes, **No** closes without saving, and **Cancel** goes back to the message.
+
+**No** also removes the copy auto-save made, so nothing is left in Drafts. A draft you saved yourself, or opened from Drafts, stays as it was when you last saved it.
+
+**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message.
 
 ### Auto-Save Drafts
 
@@ -3255,6 +3262,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `Alt+Y` | Focus message body |
 | `Alt+S` or `Ctrl+Enter` | Send |
 | `Ctrl+S` | Save draft |
+| `Ctrl+N` | Start another new message |
 | `Ctrl+Shift+B` | Address Book (add to To, Cc, Bcc) |
 | `Ctrl+Shift+1/2/3` | Switch to Plain Text / Markdown / HTML mode |
 | `Ctrl+Down` / `Ctrl+Up` | Next paragraph / start of this or the previous paragraph, in the message body. A paragraph is a line ended by Enter; an empty line counts as one |

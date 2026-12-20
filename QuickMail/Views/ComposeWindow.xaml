@@ -36,6 +36,8 @@
               IsTabStop="False"
               KeyboardNavigation.TabNavigation="None">
             <MenuItem Header="_File">
+                <MenuItem Header="_New Message" Command="{Binding NewMessageCommand}" sc:CommandShortcut.Id="compose.newMessage"/>
+                <Separator/>
                 <MenuItem Header="_Send" sc:CommandShortcut.Id="compose.send" Click="MenuSend_Click"/>
                 <MenuItem Header="Save _Draft" Command="{Binding SaveDraftCommand}" sc:CommandShortcut.Id="compose.saveDraft"/>
                 <Separator/>

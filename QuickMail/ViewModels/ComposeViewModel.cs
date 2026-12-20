@@ -147,11 +147,32 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     [ObservableProperty] private ObservableCollection<AttachmentModel> _attachments = [];
 
     private string? _inReplyToMessageId;
+
+    // Drafts come in two kinds (#1349). The user's draft is the one they keep: the draft this window
+    // was opened from, or the copy written by their last explicit Save Draft. The auto-saved copy is
+    // what auto-save wrote since then. Auto-save never replaces or removes the user's draft; it writes
+    // and replaces only its own copy. An explicit save replaces both with one draft. No at "Save Draft?"
+    // removes the auto-saved copy alone, so the user's draft is left exactly as it was.
+
+    /// <summary>The user's draft on the server: opened from Drafts, or the last explicit save.</summary>
     private string? _draftMessageId;
     private string? _draftFolderName;
+    /// <summary>The copy auto-save wrote on the server since the user's draft, or null.</summary>
+    private string? _autoDraftMessageId;
+    private Guid _autoDraftAccountId;
+    private string? _autoDraftFolderName;
     /// <summary>The local Outbox row this compose owns (#637): the one it was opened from, or the one
     /// its last offline save went into. Every later save or send replaces that row.</summary>
     private string? _outboxId;
+    /// <summary>
+    /// True when the Outbox row is the user's: this window was opened from it, or an explicit Save
+    /// Draft went into it. A row only auto-save wrote is removed by No at "Save Draft?" (#1349).
+    /// </summary>
+    private bool _outboxRowIsUsers;
+    /// <summary>What the window's close decided about the auto-saved copy; an auto-save landing late follows it.</summary>
+    private AutoCopyFate _autoCopyFate = AutoCopyFate.Undecided;
+
+    private enum AutoCopyFate { Undecided, Kept, Discarded }
     private bool _isDirty;
 
     /// <summary>Bumped on every edit, so a save clears dirty only if nothing was typed while it ran.</summary>
@@ -346,6 +367,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public Action<ComposeModel>? OpenComposeAction { get; set; }
 
     /// <summary>
+    /// Starts another, blank message (Ctrl+N, #1350), given this message's sending account so the
+    /// opener can choose the account it would for that account's folders. Null where nothing can.
+    /// </summary>
+    public Action<Guid?>? NewMessageAction { get; set; }
+
+    [RelayCommand]
+    private void NewMessage() => NewMessageAction?.Invoke(SenderAccount?.Id);
+
+    /// <summary>
     /// Opens a new message for an email link in the Markdown preview (issue #1225), from the account
     /// this message is being sent from. It takes what the reading pane takes from the same link
     /// (<see cref="Helpers.MailtoLink"/>): the recipients and the subject, cleaned to one short line,
@@ -408,6 +438,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         _draftMessageId     = model.DraftMessageId;
         _draftFolderName    = model.DraftFolderName;
         _outboxId           = model.OutboxId;
+        _outboxRowIsUsers   = model.OutboxId != null;
         _inlineImages.Clear();
         foreach (var image in model.InlineImages.Where(i => i.IsLoaded && !string.IsNullOrEmpty(i.ContentId)))
             _inlineImages[image.ContentId!] = image;
@@ -539,7 +570,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             // deliberate exception is "no Drafts folder": the text the user typed is worth more than
             // folder purity, so it is kept locally, fails on upload with that reason, and stays
             // reopenable instead of being discarded when the window closes.
-            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account))
+            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: false))
             {
                 LastSaveOutcome = DraftSaveOutcome.SavedLocally;
                 SetStatusOutcome("Draft saved on this computer. It will upload when you're online.");
@@ -567,7 +598,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private static bool ShouldKeepLocally(Exception ex)
         => ex is DraftFolderMissingException || ConnectionFailure.IsConnectionFailure(ex, CancellationToken.None);
 
-    private async Task<bool> TryKeepDraftLocallyAsync(AccountModel account)
+    private async Task<bool> TryKeepDraftLocallyAsync(AccountModel account, bool auto)
     {
         if (_outbox?.IsAvailable != true) return false;
         try
@@ -577,14 +608,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             _outboxId = await _outbox.EnqueueDraftAsync(compose, account.Id, _outboxId);
             // Ours while this window is open: a drain must not upload or send it from under the edit.
             _outbox.Hold(_outboxId);
+            // An explicit save makes the row the user's; auto-save writing into it does not undo that.
+            if (!auto) _outboxRowIsUsers = true;
+            _lastSaveWasLocal = true;
             if (_editVersion == version) _isDirty = false;
             // An abandoned server save that finished during the enqueue has been adopted as the
             // draft on the server (#781). This row replaces the id it was built with, not that one,
             // so it would upload a second copy beside it; staying unsaved has the next save replace
             // the late copy and drop the row.
-            if (!string.Equals(compose.DraftMessageId, _draftMessageId, StringComparison.Ordinal))
+            if (!string.Equals(compose.DraftMessageId, ServerCopyId, StringComparison.Ordinal))
                 _isDirty = true;
-            LogService.Log("SaveDraft: kept the draft on this computer");
+            LogService.Log(auto ? "AutoSave: kept the draft on this computer" : "SaveDraft: kept the draft on this computer");
             return true;
         }
         catch (Exception ex)
@@ -594,12 +628,29 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// The server draft a save replaces (#1349). Auto-save replaces only its own earlier copy. An
+    /// explicit save replaces that copy if there is one (and then removes the user's older draft
+    /// itself), else the user's draft.
+    /// </summary>
+    private string? ReplaceTargetFor(bool auto) =>
+        auto ? NullIfEmpty(_autoDraftMessageId) : ServerCopyId;
+
+    /// <summary>
+    /// The newest copy of this message on the server: the auto-saved copy if there is one, else the
+    /// user's draft. What an explicit save, a local Outbox row, or a queued send replaces.
+    /// </summary>
+    private string? ServerCopyId => NullIfEmpty(_autoDraftMessageId) ?? _draftMessageId;
+
+    private static string? NullIfEmpty(string? s) => string.IsNullOrEmpty(s) ? null : s;
+
     /// <summary>The server now holds this message, so the local Outbox row is redundant. Best effort.</summary>
     private async Task ForgetLocalCopyAsync()
     {
         if (_outboxId == null || _outbox == null) return;
         var id = _outboxId;
         _outboxId = null;
+        _outboxRowIsUsers = false;
         _outbox.Release(id);
         try { await _outbox.RemoveAsync(id); }
         catch (Exception ex) { LogService.Log("Compose: removing the local Outbox copy failed", ex); }
@@ -654,7 +705,39 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     internal Task AbandonedDraftSave { get; private set; } = Task.CompletedTask;
 
     /// <summary>What one upload produced: the server's id for the draft, and the edit it captured.</summary>
-    private readonly record struct DraftUpload(string MessageId, int EditVersion);
+    /// <summary>
+    /// What one upload produced: the server's id for the draft, the edit it captured, whether
+    /// auto-save wrote it, and the account and folder it went to.
+    /// </summary>
+    private readonly record struct DraftUpload(string MessageId, int EditVersion, bool IsAuto, Guid AccountId, string Folder);
+
+    /// <summary>
+    /// Records a finished upload as the user's draft or as the auto-saved copy (#1349). An auto-save
+    /// that lands after the user said No to keeping the message is removed instead.
+    /// </summary>
+    private void AdoptUpload(DraftUpload upload)
+    {
+        _lastSaveWasLocal = false;
+        if (upload.IsAuto)
+        {
+            if (_autoCopyFate == AutoCopyFate.Discarded)
+            {
+                LogService.Log("AutoSave: a copy landed after the message was discarded; removing it");
+                TrackCloseWork(DeleteAutoCopyAsync(upload.AccountId, upload.Folder, upload.MessageId));
+                return;
+            }
+            _autoDraftMessageId  = upload.MessageId;
+            _autoDraftAccountId  = upload.AccountId;
+            _autoDraftFolderName = upload.Folder;
+            if (_autoCopyFate == AutoCopyFate.Kept)
+                KeepAutoSavedCopy();
+        }
+        else
+        {
+            _draftMessageId     = upload.MessageId;
+            _autoDraftMessageId = null;
+        }
+    }
 
     /// <summary>
     /// Uploads the current compose state as a draft, replacing any previous draft. Returns or throws
@@ -681,7 +764,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         var abandoned = false;
         try
         {
-            var upload = UploadDraftAsync(account, linked.Token);
+            var upload = UploadDraftAsync(account, auto: trigger == "auto", linked.Token);
 
             // Wait for the upload or the hard deadline (or the window closing), whichever comes
             // first. Deciding from one look at the upload afterwards, rather than from which
@@ -731,7 +814,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             }
 
             LogService.Log($"{tag}: saved to the server in {sw.ElapsedMilliseconds} ms");
-            _draftMessageId = result.MessageId;
+            AdoptUpload(result);
             // Anything typed while the save ran is not in it: stay dirty so the next tick saves it.
             if (_editVersion == result.EditVersion) _isDirty = false;
         }
@@ -748,20 +831,123 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Finds the Drafts folder if it is not known yet and appends the draft. Changes no state but
     /// the folder name, so a save abandoned mid-flight cannot overwrite what a newer save recorded.
+    /// Auto-save replaces only its own earlier copy (#1349). An explicit save replaces that copy, or
+    /// the user's draft when there is none; with both on the server it then removes the user's
+    /// older draft too, so one draft is left.
     /// </summary>
-    private async Task<DraftUpload> UploadDraftAsync(AccountModel account, CancellationToken ct)
+    private async Task<DraftUpload> UploadDraftAsync(AccountModel account, bool auto, CancellationToken ct)
     {
         _draftFolderName ??= await _imap.FindDraftsFolderNameAsync(account.Id, ct);
         if (_draftFolderName == null)
             throw new DraftFolderMissingException();
+        var folder = _draftFolderName;
 
         // An abandoned save whose folder lookup came back late must not go on to append.
         ct.ThrowIfCancellationRequested();
         var version = _editVersion;
         var compose = BuildComposeModel(account.Id);
-        var messageId = await _imap.AppendDraftAsync(account.Id, compose, _draftMessageId, ct);
-        return new DraftUpload(messageId, version);
+        var replace = ReplaceTargetFor(auto);
+        var superseded = !auto && NullIfEmpty(_autoDraftMessageId) != null ? NullIfEmpty(_draftMessageId) : null;
+        var messageId = await _imap.AppendDraftAsync(account.Id, compose, replace, ct);
+        // After the append, as AppendDraftAsync itself does: a failure here leaves a duplicate, never no draft.
+        if (superseded != null && superseded != messageId)
+            await RemoveDraftCopyAsync(account.Id, folder, superseded, "the older draft an explicit save replaced");
+        return new DraftUpload(messageId, version, auto, account.Id, folder);
     }
+
+    /// <summary>
+    /// Removes one draft copy from the server for good, as replacing a draft does, and from the
+    /// local cache. Best effort, never throws, and bounded so a dead connection cannot hold a close.
+    /// </summary>
+    private async Task RemoveDraftCopyAsync(Guid accountId, string folder, string messageId, string what)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(DraftRemoveTimeout);
+            await _imap.PermanentlyDeleteBatchAsync(accountId, folder, [messageId], cts.Token);
+            LogService.Log($"Compose: removed {what}");
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Compose: removing {what} failed", ex);
+            return;
+        }
+        try
+        {
+            if (ForgetCachedDraftAction is { } forget) await forget(accountId, folder, messageId);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Compose: removing {what} from the local cache failed", ex);
+        }
+    }
+
+    /// <summary>How long removing a draft copy is waited for. Settable for tests.</summary>
+    internal TimeSpan DraftRemoveTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Drops a removed draft from the local message cache and the open list (#1349). Set by the
+    /// window's opener; null where there is no cache to keep in step, and sync then catches up.
+    /// </summary>
+    public Func<Guid, string, string, Task>? ForgetCachedDraftAction { get; set; }
+
+    private Task DeleteAutoCopyAsync(Guid accountId, string folder, string messageId) =>
+        string.IsNullOrEmpty(messageId)
+            ? Task.CompletedTask
+            : RemoveDraftCopyAsync(accountId, folder, messageId, "the auto-saved copy of a discarded message");
+
+    /// <summary>
+    /// The server and Outbox clean-up a closing window started (#1349): removing a discarded
+    /// auto-saved copy, or the older draft a kept one replaces, including for an auto-save still on
+    /// its way. Exiting the app waits for it, so nothing is left behind half-done.
+    /// </summary>
+    public Task PendingCloseWork { get; private set; } = Task.CompletedTask;
+
+    private void TrackCloseWork(Task work) => PendingCloseWork = Task.WhenAll(PendingCloseWork, work);
+
+    /// <summary>
+    /// No at "Save Draft?" (#1349): removes what auto-save wrote, as Outlook, Thunderbird and Gmail
+    /// do. That is the auto-saved copy on the server, and an Outbox row on this computer that only
+    /// auto-save wrote. The user's own draft (the one this window was opened from, or their last
+    /// explicit Save Draft) is never touched, so a draft opened from Drafts is left as it was before
+    /// the window opened. An auto-save still on its way is removed when it lands. Returns at once;
+    /// <see cref="PendingCloseWork"/> completes when the removal has finished.
+    /// </summary>
+    public void DiscardAutoSavedCopy()
+    {
+        _autoCopyFate = AutoCopyFate.Discarded;
+        _autoSaveCts.Cancel();
+        if (NullIfEmpty(_autoDraftMessageId) is { } id && _autoDraftFolderName is { } folder)
+            TrackCloseWork(DeleteAutoCopyAsync(_autoDraftAccountId, folder, id));
+        _autoDraftMessageId = null;
+        if (_outboxId != null && !_outboxRowIsUsers)
+            TrackCloseWork(ForgetLocalCopyAsync());
+    }
+
+    /// <summary>
+    /// The window closed with nothing unsaved, so no question was asked (#1349). What auto-save wrote
+    /// is the message as the user left it, so it becomes their draft: the older draft it was written
+    /// beside is removed, as an explicit save would have replaced it. Without this, closing a draft
+    /// right after an auto-save left two copies in Drafts.
+    /// </summary>
+    public void KeepAutoSavedCopy()
+    {
+        _autoCopyFate = AutoCopyFate.Kept;
+        if (NullIfEmpty(_autoDraftMessageId) is not { } autoId) return;
+        var older = NullIfEmpty(_draftMessageId);
+        _draftMessageId = autoId;
+        _autoDraftMessageId = null;
+        if (older != null && older != autoId && _autoDraftFolderName is { } folder)
+            TrackCloseWork(RemoveDraftCopyAsync(_autoDraftAccountId, folder, older,
+                "the older draft an auto-saved copy replaced"));
+        // A row the user kept on this computer is older than the server copy when the server save
+        // came last, and would upload as a second draft beside it.
+        if (!_lastSaveWasLocal && _outboxId != null)
+            TrackCloseWork(ForgetLocalCopyAsync());
+    }
+
+    /// <summary>True when the newest save went to the Outbox rather than the server.</summary>
+    private bool _lastSaveWasLocal;
 
     /// <summary>
     /// Waits out a save that was abandoned (#781) and decides what its late result means:
@@ -799,16 +985,27 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 LogService.Log($"{finished}; the message has been sent since, so draft {late.MessageId} is being removed");
                 await RemoveLateDraftAsync(accountId, late.MessageId, tag);
             }
+            else if (late.IsAuto && _autoCopyFate == AutoCopyFate.Discarded)
+            {
+                // The user said No to keeping the message while this auto-save hung (#1349).
+                LogService.Log($"{finished}; the message has been discarded since");
+                AdoptUpload(late);
+            }
             else if (serial != _draftSaveSerial)
             {
                 LogService.Log($"{finished}; a newer save had started, so draft {late.MessageId} may be left on the server as a duplicate");
             }
             else
             {
-                _draftMessageId = late.MessageId;
+                AdoptUpload(late);
                 if (_outboxId == null)
                 {
                     LogService.Log($"{finished}; no newer save had started, so the next save replaces this copy");
+                }
+                else if (late.IsAuto && _outboxRowIsUsers)
+                {
+                    // The row is the user's own draft (#1349): an auto-saved copy does not replace it.
+                    LogService.Log($"{finished}; the user's own copy on this computer is kept beside it");
                 }
                 else if (late.EditVersion == _editVersion)
                 {
@@ -933,7 +1130,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         try
         {
             await SaveDraftCoreAsync(account, "auto", _autoSaveCts.Token);
-            await ForgetLocalCopyAsync();
+            // A row only auto-save wrote is superseded by this copy. The user's own row is not (#1349):
+            // No at "Save Draft?" must still find it as it was.
+            if (!_outboxRowIsUsers) await ForgetLocalCopyAsync();
             AutoSaveText = $"Auto-saved {DateTime.Now:t}";
             _autoSaveFailureAnnounced = false;
             // _localAutoSaveNoticed is deliberately not reset (#901): on a connection that comes
@@ -946,7 +1145,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("AutoSaveAsync: draft auto-save failed", ex);
-            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account))
+            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: true))
             {
                 AutoSaveText = $"Kept on this computer {DateTime.Now:t}";
                 if (!_localAutoSaveNoticed)
@@ -1133,13 +1332,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 }
             });
 
-            // Delete the draft from the server (if one was saved)
-            if (!string.IsNullOrEmpty(_draftMessageId) && _draftFolderName != null)
+            // Delete the draft from the server (if one was saved): the user's draft and any copy
+            // auto-save wrote beside it (#1349).
+            foreach (var draftId in new[] { _draftMessageId, _autoDraftMessageId })
             {
+                if (string.IsNullOrEmpty(draftId) || _draftFolderName == null) continue;
                 try
                 {
                     using var delCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                    await _imap.MoveToTrashAsync(account.Id, _draftFolderName, _draftMessageId, delCts.Token);
+                    await _imap.MoveToTrashAsync(account.Id, _draftFolderName, draftId, delCts.Token);
                 }
                 catch (Exception ex)
                 {
@@ -1282,7 +1483,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// "--" line, so typing would run into the signature again.
     /// </summary>
     private bool IsUntouchedNewMessageBody =>
-        ComposeKind == ComposeKind.NewMessage && _draftMessageId == null && _outboxId == null
+        ComposeKind == ComposeKind.NewMessage && _draftMessageId == null && _autoDraftMessageId == null && _outboxId == null
         && !string.IsNullOrEmpty(Body) && Body == _seededHtmlForBody;
 
     private bool HasFormattingWorthConfirming() => CurrentMode switch
@@ -1527,7 +1728,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             Mode                = CurrentMode,
             HtmlBody            = htmlBody,
             InReplyToMessageId  = _inReplyToMessageId,
-            DraftMessageId      = _draftMessageId,
+            // The newest server copy (#1349): what an Outbox row or a queued send replaces or trashes.
+            DraftMessageId      = ServerCopyId,
             DraftFolderName     = _draftFolderName,
             Attachments         = Attachments.ToList(),
             // Only the pictures the body still shows: one deleted from the body is not sent.

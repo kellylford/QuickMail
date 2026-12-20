@@ -1,0 +1,353 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using QuickMail.Models;
+using QuickMail.Services;
+using QuickMail.ViewModels;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// Issue #1349: No at "Save Draft?" left the copy auto-save had already written in Drafts. No now
+/// removes what auto-save wrote, and only that. The rule, tested here against a Drafts folder that
+/// behaves like the server's:
+/// <list type="bullet">
+/// <item>The user's draft is the one the window was opened from, or the last explicit Save Draft.
+/// Auto-save never replaces or removes it; it writes and replaces only its own copy.</item>
+/// <item>No removes the auto-saved copy, on the server and in an Outbox row only auto-save wrote.</item>
+/// <item>An explicit save leaves one draft. So does closing with nothing unsaved (no question).</item>
+/// </list>
+/// </summary>
+public class DraftDiscardOnCloseTests
+{
+    /// <summary>A Drafts folder: appends add a copy and remove the one replaced, deletes remove.</summary>
+    private sealed class DraftsServer : StubImapMailServiceBase
+    {
+        private int _next;
+        public List<string> Drafts { get; } = [];
+        public Dictionary<string, string> Subjects { get; } = new(StringComparer.Ordinal);
+        public List<string> PermanentlyDeleted { get; } = [];
+        public List<string> Trashed { get; } = [];
+        public Exception? AppendFailure { get; set; }
+        /// <summary>When set, appends wait for it: a save still on the wire.</summary>
+        public TaskCompletionSource? AppendGate { get; set; }
+
+        public DraftsServer(params string[] existing) => Drafts.AddRange(existing);
+
+        public override Task<string?> FindDraftsFolderNameAsync(Guid accountId, CancellationToken ct = default)
+            => Task.FromResult<string?>("Drafts");
+
+        public override async Task<string> AppendDraftAsync(Guid accountId, ComposeModel draft, string? replaceMessageId, CancellationToken ct = default)
+        {
+            if (AppendGate is { } gate) await gate.Task;
+            if (AppendFailure is { } failure) throw failure;
+            var id = $"uid-{++_next}";
+            Drafts.Add(id);
+            Subjects[id] = draft.Subject ?? string.Empty;
+            if (!string.IsNullOrEmpty(replaceMessageId)) Drafts.Remove(replaceMessageId);
+            return id;
+        }
+
+        public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        {
+            PermanentlyDeleted.AddRange(messageIds);
+            Drafts.RemoveAll(messageIds.Contains);
+            return Task.CompletedTask;
+        }
+
+        public override Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
+        {
+            Trashed.Add(messageId);
+            Drafts.Remove(messageId);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static readonly AccountModel Account = new() { Id = Guid.NewGuid(), Username = "me@example.com" };
+
+    private static ComposeViewModel NewVm(DraftsServer server, StubOutboxService? outbox = null, ComposeModel? seed = null)
+    {
+        var vm = new ComposeViewModel(new StubSmtpService(), new StubAccountService(), new StubCredentialService(),
+            server, new StubTemplateService(), outbox: outbox);
+        if (seed != null) vm.Seed(seed);
+        vm.SenderAccount = Account;
+        return vm;
+    }
+
+    private static ComposeModel OpenedDraft(string uid) => new()
+    {
+        Kind = ComposeKind.EditDraft, Subject = "Budget notes", Body = "as saved",
+        DraftMessageId = uid, DraftFolderName = "Drafts", AccountId = Account.Id,
+    };
+
+    private static ComposeModel OpenedOutboxDraft(string outboxId) => new()
+    {
+        Kind = ComposeKind.EditDraft, Subject = "Kept offline", Body = "as saved",
+        OutboxId = outboxId, AccountId = Account.Id,
+    };
+
+    // ── A new message ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task NoAfterAutoSaveRemovesTheAutoSavedCopy()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+        Assert.Single(server.Drafts);
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.Drafts);
+    }
+
+    [Fact]
+    public async Task NoAfterSeveralAutoSavesLeavesNothing()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "v1";
+        await vm.AutoSaveAsync();
+        vm.Subject = "v2";
+        await vm.AutoSaveAsync();
+        Assert.Single(server.Drafts);   // the second auto-save replaced the first
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.Drafts);
+    }
+
+    [Fact]
+    public async Task NoAfterAnExplicitSaveKeepsThatSaveAndRemovesOnlyLaterAutoSaves()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "saved on purpose";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        var saved = Assert.Single(server.Drafts);
+
+        vm.Subject = "typed after saving";
+        await vm.AutoSaveAsync();
+        Assert.Equal(2, server.Drafts.Count);   // auto-save wrote beside the saved draft
+        Assert.Contains(saved, server.Drafts);
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Equal([saved], server.Drafts);
+        Assert.Equal("saved on purpose", server.Subjects[saved]);
+    }
+
+    [Fact]
+    public async Task NoWithNothingAutoSavedRemovesNothing()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "never saved";
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.PermanentlyDeleted);
+    }
+
+    [Fact]
+    public async Task TheRemovedCopyLeavesTheLocalCache()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        var forgotten = new List<(Guid, string, string)>();
+        vm.ForgetCachedDraftAction = (a, f, id) => { forgotten.Add((a, f, id)); return Task.CompletedTask; };
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+        var auto = Assert.Single(server.Drafts);
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Equal([(Account.Id, "Drafts", auto)], forgotten);
+    }
+
+    // ── A draft opened from Drafts ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task AutoSaveOfAnOpenedDraftDoesNotReplaceIt()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+
+        Assert.Contains("orig", server.Drafts);
+        Assert.Equal(2, server.Drafts.Count);
+    }
+
+    [Fact]
+    public async Task NoOnAnOpenedDraftLeavesItAsItWasBeforeTheWindowOpened()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        vm.Body = "edited more";
+        await vm.AutoSaveAsync();
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Equal(["orig"], server.Drafts);
+        Assert.DoesNotContain("orig", server.PermanentlyDeleted);
+    }
+
+    [Fact]
+    public async Task ExplicitSaveAfterAutoSaveLeavesOneDraft()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+
+        vm.Subject = "final";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+
+        var only = Assert.Single(server.Drafts);
+        Assert.Equal("final", server.Subjects[only]);
+    }
+
+    [Fact]
+    public async Task ClosingWithNothingUnsavedAfterAutoSaveKeepsTheAutoSavedCopyAlone()
+    {
+        // Escape right after an auto-save closes without asking; the message as it stands is kept,
+        // and the draft it was written beside does not stay as a second copy.
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        var auto = server.Drafts.Single(d => d != "orig");
+
+        vm.KeepAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Equal([auto], server.Drafts);
+    }
+
+    [Fact]
+    public async Task ClosingWithNothingUnsavedWithNoAutoSaveTouchesNothing()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+
+        vm.KeepAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Equal(["orig"], server.Drafts);
+        Assert.Empty(server.PermanentlyDeleted);
+    }
+
+    [Fact]
+    public async Task SendRemovesTheDraftAndTheAutoSavedCopy()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.SenderAccount = new AccountModel { Id = Account.Id, Username = "me@example.com", AuthType = AuthType.OAuth2Google };
+        vm.To = "you@example.com";
+        await vm.AutoSaveAsync();
+
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsSent);
+        Assert.Empty(server.Drafts);
+    }
+
+    // ── An auto-save still on the wire ─────────────────────────────────────────
+
+    [Fact]
+    public async Task AnAutoSaveLandingAfterNoIsRemovedWhenItLands()
+    {
+        var server = new DraftsServer { AppendGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        var saving = vm.AutoSaveAsync();
+
+        vm.DiscardAutoSavedCopy();   // cancels the save, which is abandoned to its watcher
+        await saving;
+        server.AppendGate.SetResult();
+        await vm.AbandonedDraftSave;
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.Drafts);
+    }
+
+    // ── On this computer (#637) ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task NoRemovesAnOutboxRowOnlyAutoSaveWrote()
+    {
+        var server = new DraftsServer { AppendFailure = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.HostUnreachable) };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "offline";
+        await vm.AutoSaveAsync();
+        var row = Assert.Single(outbox.Items).Id;
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Contains(row, outbox.Removed);
+        Assert.DoesNotContain(row, outbox.Held);
+    }
+
+    [Fact]
+    public async Task NoKeepsAnOutboxRowTheUserSaved()
+    {
+        var server = new DraftsServer { AppendFailure = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.HostUnreachable) };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "saved offline";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+        var row = Assert.Single(outbox.Items).Id;
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.DoesNotContain(row, outbox.Removed);
+    }
+
+    [Fact]
+    public async Task NoKeepsTheOutboxRowTheWindowWasOpenedFromEvenAfterAServerAutoSave()
+    {
+        var server = new DraftsServer();
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedOutboxDraft("row-1"));
+        vm.Body = "edited once online";
+        await vm.AutoSaveAsync();
+        Assert.Single(server.Drafts);
+        Assert.DoesNotContain("row-1", outbox.Removed);   // the auto-saved copy does not replace the user's row
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.Drafts);
+        Assert.DoesNotContain("row-1", outbox.Removed);
+    }
+
+    [Fact]
+    public async Task ExplicitSaveToTheServerDropsTheUsersOutboxRow()
+    {
+        var server = new DraftsServer();
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedOutboxDraft("row-1"));
+        vm.Body = "edited";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+
+        Assert.Contains("row-1", outbox.Removed);
+        Assert.Single(server.Drafts);
+    }
+}

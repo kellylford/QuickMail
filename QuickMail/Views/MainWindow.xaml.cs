@@ -857,12 +857,80 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _trayIcon?.Hide(); // tray icon is only shown while the window is hidden
     }
 
-    // Invoked from File > Exit (vm.ExitRequested) and the tray Exit item. Flags an explicit exit so
-    // OnClosing performs a real close, then shuts the app down.
-    private void RequestExit()
+    // Invoked from File > Exit (vm.ExitRequested) and the tray Exit item. Closes the compose windows
+    // first, one at a time, each asking "Save Draft?" as it would on its own (#1323), and waits for
+    // their saves and clean-up. Then flags an explicit exit so OnClosing performs a real close, and
+    // shuts the app down. Cancel at any question stops the exit there.
+    //
+    // Shutdown closes every window with its Cancel ignored, so a compose window still saving when it
+    // ran was closed from under its save, which then called Close on a window already closing (an
+    // "unexpected error"), and the shutdown's own close asked the question a second time.
+    private async void RequestExit()
     {
+        if (_exitInProgress) return;
+        _exitInProgress = true;
+        try
+        {
+            if (!await CloseComposeWindowsForExitAsync())
+            {
+                _exitInProgress = false;
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Closing them ourselves is a courtesy; the shutdown below closes whatever is left.
+            LogService.Log("Exit: closing the compose windows first failed", ex);
+        }
         _explicitExit = true;
         Application.Current.Shutdown();
+    }
+
+    private bool _exitInProgress;
+
+    /// <summary>How long exit waits for closed compose windows' draft clean-up (#1349).</summary>
+    private static readonly TimeSpan ComposeCloseWorkWait = TimeSpan.FromSeconds(20);
+
+    /// <summary>Clean-up still running from compose windows already closed: see <see cref="ComposeWindow.PendingCloseWork"/>.</summary>
+    private readonly List<Task> _composeCloseWork = new();
+
+    /// <summary>
+    /// Closes each open compose window, waiting for each to close or be kept open, then waits
+    /// (bounded) for the server clean-up closed ones started. False when one was kept open.
+    /// </summary>
+    private async Task<bool> CloseComposeWindowsForExitAsync()
+    {
+        foreach (var window in _openComposeWindows.ToList())
+        {
+            if (!await window.CloseForExitAsync())
+                return false;
+        }
+        _composeCloseWork.RemoveAll(t => t.IsCompleted);
+        if (_composeCloseWork.Count > 0)
+        {
+            try { await Task.WhenAll(_composeCloseWork).WaitAsync(ComposeCloseWorkWait); }
+            catch (TimeoutException) { LogService.Log("Exit: draft clean-up after closing a message did not finish in time"); }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// What every compose window the main window opens is wired with: its commands that reach back
+    /// here, its place in the open list, and the clean-up exit waits for.
+    /// </summary>
+    private void TrackComposeWindow(ComposeViewModel composeVm, ComposeWindow window)
+    {
+        composeVm.NewMessageAction = _vm.NewMessageFrom;   // Ctrl+N (#1350)
+        composeVm.ForgetCachedDraftAction = _vm.ForgetRemovedDraftAsync;   // #1349
+        composeVm.CloseRequested += window.Close;
+        // Closing it hands activation back to the window the user opened it from.
+        ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
+        _openComposeWindows.Add(window);
+        window.Closed += (_, _) =>
+        {
+            _openComposeWindows.Remove(window);
+            if (!window.PendingCloseWork.IsCompleted) _composeCloseWork.Add(window.PendingCloseWork);
+        };
     }
 
     /// <summary>
@@ -6969,11 +7037,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     composeVm.Seed(composeModel);
                     composeVm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    composeVm.CloseRequested += window.Close;
-                    // Closing it hands activation back to the window the user opened it from.
-                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
-                    _openComposeWindows.Add(window);
-                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    TrackComposeWindow(composeVm, window);
                     return window;
                 },
                 show: window =>
@@ -7440,6 +7504,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // MessageDetail: a window's message left in MessageDetail made every later window open showing
         // it (#1016), and going through ReplyCommand let a selected conversation header retarget the
         // reply to that conversation's newest message.
+        // Ctrl+N (#1350): the account the main window would choose with this message's folder selected.
+        winVm.NewMessageAction = () => _vm.NewMessageFrom(winVm.MessageDetail?.AccountId ?? winVm.SelectedMessage?.AccountId);
         if (opened != null)
         {
             winVm.ReplyAction    = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: false);
@@ -8804,10 +8870,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     cvm.Seed(new ComposeModel());
                     cvm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    cvm.CloseRequested += window.Close;
-                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
-                    _openComposeWindows.Add(window);
-                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    TrackComposeWindow(cvm, window);
                     return window;
                 },
                 show: window => window.Show(),
