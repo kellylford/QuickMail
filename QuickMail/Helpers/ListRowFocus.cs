@@ -56,8 +56,13 @@ internal static class ListRowFocus
         // Ctrl+1 then Ctrl+2 pressed together ends in the folder tree.
         list.Dispatcher.InvokeAsync(() =>
         {
-            if (!IsOnListItself(list) || list.SelectedItem is not { } item) return;
-            FocusRow(list, item, stillWanted: () => IsOnListItself(list));
+            if (!IsOnListItself(list) || list.Items.Count == 0) return;
+            // By index, as the message list's redirect always did, not SelectedItem: a row replaced in
+            // the list can take its container and the selection with it, so focus falls to the list
+            // with nothing selected. The row at the same place is the one the user was on.
+            var index = list.SelectedIndex >= 0 ? list.SelectedIndex : 0;
+            if (index >= list.Items.Count) return;
+            FocusRow(list, list.Items[index]!, stillWanted: () => IsOnListItself(list));
         }, DispatcherPriority.Input);
     }
 
@@ -77,6 +82,8 @@ internal static class ListRowFocus
         var from = Keyboard.FocusedElement;
         FocusRow(list, item, stillWanted: () =>
             ReferenceEquals(Keyboard.FocusedElement, from) || list.IsKeyboardFocusWithin);
+        // No row yet (the list is being rebuilt): the list itself meanwhile, so the key is not lost.
+        if (!list.IsKeyboardFocusWithin) list.Focus();
     }
 
     /// <summary>Puts focus on the row at <paramref name="index"/>; the list itself if there is none.</summary>
@@ -94,16 +101,17 @@ internal static class ListRowFocus
     public static void FocusRow(ListBox list, object item, Func<bool>? stillWanted = null)
     {
         if (TryFocusRow(list, item)) return;
-
-        var generator = list.ItemContainerGenerator;
-        if (generator.Status == GeneratorStatus.ContainersGenerated)
+        if (!list.Items.Contains(item))
         {
-            // Made, and still no row: the item has left the list. Focus on the list raises the entry
-            // redirect only if focus came from outside it, and that finds no row either, so no loop.
+            // The item has left the list. Focus on the list raises the entry redirect only if focus
+            // came from outside it, and that finds the selected row or nothing, so no loop.
             if (!list.IsKeyboardFocusWithin) list.Focus();
             return;
         }
 
+        // In the list but with no row, even after scrolling to it: the list is being rebuilt (a reload
+        // replaces its items), and the row comes with the next generation of containers.
+        var generator = list.ItemContainerGenerator;
         void OnStatusChanged(object? s, EventArgs e)
         {
             if (generator.Status != GeneratorStatus.ContainersGenerated) return;
