@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -33,11 +34,11 @@ public sealed record SoundGalleryRow(SoundGalleryEntry Entry, SoundGalleryState 
     public string Name => Entry.Name;
 
     /// <summary>The listing, then "Added." or "Update available.", as The Chat Place says it.</summary>
-    public string AccessibleName => Entry.AccessibleName + State switch
+    public string AccessibleName => State switch
     {
-        SoundGalleryState.Added => " Added.",
-        SoundGalleryState.UpdateAvailable => " Update available.",
-        _ => string.Empty,
+        SoundGalleryState.Added => StringsHelper.Format(Strings.SoundGalleryVm_RowAdded, Entry.AccessibleName),
+        SoundGalleryState.UpdateAvailable => StringsHelper.Format(Strings.SoundGalleryVm_RowUpdateAvailable, Entry.AccessibleName),
+        _ => Entry.AccessibleName,
     };
 
     public string HelpText => Entry.HelpText;
@@ -69,16 +70,20 @@ public sealed partial class SoundGalleryViewModel(ISoundGalleryService gallery, 
     public bool CanAdd => SelectedEntry is { State: not SoundGalleryState.Added } && !IsBusy;
 
     /// <summary>The button's text: Update for a scheme with a newer version, Add otherwise.</summary>
-    public string AddLabel => SelectedEntry?.State == SoundGalleryState.UpdateAvailable ? "_Update" : "_Add";
+    public string AddLabel => IsUpdate ? Strings.SoundGalleryVm_Update : Strings.SoundGalleryVm_Add;
 
     /// <summary>The button's name for a screen reader: its text without the access key.</summary>
-    public string AddName => AddLabel.Replace("_", string.Empty, StringComparison.Ordinal);
+    public string AddName => IsUpdate ? Strings.SoundGalleryVm_UpdateName : Strings.SoundGalleryVm_AddName;
+
+    private bool IsUpdate => SelectedEntry?.State == SoundGalleryState.UpdateAvailable;
 
     public bool HasDetails => SelectedEntry is not null;
 
     /// <summary>The selected scheme's description and licence.</summary>
     public string Details => SelectedEntry?.Entry is { } e
-        ? (e.Description.Length > 0 ? e.Description + " " : string.Empty) + $"By {e.Author}. Licence: {e.License}."
+        ? e.Description.Length > 0
+            ? StringsHelper.Format(Strings.SoundGalleryVm_Details, e.Description, e.Author, e.License)
+            : StringsHelper.Format(Strings.SoundGalleryVm_DetailsNoDescription, e.Author, e.License)
         : string.Empty;
 
     /// <summary>Something no control reports; the View announces it.</summary>
@@ -101,7 +106,7 @@ public sealed partial class SoundGalleryViewModel(ISoundGalleryService gallery, 
         IsBusy = true;
         Entries.Clear();
         SelectedEntry = null;
-        SetStatus("Loading the sound scheme gallery…", AnnouncementCategory.Status);
+        SetStatus(Strings.SoundGalleryVm_Loading, AnnouncementCategory.Status);
         try
         {
             var entries = await gallery.LoadAsync(ct);
@@ -110,7 +115,7 @@ public sealed partial class SoundGalleryViewModel(ISoundGalleryService gallery, 
             foreach (var entry in entries) Entries.Add(new SoundGalleryRow(entry, StateOf(entry)));
             SelectedEntry = Entries.Count > 0 ? Entries[0] : null;
             // The list reports its own rows; only an empty gallery needs saying.
-            Status = Entries.Count == 0 ? "The gallery has no schemes yet." : string.Empty;
+            Status = Entries.Count == 0 ? Strings.SoundGalleryVm_Empty : string.Empty;
             if (Entries.Count == 0) AnnouncementRequested?.Invoke(Status, AnnouncementCategory.Result);
         }
         catch (SoundGalleryException ex)
@@ -130,7 +135,7 @@ public sealed partial class SoundGalleryViewModel(ISoundGalleryService gallery, 
     public bool SayAlreadyAdded()
     {
         if (SelectedEntry is not { State: SoundGalleryState.Added } row) return false;
-        AnnouncementRequested?.Invoke($"You've already added {row.Name}.", AnnouncementCategory.Result);
+        AnnouncementRequested?.Invoke(StringsHelper.Format(Strings.SoundGalleryVm_AlreadyAdded, row.Name), AnnouncementCategory.Result);
         return true;
     }
 
@@ -140,7 +145,7 @@ public sealed partial class SoundGalleryViewModel(ISoundGalleryService gallery, 
     {
         if (SelectedEntry is not { } row || !CanAdd) return null;
         IsBusy = true;
-        SetStatus($"Downloading {row.Name}…", AnnouncementCategory.Status);
+        SetStatus(StringsHelper.Format(Strings.SoundGalleryVm_Downloading, row.Name), AnnouncementCategory.Status);
         try
         {
             var path = await gallery.DownloadAsync(row.Entry, ct);

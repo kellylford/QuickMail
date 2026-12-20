@@ -1,7 +1,8 @@
 <Window x:Class="QuickMail.Views.SoundSchemeUpdateDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Update Sound Scheme"
+        xmlns:res="clr-namespace:QuickMail.Resources"
+        Title="{x:Static res:Strings.SoundSchemeUpdate_Title}"
         SizeToContent="WidthAndHeight"
         MinWidth="340" MaxWidth="720"
         WindowStartupLocation="CenterOwner"
@@ -21,14 +22,14 @@
     <DockPanel Margin="14">
 
         <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button x:Name="AddMissingButton" Content="_Add only what's missing" IsDefault="True"
-                    AutomationProperties.Name="Add only what's missing"
+            <Button x:Name="AddMissingButton" Content="{x:Static res:Strings.SoundSchemeUpdate_AddMissing}" IsDefault="True"
+                    AutomationProperties.Name="{x:Static res:Strings.SoundSchemeUpdate_AddMissingName}"
                     MinWidth="90" Padding="10,2" Margin="6,6,0,0" Click="AddMissingButton_Click"/>
-            <Button x:Name="ReplaceButton" Content="_Replace everything"
-                    AutomationProperties.Name="Replace everything"
+            <Button x:Name="ReplaceButton" Content="{x:Static res:Strings.SoundSchemeUpdate_Replace}"
+                    AutomationProperties.Name="{x:Static res:Strings.SoundSchemeUpdate_ReplaceName}"
                     MinWidth="90" Padding="10,2" Margin="6,6,0,0" Click="ReplaceButton_Click"/>
-            <Button x:Name="CancelButton" Content="Cancel" IsCancel="True"
-                    AutomationProperties.Name="Cancel"
+            <Button x:Name="CancelButton" Content="{x:Static res:Strings.Common_Cancel}" IsCancel="True"
+                    AutomationProperties.Name="{x:Static res:Strings.Common_Cancel}"
                     MinWidth="75" Padding="10,2" Margin="6,6,0,0"/>
         </WrapPanel>
 

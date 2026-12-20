@@ -26,8 +26,8 @@ public partial class SoundTutorialWindow : Window
         DataContext = vm;
         vm.NoteAnnounced += OnNoteAnnounced;
         Activated += (_, _) => vm.Refresh();
-        _localRegistry.Register(new CommandDefinition("soundTutorial.play", Strings.Commands_CategoryHelp, "Play Sound for Selected Event", () => _vm.PlaySelectedCommand.Execute(null)));
-        _localRegistry.Register(new CommandDefinition("soundTutorial.close", Strings.Commands_CategoryHelp, "Close Sound Tutorial", Close));
+        _localRegistry.Register(new CommandDefinition("soundTutorial.play", Strings.Commands_CategoryHelp, Strings.SoundTutorial_CmdPlay, () => _vm.PlaySelectedCommand.Execute(null)));
+        _localRegistry.Register(new CommandDefinition("soundTutorial.close", Strings.Commands_CategoryHelp, Strings.SoundTutorial_CmdClose, Close));
         // Once everything else has settled: opened from the command palette, the palette puts focus back
         // in the main window after this has been shown, which would leave this window open but unfocused.
         Loaded += (_, _) => Dispatcher.InvokeAsync(TakeFocus, DispatcherPriority.ApplicationIdle);

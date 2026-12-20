@@ -121,11 +121,11 @@ public partial class SoundGalleryWindow : Window
 
     private void RegisterLocalCommands()
     {
-        _localRegistry.Register(new CommandDefinition("gallery.add", Strings.Commands_CategorySettings, "Add or Update Sound Scheme",
+        _localRegistry.Register(new CommandDefinition("gallery.add", Strings.Commands_CategorySettings, Strings.SoundGallery_CmdAdd,
             () => _ = AddAsync(), isAvailable: () => _vm.CanAdd));
-        _localRegistry.Register(new CommandDefinition("gallery.reload", Strings.Commands_CategorySettings, "Reload the Gallery",
+        _localRegistry.Register(new CommandDefinition("gallery.reload", Strings.Commands_CategorySettings, Strings.SoundGallery_CmdReload,
             () => _ = LoadAsync(), isAvailable: () => !_vm.IsBusy));
-        _localRegistry.Register(new CommandDefinition("gallery.close", Strings.Commands_CategorySettings, "Close Gallery", Close));
+        _localRegistry.Register(new CommandDefinition("gallery.close", Strings.Commands_CategorySettings, Strings.SoundGallery_CmdClose, Close));
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)

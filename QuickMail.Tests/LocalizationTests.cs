@@ -468,6 +468,7 @@ public class LocalizationTests
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyOrSubjectContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyContains))] = "the text the user types",
         [("UnifiedRulesWindow.xaml", nameof(Strings.Rules_DetailName))] = "the selected rule's description, the box's value",
+        [("SoundGalleryWindow.xaml", nameof(Strings.SoundGallery_DetailsName))] = "the selected scheme's description and credit, the box's value",
         // Status and error lines: the name labels the line; the bound text is the message it shows,
         // the value of the control, which follows the UI language on its own.
         [("AccountManagerDialog.xaml", nameof(Strings.AddAccount_StatusName))] = "a status line's message",
@@ -653,6 +654,10 @@ public class LocalizationTests
         "Views/RenameFolderWindow.xaml",
         "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
+        "Views/SoundGalleryWindow.xaml",
+        "Views/SoundSchemeNameDialog.xaml",
+        "Views/SoundSchemeUpdateDialog.xaml",
+        "Views/SoundTutorialWindow.xaml",
         "Views/SpellCheckDialog.xaml",
         "Views/UnifiedRulesWindow.xaml",
         "Styles/ThemedControls.xaml",
