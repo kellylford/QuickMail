@@ -1912,7 +1912,7 @@
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Subject}"
+                                            <TextBlock Text="{Binding SubjectDisplay}"
                                                        FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                        TextTrimming="CharacterEllipsis"/>
                                         </DataTemplate>
@@ -2092,7 +2092,7 @@
                                     <StackPanel>
                                         <TextBlock TextTrimming="CharacterEllipsis"
                                                    FontWeight="{Binding HasUnread, Converter={StaticResource BoolToWeightConverter}}">
-                                            <Run Text="{Binding Subject, Mode=OneWay}"/>
+                                            <Run Text="{Binding SubjectDisplay, Mode=OneWay}"/>
                                             <Run Text=" "/>
                                             <Run Text="{Binding Count, StringFormat=({0}), Mode=OneWay}"/>
                                         </TextBlock>
@@ -2146,7 +2146,7 @@
                                         <TextBlock Grid.Column="0" Text="{Binding From}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Subject}"
+                                        <TextBlock Grid.Column="1" Text="{Binding SubjectDisplay}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="2" Text="{Binding DateDisplay}"
@@ -2227,7 +2227,7 @@
                                             <Run Text=" "/>
                                             <Run Text="{Binding Count, StringFormat=({0}), Mode=OneWay}"/>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding NewestSubject}"
+                                        <TextBlock Text="{Binding NewestSubjectDisplay}"
                                                    FontSize="{DynamicResource Theme.FontSizeSmall}" Opacity="0.85"
                                                    TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
@@ -2277,7 +2277,7 @@
                                         <TextBlock Grid.Column="0" Text="{Binding From}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Subject}"
+                                        <TextBlock Grid.Column="1" Text="{Binding SubjectDisplay}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="2" Text="{Binding DateDisplay}"
@@ -2355,7 +2355,7 @@
                                             <Run Text=" "/>
                                             <Run Text="{Binding Count, StringFormat=({0}), Mode=OneWay}"/>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding NewestSubject}"
+                                        <TextBlock Text="{Binding NewestSubjectDisplay}"
                                                    FontSize="{DynamicResource Theme.FontSizeSmall}" Opacity="0.85"
                                                    TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
@@ -2405,7 +2405,7 @@
                                         <TextBlock Grid.Column="0" Text="{Binding From}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Subject}"
+                                        <TextBlock Grid.Column="1" Text="{Binding SubjectDisplay}"
                                                    FontWeight="{Binding IsRead, Converter={StaticResource BoolToWeightConverter}}"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="2" Text="{Binding DateDisplay}"

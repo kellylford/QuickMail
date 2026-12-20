@@ -606,7 +606,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             cfg.StartupFolder        = folder.FullName;
             cfg.StartupFolderAccount = folder.AccountId.ToString();
         }
-        cfg.StartupFolderLabel = folder.DisplayName;
+        // A virtual folder is worded when shown (StartupFolderMigration.ShownLabel), so its name is
+        // never stored in the language of the run that chose it.
+        cfg.StartupFolderLabel = isVirtual ? string.Empty : folder.DisplayName;
         _configService.Save(cfg);
 
         return StringsHelper.Format(Strings.MainVm_StartupFolderSet, folder.DisplayName);
@@ -622,8 +624,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(cfg.StartupFolder))
             return Strings.MainVm_NoStartupFolder;
 
-        var previous = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel)
-            ? cfg.StartupFolder : cfg.StartupFolderLabel;
+        var previous = StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
         cfg.StartupFolder        = string.Empty;
         cfg.StartupFolderAccount = string.Empty;
         cfg.StartupFolderLabel   = string.Empty;
@@ -3339,7 +3340,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var key = cfg.StartupFolder;
         if (string.IsNullOrWhiteSpace(key)) return null;    // empty == All Mail, the default
 
-        var label = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel) ? key : cfg.StartupFolderLabel;
+        var label = StartupFolderMigration.ShownLabel(key, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
 
         // A real folder on a specific account.
         if (!string.IsNullOrWhiteSpace(cfg.StartupFolderAccount))
@@ -9864,9 +9865,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             To        = detail.To,
             Cc        = detail.Cc,
             Bcc       = detail.Bcc,
-            // The backends show a message with no subject as "(no subject)"; that is a label, not a
+            // The backends store a message with no subject as "(no subject)"; that is a label, not a
             // subject, and sent on it would become one.
-            Subject   = detail.Subject == "(no subject)" ? string.Empty : detail.Subject,
+            Subject   = SubjectText.IsNone(detail.Subject) ? string.Empty : detail.Subject,
             Body      = detail.PlainTextBody,
             Mode      = mode,
             HtmlBody  = mode == ComposeMode.Html ? detail.HtmlBody : null,

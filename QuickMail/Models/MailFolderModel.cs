@@ -61,7 +61,7 @@ public class MailFolderModel
     /// <summary>Accessibility label: headers just show the name; folders include unread count.</summary>
     public string AutomationName =>
         IsHeader ? DisplayName
-        : UnreadCount > 0 ? $"{DisplayName}, {UnreadCount} unread"
+        : UnreadCount > 0 ? Resources.StringsHelper.Count(UnreadCount, Resources.Strings.Folder_NameUnread_One, Resources.Strings.Folder_NameUnread_Other, DisplayName)
         : DisplayName;
 
     public override string ToString() =>

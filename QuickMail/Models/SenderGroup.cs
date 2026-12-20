@@ -13,7 +13,7 @@ public sealed class SenderGroup : INotifyPropertyChanged
     // A backstop for a row whose RowSpeech name is empty (#928); see MailMessageSummary.ToString.
     // "Group", not "Sender": the To view uses this type for recipients.
     public override string ToString() =>
-        string.IsNullOrWhiteSpace(SenderName) ? "Group" : SenderName;
+        string.IsNullOrWhiteSpace(SenderName) ? Resources.Strings.SenderGroup_Fallback : SenderName;
 
     /// <summary>The trimmed From string used as the grouping key (case-insensitive).</summary>
     public string SenderKey { get; init; } = string.Empty;
@@ -64,6 +64,7 @@ public sealed class SenderGroup : INotifyPropertyChanged
                  or nameof(MailMessageSummary.Date))
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NewestSubject)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NewestSubjectDisplay)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DateDisplay)));
         }
         else if (e.PropertyName is nameof(MailMessageSummary.Preview))
@@ -85,6 +86,13 @@ public sealed class SenderGroup : INotifyPropertyChanged
 
     /// <summary>Subject of the most recent message in this group.</summary>
     public string NewestSubject => Messages.Count > 0 ? Messages[0].Subject : string.Empty;
+
+    /// <summary>
+    /// The newest subject as the group row shows and speaks it: the stored no-subject stand-in reads
+    /// "(no subject)" in the UI language; a blank subject stays blank (and the line stays hidden). Display only.
+    /// </summary>
+    public string NewestSubjectDisplay =>
+        NewestSubject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(NewestSubject) : NewestSubject;
 
     /// <summary>Preview text taken from the newest message.</summary>
     public string Preview => Messages.Count > 0 ? Messages[0].Preview : string.Empty;

@@ -12,7 +12,7 @@ public sealed class ConversationGroup : INotifyPropertyChanged
 {
     // A backstop for a row whose RowSpeech name is empty (#928); see MailMessageSummary.ToString.
     public override string ToString() =>
-        string.IsNullOrWhiteSpace(Subject) ? "Conversation" : Subject;
+        string.IsNullOrWhiteSpace(Subject) ? Resources.Strings.ConversationGroup_Fallback : Subject;
 
     /// <summary>The normalised subject used as the grouping key.</summary>
     public string NormalizedSubject { get; init; } = string.Empty;
@@ -65,6 +65,7 @@ public sealed class ConversationGroup : INotifyPropertyChanged
                  or nameof(MailMessageSummary.Date))
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Subject)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SubjectDisplay)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LastSenderName)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DateDisplay)));
         }
@@ -84,6 +85,14 @@ public sealed class ConversationGroup : INotifyPropertyChanged
 
     /// <summary>Display subject taken from the newest message.</summary>
     public string Subject => Messages.Count > 0 ? Messages[0].Subject : NormalizedSubject;
+
+    /// <summary>
+    /// The subject as the conversation row shows and speaks it: the stored no-subject stand-in reads
+    /// "(no subject)" in the UI language; a blank subject stays blank. Display only: grouping and
+    /// sorting use <see cref="Subject"/>.
+    /// </summary>
+    public string SubjectDisplay =>
+        Subject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(Subject) : Subject;
 
     /// <summary>Sender name of the most recent (newest) message in the conversation.</summary>
     public string LastSenderName => Messages.Count > 0 ? Messages[0].From : string.Empty;

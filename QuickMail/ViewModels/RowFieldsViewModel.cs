@@ -147,34 +147,10 @@ public sealed partial class RowFieldRow : ObservableObject
     public override string ToString() => DisplayName;
 
     /// <summary>
-    /// The field's name in the UI language, looked up by its stable id (#1313). The catalog's
-    /// English <see cref="RowFieldDef.DisplayName"/> is only the fallback for an id added without
-    /// a string; rowlayout.json stores ids, never names.
+    /// The field's name in the UI language (#1313). The catalog looks it up when asked, by the
+    /// field's stable id; rowlayout.json stores ids, never names.
     /// </summary>
-    internal static string FieldName(RowFieldDef def) => def.Id switch
-    {
-        "flag"          => Strings.RowFieldsVm_FieldFlag,
-        "status"        => Strings.RowFieldsVm_FieldStatus,
-        "attachments"   => Strings.RowFieldsVm_FieldAttachments,
-        "from"          => Strings.RowFieldsVm_FieldFrom,
-        "subject"       => Strings.RowFieldsVm_FieldSubject,
-        "preview"       => Strings.RowFieldsVm_FieldPreview,
-        "date"          => Strings.RowFieldsVm_FieldDate,
-        "unread"        => Strings.RowFieldsVm_FieldUnread,
-        "replied"       => Strings.RowFieldsVm_FieldReplied,
-        "forwarded"     => Strings.RowFieldsVm_FieldForwarded,
-        "to"            => Strings.RowFieldsVm_FieldTo,
-        "folder"        => Strings.RowFieldsVm_FieldFolder,
-        "mailinglist"   => Strings.RowFieldsVm_FieldMailingList,
-        "watched"       => Strings.RowFieldsVm_FieldWatched,
-        "count"         => Strings.RowFieldsVm_FieldCount,
-        "sender"        => Strings.RowFieldsVm_FieldSender,
-        "hasunread"     => Strings.RowFieldsVm_FieldHasUnread,
-        "unreadcount"   => Strings.RowFieldsVm_FieldUnreadCount,
-        "unreadoftotal" => Strings.RowFieldsVm_FieldUnreadOfTotal,
-        "newestsubject" => Strings.RowFieldsVm_FieldNewestSubject,
-        _               => def.DisplayName,
-    };
+    internal static string FieldName(RowFieldDef def) => def.DisplayName;
 }
 
 /// <summary>
@@ -634,8 +610,8 @@ public sealed partial class RowFieldsViewModel : ObservableObject
         RowKind.Message =>
         [
             Strings.RowFieldsVm_SampleFlag,     // flag
-            // The status word a real row says (MailMessageSummary.ReadStatusLabel), not yet translated.
-            "unread",                           // status
+            // The status word a real unread row says (MailMessageSummary.ReadStatusLabel).
+            Strings.RowField_WordUnread,        // status
             true,                               // attachments
             Strings.RowFieldsVm_SampleSender,   // from
             Strings.RowFieldsVm_SampleSubject,  // subject
