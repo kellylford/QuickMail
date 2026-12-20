@@ -698,26 +698,6 @@
     <value>Mapweergave herstellen</value>
     <comment>Translates: Reset Folder View</comment>
   </data>
-  <data name="MainWindow_SyncRange" xml:space="preserve">
-    <value>S_ynchronisatieperiode</value>
-    <comment>Translates: S_ync Range</comment>
-  </data>
-  <data name="MainWindow_Last7Days" xml:space="preserve">
-    <value>Afgelopen _7 dagen</value>
-    <comment>Translates: Last _7 Days</comment>
-  </data>
-  <data name="MainWindow_Last30Days" xml:space="preserve">
-    <value>Afgelopen _30 dagen</value>
-    <comment>Translates: Last _30 Days</comment>
-  </data>
-  <data name="MainWindow_Last6Months" xml:space="preserve">
-    <value>Afgelopen _6 maanden</value>
-    <comment>Translates: Last _6 Months</comment>
-  </data>
-  <data name="MainWindow_AllMail" xml:space="preserve">
-    <value>_Alle e-mail</value>
-    <comment>Translates: _All Mail</comment>
-  </data>
   <data name="MainWindow_ManageThemes" xml:space="preserve">
     <value>_Thema's beheren…</value>
     <comment>Translates: Manage _Themes…</comment>
@@ -873,10 +853,6 @@
   <data name="MainWindow_ForwardTip" xml:space="preserve">
     <value>Doorsturen</value>
     <comment>Translates: Forward</comment>
-  </data>
-  <data name="MainWindow_DeleteTip" xml:space="preserve">
-    <value>Verwijderen</value>
-    <comment>Translates: Delete</comment>
   </data>
   <data name="MainWindow_Refresh2" xml:space="preserve">
     <value>Vernieuwen</value>
@@ -2342,10 +2318,6 @@
     <value>Nooit gesynchroniseerd</value>
     <comment>Translates: Never synced</comment>
   </data>
-  <data name="MainVm_NoUpdates" xml:space="preserve">
-    <value>Geen updates beschikbaar. Je gebruikt versie {0}.</value>
-    <comment>Translates: No updates available — running version {0}</comment>
-  </data>
   <data name="MainVm_TabPosition" xml:space="preserve">
     <value>Tabblad {0} van {1}: {2}.</value>
     <comment>Translates: Tab {0} of {1}: {2}.</comment>
@@ -3398,10 +3370,6 @@
     <value>De update kon nu niet worden geïnstalleerd. QuickMail probeert het opnieuw bij de volgende start.</value>
     <comment>Translates: The update could not be applied right now. QuickMail will try again the next time it starts.</comment>
   </data>
-  <data name="MainVm_UpdateAvailable" xml:space="preserve">
-    <value>Update beschikbaar: v{0}</value>
-    <comment>Translates: Update available: v{0}</comment>
-  </data>
   <data name="MainVm_UpdateAvailableSpoken" xml:space="preserve">
     <value>Update voor QuickMail beschikbaar: versie {0}. Kijk in het menu Help.</value>
     <comment>Translates: QuickMail update available: version {0}. Check the Help menu.</comment>
@@ -3758,10 +3726,6 @@
     <value>Zet dit uit als meldingen over verwijderen, archiveren en verplaatsen het volgende bericht onderbreken.</value>
     <comment>Translates: Turn off to stop delete, archive and move announcements from interrupting the next message.</comment>
   </data>
-  <data name="Settings_SpellingSuggestionsVerbosity" xml:space="preserve">
-    <value>Hoeveel er bij spellingsuggesties wordt voorgelezen</value>
-    <comment>Translates: Spelling Suggestions Verbosity</comment>
-  </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Welke velden een regel in de berichtenlijst voorleest, en in welke volgorde, stel je in via Beeld → Velden in berichtenlijst.</value>
     <comment>Translates: Which fields message list rows speak, and in what order, is set in View → Message List Fields.</comment>
@@ -4049,10 +4013,6 @@
   <data name="SettingsVm_ScreenshotCaptureOff" xml:space="preserve">
     <value>Schermafbeeldingen maken staat uit.</value>
     <comment>Translates: Screenshot capture off.</comment>
-  </data>
-  <data name="SettingsVm_LaunchAtSignInDisabledInWindows" xml:space="preserve">
-    <value>Uitgezet in de Windows-instellingen voor opstart-apps, dus Windows start QuickMail niet. Als je dit aanvinkt, gaat het weer aan.</value>
-    <comment>Translates: Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on.</comment>
   </data>
   <data name="SettingsVm_DefaultRuleSound" xml:space="preserve">
     <value>Standaardgeluid</value>
