@@ -2444,7 +2444,7 @@
   </data>
   <data name="MainWindow_AllFilesType" xml:space="preserve">
     <value>All files</value>
-    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)".</comment>
+    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)". Also used by the Theme Manager window's Save and Open dialogs.</comment>
   </data>
   <data name="MainWindow_AppointmentExported" xml:space="preserve">
     <value>Appointment exported to {0}.</value>
@@ -3646,35 +3646,35 @@
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>
-    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen.</comment>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllInboxes" xml:space="preserve">
     <value>All Inboxes</value>
-    <comment>Folder tree: name of the virtual folder with every account's Inbox.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Inbox. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllDrafts" xml:space="preserve">
     <value>All Drafts</value>
-    <comment>Folder tree: name of the virtual folder with every account's Drafts.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Drafts. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllSent" xml:space="preserve">
     <value>All Sent</value>
-    <comment>Folder tree: name of the virtual folder with every account's Sent mail.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Sent mail. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllTrash" xml:space="preserve">
     <value>All Trash</value>
-    <comment>Folder tree: name of the virtual folder with every account's Trash.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Trash. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllArchive" xml:space="preserve">
     <value>All Archive</value>
-    <comment>Folder tree: name of the virtual folder with every account's Archive.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Archive. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllFlagged" xml:space="preserve">
     <value>All Flagged</value>
-    <comment>Folder tree: name of the virtual folder with every flagged message.</comment>
+    <comment>Folder tree: name of the virtual folder with every flagged message. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_WatchedConversations" xml:space="preserve">
     <value>Watched Conversations</value>
-    <comment>Folder tree: name of the virtual folder with the conversations the user is watching.</comment>
+    <comment>Folder tree: name of the virtual folder with the conversations the user is watching. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_Calendar" xml:space="preserve">
     <value>Calendar</value>
@@ -3742,55 +3742,55 @@
   </data>
   <data name="MainVm_FilterUnread" xml:space="preserve">
     <value>Unread</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterRead" xml:space="preserve">
     <value>Read</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterWithAttachments" xml:space="preserve">
     <value>With Attachments</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterReplied" xml:space="preserve">
     <value>Replied</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterForwarded" xml:space="preserve">
     <value>Forwarded</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterToMe" xml:space="preserve">
     <value>To Me</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterFlagged" xml:space="preserve">
     <value>Flagged</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterWatched" xml:space="preserve">
     <value>Watched</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortOldestFirst" xml:space="preserve">
     <value>Oldest First</value>
-    <comment>Main window: label of the active sort order.</comment>
+    <comment>Main window: label of the active sort order. Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortAToZ" xml:space="preserve">
     <value>A → Z</value>
-    <comment>Main window: label of the active sort order (alphabetical).</comment>
+    <comment>Main window: label of the active sort order (alphabetical). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortZToA" xml:space="preserve">
     <value>Z → A</value>
-    <comment>Main window: label of the active sort order (reverse alphabetical).</comment>
+    <comment>Main window: label of the active sort order (reverse alphabetical). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortMostMessages" xml:space="preserve">
     <value>Most Messages</value>
-    <comment>Main window: label of the active sort order (groups with the most messages first).</comment>
+    <comment>Main window: label of the active sort order (groups with the most messages first). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortFewestMessages" xml:space="preserve">
     <value>Fewest Messages</value>
-    <comment>Main window: label of the active sort order (groups with the fewest messages first).</comment>
+    <comment>Main window: label of the active sort order (groups with the fewest messages first). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortFlaggedFirst" xml:space="preserve">
     <value>Flagged First</value>
@@ -3934,7 +3934,7 @@
   </data>
   <data name="MainVm_ThemeChanged" xml:space="preserve">
     <value>Theme changed to {0}.</value>
-    <comment>Spoken after the theme changes. {0} is the theme's name.</comment>
+    <comment>Spoken after the theme changes. {0} is the theme's name. Also used by the Theme Manager window, after Apply when the colors on screen stay the same.</comment>
   </data>
   <data name="MainVm_CmdNewMessage" xml:space="preserve">
     <value>New Message</value>
@@ -5370,7 +5370,7 @@
   </data>
   <data name="MainVm_ModeMessages" xml:space="preserve">
     <value>Messages</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeMessagesHeader" xml:space="preserve">
     <value>_Messages</value>
@@ -5378,7 +5378,7 @@
   </data>
   <data name="MainVm_ModeConversations" xml:space="preserve">
     <value>Conversations</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeConversationsHeader" xml:space="preserve">
     <value>_Conversations</value>
@@ -5386,7 +5386,7 @@
   </data>
   <data name="MainVm_ModeFrom" xml:space="preserve">
     <value>From</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeFromHeader" xml:space="preserve">
     <value>_From</value>
@@ -5394,7 +5394,7 @@
   </data>
   <data name="MainVm_ModeTo" xml:space="preserve">
     <value>To</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeToHeader" xml:space="preserve">
     <value>_To</value>
@@ -12497,10 +12497,6 @@
     <value>QuickMail theme</value>
     <comment>Theme Manager window, Save and Open dialogs: the description of the theme file type, shown before "(*.quickmailtheme)".</comment>
   </data>
-  <data name="ThemeManager_AllFilesType" xml:space="preserve">
-    <value>All files</value>
-    <comment>Theme Manager window, Save and Open dialogs: the file type that shows every file, before "(*.*)". Word it as MainWindow_AllFilesType.</comment>
-  </data>
   <data name="ThemeManager_ListHint" xml:space="preserve">
     <value>Press Tab for actions on the selected theme.</value>
     <comment>Theme Manager window: spoken once, as a hint, when the list of themes is first reached.</comment>
@@ -12536,10 +12532,6 @@
   <data name="ThemeManager_CmdClose" xml:space="preserve">
     <value>Close Theme Manager</value>
     <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
-  </data>
-  <data name="ThemeManagerVm_ThemeChanged" xml:space="preserve">
-    <value>Theme changed to {0}.</value>
-    <comment>Theme Manager window: spoken after Apply when the colors on screen stay the same. {0} is the theme's name. Word it as MainVm_ThemeChanged.</comment>
   </data>
   <data name="ThemeManagerVm_CopyName" xml:space="preserve">
     <value>{0} copy</value>
@@ -12647,19 +12639,19 @@
   </data>
   <data name="ThemeDescriber_A" xml:space="preserve">
     <value>a {0}</value>
-    <comment>Theme Manager, Theme description: a color with the article English uses before a consonant, inside ThemeDescriber_OverallLine. {0} is the color's words. QuickMail picks this or ThemeDescriber_An by the first letter of the English color word; a language without that difference gives both the same text.</comment>
+    <comment>Theme Manager, Theme description: a color with its article, inside ThemeDescriber_OverallLine. {0} is the color's words. QuickMail uses this when the color's words, as shown, do not start with a, e, i, o or u, and ThemeDescriber_An when they do. A language whose colors take no article, or one that does not fit before a noun, can set both to "{0}" and reword ThemeDescriber_OverallLine so the colors are not used before a noun.</comment>
   </data>
   <data name="ThemeDescriber_An" xml:space="preserve">
     <value>an {0}</value>
-    <comment>Theme Manager, Theme description: a color with the article English uses before a vowel, inside ThemeDescriber_OverallLine. {0} is the color's words. A language without that difference gives ThemeDescriber_A and this the same text.</comment>
+    <comment>Theme Manager, Theme description: a color with its article, inside ThemeDescriber_OverallLine. {0} is the color's words. QuickMail uses this when the color's words, as shown, start with a, e, i, o or u, and ThemeDescriber_A when they do not. A language whose colors take no article, or one that does not fit before a noun, can set both to "{0}" and reword ThemeDescriber_OverallLine so the colors are not used before a noun.</comment>
   </data>
   <data name="ThemeDescriber_ACapital" xml:space="preserve">
     <value>A {0}</value>
-    <comment>Theme Manager, Theme description: ThemeDescriber_A at the start of a sentence.</comment>
+    <comment>Theme Manager, Theme description: ThemeDescriber_A at the start of a sentence, chosen the same way. Set it to "{0}" when ThemeDescriber_A is "{0}".</comment>
   </data>
   <data name="ThemeDescriber_AnCapital" xml:space="preserve">
     <value>An {0}</value>
-    <comment>Theme Manager, Theme description: ThemeDescriber_An at the start of a sentence.</comment>
+    <comment>Theme Manager, Theme description: ThemeDescriber_An at the start of a sentence, chosen the same way. Set it to "{0}" when ThemeDescriber_An is "{0}".</comment>
   </data>
   <data name="ThemeDescriber_Fonts" xml:space="preserve">
     <value>Fonts</value>
@@ -13063,7 +13055,7 @@
   </data>
   <data name="ViewManager_ApplyView" xml:space="preserve">
     <value>_Apply View</value>
-    <comment>View Manager window: button that opens the selected view and closes the window. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window: button that opens the selected view and closes the window. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
   </data>
   <data name="ViewManager_ApplyViewTip" xml:space="preserve">
     <value>Activate this view and close the dialog</value>
@@ -13071,7 +13063,7 @@
   </data>
   <data name="ViewManager_Edit" xml:space="preserve">
     <value>_Edit</value>
-    <comment>View Manager window: button that edits the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window: button that edits the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
   </data>
   <data name="ViewManager_EditTip" xml:space="preserve">
     <value>Edit this view's name, shortcut, and options</value>
@@ -13079,7 +13071,7 @@
   </data>
   <data name="ViewManager_Delete" xml:space="preserve">
     <value>_Delete</value>
-    <comment>View Manager window: button that deletes the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window: button that deletes the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
   </data>
   <data name="ViewManager_DeleteTip" xml:space="preserve">
     <value>Delete this view</value>
@@ -13087,7 +13079,7 @@
   </data>
   <data name="ViewManager_SaveAsNew" xml:space="preserve">
     <value>Save As _New</value>
-    <comment>View Manager window: button that saves a new view of the folder and options in use now. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window: button that saves a new view of the folder and options in use now. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
   </data>
   <data name="ViewManager_SaveAsNewTip" xml:space="preserve">
     <value>Create a new view from current app state</value>
@@ -13099,11 +13091,11 @@
   </data>
   <data name="ViewManager_Set" xml:space="preserve">
     <value>_Set…</value>
-    <comment>View Manager window, while editing: button that asks for a new keyboard shortcut. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, while editing: button that asks for a new keyboard shortcut. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_Clear" xml:space="preserve">
     <value>C_lear</value>
-    <comment>View Manager window, while editing: button that removes the keyboard shortcut. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, while editing: button that removes the keyboard shortcut. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_AlsoInSettings" xml:space="preserve">
     <value>Also configurable in File → Settings → Keyboard Shortcuts.</value>
@@ -13115,7 +13107,7 @@
   </data>
   <data name="ViewManager_ShowAllMessages" xml:space="preserve">
     <value>Show _all messages (no day limit)</value>
-    <comment>View Manager window, while editing: check box. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, while editing: check box. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_DayLimitName" xml:space="preserve">
     <value>Day limit — number of days of mail to show</value>
@@ -13135,7 +13127,7 @@
   </data>
   <data name="ViewManager_Save" xml:space="preserve">
     <value>Sa_ve</value>
-    <comment>View Manager window, while editing: button that saves the changes. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, while editing: button that saves the changes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_SaveTip" xml:space="preserve">
     <value>Save current app state to this view</value>
@@ -13143,15 +13135,15 @@
   </data>
   <data name="ViewManager_Cancel" xml:space="preserve">
     <value>Ca_ncel</value>
-    <comment>View Manager window, while editing: button that drops the changes. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, while editing: button that drops the changes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_SaveView" xml:space="preserve">
     <value>Save _View</value>
-    <comment>View Manager window, when opened by Save View: button that saves the new view and closes. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window, when opened by Save View: button that saves the new view and closes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_Close" xml:space="preserve">
     <value>_Close</value>
-    <comment>View Manager window: button that closes the window. When opened by Save View it reads Common_Cancel instead. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+    <comment>View Manager window: button that closes the window. When opened by Save View it reads Common_Cancel instead. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close. It is on screen while editing too, so it must also be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
   </data>
   <data name="ViewManager_FolderChangedTitle" xml:space="preserve">
     <value>Folder Changed</value>
@@ -13159,7 +13151,7 @@
   </data>
   <data name="ViewManager_ConflictView" xml:space="preserve">
     <value>view "{0}"</value>
-    <comment>View Manager window: in the box that asks for a keyboard shortcut, what already has the key pressed. {0} is a saved view's name.</comment>
+    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's "Already assigned to: {0}." {0} here is a saved view's name.</comment>
   </data>
   <data name="ViewManagerVm_AccountFolder" xml:space="preserve">
     <value>{0} {1}</value>
@@ -13197,38 +13189,6 @@
     <value>another saved view</value>
     <comment>View Manager window: what a view of another saved view shows, when that view is gone.</comment>
   </data>
-  <data name="ViewManagerVm_AllMail" xml:space="preserve">
-    <value>All Mail</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllInboxes" xml:space="preserve">
-    <value>All Inboxes</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllDrafts" xml:space="preserve">
-    <value>All Drafts</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllSent" xml:space="preserve">
-    <value>All Sent</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllArchive" xml:space="preserve">
-    <value>All Archive</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllTrash" xml:space="preserve">
-    <value>All Trash</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllFlagged" xml:space="preserve">
-    <value>All Flagged</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
-  <data name="ViewManagerVm_AllWatched" xml:space="preserve">
-    <value>Watched Conversations</value>
-    <comment>View Manager window: the name of a combined folder a view can show. Use its name in the main window's folder tree.</comment>
-  </data>
   <data name="ViewManagerVm_SeveralFolders" xml:space="preserve">
     <value>mail from several folders</value>
     <comment>View Manager window: what a view shows when its combined folder is unknown, to sit inside a sentence.</comment>
@@ -13265,77 +13225,9 @@
     <value>Delete View</value>
     <comment>Title of the box that asks ViewManagerVm_DeleteViewQuestion.</comment>
   </data>
-  <data name="ViewManagerVm_ModeConversations" xml:space="preserve">
-    <value>Conversations</value>
-    <comment>View Manager window: how a view groups its messages, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's View menu.</comment>
-  </data>
-  <data name="ViewManagerVm_ModeFrom" xml:space="preserve">
-    <value>From</value>
-    <comment>View Manager window: how a view groups its messages, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's View menu.</comment>
-  </data>
-  <data name="ViewManagerVm_ModeTo" xml:space="preserve">
-    <value>To</value>
-    <comment>View Manager window: how a view groups its messages, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's View menu.</comment>
-  </data>
-  <data name="ViewManagerVm_ModeMessages" xml:space="preserve">
-    <value>Messages</value>
-    <comment>View Manager window: how a view groups its messages, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's View menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterUnread" xml:space="preserve">
-    <value>Unread</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterRead" xml:space="preserve">
-    <value>Read</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterAttachments" xml:space="preserve">
-    <value>With Attachments</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterReplied" xml:space="preserve">
-    <value>Replied</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterForwarded" xml:space="preserve">
-    <value>Forwarded</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterToMe" xml:space="preserve">
-    <value>To Me</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterFlagged" xml:space="preserve">
-    <value>Flagged</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_FilterWatched" xml:space="preserve">
-    <value>Watched</value>
-    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
   <data name="ViewManagerVm_FilterAll" xml:space="preserve">
     <value>All</value>
     <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
-  </data>
-  <data name="ViewManagerVm_SortOldestFirst" xml:space="preserve">
-    <value>Oldest First</value>
-    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
-  </data>
-  <data name="ViewManagerVm_SortAToZ" xml:space="preserve">
-    <value>A → Z</value>
-    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
-  </data>
-  <data name="ViewManagerVm_SortZToA" xml:space="preserve">
-    <value>Z → A</value>
-    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
-  </data>
-  <data name="ViewManagerVm_SortMostMessages" xml:space="preserve">
-    <value>Most Messages</value>
-    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
-  </data>
-  <data name="ViewManagerVm_SortFewestMessages" xml:space="preserve">
-    <value>Fewest Messages</value>
-    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
   </data>
   <data name="ViewManagerVm_SortNewestFirst" xml:space="preserve">
     <value>Newest First</value>

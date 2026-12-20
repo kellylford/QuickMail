@@ -161,14 +161,14 @@ public partial class ViewManagerViewModel : ObservableObject
                 : Strings.ViewManagerVm_AnotherSavedView;
         return key switch
         {
-            "AllMail"    => Strings.ViewManagerVm_AllMail,
-            "AllInboxes" => Strings.ViewManagerVm_AllInboxes,
-            "AllDrafts"  => Strings.ViewManagerVm_AllDrafts,
-            "AllSent"    => Strings.ViewManagerVm_AllSent,
-            "AllArchive" => Strings.ViewManagerVm_AllArchive,
-            "AllTrash"   => Strings.ViewManagerVm_AllTrash,
-            "AllFlagged" => Strings.ViewManagerVm_AllFlagged,
-            "AllWatched" => Strings.ViewManagerVm_AllWatched,
+            "AllMail"    => Strings.MainVm_AllMail,
+            "AllInboxes" => Strings.MainVm_AllInboxes,
+            "AllDrafts"  => Strings.MainVm_AllDrafts,
+            "AllSent"    => Strings.MainVm_AllSent,
+            "AllArchive" => Strings.MainVm_AllArchive,
+            "AllTrash"   => Strings.MainVm_AllTrash,
+            "AllFlagged" => Strings.MainVm_AllFlagged,
+            "AllWatched" => Strings.MainVm_WatchedConversations,
             _            => Strings.ViewManagerVm_SeveralFolders,
         };
     }
@@ -787,36 +787,36 @@ public partial class ViewManagerViewModel : ObservableObject
 
     private static string ModeLabel(string mode) => mode switch
     {
-        "conversations" => Strings.ViewManagerVm_ModeConversations,
-        "from"          => Strings.ViewManagerVm_ModeFrom,
-        "to"            => Strings.ViewManagerVm_ModeTo,
-        _               => Strings.ViewManagerVm_ModeMessages,
+        "conversations" => Strings.MainVm_ModeConversations,
+        "from"          => Strings.MainVm_ModeFrom,
+        "to"            => Strings.MainVm_ModeTo,
+        _               => Strings.MainVm_ModeMessages,
     };
 
     private static string FilterLabel(string filter) => filter switch
     {
-        "unread"      => Strings.ViewManagerVm_FilterUnread,
-        "read"        => Strings.ViewManagerVm_FilterRead,
-        "attachments" => Strings.ViewManagerVm_FilterAttachments,
-        "replied"     => Strings.ViewManagerVm_FilterReplied,
-        "forwarded"   => Strings.ViewManagerVm_FilterForwarded,
+        "unread"      => Strings.MainVm_FilterUnread,
+        "read"        => Strings.MainVm_FilterRead,
+        "attachments" => Strings.MainVm_FilterWithAttachments,
+        "replied"     => Strings.MainVm_FilterReplied,
+        "forwarded"   => Strings.MainVm_FilterForwarded,
         // "tome" was missing until the enum-coverage test in WatchedConversationsPhase2Tests went
         // looking: FilterKey has always written it, so a saved view using the To Me filter
         // described itself as "All" in the View Manager. Every key FilterKey can produce needs an
         // arm here — that test now enforces it.
-        "tome"        => Strings.ViewManagerVm_FilterToMe,
-        "flagged"     => Strings.ViewManagerVm_FilterFlagged,
-        "watched"     => Strings.ViewManagerVm_FilterWatched,
+        "tome"        => Strings.MainVm_FilterToMe,
+        "flagged"     => Strings.MainVm_FilterFlagged,
+        "watched"     => Strings.MainVm_FilterWatched,
         _             => Strings.ViewManagerVm_FilterAll,
     };
 
     private static string SortLabel(string sort) => sort switch
     {
-        "dateAsc"   or nameof(MessageSort.DateAscending)   => Strings.ViewManagerVm_SortOldestFirst,
-        "alphaAsc"  or nameof(MessageSort.AlphaAscending)  => Strings.ViewManagerVm_SortAToZ,
-        "alphaDesc" or nameof(MessageSort.AlphaDescending) => Strings.ViewManagerVm_SortZToA,
-        "countDesc" or nameof(MessageSort.CountDescending) => Strings.ViewManagerVm_SortMostMessages,
-        "countAsc"  or nameof(MessageSort.CountAscending)  => Strings.ViewManagerVm_SortFewestMessages,
+        "dateAsc"   or nameof(MessageSort.DateAscending)   => Strings.MainVm_SortOldestFirst,
+        "alphaAsc"  or nameof(MessageSort.AlphaAscending)  => Strings.MainVm_SortAToZ,
+        "alphaDesc" or nameof(MessageSort.AlphaDescending) => Strings.MainVm_SortZToA,
+        "countDesc" or nameof(MessageSort.CountDescending) => Strings.MainVm_SortMostMessages,
+        "countAsc"  or nameof(MessageSort.CountAscending)  => Strings.MainVm_SortFewestMessages,
         _                                                   => Strings.ViewManagerVm_SortNewestFirst,
     };
 

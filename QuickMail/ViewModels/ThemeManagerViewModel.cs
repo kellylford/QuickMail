@@ -136,7 +136,7 @@ public partial class ThemeManagerViewModel : ObservableObject
         // must never be silent. Mirrors MainViewModel.ApplyThemeById. Focus stays put.
         if (_themeService.ResolvedTheme.Id == resolvedBefore)
             AnnouncementRequested?.Invoke(
-                StringsHelper.Format(Strings.ThemeManagerVm_ThemeChanged, _themeService.ConfiguredThemeName), AnnouncementCategory.Status);
+                StringsHelper.Format(Strings.MainVm_ThemeChanged, _themeService.ConfiguredThemeName), AnnouncementCategory.Status);
     }
 
     [RelayCommand]

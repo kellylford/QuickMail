@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
@@ -31,7 +32,10 @@ public sealed class ImportAccountRow
     public required SettingsBundleAccount Source { get; init; }
     public required ImportAccountOutcome Outcome { get; init; }
     public Guid? LocalId { get; init; }
-    public string Reason { get; init; } = string.Empty;
+    public ImportAccountReason Why { get; init; }
+
+    /// <summary><see cref="Why"/> in words, or empty.</summary>
+    public string Reason => SettingsImportText.Reason(Why);
 
     public string Label => string.IsNullOrWhiteSpace(Source.DisplayName) ? Source.Username : Source.DisplayName;
 
@@ -58,15 +62,26 @@ public sealed class SettingsImportPlan
     /// <summary>Source account id to the id it has on this computer, for every account that will be here.</summary>
     public required IReadOnlyDictionary<Guid, Guid> IdMap { get; init; }
 
-    /// <summary>One line per category the file carries, e.g. "Rules, saved views, flags and watched conversations: 4 rules, 3 saved views".</summary>
-    public required IReadOnlyList<string> CategoryLines { get; init; }
-
     /// <summary>
-    /// The line for each category, said as done ("in place of the 3 here", not "replacing"), for the
-    /// report. Worded from the same counts as <see cref="CategoryLines"/>, never by editing its text,
-    /// which a translation would break.
+    /// What the file holds of each category it carries, and what is here, counted once. The preview's
+    /// <see cref="CategoryLines"/> and the report's lines are both worded from these.
     /// </summary>
-    public IReadOnlyDictionary<SettingsCategory, string> DoneLines { get; init; } = new Dictionary<SettingsCategory, string>();
+    public IReadOnlyList<ImportCategoryCounts> Categories { get; init; } = [];
+
+    /// <summary>Custom sounds in the file that are not here yet.</summary>
+    public int SoundsToAdd { get; init; }
+
+    /// <summary>One line per category the file carries, e.g. "Rules, saved views, flags and watched conversations: 4 rules, 3 saved views".</summary>
+    public IReadOnlyList<string> CategoryLines
+    {
+        get
+        {
+            var lines = Categories.Select(c => SettingsImportText.CategoryLine(c.Category, c.Counts, done: false)).ToList();
+            if (SoundsToAdd > 0)
+                lines.Add(StringsHelper.Format(Strings.ImportSettingsVm_CustomSoundsLine, SettingsImportText.Sounds(SoundsToAdd)));
+            return lines;
+        }
+    }
 
     public string Summary
     {
@@ -102,22 +117,46 @@ public sealed class SettingsImportResult
     public bool Succeeded { get; set; }
     public string DeviceName { get; set; } = string.Empty;
     public string BackupFolder { get; set; } = string.Empty;
+    /// <summary>
+    /// Lines kept as words. A file written before the report was stored as data (#1313) has only
+    /// these; they are shown as they are, ahead of <see cref="Entries"/>.
+    /// </summary>
     public List<string> Lines { get; set; } = [];
+
+    /// <summary>The report's lines as data, worded in the UI language when read (#1313).</summary>
+    public List<ImportReportLine> Entries { get; set; } = [];
 
     /// <summary>Accounts new to this computer: these have no saved password or sign-in here yet.</summary>
     public List<Guid> AccountsNeedingSignIn { get; set; } = [];
 
-    /// <summary>Replaces the usual first line, for a result that is only the Local Calendar's, recorded at a later start.</summary>
-    public string Heading { get; set; } = string.Empty;
+    /// <summary>A result that is only the Local Calendar's, recorded at a later start.</summary>
+    public bool CalendarOnly { get; set; }
+
+    /// <summary>
+    /// The first line of a calendar-only result written before <see cref="CalendarOnly"/> existed.
+    /// Read from older files only; never written.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Heading { get; set; }
+
+    private bool IsCalendarOnly => CalendarOnly || !string.IsNullOrEmpty(Heading);
+
+    /// <summary>Every line of the report after the first, in the UI language now.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> ReportLines =>
+        Lines.Concat(Entries.Select(e => e.ToText())).Where(l => l.Length > 0).ToList();
 
     /// <summary>The window title: what happened, so it is right before the report is read.</summary>
+    [JsonIgnore]
     public string Title => !Succeeded ? Strings.SettingsImportedVm_TitleNotImported
-        : Heading.Length > 0 ? Strings.SettingsImportedVm_TitleCalendarImported
+        : IsCalendarOnly ? Strings.SettingsImportedVm_TitleCalendarImported
         : Strings.SettingsImportedVm_TitleImported;
 
+    [JsonIgnore]
     public string Report =>
-        string.Join(Environment.NewLine, Lines.Prepend(
-            Heading.Length > 0 ? Heading
+        string.Join(Environment.NewLine, ReportLines.Prepend(
+            CalendarOnly ? Strings.SettingsImportedVm_CalendarHeading
+            : !string.IsNullOrEmpty(Heading) ? Heading
             : Succeeded ? StringsHelper.Format(Strings.SettingsImportedVm_ImportedFrom,
                 string.IsNullOrWhiteSpace(DeviceName) ? Strings.ImportSettingsVm_AnotherComputer : DeviceName)
             : Strings.SettingsImportedVm_NotImported));
@@ -125,17 +164,20 @@ public sealed class SettingsImportResult
 
 /// <summary>An import that failed part-way; the profile has been put back from <see cref="BackupFolder"/>.</summary>
 public sealed class SettingsImportFailedException(string backupFolder, IReadOnlyList<string> notRestored, Exception inner)
-    : Exception(Describe(backupFolder, notRestored, inner), inner)
+    : Exception(Describe(backupFolder, notRestored, inner).ToText(), inner)
 {
     public string BackupFolder { get; } = backupFolder;
 
     /// <summary>Files the restore could not put back; empty when everything was restored.</summary>
     public IReadOnlyList<string> NotRestored { get; } = notRestored;
 
-    private static string Describe(string backupFolder, IReadOnlyList<string> notRestored, Exception inner) =>
+    /// <summary>The report's line for this failure, kept as data.</summary>
+    public ImportReportLine Line { get; } = Describe(backupFolder, notRestored, inner);
+
+    private static ImportReportLine Describe(string backupFolder, IReadOnlyList<string> notRestored, Exception inner) =>
         notRestored.Count == 0
-            ? StringsHelper.Format(Strings.SettingsImportedVm_FailedRestored, backupFolder, inner.Message)
-            : StringsHelper.Format(Strings.SettingsImportedVm_FailedNotRestored, string.Join(", ", notRestored), backupFolder, inner.Message);
+            ? ImportReportLine.Of(ImportReportKind.FailedRestored, backupFolder, inner.Message)
+            : ImportReportLine.Of(ImportReportKind.FailedNotRestored, string.Join(", ", notRestored), backupFolder, inner.Message);
 }
 
 /// <summary>
@@ -187,7 +229,7 @@ public static class SettingsImporter
                 && (parent is null || !map.ContainsKey(parent.Value)))
             {
                 rows.Add(new ImportAccountRow { Source = src, Outcome = ImportAccountOutcome.Skipped,
-                    Reason = Strings.ImportSettingsVm_ReasonParentNotImported });
+                    Why = ImportAccountReason.ParentNotImported });
                 continue;
             }
 
@@ -207,7 +249,7 @@ public static class SettingsImporter
             {
                 // Never guess (Principle 3): which one the rules meant is not knowable.
                 rows.Add(new ImportAccountRow { Source = src, Outcome = ImportAccountOutcome.Skipped,
-                    Reason = Strings.ImportSettingsVm_ReasonAmbiguous });
+                    Why = ImportAccountReason.Ambiguous });
                 continue;
             }
             if (!carriesAccounts || !incomingIds.Contains(src.Id))
@@ -225,17 +267,16 @@ public static class SettingsImporter
             var otherKind = local.Any(l => l.IsShared == src.IsShared
                 && string.Equals(l.Username.Trim(), src.Username.Trim(), StringComparison.OrdinalIgnoreCase));
             rows.Add(new ImportAccountRow { Source = src, Outcome = ImportAccountOutcome.Added, LocalId = id,
-                Reason = otherKind ? Strings.ImportSettingsVm_ReasonOtherKind : string.Empty });
+                Why = otherKind ? ImportAccountReason.OtherKind : ImportAccountReason.None });
         }
 
-        var (lines, done) = DescribeCategories(bundle, profileDir);
         return new SettingsImportPlan
         {
             Manifest = bundle.Manifest,
             Accounts = rows,
             IdMap = map,
-            CategoryLines = lines,
-            DoneLines = done,
+            Categories = CountCategories(bundle, profileDir),
+            SoundsToAdd = SoundsToAdd(bundle).Count,
         };
     }
 
@@ -257,70 +298,33 @@ public static class SettingsImporter
             try { using var doc = JsonDocument.Parse(bundle.GetText(name) ?? string.Empty); }
             catch (JsonException ex)
             {
-                throw new SettingsBundleException(StringsHelper.Format(Strings.ImportSettingsVm_Damaged, name), ex);
+                throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.Damaged, name), ex);
             }
         }
     }
 
-    private static (List<string> Lines, Dictionary<SettingsCategory, string> Done) DescribeCategories(SettingsBundle bundle, string profileDir)
+    private static List<ImportCategoryCounts> CountCategories(SettingsBundle bundle, string profileDir)
     {
-        // What each line replaces here, so the preview says what will go as well as what will come.
+        // What each category replaces here, so the preview says what will go as well as what will come.
         int Here(string name) => CountJsonArray(ReadIfExists(Path.Combine(profileDir, name)));
         int LocalContactsHere() => SettingsBundle.ReadList<ContactModel>(Path.Combine(profileDir, "contacts.json")).Count(c => c.IsLocal);
         int ThemesHere() => Directory.Exists(Path.Combine(profileDir, "themes")) ? Directory.GetFiles(Path.Combine(profileDir, "themes"), "*.json").Length : 0;
         int InFile(string name) => CountJsonArray(bundle.GetText(name));
-        static string Count(int n, string one, string other) => StringsHelper.Count(n, one, other);
 
-        // One count of one thing, replacing what is here: the preview's wording, or the report's.
-        static string ReplacingOne(bool done, string what, int here) =>
-            StringsHelper.Format(done ? Strings.ImportSettingsVm_InPlaceOf : Strings.ImportSettingsVm_Replacing, what, here);
-        static string ReplacingTwo(bool done, string first, string second, int firstHere, int secondHere) =>
-            StringsHelper.Format(done ? Strings.ImportSettingsVm_InPlaceOfTwo : Strings.ImportSettingsVm_ReplacingTwo, first, second, firstHere, secondHere);
-
-        string Detail(SettingsCategory category, bool done) => category switch
+        int[] Counts(SettingsCategory category) => category switch
         {
-            SettingsCategory.Accounts => StringsHelper.Format(Strings.ImportSettingsVm_AccountsDetail,
-                SettingsImportPlan.AccountCount(DeserializeList<AccountModel>(bundle.GetText("accounts.json")).Count)),
-            SettingsCategory.RulesAndViews => ReplacingTwo(done,
-                Count(InFile("rules.json"), Strings.ImportSettingsVm_Rules_One, Strings.ImportSettingsVm_Rules_Other),
-                Count(InFile("views.json"), Strings.ImportSettingsVm_SavedViews_One, Strings.ImportSettingsVm_SavedViews_Other),
-                Here("rules.json"), Here("views.json")),
-            SettingsCategory.AddressBook => StringsHelper.Format(Strings.ImportSettingsVm_AddressBookDetail,
-                Count(InFile("contacts.json"), Strings.ImportSettingsVm_Contacts_One, Strings.ImportSettingsVm_Contacts_Other),
-                Count(InFile("groups.json"), Strings.ImportSettingsVm_Groups_One, Strings.ImportSettingsVm_Groups_Other),
-                LocalContactsHere(), Here("groups.json")),
-            SettingsCategory.Templates => ReplacingOne(done,
-                Count(InFile("templates.json"), Strings.ImportSettingsVm_Templates_One, Strings.ImportSettingsVm_Templates_Other),
-                Here("templates.json")),
-            SettingsCategory.Keyboard => ReplacingOne(done,
-                Count(InFile("hotkeys.json"), Strings.ImportSettingsVm_Shortcuts_One, Strings.ImportSettingsVm_Shortcuts_Other),
-                Here("hotkeys.json")),
-            SettingsCategory.Appearance => ReplacingOne(done,
-                Count(bundle.ThemeEntries.Count(), Strings.ImportSettingsVm_Themes_One, Strings.ImportSettingsVm_Themes_Other),
-                ThemesHere()),
-            SettingsCategory.LocalCalendar => StringsHelper.Format(Strings.ImportSettingsVm_CalendarDetail,
-                Count(CountEvents(bundle.GetText(SettingsBundle.CalendarName)), Strings.ImportSettingsVm_Appointments_One, Strings.ImportSettingsVm_Appointments_Other)),
-            SettingsCategory.Preferences => Strings.ImportSettingsVm_PreferencesDetail,
-            _ => Strings.ImportSettingsVm_OtherDetail,
+            SettingsCategory.Accounts => [DeserializeList<AccountModel>(bundle.GetText("accounts.json")).Count],
+            SettingsCategory.RulesAndViews => [InFile("rules.json"), InFile("views.json"), Here("rules.json"), Here("views.json")],
+            SettingsCategory.AddressBook => [InFile("contacts.json"), InFile("groups.json"), LocalContactsHere(), Here("groups.json")],
+            SettingsCategory.Templates => [InFile("templates.json"), Here("templates.json")],
+            SettingsCategory.Keyboard => [InFile("hotkeys.json"), Here("hotkeys.json")],
+            SettingsCategory.Appearance => [bundle.ThemeEntries.Count(), ThemesHere()],
+            SettingsCategory.LocalCalendar => [CountEvents(bundle.GetText(SettingsBundle.CalendarName))],
+            _ => [],
         };
 
-        var lines = new List<string>();
-        var doneLines = new Dictionary<SettingsCategory, string>();
-        foreach (var category in bundle.Manifest.Categories)
-        {
-            var name = SettingsCategoryInfo.NameOf(category);
-            lines.Add(StringsHelper.Format(Strings.ImportSettingsVm_CategoryLine, name, Detail(category, done: false)));
-            doneLines.TryAdd(category, StringsHelper.Format(Strings.ImportSettingsVm_CategoryLine, name, Detail(category, done: true)));
-        }
-        var sounds = SoundsToAdd(bundle).Count;
-        if (sounds > 0)
-            lines.Add(StringsHelper.Format(Strings.ImportSettingsVm_CustomSoundsLine, SoundCount(sounds)));
-        return (lines, doneLines);
+        return bundle.Manifest.Categories.Select(c => new ImportCategoryCounts(c, Counts(c))).ToList();
     }
-
-    /// <summary>"1 sound", "3 sounds": a count with its noun, to sit inside a sentence.</summary>
-    private static string SoundCount(int n) =>
-        StringsHelper.Count(n, Strings.ImportSettingsVm_Sounds_One, Strings.ImportSettingsVm_Sounds_Other);
 
     private static string? ReadIfExists(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
 
@@ -382,18 +386,18 @@ public static class SettingsImporter
         }
         catch (SettingsBundleException ex)
         {
-            result = Failure(ex.Message);
+            result = Failure(ex.Line);
         }
         catch (SettingsImportFailedException ex)
         {
             LogService.Log("Settings import failed; previous settings restored", ex.InnerException ?? ex);
-            result = Failure(ex.Message);
+            result = Failure(ex.Line);
             result.BackupFolder = ex.BackupFolder;
         }
         catch (Exception ex)
         {
             LogService.Log("Settings import failed", ex);
-            result = Failure(StringsHelper.Format(Strings.SettingsImportedVm_CouldNotComplete, ex.Message));
+            result = Failure(ImportReportLine.Of(ImportReportKind.CouldNotComplete, ex.Message));
         }
         finally
         {
@@ -406,8 +410,8 @@ public static class SettingsImporter
         return result;
     }
 
-    private static SettingsImportResult Failure(string message) =>
-        new() { Succeeded = false, Lines = [message] };
+    private static SettingsImportResult Failure(ImportReportLine line) =>
+        new() { Succeeded = false, Entries = [line] };
 
     /// <summary>Reads and removes the result an earlier start recorded, or null when there is none.</summary>
     public static SettingsImportResult? TakeResult(string profileDir)
@@ -442,8 +446,7 @@ public static class SettingsImporter
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            throw new SettingsBundleException(
-                StringsHelper.Format(Strings.SettingsImportedVm_CouldNotReadCurrent, ex.Message), ex);
+            throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.CouldNotReadCurrent, ex.Message), ex);
         }
         string backup;
         try
@@ -453,15 +456,14 @@ public static class SettingsImporter
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Nothing has been written yet, so nothing needs restoring: say so plainly.
-            throw new SettingsBundleException(
-                StringsHelper.Format(Strings.SettingsImportedVm_CouldNotCopyCurrent, ex.Message), ex);
+            throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.CouldNotCopyCurrent, ex.Message), ex);
         }
         var backupName = Path.GetFileName(backup);
         try
         {
             var result = ApplyCore(bundle, plan, profileDir);
             result.BackupFolder = backupName;
-            result.Lines.Add(StringsHelper.Format(Strings.SettingsImportedVm_BackupIn, backupName));
+            result.Entries.Add(ImportReportLine.Of(ImportReportKind.BackupIn, backupName));
             return result;
         }
         catch (Exception ex)
@@ -513,11 +515,10 @@ public static class SettingsImporter
 
             var added = plan.Accounts.Count(r => r.Outcome == ImportAccountOutcome.Added);
             var matched = plan.Accounts.Count(r => r.Outcome == ImportAccountOutcome.Matched);
-            result.Lines.Add(StringsHelper.Format(Strings.SettingsImportedVm_AccountsLine,
-                SettingsImportPlan.AccountCount(added), SettingsImportPlan.AccountCount(matched)));
+            result.Entries.Add(ImportReportLine.Of(ImportReportKind.Accounts, [added, matched]));
         }
         foreach (var row in plan.Accounts.Where(r => r.Outcome == ImportAccountOutcome.Skipped))
-            result.Lines.Add(StringsHelper.Format(Strings.SettingsImportedVm_AccountNotImported, row.Label, row.Reason));
+            result.Entries.Add(ImportReportLine.Of(ImportReportKind.AccountNotImported, [(int)row.Why], row.Label));
 
         var accountIds = accounts.Select(a => a.Id).ToHashSet();
         var carriedIds = plan.IdMap.Values.Where(accountIds.Contains).ToHashSet();
@@ -531,18 +532,18 @@ public static class SettingsImporter
                         ReplaceText(bundle, profileDir, name, Rewrite);
                     DisableOrphanedRules(profileDir, accountIds, result);
                     DropOrphanedViewFolders(profileDir, accountIds, result);
-                    result.Lines.Add(Done(plan, category));
+                    result.Entries.Add(Done(plan, category));
                     break;
                 case SettingsCategory.Templates:
                 case SettingsCategory.Keyboard:
                     foreach (var name in SettingsBundle.CategoryFiles[category])
                         ReplaceText(bundle, profileDir, name, Rewrite);
-                    result.Lines.Add(Done(plan, category));
+                    result.Entries.Add(Done(plan, category));
                     break;
                 case SettingsCategory.Appearance:
                     ReplaceText(bundle, profileDir, "rowlayout.json", Rewrite);
                     ReplaceThemes(bundle, profileDir);
-                    result.Lines.Add(Done(plan, category));
+                    result.Entries.Add(Done(plan, category));
                     break;
                 case SettingsCategory.AddressBook:
                     ApplyAddressBook(bundle, profileDir, result);
@@ -550,7 +551,7 @@ public static class SettingsImporter
                 case SettingsCategory.Preferences:
                     ApplyPreferences(bundle, profileDir, Rewrite, accountIds, carriedIds);
                     ReplaceBytes(bundle, profileDir, "custom.lex");
-                    result.Lines.Add(Strings.SettingsImportedVm_PreferencesLine);
+                    result.Entries.Add(ImportReportLine.Of(ImportReportKind.Preferences));
                     break;
                 case SettingsCategory.LocalCalendar:
                     // mail.db is not open yet; the calendar is applied once it is (ApplyPendingCalendarAsync).
@@ -569,15 +570,19 @@ public static class SettingsImporter
             ImportFolderHeal.Save(profileDir, Rewrite(folders),
                 accounts.Where(a => a.BackendKind == BackendKind.MicrosoftGraph).Select(a => a.Id).ToHashSet());   // only Graph ids differ between computers
 
-        result.Lines.RemoveAll(string.IsNullOrEmpty);
         return result;
     }
 
     // ── Category appliers ────────────────────────────────────────────────────────
 
-    // The preview line for a category, said as done: "in place of the 3 here", not "replacing".
-    private static string Done(SettingsImportPlan plan, SettingsCategory category) =>
-        plan.DoneLines.TryGetValue(category, out var line) ? line : string.Empty;
+    // The report's line for a category, from the counts the preview was worded from: worded as done,
+    // "in place of the 3 here", not "replacing", when the report is read.
+    private static ImportReportLine Done(SettingsImportPlan plan, SettingsCategory category) => new()
+    {
+        Kind = ImportReportKind.Category,
+        Category = category,
+        Counts = [.. plan.Categories.FirstOrDefault(c => c.Category == category)?.Counts ?? []],
+    };
 
     /// <summary>Makes the profile's file match the bundle's: written when the bundle has it, removed when it does not.</summary>
     private static void ReplaceText(SettingsBundle bundle, string profileDir, string name, Func<string, string> rewrite)
@@ -655,9 +660,7 @@ public static class SettingsImporter
             added++;
         }
         var kept = sounds.Count - added;
-        result.Lines.Add(kept > 0
-            ? StringsHelper.Count(kept, Strings.SettingsImportedVm_SoundsAddedKept_One, Strings.SettingsImportedVm_SoundsAddedKept_Other, SoundCount(added))
-            : StringsHelper.Format(Strings.SettingsImportedVm_SoundsAdded, SoundCount(added)));
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.Sounds, [added, kept]));
 
         // A file from QuickMail 0.8.69 has every sound directly under sounds/, where only the rules'
         // belong now (#948): each one it brought that a scheme uses is copied into that scheme's
@@ -709,7 +712,7 @@ public static class SettingsImporter
         if (turnedOff.Count == 0) return;
         foreach (var rule in turnedOff) rule.IsEnabled = false;
         WriteJson(path, rules);
-        result.Lines.Add(StringsHelper.Count(turnedOff.Count, Strings.SettingsImportedVm_RulesTurnedOff_One, Strings.SettingsImportedVm_RulesTurnedOff_Other,
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [turnedOff.Count],
             string.Join(", ", turnedOff.Select(r => r.Name))));
     }
 
@@ -720,7 +723,7 @@ public static class SettingsImporter
         var changed = views.Where(v => v.Folders.RemoveAll(f => !accountIds.Contains(f.AccountId)) > 0).ToList();
         if (changed.Count == 0) return;
         WriteJson(path, views);
-        result.Lines.Add(StringsHelper.Count(changed.Count, Strings.SettingsImportedVm_ViewFoldersRemoved_One, Strings.SettingsImportedVm_ViewFoldersRemoved_Other,
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, [changed.Count],
             string.Join(", ", changed.Select(v => v.Name))));
     }
 
@@ -807,12 +810,7 @@ public static class SettingsImporter
 
         WriteJson(contactsPath, kept.Concat(incoming).ToList());
         WriteJson(groupsPath, groups);
-        var line = StringsHelper.Format(Strings.SettingsImportedVm_AddressBookLine,
-            StringsHelper.Count(incoming.Count, Strings.ImportSettingsVm_Contacts_One, Strings.ImportSettingsVm_Contacts_Other),
-            StringsHelper.Count(groups.Count, Strings.ImportSettingsVm_Groups_One, Strings.ImportSettingsVm_Groups_Other));
-        if (dropped > 0)
-            line += " " + StringsHelper.Count(dropped, Strings.SettingsImportedVm_MembersLeftOut_One, Strings.SettingsImportedVm_MembersLeftOut_Other);
-        result.Lines.Add(line);
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.AddressBook, [incoming.Count, groups.Count, dropped]));
     }
 
     // ── The Local Calendar, once the local store is open ─────────────────────────
@@ -832,7 +830,7 @@ public static class SettingsImporter
     {
         var path = Path.Combine(profileDir, PendingCalendarFileName);
         if (!File.Exists(path)) return;
-        string line;
+        ImportReportLine line;
         try
         {
             var existing = await store.LoadCalendarEventsAsync();
@@ -841,8 +839,7 @@ public static class SettingsImporter
             foreach (var evt in plan.Events)
                 await store.UpsertCalendarEventAsync(evt);
             var updated = plan.Events.Count(e => localUids.Contains(e.Uid));
-            line = StringsHelper.Count(updated, Strings.SettingsImportedVm_CalendarLine_One, Strings.SettingsImportedVm_CalendarLine_Other,
-                StringsHelper.Count(plan.Events.Count - updated, Strings.ImportSettingsVm_Appointments_One, Strings.ImportSettingsVm_Appointments_Other));
+            line = ImportReportLine.Of(ImportReportKind.Calendar, [plan.Events.Count - updated, updated]);
             File.Delete(path);
         }
 #pragma warning disable CA1031 // Startup must survive any failure here; the file is set aside and the user told.
@@ -851,8 +848,8 @@ public static class SettingsImporter
         {
             LogService.Log("Settings import: Local Calendar", ex);
             line = SetAsideCalendar(path)
-                ? StringsHelper.Format(Strings.SettingsImportedVm_CalendarFailedKept, FailedCalendarFileName)
-                : Strings.SettingsImportedVm_CalendarFailed;
+                ? ImportReportLine.Of(ImportReportKind.CalendarFailedKept, FailedCalendarFileName)
+                : ImportReportLine.Of(ImportReportKind.CalendarFailed);
         }
         AppendResultLine(profileDir, line);
     }
@@ -872,7 +869,7 @@ public static class SettingsImporter
         }
     }
 
-    private static void AppendResultLine(string profileDir, string line)
+    private static void AppendResultLine(string profileDir, ImportReportLine line)
     {
         var path = Path.Combine(profileDir, ResultFileName);
         try
@@ -881,8 +878,13 @@ public static class SettingsImporter
             // this is the calendar's alone, and must not announce a second import.
             var result = File.Exists(path)
                 ? JsonSerializer.Deserialize<SettingsImportResult>(File.ReadAllText(path)) ?? new SettingsImportResult { Succeeded = true }
-                : new SettingsImportResult { Succeeded = true, Heading = Strings.SettingsImportedVm_CalendarHeading };
-            result.Lines.Insert(Math.Max(0, result.Lines.Count - 1), line);
+                : new SettingsImportResult { Succeeded = true, CalendarOnly = true };
+            // Before the last line, which says where the backup is. A result from an older build keeps
+            // its lines as words; the calendar's then goes after them, as data like every new line.
+            if (result.Entries.Count > 0)
+                result.Entries.Insert(result.Entries.Count - 1, line);
+            else
+                result.Entries.Add(line);
             AtomicFile.WriteAllText(path, JsonSerializer.Serialize(result, Indented));
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

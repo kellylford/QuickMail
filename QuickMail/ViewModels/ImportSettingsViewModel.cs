@@ -33,7 +33,7 @@ public partial class ImportSettingsViewModel : ObservableObject
         try { bytes = System.IO.File.ReadAllBytes(bundlePath); }
         catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
         {
-            throw new SettingsBundleException(StringsHelper.Format(Strings.ImportSettingsVm_CouldNotOpen, ex.Message), ex);
+            throw new SettingsBundleException(ImportReportLine.Of(ImportReportKind.CouldNotOpen, ex.Message), ex);
         }
         var bundle = SettingsBundle.Open(new System.IO.MemoryStream(bytes));
         return new ImportSettingsViewModel(bytes, profileDir, SettingsImporter.Plan(bundle, profileDir));

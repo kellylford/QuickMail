@@ -49,7 +49,7 @@ public partial class ThemeManagerWindow : Window
             {
                 Title    = Strings.ThemeManager_ExportTitle,
                 FileName = suggestedName,
-                Filter   = $"{Strings.ThemeManager_FileType} (*.quickmailtheme)|*.quickmailtheme|{Strings.ThemeManager_AllFilesType} (*.*)|*.*",
+                Filter   = $"{Strings.ThemeManager_FileType} (*.quickmailtheme)|*.quickmailtheme|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
                 DefaultExt = ".quickmailtheme",
             };
             return dlg.ShowDialog(this) == true ? dlg.FileName : null;
@@ -59,7 +59,7 @@ public partial class ThemeManagerWindow : Window
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title  = Strings.ThemeManager_ImportTitle,
-                Filter = $"{Strings.ThemeManager_FileType} (*.quickmailtheme;*.json)|*.quickmailtheme;*.json|{Strings.ThemeManager_AllFilesType} (*.*)|*.*",
+                Filter = $"{Strings.ThemeManager_FileType} (*.quickmailtheme;*.json)|*.quickmailtheme;*.json|{Strings.MainWindow_AllFilesType} (*.*)|*.*",
             };
             return dlg.ShowDialog(this) == true ? dlg.FileName : null;
         };

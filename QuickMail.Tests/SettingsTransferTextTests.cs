@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
@@ -104,15 +105,17 @@ public sealed class SettingsTransferTextTests : IDisposable
     [Fact]
     public void EachAccountRowSaysWhatWillHappenInItsEnglish()
     {
-        string Row(ImportAccountOutcome outcome, string reason = "") =>
-            English(() => new ImportAccountRow { Source = Source("Work"), Outcome = outcome, Reason = reason }.ToString());
+        string Row(ImportAccountOutcome outcome, ImportAccountReason why = ImportAccountReason.None) =>
+            English(() => new ImportAccountRow { Source = Source("Work"), Outcome = outcome, Why = why }.ToString());
         Assert.Equal("Work, already on this computer, settings will be updated", Row(ImportAccountOutcome.Matched));
         Assert.Equal("Work, will be added", Row(ImportAccountOutcome.Added));
         Assert.Equal("Work, will be added; this computer also has this address as a different kind of account",
-            Row(ImportAccountOutcome.Added, English(() => Strings.ImportSettingsVm_ReasonOtherKind)));
+            Row(ImportAccountOutcome.Added, ImportAccountReason.OtherKind));
         Assert.Equal("Work, not on this computer and not in the file", Row(ImportAccountOutcome.NotInFile));
         Assert.Equal("Work, skipped: it matches more than one account on this computer",
-            Row(ImportAccountOutcome.Skipped, English(() => Strings.ImportSettingsVm_ReasonAmbiguous)));
+            Row(ImportAccountOutcome.Skipped, ImportAccountReason.Ambiguous));
+        Assert.Equal("Work, skipped: the account it belongs to is not being imported",
+            Row(ImportAccountOutcome.Skipped, ImportAccountReason.ParentNotImported));
     }
 
     private static SettingsImportPlan Plan(string device, DateTime exported, bool accounts, int added, int matched) => new()
@@ -126,7 +129,6 @@ public sealed class SettingsTransferTextTests : IDisposable
             .Concat(Enumerable.Range(0, matched).Select(_ => new ImportAccountRow { Source = Source("M"), Outcome = ImportAccountOutcome.Matched }))
             .ToList(),
         IdMap = new Dictionary<Guid, Guid>(),
-        CategoryLines = [],
     };
 
     private const string Replaces = " Importing replaces the other settings listed with the ones in the file. "
@@ -159,8 +161,9 @@ public sealed class SettingsTransferTextTests : IDisposable
             var failed = new SettingsImportResult { Succeeded = false, Lines = ["why"] };
             Assert.Equal("Settings Not Imported", failed.Title);
             Assert.StartsWith("Settings were not imported.", failed.Report, StringComparison.Ordinal);
-            var calendar = new SettingsImportResult { Succeeded = true, Heading = "h" };
+            var calendar = new SettingsImportResult { Succeeded = true, CalendarOnly = true };
             Assert.Equal("Local Calendar Imported", calendar.Title);
+            Assert.Equal("The Local Calendar from your imported settings.", calendar.Report);
             return 0;
         });
     }
@@ -223,9 +226,10 @@ public sealed class SettingsTransferTextTests : IDisposable
             ["Rules, saved views, flags and watched conversations: 2 rules and 0 saved views, replacing the 1 and 0 here",
              "Message templates: 1 template, replacing the 2 here"],
             plan.CategoryLines);
-        Assert.Contains("Rules, saved views, flags and watched conversations: 2 rules and 0 saved views, in place of the 1 and 0 here", result.Lines);
-        Assert.Contains("Message templates: 1 template, in place of the 2 here", result.Lines);
-        Assert.StartsWith("A copy of your previous settings is in the folder backup-", result.Lines[^1], StringComparison.Ordinal);
+        var lines = English(() => result.ReportLines);
+        Assert.Contains("Rules, saved views, flags and watched conversations: 2 rules and 0 saved views, in place of the 1 and 0 here", lines);
+        Assert.Contains("Message templates: 1 template, in place of the 2 here", lines);
+        Assert.StartsWith("A copy of your previous settings is in the folder backup-", lines[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -260,11 +264,164 @@ public sealed class SettingsTransferTextTests : IDisposable
         var laptop = NewDir("l2");
         var lines = With(UiLanguage.PseudoLocale, () =>
             SettingsImporter.Plan(SettingsBundle.Open(bundlePath), laptop).CategoryLines
-                .Concat(SettingsImporter.Apply(SettingsBundle.Open(bundlePath), laptop, new DateTime(2026, 12, 20)).Lines)
+                .Concat(SettingsImporter.Apply(SettingsBundle.Open(bundlePath), laptop, new DateTime(2026, 12, 20)).ReportLines)
                 .ToList());
         Assert.NotEmpty(lines);
         foreach (var text in lines)
             Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
+
+    /// <summary>A plan with every category and some sounds, from counts, as Plan makes it.</summary>
+    private static SettingsImportPlan EveryCategory() => new()
+    {
+        Manifest = new SettingsBundleManifest { Categories = [.. SettingsCategoryInfo.All.Select(c => c.Category)] },
+        Accounts = [],
+        IdMap = new Dictionary<Guid, Guid>(),
+        Categories =
+        [
+            new(SettingsCategory.Accounts, [2]),
+            new(SettingsCategory.RulesAndViews, [1, 2, 3, 0]),
+            new(SettingsCategory.AddressBook, [1, 2, 0, 1]),
+            new(SettingsCategory.Templates, [0, 1]),
+            new(SettingsCategory.Keyboard, [1, 0]),
+            new(SettingsCategory.Appearance, [2, 1]),
+            new(SettingsCategory.LocalCalendar, [1]),
+            new(SettingsCategory.Preferences, []),
+        ],
+        SoundsToAdd = 3,
+    };
+
+    // Word for word what the preview said before its text moved to Strings.resx.
+    [Fact]
+    public void ThePreviewLinesForEveryCategoryKeepTheirEnglish() =>
+        Assert.Equal(
+            ["Accounts and signatures: 2 accounts, none removed",
+             "Rules, saved views, flags and watched conversations: 1 rule and 2 saved views, replacing the 3 and 0 here",
+             "Address book: 1 contact and 2 groups, replacing the 0 and 1 here; synced contacts are kept",
+             "Message templates: 0 templates, replacing the 1 here",
+             "Keyboard shortcuts: 1 customized shortcut, replacing the 0 here",
+             "Themes and message list layout: 2 custom themes, replacing the 1 here",
+             "Local Calendar: 1 appointment, added or updated, never removed",
+             "Preferences and custom dictionary: replaced, including every sound scheme here, apart from settings that belong to this computer",
+             "Custom sounds: 3 sounds, added; any with the same name as one here keeps the one here"],
+            English(() => EveryCategory().CategoryLines));
+
+    // The report says the categories that replace something as done, from the same counts.
+    [Fact]
+    public void TheDoneLinesKeepTheirEnglish()
+    {
+        var plan = EveryCategory();
+        string Done(SettingsCategory category) => English(() => new ImportReportLine
+        {
+            Kind = ImportReportKind.Category, Category = category,
+            Counts = [.. plan.Categories.Single(c => c.Category == category).Counts],
+        }.ToText());
+        Assert.Equal("Rules, saved views, flags and watched conversations: 1 rule and 2 saved views, in place of the 3 and 0 here", Done(SettingsCategory.RulesAndViews));
+        Assert.Equal("Message templates: 0 templates, in place of the 1 here", Done(SettingsCategory.Templates));
+        Assert.Equal("Keyboard shortcuts: 1 customized shortcut, in place of the 0 here", Done(SettingsCategory.Keyboard));
+        Assert.Equal("Themes and message list layout: 2 custom themes, in place of the 1 here", Done(SettingsCategory.Appearance));
+    }
+
+    /// <summary>One line of every kind the report can hold, with the English it said before #1313.</summary>
+    public static TheoryData<ImportReportLine, string> EveryReportLine() => new()
+    {
+        { ImportReportLine.Of(ImportReportKind.Text, "As is."), "As is." },
+        { ImportReportLine.Of(ImportReportKind.Accounts, [1, 0]), "Accounts: 1 account added, 0 accounts updated." },
+        { ImportReportLine.Of(ImportReportKind.Accounts, [2, 1]), "Accounts: 2 accounts added, 1 account updated." },
+        { ImportReportLine.Of(ImportReportKind.AccountNotImported, [(int)ImportAccountReason.Ambiguous], "Work"),
+            "Work was not imported: it matches more than one account on this computer." },
+        { ImportReportLine.Of(ImportReportKind.AccountNotImported, [(int)ImportAccountReason.ParentNotImported], "Shared"),
+            "Shared was not imported: the account it belongs to is not being imported." },
+        { ImportReportLine.Of(ImportReportKind.Preferences), "Preferences and custom dictionary: updated. Settings that belong to this computer were kept." },
+        { ImportReportLine.Of(ImportReportKind.Sounds, [1, 0]), "Custom sounds: 1 sound added." },
+        { ImportReportLine.Of(ImportReportKind.Sounds, [0, 1]), "Custom sounds: 0 sounds added, 1 already here kept." },
+        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [1], "A"), "Turned off a rule for an account that is not on this computer: A." },
+        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [2], "A, B"), "Turned off rules for an account that is not on this computer: A, B." },
+        { ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, [1], "V"), "Removed folders of an account that is not on this computer from the saved view: V." },
+        { ImportReportLine.Of(ImportReportKind.AddressBook, [1, 2, 0]), "Address book: 1 contact, 2 groups." },
+        { ImportReportLine.Of(ImportReportKind.AddressBook, [2, 1, 1]),
+            "Address book: 2 contacts, 1 group. 1 group member synced from a server could not be found here and was left out." },
+        { ImportReportLine.Of(ImportReportKind.Calendar, [2, 1]), "Local Calendar: 2 appointments added, 1 updated." },
+        { ImportReportLine.Of(ImportReportKind.CalendarFailedKept, "pending-calendar.failed.ics"),
+            "Local Calendar: the appointments could not be added. They are kept in pending-calendar.failed.ics in your QuickMail data folder; File, Import Calendar File can bring them in." },
+        { ImportReportLine.Of(ImportReportKind.CalendarFailed), "Local Calendar: the appointments could not be added." },
+        { ImportReportLine.Of(ImportReportKind.BackupIn, "backup-1"), "A copy of your previous settings is in the folder backup-1 in your QuickMail data folder." },
+        { ImportReportLine.Of(ImportReportKind.CouldNotComplete, "Disk full."), "The import could not be completed. Disk full." },
+        { ImportReportLine.Of(ImportReportKind.CouldNotReadCurrent, "Denied."),
+            "Your current settings could not be read before importing, so nothing was changed. Denied." },
+        { ImportReportLine.Of(ImportReportKind.CouldNotCopyCurrent, "Denied."),
+            "Your current settings could not be copied before importing, so nothing was changed. Denied." },
+        { ImportReportLine.Of(ImportReportKind.FailedRestored, "backup-1", "Why."),
+            "The import failed and your previous settings were restored from backup-1. Why." },
+        { ImportReportLine.Of(ImportReportKind.FailedNotRestored, "rules.json, views.json", "backup-1", "Why."),
+            "The import failed, and these could not be put back: rules.json, views.json. Copy them back by hand from the folder backup-1 in your QuickMail data folder, with QuickMail closed. Why." },
+        { ImportReportLine.Of(ImportReportKind.NotASettingsFile), "This file could not be read as a QuickMail settings file." },
+        { ImportReportLine.Of(ImportReportKind.Damaged, "rules.json"), "This settings file is damaged: rules.json could not be read." },
+        { ImportReportLine.Of(ImportReportKind.MadeByNewer, ""), "This file was made by a newer version of QuickMail. Update QuickMail and try again." },
+        { ImportReportLine.Of(ImportReportKind.MadeByNewer, "9.9.9"), "This file was made by a newer version of QuickMail (9.9.9). Update QuickMail and try again." },
+        { ImportReportLine.Of(ImportReportKind.CouldNotOpen, "Gone."), "The file could not be opened. Gone." },
+    };
+
+    [Theory]
+    [MemberData(nameof(EveryReportLine))]
+    public void EveryReportLineKeepsItsEnglish(ImportReportLine line, string english) =>
+        Assert.Equal(english, English(line.ToText));
+
+    [Theory]
+    [MemberData(nameof(EveryReportLine))]
+    public void EveryReportLineIsReadInTheUiLanguage(ImportReportLine line, string english)
+    {
+        _ = english;
+        if (line.Kind == ImportReportKind.Text) return;   // given as is, by design
+        var text = With(UiLanguage.PseudoLocale, line.ToText);
+        Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
+
+    // The import runs at startup before the UI language is applied, and can change it: the result is
+    // written as data and worded only when the Settings Imported window reads it.
+    [Fact]
+    public void AResultWrittenInOneLanguageIsReadInTheOther()
+    {
+        var (_, result) = ImportTemplatesRulesAndViews();
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.AccountNotImported, [(int)ImportAccountReason.Ambiguous], "Work"));
+        var json = English(() => JsonSerializer.Serialize(result));
+        Assert.DoesNotContain("in place of", json, StringComparison.Ordinal);
+
+        var read = JsonSerializer.Deserialize<SettingsImportResult>(json)!;
+        var pseudo = With(UiLanguage.PseudoLocale, () => read.Report.Split(Environment.NewLine).Append(read.Title).ToList());
+        Assert.True(pseudo.Count > 4);
+        foreach (var text in pseudo)
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+
+        var english = English(() => read.Report);
+        Assert.StartsWith("Settings imported from DESKTOP." + Environment.NewLine, english, StringComparison.Ordinal);
+        Assert.Contains("Work was not imported: it matches more than one account on this computer.", english, StringComparison.Ordinal);
+    }
+
+    // A file from a build before #1313 kept its lines as words: they are shown as they were.
+    [Fact]
+    public void AResultFromAnOlderBuildStillReads()
+    {
+        var old = JsonSerializer.Deserialize<SettingsImportResult>(
+            """{"Succeeded":true,"DeviceName":"","BackupFolder":"b","Lines":["Old line."],"AccountsNeedingSignIn":[],"Heading":""}""")!;
+        Assert.Equal("Settings imported from another computer." + Environment.NewLine + "Old line.", English(() => old.Report));
+        Assert.Equal("Settings Imported", English(() => old.Title));
+
+        var calendar = JsonSerializer.Deserialize<SettingsImportResult>(
+            """{"Succeeded":true,"Lines":["Local Calendar: 1 appointment added, 0 updated."],"Heading":"The Local Calendar from your imported settings."}""")!;
+        Assert.Equal("Local Calendar Imported", English(() => calendar.Title));
+        Assert.Equal("The Local Calendar from your imported settings." + Environment.NewLine + "Local Calendar: 1 appointment added, 0 updated.",
+            English(() => calendar.Report));
+    }
+
+    // A line kind this build does not know (one from a newer build) is not read as anything.
+    [Fact]
+    public void AResultWithAnUnknownLineIsLeftUnread()
+    {
+        var profile = NewDir("unknown");
+        File.WriteAllText(Path.Combine(profile, SettingsImporter.ResultFileName),
+            """{"Succeeded":true,"Entries":[{"Kind":"SomethingNew","Category":"Templates","Counts":[],"Names":[]}]}""");
+        Assert.Null(SettingsImporter.TakeResult(profile));
     }
 
     [Theory]

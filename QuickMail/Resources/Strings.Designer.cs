@@ -28669,15 +28669,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to All files.
-        /// </summary>
-        public static string ThemeManager_AllFilesType {
-            get {
-                return ResourceManager.GetString("ThemeManager_AllFilesType", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to _Apply.
         /// </summary>
         public static string ThemeManager_Apply {
@@ -29182,15 +29173,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Theme changed to {0}..
-        /// </summary>
-        public static string ThemeManagerVm_ThemeChanged {
-            get {
-                return ResourceManager.GetString("ThemeManagerVm_ThemeChanged", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Also configurable in File → Settings → Keyboard Shortcuts..
         /// </summary>
         public static string ViewManager_AlsoInSettings {
@@ -29533,56 +29515,11 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to All Archive.
-        /// </summary>
-        public static string ViewManagerVm_AllArchive {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllArchive", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to all days.
         /// </summary>
         public static string ViewManagerVm_AllDays {
             get {
                 return ResourceManager.GetString("ViewManagerVm_AllDays", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Drafts.
-        /// </summary>
-        public static string ViewManagerVm_AllDrafts {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllDrafts", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Flagged.
-        /// </summary>
-        public static string ViewManagerVm_AllFlagged {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllFlagged", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Inboxes.
-        /// </summary>
-        public static string ViewManagerVm_AllInboxes {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllInboxes", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Mail.
-        /// </summary>
-        public static string ViewManagerVm_AllMail {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllMail", resourceCulture);
             }
         }
         
@@ -29601,33 +29538,6 @@ namespace QuickMail.Resources {
         public static string ViewManagerVm_AllMailForOneAccount {
             get {
                 return ResourceManager.GetString("ViewManagerVm_AllMailForOneAccount", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Sent.
-        /// </summary>
-        public static string ViewManagerVm_AllSent {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllSent", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All Trash.
-        /// </summary>
-        public static string ViewManagerVm_AllTrash {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllTrash", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Watched Conversations.
-        /// </summary>
-        public static string ViewManagerVm_AllWatched {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_AllWatched", resourceCulture);
             }
         }
         
@@ -29776,78 +29686,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to With Attachments.
-        /// </summary>
-        public static string ViewManagerVm_FilterAttachments {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterAttachments", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Flagged.
-        /// </summary>
-        public static string ViewManagerVm_FilterFlagged {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterFlagged", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Forwarded.
-        /// </summary>
-        public static string ViewManagerVm_FilterForwarded {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterForwarded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Read.
-        /// </summary>
-        public static string ViewManagerVm_FilterRead {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterRead", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Replied.
-        /// </summary>
-        public static string ViewManagerVm_FilterReplied {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterReplied", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to To Me.
-        /// </summary>
-        public static string ViewManagerVm_FilterToMe {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterToMe", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unread.
-        /// </summary>
-        public static string ViewManagerVm_FilterUnread {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterUnread", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Watched.
-        /// </summary>
-        public static string ViewManagerVm_FilterWatched {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_FilterWatched", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to last {0} days.
         /// </summary>
         public static string ViewManagerVm_LastDays_One {
@@ -29902,42 +29740,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Conversations.
-        /// </summary>
-        public static string ViewManagerVm_ModeConversations {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_ModeConversations", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to From.
-        /// </summary>
-        public static string ViewManagerVm_ModeFrom {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_ModeFrom", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Messages.
-        /// </summary>
-        public static string ViewManagerVm_ModeMessages {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_ModeMessages", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to To.
-        /// </summary>
-        public static string ViewManagerVm_ModeTo {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_ModeTo", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to (no folders).
         /// </summary>
         public static string ViewManagerVm_NoFolders {
@@ -29965,56 +29767,11 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A → Z.
-        /// </summary>
-        public static string ViewManagerVm_SortAToZ {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_SortAToZ", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Fewest Messages.
-        /// </summary>
-        public static string ViewManagerVm_SortFewestMessages {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_SortFewestMessages", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Most Messages.
-        /// </summary>
-        public static string ViewManagerVm_SortMostMessages {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_SortMostMessages", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Newest First.
         /// </summary>
         public static string ViewManagerVm_SortNewestFirst {
             get {
                 return ResourceManager.GetString("ViewManagerVm_SortNewestFirst", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Oldest First.
-        /// </summary>
-        public static string ViewManagerVm_SortOldestFirst {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_SortOldestFirst", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Z → A.
-        /// </summary>
-        public static string ViewManagerVm_SortZToA {
-            get {
-                return ResourceManager.GetString("ViewManagerVm_SortZToA", resourceCulture);
             }
         }
         
