@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -39,7 +40,7 @@ public partial class ImageDescriptionDialog : Window
 
         if (existing is not null)
         {
-            Title = "Image Properties";
+            Title = Strings.ImageDescription_PropertiesTitle;
             RemoveButton.Visibility = Visibility.Visible;
             AltBox.Text = existing.Alt ?? string.Empty;
             DecorativeBox.IsChecked = existing.IsDecorative;
@@ -47,7 +48,7 @@ public partial class ImageDescriptionDialog : Window
 
         if (offerShrinkFromWidth is { } width && width > ImageProcessing.ShrinkThreshold)
         {
-            ShrinkBox.Content = $"_Shrink to {ImageProcessing.ShrinkThreshold} pixels wide (it is {width})";
+            ShrinkBox.Content = ShrinkLabel(width);
             ShrinkBox.Visibility = Visibility.Visible;
         }
 
@@ -59,6 +60,11 @@ public partial class ImageDescriptionDialog : Window
         };
         Closed += (_, _) => Completed?.Invoke(_result);
     }
+
+    /// <summary>The Shrink check box's label for a picture <paramref name="width"/> pixels wide.</summary>
+    internal static string ShrinkLabel(int width) =>
+        StringsHelper.Count(ImageProcessing.ShrinkThreshold,
+            Strings.ImageDescription_Shrink_One, Strings.ImageDescription_Shrink_Other, width);
 
     private void UpdateState()
     {

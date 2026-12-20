@@ -3667,6 +3667,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to OK.
+        /// </summary>
+        public static string Common_Ok {
+            get {
+                return ResourceManager.GetString("Common_Ok", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Add Attachments….
         /// </summary>
         public static string Compose_AddAttachmentsMenu {
@@ -8194,6 +8203,87 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Close.
+        /// </summary>
+        public static string FormattingList_Close {
+            get {
+                return ResourceManager.GetString("FormattingList_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string ForwardAttachment_Cancel {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Forward.
+        /// </summary>
+        public static string ForwardAttachment_Forward {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_Forward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachments.
+        /// </summary>
+        public static string ForwardAttachment_ListName {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_ListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File name: {0}.
+        /// </summary>
+        public static string ForwardAttachment_PropertiesFileName {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_PropertiesFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Size: {0}.
+        /// </summary>
+        public static string ForwardAttachment_PropertiesSize {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_PropertiesSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachment Properties.
+        /// </summary>
+        public static string ForwardAttachment_PropertiesTitle {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_PropertiesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type: {0}.
+        /// </summary>
+        public static string ForwardAttachment_PropertiesType {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_PropertiesType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Include Attachments.
+        /// </summary>
+        public static string ForwardAttachment_Title {
+            get {
+                return ResourceManager.GetString("ForwardAttachment_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Go to Date.
         /// </summary>
         public static string GoToDate_CommandGo {
@@ -8262,6 +8352,123 @@ namespace QuickMail.Resources {
         public static string GoToDateVm_ChooseDate {
             get {
                 return ResourceManager.GetString("GoToDateVm_ChooseDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to group.
+        /// </summary>
+        public static string GrabAddresses_AddToGroup {
+            get {
+                return ResourceManager.GetString("GrabAddresses_AddToGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create new group.
+        /// </summary>
+        public static string GrabAddresses_CreateNewGroup {
+            get {
+                return ResourceManager.GetString("GrabAddresses_CreateNewGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a name for the new group..
+        /// </summary>
+        public static string GrabAddresses_EnterGroupName {
+            get {
+                return ResourceManager.GetString("GrabAddresses_EnterGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A group named &quot;{0}&quot; already exists. Enter a different name, or pick the existing group from the list..
+        /// </summary>
+        public static string GrabAddresses_GroupExists {
+            get {
+                return ResourceManager.GetString("GrabAddresses_GroupExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group.
+        /// </summary>
+        public static string GrabAddresses_GroupName {
+            get {
+                return ResourceManager.GetString("GrabAddresses_GroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select addresses to add to your address book:.
+        /// </summary>
+        public static string GrabAddresses_Instructions {
+            get {
+                return ResourceManager.GetString("GrabAddresses_Instructions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Addresses from message.
+        /// </summary>
+        public static string GrabAddresses_ListName {
+            get {
+                return ResourceManager.GetString("GrabAddresses_ListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New group name:.
+        /// </summary>
+        public static string GrabAddresses_NewGroupNameLabel {
+            get {
+                return ResourceManager.GetString("GrabAddresses_NewGroupNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New group name.
+        /// </summary>
+        public static string GrabAddresses_NewGroupNameName {
+            get {
+                return ResourceManager.GetString("GrabAddresses_NewGroupNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string GrabAddresses_Save {
+            get {
+                return ResourceManager.GetString("GrabAddresses_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save addresses. See the log for details..
+        /// </summary>
+        public static string GrabAddresses_SaveFailed {
+            get {
+                return ResourceManager.GetString("GrabAddresses_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save selected addresses.
+        /// </summary>
+        public static string GrabAddresses_SaveName {
+            get {
+                return ResourceManager.GetString("GrabAddresses_SaveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to Address Book.
+        /// </summary>
+        public static string GrabAddresses_Title {
+            get {
+                return ResourceManager.GetString("GrabAddresses_Title", resourceCulture);
             }
         }
         
@@ -8586,6 +8793,69 @@ namespace QuickMail.Resources {
         public static string Groups_Renamed {
             get {
                 return ResourceManager.GetString("Groups_Renamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Alternative text:.
+        /// </summary>
+        public static string ImageDescription_AltLabel {
+            get {
+                return ResourceManager.GetString("ImageDescription_AltLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Decorative image (no description).
+        /// </summary>
+        public static string ImageDescription_Decorative {
+            get {
+                return ResourceManager.GetString("ImageDescription_Decorative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image Properties.
+        /// </summary>
+        public static string ImageDescription_PropertiesTitle {
+            get {
+                return ResourceManager.GetString("ImageDescription_PropertiesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Remove Image.
+        /// </summary>
+        public static string ImageDescription_Remove {
+            get {
+                return ResourceManager.GetString("ImageDescription_Remove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Shrink to {0} pixel wide (it is {1}).
+        /// </summary>
+        public static string ImageDescription_Shrink_One {
+            get {
+                return ResourceManager.GetString("ImageDescription_Shrink_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Shrink to {0} pixels wide (it is {1}).
+        /// </summary>
+        public static string ImageDescription_Shrink_Other {
+            get {
+                return ResourceManager.GetString("ImageDescription_Shrink_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image Description.
+        /// </summary>
+        public static string ImageDescription_Title {
+            get {
+                return ResourceManager.GetString("ImageDescription_Title", resourceCulture);
             }
         }
         
@@ -9117,6 +9387,24 @@ namespace QuickMail.Resources {
         public static string ImportSettingsVm_Themes_Other {
             get {
                 return ResourceManager.GetString("ImportSettingsVm_Themes_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Display text:.
+        /// </summary>
+        public static string InsertLink_DisplayTextLabel {
+            get {
+                return ResourceManager.GetString("InsertLink_DisplayTextLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _URL:.
+        /// </summary>
+        public static string InsertLink_UrlLabel {
+            get {
+                return ResourceManager.GetString("InsertLink_UrlLabel", resourceCulture);
             }
         }
         
@@ -20443,6 +20731,78 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Message preview.
+        /// </summary>
+        public static string MarkdownPreview_BodyName {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_BodyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Preview.
+        /// </summary>
+        public static string MarkdownPreview_CmdClose {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not open the link..
+        /// </summary>
+        public static string MarkdownPreview_CouldNotOpenLink {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_CouldNotOpenLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview — {0}.
+        /// </summary>
+        public static string MarkdownPreview_DocumentTitle {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_DocumentTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview.
+        /// </summary>
+        public static string MarkdownPreview_DocumentTitleNoSubject {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_DocumentTitleNoSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No content to preview..
+        /// </summary>
+        public static string MarkdownPreview_NoContent {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_NoContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — Preview — QuickMail.
+        /// </summary>
+        public static string MarkdownPreview_Title {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compose — Preview — QuickMail.
+        /// </summary>
+        public static string MarkdownPreview_TitleNoSubject {
+            get {
+                return ResourceManager.GetString("MarkdownPreview_TitleNoSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Message body.
         /// </summary>
         public static string MessageBody_FocusLabel {
@@ -29020,15 +29380,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to OK.
-        /// </summary>
-        public static string SoundSchemeName_OK {
-            get {
-                return ResourceManager.GetString("SoundSchemeName_OK", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to {0} new event is added.
         /// </summary>
         public static string SoundSchemeUpdate_Added_One {
@@ -29718,6 +30069,105 @@ namespace QuickMail.Resources {
         public static string Tabs_Opened {
             get {
                 return ResourceManager.GetString("Tabs_Opened", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string TemplatePicker_Cancel {
+            get {
+                return ResourceManager.GetString("TemplatePicker_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string TemplatePicker_CancelName {
+            get {
+                return ResourceManager.GetString("TemplatePicker_CancelName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Insert.
+        /// </summary>
+        public static string TemplatePicker_Insert {
+            get {
+                return ResourceManager.GetString("TemplatePicker_Insert", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert selected template.
+        /// </summary>
+        public static string TemplatePicker_InsertName {
+            get {
+                return ResourceManager.GetString("TemplatePicker_InsertName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Templates.
+        /// </summary>
+        public static string TemplatePicker_ListName {
+            get {
+                return ResourceManager.GetString("TemplatePicker_ListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Template search.
+        /// </summary>
+        public static string TemplatePicker_SearchName {
+            get {
+                return ResourceManager.GetString("TemplatePicker_SearchName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Template.
+        /// </summary>
+        public static string TemplatePicker_Title {
+            get {
+                return ResourceManager.GetString("TemplatePicker_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} template.
+        /// </summary>
+        public static string TemplatePickerVm_Count_One {
+            get {
+                return ResourceManager.GetString("TemplatePickerVm_Count_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} templates.
+        /// </summary>
+        public static string TemplatePickerVm_Count_Other {
+            get {
+                return ResourceManager.GetString("TemplatePickerVm_Count_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} template matching &apos;{1}&apos;.
+        /// </summary>
+        public static string TemplatePickerVm_CountMatching_One {
+            get {
+                return ResourceManager.GetString("TemplatePickerVm_CountMatching_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} templates matching &apos;{1}&apos;.
+        /// </summary>
+        public static string TemplatePickerVm_CountMatching_Other {
+            get {
+                return ResourceManager.GetString("TemplatePickerVm_CountMatching_Other", resourceCulture);
             }
         }
         

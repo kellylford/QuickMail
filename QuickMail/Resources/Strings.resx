@@ -46,7 +46,11 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name.</comment>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+    <comment>An OK button. No access key: Enter is its key, as in Windows' own dialogs. Used by the Image Description window (puts the picture in with its description) and the Insert Link window (inserts the link). Also used by the sound scheme name window (uses the name typed).</comment>
   </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
@@ -7627,7 +7631,7 @@
   </data>
   <data name="Compose_FormattingToolbarName" xml:space="preserve">
     <value>Formatting</value>
-    <comment>Compose window: screen reader name of the formatting toolbar, shown in HTML mode.</comment>
+    <comment>Compose window: screen reader name of the formatting toolbar, shown in HTML mode. Also used by the Formatting window (opened from the compose window): its title, and the screen reader name of its list of the formatting at the cursor.</comment>
   </data>
   <data name="Compose_BoldButton" xml:space="preserve">
     <value>B</value>
@@ -7739,7 +7743,7 @@
   </data>
   <data name="Compose_LinkTip" xml:space="preserve">
     <value>Insert Link</value>
-    <comment>Compose window, formatting toolbar: tooltip of the Link button. Windows adds the shortcut after it in parentheses.</comment>
+    <comment>Compose window, formatting toolbar: tooltip of the Link button. Windows adds the shortcut after it in parentheses. Also used by the Insert Link window as its title.</comment>
   </data>
   <data name="Compose_ImageButton" xml:space="preserve">
     <value>Image</value>
@@ -11754,7 +11758,7 @@
   </data>
   <data name="CommandPalette_Title" xml:space="preserve">
     <value>Command Palette</value>
-    <comment>Command palette: window title. Every window's palette uses it.</comment>
+    <comment>Command palette: window title. Every window's palette uses it. Also the name of the command that opens the palette in the message preview window's own palette.</comment>
   </data>
   <data name="CommandPalette_FilterName" xml:space="preserve">
     <value>Filter commands</value>
@@ -13846,6 +13850,207 @@
     <value>{0} was not imported.</value>
     <comment>Settings Imported report: a line for an account left out, for a reason this version of QuickMail cannot name. {0} is the account's name. Word it as SettingsImportedVm_AccountNotImported without the reason.</comment>
   </data>
+  <!-- Compose dialogs: Formatting, Include Attachments, Add to Address Book, Image Description, Insert Link, message preview, Insert Template (#1313). -->
+  <data name="FormattingList_Close" xml:space="preserve">
+    <value>_Close</value>
+    <comment>Formatting window (lists the formatting at the cursor in a new message): button that closes it. The underscore marks the access key, which must be unique among these: Close.</comment>
+  </data>
+  <data name="ForwardAttachment_Title" xml:space="preserve">
+    <value>Include Attachments</value>
+    <comment>Include Attachments window (opened by Forward on a message with attachments): window title, and the window's screen reader name.</comment>
+  </data>
+  <data name="ForwardAttachment_ListName" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Include Attachments window: screen reader name of the list of check boxes, one per attachment.</comment>
+  </data>
+  <data name="ForwardAttachment_Forward" xml:space="preserve">
+    <value>_Forward</value>
+    <comment>Include Attachments window: button that forwards the message with the checked attachments. The underscore marks the access key, which must be unique among these: Forward, Cancel.</comment>
+  </data>
+  <data name="ForwardAttachment_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Include Attachments window: button that cancels forwarding. The underscore marks the access key, which must be unique among these: Forward, Cancel.</comment>
+  </data>
+  <data name="ForwardAttachment_PropertiesTitle" xml:space="preserve">
+    <value>Attachment Properties</value>
+    <comment>Include Attachments window: title of the box Alt+Enter shows for the focused attachment. AttachmentPropertiesBuilder shows the same title; reuse this key when it is converted.</comment>
+  </data>
+  <data name="ForwardAttachment_PropertiesFileName" xml:space="preserve">
+    <value>File name: {0}</value>
+    <comment>Include Attachments window, Attachment Properties box: first line. {0} is the attachment's file name.</comment>
+  </data>
+  <data name="ForwardAttachment_PropertiesSize" xml:space="preserve">
+    <value>Size: {0}</value>
+    <comment>Include Attachments window, Attachment Properties box: second line. {0} is the size with its unit, for example 2.4 MB.</comment>
+  </data>
+  <data name="ForwardAttachment_PropertiesType" xml:space="preserve">
+    <value>Type: {0}</value>
+    <comment>Include Attachments window, Attachment Properties box: third line. {0} is the MIME type, for example application/pdf; it is not translated.</comment>
+  </data>
+  <data name="GrabAddresses_Title" xml:space="preserve">
+    <value>Add to Address Book</value>
+    <comment>Add to Address Book window (lists the addresses in a message): window title.</comment>
+  </data>
+  <data name="GrabAddresses_Instructions" xml:space="preserve">
+    <value>Select addresses to add to your address book:</value>
+    <comment>Add to Address Book window: text above the list of addresses, one check box each.</comment>
+  </data>
+  <data name="GrabAddresses_ListName" xml:space="preserve">
+    <value>Addresses from message</value>
+    <comment>Add to Address Book window: screen reader name of the list of addresses.</comment>
+  </data>
+  <data name="GrabAddresses_AddToGroup" xml:space="preserve">
+    <value>Add to group</value>
+    <comment>Add to Address Book window: check box that also adds the chosen addresses to the group picked below it. No access key, as before.</comment>
+  </data>
+  <data name="GrabAddresses_GroupName" xml:space="preserve">
+    <value>Group</value>
+    <comment>Add to Address Book window: screen reader name of the list of groups under Add to group. It has no visible label.</comment>
+  </data>
+  <data name="GrabAddresses_CreateNewGroup" xml:space="preserve">
+    <value>Create new group</value>
+    <comment>Add to Address Book window: the last item in the list of groups; choosing it makes a new group with the name typed below.</comment>
+  </data>
+  <data name="GrabAddresses_NewGroupNameLabel" xml:space="preserve">
+    <value>New group name:</value>
+    <comment>Add to Address Book window: text above the box where a new group's name is typed.</comment>
+  </data>
+  <data name="GrabAddresses_NewGroupNameName" xml:space="preserve">
+    <value>New group name</value>
+    <comment>Add to Address Book window: screen reader name of the box where a new group's name is typed. Use the same words as GrabAddresses_NewGroupNameLabel.</comment>
+  </data>
+  <data name="GrabAddresses_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Add to Address Book window: button that adds the checked addresses. The underscore marks the access key, which must be unique among these: Save.</comment>
+  </data>
+  <data name="GrabAddresses_SaveName" xml:space="preserve">
+    <value>Save selected addresses</value>
+    <comment>Add to Address Book window: screen reader name of the Save button. The visible text is GrabAddresses_Save.</comment>
+  </data>
+  <data name="GrabAddresses_EnterGroupName" xml:space="preserve">
+    <value>Enter a name for the new group.</value>
+    <comment>Add to Address Book window: spoken when Save is pressed with Create new group chosen and no name typed.</comment>
+  </data>
+  <data name="GrabAddresses_GroupExists" xml:space="preserve">
+    <value>A group named "{0}" already exists. Enter a different name, or pick the existing group from the list.</value>
+    <comment>Add to Address Book window: spoken when the new group's name is already taken. {0} is the name typed.</comment>
+  </data>
+  <data name="GrabAddresses_SaveFailed" xml:space="preserve">
+    <value>Could not save addresses. See the log for details.</value>
+    <comment>Add to Address Book window: spoken when saving the addresses failed.</comment>
+  </data>
+  <data name="ImageDescription_Title" xml:space="preserve">
+    <value>Image Description</value>
+    <comment>Image Description window (opened when a picture is put into a new message): window title.</comment>
+  </data>
+  <data name="ImageDescription_PropertiesTitle" xml:space="preserve">
+    <value>Image Properties</value>
+    <comment>Image Description window: its title when it is opened for a picture already in the message.</comment>
+  </data>
+  <data name="ImageDescription_AltLabel" xml:space="preserve">
+    <value>_Alternative text:</value>
+    <comment>Image Description window: label of the box for the picture's description, sent as its alt text. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
+  </data>
+  <data name="ImageDescription_Decorative" xml:space="preserve">
+    <value>_Decorative image (no description)</value>
+    <comment>Image Description window: check box that sends the picture with no description. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
+  </data>
+  <data name="ImageDescription_Shrink_One" xml:space="preserve">
+    <value>_Shrink to {0} pixel wide (it is {1})</value>
+    <comment>Image Description window: check box shown when the picture is wider than the limit. {0} is the limit (1600, so this form is not shown in English); {1} is the picture's width in pixels. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
+  </data>
+  <data name="ImageDescription_Shrink_Other" xml:space="preserve">
+    <value>_Shrink to {0} pixels wide (it is {1})</value>
+    <comment>Image Description window: check box shown when the picture is wider than the limit. {0} is the limit in pixels (1600); {1} is the picture's width in pixels. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
+  </data>
+  <data name="ImageDescription_Remove" xml:space="preserve">
+    <value>_Remove Image</value>
+    <comment>Image Description window: button, shown only for a picture already in the message, that takes it out. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
+  </data>
+  <data name="InsertLink_UrlLabel" xml:space="preserve">
+    <value>_URL:</value>
+    <comment>Insert Link window (from a new message): label of the box for the web or email address. The underscore marks the access key, which must be unique among these: URL, Display text.</comment>
+  </data>
+  <data name="InsertLink_DisplayTextLabel" xml:space="preserve">
+    <value>_Display text:</value>
+    <comment>Insert Link window: label of the box for the words the link shows. The underscore marks the access key, which must be unique among these: URL, Display text.</comment>
+  </data>
+  <data name="MarkdownPreview_Title" xml:space="preserve">
+    <value>{0} — Preview — QuickMail</value>
+    <comment>Message preview window (F8 in a new message): window title. {0} is the message's subject.</comment>
+  </data>
+  <data name="MarkdownPreview_TitleNoSubject" xml:space="preserve">
+    <value>Compose — Preview — QuickMail</value>
+    <comment>Message preview window: window title when the message has no subject. "Compose" stands for the new message.</comment>
+  </data>
+  <data name="MarkdownPreview_BodyName" xml:space="preserve">
+    <value>Message preview</value>
+    <comment>Message preview window: screen reader name of the rendered message.</comment>
+  </data>
+  <data name="MarkdownPreview_DocumentTitle" xml:space="preserve">
+    <value>Preview — {0}</value>
+    <comment>Message preview window: title of the rendered page, which a screen reader can read. {0} is the message's subject.</comment>
+  </data>
+  <data name="MarkdownPreview_DocumentTitleNoSubject" xml:space="preserve">
+    <value>Preview</value>
+    <comment>Message preview window: title of the rendered page when the message has no subject.</comment>
+  </data>
+  <data name="MarkdownPreview_NoContent" xml:space="preserve">
+    <value>No content to preview.</value>
+    <comment>Message preview window: shown in place of the message when it has no text yet.</comment>
+  </data>
+  <data name="MarkdownPreview_CmdClose" xml:space="preserve">
+    <value>Close Preview</value>
+    <comment>Command palette of the message preview window (Ctrl+Shift+P): the command that closes the preview.</comment>
+  </data>
+  <data name="MarkdownPreview_CouldNotOpenLink" xml:space="preserve">
+    <value>Could not open the link.</value>
+    <comment>Message preview window: box shown when an activated link could not be opened. The same sentence the message window writes for a link (not yet in this file).</comment>
+  </data>
+  <data name="TemplatePicker_Title" xml:space="preserve">
+    <value>Insert Template</value>
+    <comment>Insert Template window (from a new message): window title.</comment>
+  </data>
+  <data name="TemplatePicker_SearchName" xml:space="preserve">
+    <value>Template search</value>
+    <comment>Insert Template window: screen reader name of the box at the top that filters the templates by title. It has no visible label.</comment>
+  </data>
+  <data name="TemplatePicker_Insert" xml:space="preserve">
+    <value>_Insert</value>
+    <comment>Insert Template window: button that puts the chosen template into the message. The underscore marks the access key, which must be unique among these: Insert, Cancel.</comment>
+  </data>
+  <data name="TemplatePicker_InsertName" xml:space="preserve">
+    <value>Insert selected template</value>
+    <comment>Insert Template window: screen reader name of the Insert button. The visible text is TemplatePicker_Insert.</comment>
+  </data>
+  <data name="TemplatePicker_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Insert Template window: button that closes it without inserting. The underscore marks the access key, which must be unique among these: Insert, Cancel.</comment>
+  </data>
+  <data name="TemplatePicker_CancelName" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Insert Template window: screen reader name of the Cancel button. The visible text is TemplatePicker_Cancel.</comment>
+  </data>
+  <data name="TemplatePicker_ListName" xml:space="preserve">
+    <value>Templates</value>
+    <comment>Insert Template window: screen reader name of the list of templates.</comment>
+  </data>
+  <data name="TemplatePickerVm_Count_One" xml:space="preserve">
+    <value>{0} template</value>
+    <comment>Insert Template window: spoken when the list changes and no search is typed. {0} is the number of templates (1).</comment>
+  </data>
+  <data name="TemplatePickerVm_Count_Other" xml:space="preserve">
+    <value>{0} templates</value>
+    <comment>Insert Template window: spoken when the list changes and no search is typed. {0} is the number of templates.</comment>
+  </data>
+  <data name="TemplatePickerVm_CountMatching_One" xml:space="preserve">
+    <value>{0} template matching '{1}'</value>
+    <comment>Insert Template window: spoken as a search is typed. {0} is the number of templates found (1); {1} is the search text.</comment>
+  </data>
+  <data name="TemplatePickerVm_CountMatching_Other" xml:space="preserve">
+    <value>{0} templates matching '{1}'</value>
+    <comment>Insert Template window: spoken as a search is typed. {0} is the number of templates found; {1} is the search text.</comment>
+  </data>
   <!-- Sound Scheme Gallery, sound scheme name, Update Sound Scheme and Sound Tutorial windows (#1313). -->
   <data name="SoundGallery_Title" xml:space="preserve">
     <value>Sound Scheme Gallery</value>
@@ -13986,10 +14191,6 @@
   <data name="SoundSchemeName_NameName" xml:space="preserve">
     <value>Name</value>
     <comment>Sound scheme name window: screen reader name of the name box. Use the same words as SoundSchemeName_Name, without the underscore and the colon.</comment>
-  </data>
-  <data name="SoundSchemeName_OK" xml:space="preserve">
-    <value>OK</value>
-    <comment>Sound scheme name window: button that uses the name typed. No access key: Enter is its key.</comment>
   </data>
   <data name="SoundSchemeUpdate_Title" xml:space="preserve">
     <value>Update Sound Scheme</value>
