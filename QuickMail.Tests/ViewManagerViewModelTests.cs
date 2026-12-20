@@ -441,3 +441,48 @@ public class ViewManagerWindowTests
         window.Close();
     }
 }
+
+/// <summary>
+/// The View Manager and Save View windows are unowned (#1307), so MainWindow does by hand what an
+/// owner would. Read from the source: the steps need the real main window and a modal loop, which
+/// the input harness can't host.
+/// </summary>
+public class ViewManagerUnownedDialogSourceTests
+{
+    private static string OpenViewManagerSource()
+    {
+        string? source = null;
+        for (var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory); dir != null && source == null; dir = dir.Parent)
+        {
+            var path = System.IO.Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
+            if (System.IO.File.Exists(path)) source = System.IO.File.ReadAllText(path);
+        }
+        Assert.NotNull(source);
+        var start = source!.IndexOf("private void OpenViewManager(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "OpenViewManager not found.");
+        var end = source.IndexOf("var shownViewGone", start, StringComparison.Ordinal);
+        Assert.True(end > start, "the end of OpenViewManager's dialog handling not found.");
+        return source[start..end];
+    }
+
+    [Fact]
+    public void ADialogThatWasNeverClosedIsClosedInTheFinally()
+    {
+        // A window joins Application.Windows when it is made; one never shown or closed keeps the
+        // process alive (#252).
+        var body = OpenViewManagerSource();
+        Assert.Contains("dialog.Closed += OnDialogClosed;", body);
+        Assert.Contains("if (!dialogClosed) dialog.Close();", body);
+        Assert.True(body.IndexOf("finally", StringComparison.Ordinal) < body.IndexOf("if (!dialogClosed) dialog.Close();", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheDialogOpensOverTheMainWindowAndFollowsItsState()
+    {
+        var body = OpenViewManagerSource();
+        Assert.DoesNotContain("Owner =", body);
+        Assert.Contains("PlaceOverThisWindow(dialog);", body);
+        Assert.Contains("dialog.StateChanged += FollowDialogState;", body);
+        Assert.Contains("if (dialog.WindowState == WindowState.Minimized) dialog.WindowState = WindowState.Normal;", body);
+    }
+}

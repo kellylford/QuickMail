@@ -20,9 +20,19 @@ namespace QuickMail.Helpers;
 /// the list itself is not reported as focused on the way. Shift+F10's focus repair still focuses the
 /// list itself, as it needs an element at once, and this then moves on to the row.
 /// </para>
+///
+/// <para>
+/// A row the list has not made yet is waited for, but only for one pass of the list making its rows,
+/// at most <see cref="RowWait"/>, and only while focus is still where it was or in the list. A wait
+/// with no end would pull focus back to an old row whenever the list next made rows, long after the
+/// user had moved on.
+/// </para>
 /// </summary>
 internal static class ListRowFocus
 {
+    /// <summary>The longest a call waits for the list to make the row it is after.</summary>
+    internal static readonly TimeSpan RowWait = TimeSpan.FromSeconds(2);
+
     public static readonly DependencyProperty FocusSelectedRowOnEntryProperty =
         DependencyProperty.RegisterAttached(
             "FocusSelectedRowOnEntry", typeof(bool), typeof(ListRowFocus),
@@ -44,10 +54,12 @@ internal static class ListRowFocus
     private static void OnListGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (sender is not ListBox list) return;
+        // Focus arriving anywhere in a list with nothing selected selects the first row, on the list
+        // itself or on a row, so there is always a selection for the arrow keys to move.
         if (list.SelectedIndex < 0 && list.Items.Count > 0)
             list.SelectedIndex = 0;
 
-        // Only focus on the list itself; focus arriving on a row needs nothing.
+        // Only focus on the list itself is moved on; focus arriving on a row stays there.
         if (!ReferenceEquals(e.NewFocus, list)) return;
 
         // Input priority: after the data binding, layout and rendering WPF has queued, so a list just
@@ -69,6 +81,16 @@ internal static class ListRowFocus
     private static bool IsOnListItself(ListBox list) => ReferenceEquals(Keyboard.FocusedElement, list);
 
     /// <summary>
+    /// While focus is still where it is now, or has gone into the list: a key pressed meanwhile
+    /// (Ctrl+1 then Ctrl+2), a box opened or a click elsewhere has the last word.
+    /// </summary>
+    private static Func<bool> WhileFocusStays(ListBox list)
+    {
+        var from = Keyboard.FocusedElement;
+        return () => ReferenceEquals(Keyboard.FocusedElement, from) || list.IsKeyboardFocusWithin;
+    }
+
+    /// <summary>
     /// Puts focus on the list's selected row now, selecting the first row if none is. An empty list
     /// takes focus itself.
     /// </summary>
@@ -77,11 +99,7 @@ internal static class ListRowFocus
         if (list.Items.Count == 0) { list.Focus(); return; }
         if (list.SelectedIndex < 0) list.SelectedIndex = 0;
         if (list.SelectedItem is not { } item) return;
-        // If the row has to wait for the list to make it, it is still wanted only while focus is where
-        // it was or in the list: a key pressed meanwhile (Ctrl+1 then Ctrl+2) has the last word.
-        var from = Keyboard.FocusedElement;
-        FocusRow(list, item, stillWanted: () =>
-            ReferenceEquals(Keyboard.FocusedElement, from) || list.IsKeyboardFocusWithin);
+        FocusRow(list, item, WhileFocusStays(list));
         // No row yet (the list is being rebuilt): the list itself meanwhile, so the key is not lost.
         if (!list.IsKeyboardFocusWithin) list.Focus();
     }
@@ -90,17 +108,26 @@ internal static class ListRowFocus
     public static void FocusRow(ListBox list, int index)
     {
         if (index < 0 || index >= list.Items.Count) { list.Focus(); return; }
-        FocusRow(list, list.Items[index]!);
+        FocusRow(list, list.Items[index]!, WhileFocusStays(list));
     }
+
+    /// <summary>Puts focus on <paramref name="item"/>'s row, while focus stays where it is now.</summary>
+    public static void FocusRow(ListBox list, object item) => FocusRow(list, item, WhileFocusStays(list));
 
     /// <summary>
     /// Puts focus on <paramref name="item"/>'s row. The lists virtualize, so a row out of sight has no
-    /// container: it is scrolled into view first, and if it still has none, focus goes to it once the
-    /// list has made it. <paramref name="stillWanted"/>, when given, is asked again at that point.
+    /// container: it is scrolled into view first, and if it still has none, focus goes to it when the
+    /// list next makes its rows, if <paramref name="stillWanted"/> still says so then, and that pass
+    /// comes within <see cref="RowWait"/>. A row that exists but will not take focus (the window is
+    /// behind a modal box, say) is not waited for.
     /// </summary>
-    public static void FocusRow(ListBox list, object item, Func<bool>? stillWanted = null)
+    internal static void FocusRow(ListBox list, object item, Func<bool> stillWanted)
     {
-        if (TryFocusRow(list, item)) return;
+        if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem row)
+        {
+            row.Focus();
+            return;
+        }
         if (!list.Items.Contains(item))
         {
             // The item has left the list. Focus on the list raises the entry redirect only if focus
@@ -109,30 +136,49 @@ internal static class ListRowFocus
             return;
         }
 
-        // In the list but with no row, even after scrolling to it: the list is being rebuilt (a reload
-        // replaces its items), and the row comes with the next generation of containers.
-        var generator = list.ItemContainerGenerator;
-        void OnStatusChanged(object? s, EventArgs e)
-        {
-            if (generator.Status != GeneratorStatus.ContainersGenerated) return;
-            generator.StatusChanged -= OnStatusChanged;
-            list.Dispatcher.InvokeAsync(() =>
-            {
-                if (stillWanted is not null && !stillWanted()) return;
-                if (!TryFocusRow(list, item) && !list.IsKeyboardFocusWithin) list.Focus();
-            }, DispatcherPriority.Input);
-        }
-        generator.StatusChanged += OnStatusChanged;
-    }
-
-    private static bool TryFocusRow(ListBox list, object item)
-    {
-        if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem row)
-            return row.Focus();
-        if (!list.Items.Contains(item)) return false;
         list.ScrollIntoView(item);
         // ScrollIntoView only schedules the measure pass; this makes the row now.
         list.UpdateLayout();
-        return list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem made && made.Focus();
+        if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem made)
+        {
+            made.Focus();
+            return;
+        }
+
+        // In the list but with no row, even after scrolling to it: the list is being rebuilt (a reload
+        // replaces its items), or is not on screen. Wait for its next pass only.
+        WaitForOnePass(list, item, stillWanted);
+    }
+
+    private static void WaitForOnePass(ListBox list, object item, Func<bool> stillWanted)
+    {
+        var generator = list.ItemContainerGenerator;
+        var timer = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RowWait };
+
+        void Stop()
+        {
+            generator.StatusChanged -= OnStatusChanged;
+            timer.Stop();
+            timer.Tick -= OnTick;
+        }
+
+        void OnTick(object? s, EventArgs e) => Stop();
+
+        void OnStatusChanged(object? s, EventArgs e)
+        {
+            if (!stillWanted()) { Stop(); return; }
+            if (generator.Status != GeneratorStatus.ContainersGenerated) return;
+            Stop();
+            list.Dispatcher.InvokeAsync(() =>
+            {
+                if (!stillWanted()) return;
+                if (generator.ContainerFromItem(item) is ListBoxItem late) late.Focus();
+                else if (!list.IsKeyboardFocusWithin) list.Focus();
+            }, DispatcherPriority.Input);
+        }
+
+        generator.StatusChanged += OnStatusChanged;
+        timer.Tick += OnTick;
+        timer.Start();
     }
 }

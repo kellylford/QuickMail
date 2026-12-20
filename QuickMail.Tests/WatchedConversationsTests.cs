@@ -457,4 +457,21 @@ public class WatchedConversationsTests
 
         Assert.True(shown.IsWatched);
     }
+    [Fact]
+    public void ARefusedWatchIsSaidInABoxAndNotAnnounced()
+    {
+        // Refusals show a box, as Empty Trash's do, so they are heard whatever the announcement
+        // settings are; the status bar takes the text without speaking it.
+        var (vm, watch, _) = MakeVm();
+        var shown = new List<(string Message, string Title)>();
+        vm.InformationRequested = (message, title) => shown.Add((message, title));
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        vm.ToggleWatchConversationFor("Re:");
+
+        Assert.Empty(watch.GetAll());
+        Assert.Equal([("Cannot watch a conversation with no subject.", "Watch Conversation")], shown);
+        Assert.Equal("Cannot watch a conversation with no subject.", vm.StatusText);
+        Assert.DoesNotContain(announced.Announced, a => a.Category != AnnouncementCategory.Silent);
+    }
 }

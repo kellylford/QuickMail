@@ -7772,13 +7772,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         return false;
     }
 
-    // Status bar for sighted users, announcement for screen-reader users — the pairing
-    // FolderContextMenu_SetArchive_Click established for these context-menu outcomes.
-    private void Report(string message)
-    {
-        _vm.StatusText = message;
-        AccessibilityHelper.Announce(this, message, category: AnnouncementCategory.Result);
-    }
+    // Status bar and one announcement, as a Result: setting StatusText as well as announcing said it
+    // twice, since a StatusText change is spoken too (#1365).
+    internal void Report(string message) => _vm.ReportResult(message);
 
     private async void FolderContextMenu_MoveFolder_Click(object sender, RoutedEventArgs e)
     {
@@ -8459,12 +8455,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _collapsedWhileViewing = expanded ? null : _vm.SelectedFolder;
 
         var outcome = $"'{node.Label}' {(expanded ? "expanded" : "collapsed")}.";
-        _vm.StatusText = outcome;
 
         if (focusNode)
         {
             // The node keeps focus and the platform reports its own expanded state, so announcing
-            // on top of that would say it twice.
+            // on top of that would say it twice; the status bar takes it without speaking.
+            _vm.SetStatusWithoutSpeaking(outcome);
             FocusTreeItem(FolderList, node);
             return;
         }
@@ -8475,8 +8471,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // moves there, nothing has an expanded state to report, and the action would land in
         // silence — the dead end this change exists to remove. Announce it ourselves in that case
         // only; when focus is already in the tree the platform has it covered.
-        if (!FolderList.IsKeyboardFocusWithin)
-            AccessibilityHelper.Announce(this, outcome, category: AnnouncementCategory.Result);
+        if (!FolderList.IsKeyboardFocusWithin) Report(outcome);
+        else _vm.SetStatusWithoutSpeaking(outcome);
     }
 
     // <paramref name="cameFrom"/> is the context-menu node when the action came from the tree, and
@@ -9165,8 +9161,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (_vm.CachedFolders.Count > 0) return true;
 
-        _vm.StatusText = "Folders are still loading.";
-        AccessibilityHelper.Announce(this, _vm.StatusText, category: AnnouncementCategory.Result);
+        Report("Folders are still loading.");
         return false;
     }
 
@@ -9294,8 +9289,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // action answers — see TargetMessage), else the selection, if it is one message.
         if (SelectedGroupTarget() is null && GetSelectedMessages().Count > 1)
         {
-            _vm.StatusText = "Print works on one message at a time. Select a single message.";
-            AccessibilityHelper.Announce(this, _vm.StatusText, category: AnnouncementCategory.Result);
+            _vm.Refuse("Print works on one message at a time. Select a single message.", "Print");
             return;
         }
         await _vm.PrintMessageAsync(TargetMessage() ?? GetSelectedMessages().FirstOrDefault(), SaveUi);
@@ -9417,6 +9411,21 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // ── View Manager ──────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Centers an unowned <paramref name="dialog"/> over this window, so it opens on the same monitor:
+    /// CenterOwner needs an owner, and CenterScreen is the primary monitor's center. A maximized or
+    /// minimized window's restore bounds are on the monitor it is on.
+    /// </summary>
+    private void PlaceOverThisWindow(Window dialog)
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        if (bounds.IsEmpty || double.IsNaN(bounds.Left) || double.IsNaN(dialog.Width) || double.IsNaN(dialog.Height))
+            return;
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = bounds.Left + Math.Max(0, (bounds.Width - dialog.Width) / 2);
+        dialog.Top = bounds.Top + Math.Max(0, (bounds.Height - dialog.Height) / 2);
+    }
+
     // The View Manager or Save View window while it is open: unowned, so closed with this window by hand.
     private ViewManagerWindow? _viewManagerWindow;
 
@@ -9443,10 +9452,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Unowned, so the window is read with its own title: an owned window was read as the main
         // window's ("All Inboxes - QuickMail") by NVDA+T (#1307). Still modal: ShowDialog disables every
         // other window on this thread, and gives activation back to this one when it closes. Being
-        // unowned, it does by hand what an owner would: Windows no longer sends this window's activation
-        // (Alt+Tab or the taskbar to it, disabled under the dialog) on to the dialog, so that is done
-        // here; it follows this window's minimizing; and it is closed with it.
+        // unowned, it does by hand what an owner would: it opens over this window, on its monitor;
+        // Windows no longer sends this window's activation (Alt+Tab or the taskbar to it, disabled under
+        // the dialog) on to the dialog, so that is done here; the two minimize and restore together;
+        // and it is closed with this window.
         var dialog = new ViewManagerWindow(vmVm, createMode);
+        var dialogClosed = false;
+        void OnDialogClosed(object? s, EventArgs e) => dialogClosed = true;
         void FollowMainWindowState(object? s, EventArgs e)
         {
             if (WindowState == WindowState.Minimized)
@@ -9459,25 +9471,41 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 dialog.Activate();
             }
         }
+        // The dialog restored on its own (Alt+Tab or the taskbar to it after Win+M): this window comes
+        // back with it, as an owner would.
+        void FollowDialogState(object? s, EventArgs e)
+        {
+            if (dialog.WindowState != WindowState.Minimized && WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+        }
         void SendActivationToDialog(object? s, EventArgs e) =>
             Dispatcher.InvokeAsync(() =>
             {
-                if (ReferenceEquals(_viewManagerWindow, dialog) && dialog.IsVisible
-                    && dialog.WindowState != WindowState.Minimized)
-                    dialog.Activate();
+                if (!ReferenceEquals(_viewManagerWindow, dialog) || !dialog.IsVisible) return;
+                if (dialog.WindowState == WindowState.Minimized) dialog.WindowState = WindowState.Normal;
+                dialog.Activate();
             }, DispatcherPriority.Input);
         _viewManagerWindow = dialog;
+        dialog.Closed += OnDialogClosed;
+        dialog.StateChanged += FollowDialogState;
         StateChanged += FollowMainWindowState;
         Activated += SendActivationToDialog;
         try
         {
+            PlaceOverThisWindow(dialog);
             SafeModal.ShowDialog(dialog);
         }
         finally
         {
             StateChanged -= FollowMainWindowState;
             Activated -= SendActivationToDialog;
+            dialog.StateChanged -= FollowDialogState;
+            dialog.Closed -= OnDialogClosed;
             _viewManagerWindow = null;
+            // Built but never shown, or shown and not closed (ShowDialog threw): a window joins
+            // Application.Windows when it is made and leaves only on Close, so one left open keeps
+            // the process alive after the main window closes (#252).
+            if (!dialogClosed) dialog.Close();
         }
         // This window closed under the dialog (Windows signing out): nothing is left to update.
         if (_closedForGood) return;

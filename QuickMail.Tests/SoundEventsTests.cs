@@ -669,6 +669,53 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task AResultTheViewReportsIsSpokenOnce()
+    {
+        // MainWindow.Report set StatusText, which is spoken, and announced as well: heard twice.
+        var (vm, _, _) = await MakeWithFoldersAsync(new TrashMail());
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        vm.ReportResult("Folders are still loading.");
+
+        Assert.Equal("Folders are still loading.", vm.StatusText);
+        Assert.Equal([("Folders are still loading.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
+    public async Task ARefusalIsSaidInABoxAndNotSpokenAsWell()
+    {
+        var (vm, _, _) = await MakeWithFoldersAsync(new TrashMail());
+        var shown = new List<(string Message, string Title)>();
+        vm.InformationRequested = (message, title) => shown.Add((message, title));
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        vm.Refuse("Print works on one message at a time. Select a single message.", "Print");
+
+        Assert.Equal([("Print works on one message at a time. Select a single message.", "Print")], shown);
+        Assert.Equal("Print works on one message at a time. Select a single message.", vm.StatusText);
+        Assert.DoesNotContain(announced.Announced, a => a.Category != AnnouncementCategory.Silent);
+    }
+
+    [Fact]
+    public void TheMainWindowNeverSetsTheStatusAndAnnouncesItToo()
+    {
+        // The View's outcomes go through the ViewModel's ReportResult or Refuse. Setting StatusText
+        // and announcing the same text beside it is the pattern that said things twice (#1365).
+        string? source = null;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null && source == null; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
+            if (File.Exists(path)) source = File.ReadAllText(path);
+        }
+        Assert.NotNull(source);
+        Assert.Contains("internal void Report(string message) => _vm.ReportResult(message);", source);
+        Assert.DoesNotContain("AccessibilityHelper.Announce(this, _vm.StatusText", source);
+        Assert.DoesNotContain("_vm.StatusText = message;", source);
+        Assert.Contains("_vm.Refuse(\"Print works on one message at a time. Select a single message.\", \"Print\");", source);
+    }
+
+    [Fact]
     public async Task EmptyingATrashWithNothingInItPlaysNothing()
     {
         var (vm, sounds, _) = await MakeWithFoldersAsync(new TrashMail { Deleted = 0 });

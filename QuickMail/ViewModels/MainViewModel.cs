@@ -1602,6 +1602,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public void SetStatusWithoutSpeaking(string text) => SetStatusSilently(text);
 
+    /// <summary>
+    /// For the View: an outcome for the status bar, said once in <paramref name="category"/>. See
+    /// <see cref="SetStatusAndAnnounce"/>; <c>StatusText = …</c> plus an announcement says it twice.
+    /// </summary>
+    public void ReportResult(string text, AnnouncementCategory category = AnnouncementCategory.Result) =>
+        SetStatusAndAnnounce(text, category);
+
+    /// <summary>
+    /// Says why a command can't do what was asked, in a box titled <paramref name="title"/>, as Empty
+    /// Trash's and Delete Folder's refusals are: a screen reader reads it as the box opens, whatever the
+    /// announcement settings are, so the command is never silent. The status bar takes it without
+    /// speaking. With no View to show a box, it is announced instead.
+    /// </summary>
+    public void Refuse(string why, string title)
+    {
+        if (InformationRequested is { } show)
+        {
+            SetStatusSilently(why);
+            show(why, title);
+        }
+        else
+        {
+            SetStatusAndAnnounce(why);
+        }
+    }
+
     [ObservableProperty]
     private string _rulesStatusText = string.Empty;
 
@@ -7675,10 +7701,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. Said in the status
-                // bar as well as announced, so the refusal is not invisible to a user who has turned
-                // result announcements off.
-                SetStatusAndAnnounce("Cannot watch a conversation with no subject.", AnnouncementCategory.Result);
+                // in every account, so it is refused rather than silently stored. Said in a box, as
+                // the other refusals are, so it is heard whatever the announcement settings are.
+                Refuse("Cannot watch a conversation with no subject.", "Watch Conversation");
                 return;
             }
 
