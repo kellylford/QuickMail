@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -23,8 +24,6 @@ public sealed record SoundTutorialRow(SoundEventInfo Info)
 /// </summary>
 public sealed partial class SoundTutorialViewModel : ObservableObject
 {
-    private const string SchemeSuffix = " scheme";
-
     private readonly IConfigService _config;
     private readonly ISoundService _sounds;
     private bool _played;
@@ -56,13 +55,18 @@ public sealed partial class SoundTutorialViewModel : ObservableObject
     /// <summary>Catches up with the scheme in use: the window is modeless, so Settings can change it while this is open.</summary>
     public void Refresh() => Intro = IntroFor(SoundCatalog.ActiveScheme(_config.Load()));
 
-    /// <summary>The window's one line. A scheme called "Calm scheme" reads "the Calm scheme", not "the Calm scheme scheme".</summary>
+    /// <summary>
+    /// The window's one line. A scheme called "Calm scheme" reads "the Calm scheme", not "the Calm
+    /// scheme scheme": the word the sentence puts after the name is a resource of its own, so each
+    /// language drops its own word, and only from the end of the name, where its sentence repeats it.
+    /// </summary>
     internal static string IntroFor(SoundScheme scheme)
     {
         var name = scheme.Name.Trim();
-        if (name.EndsWith(SchemeSuffix, StringComparison.OrdinalIgnoreCase))
-            name = name[..^SchemeSuffix.Length].TrimEnd();
-        return $"Arrow to an event and press Space to hear it in the {name} scheme. Change sounds in Settings, Sounds.";
+        var suffix = " " + Strings.SoundTutorialVm_SchemeWord;
+        if (name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            name = name[..^suffix.Length].TrimEnd();
+        return StringsHelper.Format(Strings.SoundTutorialVm_Intro, name);
     }
 
     [RelayCommand]
@@ -83,9 +87,9 @@ public sealed partial class SoundTutorialViewModel : ObservableObject
         var sound = SoundCatalog.Resolve(soundEvent, scheme);
         return sound.Kind switch
         {
-            SoundRefKind.None => "No sound.",
+            SoundRefKind.None => Strings.SoundTutorialVm_NoSound,
             SoundRefKind.Custom when _sounds.CustomSoundPath(scheme.Id, sound.Name) is null =>
-                "Its sound file is missing, so the built-in sound plays.",
+                Strings.SoundTutorialVm_FileMissing,
             _ => string.Empty,
         };
     }
