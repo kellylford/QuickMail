@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -61,7 +62,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
     /// <summary>Name of the parent account a shared mailbox reads through — for its read-only summary.</summary>
     public string SharedParentName =>
         SelectedAccount?.ParentAccountId is { } pid
-            ? Accounts.FirstOrDefault(a => a.Id == pid)?.AccountName ?? "another account"
+            ? Accounts.FirstOrDefault(a => a.Id == pid)?.AccountName ?? Strings.AccountManagerVm_AnotherAccount
             : string.Empty;
 
     /// <summary>
@@ -238,7 +239,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
 
     /// <summary>The account named in the save-before-closing question.</summary>
     public string UnsavedChangesPrompt =>
-        $"Do you want to save the changes to {SelectedAccount?.AccountLabel ?? "this account"} before closing?";
+        StringsHelper.Format(Strings.AccountManagerVm_SaveChangesPrompt, SelectedAccount?.AccountLabel ?? Strings.AccountManagerVm_ThisAccount);
 
     /// <summary>
     /// Applies a contact-sync toggle immediately (issue #256) — there is no Save step for it.
@@ -266,13 +267,13 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
                 // CardDAV — no OAuth, no prompt.
                 if (account.AuthType is AuthType.OAuth2Microsoft or AuthType.OAuth2Google)
                 {
-                    StatusText = "Requesting permission to read your contacts…";
+                    StatusText = Strings.AccountManagerVm_RequestingContacts;
                     await _oauth.RequestContactsConsentAsync(account);
                 }
                 SaveAccountsPreservingConversionMarkers();
                 // Pull an initial snapshot so contacts appear without waiting for the next launch.
                 _contactSync?.SyncAccountAsync(account).LogFaults("contact sync after enable");
-                StatusText = "Contact sync enabled — new contact data will be available in QuickMail.";
+                StatusText = Strings.AccountManagerVm_ContactSyncEnabled;
             }
             else
             {
@@ -280,7 +281,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
                 SaveAccountsPreservingConversionMarkers();
                 if (_contactSync != null)
                     await _contactSync.RemoveAccountContactsAsync(account.Id);
-                StatusText = "Contact sync disabled.";
+                StatusText = Strings.AccountManagerVm_ContactSyncDisabled;
             }
         }
         catch (Exception ex)
@@ -290,7 +291,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             account.SyncContacts = false;
             SyncContacts = false;
             SaveAccountsPreservingConversionMarkers();
-            StatusText = $"Contact sync not enabled: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.AccountManagerVm_ContactSyncNotEnabled, ex.Message);
             LogService.Log($"AccountManager: contact-sync enable failed for {account.AccountLabel} — {ex.Message}");
         }
     }
@@ -317,13 +318,13 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
                 // so don't show a "requesting permission" message for them.
                 if (account.AuthType == AuthType.OAuth2Microsoft)
                 {
-                    StatusText = "Requesting permission to read your calendar…";
+                    StatusText = Strings.AccountManagerVm_RequestingCalendar;
                     await _oauth.RequestCalendarConsentAsync(account);
                 }
                 SaveAccountsPreservingConversionMarkers();
                 // Pull an initial snapshot so events appear without waiting for the next sync pass.
                 _graphCalendarSync?.SyncAccountCalendarAsync(account).LogFaults("calendar sync after enable");
-                StatusText = "Calendar sync enabled — this account's events will appear in the Calendar.";
+                StatusText = Strings.AccountManagerVm_CalendarSyncEnabled;
             }
             else
             {
@@ -331,7 +332,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
                 SaveAccountsPreservingConversionMarkers();
                 if (_graphCalendarSync != null)
                     await _graphCalendarSync.RemoveAccountCalendarAsync(account.Id);
-                StatusText = "Calendar sync disabled.";
+                StatusText = Strings.AccountManagerVm_CalendarSyncDisabled;
             }
         }
         catch (Exception ex)
@@ -341,7 +342,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             account.SyncCalendar = false;
             SyncCalendar = false;
             SaveAccountsPreservingConversionMarkers();
-            StatusText = $"Calendar sync not enabled: {ex.Message}";
+            StatusText = StringsHelper.Format(Strings.AccountManagerVm_CalendarSyncNotEnabled, ex.Message);
             LogService.Log($"AccountManager: calendar-sync enable failed for {account.AccountLabel} — {ex.Message}");
         }
     }
@@ -359,8 +360,8 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         account.NotifyOnNewMail = enabled;
         SaveAccountsPreservingConversionMarkers();
         StatusText = enabled
-            ? "New-mail notifications enabled for this shared mailbox."
-            : "New-mail notifications disabled for this shared mailbox.";
+            ? Strings.AccountManagerVm_SharedNotifyOn
+            : Strings.AccountManagerVm_SharedNotifyOff;
     }
 
     public AddAccountViewModel CreateAddAccountViewModel() =>
@@ -401,7 +402,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         SaveAccountsPreservingConversionMarkers();
         SelectedAccount = account;
         LastAddedAccountId = account.Id;
-        StatusText = "Account added.";
+        StatusText = Strings.AccountManagerVm_AccountAdded;
 
         // If the user checked "sync contacts" while adding the account (issue #256), finish enabling
         // it: Google already granted contacts during sign-in, Microsoft needs the read-only contact
@@ -422,14 +423,14 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             if (account.AuthType == AuthType.OAuth2Microsoft)
                 await _oauth.RequestContactsConsentAsync(account);
             _contactSync!.SyncAccountAsync(account).LogFaults("initial contact sync for new account");
-            StatusText = "Account added. Contact sync enabled — new contact data will be available in QuickMail.";
+            StatusText = Strings.AccountManagerVm_AddedContactSyncEnabled;
         }
         catch (Exception ex)
         {
             account.SyncContacts = false;
             PersistOneAccount(account.Id, a => a.SyncContacts = false);
-            StatusText = $"Account added, but contact sync couldn't be enabled: {ex.Message}";
-            _newAccountFailures.Add($"{account.AccountLabel} was added, but contact sync couldn't be enabled: {ex.Message}");
+            StatusText = StringsHelper.Format(Strings.AccountManagerVm_AddedContactSyncFailed, ex.Message);
+            _newAccountFailures.Add(StringsHelper.Format(Strings.AccountManagerVm_NamedContactSyncFailed, account.AccountLabel, ex.Message));
             LogService.Log($"AccountManager: new-account contact sync failed for {account.AccountLabel} — {ex.Message}");
         }
     }
@@ -441,14 +442,14 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             if (account.AuthType == AuthType.OAuth2Microsoft)
                 await _oauth.RequestCalendarConsentAsync(account);
             _graphCalendarSync!.SyncAccountCalendarAsync(account).LogFaults("initial calendar sync for new account");
-            StatusText = "Account added. Calendar sync enabled — this account's events will appear in the Calendar.";
+            StatusText = Strings.AccountManagerVm_AddedCalendarSyncEnabled;
         }
         catch (Exception ex)
         {
             account.SyncCalendar = false;
             PersistOneAccount(account.Id, a => a.SyncCalendar = false);
-            StatusText = $"Account added, but calendar sync couldn't be enabled: {ex.Message}";
-            _newAccountFailures.Add($"{account.AccountLabel} was added, but calendar sync couldn't be enabled: {ex.Message}");
+            StatusText = StringsHelper.Format(Strings.AccountManagerVm_AddedCalendarSyncFailed, ex.Message);
+            _newAccountFailures.Add(StringsHelper.Format(Strings.AccountManagerVm_NamedCalendarSyncFailed, account.AccountLabel, ex.Message));
             LogService.Log($"AccountManager: new-account calendar sync failed for {account.AccountLabel} — {ex.Message}");
         }
     }
@@ -520,7 +521,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             _credentials.SavePassword(account.Id, Password);
 
         SaveAccountsPreservingConversionMarkers();
-        StatusText = "Account saved.";
+        StatusText = Strings.AccountManagerVm_AccountSaved;
 
         // Force list item refresh
         var idx = Accounts.IndexOf(account);
@@ -610,8 +611,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
 
         // Step 2 — confirm. No side effect until yes; fail closed if the View didn't wire the callback.
         var confirmed = ConfirmConvertToGraph?.Invoke(
-            $"Convert {account.AccountLabel} to Microsoft 365? This re-downloads the mailbox once. Mail older " +
-            "than your sync window stays on the server and is not kept on this PC. Continue?") ?? false;
+            StringsHelper.Format(Strings.AccountManagerVm_ConvertQuestion, account.AccountLabel)) ?? false;
         if (!confirmed) return;
 
         var flipped = false;
@@ -629,7 +629,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             var graphScopes = Services.OAuthService.ResolveIsPersonalMicrosoftAccount(account)
                 ? Services.OAuthService.GraphMailScopesPersonal
                 : Services.OAuthService.GraphMailScopesWorkSchool;
-            StatusText = "Signing in to Microsoft 365…";
+            StatusText = Strings.AccountManagerVm_SigningInMicrosoft365;
             await _oauth.GetAccessTokenAsync(account, graphScopes);
 
             // Steps 4 + 5 — mark, flip, persist, purge, in that order. The marker is persisted WITH the
@@ -653,7 +653,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             if (AccountConvertedToGraph is { } handoff)
                 await handoff(account.Id);
 
-            StatusText = $"{account.AccountLabel} now connects through Microsoft 365 and is re-downloading.";
+            StatusText = StringsHelper.Format(Strings.AccountManagerVm_Converted, account.AccountLabel);
 
             // Refresh the list item so the editor reflects the new backend (mirrors SaveAccount).
             var idx = Accounts.IndexOf(account);
@@ -671,8 +671,8 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
             // persisted marker will resume it on the next launch — reporting "didn't start" there would
             // be wrong.
             StatusText = flipped
-                ? $"{account.AccountLabel} is converting to Microsoft 365; a step didn't finish ({ex.Message}). It will resume on the next restart."
-                : $"Conversion didn't start: {ex.Message}";
+                ? StringsHelper.Format(Strings.AccountManagerVm_ConvertUnfinished, account.AccountLabel, ex.Message)
+                : StringsHelper.Format(Strings.AccountManagerVm_ConvertDidNotStart, ex.Message);
         }
     }
 
@@ -691,7 +691,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         if (SelectedAccount == null)
         {
             // The button is always enabled; pressing it to no effect, in silence, is the bug (#834).
-            SetStatusOutcome(Accounts.Count == 0 ? "There are no accounts to delete." : "Select an account in the list first.");
+            SetStatusOutcome(Accounts.Count == 0 ? Strings.AccountManagerVm_NoAccountsToDelete : Strings.AccountManagerVm_SelectAccountFirst);
             return;
         }
         var account = SelectedAccount;
@@ -705,9 +705,9 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         // Every removal needs an explicit yes. With no confirmation mechanism wired we cannot get one,
         // so fail closed (?? false). Same wording as the main window's account delete.
         var prompt = sharedChildren.Count == 0
-            ? $"Remove the account '{account.AccountLabel}'? This only removes it from QuickMail — your mail on the server is not affected."
-            : $"Removing '{account.AccountLabel}' will also remove its shared mailbox{(sharedChildren.Count == 1 ? "" : "es")}: "
-              + $"{string.Join(", ", sharedChildren.Select(c => c.AccountLabel))}. This only removes them from QuickMail — your mail on the server is not affected.";
+            ? StringsHelper.Format(Strings.MainVm_RemoveAccountQuestion, account.AccountLabel)
+            : StringsHelper.Count(sharedChildren.Count, Strings.MainVm_RemoveAccountWithShared_One, Strings.MainVm_RemoveAccountWithShared_Other,
+                account.AccountLabel, string.Join(", ", sharedChildren.Select(c => c.AccountLabel)));
         if (ConfirmAccountRemoval?.Invoke(prompt) != true) return;
 
         // Where the next account will be once this one and its shared mailboxes are gone: a shared
@@ -727,7 +727,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         foreach (var child in sharedChildren) configChanged |= config.Accounts.Remove(child.Id);
         if (configChanged) _configService.Save(config);
 
-        StatusText = "Account deleted. Cleaning up…";
+        StatusText = Strings.AccountManagerVm_DeletedCleaningUp;
 
         try   { await _localStore.DeleteAccountDataAsync(account.Id); }
         catch (Exception ex) { LogService.Log($"AccountManager.DeleteAccount: failed to purge mail.db — {ex.Message}"); }
@@ -751,8 +751,8 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         }
 
         StatusText = sharedChildren.Count > 0
-            ? $"Account deleted, along with {sharedChildren.Count} shared mailbox{(sharedChildren.Count == 1 ? "" : "es")}."
-            : "Account deleted.";
+            ? StringsHelper.Count(sharedChildren.Count, Strings.AccountManagerVm_DeletedWithShared_One, Strings.AccountManagerVm_DeletedWithShared_Other)
+            : Strings.AccountManagerVm_Deleted;
     }
 
     // ── Add shared mailbox (#31) ──────────────────────────────────────────────────
@@ -770,7 +770,7 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         SelectedAccount = sharedMailbox;
         // Result, not Status: the add succeeded and the add window has already closed, so this is the
         // only feedback — it must be spoken even for a user who has AnnounceStatus off (#396 pattern).
-        SetStatusOutcome("Shared mailbox added.");
+        SetStatusOutcome(Strings.AccountManagerVm_SharedAdded);
 
         // #31: drive the one-time shared-mailbox consent on the PARENT now — silent if already granted
         // (e.g. admin-consented), otherwise the real Microsoft consent window, where the user consents,
@@ -817,6 +817,6 @@ public partial class AccountManagerViewModel : AccountEditorViewModel
         SelectedAccount = selectedId.HasValue
             ? Accounts.FirstOrDefault(a => a.Id == selectedId.Value)
             : null;
-        StatusText = $"{account.AccountLabel} set as default.";
+        StatusText = StringsHelper.Format(Strings.AccountManagerVm_SetAsDefault, account.AccountLabel);
     }
 }

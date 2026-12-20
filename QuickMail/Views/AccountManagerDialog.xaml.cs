@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Navigation;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -20,9 +21,9 @@ public partial class AccountManagerDialog : Window
     public AccountManagerDialog(AccountManagerViewModel vm)
     {
         _vm = vm;
-        AskToSaveChanges = prompt => SafeModal.MessageBox(this, prompt, "Save Changes?",
+        AskToSaveChanges = prompt => SafeModal.MessageBox(this, prompt, Strings.AccountManager_SaveChangesTitle,
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        ShowSaveRefused = reason => SafeModal.MessageBox(this, reason, "Account Not Saved",
+        ShowSaveRefused = reason => SafeModal.MessageBox(this, reason, Strings.AccountManager_NotSavedTitle,
             MessageBoxButton.OK, MessageBoxImage.Warning);
         InitializeComponent();
         DataContext = vm;
@@ -51,13 +52,13 @@ public partial class AccountManagerDialog : Window
         // takes with it (#31). No is the default: the prompt can be reached by a stray Alt+D or "d",
         // and a Yes/No box ignores Escape, so a default of Yes would let the next Enter delete.
         vm.ConfirmAccountRemoval = message =>
-            MessageBox.Show(this, message, "Remove Account",
+            MessageBox.Show(this, message, Strings.MainVm_RemoveAccountTitle,
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         // #529 step 4: the convert re-downloads the mailbox and can leave older mail off this PC — confirm
         // first. A plain Yes/No MessageBox (no editable field) is safe here, the same as the cascade
         // confirmation above; an unset callback fails closed in the VM, so nothing converts unconfirmed.
         vm.ConfirmConvertToGraph = message =>
-            MessageBox.Show(this, message, "Convert to Microsoft 365",
+            MessageBox.Show(this, message, Strings.AccountManager_ConvertTitle,
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
     }
 
@@ -153,7 +154,7 @@ public partial class AccountManagerDialog : Window
         // dead-end OK. Re-invoked via the dispatcher so the current sign-in call unwinds first.
         var answer = MessageBox.Show(this,
             Helpers.AccountSignInMessages.IdentityMismatchPrompt(entered, actual, _vm.IsOAuth2),
-            "Different account signed in",
+            Strings.AddAccount_IdentityMismatchTitle,
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (answer != MessageBoxResult.Yes) return;
@@ -195,7 +196,7 @@ public partial class AccountManagerDialog : Window
         if (ReferenceEquals(focused, LoginUsernameBox))
             return AccountFieldHints.LoginUsername;
         if (ReferenceEquals(focused, SyncContactsCheckBox))
-            return "Pulls this account's contacts into the address book. Enabling asks for a one-time read-only permission.";
+            return Strings.AccountManager_SyncContactsHint;
         if (ReferenceEquals(focused, SyncCalendarCheckBox))
             return AccountFieldHints.SyncCalendar;
         if (ReferenceEquals(focused, SmtpImplicitSslCheckBox))

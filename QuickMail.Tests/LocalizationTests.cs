@@ -488,11 +488,15 @@ public class LocalizationTests
     internal static readonly string[] LocalizedXamlPaths =
     [
         "Controls/TokenizedAddressBox.xaml",
+        "Views/AccountManagerDialog.xaml",
         "Views/AddAccountDialog.xaml",
+        "Views/AddSharedMailboxWindow.xaml",
         "Views/AddressBookWindow.xaml",
+        "Views/AdminConsentWindow.xaml",
         "Views/AdvancedSearchWindow.xaml",
         "Views/CommandPaletteWindow.xaml",
         "Views/ComposeWindow.xaml",
+        "Views/ConnectionDiagnosticsWindow.xaml",
         "Views/FolderPickerWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",

@@ -211,6 +211,8 @@ public class SelectorItemAccessibilityTests
         // Unified rules manager: the account picker (AccountCombo) and the merged rules list
         // (RulesListBox) — neither has a DisplayMemberPath/ItemTemplate, so ToString() drives the name.
         Assert.Equal("Work", new AccountOption { DisplayName = "Work" }.ToString());
+        // The Connection Diagnostics event filter.
+        Assert.Equal("All accounts", new EventFilterOption(null, "All accounts").ToString());
         var unifiedRow = UnifiedRuleRow.ForClient(new MailRule { Name = "Newsletter", AccountId = System.Guid.NewGuid() });
         Assert.Equal(unifiedRow.RowText, unifiedRow.ToString());
         Assert.Contains("Newsletter", unifiedRow.ToString());
