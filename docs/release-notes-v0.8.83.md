@@ -38,6 +38,10 @@
   - The subject, sender and preview line of a message QuickMail listed but never downloaded before this version can still show the wrong letters. So can a calendar invite received before this version.
   - Mail already collected on POP3 accounts keeps the wrong letters. (#1280)
 
+## Known Issues
+
+- After you close a new message, reply or forward that you started from inside a message's text, screen readers can read nothing in that message, in the reading pane or a message window. Press Escape to go to the message list, then move back into the message. (#1175)
+
 ## Thank You to Contributors
 
 Thanks to @sandersmale1-glitch for finding why Delete couldn't find the Trash folder on Outlook.com and Hotmail accounts, and for the fix (#1211). Thanks to @Shaima-Almarzooqi for a report on Arabic mail that found the cause and came with a test message (#1280). Thank you, too, to everyone who reports bugs and suggests features.
