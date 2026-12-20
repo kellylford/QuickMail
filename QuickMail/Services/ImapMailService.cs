@@ -494,7 +494,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 try
                 {
                     var bodyPart = await folder.GetBodyPartAsync(mailKitUid, s.HtmlBody, ct);
-                    if (bodyPart is TextPart tp) htmlText = tp.Text ?? string.Empty;
+                    if (bodyPart is TextPart tp) htmlText = MimeText.Read(tp);
                 }
                 catch (Exception ex)
                 {
@@ -507,7 +507,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 try
                 {
                     var bodyPart = await folder.GetBodyPartAsync(mailKitUid, s.TextBody, ct);
-                    if (bodyPart is TextPart tp) plainText = tp.Text ?? string.Empty;
+                    if (bodyPart is TextPart tp) plainText = MimeText.Read(tp);
                 }
                 catch (Exception ex)
                 {
@@ -1343,7 +1343,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                     if (s.TextBody != null)
                     {
                         var part = await folder.GetBodyPartAsync(s.UniqueId, s.TextBody, ct);
-                        if (part is TextPart tp) text = tp.Text ?? string.Empty;
+                        if (part is TextPart tp) text = MimeText.Read(tp);
                     }
                     else if (s.HtmlBody != null)
                     {
@@ -1354,7 +1354,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                         // previews with, so the same message reads the same way whichever fetched it.
                         // includeLinkTargets: false because this is a preview — see HtmlStripper.
                         if (part is TextPart tp)
-                            text = Helpers.HtmlStripper.ToPlainText(tp.Text, includeLinkTargets: false);
+                            text = Helpers.HtmlStripper.ToPlainText(MimeText.Read(tp), includeLinkTargets: false);
                     }
 
                     var preview = ExtractPreviewLines(text, maxLines);

@@ -1349,8 +1349,8 @@ public class Pop3MailService : IMailService
             Subject           = string.IsNullOrEmpty(msg.Subject) ? SubjectText.NoSubjectStored : msg.Subject,
             Date              = NormalizeDate(msg.Date),
             IsRead            = isRead,
-            PlainTextBody     = msg.TextBody ?? string.Empty,
-            HtmlBody          = msg.HtmlBody ?? string.Empty,
+            PlainTextBody     = MimeText.Body(msg, MimeKit.Text.TextFormat.Plain) ?? string.Empty,
+            HtmlBody          = MimeText.Body(msg, MimeKit.Text.TextFormat.Html) ?? string.Empty,
             Attachments       = attachments,
             InlineImages      = InlineImagesOf(msg),
             DraftComposeMode  = ImapMailService.ParseComposeMode(msg.Headers["X-QuickMail-Compose-Mode"]),
@@ -1406,10 +1406,10 @@ public class Pop3MailService : IMailService
     /// </summary>
     private static string BuildPreview(MimeMessage msg)
     {
-        var text = msg.TextBody;
+        var text = MimeText.Body(msg, MimeKit.Text.TextFormat.Plain);
         if (string.IsNullOrWhiteSpace(text))
             // includeLinkTargets: false because this is a preview — see HtmlStripper.
-            text = Helpers.HtmlStripper.ToPlainText(msg.HtmlBody, includeLinkTargets: false);
+            text = Helpers.HtmlStripper.ToPlainText(MimeText.Body(msg, MimeKit.Text.TextFormat.Html), includeLinkTargets: false);
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
 
         var joined = ImapMailService.ExtractPreviewLines(text, 3);
