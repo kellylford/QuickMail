@@ -282,7 +282,9 @@ public class LocalizationTests
         {
             var name = (string)data.Attribute("name")!;
             var english = (string)data.Element("value")!;
-            Assert.Equal($"⟦{english}⟧", Strings.ResourceManager.GetString(name, pseudo));
+            // An Alt letter is a key, not text, and stays unwrapped so the shortcut still works.
+            var expected = name.EndsWith("Letter", StringComparison.Ordinal) ? english : $"⟦{english}⟧";
+            Assert.Equal(expected, Strings.ResourceManager.GetString(name, pseudo));
         }
 
         // A placeholder still fills in, and the access key underscore is still there.
@@ -447,6 +449,7 @@ public class LocalizationTests
         [("AddressBookWindow.xaml", nameof(Strings.AddressBook_SearchContactsName))] = "the search text the user types",
         [("CommandPaletteWindow.xaml", nameof(Strings.CommandPalette_FilterName))] = "the filter text the user types",
         [("ComposeWindow.xaml", nameof(Strings.Compose_BodyName))] = "the message the user writes",
+        [("FlagManagerWindow.xaml", nameof(Strings.FlagManager_FlagNameName))] = "the flag name the user types",
         [("GroupManagerWindow.xaml", nameof(Strings.GroupManager_NewGroupNameBoxName))] = "the group name the user types",
         [("GroupManagerWindow.xaml", nameof(Strings.GroupManager_SearchToAddName))] = "the search text the user types",
         [("MainWindow.xaml", nameof(Strings.MainWindow_SubjectName))] = "the message's subject",
@@ -462,6 +465,13 @@ public class LocalizationTests
         [("MessageWindow.xaml", nameof(Strings.MainWindow_ToName))] = "the message's recipients",
         [("MessageWindow.xaml", nameof(Strings.MainWindow_CcName))] = "the message's Cc recipients",
         [("MessageWindow.xaml", nameof(Strings.MainWindow_DateName))] = "the message's date",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_SummaryName))] = "the summary the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_WhatHappenedName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_WhatExpectedName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_StepsName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBugVm_PublicNotice))] = "the preview's text, the report built from the fields, sent in English",
+        [("RowFieldsWindow.xaml", nameof(Strings.RowFields_SpokenPreview))] = "the sample row as it would be spoken, the box's value",
+        [("RowFieldsWindow.xaml", nameof(Strings.RowFields_AboutFieldName))] = "the selected field's description, the box's value",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_RuleName))] = "the rule name the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SenderContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SubjectContains))] = "the text the user types",
@@ -640,6 +650,7 @@ public class LocalizationTests
     internal static readonly string[] LocalizedXamlPaths =
     [
         "Controls/TokenizedAddressBox.xaml",
+        "Views/AboutDialog.xaml",
         "Views/AccountManagerDialog.xaml",
         "Views/AddAccountDialog.xaml",
         "Views/AddSharedMailboxWindow.xaml",
@@ -651,6 +662,8 @@ public class LocalizationTests
         "Views/ConnectionDiagnosticsWindow.xaml",
         "Views/EventEditorWindow.xaml",
         "Views/ExportSettingsWindow.xaml",
+        "Views/FlagManagerWindow.xaml",
+        "Views/FlagPickerWindow.xaml",
         "Views/FolderPickerWindow.xaml",
         "Views/FormattingListWindow.xaml",
         "Views/ForwardAttachmentDialogWindow.xaml",
@@ -660,11 +673,15 @@ public class LocalizationTests
         "Views/ImageDescriptionDialog.xaml",
         "Views/ImportSettingsWindow.xaml",
         "Views/InsertLinkDialog.xaml",
+        "Views/KeyCaptureDialog.xaml",
         "Views/MainWindow.xaml",
         "Views/MarkdownPreviewWindow.xaml",
         "Views/MessageWindow.xaml",
         "Views/NewFolderDialog.xaml",
+        "Views/PropertiesWindow.xaml",
         "Views/RenameFolderWindow.xaml",
+        "Views/ReportBugWindow.xaml",
+        "Views/RowFieldsWindow.xaml",
         "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Views/SettingsImportedWindow.xaml",
@@ -673,10 +690,15 @@ public class LocalizationTests
         "Views/SoundSchemeUpdateDialog.xaml",
         "Views/SoundTutorialWindow.xaml",
         "Views/SpellCheckDialog.xaml",
+        "Views/TabListWindow.xaml",
         "Views/TemplatePickerWindow.xaml",
         "Views/ThemeManagerWindow.xaml",
+        "Views/TutorialOverlay.xaml",
         "Views/UnifiedRulesWindow.xaml",
+        "Views/UpdateDialog.xaml",
+        "Views/UpdateInstalledDialog.xaml",
         "Views/ViewManagerWindow.xaml",
+        "Views/WatchedConversationsWindow.xaml",
         "Styles/ThemedControls.xaml",
     ];
 

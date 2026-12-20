@@ -52,16 +52,16 @@ public partial class ReportBugWindow : Window
     private void RegisterCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "reportbug.send", category: Strings.Commands_CategoryHelp, title: "Send Report",
+            id: "reportbug.send", category: Strings.Commands_CategoryHelp, title: Strings.ReportBug_CmdSend,
             execute: () => _vm.SendCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "reportbug.copyAndOpen", category: Strings.Commands_CategoryHelp, title: "Copy Report and Open GitHub",
+            id: "reportbug.copyAndOpen", category: Strings.Commands_CategoryHelp, title: Strings.ReportBug_CmdCopyAndOpen,
             execute: () => _vm.CopyAndOpenCommand.Execute(null)));
 
         _registry.Register(new CommandDefinition(
-            id: "reportbug.cancel", category: Strings.Commands_CategoryHelp, title: "Cancel / Close",
+            id: "reportbug.cancel", category: Strings.Commands_CategoryHelp, title: Strings.Compose_CmdCancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

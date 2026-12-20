@@ -39,6 +39,17 @@ public static class FolderReferenceRemapper
         public bool AnythingChanged =>
             RemappedRules.Count > 0 || DisabledRules.Count > 0 || AffectedViews.Count > 0 || StartupFolderChanged;
 
+        /// <summary>
+        /// What changed, in English for quickmail.log, which is read with bug reports whatever the UI
+        /// language: counts, the startup folder, and the names of rules turned off. Empty when nothing changed.
+        /// </summary>
+        public string LogText()
+        {
+            if (!AnythingChanged) return string.Empty;
+            var text = $"rules remapped: {RemappedRules.Count}, views updated: {AffectedViews.Count}, startup folder changed: {(StartupFolderChanged ? "yes" : "no")}";
+            return DisabledRules.Count > 0 ? text + $", rules turned off: {string.Join(", ", DisabledRules)}" : text;
+        }
+
         /// <summary>A one-line human/screen-reader summary, or empty when nothing changed. The
         /// disabled-rules part is actionable — it names the rules the user must reset a folder on.</summary>
         public string Summary()

@@ -6971,7 +6971,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // A window the guard closes leaves _openComposeWindows through its own Closed handler,
             // so only once it is really gone.
-            var what = ComposeWindowName(composeModel.Kind);
+            var what = ComposeReportedWindow(composeModel.Kind);
             WindowOpenGuard.Open(FailureReport.LogName(what),
                 build: () =>
                 {
@@ -7003,7 +7003,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// What a compose window is called in a failure report: "message window" is the reading window, so
     /// a compose window is named for what it is writing.
     /// </summary>
-    internal static ReportedWindow ComposeWindowName(ComposeKind kind) => kind switch
+    internal static ReportedWindow ComposeReportedWindow(ComposeKind kind) => kind switch
     {
         ComposeKind.Reply or ComposeKind.ReplyAll => ReportedWindow.Reply,
         ComposeKind.Forward                       => ReportedWindow.Forward,
@@ -8804,7 +8804,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         ComposeWindow? GetOrOpenCompose()
         {
             if (pending is { IsLoaded: true } or { IsVisible: true }) return pending;   // on screen, as WindowOpenGuard judges it
-            pending = WindowOpenGuard.Open("message window",
+            pending = WindowOpenGuard.Open(FailureReport.LogName(ReportedWindow.NewMessage),
                 build: () =>
                 {
                     var cvm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);

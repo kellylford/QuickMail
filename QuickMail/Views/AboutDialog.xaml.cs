@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Navigation;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -11,7 +12,7 @@ public partial class AboutDialog : Window
     public AboutDialog()
     {
         InitializeComponent();
-        VersionText.Text = $"Version {Helpers.AppVersion.Full}";
+        VersionText.Text = StringsHelper.Format(Strings.About_Version, Helpers.AppVersion.Full);
         Loaded += (_, _) => LicenseLink.Focus();
     }
 

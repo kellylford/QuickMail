@@ -1098,15 +1098,25 @@ public partial class App : Application
         // PC is restarted. Say what happened and go.
         if (!_mainWindowShown)
         {
+            // The innermost error: the outer one is usually XAML's "Provide value on … threw an
+            // exception", which says nothing about what was missing.
+            var cause = $"{e.Exception.GetBaseException().GetType().Name}: {e.Exception.GetBaseException().Message}";
+            string text;
             try
             {
                 // This can come before UiLanguage.Apply: worded through its gate.
-                var text = UiLanguage.BeforeApply(() =>
-                    Strings.App_CouldNotStart + Environment.NewLine + Environment.NewLine +
-                    // The innermost error: the outer one is usually XAML's "Provide value on … threw
-                    // an exception", which says nothing about what was missing.
-                    $"{e.Exception.GetBaseException().GetType().Name}: {e.Exception.GetBaseException().Message}" + Environment.NewLine + Environment.NewLine +
+                text = UiLanguage.BeforeApply(() =>
+                    Strings.App_CouldNotStart + Environment.NewLine + Environment.NewLine + cause + Environment.NewLine + Environment.NewLine +
                     Strings.FailureReport_DetailsInFile + Environment.NewLine + LogService.LogFilePath);
+            }
+            catch
+            {
+                // The resources may be what failed to load. A box in English beats no box.
+                text = "QuickMail could not start." + Environment.NewLine + Environment.NewLine + cause + Environment.NewLine + Environment.NewLine +
+                       "The details are in this file:" + Environment.NewLine + LogService.LogFilePath;
+            }
+            try
+            {
                 SafeModal.MessageBox(
                     text,
                     "QuickMail",
@@ -1122,10 +1132,13 @@ public partial class App : Application
         // Keep the process alive so the user isn't left staring at a vanished window.
         // The log captures the cause; the next user action will either succeed or
         // fault again, by which point we want it diagnosed rather than swallowed.
+        string unexpected;
+        try { unexpected = Strings.App_UnexpectedError; }
+        catch { unexpected = "An unexpected error occurred and was logged."; }   // the resources may be what failed
         try
         {
             SafeModal.MessageBox(
-                Strings.App_UnexpectedError + $"\n\n{e.Exception.GetType().Name}: {e.Exception.Message}",
+                unexpected + $"\n\n{e.Exception.GetType().Name}: {e.Exception.Message}",
                 "QuickMail",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

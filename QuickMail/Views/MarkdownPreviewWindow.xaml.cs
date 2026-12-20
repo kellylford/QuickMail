@@ -314,7 +314,7 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (!BodyKeyRelay.CanRun(this)) return;
-            WindowOpenGuard.Run("command palette", OpenCommandPalette,
+            WindowOpenGuard.Run(FailureReport.LogName(ReportedWindow.CommandPalette), OpenCommandPalette,
                 (ex, _) => FailureReport.Show(FailureReport.WindowFailed(ReportedWindow.CommandPalette), ex, this));
         }, DispatcherPriority.Input);
 

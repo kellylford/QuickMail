@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -10,7 +11,7 @@ public static class SenderGroupPropertiesBuilder
     public static (string Title, IReadOnlyList<PropertySection> Sections)
         Build(SenderGroup group, bool isToGroup = false)
     {
-        var role       = isToGroup ? "Recipient" : "Sender";
+        var role       = isToGroup ? Strings.PropertiesVm_Recipient : Strings.PropertiesVm_Sender;
         var unreadCount = group.UnreadCount;
 
         // A sender group is keyed on the name, so it can hold mail from several addresses under that name: a
@@ -22,17 +23,20 @@ public static class SenderGroupPropertiesBuilder
 
         var items = new List<PropertyItem>
         {
-            new(senders.Count > 1 ? "Senders" : role, who),
-            new("Messages", group.Messages.Count.ToString()),
-            new("Unread",   unreadCount == 0 ? "None" : unreadCount.ToString()),
+            new(senders.Count > 1 ? Strings.PropertiesVm_Senders : role, who),
+            new(Strings.PropertiesVm_Messages, group.Messages.Count.ToString()),
+            new(Strings.PropertiesVm_Unread,   unreadCount == 0 ? Strings.PropertiesVm_None : unreadCount.ToString()),
         };
 
         if (group.Messages.Count > 0)
         {
-            items.Add(new("Latest",         group.Messages[0].Date.ToLocalTime().ToString("f")));
-            items.Add(new("Newest subject", group.Messages[0].Subject));
+            items.Add(new(Strings.PropertiesVm_Latest,        group.Messages[0].Date.ToLocalTime().ToString("f")));
+            items.Add(new(Strings.PropertiesVm_NewestSubject, group.Messages[0].Subject));
         }
 
-        return ($"{role} Group Properties", [new($"{role} Group", items)]);
+        // Whole titles per kind rather than the role dropped into one, so each can be worded on its own.
+        return isToGroup
+            ? (Strings.PropertiesVm_RecipientGroupTitle, [new(Strings.PropertiesVm_SectionRecipientGroup, items)])
+            : (Strings.PropertiesVm_SenderGroupTitle, [new(Strings.PropertiesVm_SectionSenderGroup, items)]);
     }
 }

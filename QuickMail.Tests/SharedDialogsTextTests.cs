@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Resources;
@@ -63,6 +65,8 @@ public class SharedDialogsTextTests
             Assert.Equal(windows.Length, windows.Select(FailureReport.WindowOpenedWithError).Distinct().Count());
             return 0;
         });
+        // The log tells them apart too.
+        Assert.Equal(windows.Length, windows.Select(FailureReport.LogName).Distinct().Count());
     }
 
     [Fact]
@@ -172,19 +176,42 @@ public class SharedDialogsTextTests
     /// <summary>
     /// Before UiLanguage.Apply the UI culture is Windows' as it is. Text worded then goes through the
     /// gate Apply uses when following Windows, so a translation that is built in but not offered never
-    /// shows, and the thread's culture is put back for Apply to record.
+    /// shows, and the thread's culture is as it was afterwards, for Apply to record.
     /// </summary>
     [Theory]
-    [InlineData("de-DE", "en")]          // no offered translation: English, as Apply would pin
-    [InlineData("nl-NL", "nl-NL")]       // an offered translation is left alone
-    [InlineData("en-GB", "en-GB")]
-    [InlineData(UiLanguage.PseudoLocale, UiLanguage.PseudoLocale)]
+    [MemberData(nameof(GateCases))]
     public void TextWordedBeforeApplyGoesThroughTheLanguageGate(string windows, string used)
     {
         var (seen, after) = AccountsTextTests.With(windows, () =>
             (UiLanguage.BeforeApply(() => CultureInfo.CurrentUICulture.Name), CultureInfo.CurrentUICulture.Name));
         Assert.Equal(used, seen, ignoreCase: true);
         Assert.Equal(windows, after, ignoreCase: true);
+    }
+
+    /// <summary>
+    /// Windows languages and the culture text is worded in before Apply: one with no offered
+    /// translation is shown in English, as Apply would pin it; each offered translation, English in
+    /// another region and the pseudo-language are left alone.
+    /// </summary>
+    public static TheoryData<string, string> GateCases()
+    {
+        var cases = new TheoryData<string, string> { { "de-DE", "en" }, { "en-GB", "en-GB" }, { UiLanguage.PseudoLocale, UiLanguage.PseudoLocale } };
+        Assert.DoesNotContain("de", UiLanguage.Available);   // the first case needs a language not offered
+        foreach (var tag in UiLanguage.Available.Where(t => t != "en"))
+            cases.Add(tag, tag);
+        return cases;
+    }
+
+    [Fact]
+    public void TextThatFailsBeforeApplyLeavesTheCultureAsItWas()
+    {
+        var after = AccountsTextTests.With("de-DE", () =>
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                UiLanguage.BeforeApply<string>(() => throw new InvalidOperationException("worded badly")));
+            return CultureInfo.CurrentUICulture.Name;
+        });
+        Assert.Equal("de-DE", after);
     }
 
     // ── An email file that won't open ────────────────────────────────────────
@@ -412,5 +439,53 @@ public class SharedDialogsTextTests
             boxes += Regex.Count(source, @"SafeModal\.MessageBox\(");
         }
         Assert.True(boxes >= 5, $"Only {boxes} message boxes were found; the scan is not seeing them.");
+    }
+}
+
+/// <summary>Runs on its own: it changes <see cref="CultureInfo.DefaultThreadCurrentUICulture"/>, which every thread reads.</summary>
+[CollectionDefinition(nameof(BeforeApplyCultureFlowTests), DisableParallelization = true)]
+public sealed class BeforeApplyCultureFlowCollection;
+
+/// <summary>
+/// <see cref="UiLanguage.BeforeApply{T}"/> leaves no culture of its own behind. Setting the culture
+/// back by hand would leave an explicit value in the execution context, so work queued after it
+/// would keep the Windows language rather than follow the default Apply sets.
+/// </summary>
+[Collection(nameof(BeforeApplyCultureFlowTests))]
+public class BeforeApplyCultureFlowTests
+{
+    [Fact]
+    public void WorkAfterBeforeApplyFollowsTheDefaultApplySets()
+    {
+        var savedDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        string? worded = null, here = null, queued = null;
+        Exception? failure = null;
+        try
+        {
+            // Windows' language, with no translation offered, and no culture set on the thread: as at startup.
+            CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+            Thread thread;
+            using (ExecutionContext.SuppressFlow())   // the test's own culture must not flow in
+                thread = new Thread(() =>
+                {
+                    try
+                    {
+                        worded = UiLanguage.BeforeApply(() => CultureInfo.CurrentUICulture.Name);
+                        // What Apply does next, when a language is chosen.
+                        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("nl-NL");
+                        here = CultureInfo.CurrentUICulture.Name;
+                        queued = Task.Run(() => CultureInfo.CurrentUICulture.Name).GetAwaiter().GetResult();
+                    }
+                    catch (Exception ex) { failure = ex; }
+                }) { IsBackground = true };
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "The probe thread did not finish.");
+        }
+        finally { CultureInfo.DefaultThreadCurrentUICulture = savedDefault; }
+
+        Assert.Null(failure);
+        Assert.Equal("en", worded);
+        Assert.Equal("nl-NL", here);
+        Assert.Equal("nl-NL", queued);
     }
 }

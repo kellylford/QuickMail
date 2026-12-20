@@ -52,30 +52,30 @@ public partial class FlagManagerWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.add", Strings.Commands_CategoryFlag, "Add Flag",
+            "flagmgr.add", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdAddFlag,
             () => _vm.AddFlagCommand.Execute(null)));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.delete", Strings.Commands_CategoryFlag, "Delete Selected Flag",
+            "flagmgr.delete", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdDelete,
             () => _vm.DeleteFlagCommand.Execute(null),
             isAvailable: () => _vm.CanDelete));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.rename", Strings.Commands_CategoryFlag, "Rename Selected Flag",
+            "flagmgr.rename", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdRename,
             () => _vm.BeginRenameCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.moveup", Strings.Commands_CategoryFlag, "Move Flag Up",
+            "flagmgr.moveup", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdMoveUp,
             () => _vm.MoveUpCommand.Execute(null),
             isAvailable: () => _vm.CanMoveUp));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.movedown", Strings.Commands_CategoryFlag, "Move Flag Down",
+            "flagmgr.movedown", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdMoveDown,
             () => _vm.MoveDownCommand.Execute(null),
             isAvailable: () => _vm.CanMoveDown));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.setdefault", Strings.Commands_CategoryFlag, "Set as K Key Default",
+            "flagmgr.setdefault", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdSetDefault,
             () => _vm.SetAsKDefaultCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "flagmgr.close", Strings.Commands_CategoryFlag, "Close",
+            "flagmgr.close", Strings.Commands_CategoryFlag, Strings.FlagManager_CmdClose,
             () => Close()));
     }
 

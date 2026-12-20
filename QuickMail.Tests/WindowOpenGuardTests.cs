@@ -629,7 +629,7 @@ public class ComposeOpenCallSiteTests
         Assert.Contains("WindowOpenGuard.Open(", deferred, StringComparison.Ordinal);
         Assert.Contains("ReportWindowOpenFailure(", deferred, StringComparison.Ordinal);
         Assert.Contains("beforeClose: SkipSaveDraftPrompt", deferred, StringComparison.Ordinal);
-        Assert.Contains("ComposeWindowName(", deferred, StringComparison.Ordinal);
+        Assert.Contains("ComposeReportedWindow(", deferred, StringComparison.Ordinal);
         AssertEveryComposeWindowIsBuiltInTheGuard(method, deferred);
         // Nothing of the open is left outside the delegate.
         Assert.DoesNotContain("new ComposeWindow", method[..invoke], StringComparison.Ordinal);
@@ -655,7 +655,7 @@ public class ComposeOpenCallSiteTests
     [InlineData(ComposeKind.EditDraft, "draft window")]
     public void AComposeWindowIsNamedForWhatItWrites_NotAsTheMessageWindow(ComposeKind kind, string expected)
     {
-        Assert.Equal(expected, FailureReport.LogName(MainWindow.ComposeWindowName(kind)));
+        Assert.Equal(expected, FailureReport.LogName(MainWindow.ComposeReportedWindow(kind)));
     }
 
     /// <summary>Each deferred helper defers AND reports: a bare InvokeAsync would hide the failure again.</summary>
