@@ -487,7 +487,9 @@ public class LocalizationTests
     // is done, so English typed straight into its XAML later fails the build instead of shipping.
     internal static readonly string[] LocalizedXamlPaths =
     [
+        "Controls/TokenizedAddressBox.xaml",
         "Views/AddAccountDialog.xaml",
+        "Views/ComposeWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",

@@ -151,7 +151,7 @@ public partial class ComposeWindow : Window
         // paths and the View owns the dialog.
         vm.OpenFilePathsRequested = () =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Add Attachments" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = Strings.Compose_AddAttachmentsTitle };
             return dlg.ShowDialog(this) == true ? dlg.FileNames : null;
         };
 
@@ -169,7 +169,7 @@ public partial class ComposeWindow : Window
             _recipientHistory, () => SuggestionSources.From(_configService.Load()), _vm.Sounds);
         // The return trip from the list is not a fresh arrival in the field: don't read its chips again.
         _suggestions.EnteringSuggestions += () => _suppressNextFocusAnnouncement = true;
-        foreach (var (box, field) in new[] { (ToBox, "To"), (CcBox, "Cc"), (BccBox, "Bcc") })
+        foreach (var (box, field) in new[] { (ToBox, Strings.Compose_ToField), (CcBox, Strings.Compose_CcField), (BccBox, Strings.Compose_BccField) })
         {
             _suggestions.Attach(new TokenizedAddressEntry(box, field));
             box.IsKeyboardFocusWithinChanged += AddressBox_IsKeyboardFocusWithinChanged;
@@ -228,8 +228,8 @@ public partial class ComposeWindow : Window
         ConfirmSaveOnClose = () =>
         {
             var r = MessageBox.Show(this,
-                "Do you want to save this message as a draft before closing?",
-                "Save Draft?",
+                Strings.Compose_SaveDraftQuestion,
+                Strings.Compose_SaveDraftQuestionTitle,
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Question);
             return Task.FromResult<bool?>(r switch
@@ -371,7 +371,7 @@ public partial class ComposeWindow : Window
                 {
                     var text = chips.Count <= 5
                         ? string.Join(", ", chips.Select(c => c.Label))
-                        : $"{chips.Count} addresses";
+                        : StringsHelper.Format(Strings.Compose_AddressCount, chips.Count);
                     AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Result);
                 }
             }
@@ -419,7 +419,7 @@ public partial class ComposeWindow : Window
 
         _announcedSenderAccountId = account.Id;
         AccessibilityHelper.Announce(this,
-            $"{account.AccountLabel} used as From address",
+            StringsHelper.Format(Strings.Compose_FromAccountUsed, account.AccountLabel),
             category: AnnouncementCategory.Result);
     }
 
@@ -443,7 +443,7 @@ public partial class ComposeWindow : Window
             // SetStatusOutcome, not StatusText plus a separate Announce: assigning StatusText
             // already announces it through the binding above, so announcing again here queued the
             // same sentence twice under one activity id.
-            _vm.SetStatusOutcome($"{email} is already in your address book.");
+            _vm.SetStatusOutcome(StringsHelper.Format(Strings.Compose_AlreadyInAddressBook, email));
         }
         else
         {
@@ -453,7 +453,7 @@ public partial class ComposeWindow : Window
                 EmailAddress = email
             });
             var label = string.IsNullOrWhiteSpace(displayName) ? email : $"{displayName} ({email})";
-            _vm.SetStatusOutcome($"Added {label} to address book.");
+            _vm.SetStatusOutcome(StringsHelper.Format(Strings.Compose_AddedToAddressBook, label));
         }
     }
 
@@ -467,7 +467,7 @@ public partial class ComposeWindow : Window
         int total = ToBox.GetChips().Count + CcBox.GetChips().Count + BccBox.GetChips().Count;
         if (total == 0)
         {
-            AccessibilityHelper.Announce(this, "No addresses to check.", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.Compose_NoAddressesToCheck, category: AnnouncementCategory.Result);
             return;
         }
 
@@ -520,15 +520,18 @@ public partial class ComposeWindow : Window
             }
         }
 
-        string summary;
-        if (invalid > 0)
-            summary = $"{total} address{(total == 1 ? "" : "es")} checked. {invalid} unrecognized.";
-        else if (resolved > 0)
-            summary = $"{total} address{(total == 1 ? "" : "es")} checked. {resolved} resolved from contacts.";
-        else
-            summary = $"{total} address{(total == 1 ? "" : "es")} checked. All valid.";
+        _vm.SetStatusOutcome(AddressCheckSummary(total, resolved, invalid));
+    }
 
-        _vm.SetStatusOutcome(summary);
+    /// <summary>What Check Addresses reports: the count checked, then what it found.</summary>
+    internal static string AddressCheckSummary(int total, int resolved, int invalid)
+    {
+        var finding = invalid > 0 ? StringsHelper.Format(Strings.Compose_AddressesUnrecognized, invalid)
+            : resolved > 0 ? StringsHelper.Format(Strings.Compose_AddressesResolved, resolved)
+            : Strings.Compose_AddressesAllValid;
+        // Two sentences, so each language words each whole; the count's plural is its own.
+        return StringsHelper.Count(total, Strings.Compose_AddressesChecked_One, Strings.Compose_AddressesChecked_Other)
+            + " " + finding;
     }
 
     private static bool IsValidEmailAddress(string email)
@@ -612,7 +615,7 @@ public partial class ComposeWindow : Window
         if (AttachmentList.Visibility == Visibility.Visible && AttachmentList.Items.Count > 0)
             AttachmentList.Focus();
         else
-            AccessibilityHelper.Announce(this, "No attachments.",
+            AccessibilityHelper.Announce(this, Strings.Compose_NoAttachments,
                 interrupt: true, category: AnnouncementCategory.Result);
     }
 
@@ -1022,12 +1025,18 @@ public partial class ComposeWindow : Window
     private string BuildSpellingAnnouncement(string word, List<string> suggestions)
     {
         var cfg = _configService.Load();
-        if (!cfg.AnnounceSpellingSuggestions || suggestions.Count == 0)
-            return $"Misspelling: {word}.";
-        if (cfg.SpellingSuggestionsVerbosity == "justSuggestions")
-            return $"Misspelling: {word}. {string.Join(", ", suggestions)}.";
-        var numbered = string.Join(", ", suggestions.Select((s, i) => $"{i + 1}: {s}"));
-        return $"Misspelling: {word}. {numbered}.";
+        return SpellingAnnouncement(word, suggestions, cfg.AnnounceSpellingSuggestions, cfg.SpellingSuggestionsVerbosity);
+    }
+
+    /// <summary>What is said at a misspelled word, with its suggestions as Settings asks.</summary>
+    internal static string SpellingAnnouncement(string word, IReadOnlyList<string> suggestions, bool withSuggestions, string verbosity)
+    {
+        if (!withSuggestions || suggestions.Count == 0)
+            return StringsHelper.Format(Strings.Compose_Misspelling, word);
+        var list = verbosity == "justSuggestions"
+            ? string.Join(", ", suggestions)
+            : string.Join(", ", suggestions.Select((s, i) => $"{i + 1}: {s}"));
+        return StringsHelper.Format(Strings.Compose_MisspellingWithSuggestions, word, list);
     }
 
     private static bool IsTypingKey(Key key, ModifierKeys modifiers)
@@ -1204,11 +1213,11 @@ public partial class ComposeWindow : Window
                           && text.AsSpan(start, end - start).SequenceEqual(_currentSpellingWord);
         if (!stillThere)
         {
-            const string nothingReplaced = "Nothing replaced, the text has changed. ";
+            var nothingReplaced = Strings.Compose_NothingReplaced + " ";
             ClearSpellingContext();
             AnnounceSpellingAtCurrentPosition(nothingReplaced);
             if (_currentSpellingWordStart < 0)
-                AccessibilityHelper.Announce(this, nothingReplaced + "No misspelling at the cursor.",
+                AccessibilityHelper.Announce(this, nothingReplaced + Strings.Compose_NoMisspellingAtCursor,
                     category: AnnouncementCategory.Result);
             return;
         }
@@ -1225,7 +1234,7 @@ public partial class ComposeWindow : Window
         finally { _suppressSpellingAnnouncement = wasSuppressed; }
 
         BodyBox.Focus();
-        AccessibilityHelper.Announce(this, $"Replaced with {replacement}.",
+        AccessibilityHelper.Announce(this, StringsHelper.Format(Strings.Compose_ReplacedWith, replacement),
             category: AnnouncementCategory.Result);
         ClearSpellingContext();
     }
@@ -1262,7 +1271,7 @@ public partial class ComposeWindow : Window
                 RichBodyBox.Selection.Select(wordRange.End, wordRange.End);
                 _suppressFormattingAnnouncement = false;
 
-                AccessibilityHelper.Announce(this, $"Replaced with {replacement}.",
+                AccessibilityHelper.Announce(this, StringsHelper.Format(Strings.Compose_ReplacedWith, replacement),
                     category: AnnouncementCategory.Result);
                 ClearSpellingContext();
                 e.Handled = true;
@@ -1342,7 +1351,7 @@ public partial class ComposeWindow : Window
             RunBlockEdit(() => removed = RichTextBlockEditing.RemoveQuote(para, para));
             if (!removed) return false;
             var depth = RichTextDocumentConverter.QuoteDepth(para);
-            AnnounceFormatting(depth == 0 ? "Quote off" : BlockLabels.WithQuote("Normal text", depth));
+            AnnounceFormatting(depth == 0 ? Strings.ComposeFormat_QuoteOff : BlockLabels.WithQuote(Strings.ComposeFormat_NormalText, depth));
             return true;
         }
 
@@ -1378,45 +1387,45 @@ public partial class ComposeWindow : Window
     private void RegisterComposeCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "compose.send", category: Strings.Commands_CategoryCompose, title: "Send Message",
+            id: "compose.send", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdSend,
             execute: () => { CommitAllAddressInputs(); _vm.SendCommand.Execute(null); },
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.saveDraft", category: Strings.Commands_CategoryCompose, title: "Save Draft",
+            id: "compose.saveDraft", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdSaveDraft,
             execute: () => _vm.SaveDraftCommand.Execute(null),
             defaultKey: Key.S, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.addAttachments", category: Strings.Commands_CategoryCompose, title: "Add Attachments…",
+            id: "compose.addAttachments", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdAddAttachments,
             execute: () => _vm.AddAttachmentsCommand.Execute(null),
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.focusAttachments", category: Strings.Commands_CategoryCompose, title: "Focus Attachment List",
+            id: "compose.focusAttachments", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdFocusAttachments,
             execute: FocusAttachmentList,
             defaultKey: Key.A, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertTemplate", category: Strings.Commands_CategoryCompose, title: "Insert Template…",
+            id: "compose.insertTemplate", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdInsertTemplate,
             execute: () => _vm.InsertTemplateCommand.Execute(null)));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.saveAsTemplate", category: Strings.Commands_CategoryCompose, title: "Save as Template",
+            id: "compose.saveAsTemplate", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdSaveAsTemplate,
             execute: () => _vm.SaveAsTemplateCommand.Execute(null)));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.cancel", category: Strings.Commands_CategoryCompose, title: "Cancel / Close",
+            id: "compose.cancel", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdCancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.focusBody", category: Strings.Commands_CategoryCompose, title: "Focus Message Body",
+            id: "compose.focusBody", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdFocusBody,
             execute: FocusActiveEditor,
             defaultKey: Key.Y, defaultModifiers: ModifierKeys.Alt));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.checkAddresses", category: Strings.Commands_CategoryCompose, title: "Check Addresses",
+            id: "compose.checkAddresses", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdCheckAddresses,
             execute: CheckAddresses,
             defaultKey: Key.K, defaultModifiers: ModifierKeys.Control,
             // Ctrl+K is Outlook's key for both: Insert Link in the message body (#729), Check
@@ -1427,43 +1436,43 @@ public partial class ComposeWindow : Window
         // inline navigation moved to Ctrl+F7 / Ctrl+Shift+F7. User overrides in
         // hotkeys.json take precedence over these defaults as always.
         _registry.Register(new CommandDefinition(
-            id: "compose.checkSpelling", category: Strings.Commands_CategoryCompose, title: "Check Spelling…",
+            id: "compose.checkSpelling", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdCheckSpelling,
             execute: CheckSpelling,
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsSpellNavAvailable));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.nextMisspelling", category: Strings.Commands_CategoryCompose, title: "Next Misspelling",
+            id: "compose.nextMisspelling", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdNextMisspelling,
             execute: () => NavigateSpellingError(forward: true),
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Control));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.prevMisspelling", category: Strings.Commands_CategoryCompose, title: "Previous Misspelling",
+            id: "compose.prevMisspelling", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdPreviousMisspelling,
             execute: () => NavigateSpellingError(forward: false),
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
             id: "compose.toggleSpellingAnnouncements", category: Strings.Commands_CategoryCompose,
-            title: "Toggle Spelling Announcements",
+            title: Strings.Compose_CmdToggleSpelling,
             execute: ToggleSpellingAnnouncements));
 
         _registry.Register(new CommandDefinition(
             id: "compose.repeatSpelling", category: Strings.Commands_CategoryCompose,
-            title: "Repeat Spelling Announcement",
+            title: Strings.Compose_CmdRepeatSpelling,
             execute: RepeatSpellingAnnouncement,
             defaultKey: Key.F7, defaultModifiers: ModifierKeys.Alt));
 
         RegisterRichComposeCommands();
 
         _registry.Register(new CommandDefinition(
-            id: "compose.openAddressBook", category: Strings.Commands_CategoryCompose, title: "Address Book",
+            id: "compose.openAddressBook", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdAddressBook,
             execute: OpenAddressBook,
             defaultKey: Key.B, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.announceAutoSave", category: Strings.Commands_CategoryCompose, title: "Announce Last Auto-Save",
+            id: "compose.announceAutoSave", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdAnnounceAutoSave,
             execute: () => AccessibilityHelper.Announce(this,
-                string.IsNullOrEmpty(_vm.AutoSaveText) ? "Not auto-saved yet." : _vm.AutoSaveText + ".",
+                string.IsNullOrEmpty(_vm.AutoSaveText) ? Strings.Compose_NotAutoSavedYet : _vm.AutoSaveText + ".",
                 category: AnnouncementCategory.Result)));
     }
 
@@ -1494,7 +1503,7 @@ public partial class ComposeWindow : Window
             // Nothing has been checked in this message yet (#883), so silence would sound
             // exactly like "this word is spelled correctly". Say why, and how to check.
             AccessibilityHelper.Announce(this,
-                "Spell checking is off for this message. Press Ctrl+F7 to check spelling.",
+                Strings.Compose_SpellCheckingOff,
                 category: AnnouncementCategory.Result);
             return;
         }
@@ -1507,8 +1516,8 @@ public partial class ComposeWindow : Window
         var cfg = _configService.Load();
         cfg.AnnounceSpellingWhileNavigating = !cfg.AnnounceSpellingWhileNavigating;
         _configService.Save(cfg);
-        var state = cfg.AnnounceSpellingWhileNavigating ? "on" : "off";
-        AccessibilityHelper.Announce(this, $"Spelling announcements while navigating {state}.",
+        AccessibilityHelper.Announce(this,
+            cfg.AnnounceSpellingWhileNavigating ? Strings.Compose_SpellingAnnouncementsOn : Strings.Compose_SpellingAnnouncementsOff,
             interrupt: true, category: AnnouncementCategory.Result, force: true);
     }
 
@@ -1648,7 +1657,7 @@ public partial class ComposeWindow : Window
         {
             AccessibilityHelper.Announce(this, vm.CompletionAnnouncement,
                 category: AnnouncementCategory.Result);
-            MessageBox.Show(this, vm.CompletionText, "Spelling",
+            MessageBox.Show(this, vm.CompletionText, Strings.Compose_SpellingTitle,
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
@@ -1729,7 +1738,7 @@ public partial class ComposeWindow : Window
         else
         {
             ClearSpellingContext();
-            AccessibilityHelper.Announce(this, "No misspellings found.",
+            AccessibilityHelper.Announce(this, Strings.Compose_NoMisspellingsFound,
                 category: AnnouncementCategory.Result);
         }
     }
@@ -1761,7 +1770,7 @@ public partial class ComposeWindow : Window
         else
         {
             ClearSpellingContext();
-            AccessibilityHelper.Announce(this, "No misspellings found.", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.Compose_NoMisspellingsFound, category: AnnouncementCategory.Result);
         }
     }
 
@@ -1910,13 +1919,13 @@ public partial class ComposeWindow : Window
         if (bodyHadFocus)
             FocusActiveEditor();
 
-        var name = mode switch
+        var switched = mode switch
         {
-            ComposeMode.Markdown => "Markdown",
-            ComposeMode.Html     => "HTML",
-            _                    => "Plain Text",
+            ComposeMode.Markdown => Strings.Compose_SwitchedToMarkdown,
+            ComposeMode.Html     => Strings.Compose_SwitchedToHtml,
+            _                    => Strings.Compose_SwitchedToPlainText,
         };
-        AccessibilityHelper.Announce(this, $"Switched to {name} mode.", category: AnnouncementCategory.Result);
+        AccessibilityHelper.Announce(this, switched, category: AnnouncementCategory.Result);
         _suppressFormattingAnnouncement = false;
     }
 
@@ -1958,7 +1967,7 @@ public partial class ComposeWindow : Window
     {
         if (_vm.CurrentMode == ComposeMode.PlainText)
             AccessibilityHelper.Announce(this,
-                "Formatting commands require Markdown or HTML mode.",
+                Strings.Compose_FormattingNeedsRichMode,
                 category: AnnouncementCategory.Hint);
     }
 
@@ -2002,46 +2011,46 @@ public partial class ComposeWindow : Window
         bool InRichMode() => _vm.CurrentMode != ComposeMode.PlainText;
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModePlain", category: Strings.Commands_CategoryCompose, title: "Switch to Plain Text Mode",
+            id: "compose.setModePlain", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdPlainText,
             execute: () => _vm.SetMode(ComposeMode.PlainText),
             defaultKey: Key.D1, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModeMarkdown", category: Strings.Commands_CategoryCompose, title: "Switch to Markdown Mode",
+            id: "compose.setModeMarkdown", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdMarkdown,
             execute: () => _vm.SetMode(ComposeMode.Markdown),
             defaultKey: Key.D2, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.setModeHtml", category: Strings.Commands_CategoryCompose, title: "Switch to HTML Mode",
+            id: "compose.setModeHtml", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdHtml,
             execute: () => _vm.SetMode(ComposeMode.Html),
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleBold", category: Strings.Commands_CategoryCompose, title: "Bold",
+            id: "compose.toggleBold", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdBold,
             execute: ToggleBold,
             defaultKey: Key.B, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleItalic", category: Strings.Commands_CategoryCompose, title: "Italic",
+            id: "compose.toggleItalic", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdItalic,
             execute: ToggleItalic,
             defaultKey: Key.I, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleUnderline", category: Strings.Commands_CategoryCompose, title: "Underline",
+            id: "compose.toggleUnderline", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdUnderline,
             execute: ToggleUnderline,
             defaultKey: Key.U, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.toggleStrikethrough", category: Strings.Commands_CategoryCompose, title: "Strikethrough",
+            id: "compose.toggleStrikethrough", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdStrikethrough,
             execute: ToggleStrikethrough,
             defaultKey: Key.X, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.normalText", category: Strings.Commands_CategoryCompose, title: "Normal Text",
+            id: "compose.normalText", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdNormalText,
             execute: SetNormalText,
             defaultKey: Key.D0, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt,
             isAvailable: InRichMode));
@@ -2051,7 +2060,7 @@ public partial class ComposeWindow : Window
         {
             int headingLevel = level;
             _registry.Register(new CommandDefinition(
-                id: $"compose.heading{level}", category: Strings.Commands_CategoryCompose, title: $"Heading {level}",
+                id: $"compose.heading{level}", category: Strings.Commands_CategoryCompose, title: StringsHelper.Format(Strings.Compose_CmdHeading, level),
                 execute: () => ApplyHeading(headingLevel),
                 defaultKey: headingKeys[level - 1], defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt,
                 isAvailable: InRichMode));
@@ -2059,25 +2068,25 @@ public partial class ComposeWindow : Window
 
         // Ctrl+Shift+9 is Gmail's key for Quote.
         _registry.Register(new CommandDefinition(
-            id: "compose.quote", category: Strings.Commands_CategoryCompose, title: "Quote",
+            id: "compose.quote", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdQuote,
             execute: ToggleQuote,
             defaultKey: Key.D9, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.bulletList", category: Strings.Commands_CategoryCompose, title: "Bullet List",
+            id: "compose.bulletList", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdBulletList,
             execute: () => ToggleList(ordered: false),
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.numberedList", category: Strings.Commands_CategoryCompose, title: "Numbered List",
+            id: "compose.numberedList", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdNumberedList,
             execute: () => ToggleList(ordered: true),
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertLink", category: Strings.Commands_CategoryCompose, title: "Insert Link…",
+            id: "compose.insertLink", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdInsertLink,
             execute: InsertLink,
             defaultKey: Key.L, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
@@ -2085,18 +2094,18 @@ public partial class ComposeWindow : Window
         // Ctrl+K inserts a link from the message body, as in Outlook (#729); outside the body
         // the same key is Check Addresses. Ctrl+L above keeps working everywhere.
         _registry.Register(new CommandDefinition(
-            id: "compose.insertLinkFromBody", category: Strings.Commands_CategoryCompose, title: "Insert Link from the Message Body",
+            id: "compose.insertLinkFromBody", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdInsertLinkFromBody,
             execute: InsertLink,
             defaultKey: Key.K, defaultModifiers: ModifierKeys.Control,
             isAvailable: IsInRichBody));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.insertImage", category: Strings.Commands_CategoryCompose, title: "Insert Image…",
+            id: "compose.insertImage", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdInsertImage,
             execute: InsertImage,
             defaultKey: Key.I, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.imageProperties", category: Strings.Commands_CategoryCompose, title: "Image Properties…",
+            id: "compose.imageProperties", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdImageProperties,
             execute: ShowImageProperties,
             defaultKey: Key.Return, defaultModifiers: ModifierKeys.Alt,
             // From the body only: elsewhere the body's caret is out of sight, and a picture there
@@ -2104,25 +2113,25 @@ public partial class ComposeWindow : Window
             isAvailable: IsInRichBody));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.clearFormatting", category: Strings.Commands_CategoryCompose, title: "Clear Formatting",
+            id: "compose.clearFormatting", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdClearFormatting,
             execute: ClearFormatting,
             defaultKey: Key.Space, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.queryFormatting", category: Strings.Commands_CategoryCompose, title: "Announce Formatting State",
+            id: "compose.queryFormatting", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdQueryFormatting,
             execute: AnnounceFormattingState,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.showFormatting", category: Strings.Commands_CategoryCompose, title: "Show Formatting…",
+            id: "compose.showFormatting", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdShowFormatting,
             execute: ShowFormatting,
             defaultKey: Key.T, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             isAvailable: InRichMode));
 
         _registry.Register(new CommandDefinition(
-            id: "compose.openPreview", category: Strings.Commands_CategoryCompose, title: "Open Preview",
+            id: "compose.openPreview", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdOpenPreview,
             execute: OpenPreview,
             defaultKey: Key.F8, defaultModifiers: ModifierKeys.None,
             isAvailable: () => _vm.IsPreviewAvailable));
@@ -2172,30 +2181,30 @@ public partial class ComposeWindow : Window
             BodyBox.Focus();
     }
 
-    private void ToggleMarkdownInline(string marker, string name)
+    private void ToggleMarkdownInline(string marker, string turnedOn, string turnedOff)
     {
         var edit = MarkdownEditing.ToggleInline(
             BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength, marker);
         ApplyMarkdownEdit(edit);
-        AnnounceFormatting($"{name} {(edit.TurnedOn ? "on" : "off")}");
+        AnnounceFormatting(edit.TurnedOn ? turnedOn : turnedOff);
     }
 
     private void ToggleBold()
     {
-        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("**", "Bold"); return; }
+        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("**", Strings.ComposeFormat_BoldOn, Strings.ComposeFormat_BoldOff); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleBold.Execute(null, RichBodyBox);
         var on = Equals(RichBodyBox.Selection.GetPropertyValue(TextElement.FontWeightProperty), FontWeights.Bold);
-        AnnounceFormatting(on ? "Bold on" : "Bold off");
+        AnnounceFormatting(on ? Strings.ComposeFormat_BoldOn : Strings.ComposeFormat_BoldOff);
     }
 
     private void ToggleItalic()
     {
-        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("*", "Italic"); return; }
+        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("*", Strings.ComposeFormat_ItalicOn, Strings.ComposeFormat_ItalicOff); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleItalic.Execute(null, RichBodyBox);
         var on = Equals(RichBodyBox.Selection.GetPropertyValue(TextElement.FontStyleProperty), FontStyles.Italic);
-        AnnounceFormatting(on ? "Italic on" : "Italic off");
+        AnnounceFormatting(on ? Strings.ComposeFormat_ItalicOn : Strings.ComposeFormat_ItalicOff);
     }
 
     private void ToggleUnderline()
@@ -2203,18 +2212,18 @@ public partial class ComposeWindow : Window
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             // Markdown has no underline and the pipeline blocks raw HTML.
-            AnnounceFormatting("Underline is not available in Markdown. Use HTML mode for underline.");
+            AnnounceFormatting(Strings.ComposeFormat_UnderlineNotInMarkdown);
             return;
         }
         EnsureRichEditorFocused();
         EditingCommands.ToggleUnderline.Execute(null, RichBodyBox);
         var on = SelectionHasDecoration(TextDecorationLocation.Underline);
-        AnnounceFormatting(on ? "Underline on" : "Underline off");
+        AnnounceFormatting(on ? Strings.ComposeFormat_UnderlineOn : Strings.ComposeFormat_UnderlineOff);
     }
 
     private void ToggleStrikethrough()
     {
-        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("~~", "Strikethrough"); return; }
+        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("~~", Strings.ComposeFormat_StrikethroughOn, Strings.ComposeFormat_StrikethroughOff); return; }
         EnsureRichEditorFocused();
         var selection = RichBodyBox.Selection;
         var current = selection.GetPropertyValue(Inline.TextDecorationsProperty) as TextDecorationCollection;
@@ -2229,7 +2238,7 @@ public partial class ComposeWindow : Window
             updated.Add(TextDecorations.Strikethrough[0]);
         }
         selection.ApplyPropertyValue(Inline.TextDecorationsProperty, updated);
-        AnnounceFormatting(has ? "Strikethrough off" : "Strikethrough on");
+        AnnounceFormatting(has ? Strings.ComposeFormat_StrikethroughOff : Strings.ComposeFormat_StrikethroughOn);
     }
 
     private bool SelectionHasDecoration(TextDecorationLocation location)
@@ -2248,7 +2257,7 @@ public partial class ComposeWindow : Window
         {
             var edit = MarkdownEditing.ToggleHeading(BodyBox.Text, BodyBox.CaretIndex, level);
             ApplyMarkdownEdit(edit);
-            AnnounceFormatting(edit.TurnedOn ? $"Heading {level}" : "Normal text");
+            AnnounceFormatting(edit.TurnedOn ? StringsHelper.Format(Strings.ComposeFormat_Heading, level) : Strings.ComposeFormat_NormalText);
             return;
         }
 
@@ -2262,7 +2271,7 @@ public partial class ComposeWindow : Window
             foreach (var paragraph in paragraphs)
                 RichTextBlockEditing.SetHeading(paragraph, turnOff ? 0 : level);
         });
-        AnnounceFormatting(turnOff ? "Normal text" : $"Heading {level}");
+        AnnounceFormatting(turnOff ? Strings.ComposeFormat_NormalText : StringsHelper.Format(Strings.ComposeFormat_Heading, level));
     }
 
     /// <summary>
@@ -2275,13 +2284,13 @@ public partial class ComposeWindow : Window
         {
             ApplyMarkdownEdit(MarkdownEditing.SetNormalText(
                 BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength));
-            AnnounceFormatting("Normal text");
+            AnnounceFormatting(Strings.ComposeFormat_NormalText);
             return;
         }
 
         EnsureRichEditorFocused();
         ApplyParagraphStyle(ComposeParagraphStyle.Normal);
-        AnnounceFormatting("Normal text");
+        AnnounceFormatting(Strings.ComposeFormat_NormalText);
     }
 
     /// <summary>
@@ -2294,7 +2303,7 @@ public partial class ComposeWindow : Window
         {
             var edit = MarkdownEditing.ToggleQuote(BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength);
             ApplyMarkdownEdit(edit);
-            AnnounceFormatting(edit.TurnedOn ? "Quote on" : "Quote off");
+            AnnounceFormatting(edit.TurnedOn ? Strings.ComposeFormat_QuoteOn : Strings.ComposeFormat_QuoteOff);
             return;
         }
 
@@ -2311,15 +2320,15 @@ public partial class ComposeWindow : Window
             : RichTextBlockEditing.AddQuote(first, last));
         if (!changed)
         {
-            AnnounceFormatting("Quote cannot be changed here");
+            AnnounceFormatting(Strings.ComposeFormat_QuoteCannotChange);
             return;
         }
 
         var depth = RichTextDocumentConverter.QuoteDepth(first);
-        AnnounceFormatting(depth == 0 ? "Quote off"
-            : !turnOff && depth == 1 ? "Quote on"
-            : !turnOff ? $"Quote on, level {depth}"
-            : $"Quote, level {depth}");
+        AnnounceFormatting(depth == 0 ? Strings.ComposeFormat_QuoteOff
+            : !turnOff && depth == 1 ? Strings.ComposeFormat_QuoteOn
+            : !turnOff ? StringsHelper.Format(Strings.ComposeFormat_QuoteOnLevel, depth)
+            : StringsHelper.Format(Strings.ComposeFormat_QuoteLevel, depth));
     }
 
     /// <summary>
@@ -2425,20 +2434,20 @@ public partial class ComposeWindow : Window
     {
         string label;
         if (para is null)
-            label = "Normal text";
+            label = Strings.ComposeFormat_NormalText;
         else if (RichTextBlockEditing.HeadingLevel(para) is > 0 and var level)
-            label = $"Heading {level}";
+            label = StringsHelper.Format(Strings.ComposeFormat_Heading, level);
         else if (RichTextDocumentConverter.IsPreTag(para.Tag as string))
-            label = "Code block";
+            label = Strings.ComposeFormat_CodeBlock;
         else if (para.Parent is ListItem item)
         {
             var kind = item.Parent is System.Windows.Documents.List { MarkerStyle: System.Windows.TextMarkerStyle.Decimal }
-                ? "Numbered list item" : "Bullet list item";
+                ? Strings.ComposeFormat_NumberedListItem : Strings.ComposeFormat_BulletListItem;
             var depth = ListDepthOf(para);
-            label = depth > 1 ? $"{kind}, level {depth}" : kind;
+            label = depth > 1 ? StringsHelper.Format(Strings.ComposeFormat_ListItemLevel, kind, depth) : kind;
         }
         else
-            label = "Normal text";
+            label = Strings.ComposeFormat_NormalText;
         return BlockLabels.WithQuote(label, RichTextDocumentConverter.QuoteDepth(para));
     }
 
@@ -2536,14 +2545,7 @@ public partial class ComposeWindow : Window
             item.IsChecked = item.Tag is string tag && int.Parse(tag, System.Globalization.CultureInfo.InvariantCulture) == current;
     }
 
-    private int MarkdownStyleAtCaret()
-    {
-        var block = MarkdownEditing.DescribeFormattingParts(BodyBox.Text, BodyBox.CaretIndex)[0];
-        if (block.StartsWith("Heading ", StringComparison.Ordinal) && block.Length > 8 && char.IsDigit(block[8]))
-            return block[8] - '0';
-        if (block.StartsWith("Quote", StringComparison.Ordinal)) return (int)ComposeParagraphStyle.Quote;
-        return block == "Normal text" ? 0 : -1;
-    }
+    private int MarkdownStyleAtCaret() => MarkdownEditing.ParagraphStyleAt(BodyBox.Text, BodyBox.CaretIndex);
 
     /// <summary>
     /// The menu dispatches to the same commands as the keys, so it toggles and
@@ -2563,13 +2565,15 @@ public partial class ComposeWindow : Window
 
     internal void ToggleList(bool ordered)
     {
-        var name = ordered ? "Numbered list" : "Bullet list";
+        var (turnedOn, turnedOff) = ordered
+            ? (Strings.ComposeFormat_NumberedListOn, Strings.ComposeFormat_NumberedListOff)
+            : (Strings.ComposeFormat_BulletListOn, Strings.ComposeFormat_BulletListOff);
         if (_vm.CurrentMode == ComposeMode.Markdown)
         {
             var edit = MarkdownEditing.ToggleListPrefix(
                 BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength, ordered);
             ApplyMarkdownEdit(edit);
-            AnnounceFormatting($"{name} {(edit.TurnedOn ? "on" : "off")}");
+            AnnounceFormatting(edit.TurnedOn ? turnedOn : turnedOff);
             return;
         }
 
@@ -2591,7 +2595,7 @@ public partial class ComposeWindow : Window
             RichBodyBox.EndChange();
         }
         var inList = RichBodyBox.CaretPosition.Paragraph?.Parent is ListItem;
-        AnnounceFormatting($"{name} {(inList ? "on" : "off")}");
+        AnnounceFormatting(inList ? turnedOn : turnedOff);
     }
 
     private void InsertLink()
@@ -2613,7 +2617,7 @@ public partial class ComposeWindow : Window
                 BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength,
                 dialog.DisplayText, dialog.Url);
             ApplyMarkdownEdit(edit);
-            AnnounceFormatting("Link inserted");
+            AnnounceFormatting(Strings.ComposeFormat_LinkInserted);
             return;
         }
 
@@ -2630,7 +2634,7 @@ public partial class ComposeWindow : Window
 
         FocusActiveEditor();
         _vm.MarkBodyDirty();
-        AnnounceFormatting("Link inserted");
+        AnnounceFormatting(Strings.ComposeFormat_LinkInserted);
     }
 
     internal void ClearFormatting()
@@ -2640,7 +2644,7 @@ public partial class ComposeWindow : Window
             var edit = MarkdownEditing.ClearFormatting(
                 BodyBox.Text, BodyBox.SelectionStart, BodyBox.SelectionLength);
             ApplyMarkdownEdit(edit);
-            AnnounceFormatting("Formatting cleared");
+            AnnounceFormatting(Strings.ComposeFormat_FormattingCleared);
             return;
         }
 
@@ -2669,7 +2673,7 @@ public partial class ComposeWindow : Window
         {
             RichBodyBox.EndChange();
         }
-        AnnounceFormatting("Formatting cleared");
+        AnnounceFormatting(Strings.ComposeFormat_FormattingCleared);
     }
 
     /// <summary>
@@ -2685,13 +2689,18 @@ public partial class ComposeWindow : Window
 
         var selection = RichBodyBox.Selection;
 
-        string StateOf(object value, object onValue) =>
-            value == DependencyProperty.UnsetValue ? "mixed" : Equals(value, onValue) ? "on" : "off";
+        // Whole phrases per state ("Bold mixed"), so a language can word each one its own way.
+        string StateOf(object value, object onValue, string on, string off, string mixed) =>
+            value == DependencyProperty.UnsetValue ? mixed : Equals(value, onValue) ? on : off;
 
-        var bold   = StateOf(selection.GetPropertyValue(TextElement.FontWeightProperty), FontWeights.Bold);
-        var italic = StateOf(selection.GetPropertyValue(TextElement.FontStyleProperty), FontStyles.Italic);
-        var underline = SelectionHasDecoration(TextDecorationLocation.Underline) ? "on" : "off";
-        var strike    = SelectionHasDecoration(TextDecorationLocation.Strikethrough) ? "on" : "off";
+        var bold   = StateOf(selection.GetPropertyValue(TextElement.FontWeightProperty), FontWeights.Bold,
+            Strings.ComposeFormat_BoldOn, Strings.ComposeFormat_BoldOff, Strings.ComposeFormat_BoldMixed);
+        var italic = StateOf(selection.GetPropertyValue(TextElement.FontStyleProperty), FontStyles.Italic,
+            Strings.ComposeFormat_ItalicOn, Strings.ComposeFormat_ItalicOff, Strings.ComposeFormat_ItalicMixed);
+        var underline = SelectionHasDecoration(TextDecorationLocation.Underline)
+            ? Strings.ComposeFormat_UnderlineOn : Strings.ComposeFormat_UnderlineOff;
+        var strike    = SelectionHasDecoration(TextDecorationLocation.Strikethrough)
+            ? Strings.ComposeFormat_StrikethroughOn : Strings.ComposeFormat_StrikethroughOff;
 
         var paragraph = selection.Start.Paragraph;
         var block = BlockTypeLabel(paragraph);
@@ -2699,23 +2708,23 @@ public partial class ComposeWindow : Window
         List<string> parts =
         [
             block,
-            $"Bold {bold}",
-            $"Italic {italic}",
-            $"Underline {underline}",
-            $"Strikethrough {strike}",
+            bold,
+            italic,
+            underline,
+            strike,
         ];
 
         var font = selection.GetPropertyValue(TextElement.FontFamilyProperty) as FontFamily;
         if (RichTextDocumentConverter.IsCodeFont(font) && !RichTextDocumentConverter.IsPreTag(paragraph?.Tag as string))
-            parts.Add("Code on");
+            parts.Add(Strings.ComposeFormat_CodeOn);
 
         if (ImageAtCaret()?.Tag is ComposeImage picture)
-            parts.Add(picture.Alt is { Length: > 0 } alt ? $"Image, {alt}" : picture.AccessibleName);
+            parts.Add(picture.Alt is { Length: > 0 } alt ? StringsHelper.Format(Strings.ComposeFormat_ImageWithAlt, alt) : picture.AccessibleName);
 
         if (LinkAt(selection.Start) is { } link)
         {
             var address = link.Tag as string ?? link.NavigateUri?.ToString();
-            parts.Add(string.IsNullOrEmpty(address) ? "Link" : $"Link, {address}");
+            parts.Add(string.IsNullOrEmpty(address) ? Strings.ComposeFormat_Link : StringsHelper.Format(Strings.ComposeFormat_LinkAddress, address));
         }
         return parts;
     }

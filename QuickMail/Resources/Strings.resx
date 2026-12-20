@@ -7378,4 +7378,1266 @@
     <comment>Settings Imported window: status line when an account could not sign in. {0} is the account's name.</comment>
   </data>
   <!-- /SettingsViewModel -->
+  <!-- Compose window -->
+
+  <!-- Compose window XAML (#1313). Labels carry their access key (the underscore); each comment names the controls or menu items its letter must differ from. Keys ending in Name are a control's screen reader name. -->
+  <data name="Compose_FileMenu" xml:space="preserve">
+    <value>_File</value>
+    <comment>Compose window: the File menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_EditMenu" xml:space="preserve">
+    <value>_Edit</value>
+    <comment>Compose window: the Edit menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_ViewMenu" xml:space="preserve">
+    <value>_View</value>
+    <comment>Compose window: the View menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_FormatMenu" xml:space="preserve">
+    <value>F_ormat</value>
+    <comment>Compose window: the Format menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_InsertMenu" xml:space="preserve">
+    <value>_Insert</value>
+    <comment>Compose window: the Insert menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_ToolsMenu" xml:space="preserve">
+    <value>_Tools</value>
+    <comment>Compose window: the Tools menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_FromLabel" xml:space="preserve">
+    <value>Fro_m:</value>
+    <comment>Compose window: label of the box choosing the account to send from. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_SubjectLabel" xml:space="preserve">
+    <value>S_ubject:</value>
+    <comment>Compose window: label of the Subject box. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_CancelButton" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Compose window: button at the bottom that closes the window, asking first about saving a draft. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+  </data>
+  <data name="Compose_SendMenu" xml:space="preserve">
+    <value>_Send</value>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_SaveDraftMenu" xml:space="preserve">
+    <value>Save _Draft</value>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_InsertTemplateMenu" xml:space="preserve">
+    <value>_Insert Template…</value>
+    <comment>Compose window, File menu: item; it opens a list of templates. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_SaveAsTemplateMenu" xml:space="preserve">
+    <value>Save as _Template</value>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_AddAttachmentsMenu" xml:space="preserve">
+    <value>_Add Attachments…</value>
+    <comment>Compose window, File menu: item; it opens a file dialog. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_CloseMenu" xml:space="preserve">
+    <value>_Close</value>
+    <comment>Compose window, File menu: item that closes the window. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
+  <data name="Compose_UndoMenu" xml:space="preserve">
+    <value>_Undo</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_RedoMenu" xml:space="preserve">
+    <value>_Redo</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_CutMenu" xml:space="preserve">
+    <value>Cu_t</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_CopyMenu" xml:space="preserve">
+    <value>_Copy</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_PasteMenu" xml:space="preserve">
+    <value>_Paste</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_SelectAllMenu" xml:space="preserve">
+    <value>Select _All</value>
+    <comment>Compose window, Edit menu: item. The underscore marks the access key, which must be unique among these: Undo, Redo, Cut, Copy, Paste, Select All.</comment>
+  </data>
+  <data name="Compose_CtrlZKeys" xml:space="preserve">
+    <value>Ctrl+Z</value>
+    <comment>Compose window, Edit menu: the shortcut of Undo. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlYKeys" xml:space="preserve">
+    <value>Ctrl+Y</value>
+    <comment>Compose window, Edit menu: the shortcut of Redo. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlXKeys" xml:space="preserve">
+    <value>Ctrl+X</value>
+    <comment>Compose window, Edit menu: the shortcut of Cut. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlCKeys" xml:space="preserve">
+    <value>Ctrl+C</value>
+    <comment>Compose window, Edit menu: the shortcut of Copy. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlVKeys" xml:space="preserve">
+    <value>Ctrl+V</value>
+    <comment>Compose window, Edit menu: the shortcut of Paste. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlAKeys" xml:space="preserve">
+    <value>Ctrl+A</value>
+    <comment>Compose window, Edit menu: the shortcut of Select All. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_CtrlShiftPKeys" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+    <comment>Compose window, Tools menu: the shortcut of Command Palette. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="Compose_AltMKeys" xml:space="preserve">
+    <value>Alt+M</value>
+    <comment>Compose window: the access key of the From box, as a screen reader reports it. It must match the letter marked in Compose_FromLabel. Key names, as Windows shows them.</comment>
+  </data>
+  <data name="Compose_AltUKeys" xml:space="preserve">
+    <value>Alt+U</value>
+    <comment>Compose window: the access key of the Subject box, as a screen reader reports it. It must match the letter marked in Compose_SubjectLabel. Key names, as Windows shows them.</comment>
+  </data>
+  <data name="Compose_PlainTextMenu" xml:space="preserve">
+    <value>_Plain Text</value>
+    <comment>Compose window, View menu: item choosing plain text editing. The underscore marks the access key, which must be unique among these: Plain Text, Markdown, HTML, Preview.</comment>
+  </data>
+  <data name="Compose_MarkdownMenu" xml:space="preserve">
+    <value>_Markdown</value>
+    <comment>Compose window, View menu: item choosing Markdown editing. Markdown is a name. The underscore marks the access key, which must be unique among these: Plain Text, Markdown, HTML, Preview.</comment>
+  </data>
+  <data name="Compose_HtmlMenu" xml:space="preserve">
+    <value>_HTML</value>
+    <comment>Compose window, View menu: item choosing HTML (formatted) editing. The underscore marks the access key, which must be unique among these: Plain Text, Markdown, HTML, Preview.</comment>
+  </data>
+  <data name="Compose_PreviewMenu" xml:space="preserve">
+    <value>Pre_view</value>
+    <comment>Compose window, View menu: item that opens a preview of the Markdown message. The underscore marks the access key, which must be unique among these: Plain Text, Markdown, HTML, Preview.</comment>
+  </data>
+  <data name="Compose_PreviewName" xml:space="preserve">
+    <value>Open preview</value>
+    <comment>Compose window, View menu: screen reader name of the Preview item. The visible text is Compose_PreviewMenu; the name says what it does.</comment>
+  </data>
+  <data name="Compose_BoldMenu" xml:space="preserve">
+    <value>_Bold</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_ItalicMenu" xml:space="preserve">
+    <value>_Italic</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_UnderlineMenu" xml:space="preserve">
+    <value>_Underline</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_StrikethroughMenu" xml:space="preserve">
+    <value>_Strikethrough</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_ParagraphStyleMenu" xml:space="preserve">
+    <value>_Paragraph Style</value>
+    <comment>Compose window, Format menu: submenu of paragraph styles (normal text, headings, quote). The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_BulletListMenu" xml:space="preserve">
+    <value>Bu_llet List</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_NumberedListMenu" xml:space="preserve">
+    <value>_Numbered List</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_ClearFormattingMenu" xml:space="preserve">
+    <value>_Clear Formatting</value>
+    <comment>Compose window, Format menu: item. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_AnnounceFormattingMenu" xml:space="preserve">
+    <value>_Announce Formatting</value>
+    <comment>Compose window, Format menu: item that says the formatting at the cursor. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_ShowFormattingMenu" xml:space="preserve">
+    <value>Sho_w Formatting…</value>
+    <comment>Compose window, Format menu: item that lists the formatting at the cursor in a window. The underscore marks the access key, which must be unique among these: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.</comment>
+  </data>
+  <data name="Compose_NormalTextMenu" xml:space="preserve">
+    <value>_Normal Text</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading1Menu" xml:space="preserve">
+    <value>Heading _1</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading2Menu" xml:space="preserve">
+    <value>Heading _2</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading3Menu" xml:space="preserve">
+    <value>Heading _3</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading4Menu" xml:space="preserve">
+    <value>Heading _4</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading5Menu" xml:space="preserve">
+    <value>Heading _5</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_Heading6Menu" xml:space="preserve">
+    <value>Heading _6</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_QuoteMenu" xml:space="preserve">
+    <value>_Quote</value>
+    <comment>Compose window, Format menu, Paragraph Style submenu: item that puts paragraphs in a quote. The underscore marks the access key, which must be unique among these: Normal Text, Heading 1 to Heading 6, Quote.</comment>
+  </data>
+  <data name="Compose_LinkMenu" xml:space="preserve">
+    <value>_Link…</value>
+    <comment>Compose window, Insert menu: item; it opens the Insert Link window. The underscore marks the access key, which must be unique among these: Link, Image, Image Properties.</comment>
+  </data>
+  <data name="Compose_ImageMenu" xml:space="preserve">
+    <value>_Image…</value>
+    <comment>Compose window, Insert menu: item; it opens a file dialog for a picture. The underscore marks the access key, which must be unique among these: Link, Image, Image Properties.</comment>
+  </data>
+  <data name="Compose_ImagePropertiesMenu" xml:space="preserve">
+    <value>Image _Properties…</value>
+    <comment>Compose window, Insert menu: item for changing the description of the picture at the cursor. The underscore marks the access key, which must be unique among these: Link, Image, Image Properties.</comment>
+  </data>
+  <data name="Compose_CheckSpellingMenu" xml:space="preserve">
+    <value>Check _Spelling…</value>
+    <comment>Compose window, Tools menu: item. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_NextMisspellingMenu" xml:space="preserve">
+    <value>_Next Misspelling</value>
+    <comment>Compose window, Tools menu: item. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_PreviousMisspellingMenu" xml:space="preserve">
+    <value>Pre_vious Misspelling</value>
+    <comment>Compose window, Tools menu: item. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_ToggleSpellingMenu" xml:space="preserve">
+    <value>_Toggle Spelling Announcements</value>
+    <comment>Compose window, Tools menu: item that turns spoken misspellings on or off. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_AddressBookMenu" xml:space="preserve">
+    <value>_Address Book…</value>
+    <comment>Compose window, Tools menu: item. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_CheckAddressesMenu" xml:space="preserve">
+    <value>Chec_k Addresses</value>
+    <comment>Compose window, Tools menu: item that checks the addresses in To, Cc and Bcc. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_CommandPaletteMenu" xml:space="preserve">
+    <value>Command _Palette…</value>
+    <comment>Compose window, Tools menu: item. The underscore marks the access key, which must be unique among these: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.</comment>
+  </data>
+  <data name="Compose_FormattingToolbarName" xml:space="preserve">
+    <value>Formatting</value>
+    <comment>Compose window: screen reader name of the formatting toolbar, shown in HTML mode.</comment>
+  </data>
+  <data name="Compose_BoldButton" xml:space="preserve">
+    <value>B</value>
+    <comment>Compose window, formatting toolbar: the letter shown on the Bold button, drawn in bold. Use the letter your language's word processors show for bold.</comment>
+  </data>
+  <data name="Compose_BoldName" xml:space="preserve">
+    <value>Bold</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Bold button. The visible text is Compose_BoldButton, one letter.</comment>
+  </data>
+  <data name="Compose_BoldTip" xml:space="preserve">
+    <value>Bold</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Bold button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_ItalicButton" xml:space="preserve">
+    <value>I</value>
+    <comment>Compose window, formatting toolbar: the letter shown on the Italic button, drawn in italics. Use the letter your language's word processors show for italic.</comment>
+  </data>
+  <data name="Compose_ItalicName" xml:space="preserve">
+    <value>Italic</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Italic button. The visible text is Compose_ItalicButton, one letter.</comment>
+  </data>
+  <data name="Compose_ItalicTip" xml:space="preserve">
+    <value>Italic</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Italic button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_UnderlineButton" xml:space="preserve">
+    <value>U</value>
+    <comment>Compose window, formatting toolbar: the letter shown on the Underline button, drawn underlined. Use the letter your language's word processors show for underline.</comment>
+  </data>
+  <data name="Compose_UnderlineName" xml:space="preserve">
+    <value>Underline</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Underline button. The visible text is Compose_UnderlineButton, one letter.</comment>
+  </data>
+  <data name="Compose_UnderlineTip" xml:space="preserve">
+    <value>Underline</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Underline button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_StrikethroughButton" xml:space="preserve">
+    <value>S</value>
+    <comment>Compose window, formatting toolbar: the letter shown on the Strikethrough button, drawn struck through. Use the letter your language's word processors show for strikethrough.</comment>
+  </data>
+  <data name="Compose_StrikethroughName" xml:space="preserve">
+    <value>Strikethrough</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Strikethrough button. The visible text is Compose_StrikethroughButton, one letter.</comment>
+  </data>
+  <data name="Compose_StrikethroughTip" xml:space="preserve">
+    <value>Strikethrough</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Strikethrough button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_ParagraphStyleName" xml:space="preserve">
+    <value>Paragraph style</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the box choosing the paragraph style.</comment>
+  </data>
+  <data name="Compose_ParagraphStyleTip" xml:space="preserve">
+    <value>Paragraph style (Ctrl+Alt+0 to 6, Ctrl+Shift+9)</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Paragraph style box, with its shortcuts. Keep the key names as written.</comment>
+  </data>
+  <data name="Compose_StyleHeading1" xml:space="preserve">
+    <value>Heading 1</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 1, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_StyleHeading2" xml:space="preserve">
+    <value>Heading 2</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 2, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_StyleHeading3" xml:space="preserve">
+    <value>Heading 3</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 3, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_StyleHeading4" xml:space="preserve">
+    <value>Heading 4</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 4, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_StyleHeading5" xml:space="preserve">
+    <value>Heading 5</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 5, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_StyleHeading6" xml:space="preserve">
+    <value>Heading 6</value>
+    <comment>Compose window, formatting toolbar: item in the Paragraph style box. Translate it as ComposeFormat_Heading with the number 6, which is what is said at a heading.</comment>
+  </data>
+  <data name="Compose_BulletListButton" xml:space="preserve">
+    <value>• List</value>
+    <comment>Compose window, formatting toolbar: visible text of the Bullet list button. The dot is a bullet.</comment>
+  </data>
+  <data name="Compose_BulletListName" xml:space="preserve">
+    <value>Bullet list</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Bullet list button. The visible text is Compose_BulletListButton.</comment>
+  </data>
+  <data name="Compose_BulletListTip" xml:space="preserve">
+    <value>Bullet List</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Bullet list button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_NumberedListButton" xml:space="preserve">
+    <value>1. List</value>
+    <comment>Compose window, formatting toolbar: visible text of the Numbered list button.</comment>
+  </data>
+  <data name="Compose_NumberedListName" xml:space="preserve">
+    <value>Numbered list</value>
+    <comment>Compose window, formatting toolbar: screen reader name of the Numbered list button. The visible text is Compose_NumberedListButton.</comment>
+  </data>
+  <data name="Compose_NumberedListTip" xml:space="preserve">
+    <value>Numbered List</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Numbered list button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_LinkButton" xml:space="preserve">
+    <value>Link</value>
+    <comment>Compose window, formatting toolbar: button that inserts a link. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_LinkTip" xml:space="preserve">
+    <value>Insert Link</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Link button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_ImageButton" xml:space="preserve">
+    <value>Image</value>
+    <comment>Compose window, formatting toolbar: button that inserts a picture. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_ImageTip" xml:space="preserve">
+    <value>Insert Image</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Image button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_ClearButton" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Compose window, formatting toolbar: button that clears formatting. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_ClearTip" xml:space="preserve">
+    <value>Clear Formatting</value>
+    <comment>Compose window, formatting toolbar: tooltip of the Clear button. Windows adds the shortcut after it in parentheses.</comment>
+  </data>
+  <data name="Compose_ModeSelectorName" xml:space="preserve">
+    <value>Compose mode</value>
+    <comment>Compose window: screen reader name of the box at the bottom choosing Plain Text, Markdown or HTML editing.</comment>
+  </data>
+  <data name="Compose_ModePlainText" xml:space="preserve">
+    <value>Plain Text</value>
+    <comment>Compose window: the plain text editing mode, as an item in the Compose mode box and in the window title.</comment>
+  </data>
+  <data name="Compose_ModeMarkdown" xml:space="preserve">
+    <value>Markdown</value>
+    <comment>Compose window: the Markdown editing mode, as an item in the Compose mode box and in the window title. Markdown is a name.</comment>
+  </data>
+  <data name="Compose_ModeHtml" xml:space="preserve">
+    <value>HTML</value>
+    <comment>Compose window: the HTML (formatted) editing mode, as an item in the Compose mode box and in the window title.</comment>
+  </data>
+  <data name="Compose_SendButton" xml:space="preserve">
+    <value>Send</value>
+    <comment>Compose window: button at the bottom that sends the message. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_InsertTemplateButton" xml:space="preserve">
+    <value>Insert Template…</value>
+    <comment>Compose window: button at the bottom that opens a list of templates. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_SaveAsTemplateButton" xml:space="preserve">
+    <value>Save as Template</value>
+    <comment>Compose window: button at the bottom. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_SaveDraftButton" xml:space="preserve">
+    <value>Save Draft</value>
+    <comment>Compose window: button at the bottom. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_SendStatusName" xml:space="preserve">
+    <value>Send status</value>
+    <comment>Compose window: screen reader name of the line at the bottom that reports sending and saving.</comment>
+  </data>
+  <data name="Compose_SuggestionsName" xml:space="preserve">
+    <value>Address suggestions</value>
+    <comment>Compose window: screen reader name of the list of addresses offered while typing in To, Cc or Bcc.</comment>
+  </data>
+  <data name="Compose_FromName" xml:space="preserve">
+    <value>From account</value>
+    <comment>Compose window: screen reader name of the From box. The visible text is Compose_FromLabel; the name adds that it is an account.</comment>
+  </data>
+  <data name="Compose_FromHelp" xml:space="preserve">
+    <value>Choose which account to send from</value>
+    <comment>Compose window: help text a screen reader gives for the From box.</comment>
+  </data>
+  <data name="Compose_ToLabel" xml:space="preserve">
+    <value>To:</value>
+    <comment>Compose window: label of the To address box. Also the box's screen reader name.</comment>
+  </data>
+  <data name="Compose_ToHelp" xml:space="preserve">
+    <value>Type an address and press comma, semicolon, or Tab to add it. Arrow keys navigate between addresses. Delete removes the focused address.</value>
+    <comment>Compose window: help text a screen reader gives for the To box.</comment>
+  </data>
+  <data name="Compose_CcLabel" xml:space="preserve">
+    <value>Cc:</value>
+    <comment>Compose window: label of the Cc (copy) address box. Also the box's screen reader name.</comment>
+  </data>
+  <data name="Compose_BccLabel" xml:space="preserve">
+    <value>Bcc:</value>
+    <comment>Compose window: label of the Bcc (blind copy) address box. Also the box's screen reader name.</comment>
+  </data>
+  <data name="Compose_SubjectName" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Compose window: screen reader name of the Subject box. The same words as Compose_SubjectLabel, without the underscore or the colon.</comment>
+  </data>
+  <data name="Compose_AddFilesButton" xml:space="preserve">
+    <value>Add Files…</value>
+    <comment>Compose window: button that opens a file dialog to attach files. Its text is also its screen reader name.</comment>
+  </data>
+  <data name="Compose_AttachmentsName" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Compose window: screen reader name of the list of attached files.</comment>
+  </data>
+  <data name="Compose_OpenAttachmentMenu" xml:space="preserve">
+    <value>_Open</value>
+    <comment>Compose window: item in the context menu of an attached file. The underscore marks the access key, which must be unique among these: Open, Remove.</comment>
+  </data>
+  <data name="Compose_RemoveAttachmentMenu" xml:space="preserve">
+    <value>_Remove</value>
+    <comment>Compose window: item in the context menu of an attached file. The underscore marks the access key, which must be unique among these: Open, Remove.</comment>
+  </data>
+  <data name="Compose_BodyName" xml:space="preserve">
+    <value>Message body</value>
+    <comment>Compose window: screen reader name of the box the message is written in.</comment>
+  </data>
+
+  <!-- Compose window code: spoken text, status line text, message boxes and command palette names. -->
+  <data name="Compose_AddAttachmentsTitle" xml:space="preserve">
+    <value>Add Attachments</value>
+    <comment>Compose window: title of the file dialog for attaching files.</comment>
+  </data>
+  <data name="Compose_ToField" xml:space="preserve">
+    <value>To</value>
+    <comment>Compose window: the To box, as {1} in ComposeAddress_Inserted ("… added in To field").</comment>
+  </data>
+  <data name="Compose_CcField" xml:space="preserve">
+    <value>Cc</value>
+    <comment>Compose window: the Cc box, as {1} in ComposeAddress_Inserted ("… added in Cc field").</comment>
+  </data>
+  <data name="Compose_BccField" xml:space="preserve">
+    <value>Bcc</value>
+    <comment>Compose window: the Bcc box, as {1} in ComposeAddress_Inserted ("… added in Bcc field").</comment>
+  </data>
+  <data name="Compose_SaveDraftQuestion" xml:space="preserve">
+    <value>Do you want to save this message as a draft before closing?</value>
+    <comment>Compose window: question box when closing a message with unsaved changes. Its buttons are Yes, No and Cancel, from Windows.</comment>
+  </data>
+  <data name="Compose_SaveDraftQuestionTitle" xml:space="preserve">
+    <value>Save Draft?</value>
+    <comment>Compose window: title of the question box when closing a message with unsaved changes.</comment>
+  </data>
+  <data name="Compose_AddressCount" xml:space="preserve">
+    <value>{0} addresses</value>
+    <comment>Compose window: spoken on arriving in an address box holding more than five addresses (five or fewer are read out). {0} is the number, always 6 or more.</comment>
+  </data>
+  <data name="Compose_FromAccountUsed" xml:space="preserve">
+    <value>{0} used as From address</value>
+    <comment>Compose window: spoken when the From account is chosen. {0} is the account's name.</comment>
+  </data>
+  <data name="Compose_AlreadyInAddressBook" xml:space="preserve">
+    <value>{0} is already in your address book.</value>
+    <comment>Compose window, status line: after Add to Address Book on an address that is already there. {0} is the email address.</comment>
+  </data>
+  <data name="Compose_AddedToAddressBook" xml:space="preserve">
+    <value>Added {0} to address book.</value>
+    <comment>Compose window, status line: after Add to Address Book. {0} is the email address, or a name followed by the address in parentheses.</comment>
+  </data>
+  <data name="Compose_NoAddressesToCheck" xml:space="preserve">
+    <value>No addresses to check.</value>
+    <comment>Compose window: spoken when Check Addresses finds To, Cc and Bcc empty.</comment>
+  </data>
+  <data name="Compose_AddressesChecked_One" xml:space="preserve">
+    <value>{0} address checked.</value>
+    <comment>Compose window, status line: first sentence after Check Addresses checks one address. {0} is the number (1). One of Compose_AddressesUnrecognized, Compose_AddressesResolved or Compose_AddressesAllValid follows it.</comment>
+  </data>
+  <data name="Compose_AddressesChecked_Other" xml:space="preserve">
+    <value>{0} addresses checked.</value>
+    <comment>Compose window, status line: first sentence after Check Addresses. {0} is the number of addresses. One of Compose_AddressesUnrecognized, Compose_AddressesResolved or Compose_AddressesAllValid follows it.</comment>
+  </data>
+  <data name="Compose_AddressesUnrecognized" xml:space="preserve">
+    <value>{0} unrecognized.</value>
+    <comment>Compose window, status line: second sentence after Check Addresses. {0} is how many addresses are not valid and matched no contact.</comment>
+  </data>
+  <data name="Compose_AddressesResolved" xml:space="preserve">
+    <value>{0} resolved from contacts.</value>
+    <comment>Compose window, status line: second sentence after Check Addresses. {0} is how many names were matched to an address book contact.</comment>
+  </data>
+  <data name="Compose_AddressesAllValid" xml:space="preserve">
+    <value>All valid.</value>
+    <comment>Compose window, status line: second sentence after Check Addresses when every address is valid.</comment>
+  </data>
+  <data name="Compose_NoAttachments" xml:space="preserve">
+    <value>No attachments.</value>
+    <comment>Compose window: spoken when the shortcut to the attachment list is used and nothing is attached.</comment>
+  </data>
+  <data name="Compose_Misspelling" xml:space="preserve">
+    <value>Misspelling: {0}.</value>
+    <comment>Compose window: spoken at a misspelled word. {0} is the word.</comment>
+  </data>
+  <data name="Compose_MisspellingWithSuggestions" xml:space="preserve">
+    <value>Misspelling: {0}. {1}.</value>
+    <comment>Compose window: spoken at a misspelled word. {0} is the word; {1} is the suggested spellings separated by commas, each one numbered ("1: word") when numbering is on in Settings.</comment>
+  </data>
+  <data name="Compose_NothingReplaced" xml:space="preserve">
+    <value>Nothing replaced, the text has changed.</value>
+    <comment>Compose window: spoken when a suggested spelling is chosen but the misspelled word is no longer there. What is at the cursor is said after it.</comment>
+  </data>
+  <data name="Compose_NoMisspellingAtCursor" xml:space="preserve">
+    <value>No misspelling at the cursor.</value>
+    <comment>Compose window: spoken after Compose_NothingReplaced when the cursor is not on a misspelled word.</comment>
+  </data>
+  <data name="Compose_ReplacedWith" xml:space="preserve">
+    <value>Replaced with {0}.</value>
+    <comment>Compose window: spoken after a misspelled word is replaced. {0} is the new word.</comment>
+  </data>
+  <data name="Compose_NotAutoSavedYet" xml:space="preserve">
+    <value>Not auto-saved yet.</value>
+    <comment>Compose window: spoken by Announce Last Auto-Save before the first automatic save of the draft.</comment>
+  </data>
+  <data name="Compose_SpellCheckingOff" xml:space="preserve">
+    <value>Spell checking is off for this message. Press Ctrl+F7 to check spelling.</value>
+    <comment>Compose window: spoken by Repeat Spelling Announcement before spelling has been checked. Keep Ctrl+F7 as written.</comment>
+  </data>
+  <data name="Compose_SpellingAnnouncementsOn" xml:space="preserve">
+    <value>Spelling announcements while navigating on.</value>
+    <comment>Compose window: spoken when Toggle Spelling Announcements turns spoken misspellings on.</comment>
+  </data>
+  <data name="Compose_SpellingAnnouncementsOff" xml:space="preserve">
+    <value>Spelling announcements while navigating off.</value>
+    <comment>Compose window: spoken when Toggle Spelling Announcements turns spoken misspellings off.</comment>
+  </data>
+  <data name="Compose_SpellingTitle" xml:space="preserve">
+    <value>Spelling</value>
+    <comment>Compose window: title of the message box shown when Check Spelling finishes.</comment>
+  </data>
+  <data name="Compose_NoMisspellingsFound" xml:space="preserve">
+    <value>No misspellings found.</value>
+    <comment>Compose window: spoken when Next or Previous Misspelling finds none.</comment>
+  </data>
+  <data name="Compose_SwitchedToPlainText" xml:space="preserve">
+    <value>Switched to Plain Text mode.</value>
+    <comment>Compose window: spoken after the editing mode changes. Plain Text is Compose_ModePlainText.</comment>
+  </data>
+  <data name="Compose_SwitchedToMarkdown" xml:space="preserve">
+    <value>Switched to Markdown mode.</value>
+    <comment>Compose window: spoken after the editing mode changes. Markdown is Compose_ModeMarkdown.</comment>
+  </data>
+  <data name="Compose_SwitchedToHtml" xml:space="preserve">
+    <value>Switched to HTML mode.</value>
+    <comment>Compose window: spoken after the editing mode changes. HTML is Compose_ModeHtml.</comment>
+  </data>
+  <data name="Compose_FormattingNeedsRichMode" xml:space="preserve">
+    <value>Formatting commands require Markdown or HTML mode.</value>
+    <comment>Compose window: spoken when the Format menu opens in Plain Text mode, where its items are unavailable.</comment>
+  </data>
+  <data name="Compose_CmdSend" xml:space="preserve">
+    <value>Send Message</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.send.</comment>
+  </data>
+  <data name="Compose_CmdSaveDraft" xml:space="preserve">
+    <value>Save Draft</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.saveDraft.</comment>
+  </data>
+  <data name="Compose_CmdAddAttachments" xml:space="preserve">
+    <value>Add Attachments…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.addAttachments.</comment>
+  </data>
+  <data name="Compose_CmdFocusAttachments" xml:space="preserve">
+    <value>Focus Attachment List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.focusAttachments.</comment>
+  </data>
+  <data name="Compose_CmdInsertTemplate" xml:space="preserve">
+    <value>Insert Template…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.insertTemplate.</comment>
+  </data>
+  <data name="Compose_CmdSaveAsTemplate" xml:space="preserve">
+    <value>Save as Template</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.saveAsTemplate.</comment>
+  </data>
+  <data name="Compose_CmdCancel" xml:space="preserve">
+    <value>Cancel / Close</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.cancel.</comment>
+  </data>
+  <data name="Compose_CmdFocusBody" xml:space="preserve">
+    <value>Focus Message Body</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.focusBody.</comment>
+  </data>
+  <data name="Compose_CmdCheckAddresses" xml:space="preserve">
+    <value>Check Addresses</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.checkAddresses.</comment>
+  </data>
+  <data name="Compose_CmdCheckSpelling" xml:space="preserve">
+    <value>Check Spelling…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.checkSpelling.</comment>
+  </data>
+  <data name="Compose_CmdNextMisspelling" xml:space="preserve">
+    <value>Next Misspelling</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.nextMisspelling.</comment>
+  </data>
+  <data name="Compose_CmdPreviousMisspelling" xml:space="preserve">
+    <value>Previous Misspelling</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.prevMisspelling.</comment>
+  </data>
+  <data name="Compose_CmdToggleSpelling" xml:space="preserve">
+    <value>Toggle Spelling Announcements</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.toggleSpellingAnnouncements.</comment>
+  </data>
+  <data name="Compose_CmdRepeatSpelling" xml:space="preserve">
+    <value>Repeat Spelling Announcement</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.repeatSpelling.</comment>
+  </data>
+  <data name="Compose_CmdAddressBook" xml:space="preserve">
+    <value>Address Book</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.openAddressBook.</comment>
+  </data>
+  <data name="Compose_CmdAnnounceAutoSave" xml:space="preserve">
+    <value>Announce Last Auto-Save</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.announceAutoSave.</comment>
+  </data>
+  <data name="Compose_CmdPlainText" xml:space="preserve">
+    <value>Switch to Plain Text Mode</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.setModePlain.</comment>
+  </data>
+  <data name="Compose_CmdMarkdown" xml:space="preserve">
+    <value>Switch to Markdown Mode</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.setModeMarkdown.</comment>
+  </data>
+  <data name="Compose_CmdHtml" xml:space="preserve">
+    <value>Switch to HTML Mode</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.setModeHtml.</comment>
+  </data>
+  <data name="Compose_CmdBold" xml:space="preserve">
+    <value>Bold</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.toggleBold.</comment>
+  </data>
+  <data name="Compose_CmdItalic" xml:space="preserve">
+    <value>Italic</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.toggleItalic.</comment>
+  </data>
+  <data name="Compose_CmdUnderline" xml:space="preserve">
+    <value>Underline</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.toggleUnderline.</comment>
+  </data>
+  <data name="Compose_CmdStrikethrough" xml:space="preserve">
+    <value>Strikethrough</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.toggleStrikethrough.</comment>
+  </data>
+  <data name="Compose_CmdNormalText" xml:space="preserve">
+    <value>Normal Text</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.normalText.</comment>
+  </data>
+  <data name="Compose_CmdHeading" xml:space="preserve">
+    <value>Heading {0}</value>
+    <comment>Command palette and Settings &gt; Keyboard: the names of the compose window commands compose.heading1 to compose.heading6. {0} is the level, 1 to 6.</comment>
+  </data>
+  <data name="Compose_CmdQuote" xml:space="preserve">
+    <value>Quote</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.quote, which puts paragraphs in a quote or takes them out.</comment>
+  </data>
+  <data name="Compose_CmdBulletList" xml:space="preserve">
+    <value>Bullet List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.bulletList.</comment>
+  </data>
+  <data name="Compose_CmdNumberedList" xml:space="preserve">
+    <value>Numbered List</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.numberedList.</comment>
+  </data>
+  <data name="Compose_CmdInsertLink" xml:space="preserve">
+    <value>Insert Link…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.insertLink.</comment>
+  </data>
+  <data name="Compose_CmdInsertLinkFromBody" xml:space="preserve">
+    <value>Insert Link from the Message Body</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.insertLinkFromBody.</comment>
+  </data>
+  <data name="Compose_CmdInsertImage" xml:space="preserve">
+    <value>Insert Image…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.insertImage.</comment>
+  </data>
+  <data name="Compose_CmdImageProperties" xml:space="preserve">
+    <value>Image Properties…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.imageProperties.</comment>
+  </data>
+  <data name="Compose_CmdClearFormatting" xml:space="preserve">
+    <value>Clear Formatting</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.clearFormatting.</comment>
+  </data>
+  <data name="Compose_CmdQueryFormatting" xml:space="preserve">
+    <value>Announce Formatting State</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.queryFormatting.</comment>
+  </data>
+  <data name="Compose_CmdShowFormatting" xml:space="preserve">
+    <value>Show Formatting…</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.showFormatting.</comment>
+  </data>
+  <data name="Compose_CmdOpenPreview" xml:space="preserve">
+    <value>Open Preview</value>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.openPreview.</comment>
+  </data>
+
+  <!-- Compose window: pictures in the message body. -->
+  <data name="Compose_InsertImageTitle" xml:space="preserve">
+    <value>Insert Image</value>
+    <comment>Compose window: title of the file dialog for choosing a picture, and of the question box offering to attach a picture in Plain Text mode.</comment>
+  </data>
+  <data name="Compose_PicturesFileType" xml:space="preserve">
+    <value>Pictures</value>
+    <comment>Compose window: file type in the Insert Image dialog. Windows shows it followed by the list of picture file patterns in parentheses.</comment>
+  </data>
+  <data name="Compose_AllFilesType" xml:space="preserve">
+    <value>All files</value>
+    <comment>Compose window: the catch-all file type in the Insert Image dialog. Windows shows it followed by "(*.*)".</comment>
+  </data>
+  <data name="Compose_AttachPictureInstead" xml:space="preserve">
+    <value>Pictures can go in the message body only in Markdown or HTML mode. Attach the picture as a file instead?</value>
+    <comment>Compose window: question box when Insert Image is used in Plain Text mode. Its buttons are Yes and No, from Windows.</comment>
+  </data>
+  <data name="Compose_ImageFileTooLarge" xml:space="preserve">
+    <value>{0} is too large to put in a message.</value>
+    <comment>Compose window: spoken when a chosen picture file is too big. {0} is the file name.</comment>
+  </data>
+  <data name="Compose_CouldNotRead" xml:space="preserve">
+    <value>Could not read {0}.</value>
+    <comment>Compose window: spoken when a chosen picture file can't be read. {0} is the file name.</comment>
+  </data>
+  <data name="Compose_ImageTooManyPixels" xml:space="preserve">
+    <value>{0} has too many pixels to put in a message.</value>
+    <comment>Compose window: spoken when a chosen picture is too large in pixels. {0} is the file name.</comment>
+  </data>
+  <data name="Compose_NotAPicture" xml:space="preserve">
+    <value>{0} is not a picture QuickMail can read.</value>
+    <comment>Compose window: spoken when a chosen file is not a picture. {0} is the file name.</comment>
+  </data>
+  <data name="Compose_PictureSizeFor" xml:space="preserve">
+    <value>{0}, {1} by {2} pixels</value>
+    <comment>Compose window: names the picture being described, at the top of the picture description window. {0} is the file name; {1} and {2} are its width and height.</comment>
+  </data>
+  <data name="Compose_CouldNotShrink" xml:space="preserve">
+    <value>Could not shrink {0}. It was not inserted</value>
+    <comment>Compose window: spoken when a picture could not be made smaller. {0} is the file name. No full stop at the end, like the other formatting messages.</comment>
+  </data>
+  <data name="Compose_DecorativeImageInserted" xml:space="preserve">
+    <value>Decorative image inserted</value>
+    <comment>Compose window: spoken after a picture marked as decorative (no description) is inserted.</comment>
+  </data>
+  <data name="Compose_ImageInserted" xml:space="preserve">
+    <value>Image inserted</value>
+    <comment>Compose window: spoken after a picture is inserted.</comment>
+  </data>
+  <data name="Compose_NoImageAtCursor" xml:space="preserve">
+    <value>No image at the cursor</value>
+    <comment>Compose window: spoken by Image Properties when the cursor is not at a picture.</comment>
+  </data>
+  <data name="Compose_ImageGone" xml:space="preserve">
+    <value>That image is no longer in the message</value>
+    <comment>Compose window: spoken when a picture's description is changed after the picture was removed.</comment>
+  </data>
+  <data name="Compose_ImageRemoved" xml:space="preserve">
+    <value>Image removed</value>
+    <comment>Compose window: spoken after a picture is removed from Image Properties.</comment>
+  </data>
+  <data name="Compose_MarkedDecorative" xml:space="preserve">
+    <value>Marked as decorative</value>
+    <comment>Compose window: spoken after a picture is marked as decorative from Image Properties.</comment>
+  </data>
+  <data name="Compose_DescriptionChanged" xml:space="preserve">
+    <value>Description changed</value>
+    <comment>Compose window: spoken after a picture's description is changed from Image Properties.</comment>
+  </data>
+  <data name="Compose_PictureSize" xml:space="preserve">
+    <value>Picture, {0} by {1} pixels</value>
+    <comment>Compose window: names the picture at the top of the picture description window, from Image Properties. {0} and {1} are its width and height.</comment>
+  </data>
+  <data name="Compose_Picture" xml:space="preserve">
+    <value>Picture</value>
+    <comment>Compose window: names the picture at the top of the picture description window, when its size is not known.</comment>
+  </data>
+  <data name="Compose_FilesAttached_One" xml:space="preserve">
+    <value>{0} file attached</value>
+    <comment>Compose window: spoken after one file is dropped or pasted in as an attachment. {0} is the number (1).</comment>
+  </data>
+  <data name="Compose_FilesAttached_Other" xml:space="preserve">
+    <value>{0} files attached</value>
+    <comment>Compose window: spoken after files are dropped or pasted in as attachments. {0} is the number of files.</comment>
+  </data>
+  <data name="Compose_PastedPicture" xml:space="preserve">
+    <value>Pasted picture</value>
+    <comment>Compose window: names a picture pasted from the clipboard, at the top of the picture description window.</comment>
+  </data>
+  <data name="Compose_PicturesCannotBeCopied" xml:space="preserve">
+    <value>Pictures cannot be copied or cut yet. To move a picture, remove it and insert it again</value>
+    <comment>Compose window: spoken when copy or cut takes in a picture in the message body.</comment>
+  </data>
+
+  <!-- Compose window: formatting words, said at the cursor and by Announce Formatting (Ctrl+T), and listed by Show Formatting. -->
+  <data name="ComposeFormat_NormalText" xml:space="preserve">
+    <value>Normal text</value>
+    <comment>Compose window: an ordinary paragraph, said at the cursor and by Announce Formatting; also an item in the toolbar's Paragraph style box.</comment>
+  </data>
+  <data name="ComposeFormat_Heading" xml:space="preserve">
+    <value>Heading {0}</value>
+    <comment>Compose window: said at a heading and by Announce Formatting. {0} is the level, 1 to 6.</comment>
+  </data>
+  <data name="ComposeFormat_CodeBlock" xml:space="preserve">
+    <value>Code block</value>
+    <comment>Compose window: said at a block of code and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_NumberedListItem" xml:space="preserve">
+    <value>Numbered list item</value>
+    <comment>Compose window: said at an item of a numbered list and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_BulletListItem" xml:space="preserve">
+    <value>Bullet list item</value>
+    <comment>Compose window: said at an item of a bullet list and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_ListItemLevel" xml:space="preserve">
+    <value>{0}, level {1}</value>
+    <comment>Compose window: a list item in a list inside another list. {0} is ComposeFormat_NumberedListItem or ComposeFormat_BulletListItem; {1} is how deep, 2 or more.</comment>
+  </data>
+  <data name="ComposeFormat_Quote" xml:space="preserve">
+    <value>Quote</value>
+    <comment>Compose window: an ordinary paragraph in a quote, said at the cursor and by Announce Formatting; also an item in the toolbar's Paragraph style box.</comment>
+  </data>
+  <data name="ComposeFormat_QuoteLevel" xml:space="preserve">
+    <value>Quote, level {0}</value>
+    <comment>Compose window: an ordinary paragraph in a quote inside another quote. {0} is how deep, 2 or more.</comment>
+  </data>
+  <data name="ComposeFormat_InQuote" xml:space="preserve">
+    <value>{0}, quote</value>
+    <comment>Compose window: a heading, list item or code block in a quote. {0} is what it is, such as "Heading 2".</comment>
+  </data>
+  <data name="ComposeFormat_InQuoteLevel" xml:space="preserve">
+    <value>{0}, quote level {1}</value>
+    <comment>Compose window: a heading, list item or code block in a quote inside another quote. {0} is what it is, such as "Heading 2"; {1} is how deep, 2 or more.</comment>
+  </data>
+  <data name="ComposeFormat_BoldOn" xml:space="preserve">
+    <value>Bold on</value>
+    <comment>Compose window: said when bold is turned on, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_BoldOff" xml:space="preserve">
+    <value>Bold off</value>
+    <comment>Compose window: said when bold is turned off, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_BoldMixed" xml:space="preserve">
+    <value>Bold mixed</value>
+    <comment>Compose window: said by Announce Formatting when only part of the selection is bold.</comment>
+  </data>
+  <data name="ComposeFormat_ItalicOn" xml:space="preserve">
+    <value>Italic on</value>
+    <comment>Compose window: said when italic is turned on, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_ItalicOff" xml:space="preserve">
+    <value>Italic off</value>
+    <comment>Compose window: said when italic is turned off, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_ItalicMixed" xml:space="preserve">
+    <value>Italic mixed</value>
+    <comment>Compose window: said by Announce Formatting when only part of the selection is in italics.</comment>
+  </data>
+  <data name="ComposeFormat_UnderlineOn" xml:space="preserve">
+    <value>Underline on</value>
+    <comment>Compose window: said when underline is turned on, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_UnderlineOff" xml:space="preserve">
+    <value>Underline off</value>
+    <comment>Compose window: said when underline is turned off, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_StrikethroughOn" xml:space="preserve">
+    <value>Strikethrough on</value>
+    <comment>Compose window: said when strikethrough is turned on, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_StrikethroughOff" xml:space="preserve">
+    <value>Strikethrough off</value>
+    <comment>Compose window: said when strikethrough is turned off, and by Announce Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_CodeOn" xml:space="preserve">
+    <value>Code on</value>
+    <comment>Compose window: said by Announce Formatting at code within a line.</comment>
+  </data>
+  <data name="ComposeFormat_CodeOff" xml:space="preserve">
+    <value>Code off</value>
+    <comment>Compose window: said by Announce Formatting in Markdown when the cursor is not in code.</comment>
+  </data>
+  <data name="ComposeFormat_QuoteOn" xml:space="preserve">
+    <value>Quote on</value>
+    <comment>Compose window: said when paragraphs are put in a quote.</comment>
+  </data>
+  <data name="ComposeFormat_QuoteOnLevel" xml:space="preserve">
+    <value>Quote on, level {0}</value>
+    <comment>Compose window: said when paragraphs already in a quote are put in another. {0} is how deep, 2 or more.</comment>
+  </data>
+  <data name="ComposeFormat_QuoteOff" xml:space="preserve">
+    <value>Quote off</value>
+    <comment>Compose window: said when paragraphs are taken out of their quote.</comment>
+  </data>
+  <data name="ComposeFormat_QuoteCannotChange" xml:space="preserve">
+    <value>Quote cannot be changed here</value>
+    <comment>Compose window: said when Quote can't put the selected paragraphs in a quote or take them out.</comment>
+  </data>
+  <data name="ComposeFormat_BulletListOn" xml:space="preserve">
+    <value>Bullet list on</value>
+    <comment>Compose window: said when paragraphs are made a bullet list.</comment>
+  </data>
+  <data name="ComposeFormat_BulletListOff" xml:space="preserve">
+    <value>Bullet list off</value>
+    <comment>Compose window: said when a bullet list is turned back into paragraphs.</comment>
+  </data>
+  <data name="ComposeFormat_NumberedListOn" xml:space="preserve">
+    <value>Numbered list on</value>
+    <comment>Compose window: said when paragraphs are made a numbered list.</comment>
+  </data>
+  <data name="ComposeFormat_NumberedListOff" xml:space="preserve">
+    <value>Numbered list off</value>
+    <comment>Compose window: said when a numbered list is turned back into paragraphs.</comment>
+  </data>
+  <data name="ComposeFormat_UnderlineNotInMarkdown" xml:space="preserve">
+    <value>Underline is not available in Markdown. Use HTML mode for underline.</value>
+    <comment>Compose window: said when Underline is used in Markdown mode.</comment>
+  </data>
+  <data name="ComposeFormat_LinkInserted" xml:space="preserve">
+    <value>Link inserted</value>
+    <comment>Compose window: said after a link is inserted.</comment>
+  </data>
+  <data name="ComposeFormat_FormattingCleared" xml:space="preserve">
+    <value>Formatting cleared</value>
+    <comment>Compose window: said after Clear Formatting.</comment>
+  </data>
+  <data name="ComposeFormat_ImageWithAlt" xml:space="preserve">
+    <value>Image, {0}</value>
+    <comment>Compose window: said by Announce Formatting at a picture. {0} is the picture's description.</comment>
+  </data>
+  <data name="ComposeFormat_Link" xml:space="preserve">
+    <value>Link</value>
+    <comment>Compose window: said by Announce Formatting in a link with no address.</comment>
+  </data>
+  <data name="ComposeFormat_LinkAddress" xml:space="preserve">
+    <value>Link, {0}</value>
+    <comment>Compose window: said by Announce Formatting in a link. {0} is the web address.</comment>
+  </data>
+  <data name="ComposeImage_NoDescription" xml:space="preserve">
+    <value>Image with no description</value>
+    <comment>Compose window: screen reader name of a picture in the message that has not been described.</comment>
+  </data>
+  <data name="ComposeImage_Decorative" xml:space="preserve">
+    <value>Decorative image</value>
+    <comment>Compose window: screen reader name of a picture in the message marked as decorative.</comment>
+  </data>
+
+  <!-- Compose window: address suggestions and the address boxes (To, Cc, Bcc). -->
+  <data name="ComposeAddress_GroupMembers_One" xml:space="preserve">
+    <value>{0} member — group</value>
+    <comment>Compose window, address suggestions: second line of a contact group. {0} is the number of members (1).</comment>
+  </data>
+  <data name="ComposeAddress_GroupMembers_Other" xml:space="preserve">
+    <value>{0} members — group</value>
+    <comment>Compose window, address suggestions: second line of a contact group. {0} is the number of members.</comment>
+  </data>
+  <data name="ComposeAddress_SentToBefore" xml:space="preserve">
+    <value>{0} — sent to before</value>
+    <comment>Compose window, address suggestions: second line of a person remembered from sent mail, not in the address book. {0} is the email address.</comment>
+  </data>
+  <data name="ComposeAddress_GroupName_One" xml:space="preserve">
+    <value>{1}, group, {0} member</value>
+    <comment>Compose window, address suggestions: screen reader name of a contact group. {1} is the group's name; {0} is the number of members (1).</comment>
+  </data>
+  <data name="ComposeAddress_GroupName_Other" xml:space="preserve">
+    <value>{1}, group, {0} members</value>
+    <comment>Compose window, address suggestions: screen reader name of a contact group. {1} is the group's name; {0} is the number of members.</comment>
+  </data>
+  <data name="ComposeAddress_Suggestions_One" xml:space="preserve">
+    <value>{0} suggestion</value>
+    <comment>Compose window: said when the list of address suggestions appears, after the first suggestion's name when Tab would take it. {0} is the number (1).</comment>
+  </data>
+  <data name="ComposeAddress_Suggestions_Other" xml:space="preserve">
+    <value>{0} suggestions</value>
+    <comment>Compose window: said when the list of address suggestions appears, after the first suggestion's name when Tab would take it. {0} is the number of suggestions.</comment>
+  </data>
+  <data name="ComposeAddress_Inserted" xml:space="preserve">
+    <value>{0} added in {1} field</value>
+    <comment>Compose window and appointment editor: said when a suggested address goes into a box. {0} is the email address; {1} is the box, such as Compose_ToField.</comment>
+  </data>
+  <data name="ComposeAddress_GroupInserted_One" xml:space="preserve">
+    <value>{0} address from group '{1}' added in {2} field</value>
+    <comment>Compose window and appointment editor: said when a group's one member goes into a box. {0} is the number (1); {1} is the group's name; {2} is the box, such as Compose_ToField.</comment>
+  </data>
+  <data name="ComposeAddress_GroupInserted_Other" xml:space="preserve">
+    <value>{0} addresses from group '{1}' added in {2} field</value>
+    <comment>Compose window and appointment editor: said when a group's members go into a box. {0} is the number of addresses; {1} is the group's name; {2} is the box, such as Compose_ToField.</comment>
+  </data>
+  <data name="ComposeAddress_CouldNotAddGroup" xml:space="preserve">
+    <value>Couldn't add the members of group '{0}'.</value>
+    <comment>Compose window and appointment editor: said when a group's members could not be read. {0} is the group's name.</comment>
+  </data>
+  <data name="ComposeAddress_Unrecognized" xml:space="preserve">
+    <value>Unrecognized: {0}</value>
+    <comment>Compose window: screen reader name of an address in To, Cc or Bcc that is not valid, after Check Addresses. {0} is the address as typed.</comment>
+  </data>
+  <data name="ComposeAddress_Selected_One" xml:space="preserve">
+    <value>{0} address selected.</value>
+    <comment>Compose window: said when every address in a box is selected and there is one. {0} is the number (1).</comment>
+  </data>
+  <data name="ComposeAddress_Selected_Other" xml:space="preserve">
+    <value>{0} addresses selected.</value>
+    <comment>Compose window: said when every address in a box is selected. {0} is the number of addresses.</comment>
+  </data>
+  <data name="ComposeAddress_CopyMenu" xml:space="preserve">
+    <value>Copy _Address</value>
+    <comment>Compose window: item in the context menu of an address in To, Cc or Bcc. The underscore marks the access key, which must be unique among these: Copy Address, Add to Address Book, Remove.</comment>
+  </data>
+  <data name="ComposeAddress_AddToAddressBookMenu" xml:space="preserve">
+    <value>Add to Address _Book</value>
+    <comment>Compose window: item in the context menu of an address in To, Cc or Bcc. The underscore marks the access key, which must be unique among these: Copy Address, Add to Address Book, Remove.</comment>
+  </data>
+  <data name="ComposeAddress_RemoveMenu" xml:space="preserve">
+    <value>_Remove</value>
+    <comment>Compose window: item in the context menu of an address in To, Cc or Bcc. The underscore marks the access key, which must be unique among these: Copy Address, Add to Address Book, Remove.</comment>
+  </data>
+
+  <!-- Compose window view model: window title, status line text and questions. -->
+  <data name="ComposeVm_KindNewMessage" xml:space="preserve">
+    <value>New Message</value>
+    <comment>Compose window title, before a subject is typed: a new message.</comment>
+  </data>
+  <data name="ComposeVm_KindReply" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Compose window title, before a subject is typed: a reply.</comment>
+  </data>
+  <data name="ComposeVm_KindReplyAll" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Compose window title, before a subject is typed: a reply to all.</comment>
+  </data>
+  <data name="ComposeVm_KindForward" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Compose window title, before a subject is typed: a forward.</comment>
+  </data>
+  <data name="ComposeVm_KindDraft" xml:space="preserve">
+    <value>Draft</value>
+    <comment>Compose window title, before a subject is typed: a draft.</comment>
+  </data>
+  <data name="ComposeVm_KindEditTemplate" xml:space="preserve">
+    <value>Edit Template</value>
+    <comment>Compose window title, before a subject is typed: a template being edited.</comment>
+  </data>
+  <data name="ComposeVm_WindowTitle" xml:space="preserve">
+    <value>{0} - {1} - QuickMail</value>
+    <comment>Compose window title. {0} is the subject, or what kind of message it is (ComposeVm_KindNewMessage and the others); {1} is the editing mode (Compose_ModePlainText and the others).</comment>
+  </data>
+  <data name="ComposeVm_ModeDisplay" xml:space="preserve">
+    <value>Mode: {0}</value>
+    <comment>Compose window: the editing mode. {0} is Compose_ModePlainText, Compose_ModeMarkdown or Compose_ModeHtml.</comment>
+  </data>
+  <data name="ComposeVm_SelectSender" xml:space="preserve">
+    <value>Please select a sender account.</value>
+    <comment>Compose window, status line: Send or Save Draft with no From account.</comment>
+  </data>
+  <data name="ComposeVm_TooLarge" xml:space="preserve">
+    <value>Total attachment size exceeds 25 MB. Please remove some attachments.</value>
+    <comment>Compose window, status line: Send or Save Draft with too much attached.</comment>
+  </data>
+  <data name="ComposeVm_SavingDraft" xml:space="preserve">
+    <value>Saving draft…</value>
+    <comment>Compose window, status line: while the draft is saved.</comment>
+  </data>
+  <data name="ComposeVm_DraftSaved" xml:space="preserve">
+    <value>Draft saved.</value>
+    <comment>Compose window, status line: after the draft is saved.</comment>
+  </data>
+  <data name="ComposeVm_DraftSavedLocally" xml:space="preserve">
+    <value>Draft saved on this computer. It will upload when you're online.</value>
+    <comment>Compose window, status line: the draft could not reach the server and is kept on this computer.</comment>
+  </data>
+  <data name="ComposeVm_NoDraftsFolder" xml:space="preserve">
+    <value>No Drafts folder found on this account.</value>
+    <comment>Compose window, status line: the account has no Drafts folder to save to.</comment>
+  </data>
+  <data name="ComposeVm_SaveDraftFailed" xml:space="preserve">
+    <value>Save draft failed: {0}</value>
+    <comment>Compose window, status line: saving the draft failed. {0} is the reason, from the server or Windows.</comment>
+  </data>
+  <data name="ComposeVm_DraftSaveTimedOut" xml:space="preserve">
+    <value>Saving the draft did not finish within {0:0} seconds.</value>
+    <comment>Compose window, status line: the reason after ComposeVm_SaveDraftFailed when the server did not answer. {0} is the number of seconds.</comment>
+  </data>
+  <data name="ComposeVm_Queued" xml:space="preserve">
+    <value>Message queued. It will be sent when you're online.</value>
+    <comment>Compose window, status line: Send while offline.</comment>
+  </data>
+  <data name="ComposeVm_QueuedUntilConnected" xml:space="preserve">
+    <value>Message queued. It will be sent when {0} is connected again.</value>
+    <comment>Compose window, status line: Send from a shared mailbox that is not connected. {0} is the mailbox's name.</comment>
+  </data>
+  <data name="ComposeVm_AutoSaveFailedShort" xml:space="preserve">
+    <value>Auto-save failed</value>
+    <comment>Compose window: the line at the bottom after an automatic draft save fails.</comment>
+  </data>
+  <data name="ComposeVm_AutoSaveFailed" xml:space="preserve">
+    <value>Auto-save failed. Your draft is not saved to the server.</value>
+    <comment>Compose window: said when an automatic draft save fails.</comment>
+  </data>
+  <data name="ComposeVm_AutoSaved" xml:space="preserve">
+    <value>Auto-saved {0:t}</value>
+    <comment>Compose window: the line at the bottom after an automatic draft save. {0} is the time.</comment>
+  </data>
+  <data name="ComposeVm_KeptLocally" xml:space="preserve">
+    <value>Kept on this computer {0:t}</value>
+    <comment>Compose window: the line at the bottom after an automatic save kept the draft on this computer while offline. {0} is the time.</comment>
+  </data>
+  <data name="ComposeVm_AutoSaveKeepingLocally" xml:space="preserve">
+    <value>Auto-save is keeping your draft on this computer until you're online.</value>
+    <comment>Compose window: said when automatic saves start keeping the draft on this computer while offline.</comment>
+  </data>
+  <data name="ComposeVm_StillSaving" xml:space="preserve">
+    <value>Still saving the draft. Try sending again in a moment.</value>
+    <comment>Compose window, status line: Send while a draft save is still running.</comment>
+  </data>
+  <data name="ComposeVm_EnterRecipient" xml:space="preserve">
+    <value>Please enter at least one recipient.</value>
+    <comment>Compose window, status line: Send with To, Cc and Bcc empty.</comment>
+  </data>
+  <data name="ComposeVm_InvalidSender" xml:space="preserve">
+    <value>"{0}" is not a valid email address, so this message has no valid sender. Fix the email address for this account in Manage Accounts.</value>
+    <comment>Compose window, status line: Send from an account whose address is not valid. {0} is the account's user name. Manage Accounts is the main window's account settings window.</comment>
+  </data>
+  <data name="ComposeVm_NoPassword" xml:space="preserve">
+    <value>No password stored for this account.</value>
+    <comment>Compose window, status line: Send from an account with no password saved.</comment>
+  </data>
+  <data name="ComposeVm_ConfirmSendQuestion" xml:space="preserve">
+    <value>Send this message now? If the account is offline, it will be queued to send when connected.</value>
+    <comment>Compose window: question box before sending, when confirmation is on in Settings. Its buttons are Yes, No and Cancel, from Windows.</comment>
+  </data>
+  <data name="ComposeVm_ConfirmSendTitle" xml:space="preserve">
+    <value>Confirm Send</value>
+    <comment>Compose window: title of the question box before sending.</comment>
+  </data>
+  <data name="ComposeVm_Sending" xml:space="preserve">
+    <value>Sending…</value>
+    <comment>Compose window, status line: while the message is sent.</comment>
+  </data>
+  <data name="ComposeVm_SendTimedOut" xml:space="preserve">
+    <value>Send timed out after 30 seconds. Try again.</value>
+    <comment>Compose window, status line: the server did not answer in time.</comment>
+  </data>
+  <data name="ComposeVm_MessageSent" xml:space="preserve">
+    <value>Message sent.</value>
+    <comment>Compose window, status line: after the message is sent.</comment>
+  </data>
+  <data name="ComposeVm_SendFailed" xml:space="preserve">
+    <value>Send failed: {0}</value>
+    <comment>Compose window, status line: sending failed. {0} is the reason, from the server or Windows.</comment>
+  </data>
+  <data name="ComposeVm_FormattingLost" xml:space="preserve">
+    <value>Formatting will be lost when switching to Plain Text. Continue?</value>
+    <comment>Compose window: question box before switching to Plain Text from a formatted message. Its buttons are from Windows.</comment>
+  </data>
+  <data name="ComposeVm_FormattingAndPicturesLost_One" xml:space="preserve">
+    <value>Formatting will be lost when switching to Plain Text, and {0} picture will be removed from the message. Continue?</value>
+    <comment>Compose window: question box before switching to Plain Text from a message with one picture in it. {0} is the number (1).</comment>
+  </data>
+  <data name="ComposeVm_FormattingAndPicturesLost_Other" xml:space="preserve">
+    <value>Formatting will be lost when switching to Plain Text, and {0} pictures will be removed from the message. Continue?</value>
+    <comment>Compose window: question box before switching to Plain Text from a message with pictures in it. {0} is the number of pictures.</comment>
+  </data>
+  <data name="ComposeVm_SwitchToPlainTextTitle" xml:space="preserve">
+    <value>Switch to Plain Text</value>
+    <comment>Compose window: title of the question box before switching to Plain Text.</comment>
+  </data>
+  <data name="ComposeVm_TemplateInserted" xml:space="preserve">
+    <value>Template '{0}' inserted.</value>
+    <comment>Compose window, status line: after a template is inserted. {0} is the template's name.</comment>
+  </data>
+  <data name="ComposeVm_NothingToSave" xml:space="preserve">
+    <value>Nothing to save — body is empty.</value>
+    <comment>Compose window, status line: Save as Template with an empty message.</comment>
+  </data>
+  <data name="ComposeVm_Untitled" xml:space="preserve">
+    <value>Untitled</value>
+    <comment>Compose window: the name a template is saved under when the message has no subject.</comment>
+  </data>
+  <data name="ComposeVm_TemplateSaved" xml:space="preserve">
+    <value>Template saved as '{0}'.</value>
+    <comment>Compose window, status line: after Save as Template. {0} is the template's name.</comment>
+  </data>
+  <data name="ComposeVm_SizeMegabytes" xml:space="preserve">
+    <value>{0:F1} MB</value>
+    <comment>Compose window: the size of the attachments in megabytes, in ComposeVm_AttachmentSummary. {0} is the number.</comment>
+  </data>
+  <data name="ComposeVm_SizeKilobytes" xml:space="preserve">
+    <value>{0:F0} KB</value>
+    <comment>Compose window: the size of the attachments in kilobytes, in ComposeVm_AttachmentSummary. {0} is the number.</comment>
+  </data>
+  <data name="ComposeVm_AttachmentSummary_One" xml:space="preserve">
+    <value>{0} file, {1} of 25 MB limit</value>
+    <comment>Compose window: the line under the attachments. {0} is the number of files (1); {1} is their size, such as "3.2 MB".</comment>
+  </data>
+  <data name="ComposeVm_AttachmentSummary_Other" xml:space="preserve">
+    <value>{0} files, {1} of 25 MB limit</value>
+    <comment>Compose window: the line under the attachments. {0} is the number of files; {1} is their total size, such as "3.2 MB".</comment>
+  </data>
+  <data name="ComposeVm_ExecutableWarning" xml:space="preserve">
+    <value>'{0}' is an executable file type. Opening it could be dangerous. Continue?</value>
+    <comment>Compose window: question box before opening an attached program file. {0} is the file name.</comment>
+  </data>
+  <data name="ComposeVm_SecurityWarningTitle" xml:space="preserve">
+    <value>Security Warning</value>
+    <comment>Compose window: title of the question box before opening an attached program file.</comment>
+  </data>
+  <data name="ComposeVm_LargeMessage" xml:space="preserve">
+    <value>This message is now over 10 MB. Some mail servers refuse messages that large.</value>
+    <comment>Compose window, status line: said once when the message grows past 10 MB.</comment>
+  </data>
+  <!-- /Compose window -->
 </root>
