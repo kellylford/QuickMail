@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Views;
@@ -56,7 +57,7 @@ public partial class GrabAddressesDialog : Window
         GroupComboBox.Items.Clear();
         foreach (var g in groups)
             GroupComboBox.Items.Add(new GroupPickerItem(g.Id, g.Name));
-        GroupComboBox.Items.Add(GroupPickerItem.CreateNew);
+        GroupComboBox.Items.Add(GroupPickerItem.CreateNew());
         if (GroupComboBox.Items.Count > 0)
             GroupComboBox.SelectedIndex = 0;
     }
@@ -81,7 +82,7 @@ public partial class GrabAddressesDialog : Window
 
         if (pickedGroup?.IsCreateNew == true && string.IsNullOrWhiteSpace(NewGroupNameBox.Text))
         {
-            AccessibilityHelper.Announce(this, "Enter a name for the new group.", category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.GrabAddresses_EnterGroupName, category: AnnouncementCategory.Result);
             return;
         }
 
@@ -111,14 +112,14 @@ public partial class GrabAddressesDialog : Window
         catch (DuplicateGroupNameException)
         {
             AccessibilityHelper.Announce(this,
-                $"A group named \"{NewGroupNameBox.Text.Trim()}\" already exists. Enter a different name, or pick the existing group from the list.",
+                StringsHelper.Format(Strings.GrabAddresses_GroupExists, NewGroupNameBox.Text.Trim()),
                 category: AnnouncementCategory.Result);
             return; // keep the dialog open so the user can correct the name
         }
         catch (Exception ex)
         {
             LogService.Log("GrabAddresses Save", ex);
-            AccessibilityHelper.Announce(this, "Could not save addresses. See the log for details.",
+            AccessibilityHelper.Announce(this, Strings.GrabAddresses_SaveFailed,
                 category: AnnouncementCategory.Result);
             return; // keep the dialog open so the user can retry
         }
@@ -128,7 +129,9 @@ public partial class GrabAddressesDialog : Window
 
     private sealed class GroupPickerItem
     {
-        public static readonly GroupPickerItem CreateNew = new(-1, "Create new group");
+        // Built when the list is filled, not once per process: a static field could be worded
+        // before the UI language is applied.
+        public static GroupPickerItem CreateNew() => new(-1, Strings.GrabAddresses_CreateNewGroup);
 
         public int Id { get; }
         public string Name { get; }
