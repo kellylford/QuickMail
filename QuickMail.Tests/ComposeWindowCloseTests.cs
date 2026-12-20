@@ -333,6 +333,8 @@ public class ComposeWindowCloseTests
         var (window, vm, _) = NewWindow(outboxAvailable);
         var asked = 0;
         window.ConfirmSaveOnClose = () => { asked++; return Task.FromResult(answer); };
+        // A real box is modal and would wait forever for a press no test makes.
+        window.ShowExitStopped = _ => { };
         return (window, vm, () => asked);
     }
 
