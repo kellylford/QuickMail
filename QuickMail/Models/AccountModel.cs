@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -296,7 +297,9 @@ public partial class AccountModel : ObservableObject
 
     public string AccountLabel => string.IsNullOrWhiteSpace(AccountName) ? Username : AccountName;
     public string SenderDisplayName => string.IsNullOrWhiteSpace(DisplayName) ? AccountLabel : DisplayName;
-    public string AccountLabelWithDefault => IsDefault ? $"{AccountLabel} - default" : AccountLabel;
+    // Not written to accounts.json: the text is in the UI language, and nothing reads it back.
+    [JsonIgnore]
+    public string AccountLabelWithDefault => IsDefault ? StringsHelper.Format(Strings.AccountManager_RowDefault, AccountLabel) : AccountLabel;
 
     /// <summary>
     /// Accessible name for the Account Manager list item (#31 PR 5): the label plus the "shared mailbox"
@@ -305,13 +308,19 @@ public partial class AccountModel : ObservableObject
     /// connection/unread state, which is monitoring detail the editor list doesn't need; it keeps the
     /// "- default" marker so that distinction is still spoken.
     /// </summary>
+    [JsonIgnore]
     public string ManagerListAccessibleName
     {
         get
         {
-            var shared = IsShared ? ", shared mailbox" : "";
-            var def = IsDefault ? " - default" : "";
-            return $"{AccountLabel}{shared}{def}";
+            var template = (IsShared, IsDefault) switch
+            {
+                (true, true) => Strings.AccountManager_RowSharedDefault,
+                (true, false) => Strings.AccountManager_RowShared,
+                (false, true) => Strings.AccountManager_RowDefault,
+                _ => null,
+            };
+            return template is null ? AccountLabel : StringsHelper.Format(template, AccountLabel);
         }
     }
 
