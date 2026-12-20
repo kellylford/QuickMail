@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Helpers;
 using Xunit;
@@ -204,5 +205,175 @@ public class ReturnToOpenerTests
             Assert.False(other.IsActive);
         }
         finally { compose.Closing -= Cancel; CloseAll(compose, other, main); }
+    }
+
+    // ---- Focus in the message body (#1175) ----
+
+    /// <summary>
+    /// Stands in for a window with a message body: "Body" plays the WebView2 host and "Date" the field
+    /// focus is parked on, as in MessageWindow. Restoring counts, and focuses the body again.
+    /// </summary>
+    private sealed class BodyWindow : Window, QuickMail.Views.IParksMessageBodyFocus
+    {
+        public System.Windows.Controls.TextBox Body { get; } = new() { Name = "Body" };
+        public System.Windows.Controls.TextBox Date { get; } = new() { Name = "Date" };
+        public System.Windows.Controls.TextBox Other { get; } = new() { Name = "Other" };
+        public int Restores { get; private set; }
+
+        public BodyWindow()
+        {
+            Title = "Message window"; Width = 200; Height = 160; ShowInTaskbar = false;
+            var panel = new System.Windows.Controls.StackPanel();
+            panel.Children.Add(Date);
+            panel.Children.Add(Other);
+            panel.Children.Add(Body);
+            Content = panel;
+        }
+
+        public Action? MoveFocusOutOfMessageBody()
+        {
+            if (!Body.IsKeyboardFocusWithin) return null;
+            Date.Focus();
+            return () => { Restores++; Body.Focus(); };
+        }
+    }
+
+    /// <summary>The opener, shown and active with focus in its body.</summary>
+    private static BodyWindow NewOpenerInBody()
+    {
+        var w = new BodyWindow();
+        w.Show();
+        w.Activate();
+        DoEvents();
+        w.Body.Focus();
+        DoEvents();
+        Assert.True(w.Body.IsKeyboardFocused);
+        return w;
+    }
+
+    /// <summary>A compose window attached before it is shown, as MainWindow does.</summary>
+    private static Window OpenComposeFrom(Window opener, Window main)
+    {
+        var compose = new Window { Title = "Reply", Width = 200, Height = 120, ShowInTaskbar = false };
+        ReturnToOpener.Attach(compose, opener, main);
+        compose.Show();
+        compose.Activate();
+        DoEvents();
+        Assert.True(compose.IsActive);
+        return compose;
+    }
+
+    [StaFact]
+    public void ClosingAReplyOpenedFromTheBodyPutsFocusBackIntoTheBody()
+    {
+        var main = NewWindow("Main");
+        var opener = NewOpenerInBody();
+        var other = NewWindow("Notepad");
+        try
+        {
+            var compose = OpenComposeFrom(opener, main);
+            Assert.True(opener.Date.IsFocused || ReferenceEquals(FocusManager.GetFocusedElement(opener), opener.Date));
+            TripAway(other, compose);
+
+            compose.Close();
+            DoEvents();
+            DoEvents();
+
+            Assert.True(opener.IsActive);
+            Assert.Equal(1, opener.Restores);
+            Assert.True(opener.Body.IsKeyboardFocused);
+        }
+        finally { CloseAll(other, opener, main); }
+    }
+
+    [StaFact]
+    public void SwitchingBackToTheOpenerWhileTheReplyIsOpenPutsFocusBackIntoTheBody()
+    {
+        var main = NewWindow("Main");
+        var opener = NewOpenerInBody();
+        Window? compose = null;
+        try
+        {
+            compose = OpenComposeFrom(opener, main);
+
+            opener.Activate();
+            DoEvents();
+            DoEvents();
+            Assert.Equal(1, opener.Restores);
+            Assert.True(opener.Body.IsKeyboardFocused);
+
+            // Once only: closing the reply later restores nothing more.
+            compose.Activate();
+            DoEvents();
+            compose.Close();
+            DoEvents();
+            DoEvents();
+            Assert.Equal(1, opener.Restores);
+        }
+        finally { CloseAll(opener, main); }
+    }
+
+    [StaFact]
+    public void AMoveTheUserMadeInTheOpenerStands()
+    {
+        var main = NewWindow("Main");
+        var opener = NewOpenerInBody();
+        try
+        {
+            var compose = OpenComposeFrom(opener, main);
+            // Focus in the opener moved while the reply was open (say a list reload moved it): it is no
+            // longer where it was parked, so coming back leaves it there.
+            FocusManager.SetFocusedElement(opener, opener.Other);
+
+            compose.Close();
+            DoEvents();
+            DoEvents();
+
+            Assert.True(opener.IsActive);
+            Assert.Equal(0, opener.Restores);
+            Assert.True(opener.Other.IsKeyboardFocused);
+        }
+        finally { CloseAll(opener, main); }
+    }
+
+    [StaFact]
+    public void FocusOutsideTheBodyIsNotMoved()
+    {
+        var main = NewWindow("Main");
+        var opener = NewOpenerInBody();
+        try
+        {
+            opener.Other.Focus();
+            DoEvents();
+            var compose = OpenComposeFrom(opener, main);
+            compose.Close();
+            DoEvents();
+            DoEvents();
+
+            Assert.Equal(0, opener.Restores);
+            Assert.True(opener.Other.IsKeyboardFocused);
+        }
+        finally { CloseAll(opener, main); }
+    }
+
+    [StaFact]
+    public void AnOpenerThatIsNotActiveIsNotParked()
+    {
+        var main = NewWindow("Main");
+        var opener = NewOpenerInBody();
+        try
+        {
+            main.Activate();
+            DoEvents();
+            Assert.False(opener.IsActive);
+
+            var compose = OpenComposeFrom(opener, main);
+            compose.Close();
+            DoEvents();
+
+            Assert.Equal(0, opener.Restores);
+            Assert.Same(opener.Body, FocusManager.GetFocusedElement(opener));
+        }
+        finally { CloseAll(opener, main); }
     }
 }

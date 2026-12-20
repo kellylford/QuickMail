@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace QuickMail.Helpers;
 
@@ -39,6 +41,8 @@ public static class ReturnToOpener
     {
         if (opener is null || ReferenceEquals(opener, window)) return;
 
+        ParkMessageBodyFocus(window, opener);
+
         void OnClosing(object? sender, CancelEventArgs e)
         {
             if (e.Cancel || !window.IsActive) return;
@@ -50,6 +54,52 @@ public static class ReturnToOpener
         }
 
         window.Closing += OnClosing;
+    }
+
+    /// <summary>
+    /// When the user opens this window from inside a message body, moves focus out of the body first, and
+    /// puts it back the way Tab enters it the next time the opener is active again: when this window
+    /// closes, or when the user switches back to the opener while it is still open. Left in the body, focus
+    /// came back to the WebView2 host but not into the page, so the body read nothing (NVDA "blank", JAWS
+    /// only the title) until the user left it (#1175, 0.8.83 acceptance steps 22.3 and 22.4). It is the
+    /// same parking <see cref="Views.SafeModal"/> does around a message box (#1123). Focus goes back only
+    /// if it is still where it was parked, so a move the user made in the opener meanwhile stands.
+    /// </summary>
+    private static void ParkMessageBodyFocus(Window window, Window opener)
+    {
+        if (!opener.IsActive || opener is not Views.IParksMessageBodyFocus parks) return;
+        var restore = parks.MoveFocusOutOfMessageBody();
+        if (restore is null) return;
+        var parkedOn = FocusManager.GetFocusedElement(opener);
+
+        void Done()
+        {
+            opener.Activated -= OnOpenerActivated;
+            opener.Closed -= OnOpenerClosed;
+            window.Closed -= OnWindowClosed;
+        }
+
+        void TryRestore()
+        {
+            if (!opener.IsActive || PresentationSource.FromVisual(opener) is null) return;
+            Done();
+            if (ReferenceEquals(FocusManager.GetFocusedElement(opener), parkedOn)) restore();
+        }
+
+        // After activation WPF puts focus back on the parked element; restore once that has happened.
+        void OnOpenerActivated(object? s, EventArgs e) =>
+            opener.Dispatcher.BeginInvoke(DispatcherPriority.Input, TryRestore);
+
+        // A window that closes while the opener is already active (it never took activation, or the
+        // opener was activated first) raises no Activated.
+        void OnWindowClosed(object? s, EventArgs e) =>
+            opener.Dispatcher.BeginInvoke(DispatcherPriority.Input, TryRestore);
+
+        void OnOpenerClosed(object? s, EventArgs e) => Done();
+
+        opener.Activated += OnOpenerActivated;
+        opener.Closed += OnOpenerClosed;
+        window.Closed += OnWindowClosed;
     }
 
     /// <summary>
