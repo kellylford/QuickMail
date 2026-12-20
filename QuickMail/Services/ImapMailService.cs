@@ -704,15 +704,58 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var client = lease.Client;
         // Afresh, as Empty Trash and Delete Folder look it up: this answers for one of them.
         ForgetListedSpecialFolders(client);
+        return (await LookUpTrashAsync(client, ct)).Lookup;
+    }
+
+    /// <summary>
+    /// One lease and one folder list for both (#1325): the Empty Trash question used to look the
+    /// Trash up and count it on two connections at once, listing the folders on each.
+    /// </summary>
+    public async Task<(TrashLookup Lookup, int? Count)> FindTrashFolderAndCountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        // Foreground: the question waits on this, and a background lease waits behind sync.
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
+        var client = lease.Client;
+        ForgetListedSpecialFolders(client);
+        var (lookup, trash) = await LookUpTrashAsync(client, ct);
+        if (trash == null) return (lookup, null);
+        try
+        {
+            return (lookup, await CountAllAsync(trash, ct));
+        }
+        catch (Exception ex)
+        {
+            // The lookup still names the folder; the question falls back to the cached count.
+            LogService.Debug($"Trash count failed for {accountId}: {ex.Message}");
+            return (lookup, null);
+        }
+    }
+
+    // The account's Trash, as FindTrashFolderAsync reports it, with the folder itself for a count.
+    private static async Task<(TrashLookup Lookup, IMailFolder? Folder)> LookUpTrashAsync(ImapClient client, CancellationToken ct)
+    {
         var (trash, known, byName) = await FindSpecialFolderOrSayAsync(client, ct, SpecialFolder.Trash);
         if (trash == null)
-            return known ? TrashLookup.None : TrashLookup.Unknown;
+            return (known ? TrashLookup.None : TrashLookup.Unknown, null);
         var nsPath = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0].Path : string.Empty;
         // A folder the server itself marks as Trash is the account's own, wherever it sits: Gmail's
         // is "[Gmail]/Trash", and naming that path in a question only confuses. Only a Trash found by
         // its name inside another folder, such as "Clients/Trash", is worth naming.
-        return TrashLookup.Found(new TrashFolderInfo(trash.FullName,
-            byName && IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath)));
+        return (TrashLookup.Found(new TrashFolderInfo(trash.FullName,
+            byName && IsNestedFolder(trash.FullName, trash.DirectorySeparator, nsPath))), trash);
+    }
+
+    private static async Task<int> CountAllAsync(IMailFolder folder, CancellationToken ct)
+    {
+        await folder.OpenAsync(FolderAccess.ReadOnly, ct);
+        try
+        {
+            return (await folder.SearchAsync(SearchQuery.All, ct)).Count;
+        }
+        finally
+        {
+            await folder.CloseAsync(false, ct);
+        }
     }
 
     /// <summary>
@@ -2934,17 +2977,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
         var client = lease.Client;
         var trashFolder = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash)
             ?? throw new TrashFolderNotFoundException();
-
-        await trashFolder.OpenAsync(FolderAccess.ReadOnly, ct);
-        try
-        {
-            var uids = await trashFolder.SearchAsync(SearchQuery.All, ct);
-            return uids.Count;
-        }
-        finally
-        {
-            await trashFolder.CloseAsync(false, ct);
-        }
+        return await CountAllAsync(trashFolder, ct);
     }
 
     public void Dispose()

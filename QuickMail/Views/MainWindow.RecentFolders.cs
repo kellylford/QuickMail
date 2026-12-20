@@ -17,8 +17,10 @@ public partial class MainWindow
 
     private void MessageContextMenu_Opened(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(e.OriginalSource, sender))
-            FillMessageRecentFolderMenus((ItemsControl)sender);
+        if (!ReferenceEquals(e.OriginalSource, sender)) return;
+        FillMessageRecentFolderMenus((ItemsControl)sender);
+        _vm.RefreshMessageTarget();
+        RefreshPrintTarget();
     }
 
     private void ConversationGroupContextMenu_Opened(object sender, RoutedEventArgs e)

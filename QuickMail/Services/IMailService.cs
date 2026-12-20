@@ -210,6 +210,27 @@ public interface IMailService : IDisposable
         Task.FromResult(TrashLookup.Unknown);
 
     /// <summary>
+    /// <see cref="FindTrashFolderAsync"/> and the number of messages in that Trash now, for the Empty
+    /// Trash question (#1325). The count is null when it could not be had, without losing the lookup.
+    /// A backend that can do both on one connection does (IMAP: one lease, one folder list); this
+    /// default asks for one after the other. Throws as <see cref="FindTrashFolderAsync"/> does.
+    /// </summary>
+    async Task<(TrashLookup Lookup, int? Count)> FindTrashFolderAndCountAsync(Guid accountId, CancellationToken ct = default)
+    {
+        var lookup = await FindTrashFolderAsync(accountId, ct).ConfigureAwait(false);
+        if (lookup.AccountHasNoTrash) return (lookup, null);
+        try
+        {
+            return (lookup, await CountTrashMessagesAsync(accountId, ct).ConfigureAwait(false));
+        }
+        catch (Exception ex)
+        {
+            LogService.Debug($"Trash count failed for {accountId}: {ex.Message}");
+            return (lookup, null);
+        }
+    }
+
+    /// <summary>
     /// Saves a draft to the server Drafts folder.
     /// If <paramref name="replaceMessageId"/> is provided the old draft is deleted first.
     /// Returns the message id of the newly appended message.

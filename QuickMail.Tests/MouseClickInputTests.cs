@@ -380,6 +380,187 @@ public class MouseClickInputTests
         });
     }
 
+    // -- The account list (#1354) ---------------------------------------------
+    //
+    // Ctrl+1 and Shift+F6 put focus on the account list itself, read as "Email accounts list" with no
+    // account. A native list box puts focus on its selected item, so the account is read right away.
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlOnePutsFocusOnTheSelectedAccount()
+    {
+        Run(app =>
+        {
+            // A click first brings the window to the foreground, so the keystrokes go to it.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+
+            app.WaitUntil(() => app.FocusedAccount == app.TheAccount,
+                          "Ctrl+1 did not put focus on the account; focus is on " + app.FocusedDescription);
+            app.Settle();
+            // And it stays there, rather than being taken back to the list.
+            Assert.Same(app.TheAccount, app.FocusedAccount);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ShiftF6FromTheFolderTreePutsFocusOnTheSelectedAccount()
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            Assert.True(app.FocusedTreeItemLabel == app.Inbox.Label,
+                        "setup: focus is not on Inbox; it is on " + app.FocusedTreeItemLabel);
+
+            OsInput.PressKey(OsInput.VK_F6, shift: true);
+
+            app.WaitUntil(() => app.FocusedAccount == app.TheAccount,
+                          "Shift+F6 from the folder tree did not put focus on the account; focus is on " + app.FocusedDescription);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlOneThenCtrlTwoAtOnceEndsInTheFolderTree()
+    {
+        // The row focus for Ctrl+1 can wait on the list making its rows; once Ctrl+2 has moved focus
+        // on, it must not pull focus back to the account (#1365 review).
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+            OsInput.PressCtrlKey(OsInput.VK_2);
+
+            app.WaitUntil(() => app.FocusedTreeItemLabel == app.Inbox.Label,
+                          "Ctrl+2 did not put focus on Inbox; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Null(app.FocusedAccount);
+            Assert.Equal(app.Inbox.Label, app.FocusedTreeItemLabel);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreePutsFocusOnTheSelectedMessage()
+    {
+        // The same as Ctrl+1 for the message list: focus goes to the selected row, not the list.
+        // The setup opens no message: with one opened by a click first, focus once left the row after
+        // Ctrl+3 had put it there, for a reason that run did not record, and an open message leaves
+        // work running that is not what this test is about. A click on Inbox brings the window to the
+        // foreground and reloads the list from a service with no mail, and rows are then added.
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.WaitUntil(() => app.ListedCount == 0, "setup: the Inbox reload did not finish");
+            app.Settle();
+            app.AddMessages(3);
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
+            Assert.Null(app.FocusedMessage);
+
+            OsInput.PressCtrlKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedMessage is not null,
+                          () => "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription +
+                                "; " + app.MessageListState);
+            var focused = app.FocusedMessage!;
+            Assert.True(app.SelectedMessageIs(focused), "focus is on a message that is not the selected one.");
+            app.Settle();
+            // And it stays there. Read at the point of failure, not before.
+            if (!ReferenceEquals(app.FocusedMessage, focused))
+                Assert.Fail("focus left the message after Ctrl+3; it is on " + app.FocusedDescription + "; " + app.MessageListState);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreeAfterOpeningAMessagePutsFocusBackOnIt()
+    {
+        // With a message opened by a click, Ctrl+0 and then Ctrl+3: focus goes back to that row and
+        // stays. Pressed while the body was still loading, the open's own focus could take focus
+        // after Ctrl+3 (a race on main, part of the message-focus design, #1175), so the keys wait
+        // for the body to finish.
+        Run(app =>
+        {
+            var rendered = app.BodiesRendered;
+            app.ClickMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            // The body finishes loading and its focus loop ends before Ctrl+0, so nothing from opening
+            // the message is still running when the keys are pressed.
+            app.WaitUntil(() => app.BodiesRendered > rendered && !app.IsOpeningMessageBody,
+                          () => $"setup: the message body did not finish loading (rendered {app.BodiesRendered - rendered}, " +
+                                $"focus loop running {app.IsOpeningMessageBody})", seconds: 15);
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_0);
+            app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
+                          () => "setup: Ctrl+0 did not move focus out of the message list; focus is on " + app.FocusedDescription);
+            app.Settle();
+
+            OsInput.PressCtrlKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "Ctrl+3 did not put focus on the open message; focus is on " + app.FocusedDescription +
+                                "; " + app.MessageListState);
+            for (var i = 0; i < 5; i++)
+            {
+                app.Settle();
+                if (!ReferenceEquals(app.FocusedMessage, app.Messages[2]))
+                    Assert.Fail($"focus left the message {(i + 1) * 200} ms after Ctrl+3; it is on " +
+                                app.FocusedDescription + "; " + app.MessageListState);
+            }
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "Ctrl+3 changed the selected message.");
+        });
+    }
+
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void PrintWithTwoMessagesSelectedSaysWhyOnceFromTheKeyAndFromTheCommand()
+    {
+        // Ctrl+P with several messages selected was dropped without a word: the one-message check was
+        // in the command's availability, and the key dispatcher skips an unavailable command silently.
+        // The key, and the registered command the palette and the menus run, each say why once.
+        Run(app =>
+        {
+            app.ClickMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.ClickMessageRow(app.Messages[2], withControl: true);
+            app.WaitUntil(() => app.SelectedMessageCount == 2,
+                          () => $"setup: Ctrl+click left {app.SelectedMessageCount} messages selected");
+            app.Settle();
+            const string Why = "Print works on one message at a time. Select a single message.";
+
+            var fromKey = app.RecordAnnouncements();
+            OsInput.PressCtrlKey(OsInput.VK_P);
+            app.WaitUntil(() => app.Heard(fromKey).Count > 0,
+                          () => "Ctrl+P with two messages selected said nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([(Why, AnnouncementCategory.Result)], app.Heard(fromKey));
+
+            var fromCommand = app.RecordAnnouncements();
+            app.RunCommand("mail.print");
+            app.WaitUntil(() => app.Heard(fromCommand).Count > 0, "running mail.print with two messages selected said nothing");
+            app.Settle();
+            Assert.Equal([(Why, AnnouncementCategory.Result)], app.Heard(fromCommand));
+            Assert.Equal(2, app.SelectedMessageCount);
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -646,6 +827,7 @@ public class MouseClickInputTests
         private readonly Dispatcher _dispatcher;
         private MainWindow _window = null!;
         private MainViewModel _vm = null!;
+        private StubCommandRegistry _registry = null!;
         private int _moves;
         private int _downs;
         private int _clickCount;
@@ -778,6 +960,7 @@ public class MouseClickInputTests
             var creds = new StubCredentialService();
             var config = new StubConfigService();
             var registry = new StubCommandRegistry();
+            _registry = registry;
 
             // Explicit, not left to the model default: with close-to-tray on, MainWindow.OnClosing
             // CANCELS the close and hides to the notification area instead. Dispose would then return
@@ -802,6 +985,7 @@ public class MouseClickInputTests
                 new StubOAuthService(), registry, new StubContactService(), config, Store,
                 new StubViewService(), new StubRuleService(), new StubTemplateService(),
                 new StubFeatureGate());
+            _window.MessageBodyRendered += () => _bodiesRendered++;
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
             // rather than centred so the whole window is on the primary monitor whatever else is
@@ -925,9 +1109,15 @@ public class MouseClickInputTests
         /// Waits until <paramref name="done"/> holds. The click handlers are async void, so the work
         /// they start finishes on later turns of the window's loop - there is nothing to await.
         /// </summary>
-        public void WaitUntil(Func<bool> done, string what)
+        public void WaitUntil(Func<bool> done, string what) => WaitUntil(done, () => what);
+
+        /// <summary>
+        /// As <see cref="WaitUntil(Func{bool}, string)"/>, with the failure message built when it fails,
+        /// so it says where things stood then rather than before the wait.
+        /// </summary>
+        public void WaitUntil(Func<bool> done, Func<string> what, int seconds = 5)
         {
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(seconds);
             while (DateTime.UtcNow < deadline)
             {
                 Idle();
@@ -940,7 +1130,11 @@ public class MouseClickInputTests
             var seen = "unknown";
             try { seen = InputSeen; }
             catch (Exception ex) { seen = "could not be read: " + ex.GetType().Name; }
-            Assert.True(done(), $"{what} (waited 5s; the window saw {seen}).");
+            if (done()) return;
+            string message;
+            try { message = what(); }
+            catch (Exception ex) { message = "(the failure message could not be read: " + ex.GetType().Name + ")"; }
+            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).");
         }
 
         // -- What the tests assert on -----------------------------------------
@@ -972,7 +1166,28 @@ public class MouseClickInputTests
         public bool SelectedMessageIs(MailMessageSummary message) =>
             On(() => ReferenceEquals(_vm.SelectedMessage, message));
 
+        /// <summary>Where the message list's selection and its row stand, for failure messages.</summary>
+        public string MessageListState => On(() =>
+        {
+            var row = MessageList.SelectedItem is { } item
+                ? MessageList.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem
+                : null;
+            return $"rows={MessageList.Items.Count}, selectedIndex={MessageList.SelectedIndex}, " +
+                   $"selectedInItems={MessageList.SelectedItem is { } s && MessageList.Items.Contains(s)}, " +
+                   $"row={(row is null ? "none" : $"focusable={row.Focusable} enabled={row.IsEnabled} visible={row.IsVisible}")}, " +
+                   $"generator={MessageList.ItemContainerGenerator.Status}, open={_vm.IsMessageOpen}, " +
+                   $"listVisible={MessageList.IsVisible}, windowActive={_window.IsActive}";
+        });
+
         public bool IsMessageOpen => On(() => _vm.IsMessageOpen);
+
+        private int _bodiesRendered;
+
+        /// <summary>How many message bodies have finished loading in the reading pane so far.</summary>
+        public int BodiesRendered => On(() => _bodiesRendered);
+
+        /// <summary>True while the open message's focus loop is still running (MessageBodyFocus).</summary>
+        public bool IsOpeningMessageBody => On(() => _window.IsOpeningMessageBody);
 
         /// <summary>
         /// The loaded message detail, compared by reference. Opening a message replaces it with a
@@ -1034,6 +1249,22 @@ public class MouseClickInputTests
 
 
         public int ListedCount => On(() => MessageList.Items.Count);
+
+        /// <summary>Starts recording what the window would speak, on the window's own thread.</summary>
+        public StatusAnnouncementRecorder RecordAnnouncements() => On(() => StatusAnnouncementRecorder.Watch(_vm));
+
+        /// <summary>What <paramref name="recorder"/> has heard so far, less the silent status changes.</summary>
+        public List<(string Text, AnnouncementCategory Category)> Heard(StatusAnnouncementRecorder recorder) =>
+            On(() => recorder.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+
+        /// <summary>Runs a registered command the way the palette and the menus do: no availability check.</summary>
+        public void RunCommand(string id) => On(() =>
+        {
+            var command = _registry.FindById(id);
+            Assert.True(command is not null, id + " is not registered.");
+            command!.Execute();
+        });
+
 
         /// <summary>Appends <paramref name="count"/> more messages after the seeded ones.</summary>
         public void AddMessages(int count) => On(() =>
@@ -1184,6 +1415,12 @@ public class MouseClickInputTests
             ((ContextMenu)_window.FindResource("FolderContextMenu")).PlacementTarget is TreeViewItem { DataContext: FolderTreeNode node }
                 ? node.Label
                 : "something other than a folder");
+
+        /// <summary>The account whose row in the account list has keyboard focus, or null (#1354).</summary>
+        public AccountModel? FocusedAccount => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem { DataContext: AccountModel a } ? a : null);
+
+        public bool IsTabStripShown => On(() => _vm.ShowTabStrip);
 
         public void CloseFolderMenu() => On(() => ((ContextMenu)_window.FindResource("FolderContextMenu")).IsOpen = false);
 
