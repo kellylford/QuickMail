@@ -1,48 +1,64 @@
 # Localization handoff (#1313, Dutch from #1288)
 
-Read this before picking up localization work. It is written so a new session can carry on
-without earlier chat history. Last updated 2026-12-20. Keep it current: update the "State" and
-"Next steps" sections, and add a dated progress comment on #1313, at each milestone.
+**Start here.** This is the one place to learn the state of QuickMail's localization and how to
+continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
+#1313. Last updated 2026-12-20.
+
+Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
+work, and add a short dated comment on #1313.
 
 ## The goal
 
-QuickMail's UI can be shown in another language, and the first one is Dutch. The Dutch comes
-from a volunteer translator (GitHub user rvdstarre) in issue #1288, as Markdown files in a public
-gist: <https://gist.github.com/rvdstarre/11ed27c82e7c89e295ace538ee27b026>. The gist also holds a
-Dutch user guide (`user-guide-nl-01` to `-18`) and keyboard shortcuts page
-(`keyboard-shortcuts-nl.md`), which aren't integrated yet.
+QuickMail's UI can be shown in another language, and the first one is Dutch.
+- **Where the Dutch comes from:** a volunteer translator, Robbert van der Starre (GitHub
+  rvdstarre), in issue #1288. Credit them by that name; they asked for it on #1288.
+- **Format:** Markdown files in a public gist,
+  <https://gist.github.com/rvdstarre/11ed27c82e7c89e295ace538ee27b026>.
+- **Not integrated yet:** the gist also holds a Dutch user guide (`user-guide-nl-01` to `-18`)
+  and a keyboard shortcuts page (`keyboard-shortcuts-nl.md`).
+
+Background reading: `docs/planning/localization-pm-dev-spec.md`. Where it and this file disagree,
+this file and the code win.
 
 ## Decisions already made (don't reopen them)
 
-- All localization work happens on the long-lived branch **`l10n/main`**, never on `main`.
-  Feature PRs go into `l10n/main`. Syncs from `main` merge as real merge commits (`--merge`), not
-  squashes. Everything else squashes.
-- **Dutch ships only when it's complete**: every window converted, no Dutch and English mixed.
-  The July 2026 attempt (#194-#197) was reverted because English kept leaking into translated
-  views.
-- **Match until translated.** Each control (its visible text, screen reader name, help text,
-  tooltip, heading) is wholly in one language. If any part lacks Dutch, the whole control stays
-  English. Never invent Dutch, and never machine-translate. Every Dutch string comes from the
-  translator.
+- **Branch:** all localization work happens on the long-lived branch **`l10n/main`**, never on
+  `main`.
+  - Work PRs target `l10n/main` and are squash-merged.
+  - Syncs from `main` merge as real merge commits (`gh pr merge --merge`).
+- **Dutch ships only when it's complete**: every window converted, and no Dutch and English
+  mixed. The July 2026 attempt (#194-#197) was reverted because English kept leaking into
+  translated views.
+- **Match until translated.** Each control is wholly in one language: its visible text, screen
+  reader name, help text, tooltip and heading. If any part lacks Dutch, the whole control stays
+  English.
+  - Never invent Dutch, and never machine-translate.
+  - Every Dutch string comes from the translator.
 - **Names are labels only**: no hints or content in AutomationProperties.Name. Never detect a
   screen reader.
-- **Nothing localized is stored or sent.** config.ini, the cache, outgoing mail, ICS invitations,
-  theme and sound-scheme exports, and file names written to disk stay English. Text is worded
-  when shown, from stored data.
-- **Log text:** the app's own log lines stay English. Exception messages in logs follow the UI
+- **Nothing localized is stored or sent.** These stay English: config.ini, the cache, outgoing
+  mail, ICS invitations, theme and sound-scheme exports, and file names written to disk. Text is
+  worded when shown, from stored data.
+- **Logs:** the app's own log lines stay English. Exception messages in logs follow the UI
   language; that trade-off is accepted.
-- **Settings:** tabs have no access keys (#1347). The Language box shows "Nederlands (Dutch)" in
-  English and "English (Engels)" in Dutch (#1355). Its access key is Lan_guage (Alt+G).
-  Existing Settings access-key clashes in English were left as they are.
-- **Previews:** before Dutch ships, people try it through public portable previews. These are
-  GitHub pre-releases tagged `nl-preview-N` (never `v*`, so the release and winget workflows
-  don't run). They aren't marked latest, and contain only the signed portable exes. There's no
-  installer, because its `-test` version would auto-update to English. **nl-preview-1 waits until
-  much more of the app is in Dutch**, and publishing any preview waits for the maintainer's
-  "go". Draft notes are in `docs/localization/nl/nl-preview-1-notes-draft.md`.
-- **Translator:** respect their time. Don't pressure them or ask for much. Two notes were posted
-  on #1288 on 2026-12-20 (copies in `replies/`). They say the list of missing strings is in
-  `docs/localization/nl/missing/`, and that any amount, in any order, or none, is fine.
+- **Settings:**
+  - Tabs have no access keys (#1347).
+  - The Language box shows "Nederlands (Dutch)" in English and "English (Engels)" in Dutch
+    (#1355). Its access key is Lan_guage (Alt+G).
+  - Existing Settings access-key clashes in English were left as they are.
+- **Previews.** Before Dutch ships, people try it through public portable previews:
+  - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
+    winget workflows don't run.
+  - Not marked latest, and contains only the signed portable exes. There's no installer,
+    because its `-test` version would update itself to English.
+  - **nl-preview-1 waits until much more of the app is in Dutch.** Publishing any preview waits
+    for the maintainer's "go".
+- **When to build.** Don't decide when the next Dutch test build is worth making. After each
+  mapped batch of Dutch, ask the maintainer.
+- **The translator.** Respect their time; don't pressure them or ask for much.
+  - Two notes were posted on #1288 on 2026-12-20; copies are in `replies/`.
+  - They say the list of missing strings is in `docs/localization/nl/missing/`, and that any
+    amount, in any order, or none, is fine.
 - **Repetitive work** (mapping, list generation) can go to a cheaper model (Sonnet). The session
   in charge reviews the result before merging.
 
@@ -50,183 +66,294 @@ Dutch user guide (`user-guide-nl-01` to `-18`) and keyboard shortcuts page
 
 Bring each to the maintainer as its own question, with a recommendation:
 
-1. Do reply and forward headers in outgoing mail ("On … wrote", the forward header block, Re:/Fwd:)
-   follow the UI language or stay English? Today they stay English.
-2. `DateTimeFieldParser` accepts only English words ("tomorrow", "next week") in date fields.
-   Translate the words, accept both languages, or leave it?
-3. Once Dutch ships, how are strings added in later releases handled: hold a release until
-   they're translated, or show them in English until they are?
+1. **Outgoing reply and forward headers.** Do "On … wrote", the forward header block and
+   Re:/Fwd: follow the UI language, or stay English? Today they stay English.
+2. **Date words.** `DateTimeFieldParser` accepts only English words such as "tomorrow" and "next
+   week" in date fields. Translate them, accept both languages, or leave it?
+3. **Strings added later.** Once Dutch ships, are new strings held until they're translated, or
+   shown in English until they are?
 
 ## State on 2026-12-20
 
-- **Conversion:** all 48 windows and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,519 keys). The last pieces were #1398 (About, Report a
-  Bug, tutorial, update windows), #1403 (shared dialogs, startup and crash text, adds
-  `UiLanguage.BeforeApply`), #1404 (calendar, sounds, built-in theme and scheme names,
-  mail-service errors) and #1407 (message properties, saving, row speech, outbox, toasts, adds
-  `SubjectText`).
-- **Dutch:** `Strings.nl.resx` has 2,365 keys (#1414 mapped the gist onto the current keys).
-  Another 120 Dutch strings are set aside until the rest of their control is translated:
-  `docs/localization/nl/set-aside-keys.txt`, with details in `nl/translator-questions.md`
-  section 8.
+- **Conversion:** every window and the shared code read their text from
+  `QuickMail/Resources/Strings.resx` (4,519 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
+  - #1398: About, Report a Bug, the tutorial and the update windows.
+  - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
+  - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
+  - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
+- **Dutch:** `Strings.nl.resx` has 2,365 keys. #1414 mapped the gist onto the current keys from
+  the gist revision updated 2026-12-17T21:54Z.
+- **Set aside:** 120 more Dutch strings are held back until the rest of their control is
+  translated.
+  - `docs/localization/nl/set-aside-keys.txt` lists their keys; `merge.py` skips them.
+  - `docs/localization/nl/set-aside-source.md` has the full record, per control, with the Dutch
+    held back. `scripts/l10n-missing-list.py` reads it to build `missing/00-set-aside.md`.
+  - `docs/localization/nl/translator-questions.md` section 8 is the translator-facing write-up.
+    It covers only the first pass (sync range, toolbar, Settings), not the compose formatting
+    controls set aside later.
 - **Still needing Dutch:** 2,154 strings, listed one file per window in
   `docs/localization/nl/missing/` (#1415).
-- **Last test build:** build 12, `OneDrive\testing\quickmail\0.8.83\bld12\`, made from l10n/main
-  at 442429da, when only 3 windows were converted. Its testing guide wrongly said Alt+S saves
-  Settings; Alt+S clashes on the General tab, and Enter saves. Acceptance results are in
+- **Last test build:** `OneDrive\testing\quickmail\0.8.83\bld12\`, made from l10n/main at
+  442429da when only 3 windows were converted. Its testing guide wrongly said Alt+S saves
+  Settings: Alt+S clashes on the General tab, and Enter saves. Acceptance results are in
   `bld12\acceptance\results.html`.
 - **`main` sync:** l10n/main last took main at #1405 (main's #1363 and #1374). Main has moved
-  since (0.8.84 work). Sync it before the next build.
+  since with the 0.8.84 work, and both branches are at version 0.8.84.
 
 ## How it works
 
-- **Resources.** XAML uses `{x:Static res:Strings.Key}` (with
-  `xmlns:res="clr-namespace:QuickMail.Resources"`). Code uses `Strings.Key`,
-  `StringsHelper.Format(...)` and `StringsHelper.Count(...)` with `_One`/`_Other` key pairs
-  (`{0}` is the count). `Strings.Designer.cs` is generated: build twice after a resx edit, and
-  commit the Designer.
+- **Resources.**
+  - XAML uses `{x:Static res:Strings.Key}`, with `xmlns:res="clr-namespace:QuickMail.Resources"`.
+  - Code uses `Strings.Key`, `StringsHelper.Format(...)` and `StringsHelper.Count(...)`, with
+    `_One`/`_Other` key pairs where `{0}` is the count.
+  - `Strings.Designer.cs` is generated: build twice after a resx edit, and commit the Designer.
+  - `main` has no `QuickMail/Resources` folder. It exists only on l10n/main.
 - **Dutch file.** `QuickMail/Resources/Strings.nl.resx`. Every entry has
-  `<comment>Translates: <English></comment>`. `LocalizationTests` checks that each one still
-  translates the current English. When the English changes, the Dutch must be dropped or
-  updated.
+  `<comment>Translates: <English></comment>`, recording the English the Dutch was made from.
+  `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails when the English has changed
+  since.
 - **Language choice.** `QuickMail/Helpers/UiLanguage.cs`:
   - `Available` is the offered languages (en, nl).
-  - Settings → General → Language follows Windows or picks one. A language change takes effect
-    on restart.
+  - Settings → General → Language follows Windows or picks one. A change takes effect on
+    restart.
   - `Apply` runs at startup, and nothing may call it earlier, because it records
     `WindowsUiCulture` (#1310).
   - Text worded before `Apply` goes through `UiLanguage.BeforeApply(() => …)`.
   - `ContentCulture` is the language of what leaves the app.
-- **Pseudo-language.** Start the app with `--pseudoLocale` and a test `--profileDir`. Every
-  resource string then reads inside ⟦ ⟧ brackets, and any announcement with words outside the
-  brackets is logged to `l10n-english.log` in the profile folder. `scripts/find-english.ps1` walks
-  the UI Automation tree of the running app and lists text without brackets, which is hard-coded
-  English. Run it in the vmtest VM, never on the maintainer's PC.
-- **Tests that guard all this** (windowless; safe to run locally):
-  - `LocalizationTests`:
-    - `LocalizedXamlPaths` lists every converted XAML file. Add new windows there.
-    - Label/name pairing. It reads translator comments: "Use the same words as X", "The visible
-      text is X", "Its heading is X", "HelpText for the control labeled X", "Translate it
-      together with X". Use those exact phrases, or the pairing is missed.
+- **Pseudo-language.** Start the app with `--pseudoLocale` and a test `--profileDir`.
+  - Every resource string then reads inside ⟦ ⟧ brackets.
+  - Any announcement with words outside the brackets is logged to `l10n-english.log` in the
+    profile folder.
+  - `scripts/find-english.ps1` walks the UI Automation tree of the running app and lists text
+    without brackets, which is hard-coded English.
+  - Run it in the vmtest VM, never on the maintainer's PC.
+- **Tests that guard all this** are windowless and safe to run locally.
+  - **`LocalizationTests`:**
+    - `LocalizedXamlPaths` lists the converted XAML; add new windows there.
+    - The label/name pairing reads these exact translator-comment phrases: "Use the same words
+      as X", "The visible text is X", "Its heading is X", "HelpText for the control labeled X"
+      and "Translate it together with X".
     - It also checks that no control mixes bound text and resource text without a named pair,
-      and that the run-report verbs match.
-  - `LocalizedAccessKeyTests`: Dutch access keys must be unique within a group. A group comes
-    from the exact phrase "The underscore marks the access key, which must be unique among these:
-    A, B, C." Other wording silently puts the key in no group.
-  - Per-window `*TextTests` classes pin the English word for word and check plurals and the
+      and that each Dutch string still translates the current English.
+  - **`LocalizedAccessKeyTests`:**
+    - Groups come from comments with the exact phrase "The underscore marks the access key,
+      which must be unique among these: A, B, C.", from "Used in: Main menu > …" comments, and
+      from fixed groups for the Settings tabs and the Add Account window.
+    - `EveryAccessKeyTheCommentsDescribeIsInAGroup` fails on a key whose comment mentions an
+      access key but puts it in no group, unless it's on the `Ungrouped` list with a reason.
+    - A clash between two Dutch strings fails. A clash between a Dutch string and one still in
+      English is only written to the test output.
+    - `KnownClashes` lists two accepted Dutch clashes: MainWindow_ReplyAll with SaveAs, and
+      MainWindow_Forward with Print. The test also fails when a listed clash is gone, so remove
+      it from the list when new Dutch fixes it.
+  - **Per-window `*TextTests` classes** pin the English word for word and check plurals and the
     pseudo-language.
 
 ## Rules for every change on l10n/main
 
-- Same as the rest of the repo: CLAUDE.md, `.claude/rules/`, 0 warnings with
+- **Same as the rest of the repo:** CLAUDE.md, `.claude/rules/`, 0 warnings with
   `-warnaserror`, an independent code review before merging, and CI green. Merge with
-  `gh pr merge --squash --admin` (never approve your own PR).
-- Never run window tests (the `WpfTests` collection, anything that creates a `Window`) on the
-  maintainer's PC. Grep a test class for `Collection("WpfTests")`, `new …Window(`, `.Show(` before
-  running it locally. CI and the vmtest VM run window tests.
-- Never switch the shared main checkout of the repo to another branch. Other
-  sessions use it. Work in a worktree, and read other branches with `git show origin/<b>:<path>`.
-- Commit subjects must not start with `#` (rebase drops them).
-- Known flaky tests: #1179 (real-mouse tests), #1333, #1343, #1138, #1406 and #1411. Rerun a
+  `gh pr merge --squash --admin`, and never approve your own PR.
+- **Window tests:** never run them on the maintainer's PC. That means the `WpfTests` collection
+  and anything that creates a `Window`. Grep a test class for `Collection("WpfTests")`,
+  `new …Window(` and `.Show(` before running it locally. CI and the vmtest VM run window tests.
+- **The shared checkout:** never switch the main checkout of the repo to another branch. Other
+  sessions use it. Work in a worktree, and read other branches with
+  `git show origin/<branch>:<path>`.
+- **Commit subjects** must not start with `#`; rebase drops them.
+- **Known flaky tests:** #1179 (real-mouse tests), #1333, #1343, #1138, #1406 and #1411. Rerun a
   failed job once if only those failed, and add the occurrence to the issue.
 
 ## How to do each kind of work
 
 ### Bring main into l10n/main
 
-1. Make a worktree from `origin/l10n/main`.
-2. `git merge origin/main`. When Strings.resx conflicts, keep both blocks, then build twice.
-3. List the user-visible English that main added: new literals in XAML or code. Convert them in
-   the same PR, or in a follow-up PR into l10n/main, following
-   `docs/localization/window-conversion-brief.md`.
-4. Build with 0 warnings, run the windowless localization tests, open a PR into l10n/main, get
-   CI green, and merge with `--merge`.
+1. Make a worktree from `origin/l10n/main`, then run `git merge origin/main`.
+2. Conflicts come from XAML and C# where main changed an English literal that l10n/main has
+   already turned into `{x:Static …}` or `Strings.X`.
+   - Keep main's behavior.
+   - Put main's new English into Strings.resx: change the existing key's value, or add a key
+     with a translator comment.
+   - Keep the resource reference.
+3. Find new user-visible English that main added in files without conflicts: new windows, new
+   literals, new announcements. Convert it following
+   `docs/localization/window-conversion-brief.md`. In the VM, `scripts/find-english.ps1` finds
+   leftovers.
+4. Build twice, then run `LocalizationTests` and `LocalizedAccessKeyTests`. Where an English
+   value changed, `EveryTranslatedStringStillTranslatesTheCurrentEnglish` fails; handle it as
+   described under "When English changes" below.
+5. Open a PR into l10n/main, get CI green, and merge with `--merge`.
 
 ### Convert a new window or new strings
 
-Follow `docs/localization/window-conversion-brief.md`. It lists the rules and every lesson from
-the reviews of the 48 windows.
+Follow `docs/localization/window-conversion-brief.md`. It has the rules and every lesson from
+the reviews of the converted windows.
 
-### Map a new batch of Dutch from the translator
+### When the translator sends more Dutch
 
-The translator may send a new gist, a filled-in copy of the `missing/` files, or a comment.
-Every Dutch string must come from them.
+**Watch for it** in three places: comments on #1288, a new gist revision, and pull requests by
+rvdstarre.
+- The notes to the translator offered three ways back: a gist, a pull request, or a comment.
+- On #1288 they also said they might edit `Strings.nl.resx` themselves, so expect a fork PR
+  into l10n/main that edits it or the `missing/` files.
+- A fork PR's CI approval and merge need the maintainer in chat.
+- Check its entries before merging: the `Translates:` comment, placeholders, underscores, and
+  the pairing and access-key tests.
 
-- **Gist format** ("English → Dutch", grouped by window). Use the tools in `scripts/l10n/`:
-  1. `python -I scripts/l10n/parse_gist.py <gist dir> pairs.json unparsed.txt`. Check
-     `unparsed.txt`.
-  2. `python -I scripts/l10n/match_resx.py QuickMail/Resources/Strings.resx pairs.json matched.resx <report dir> <gist dir>`.
-     It matches exactly and after normalizing, and makes only mechanical fixes: placeholder
-     names, the access-key underscore at the translator's letter, and a trailing …/:.
-     `tables_extra.py` links key prefixes to the gist file and section of the same window, so
-     access letters come only from that window.
-  3. `python -I scripts/l10n/merge.py QuickMail/Resources/Strings.resx QuickMail/Resources/Strings.nl.resx matched.resx QuickMail/Resources/Strings.nl.resx added.txt docs/localization/nl/set-aside-keys.txt`.
-     It only adds; existing entries stay byte-identical.
-  4. Build twice. Run `LocalizationTests` and `LocalizedAccessKeyTests`. When a pairing or clash
-     test fails because an added key's partner has no Dutch, remove the added key and record it
-     in the set-aside list and in `nl/translator-questions.md` section 8. Repeat until both pass.
-  5. Review before merging:
-     - Check placeholders, underscores, ellipsis and colon, and edge spaces against the English.
-     - Read every normalized match.
-     - **`parse_gist.py` misreads lines that map a quoted list to a list**, such as
-       `"To", "Cc", "Bcc" → "Aan" (A), "Cc" (C), "Bcc" (B)`. It paired the last English item
-       with the first Dutch one. Check any such line by hand: `grep -n -E '"[^"]+",\s*"[^"]+"[^→]*→'`
-       on the gist files.
-- **Filled-in `missing/` files.** Each line is `English → Dutch` followed by the key in
-  backticks. No parser exists yet. Write a small one that reads the key and the Dutch, then apply
-  the same merge, tests and review. Keep the existing `Translates:` comment format
-  (`scripts/l10n/add_source_comments.py` writes it).
-- Afterwards, regenerate the list:
-  `python -I scripts/l10n-missing-list.py` (see its header; it reads
-  `docs/localization/nl/set-aside-source.md`). Check that the line count equals the keys
-  without Dutch.
+**To check the gist for a new revision:**
+`gh api gists/11ed27c82e7c89e295ace538ee27b026 --jq '.updated_at, (.history|length)'`. On
+2026-12-20 it was updated 2026-12-17T21:54Z, with 2 revisions.
+
+**From the gist:**
+1. Clone it into a new, empty folder outside the repo:
+   `gh gist clone 11ed27c82e7c89e295ace538ee27b026 <empty dir>`.
+2. Run `python -I scripts/l10n/parse_gist.py <gist dir> pairs.json unparsed.txt`, and read
+   `unparsed.txt`.
+   - It reads `ui-*.md` and needs `keyboard-shortcuts-nl.md` to exist.
+   - `tables_extra.py` and the tables in `match_resx.py` are keyed to the `ui-NN` file numbers
+     and their `## ` section headings. If the translator renames or adds files, update those
+     tables first.
+3. Create a report folder, then run
+   `python -I scripts/l10n/match_resx.py QuickMail/Resources/Strings.resx pairs.json matched.resx <report dir> <gist dir>`.
+   - It matches exactly, and after normalizing.
+   - It only makes mechanical fixes: placeholder names, the access-key underscore at the
+     translator's letter, and a trailing … or colon.
+   - Access letters come only from the gist section of the same window.
+   - Read `problems.txt`, `conflicts.txt` and `tail-adjustments.txt` in the report folder.
+     `translated-keys.tsv` has a `match` column (exact, exact-names or normalized).
+4. Merge:
+   `python -I scripts/l10n/merge.py QuickMail/Resources/Strings.resx QuickMail/Resources/Strings.nl.resx matched.resx QuickMail/Resources/Strings.nl.resx added.txt docs/localization/nl/set-aside-keys.txt`.
+   - It only adds keys, and existing entries stay byte-identical.
+   - If the translator changed the Dutch for a key that already has Dutch, apply that change by
+     hand and keep its `Translates:` comment.
+5. Build twice, then run `LocalizationTests` and `LocalizedAccessKeyTests`. When a pairing or
+   clash test fails because an added key's partner has no Dutch, set the added key aside (see
+   below). Repeat until both pass.
+6. Review before merging:
+   - Check placeholders, underscores, the ellipsis and colon, and edge spaces against the
+     English.
+   - Read every normalized match.
+   - **`parse_gist.py` misreads lines that map a quoted list to a list**, such as
+     `"To", "Cc", "Bcc" → "Aan" (A), "Cc" (C), "Bcc" (B)`. It paired the last English item with
+     the first Dutch one.
+   - Check every such line by hand; this finds them in the gist folder:
+     `grep -n -E '"[^"]+",\s*"[^"]+"[^→]*→' ui-*.md`.
+
+**From filled-in `missing/` files:**
+- A filled-in line reads `- <English> → <Dutch>   ` followed by the key in backticks.
+  - The Dutch is the text between the arrow and the key, trimmed.
+  - Lines that start with two spaces and a dash are notes; skip them.
+- No parser exists yet. Write a small one that turns the lines into a resx of
+  `<data name="Key" xml:space="preserve"><value>Dutch</value></data>` entries, and give it to
+  `merge.py` as `matched.resx`. `merge.py` adds the `Translates:` comment.
+- The underscore is already where the translator wants it, so don't move it.
+- Then follow steps 5 and 6 above.
+
+**Afterwards:** regenerate the list with `python -I scripts/l10n-missing-list.py`. It reads
+`set-aside-source.md` and checks that the line count equals the keys without Dutch.
+
+### Set aside, and bring back, Dutch for a partly translated control
+
+- **Setting a key aside:** remove its `<data>` from `Strings.nl.resx`. Record it in all three
+  places: `set-aside-keys.txt`, `set-aside-source.md` (under its control, with the Dutch held
+  back) and `translator-questions.md` section 8.
+- **Bringing a control back:** when new Dutch completes a set-aside control:
+  1. Remove its keys from `set-aside-keys.txt`, because `merge.py` skips everything listed
+     there.
+  2. Add back the earlier Dutch from `set-aside-source.md`, or the translator's newer Dutch if
+     they gave any.
+  3. Remove the control from `set-aside-source.md` and from section 8.
+
+### When English changes under existing Dutch
+
+`EveryTranslatedStringStillTranslatesTheCurrentEnglish` names the key.
+1. Delete that key's `<data>` from `Strings.nl.resx`, together with the Dutch of every key paired
+   with it; the pairing test names them.
+2. Never edit the Dutch yourself.
+3. **Never run `add_source_comments.py` to clear the failure.** It only adds comments that are
+   missing, and an updated comment would hide stale Dutch.
+4. Regenerate `missing/`, and the key goes back on the translator's list.
 
 ### Make a Dutch test build
 
-Follow the maintainer's test-build standard (`TEST-BUILDS.md` in the projects repo). The next folder is
-`OneDrive\testing\quickmail\<current version>\bldNN\`, using the next free number; never reuse
-one.
+Follow the maintainer's test-build standard, `TEST-BUILDS.md` in their projects repo. Read it
+first.
 
-1. Sync main first if it has moved. In the vmtest VM (load the vmtest skill), run the app with
-   `--pseudoLocale` and a test profile, open each window, and run `scripts/find-english.ps1`.
-   Fix any English left in code before building.
-2. `gh workflow run build-installer.yml --ref l10n/main -f architecture=both`.
-3. The run waits for the `azure-signing` environment. Approve it:
-   `gh api repos/kellylford/QuickMail/actions/runs/<run id>/pending_deployments -X POST -F "environment_ids[]=<id>" -f state=approved -f comment="Dutch test build"`.
-   Get the id from `gh api …/pending_deployments`.
-4. Download the artifacts (`QuickMail-<version>-<arch>-installer`) and take the signed portable
-   `QuickMail.exe` for each architecture. Rename them `QuickMail-nl-preview-N-<arch>.exe`.
-   Check that the Authenticode signature is Valid and that `nl/QuickMail.resources.dll` is
-   inside.
-5. Write START-HERE.md, a testing guide and STATUS.md fresh. Mark steps that didn't run as
-   "not run". The guide must say Settings saves with Enter.
-6. Tell the maintainer the build is ready, with its path, and run the `acceptance-tester` agent
-   on the folder in a VM, with JAWS and NVDA for speech steps.
+1. **Where it goes.** The version is `<Version>` in `QuickMail/QuickMail.csproj` on l10n/main
+   after the sync (0.8.84 on 2026-12-20). Builds from main share that version's folder:
+   `OneDrive\testing\quickmail\0.8.84\` already has bld01 and bld02. Take the next free `bldNN`,
+   and fail rather than reuse a folder that exists.
+2. **Scan for English first.** Sync main if it has moved. In the vmtest VM (load the vmtest
+   skill), run the app with `--pseudoLocale` and a test profile, open each window, and run
+   `scripts/find-english.ps1`. Fix any English left in code first.
+3. **Start the build:** `gh workflow run build-installer.yml --ref l10n/main -f architecture=both`.
+4. **Approve signing.** The run waits for the `azure-signing` environment.
+   - Get its id with `gh api repos/kellylford/QuickMail/environments/azure-signing --jq .id`.
+   - Then approve:
+     `gh api repos/kellylford/QuickMail/actions/runs/<run id>/pending_deployments -X POST -F "environment_ids[]=<id>" -f state=approved -f comment="Dutch test build"`.
+   - `.claude/rules/secrets-and-releasing.md` allows this only for a build-installer run you
+     started for the maintainer's test build. Never approve anyone else's run.
+5. **Take the exes.** Download the artifacts (`QuickMail-<version>-<arch>-installer`) and take
+   the signed portable `QuickMail.exe` for each architecture.
+   - Name them for the build, for example `QuickMail-nl-0.8.84-bld03-x64.exe`. The name
+     `nl-preview-N` is only for a published preview.
+   - Check that the Authenticode signature is Valid (`Get-AuthenticodeSignature`).
+   - Check that the Dutch resources are bundled:
+     `grep -c -a "nl/QuickMail.resources.dll" <exe>` prints a non-zero count.
+6. **Write the documents.** Write START-HERE.md, a testing guide, STATUS.md and
+   `Release notes <version>.md` fresh, as TEST-BUILDS.md describes.
+   - START-HERE says there's no installer, and why.
+   - The guide says Settings saves with Enter.
+   - Mark steps that didn't run as "not run".
+7. **Hand it over.** Tell the maintainer the build is ready, with its path. Run the
+   `acceptance-tester` agent on the folder in a VM, with JAWS and NVDA for speech steps.
 
 ### Publish a preview (only on "go")
 
-Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
-portable exes, mark it a pre-release (not latest), and use the reviewed notes. Then post the
-translator questions (`docs/localization/nl/translator-questions.md`) on #1288.
+1. Rewrite `docs/localization/nl/nl-preview-1-notes-draft.md`. It's out of date: it describes 3
+   windows and 0.8.83.
+2. Have the notes approved.
+3. Create the pre-release `nl-preview-N` on the l10n/main commit that was built, attach the two
+   portable exes renamed `QuickMail-nl-preview-N-<arch>.exe`, and mark it a pre-release, not
+   latest.
+4. Post the translator questions (`docs/localization/nl/translator-questions.md`) on #1288.
 
 ## Next steps, in order
 
-1. When the translator sends more Dutch, map it (above), then regenerate the missing list.
+1. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
+   the maintainer whether to make a test build.
 2. Sync main into l10n/main.
-3. Build 13: the pseudo-locale scan, then the build, then acceptance testing. The maintainer
-   chose to wait until more of the app is in Dutch.
+3. The next test build, when the maintainer says so.
 4. Ask the three open decisions above.
-5. Integrate the Dutch user guide and keyboard shortcuts page from the gist (check
-   `.claude/rules/user-guide-and-release-notes.md` for how the guide is published).
+5. Unfinished items from #1313 and #1288:
+   - **About window:** credit "Robbert van der Starre" as the translator. It has no translator
+     credit yet.
+   - **Dutch user guide:** put it in `docs/nl/USER-GUIDE.md`, after removing the translator's
+     "Let op" notes and source links. Read `.claude/rules/user-guide-and-release-notes.md` for
+     how the guide is published. The translator agreed to keep it current.
+   - **Keyboard shortcuts page:** add the Dutch page from the gist.
+   - **Still open from #1313's "Found in #1288" list:**
+     - search keywords (`from:`, `is:unread` in `ServerSearchQuery.cs`);
+     - calendar letter keys;
+     - rules that match English words;
+     - shortcuts that are awkward on a Dutch keyboard;
+     - message-box buttons in the Windows language;
+     - #1311, the English "no description" marker the code matches on.
+   - **#1310:** l10n/main's `ContentCulture` covers it. Close it when l10n/main merges into
+     main.
 6. nl-preview-1, on "go".
 7. When Dutch is complete and approved, merge l10n/main into main for a normal release.
 
 ## Leftovers to clean up
 
-- Worktree `QM-l10n-base` (next to the main checkout) on branch `l10n/vm-check`, which is no longer
-  needed. Remove the worktree, then delete the branch.
-- The vmtest task `acceptance-nl-bld12` (saved on ClaudeTesting-2 on THESTADIUM). End it with
-  vmtest from the repo folder that owns it, once build 13's acceptance testing replaces it.
+- **Old worktree:** `QM-l10n-base`, next to the main checkout, on branch `l10n/vm-check`, which
+  is no longer needed. Remove the worktree, then delete the branch.
+- **Old VM task:** the vmtest task `acceptance-nl-bld12`, saved on ClaudeTesting-2 on
+  THESTADIUM.
+  - Run vmtest `status` to see which repo folder and branch own it.
+  - End it from that folder, once the next build's acceptance testing replaces it.
+  - Don't end a task that belongs to other work.
 
 ## Related issues
 

@@ -1,3 +1,7 @@
+<!-- OUT OF DATE (written 2026-12-19, when 3 windows were converted). Rewrite before any preview:
+     update what's in Dutch, the base version, and credit the translator as
+     "Robbert van der Starre", the name they asked for on #1288. -->
+
 QuickMail in Dutch: a preview for anyone who wants to try it. It is not a QuickMail release, and nothing updates to it.
 
 The Dutch translation is by rvdstarre (#1288). This preview has the main window, Settings and the Add Account window in Dutch, as far as the translation reaches. Every other window, such as writing a message, the message window and the address book, is still in English. So are some strings in the translated windows that are waiting on the translator. Dutch ships in a regular release once every window is translated (#1313).

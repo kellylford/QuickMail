@@ -1,6 +1,6 @@
 # Brief: convert one QuickMail window for localization (#1313)
 
-You are converting one window of QuickMail (WPF, .NET 10, C#) so all its user-visible English comes from `QuickMail/Resources/Strings.resx`. This is the same work already done for all 48 windows and the shared code on the long-lived branch `l10n/main` (see `docs/localization/HANDOFF.md`); use it for windows or strings added on `main` since. Never touch `main`.
+You are converting one window of QuickMail (WPF, .NET 10, C#) so all its user-visible English comes from `QuickMail/Resources/Strings.resx`. This is the same work already done for every window and the shared code on the long-lived branch `l10n/main` (see `docs/localization/HANDOFF.md`); use it for windows or strings added on `main` since. Never touch `main`.
 
 ## Setup
 - Repo: kellylford/QuickMail. In your worktree, run as plain separate commands: `git fetch origin`, then `git checkout -b l10n/<window-slug> origin/l10n/main`.
@@ -13,7 +13,7 @@ Your window's XAML, its code-behind, its ViewModel(s), and any helper or service
 ## Rules (all enforced by review)
 - XAML: `xmlns:res="clr-namespace:QuickMail.Resources"` and `{x:Static res:Strings.Key}`. Code: `Strings.Key`, `StringsHelper.Format(Strings.Key, args)`, plurals with `StringsHelper.Count` and `_One`/`_Other` key pairs. Never build sentences by concatenating fragments; a whole sentence is one string with `{0}` placeholders.
 - Key prefix: the window or VM name, as earlier PRs do (e.g. `Compose_`, `ComposeVm_`). Reuse shared keys where they exist: `Common_*`, `Commands_Category*` (the palette categories; `LocalizationTests.EveryCommandPaletteCategoryUsesTheSharedKey` enforces them).
-- Every resx entry gets a `<comment>` for the translator: where it appears ("Compose window, toolbar: button."), and for an access key: "The underscore marks the access key. It must be unique among …" naming the real set it shares (the menu, the dialog). A screen reader name gets "Use the same words as <LabelKey>." or "The visible text is <LabelKey>; …" — the label/name pairing test reads these.
+- Every resx entry gets a `<comment>` for the translator: where it appears ("Compose window, toolbar: button."), and for an access key the exact phrase "The underscore marks the access key, which must be unique among these: A, B, C." listing the real set it shares (the menu, the dialog). `LocalizedAccessKeyTests` reads that phrase (and "Used in: Main menu > …" comments); a comment that mentions an access key but puts it in no group fails `EveryAccessKeyTheCommentsDescribeIsInAGroup` unless the key is on its Ungrouped list with a reason. A screen reader name gets "Use the same words as <LabelKey>." or "The visible text is <LabelKey>; …" — the label/name pairing test reads these.
 - Names are labels only (no hints, no content). Do not change what any control exposes: same names, roles, access keys, HelpText as today, just sourced from resx. If you find an existing accessibility defect, note it in the PR body; don't fix it in this PR.
 - No line breaks inside a resx value (they break the pseudo-locale test); split and join in code.
 - Keep English byte-identical to today, except where a test proves a sentence had to be restructured; list every English change in the PR body.
@@ -30,7 +30,7 @@ Your window's XAML, its code-behind, its ViewModel(s), and any helper or service
 - Underscores in user data put into a menu header or label are doubled.
 - Access-key comments name every letter the window already takes, including window commands dispatched in PreviewKeyDown (e.g. Alt+S Send).
 - Nothing localized is persisted and later compared; text that goes into outgoing mail stays English.
-- Access-key comments must use the exact phrase "The underscore marks the access key, which must be unique among these: A, B, C." Any other wording puts the key in no group and the clash test silently skips it.
+- Access-key comments must use the exact phrase "The underscore marks the access key, which must be unique among these: A, B, C." Other wording puts the key in no group, so the clash test can't check it; `EveryAccessKeyTheCommentsDescribeIsInAGroup` then fails unless the key is listed as Ungrouped with a reason.
 - Before adding a key, search Strings.resx for the same English. If the main window (or another converted window) already has it for the same thing, reuse that key and add "Also used by …" to its comment; don't add a duplicate.
 - Never store worded text that is built before `UiLanguage.Apply` runs at startup, or saved and read later: store data (a kind and its counts and names) and word it when shown.
 - Reused keys from another window: update their comments to say this window uses them too.
