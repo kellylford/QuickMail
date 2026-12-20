@@ -1,28 +1,10 @@
 # New message window: strings that still need Dutch
 
-162 strings. Write the Dutch after the arrow and keep the key in backticks.
+114 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 ### Access key group
 
 The access keys (the underscore letters) in this group must all be different. The group is: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.
-
-- _File →   `Compose_FileMenu`
-  - Context: Compose window: the File menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
-
-- _Edit →   `Compose_EditMenu`
-  - Context: Compose window: the Edit menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
-
-- _View →   `Compose_ViewMenu`
-  - Context: Compose window: the View menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
-
-- F_ormat →   `Compose_FormatMenu`
-  - Context: Compose window: the Format menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
-
-- _Insert →   `Compose_InsertMenu`
-  - Context: Compose window: the Insert menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
-
-- _Tools →   `Compose_ToolsMenu`
-  - Context: Compose window: the Tools menu on the menu bar. The underscore marks the access key, which must be unique within the group listed above. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.
 
 #### Translate together: Fro_m: / From account
 
@@ -43,108 +25,7 @@ The access keys (the underscore letters) in this group must all be different. Th
 
 ### Access key group
 
-The access keys (the underscore letters) in this group must all be different. The group is: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.
-
-- _Send →   `Compose_SendMenu`
-  - Context: Compose window, File menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- Save _Draft →   `Compose_SaveDraftMenu`
-  - Context: Compose window, File menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Insert Template… →   `Compose_InsertTemplateMenu`
-  - Context: Compose window, File menu: item; it opens a list of templates. The underscore marks the access key, which must be unique within the group listed above.
-
-- Save as _Template →   `Compose_SaveAsTemplateMenu`
-  - Context: Compose window, File menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Add Attachments… →   `Compose_AddAttachmentsMenu`
-  - Context: Compose window, File menu: item; it opens a file dialog. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Close →   `Compose_CloseMenu`
-  - Context: Compose window, File menu: item that closes the window. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Undo, Redo, Cut, Copy, Paste, Select All.
-
-- _Undo →   `Compose_UndoMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Redo →   `Compose_RedoMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- Cu_t →   `Compose_CutMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Copy →   `Compose_CopyMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Paste →   `Compose_PasteMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- Select _All →   `Compose_SelectAllMenu`
-  - Context: Compose window, Edit menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Plain Text, Markdown, HTML, Preview.
-
-- _Plain Text →   `Compose_PlainTextMenu`
-  - Context: Compose window, View menu: item choosing plain text editing. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Markdown →   `Compose_MarkdownMenu`
-  - Context: Compose window, View menu: item choosing Markdown editing. Markdown is a name. The underscore marks the access key, which must be unique within the group listed above.
-
-- _HTML →   `Compose_HtmlMenu`
-  - Context: Compose window, View menu: item choosing HTML (formatted) editing. The underscore marks the access key, which must be unique within the group listed above.
-
-#### Translate together: Pre_view / Open preview
-
-- Pre_view →   `Compose_PreviewMenu`
-  - Context: Compose window, View menu: item that opens a preview of the Markdown message. The underscore marks the access key, which must be unique within the group listed above.
-- Open preview →   `Compose_PreviewName`
-  - Context: Compose window, View menu: screen reader name of the Preview item. The visible text is Compose_PreviewMenu; the name says what it does.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Bold, Italic, Underline, Strikethrough, Paragraph Style, Bullet List, Numbered List, Clear Formatting, Announce Formatting, Show Formatting.
-
-- _Bold →   `Compose_BoldMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Italic →   `Compose_ItalicMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Underline →   `Compose_UnderlineMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Strikethrough →   `Compose_StrikethroughMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Paragraph Style →   `Compose_ParagraphStyleMenu`
-  - Context: Compose window, Format menu: submenu of paragraph styles (normal text, headings, quote). The underscore marks the access key, which must be unique within the group listed above.
-
-- Bu_llet List →   `Compose_BulletListMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Numbered List →   `Compose_NumberedListMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Clear Formatting →   `Compose_ClearFormattingMenu`
-  - Context: Compose window, Format menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Announce Formatting →   `Compose_AnnounceFormattingMenu`
-  - Context: Compose window, Format menu: item that says the formatting at the cursor. The underscore marks the access key, which must be unique within the group listed above.
-
-- Sho_w Formatting… →   `Compose_ShowFormattingMenu`
-  - Context: Compose window, Format menu: item that lists the formatting at the cursor in a window. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
 The access keys (the underscore letters) in this group must all be different. The group is: Normal Text, Heading 1 to Heading 6, Quote.
-
-- _Normal Text →   `Compose_NormalTextMenu`
-  - Context: Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique within the group listed above.
 
 - Heading _1 →   `Compose_Heading1Menu`
   - Context: Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique within the group listed above.
@@ -163,64 +44,6 @@ The access keys (the underscore letters) in this group must all be different. Th
 
 - Heading _6 →   `Compose_Heading6Menu`
   - Context: Compose window, Format menu, Paragraph Style submenu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Quote →   `Compose_QuoteMenu`
-  - Context: Compose window, Format menu, Paragraph Style submenu: item that puts paragraphs in a quote. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Link, Image, Image Properties.
-
-- _Link… →   `Compose_LinkMenu`
-  - Context: Compose window, Insert menu: item; it opens the Insert Link window. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Image… →   `Compose_ImageMenu`
-  - Context: Compose window, Insert menu: item; it opens a file dialog for a picture. The underscore marks the access key, which must be unique within the group listed above.
-
-- Image _Properties… →   `Compose_ImagePropertiesMenu`
-  - Context: Compose window, Insert menu: item for changing the description of the picture at the cursor. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Check Spelling, Next Misspelling, Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette.
-
-- Check _Spelling… →   `Compose_CheckSpellingMenu`
-  - Context: Compose window, Tools menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Next Misspelling →   `Compose_NextMisspellingMenu`
-  - Context: Compose window, Tools menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- Pre_vious Misspelling →   `Compose_PreviousMisspellingMenu`
-  - Context: Compose window, Tools menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Toggle Spelling Announcements →   `Compose_ToggleSpellingMenu`
-  - Context: Compose window, Tools menu: item that turns spoken misspellings on or off. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Address Book… →   `Compose_AddressBookMenu`
-  - Context: Compose window, Tools menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-- Chec_k Addresses →   `Compose_CheckAddressesMenu`
-  - Context: Compose window, Tools menu: item that checks the addresses in To, Cc and Bcc. The underscore marks the access key, which must be unique within the group listed above.
-
-- Command _Palette… →   `Compose_CommandPaletteMenu`
-  - Context: Compose window, Tools menu: item. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Open, Remove.
-
-- _Open →   `Compose_OpenAttachmentMenu`
-  - Context: Compose window: item in the context menu of an attached file. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Remove →   `Compose_RemoveAttachmentMenu`
-  - Context: Compose window: item in the context menu of an attached file. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Copy Address, Add to Address Book, Remove.
-
-- _Remove →   `ComposeAddress_RemoveMenu`
-  - Context: Compose window: item in the context menu of an address in To, Cc or Bcc. The underscore marks the access key, which must be unique within the group listed above.
 
 ### Access key group
 

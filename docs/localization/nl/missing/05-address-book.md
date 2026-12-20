@@ -1,6 +1,6 @@
 # Address book: strings that still need Dutch
 
-95 strings. Write the Dutch after the arrow and keep the key in backticks.
+86 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 ### Access key group
 
@@ -32,29 +32,6 @@ The access keys (the underscore letters) in this group must all be different. Th
   - Context: Address book, Contacts and People I've Sent To tabs: screen reader name of the Cc button. The visible text is AddressBook_Cc and AddressBook_SentToCc; keep this a short label.
 - _Cc →   `AddressBook_SentToCc`
   - Context: Address book, People I've Sent To tab: button that adds the selected person to the Cc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique within the group listed above.
-
-#### Translate together: _Bcc / Add to Bcc field / _Bcc
-
-- _Bcc →   `AddressBook_Bcc`
-  - Context: Address book, Contacts tab: button that adds the selected contact to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique within the group listed above. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)
-- Add to Bcc field →   `AddressBook_AddToBccName`
-  - Context: Address book, Contacts and People I've Sent To tabs: screen reader name of the Bcc button. The visible text is AddressBook_Bcc and AddressBook_SentToBcc; keep this a short label.
-- _Bcc →   `AddressBook_SentToBcc`
-  - Context: Address book, People I've Sent To tab: button that adds the selected person to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique within the group listed above.
-
-#### Translate together: _Name: / Contact name
-
-- _Name: →   `AddressBook_NameLabel`
-  - Context: Address book, Contacts tab: label of the contact's name box. The underscore marks the access key, which must be unique within the group listed above. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)
-- Contact name →   `AddressBook_ContactNameName`
-  - Context: Address book, Contacts tab: screen reader name of the contact's name box. The visible text is AddressBook_NameLabel; keep this a short label.
-
-#### Translate together: _Email: / Contact email
-
-- _Email: →   `AddressBook_EmailLabel`
-  - Context: Address book, Contacts tab: label of the contact's email address box. The underscore marks the access key, which must be unique within the group listed above. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)
-- Contact email →   `AddressBook_ContactEmailName`
-  - Context: Address book, Contacts tab: screen reader name of the contact's email address box. The visible text is AddressBook_EmailLabel; keep this a short label.
 
 #### Translate together: _Add / Add contact
 
@@ -108,13 +85,6 @@ The access keys (the underscore letters) in this group must all be different. Th
   - Context: Address book, Groups tab: button that adds every member of the selected group to the Cc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique within the group listed above.
 - Add all group members to Cc →   `AddressBook_AddGroupToCcName`
   - Context: Address book, Groups tab: screen reader name of the Cc button. The visible text is AddressBook_GroupCc; keep this a short label.
-
-#### Translate together: _Bcc / Add all group members to Bcc
-
-- _Bcc →   `AddressBook_GroupBcc`
-  - Context: Address book, Groups tab: button that adds every member of the selected group to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique within the group listed above.
-- Add all group members to Bcc →   `AddressBook_AddGroupToBccName`
-  - Context: Address book, Groups tab: screen reader name of the Bcc button. The visible text is AddressBook_GroupBcc; keep this a short label.
 
 #### Translate together: _New / New group
 

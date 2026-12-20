@@ -1,6 +1,6 @@
 # Accounts: strings that still need Dutch
 
-131 strings. Write the Dutch after the arrow and keep the key in backticks.
+116 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 ### Access key group
 
@@ -93,41 +93,6 @@ The access keys (the underscore letters) in this group must all be different. Th
 - Sign in with Google →   `AddAccount_SignInGoogleName`
   - Context: Add Account: screen reader name of the Google sign-in button. The same words as AddAccount_SignInGoogle, without the underscore or the ellipsis. Manage Accounts uses it too.
 
-#### Translate together: _New / New account
-
-- _New →   `AccountManager_New`
-  - Context: Manage Accounts, under the account list: button that opens Add Account. The underscore marks the access key, which must be unique within the group listed above.
-- New account →   `AccountManager_NewName`
-  - Context: Manage Accounts: screen reader name of the New button. The visible text is AccountManager_New; the name says what is new, so translate the two together.
-
-#### Translate together: _Delete / Delete account
-
-- _Delete →   `AccountManager_Delete`
-  - Context: Manage Accounts, under the account list: button that removes the selected account. The underscore marks the access key, which must be unique within the group listed above.
-- Delete account →   `AccountManager_DeleteName`
-  - Context: Manage Accounts: screen reader name of the Delete button. The visible text is AccountManager_Delete; the name says what is deleted, so translate the two together.
-
-#### Translate together: Set De_fault / Set as default
-
-- Set De_fault →   `AccountManager_SetDefault`
-  - Context: Manage Accounts, under the account list: button that makes the selected account the default. The underscore marks the access key, which must be unique within the group listed above.
-- Set as default →   `AccountManager_SetDefaultName`
-  - Context: Manage Accounts: screen reader name of the Set Default button. The visible text is AccountManager_SetDefault.
-
-#### Translate together: Add shared mail_box… / Add shared mailbox
-
-- Add shared mail_box… →   `AccountManager_AddShared`
-  - Context: Manage Accounts, under the account list: button that opens Add shared mailbox. The underscore marks the access key, which must be unique within the group listed above.
-- Add shared mailbox →   `AccountManager_AddSharedName`
-  - Context: Manage Accounts: screen reader name of the Add shared mailbox button. Use the same words as AccountManager_AddShared, without the underscore or the ellipsis.
-
-#### Translate together: Convert to Microsoft _365 / Convert to Microsoft 365
-
-- Convert to Microsoft _365 →   `AccountManager_ConvertToGraph`
-  - Context: Manage Accounts, under the account list: button that moves a Microsoft account from IMAP to Microsoft 365 (Graph). The access key is on the 3. The underscore marks the access key, which must be unique within the group listed above.
-- Convert to Microsoft 365 →   `AccountManager_ConvertToGraphName`
-  - Context: Manage Accounts: screen reader name of the Convert button. Use the same words as AccountManager_ConvertToGraph, without the underscore.
-
 - Account na_me: →   `AccountManager_AccountNameLabel`
   - Context: Manage Accounts: label of the box for the account's name in QuickMail's folder list. The underscore marks the access key, which must be unique within the group listed above.
 
@@ -146,13 +111,6 @@ The access keys (the underscore letters) in this group must all be different. Th
 - POP3 accept invalid SSL certificates →   `AccountManager_Pop3AcceptInvalidName`
   - Context: Manage Accounts: screen reader name of the POP3 certificate check box. The visible text is AccountManager_AcceptInvalidCerts; the name says which server it is for, so translate the two together. Add Account says the same in AddAccount_Pop3AcceptInvalidName.
 
-#### Translate together: _Save / Save
-
-- _Save →   `AccountManager_Save`
-  - Context: Manage Accounts: button that saves the selected account's settings. The underscore marks the access key, which must be unique within the group listed above.
-- Save →   `AccountManager_SaveName`
-  - Context: Manage Accounts: screen reader name of the Save button. Use the same words as AccountManager_Save, without the underscore.
-
 ### Access key group
 
 The access keys (the underscore letters) in this group must all be different. The group is: Shared mailbox address, Parent account, Add, Cancel.
@@ -162,19 +120,6 @@ The access keys (the underscore letters) in this group must all be different. Th
 
 - _Parent account: →   `SharedMailbox_ParentLabel`
   - Context: Add shared mailbox: label of the box choosing the account the shared mailbox reads through. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Add →   `SharedMailbox_Add`
-  - Context: Add shared mailbox: button. The underscore marks the access key, which must be unique within the group listed above.
-
-- _Cancel →   `SharedMailbox_Cancel`
-  - Context: Add shared mailbox: button. The underscore marks the access key, which must be unique within the group listed above.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: Cancel.
-
-- _Cancel →   `AdminConsent_Cancel`
-  - Context: Admin consent window: the button while signing in. When the sign-in finishes it becomes AdminConsent_Close. The underscore marks the access key, which must be unique within the group listed above.
 
 ### Access key group
 

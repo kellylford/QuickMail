@@ -95,16 +95,6 @@ Set aside:
 - No updates available — running version {0} (`MainVm_NoUpdates`): Geen updates beschikbaar. Je gebruikt versie {0}.
 - Update available: v{0} (`MainVm_UpdateAvailable`): Update beschikbaar: v{0}
 
-### MainVm: View: Conversations
-
-Still needed:
-
-- View mode (`MainWindow_ViewModeName`)
-
-Set aside:
-
-- View: Conversations (`MainVm_ViewConversations`): Weergave: Gesprekken
-
 ### MainWindow: Sync: 7 Days
 
 Still needed:
@@ -127,6 +117,16 @@ Set aside:
 - Last _7 Days (`MainWindow_Last7Days`): Afgelopen _7 dagen
 - S_ync Range (`MainWindow_SyncRange`): S_ynchronisatieperiode
 - Sync range (`MainWindow_SyncRangeName`): Synchronisatieperiode
+
+### MainWindow: View: Conversations
+
+Still needed:
+
+- View mode (`MainWindow_ViewModeName`)
+
+Set aside:
+
+- View: Conversations (`MainVm_ViewConversations`): Weergave: Gesprekken
 
 ### MainWindow: Close
 

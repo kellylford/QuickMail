@@ -1,35 +1,6 @@
 # Calendar: strings that still need Dutch
 
-167 strings. Write the Dutch after the arrow and keep the key in backticks.
-
-### Access key group
-
-The access keys (the underscore letters) in this group must all be different. The group is: All day, Invite, Save.
-
-#### Translate together: _All day / All day
-
-- _All day →   `EventEditor_AllDay`
-  - Context: Appointment editor: check box that makes the appointment last whole days. The underscore marks the access key, which must be unique within the group listed above.
-- All day →   `EventEditor_AllDayName`
-  - Context: Appointment editor: screen reader name of the All day check box. The visible text is EventEditor_AllDay; the same words without the underscore.
-
-#### Translate together: _Invite: / Invite
-
-- _Invite: →   `EventEditor_InviteLabel`
-  - Context: Appointment editor: label before the box of email addresses to invite. The underscore marks the access key, which must be unique within the group listed above.
-- Invite →   `EventEditor_InviteName`
-  - Context: Appointment editor: screen reader name of the Invite box, and the field name in the announcement made when an address suggestion is put into it ("… added in Invite field"). Use the same words as EventEditor_InviteLabel, without the underscore or the colon.
-
-#### Translate together: _Save / Save appointment / Save appointment
-
-- _Save →   `EventEditor_Save`
-  - Context: Appointment editor: button that saves the appointment. The underscore marks the access key, which must be unique within the group listed above.
-- Save appointment →   `EventEditor_SaveName`
-  - Context: Appointment editor: screen reader name of the Save button. The visible text is EventEditor_Save; keep this a short label.
-- Save appointment →   `EventEditor_CommandSave`
-  - Context: Appointment editor, command palette (Ctrl+Shift+P): command that saves the appointment. Use the same words as EventEditor_SaveName.
-
-### Other strings
+158 strings. Write the Dutch after the arrow and keep the key in backticks.
 
 - Event Invitation →   `EventCard_Title`
   - Context: Reading pane and message window: heading of the card shown above a meeting invitation.
@@ -181,13 +152,6 @@ The access keys (the underscore letters) in this group must all be different. Th
 - {0} is not an email address. Separate addresses with semicolons. →   `EventEditorVm_NotAnAddress`
   - Placeholders stay as they are: {0} is that entry as typed.
   - Context: Appointment editor: error when an entry in the Invite box is not an email address. {0} is that entry as typed.
-
-#### Translate together: _Go / Go to date
-
-- _Go →   `GoToDate_Go`
-  - Context: Go to date window: button that moves the calendar to the date. The underscore marks the access key; it is the window's only one.
-- Go to date →   `GoToDate_GoName`
-  - Context: Go to date window: screen reader name of the Go button. The visible text is GoToDate_Go; keep this a short label.
 
 - Day: {0} →   `CalendarVm_PeriodDay`
   - Placeholders stay as they are: {0} is the long date.

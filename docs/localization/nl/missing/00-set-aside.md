@@ -87,14 +87,6 @@ Each control below has Dutch for some of its strings but not all. A control's te
   - Context: Help menu item and status bar button when an update is available. {0} is the new version number.
   - Earlier proposal: Update beschikbaar: v{0}
 
-### MainVm: View: Conversations
-
-- View mode →   `MainWindow_ViewModeName`
-  - Context: Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_ViewMessages, MainVm_ViewConversations, MainVm_ViewFrom or MainVm_ViewTo, set from code.
-- View: Conversations →   `MainVm_ViewConversations`
-  - Context: Main window: label of the current view mode.
-  - Earlier proposal: Weergave: Gesprekken
-
 ### MainWindow: Sync: 7 Days
 
 - Sync: 1 Year →   `MainVm_Sync1Year`
@@ -134,6 +126,14 @@ Each control below has Dutch for some of its strings but not all. A control's te
 - Sync range →   `MainWindow_SyncRangeName`
   - Context: Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_Sync7Days, MainVm_Sync30Days, MainVm_Sync6Months, MainVm_Sync1Year or MainVm_SyncAll, set from code.
   - Earlier proposal: Synchronisatieperiode
+
+### MainWindow: View: Conversations
+
+- View mode →   `MainWindow_ViewModeName`
+  - Context: Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_ViewMessages, MainVm_ViewConversations, MainVm_ViewFrom or MainVm_ViewTo, set from code.
+- View: Conversations →   `MainVm_ViewConversations`
+  - Context: Main window: label of the current view mode.
+  - Earlier proposal: Weergave: Gesprekken
 
 ### MainWindow: Close
 
