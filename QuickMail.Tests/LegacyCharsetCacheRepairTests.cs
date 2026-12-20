@@ -219,9 +219,51 @@ public sealed class LegacyCharsetCacheRepairTests : IDisposable
         Assert.False(File.Exists(Path.Combine(dir, LegacyCharsetCacheRepair.MarkerFileName)));
     }
 
+    [Fact]
+    public async Task TheWindows1252PassDropsOnlyBodiesWithSureMarks()
+    {
+        // #1341: mail labeled iso-8859-1 cached with C1 characters where its quotes belong.
+        var (store, _) = NewStore();
+        var imap = Guid.NewGuid();
+        await store.UpsertSummariesAsync(
+        [
+            new MailMessageSummary { MessageId = "quotes", AccountId = imap, FolderName = "Inbox", Subject = "a", Date = DateTimeOffset.UtcNow, Preview = GarbledWesternText },
+            new MailMessageSummary { MessageId = "french", AccountId = imap, FolderName = "Inbox", Subject = "b", Date = DateTimeOffset.UtcNow, Preview = "Café" },
+        ]);
+        await Body(store, imap, "quotes", "", plain: GarbledWesternText);
+        await Body(store, imap, "french", "<p>Café</p>", plain: "Café");
+
+        Assert.Equal(1, await store.ForgetLegacyCharsetBodiesAsync([imap], onlySureMarks: true));
+
+        Assert.Null(await store.LoadDetailAsync(imap, "Inbox", "quotes"));
+        Assert.NotNull(await store.LoadDetailAsync(imap, "Inbox", "french"));
+        var previews = new Dictionary<string, string>();
+        foreach (var s in await store.LoadFolderSummariesAsync(imap, "Inbox"))
+            previews[s.MessageId] = s.Preview;
+        Assert.Equal("", previews["quotes"]);
+        Assert.Equal("Café", previews["french"]);
+    }
+
+    [Fact]
+    public async Task AProfileThatRanThe1280PassRunsOnlyThe1341Pass()
+    {
+        var (store, dir) = NewStore();
+        var imap = new AccountModel { Id = Guid.NewGuid(), BackendKind = BackendKind.ImapSmtp };
+        File.WriteAllText(Path.Combine(dir, LegacyCharsetCacheRepair.MarkerFileName), "done");
+        await Body(store, imap.Id, "quotes", "", plain: GarbledWesternText);
+        await Body(store, imap.Id, "french", "<p>Café</p>", plain: "Café");
+
+        Assert.Equal(1, await LegacyCharsetCacheRepair.RunOnceAsync(dir, [imap], store));
+        Assert.NotNull(await store.LoadDetailAsync(imap.Id, "Inbox", "french"));
+        Assert.True(File.Exists(Path.Combine(dir, LegacyCharsetCacheRepair.Windows1252MarkerFileName)));
+
+        await Body(store, imap.Id, "quotes", "", plain: GarbledWesternText);
+        Assert.Equal(0, await LegacyCharsetCacheRepair.RunOnceAsync(dir, [imap], store));
+    }
+
     private sealed class ThrowingStore : StubLocalStoreService
     {
-        public override Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds) =>
+        public override Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds, bool onlySureMarks = false) =>
             throw new InvalidOperationException("database is locked");
     }
 }
