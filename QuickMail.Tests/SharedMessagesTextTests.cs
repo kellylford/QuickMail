@@ -208,6 +208,22 @@ public class SharedMessagesTextTests
         Assert.Equal(SubjectText.NoSubjectStored, message.Subject);
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("   ", "   ")]
+    [InlineData(SubjectText.NoSubjectStored, "(no subject)")]
+    [InlineData("Lunch", "Lunch")]
+    public void OnlyTheStoredStandInIsWordedABlankSubjectStaysBlank(string subject, string shown)
+    {
+        // What English users see is unchanged: a blank subject was blank before, and still is, so the
+        // sender group's empty-subject line still collapses.
+        var message = new MailMessageSummary { Subject = subject };
+        var conversation = new ConversationGroup { NormalizedSubject = "", Messages = [message] };
+        var sender = new SenderGroup { SenderKey = "Ann", Messages = [message] };
+        var texts = English(() => (message.SubjectDisplay, conversation.SubjectDisplay, sender.NewestSubjectDisplay));
+        Assert.Equal((shown, shown, shown), texts);
+    }
+
     [Fact]
     public void SubjectDisplayChangesWhenTheSubjectDoes()
     {

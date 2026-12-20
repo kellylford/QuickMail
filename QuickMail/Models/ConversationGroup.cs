@@ -87,10 +87,12 @@ public sealed class ConversationGroup : INotifyPropertyChanged
     public string Subject => Messages.Count > 0 ? Messages[0].Subject : NormalizedSubject;
 
     /// <summary>
-    /// The subject as the conversation row shows and speaks it, with "(no subject)" in the UI language
-    /// when there is none. Display only: grouping and sorting use <see cref="Subject"/>.
+    /// The subject as the conversation row shows and speaks it: the stored no-subject stand-in reads
+    /// "(no subject)" in the UI language; a blank subject stays blank. Display only: grouping and
+    /// sorting use <see cref="Subject"/>.
     /// </summary>
-    public string SubjectDisplay => Helpers.SubjectText.Shown(Subject);
+    public string SubjectDisplay =>
+        Subject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(Subject) : Subject;
 
     /// <summary>Sender name of the most recent (newest) message in the conversation.</summary>
     public string LastSenderName => Messages.Count > 0 ? Messages[0].From : string.Empty;

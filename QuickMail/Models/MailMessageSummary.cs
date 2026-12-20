@@ -105,12 +105,13 @@ public partial class MailMessageSummary : ObservableObject
     private string _subject = string.Empty;
 
     /// <summary>
-    /// The subject as the message list shows and speaks it: a message with no subject (empty, or the
-    /// stored stand-in) reads "(no subject)" in the UI language, so a row is never part English.
+    /// The subject as the message list shows and speaks it: the stand-in a backend stores for a
+    /// message with no subject reads "(no subject)" in the UI language, so a row is never part
+    /// English. A blank subject stays blank, as it always has.
     /// Display only: never stored, sorted or searched on.
     /// </summary>
     [JsonIgnore]
-    public string SubjectDisplay => SubjectText.Shown(Subject);
+    public string SubjectDisplay => Subject == SubjectText.NoSubjectStored ? SubjectText.Shown(Subject) : Subject;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DateDisplay))]

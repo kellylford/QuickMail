@@ -88,10 +88,11 @@ public sealed class SenderGroup : INotifyPropertyChanged
     public string NewestSubject => Messages.Count > 0 ? Messages[0].Subject : string.Empty;
 
     /// <summary>
-    /// The newest subject as the group row shows and speaks it, with "(no subject)" in the UI language
-    /// when that message has none. Display only.
+    /// The newest subject as the group row shows and speaks it: the stored no-subject stand-in reads
+    /// "(no subject)" in the UI language; a blank subject stays blank (and the line stays hidden). Display only.
     /// </summary>
-    public string NewestSubjectDisplay => Messages.Count > 0 ? Helpers.SubjectText.Shown(Messages[0].Subject) : string.Empty;
+    public string NewestSubjectDisplay =>
+        NewestSubject == Helpers.SubjectText.NoSubjectStored ? Helpers.SubjectText.Shown(NewestSubject) : NewestSubject;
 
     /// <summary>Preview text taken from the newest message.</summary>
     public string Preview => Messages.Count > 0 ? Messages[0].Preview : string.Empty;
