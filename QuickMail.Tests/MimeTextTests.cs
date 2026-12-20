@@ -31,6 +31,10 @@ public class MimeTextTests
     [InlineData("text/plain; charset=latin1")]
     [InlineData("text/plain; charset=us-ascii")]
     [InlineData("text/plain")]
+    [InlineData("text/plain; charset=unknown-8bit")]
+    [InlineData("text/plain; charset=x-unknown")]
+    [InlineData("text/plain; charset=iso88591")]
+    [InlineData("text/plain; charset=ISO8859_1")]
     public void OutlooksQuotesDashesAndEuroRead(string contentType)
     {
         var detail = Pop3MailService.BuildDetail(Guid.NewGuid(), "u",
@@ -43,6 +47,7 @@ public class MimeTextTests
     [InlineData("text/plain; charset=iso-8859-1", "Caf=E9 cr=E8me", "Café crème")]   // Latin-1 letters are the same in windows-1252
     [InlineData("text/plain", "Caf=C3=A9", "Café")]                                          // unlabeled UTF-8 stays UTF-8
     [InlineData("text/plain; charset=utf-8", "=E2=80=99", "’")]
+    [InlineData("text/plain; charset=us-ascii", "Caf=C3=A9", "Café")]                       // mislabeled UTF-8 stays UTF-8
     [InlineData("text/plain; charset=windows-1256", "=DA=D2=ED", "عزي")]           // other legacy labels as before
     public void OtherTextReadsAsBefore(string contentType, string qp, string expected)
     {
@@ -75,6 +80,33 @@ public class MimeTextTests
         Assert.Equal(message.TextBody!.Replace("\u0093", "“").Replace("\u0094", "”"), plain);
     }
 
+    [Theory]
+    [InlineData("", "it=92s a flowed=20\r\nline", "it’s a flowed line")]
+    [InlineData("; delsp=yes", "it=92s a flowed =20\r\nline", "it’s a flowed line")]
+    public void FlowedTextIsUnflowedAsMimeKitDoes(string delsp, string qp, string expected)
+    {
+        var detail = Pop3MailService.BuildDetail(Guid.NewGuid(), "u",
+            Load(Single("text/plain; charset=iso-8859-1; format=flowed" + delsp, qp)), "Inbox", isRead: true);
+
+        Assert.Equal(expected, detail.PlainTextBody.TrimEnd());
+    }
+
+    [Fact]
+    public void WhenTheChosenPartDiffersMimeKitsTextIsKept()
+    {
+        // MimeKit picks an alternative's last HTML part even when it is marked as an attachment; Find
+        // doesn't, so the texts differ and MimeKit's reading stands.
+        const string raw =
+            "From: a@example.com\r\nTo: b@example.com\r\nSubject: t\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/alternative; boundary=\"a\"\r\n\r\n" +
+            "--a\r\nContent-Type: text/html; charset=iso-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n<p>first =93one=94</p>\r\n" +
+            "--a\r\nContent-Type: text/html; charset=iso-8859-1\r\nContent-Disposition: attachment; filename=x.html\r\n" +
+            "Content-Transfer-Encoding: quoted-printable\r\n\r\n<p>second =93two=94</p>\r\n--a--\r\n";
+        var message = Load(raw);
+
+        Assert.Equal(message.HtmlBody, MimeText.Body(message, TextFormat.Html));
+    }
+
     [Fact]
     public void ReadingChangesNothingInTheMessage()
     {
@@ -102,6 +134,8 @@ public class MimeTextTests
     [InlineData("ISO-8859-1", true)]
     [InlineData("us-ascii", true)]
     [InlineData("ANSI_X3.4-1968", true)]
+    [InlineData("iso88591", true)]
+    [InlineData("ISO8859_1", true)]
     [InlineData("windows-1252", false)]
     [InlineData("utf-8", false)]
     [InlineData("iso-8859-15", false)]

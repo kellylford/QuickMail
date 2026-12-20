@@ -24,43 +24,44 @@ internal static class MimeText
 
     private static Encoding Windows1252 => Encoding.GetEncoding(1252);
 
-    /// <summary>The labels read as windows-1252: Latin-1's names and aliases, and US-ASCII's.</summary>
-    internal static bool ReadsAsWindows1252(string? charset)
+    /// <summary>
+    /// The labels read as windows-1252: Latin-1's names and aliases, and US-ASCII's, matched however
+    /// they are spelled (case, hyphens, underscores and spaces ignored, so "ISO8859_1" and WHATWG's
+    /// "iso88591" count).
+    /// </summary>
+    internal static bool ReadsAsWindows1252(string? charset) =>
+        Normalize(charset) is "iso88591" or "iso88591:1987" or "latin1" or "l1" or "cp819" or "ibm819"
+            or "isoir100" or "csisolatin1" || IsAscii(charset);
+
+    private static bool IsAscii(string? charset) =>
+        Normalize(charset) is "usascii" or "ascii" or "ansix3.41968" or "iso646us" or "us" or "cp367"
+            or "ibm367" or "csascii";
+
+    private static string Normalize(string? charset) =>
+        string.IsNullOrWhiteSpace(charset)
+            ? string.Empty
+            : charset.Trim().ToLowerInvariant().Replace("-", "", StringComparison.Ordinal)
+                .Replace("_", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
+
+    /// <summary>A label MimeKit can't resolve to an encoding, such as unknown-8bit or x-unknown.</summary>
+    private static bool IsUnknown(ContentType type)
     {
-        if (string.IsNullOrWhiteSpace(charset)) return false;
-        switch (charset.Trim().ToLowerInvariant())
-        {
-            case "iso-8859-1":
-            case "iso8859-1":
-            case "iso_8859-1":
-            case "iso_8859-1:1987":
-            case "latin1":
-            case "l1":
-            case "cp819":
-            case "ibm819":
-            case "iso-ir-100":
-            case "csisolatin1":
-            case "us-ascii":
-            case "ascii":
-            case "ansi_x3.4-1968":
-            case "iso646-us":
-            case "us":
-            case "cp367":
-            case "ibm367":
-            case "csascii":
-                return true;
-            default:
-                return false;
-        }
+        try { return type.CharsetEncoding is null; }
+        catch (ArgumentException) { return true; }
+        catch (NotSupportedException) { return true; }
     }
 
-    /// <summary>The part's text, read as windows-1252 where the label calls for it, else as MimeKit reads it.</summary>
+    /// <summary>
+    /// The part's text, read as windows-1252 where the label calls for it, else as MimeKit reads it.
+    /// No label, a label MimeKit doesn't know, or a US-ASCII label with 8-bit bytes: UTF-8 if the bytes
+    /// are valid UTF-8, as every mail program tries first, else windows-1252.
+    /// </summary>
     public static string Read(TextPart part)
     {
         ArgumentNullException.ThrowIfNull(part);
         var charset = part.ContentType.Charset;
-        var unlabeled = string.IsNullOrWhiteSpace(charset);
-        if (!unlabeled && !ReadsAsWindows1252(charset)) return part.Text ?? string.Empty;
+        var tryUtf8 = string.IsNullOrWhiteSpace(charset) || IsAscii(charset) || IsUnknown(part.ContentType);
+        if (!tryUtf8 && !ReadsAsWindows1252(charset)) return part.Text ?? string.Empty;
         if (part.Content is null) return string.Empty;
 
         byte[] bytes;
@@ -70,9 +71,8 @@ internal static class MimeText
             bytes = ms.ToArray();
         }
 
-        if (unlabeled)
+        if (tryUtf8)
         {
-            // No label: UTF-8 if the bytes are UTF-8, as MimeKit and every mail program try first.
             try { return StrictUtf8.GetString(bytes); }
             catch (DecoderFallbackException) { }
         }
@@ -92,9 +92,22 @@ internal static class MimeText
 
         var part = Find(message.Body, format);
         if (part is null) return mimeKits;
+        // MimeKit unflows format=flowed text for TextBody (honoring DelSp); do the same to both sides.
+        var flowed = format == TextFormat.Plain && part.IsFlowed();
         // Same part only if MimeKit's own reading of it is what MimeKit returned for the message.
-        if (!string.Equals(part.Text, mimeKits, StringComparison.Ordinal)) return mimeKits;
-        return Read(part);
+        var theirs = flowed ? Unflow(part, part.Text ?? string.Empty) : part.Text;
+        if (!string.Equals(theirs, mimeKits, StringComparison.Ordinal)) return mimeKits;
+        var ours = Read(part);
+        return flowed ? Unflow(part, ours) : ours;
+    }
+
+    private static bool IsFlowed(this TextPart part) =>
+        string.Equals(part.ContentType.Parameters["format"], "flowed", StringComparison.OrdinalIgnoreCase);
+
+    private static string Unflow(TextPart part, string text)
+    {
+        var delSp = string.Equals(part.ContentType.Parameters["delsp"], "yes", StringComparison.OrdinalIgnoreCase);
+        return new FlowedToText { DeleteSpace = delSp }.Convert(text);
     }
 
     /// <summary>The body part MimeKit picks: the last match in an alternative, the root of a related, the first elsewhere.</summary>
