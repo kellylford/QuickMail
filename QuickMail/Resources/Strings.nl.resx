@@ -698,26 +698,6 @@
     <value>Mapweergave herstellen</value>
     <comment>Translates: Reset Folder View</comment>
   </data>
-  <data name="MainWindow_SyncRange" xml:space="preserve">
-    <value>S_ynchronisatieperiode</value>
-    <comment>Translates: S_ync Range</comment>
-  </data>
-  <data name="MainWindow_Last7Days" xml:space="preserve">
-    <value>Afgelopen _7 dagen</value>
-    <comment>Translates: Last _7 Days</comment>
-  </data>
-  <data name="MainWindow_Last30Days" xml:space="preserve">
-    <value>Afgelopen _30 dagen</value>
-    <comment>Translates: Last _30 Days</comment>
-  </data>
-  <data name="MainWindow_Last6Months" xml:space="preserve">
-    <value>Afgelopen _6 maanden</value>
-    <comment>Translates: Last _6 Months</comment>
-  </data>
-  <data name="MainWindow_AllMail" xml:space="preserve">
-    <value>_Alle e-mail</value>
-    <comment>Translates: _All Mail</comment>
-  </data>
   <data name="MainWindow_ManageThemes" xml:space="preserve">
     <value>_Thema's beheren…</value>
     <comment>Translates: Manage _Themes…</comment>
@@ -874,10 +854,6 @@
     <value>Doorsturen</value>
     <comment>Translates: Forward</comment>
   </data>
-  <data name="MainWindow_DeleteTip" xml:space="preserve">
-    <value>Verwijderen</value>
-    <comment>Translates: Delete</comment>
-  </data>
   <data name="MainWindow_Refresh2" xml:space="preserve">
     <value>Vernieuwen</value>
     <comment>Translates: Refresh</comment>
@@ -890,14 +866,6 @@
     <value>Vernieuwen</value>
     <comment>Translates: Refresh</comment>
   </data>
-  <data name="MainWindow_SyncRangeName" xml:space="preserve">
-    <value>Synchronisatieperiode</value>
-    <comment>Translates: Sync range</comment>
-  </data>
-  <data name="MainWindow_ViewModeName" xml:space="preserve">
-    <value>Weergavemodus</value>
-    <comment>Translates: View mode</comment>
-  </data>
   <data name="MainWindow_EmptyTrash2" xml:space="preserve">
     <value>Prullenbak legen</value>
     <comment>Translates: Empty Trash</comment>
@@ -909,10 +877,6 @@
   <data name="MainWindow_EmptyTrashTip" xml:space="preserve">
     <value>Prullenbak legen</value>
     <comment>Translates: Empty Trash</comment>
-  </data>
-  <data name="MainWindow_Folders" xml:space="preserve">
-    <value>Mappen</value>
-    <comment>Translates: Folders</comment>
   </data>
   <data name="MainWindow_CloseThisTabName" xml:space="preserve">
     <value>Dit tabblad sluiten</value>
@@ -949,18 +913,6 @@
   <data name="MainWindow_MessageBodyName" xml:space="preserve">
     <value>Berichttekst</value>
     <comment>Translates: Message body</comment>
-  </data>
-  <data name="MainWindow_Close" xml:space="preserve">
-    <value>Sluiten</value>
-    <comment>Translates: Close</comment>
-  </data>
-  <data name="MainWindow_CloseSearchResultsName" xml:space="preserve">
-    <value>Zoekresultaten sluiten</value>
-    <comment>Translates: Close search results</comment>
-  </data>
-  <data name="MainWindow_SearchMessagesName" xml:space="preserve">
-    <value>Berichten zoeken</value>
-    <comment>Translates: Search messages</comment>
   </data>
   <data name="MainWindow_NoMessages" xml:space="preserve">
     <value>Geen berichten</value>
@@ -2358,14 +2310,6 @@
     <value>Met vlag eerst</value>
     <comment>Translates: Flagged First</comment>
   </data>
-  <data name="MainVm_Sync7Days" xml:space="preserve">
-    <value>Synchroniseren: 7 dagen</value>
-    <comment>Translates: Sync: 7 Days</comment>
-  </data>
-  <data name="MainVm_ViewConversations" xml:space="preserve">
-    <value>Weergave: Gesprekken</value>
-    <comment>Translates: View: Conversations</comment>
-  </data>
   <data name="MainVm_Offline" xml:space="preserve">
     <value>Offline</value>
     <comment>Translates: Offline</comment>
@@ -2373,10 +2317,6 @@
   <data name="MainVm_NeverSynced" xml:space="preserve">
     <value>Nooit gesynchroniseerd</value>
     <comment>Translates: Never synced</comment>
-  </data>
-  <data name="MainVm_NoUpdates" xml:space="preserve">
-    <value>Geen updates beschikbaar. Je gebruikt versie {0}.</value>
-    <comment>Translates: No updates available — running version {0}</comment>
   </data>
   <data name="MainVm_TabPosition" xml:space="preserve">
     <value>Tabblad {0} van {1}: {2}.</value>
@@ -2773,18 +2713,6 @@
   <data name="MainVm_MessageCount_Other" xml:space="preserve">
     <value>{0} berichten</value>
     <comment>Translates: {0} messages</comment>
-  </data>
-  <data name="MainVm_SharedMailboxRulesStatus" xml:space="preserve">
-    <value>Regels voor dit gedeelde postvak beheer je in Outlook</value>
-    <comment>Translates: Rules for this shared mailbox are managed in Outlook</comment>
-  </data>
-  <data name="MainVm_RulesCantBeRead" xml:space="preserve">
-    <value>Regels die alleen in QuickMail werken kunnen niet worden gelezen</value>
-    <comment>Translates: Client-side rules can't be read</comment>
-  </data>
-  <data name="MainVm_NoActiveRules" xml:space="preserve">
-    <value>Geen actieve regels in QuickMail</value>
-    <comment>Translates: No active client-side rules</comment>
   </data>
   <data name="MainVm_NoMessagesFound" xml:space="preserve">
     <value>Geen berichten gevonden</value>
@@ -3442,10 +3370,6 @@
     <value>De update kon nu niet worden geïnstalleerd. QuickMail probeert het opnieuw bij de volgende start.</value>
     <comment>Translates: The update could not be applied right now. QuickMail will try again the next time it starts.</comment>
   </data>
-  <data name="MainVm_UpdateAvailable" xml:space="preserve">
-    <value>Update beschikbaar: v{0}</value>
-    <comment>Translates: Update available: v{0}</comment>
-  </data>
   <data name="MainVm_UpdateAvailableSpoken" xml:space="preserve">
     <value>Update voor QuickMail beschikbaar: versie {0}. Kijk in het menu Help.</value>
     <comment>Translates: QuickMail update available: version {0}. Check the Help menu.</comment>
@@ -3798,49 +3722,9 @@
     <value>Een antwoord op een HTML-bericht opent in HTML, met het oorspronkelijke bericht als citaatblok in plaats van regels die met een groter-dan-teken beginnen. Een antwoord op een bericht in platte tekst opent in platte tekst, of in Markdown als dat je standaard is.</value>
     <comment>Translates: A reply to an HTML message opens in HTML, quoting it as a quote block instead of lines starting with a greater-than sign. A reply to a plain-text message opens in plain text, or Markdown if that is your default.</comment>
   </data>
-  <data name="Settings_TurnOffIfTheMessageStallsHelp" xml:space="preserve">
-    <value>Zet dit uit als het bericht hapert of een schermlezer regels verkeerd voorleest nadat je lange tekst hebt geplakt. Spelling controleren (F7) en Volgende spelfout (Ctrl+F7) blijven werken. Geldt voor berichten die je daarna opent.</value>
-    <comment>Translates: Turn off if the message stalls or a screen reader misreads lines after you paste long text. Check Spelling (F7) and Next Misspelling (Ctrl+F7) still work. Applies to messages you open afterwards.</comment>
-  </data>
-  <data name="Settings_AllOfQuickMailSOwnScreenHelp" xml:space="preserve">
-    <value>Alle eigen schermlezermeldingen van QuickMail. Als dit uit staat, hoor je alleen wat de schermlezer zelf over de bedieningselementen zegt.</value>
-    <comment>Translates: All of QuickMail's own screen reader announcements. When off, only native control announcements are spoken.</comment>
-  </data>
-  <data name="Settings_InstructionalHintsSuchAsHowToHelp" xml:space="preserve">
-    <value>Uitleg, bijvoorbeeld hoe je het zoekvak gebruikt</value>
-    <comment>Translates: Instructional hints, such as how to use the search box</comment>
-  </data>
-  <data name="Settings_BackgroundLoadingAndSyncProgressHelp" xml:space="preserve">
-    <value>Voortgang van laden en synchroniseren op de achtergrond</value>
-    <comment>Translates: Background loading and sync progress</comment>
-  </data>
-  <data name="Settings_OutcomesSuchAsSearchResultCountsHelp" xml:space="preserve">
-    <value>Uitkomsten zoals het aantal zoekresultaten, bevestigingen van kopiëren, en het begin of einde van de berichtenlijst</value>
-    <comment>Translates: Outcomes such as search result counts, copy confirmations, and reaching the top or bottom of the message list</comment>
-  </data>
   <data name="Settings_TurnOffToStopDeleteArchive" xml:space="preserve">
     <value>Zet dit uit als meldingen over verwijderen, archiveren en verplaatsen het volgende bericht onderbreken.</value>
     <comment>Translates: Turn off to stop delete, archive and move announcements from interrupting the next message.</comment>
-  </data>
-  <data name="Settings_WhenTheCaretMovesIntoAHelp" xml:space="preserve">
-    <value>Als de cursor in een verkeerd gespeld woord komt. Ctrl+F7 en Ctrl+Shift+F7 melden spelling altijd, wat deze instelling ook is.</value>
-    <comment>Translates: When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting</comment>
-  </data>
-  <data name="Settings_SuggestionsAreReadWhenAMisspellingHelp" xml:space="preserve">
-    <value>Suggesties worden voorgelezen als een spelfout wordt gemeld</value>
-    <comment>Translates: Suggestions are read when a misspelling is announced</comment>
-  </data>
-  <data name="Settings_SpellingSuggestionsVerbosity" xml:space="preserve">
-    <value>Hoeveel er bij spellingsuggesties wordt voorgelezen</value>
-    <comment>Translates: Spelling Suggestions Verbosity</comment>
-  </data>
-  <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
-    <value>Elke suggestie begint met een nummer, bijvoorbeeld: 1: de, 2: den, 3: dan</value>
-    <comment>Translates: Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them</comment>
-  </data>
-  <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
-    <value>Suggesties worden zonder nummers voorgelezen, bijvoorbeeld: de, den, dan</value>
-    <comment>Translates: Suggestions are read without numbers, for example: the, then, them</comment>
   </data>
   <data name="Settings_WhichFieldsMessageListRowsSpeak" xml:space="preserve">
     <value>Welke velden een regel in de berichtenlijst voorleest, en in welke volgorde, stel je in via Beeld → Velden in berichtenlijst.</value>
@@ -3886,17 +3770,9 @@
     <value>Verwijdert het programmalogboek, het logboek van de verbindingsdiagnose en eventueel opgeslagen schermafbeeldingen voor foutopsporing.</value>
     <comment>Translates: Deletes the application log, the connection diagnostics log, and any saved debug screenshots.</comment>
   </data>
-  <data name="Settings_MessageThenTimestampEasierToScanHelp" xml:space="preserve">
-    <value>Eerst de melding, dan het tijdstip. Makkelijker te doorzoeken, omdat het logboek al op tijd staat.</value>
-    <comment>Translates: Message then timestamp — easier to scan since the log is already chronological.</comment>
-  </data>
   <data name="Settings_ExampleSyncCompleted42Messages2024" xml:space="preserve">
     <value>Voorbeeld: Synchronisatie voltooid: 42 berichten [2024-11-15 14:23:45.123]</value>
     <comment>Translates: Example: Sync completed: 42 messages  [2024-11-15 14:23:45.123]</comment>
-  </data>
-  <data name="Settings_TimestampThenMessageTheOriginalLogHelp" xml:space="preserve">
-    <value>Eerst het tijdstip, dan de melding. De oorspronkelijke opmaak.</value>
-    <comment>Translates: Timestamp then message — the original log format.</comment>
   </data>
   <data name="Settings_Example202411151423" xml:space="preserve">
     <value>Voorbeeld: 2024-11-15 14:23:45.123 Synchronisatie voltooid: 42 berichten</value>
@@ -3958,18 +3834,6 @@
     <value>Hoeveel e-mail QuickMail controleert bij het starten. Nieuwe e-mail komt hoe dan ook meteen binnen in je Postvak IN. Andere mappen worden bijgewerkt door de controle op de achtergrond op het tabblad Algemeen. Staat die uit, dan worden ze pas gecontroleerd als je ze opent.</value>
     <comment>Translates: How much mail to check when QuickMail starts. New mail still arrives in your inboxes right away whichever you choose. Other folders are caught up by the background check on the General tab — if you have set that to Off, they are only checked when you open them.</comment>
   </data>
-  <data name="Settings_FastestStartChecksOnlyTheFoldersHelp" xml:space="preserve">
-    <value>Snelste start. Controleert alleen de mappen die je startmap toont. Is dat Alle e-mail, dan wordt alles gecontroleerd.</value>
-    <comment>Translates: Fastest start. Checks only the folders your startup folder shows. If that is All Mail, this checks everything.</comment>
-  </data>
-  <data name="Settings_ChecksEachAccountSInboxAtHelp" xml:space="preserve">
-    <value>Controleert bij het starten het Postvak IN van elk account, in welke map je ook opent.</value>
-    <comment>Translates: Checks each account's inbox at startup, whatever folder you open in.</comment>
-  </data>
-  <data name="Settings_ChecksEveryFolderOnEveryAccountHelp" xml:space="preserve">
-    <value>Controleert alle mappen van alle accounts. Langzaamste start; zo werkte QuickMail voordat deze instelling bestond.</value>
-    <comment>Translates: Checks every folder on every account before settling. Slowest start, and how QuickMail behaved before this setting existed.</comment>
-  </data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve">
     <value>Staat uit tot je het aanzet. QuickMail staat dan bij Opstart-apps in Taakbeheer en in Windows-instellingen onder Apps, Opstarten, waar je het ook weer kunt uitzetten. Wordt toegepast als je de instellingen opslaat.</value>
     <comment>Translates: Off unless you turn it on. QuickMail is then listed in Task Manager's Startup apps and in Windows Settings under Apps, Startup, where you can also turn it off. Applied when settings are saved.</comment>
@@ -3990,25 +3854,13 @@
     <value>Kies waar berichten openen als je op Enter drukt of er een selecteert.</value>
     <comment>Translates: Choose where messages open when you press Enter or select one.</comment>
   </data>
-  <data name="Settings_OpensMessagesInTheReadingPaneHelp" xml:space="preserve">
-    <value>Opent berichten in het leesvenster onder de berichtenlijst. Dit is de standaard.</value>
-    <comment>Translates: Opens messages in the reading pane below the message list. This is the default behaviour.</comment>
-  </data>
   <data name="Settings_EnterOpensAMessageInThe" xml:space="preserve">
     <value>Enter opent een bericht in het leesvenster onder de lijst.</value>
     <comment>Translates: Enter opens a message in the reading pane below the list.</comment>
   </data>
-  <data name="Settings_OpensMessagesInATabStripHelp" xml:space="preserve">
-    <value>Opent berichten in tabbladen boven de berichtenlijst.</value>
-    <comment>Translates: Opens messages in a tab strip above the message list.</comment>
-  </data>
   <data name="Settings_EnterOpensAMessageAsA" xml:space="preserve">
     <value>Enter opent een bericht in een nieuw tabblad. Met Ctrl+Tab ga je naar het volgende tabblad, met Ctrl+W sluit je het.</value>
     <comment>Translates: Enter opens a message as a new tab. Ctrl+Tab cycles tabs. Ctrl+W closes.</comment>
-  </data>
-  <data name="Settings_OpensEachMessageInItsOwnHelp" xml:space="preserve">
-    <value>Opent elk bericht in een eigen venster.</value>
-    <comment>Translates: Opens each message in its own window.</comment>
   </data>
   <data name="Settings_EnterOpensAMessageInA" xml:space="preserve">
     <value>Enter opent een bericht in een nieuw venster. In de andere modi opent Ctrl+Enter in de berichtenlijst ook een bericht in een nieuw venster.</value>
@@ -4161,10 +4013,6 @@
   <data name="SettingsVm_ScreenshotCaptureOff" xml:space="preserve">
     <value>Schermafbeeldingen maken staat uit.</value>
     <comment>Translates: Screenshot capture off.</comment>
-  </data>
-  <data name="SettingsVm_LaunchAtSignInDisabledInWindows" xml:space="preserve">
-    <value>Uitgezet in de Windows-instellingen voor opstart-apps, dus Windows start QuickMail niet. Als je dit aanvinkt, gaat het weer aan.</value>
-    <comment>Translates: Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on.</comment>
   </data>
   <data name="SettingsVm_DefaultRuleSound" xml:space="preserve">
     <value>Standaardgeluid</value>

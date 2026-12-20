@@ -369,25 +369,35 @@ public class LocalizationTests
     [Fact]
     public void EveryTranslationTranslatesAControlsLabelAndNameTogether()
     {
-        // A key whose comment says "same words as X" or "visible text is X" (or "X and Y") is the
-        // screen reader name of a control labeled X. The localized XAML pairs them too, whatever
-        // the comments say. One translated without the other gives a control whose visible label
-        // and name are in different languages.
-        var twin = new System.Text.RegularExpressions.Regex(@"(?:same words as|visible text is) (\w+)(?: and (\w+))?");
+        // Every string one control shows or reports (its visible text, its screen reader name, its
+        // help text, the heading that labels it) is translated together or not at all; one
+        // translated without the rest gives a control that speaks one language and shows another.
+        // The localized XAML pairs them where it sets them (XamlLabelNamePairs). A string set from
+        // code, such as a button's text from the view model, is paired by its comment: "The visible
+        // text is X", "Use the same words as X", "Its heading is X" or "HelpText for the control
+        // labeled X", where X is one key or a list ("X, Y and Z", "X or Y").
         var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
-        var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
-            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("comment") ?? "");
-        var fromComments = english
-            .Select(kv => (Name: kv.Key, Match: twin.Match(kv.Value)))
-            .Where(p => p.Match.Success)
-            .SelectMany(p => p.Match.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1)
-                .Where(g => g.Success && english.ContainsKey(g.Value) && g.Value != p.Name)
-                .Select(g => (p.Name, Label: g.Value)))
-            .ToList();
+        var (fromComments, unknown) = CommentPairs();
+        // A key misspelled in a comment would pair nothing and pass; say so instead.
+        Assert.True(unknown.Count == 0, "These pairing comments name keys that are not in Strings.resx:\n" + string.Join("\n", unknown));
         Assert.True(fromComments.Count > 50, $"Only {fromComments.Count} label/name pairs were found in the comments.");
         var fromXaml = LocalizedXamlPaths.SelectMany(XamlLabelNamePairs).ToList();
         Assert.True(fromXaml.Count > 100, $"Only {fromXaml.Count} label/name pairs were found in the localized XAML.");
         var pairs = fromComments.Concat(fromXaml).Distinct().ToList();
+
+        // Pairs each kind of source must find; if one goes missing, that source has stopped reading.
+        (string, string)[] known =
+        [
+            (nameof(Strings.MainWindow_OpenRulesManagerHelp), nameof(Strings.MainVm_RulesStatus)),           // HelpText comment, a list
+            (nameof(Strings.MainWindow_OpenRulesManagerHelp), nameof(Strings.MainVm_RulesStatusNotRun)),     // the list's last key
+            (nameof(Strings.MainWindow_FolderListName), nameof(Strings.MainWindow_Folders)),                // heading comment
+            (nameof(Strings.MainWindow_SyncRangeName), nameof(Strings.MainVm_SyncAll)),                     // visible text comment, last of a list
+            (nameof(Strings.MainWindow_SearchMessagesName), nameof(Strings.MainWindow_SearchTheMessagesInThisFolderTip)), // XAML plain ToolTip
+            (nameof(Strings.MainWindow_DeleteMessageName), nameof(Strings.MainWindow_DeleteTip)),            // XAML CommandShortcut.ToolTip
+            (nameof(Strings.Settings_ReadingPaneName), nameof(Strings.Settings_OpensMessagesInTheReadingPaneHelp)), // XAML HelpText
+        ];
+        foreach (var pair in known)
+            Assert.True(pairs.Contains(pair), $"The pair {pair} was not found.");
 
         var files = Directory.GetFiles(dir, "Strings.*.resx");
         Assert.NotEmpty(files);
@@ -401,6 +411,115 @@ public class LocalizationTests
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
+
+    // A key in a pairing comment: a word with an underscore (every Strings key has one), so the
+    // ordinary words after a list ("…, set from code") are never read as part of it.
+    private const string CommentKey = @"[A-Za-z0-9]+_\w+";
+
+    private static readonly System.Text.RegularExpressions.Regex PairingComment = new(
+        $@"(?:same words as|visible text is|heading is|HelpText for the control labeled) ({CommentKey}(?:(?:,? and |,? or |, ){CommentKey})*)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // The pairs the English comments name, and every key they name that Strings.resx lacks.
+    internal static (System.Collections.Generic.List<(string Name, string Label)> Pairs, System.Collections.Generic.List<string> Unknown) CommentPairs()
+    {
+        var resx = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources", "Strings.resx");
+        var english = XDocument.Load(resx).Root!.Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("comment") ?? "");
+        var pairs = new System.Collections.Generic.List<(string, string)>();
+        var unknown = new System.Collections.Generic.List<string>();
+        foreach (var (name, comment) in english)
+            foreach (System.Text.RegularExpressions.Match m in PairingComment.Matches(comment))
+                foreach (var key in System.Text.RegularExpressions.Regex.Split(m.Groups[1].Value, @",? and |,? or |, "))
+                {
+                    if (!english.ContainsKey(key)) unknown.Add($"{name}: {key}");
+                    else if (key != name) pairs.Add((name, key));
+                }
+        return (pairs, unknown);
+    }
+
+    // Elements that show one part of themselves from a binding and another from a Strings key, and
+    // why the bound part needs no pairing comment. Anything else of that kind must have its static
+    // key named in a pairing comment, so the strings code puts in the binding are paired with it.
+    private static readonly System.Collections.Generic.Dictionary<(string File, string Key), string> BoundTextWithoutPairing = new()
+    {
+        // Text boxes: the bound text is what the user typed or the message's own content, not a label.
+        [("AddressBookWindow.xaml", nameof(Strings.AddressBook_SearchContactsName))] = "the search text the user types",
+        [("CommandPaletteWindow.xaml", nameof(Strings.CommandPalette_FilterName))] = "the filter text the user types",
+        [("ComposeWindow.xaml", nameof(Strings.Compose_BodyName))] = "the message the user writes",
+        [("GroupManagerWindow.xaml", nameof(Strings.GroupManager_NewGroupNameBoxName))] = "the group name the user types",
+        [("GroupManagerWindow.xaml", nameof(Strings.GroupManager_SearchToAddName))] = "the search text the user types",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_SubjectName))] = "the message's subject",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_FromName))] = "the message's sender",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_ToName))] = "the message's recipients",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_CcName))] = "the message's Cc recipients",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_DateName))] = "the message's date",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_SearchMessagesName))] = "the search text the user types",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_SearchAppointmentsName))] = "the search text the user types",
+        [("MainWindow.xaml", nameof(Strings.MainWindow_AppointmentDetailsName))] = "the appointment's details",
+        [("MessageWindow.xaml", nameof(Strings.MainWindow_SubjectName))] = "the message's subject",
+        [("MessageWindow.xaml", nameof(Strings.MainWindow_FromName))] = "the message's sender",
+        [("MessageWindow.xaml", nameof(Strings.MainWindow_ToName))] = "the message's recipients",
+        [("MessageWindow.xaml", nameof(Strings.MainWindow_CcName))] = "the message's Cc recipients",
+        [("MessageWindow.xaml", nameof(Strings.MainWindow_DateName))] = "the message's date",
+        [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_RuleName))] = "the rule name the user types",
+        [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SenderContains))] = "the text the user types",
+        [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SubjectContains))] = "the text the user types",
+        [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyOrSubjectContains))] = "the text the user types",
+        [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyContains))] = "the text the user types",
+        [("UnifiedRulesWindow.xaml", nameof(Strings.Rules_DetailName))] = "the selected rule's description, the box's value",
+        // Status and error lines: the name labels the line; the bound text is the message it shows,
+        // the value of the control, which follows the UI language on its own.
+        [("AccountManagerDialog.xaml", nameof(Strings.AddAccount_StatusName))] = "a status line's message",
+        [("AddAccountDialog.xaml", nameof(Strings.AddAccount_StatusName))] = "a status line's message",
+        [("ComposeWindow.xaml", nameof(Strings.Compose_SendStatusName))] = "a status line's message",
+        [("EventEditorWindow.xaml", nameof(Strings.EventEditor_ErrorName))] = "an error line's message",
+    };
+
+    [Fact]
+    public void EveryControlMixingBoundAndResourceTextHasItsPairsNamed()
+    {
+        // A control whose text, name or help text comes from a binding and whose other text is a
+        // Strings key can't be paired from the XAML alone: the bound strings are set in code. The
+        // static key must appear in a pairing comment ("The visible text is X", "HelpText for the
+        // control labeled X", ...) or be listed in BoundTextWithoutPairing with the reason.
+        // A comment that only pairs the element's own keys with each other (its name with its
+        // text, say) says nothing about the bound strings, so it doesn't count.
+        var (pairs, _) = CommentPairs();
+        var missing = new System.Collections.Generic.List<string>();
+        var seen = new System.Collections.Generic.HashSet<(string, string)>();
+        foreach (var path in LocalizedXamlPaths)
+        {
+            var file = Path.GetFileName(path);
+            var xaml = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", path));
+            foreach (var element in xaml.Descendants())
+            {
+                var parts = element.Attributes().Where(a => BoundOrStaticAttributes.Contains(a.Name.LocalName)).ToList();
+                if (!parts.Any(a => BindingParts.Contains(a.Name.LocalName) && a.Value.StartsWith("{Binding", StringComparison.Ordinal)))
+                    continue;
+                var keys = parts.Select(a => StaticString.Match(a.Value)).Where(m => m.Success)
+                    .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+                if (keys.Count == 0) continue;
+                var allowed = keys.Where(k => BoundTextWithoutPairing.ContainsKey((file, k))).ToList();
+                foreach (var k in allowed) seen.Add((file, k));
+                if (allowed.Count > 0) continue;
+                if (pairs.Any(p => keys.Contains(p.Name) != keys.Contains(p.Label)))
+                    continue;
+                missing.Add($"{file}: <{element.Name.LocalName}> shows {string.Join(", ", keys)} beside a binding; name the bound strings in a pairing comment, or list it in BoundTextWithoutPairing with the reason.");
+            }
+        }
+        foreach (var entry in BoundTextWithoutPairing.Keys.Where(k => !seen.Contains(k)))
+            missing.Add($"BoundTextWithoutPairing lists {entry}, which no longer sits beside a binding.");
+        Assert.True(missing.Count == 0, string.Join("\n", missing));
+    }
+
+    // The parts of a control a binding can supply.
+    private static readonly string[] BindingParts =
+        ["Content", "Text", "Header", "AutomationProperties.Name", "AutomationProperties.HelpText"];
+
+    // Those parts and the tooltips, which a Strings key can supply beside them.
+    private static readonly System.Collections.Generic.HashSet<string> BoundOrStaticAttributes =
+        [.. BindingParts, "ToolTip", "CommandShortcut.ToolTip"];
 
     private static bool Formats(string text, object[] args)
     {
@@ -564,9 +683,12 @@ public class LocalizationTests
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    // The label/name pairs a localized window shows: an element's Content, Header or Text with its
-    // own AutomationProperties.Name, and a Label's Content with the AutomationProperties.Name of
-    // its Target. Both must be Strings keys, and different ones.
+    // The pairs a localized window shows together: an element's Content, Header or Text with its
+    // own AutomationProperties.Name, a Label's Content with the AutomationProperties.Name of its
+    // Target, and an element's name with its help text and its tooltips: AutomationProperties.HelpText,
+    // a plain ToolTip (WPF reports its text as the help text when there is none) and
+    // sc:CommandShortcut.ToolTip (shown, not reported, but still the control's own words). Both keys
+    // must be Strings keys, and different ones.
     internal static System.Collections.Generic.IEnumerable<(string Name, string Label)> XamlLabelNamePairs(string relativePath)
     {
         var xaml = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", relativePath));
@@ -575,11 +697,20 @@ public class LocalizationTests
         foreach (var element in xaml.Descendants())
         {
             var name = StringKey(element, "AutomationProperties.Name");
-            if (name == null) continue;
-            if ((string?)element.Attribute(x + "Name") is { } id) named[id] = name;
-            foreach (var visible in VisibleTextAttributes.Select(a => StringKey(element, a)))
-                if (visible != null && visible != name)
-                    yield return (name, visible);
+            var shown = VisibleTextAttributes.Select(a => StringKey(element, a)).Where(k => k != null).Cast<string>().ToList();
+            if (name != null)
+            {
+                if ((string?)element.Attribute(x + "Name") is { } id) named[id] = name;
+                foreach (var visible in shown)
+                    if (visible != name)
+                        yield return (name, visible);
+            }
+            // With no name of its own, the control is named by its text.
+            var own = name ?? shown.FirstOrDefault();
+            if (own == null) continue;
+            foreach (var attribute in element.Attributes().Where(a => HelpAndTipAttributes.Contains(a.Name.LocalName)))
+                if (StaticString.Match(attribute.Value) is { Success: true } help && help.Groups[1].Value != own)
+                    yield return (own, help.Groups[1].Value);
         }
         foreach (var label in xaml.Descendants().Where(e => e.Name.LocalName == "Label"))
         {
@@ -589,6 +720,10 @@ public class LocalizationTests
                 yield return (name, visible);
         }
     }
+
+    // Matched by local name: sc:CommandShortcut.ToolTip carries the helper's XML namespace.
+    private static readonly string[] HelpAndTipAttributes =
+        ["AutomationProperties.HelpText", "ToolTip", "CommandShortcut.ToolTip"];
 
     private static readonly string[] TextAttributes =
     [
