@@ -263,10 +263,10 @@ public class FolderExpansionTests
         // action would land in silence — the dead end #250 and #590 are both about.
         var source = Source("Views/MainWindow.xaml.cs");
 
-        Assert.Contains("if (!FolderList.IsKeyboardFocusWithin)", source, StringComparison.Ordinal);
-        Assert.Contains(
-            "AccessibilityHelper.Announce(this, outcome, category: AnnouncementCategory.Result)",
-            source, StringComparison.Ordinal);
+        // Report puts it in the status bar and says it once; with focus in the tree the status bar
+        // takes it without speaking, as setting StatusText would have spoken it as well (#1365).
+        Assert.Contains("if (!FolderList.IsKeyboardFocusWithin) Report(outcome);", source, StringComparison.Ordinal);
+        Assert.Contains("else _vm.SetStatusWithoutSpeaking(outcome);", source, StringComparison.Ordinal);
     }
 
     private static string Source(string relativePath)
