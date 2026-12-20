@@ -141,10 +141,15 @@ public static class MessageOpenFocusPolicy
     /// <param name="focus">Runs the focus script for this render; the same argument.</param>
     /// <param name="elapsed">Time since the loop started.</param>
     /// <param name="delay">The pause between attempts.</param>
+    /// <param name="beforeFirstFocus">
+    /// PROTOTYPE (#1353): run once, the first time the page is ready, before anything moves focus into
+    /// it: the wait for the page's accessibility tree. Null to skip.
+    /// </param>
     public static async Task<FocusScriptResult> RunAsync(
         Func<bool> isCurrent, Func<Task> focusHost,
         Func<bool, Task<string?>> readiness, Func<bool, Task<string?>> focus,
-        Func<TimeSpan> elapsed, Func<TimeSpan, Task> delay, string where)
+        Func<TimeSpan> elapsed, Func<TimeSpan, Task> delay, string where,
+        Func<Task>? beforeFirstFocus = null)
     {
         var result = FocusScriptResult.Error;
         var unfocused = 0;
@@ -157,6 +162,12 @@ public static class MessageOpenFocusPolicy
                 result = Parse(await readiness(waitForLoad));
                 if (result == FocusScriptResult.Ready)
                 {
+                    if (beforeFirstFocus is { } wait)
+                    {
+                        beforeFirstFocus = null;
+                        await wait();
+                        if (!isCurrent()) return result;
+                    }
                     await focusHost();
                     if (!isCurrent()) return result;
                     result = Parse(await focus(waitForLoad));

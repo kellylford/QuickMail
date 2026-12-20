@@ -107,8 +107,9 @@ public class MessageBodyFocusTests
         Assert.Contains("_openFocus.TryBegin(", body);
         Assert.Contains("finally", body);
         Assert.Contains("_openFocus.End(", body);
-        Assert.Contains("MessageBodyHoldsFocus", body);
-        var finish = body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, MessageBodyHoldsFocus)", StringComparison.Ordinal);
+        // PROTOTYPE: "the user moved" is the coordinator's intent counter, not where focus is now.
+        Assert.Contains("_focus.IsCurrent(_openTicket)", body);
+        var finish = body.IndexOf("MessageOpenFocusPolicy.ShouldFinish(result, _focus.IsCurrent(_openTicket))", StringComparison.Ordinal);
         Assert.True(finish >= 0);
         Assert.True(finish < body.IndexOf("AccessibilityHelper.Announce(", StringComparison.Ordinal));
         Assert.True(finish < body.LastIndexOf("FocusMessageBodyHost();", StringComparison.Ordinal));
