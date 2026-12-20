@@ -93,6 +93,31 @@ internal static class OsInput
             Send(Key(vk, false), Key(vk, true));
     }
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
+    /// <summary>
+    /// Makes <paramref name="window"/> the foreground window, so keys sent next reach it. A WPF
+    /// window can report <c>IsActive</c> while another process holds the foreground: measured with
+    /// the first window a freshly started test process shows, where every key went elsewhere.
+    /// Windows refuses <c>SetForegroundWindow</c> to a background process; an Alt press and release,
+    /// sent while the other window still has the keys, lifts that lock, as it does for a person.
+    /// </summary>
+    public static bool TakeForeground(IntPtr window)
+    {
+        if (GetForegroundWindow() == window) return true;
+        Send(Key(VK_MENU, false), Key(VK_MENU, true));
+        SetForegroundWindow(window);
+        return GetForegroundWindow() == window;
+    }
+
+    /// <summary>Whether <paramref name="window"/> is the foreground window.</summary>
+    public static bool IsForeground(IntPtr window) => GetForegroundWindow() == window;
+
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));

@@ -168,6 +168,57 @@ public class ComposeToolbarArrowKeyTests
         finally { window.Close(); }
     }
 
+    // Ctrl+Right and Ctrl+Left on the closed box move along the toolbar like Right and Left;
+    // Ctrl+Up and Ctrl+Down leave the style and focus alone (#1302). Before, all four changed the
+    // style and applied it to the text.
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealArrowKeysWithCtrlMoveOrDoNothing()
+    {
+        const ushort VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28;
+        var window = HtmlWindow(activated: true);
+        try
+        {
+            ComposeFocusCycleWindowTests.TakeForeground(window, "Ctrl arrows");
+            var combo = Combo(window);
+            var editor = window.FindName("RichBodyBox") as RichTextBox;
+            Assert.NotNull(editor);
+            var htmlBefore = QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor!.Document);
+            var start = combo.SelectedIndex;
+
+            void BackToBox()
+            {
+                Keyboard.Focus(combo);
+                Assert.True(PumpUntil(() => combo.IsKeyboardFocused), "setup: the box never got focus");
+            }
+
+            BackToBox();
+            OsInput.PressCtrlKey(VK_RIGHT);
+            Assert.True(PumpUntil(() => Keyboard.FocusedElement == ToolbarButton(window, "Bullet list")),
+                $"Ctrl+Right: focus on {Keyboard.FocusedElement}, expected Bullet list");
+
+            BackToBox();
+            OsInput.PressCtrlKey(VK_LEFT);
+            Assert.True(PumpUntil(() => Keyboard.FocusedElement == ToolbarButton(window, "Strikethrough")),
+                $"Ctrl+Left: focus on {Keyboard.FocusedElement}, expected Strikethrough");
+
+            BackToBox();
+            OsInput.PressCtrlKey(VK_DOWN);
+            OsInput.PressCtrlKey(VK_UP);
+            OsInput.PressCtrlKey(VK_DOWN);
+            // Let the keys arrive before checking that nothing happened: a bare Down after them
+            // shows they have been through the queue.
+            OsInput.PressKey(VK_DOWN);
+            Assert.True(PumpUntil(() => combo.SelectedIndex == start + 1),
+                $"after Ctrl+Down, Ctrl+Up, Ctrl+Down and Down: style index {combo.SelectedIndex}, expected {start + 1}");
+            Assert.True(combo.IsKeyboardFocused, $"focus left the box: on {Keyboard.FocusedElement}");
+            OsInput.PressKey(VK_UP);
+            Assert.True(PumpUntil(() => combo.SelectedIndex == start), $"Up: style index {combo.SelectedIndex}");
+            Assert.Equal(htmlBefore, QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor.Document));
+        }
+        finally { window.Close(); }
+    }
+
     private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);

@@ -210,7 +210,7 @@
         </ToolBarTray>
 
         <!-- Status / progress bar -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" x:Name="BottomRow">
             <!-- Order matters: DockPanel hands out space in DECLARATION order, so
                  the mode selector is declared first and takes its MinWidth before
                  the buttons see any. Previously the buttons docked Right first and
@@ -230,7 +230,7 @@
                 <ComboBoxItem Content="Markdown"/>
                 <ComboBoxItem Content="HTML"/>
             </ComboBox>
-            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" x:Name="BottomButtons">
                 <Button x:Name="SendButton"
                         Content="Send"
                         Command="{Binding SendCommand}"
@@ -316,7 +316,7 @@
         </Popup>
 
         <!-- Form fields -->
-        <Grid>
+        <Grid x:Name="FormGrid">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
