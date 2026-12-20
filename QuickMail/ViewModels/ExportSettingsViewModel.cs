@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -80,20 +81,25 @@ public partial class ExportSettingsViewModel : ObservableObject
         {
             var chosen = Categories.Count(c => c.IsChecked);
             var contents = new List<string>();
-            if (IsChecked(SettingsCategory.Accounts)) contents.Add("email addresses, server names and signatures");
-            if (IsChecked(SettingsCategory.AddressBook)) contents.Add("your address book");
-            if (IsChecked(SettingsCategory.LocalCalendar)) contents.Add("your Local Calendar");
-            var holds = contents.Count == 0 ? string.Empty : $" The file will contain {JoinAnd(contents)}.";
-            return $"{chosen} of {Categories.Count} selected.{holds} It never contains passwords or sign-ins. "
-                 + "Mail is not included: it comes back from your mail servers, apart from POP3 mail that is not left on the server, "
-                 + "and unsent mail in the Outbox.";
+            if (IsChecked(SettingsCategory.Accounts)) contents.Add(Strings.ExportSettingsVm_HoldsAccounts);
+            if (IsChecked(SettingsCategory.AddressBook)) contents.Add(Strings.ExportSettingsVm_HoldsAddressBook);
+            if (IsChecked(SettingsCategory.LocalCalendar)) contents.Add(Strings.ExportSettingsVm_HoldsLocalCalendar);
+            // Whole sentences, joined with a space as English joins sentences.
+            var sentences = new List<string>
+            {
+                StringsHelper.Count(chosen, Strings.ExportSettingsVm_Selected_One, Strings.ExportSettingsVm_Selected_Other, Categories.Count),
+            };
+            if (contents.Count > 0)
+                sentences.Add(StringsHelper.Format(Strings.ExportSettingsVm_FileWillContain, JoinAnd(contents)));
+            sentences.Add(Strings.ExportSettingsVm_NeverContains);
+            return string.Join(" ", sentences);
         }
     }
 
     private bool IsChecked(SettingsCategory category) => Categories.Any(c => c.Info.Category == category && c.IsChecked);
 
     private static string JoinAnd(List<string> parts) =>
-        parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
+        parts.Count == 1 ? parts[0] : StringsHelper.Format(Strings.ExportSettingsVm_ListAnd, string.Join(", ", parts.Take(parts.Count - 1)), parts[^1]);
 
     private void OnOptionChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -164,7 +170,8 @@ public partial class ExportSettingsViewModel : ObservableObject
         }
 
         var kb = Math.Max(1, (int)Math.Round(new FileInfo(path).Length / 1024.0));
-        var message = $"Settings exported. {chosen.Count} {(chosen.Count == 1 ? "category" : "categories")}, {kb} kilobytes.";
-        return calendarMissing ? message + " The Local Calendar could not be read here and was not included." : message;
+        var size = StringsHelper.Count(kb, Strings.ExportSettingsVm_Kilobytes_One, Strings.ExportSettingsVm_Kilobytes_Other);
+        var message = StringsHelper.Count(chosen.Count, Strings.ExportSettingsVm_Exported_One, Strings.ExportSettingsVm_Exported_Other, size);
+        return calendarMissing ? message + " " + Strings.ExportSettingsVm_CalendarNotIncluded : message;
     }
 }

@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Import Settings"
+        Title="{x:Static res:Strings.ImportSettings_Title}"
         Width="620" Height="560"
         MinWidth="440" MinHeight="420"
         WindowStartupLocation="CenterOwner"
@@ -38,15 +39,15 @@
                  TextWrapping="Wrap"
                  BorderThickness="0"
                  Background="Transparent"
-                 AutomationProperties.Name="Import preview"/>
+                 AutomationProperties.Name="{x:Static res:Strings.ImportSettings_PreviewName}"/>
 
-        <Label Grid.Row="1" Content="_What will be imported:" Target="{Binding ElementName=CategoryList}"
+        <Label Grid.Row="1" Content="{x:Static res:Strings.ImportSettings_WhatWillBeImported}" Target="{Binding ElementName=CategoryList}"
                Padding="0" Margin="0,12,0,4"/>
         <ListBox x:Name="CategoryList"
                  Grid.Row="2"
                  ItemsSource="{Binding CategoryLines}"
                  SelectedIndex="0"
-                 AutomationProperties.Name="What will be imported">
+                 AutomationProperties.Name="{x:Static res:Strings.ImportSettings_WhatWillBeImportedName}">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                     <Setter Property="AutomationProperties.Name" Value="{Binding}"/>
@@ -54,14 +55,14 @@
             </ListBox.ItemContainerStyle>
         </ListBox>
 
-        <Label Grid.Row="3" Content="_Accounts:" Target="{Binding ElementName=AccountList}"
+        <Label Grid.Row="3" Content="{x:Static res:Strings.ImportSettings_Accounts}" Target="{Binding ElementName=AccountList}"
                Padding="0" Margin="0,12,0,4"
                Visibility="{Binding HasAccounts, Converter={StaticResource BoolToVisibilityConverter}}"/>
         <ListBox x:Name="AccountList"
                  Grid.Row="4"
                  ItemsSource="{Binding Accounts}"
                  SelectedIndex="0"
-                 AutomationProperties.Name="Accounts"
+                 AutomationProperties.Name="{x:Static res:Strings.ImportSettings_AccountsName}"
                  Visibility="{Binding HasAccounts, Converter={StaticResource BoolToVisibilityConverter}}">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -76,11 +77,11 @@
                     HorizontalAlignment="Right"
                     Margin="0,12,0,0">
             <Button x:Name="ImportButton"
-                    Content="_Import and Restart"
+                    Content="{x:Static res:Strings.ImportSettings_ImportAndRestart}"
                     MinWidth="140"
                     Click="Import_Click"/>
             <Button x:Name="CancelButton"
-                    Content="Cancel"
+                    Content="{x:Static res:Strings.Common_Cancel}"
                     MinWidth="90"
                     Margin="8,0,0,0"
                     Click="Cancel_Click"/>
