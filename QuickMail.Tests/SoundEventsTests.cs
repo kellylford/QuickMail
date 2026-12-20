@@ -654,6 +654,21 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task EmptyTrashsResultIsSpokenOnce()
+    {
+        // It was set as status text, which is spoken, and announced as well: heard twice.
+        var (vm, _, _) = await MakeWithFoldersAsync(new TrashMail());
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        await vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var spoken = announced.Announced
+            .Where(a => a.Text == "6 messages deleted from trash." && a.Category != AnnouncementCategory.Silent)
+            .ToList();
+        Assert.Equal([("6 messages deleted from trash.", AnnouncementCategory.Result)], spoken);
+    }
+
+    [Fact]
     public async Task EmptyingATrashWithNothingInItPlaysNothing()
     {
         var (vm, sounds, _) = await MakeWithFoldersAsync(new TrashMail { Deleted = 0 });

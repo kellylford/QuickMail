@@ -629,6 +629,31 @@ public partial class ImapDraftReplaceOrderTests
     }
 
     [Fact]
+    public async Task TheEmptyTrashQuestionLooksUpAndCountsTheTrashOnOneListing()
+    {
+        // #1325 review: the question looked the Trash up and counted it on two connections at once,
+        // each listing every folder. Now one lease lists once and counts the folder it found.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.SearchUids = "7 8 9";
+        var ct = TestContext.Current.CancellationToken;
+        static int Lists(ScriptedImapServer s) => s.Commands.Count(c => c.StartsWith("LIST", StringComparison.Ordinal));
+
+        var start = Lists(server);
+        await service.FindTrashFolderAsync(account.Id, ct);
+        var lookupAlone = Lists(server) - start;
+
+        start = Lists(server);
+        var (lookup, count) = await service.FindTrashFolderAndCountAsync(account.Id, ct);
+
+        Assert.Equal("Deleted", lookup.Folder?.FullName);
+        Assert.Equal(3, count);
+        Assert.Equal(lookupAlone, Lists(server) - start);
+        Assert.Contains(server.Commands, c => c.StartsWith("EXAMINE Deleted", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task DeleteFolderWithNoTrashDeletesItsMessagesWithIt()
     {
         // What the no-Trash question says (#1263): the folder's mail is flagged deleted, not moved,

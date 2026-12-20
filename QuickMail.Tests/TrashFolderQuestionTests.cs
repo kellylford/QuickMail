@@ -946,7 +946,7 @@ public class TrashFolderQuestionTests
 
     [Theory]
     [InlineData(false, "The Trash of Work is already empty.")]
-    [InlineData(true, "The Trash of every account is already empty.")]
+    [InlineData(true, "The Trash of both accounts is already empty.")]
     public async Task WhenEveryTrashIsEmptyOnTheServerABoxSaysSoAndNothingIsAsked(bool twoAccounts, string said)
     {
         // The issue's "Nested: 1 message" with none left: asking to delete "all messages" from an empty
@@ -965,6 +965,44 @@ public class TrashFolderQuestionTests
 
         Assert.Empty(f.Asked);
         Assert.Equal([(said, "Empty Trash")], f.Shown);
+        Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Theory]
+    [InlineData(new[] { "Work" }, "The Trash of Work is already empty.")]
+    [InlineData(new[] { "Work", "Home" }, "The Trash of both accounts is already empty.")]
+    [InlineData(new[] { "Work", "Home", "School" }, "The Trash of all 3 accounts is already empty.")]
+    public void TheAlreadyEmptyBoxCountsTheAccountsAsTheQuestionDoes(string[] accounts, string said) =>
+        // "every account" was wrong from a saved view of two accounts out of three (#1325 review).
+        Assert.Equal(said, MainViewModel.TrashAlreadyEmptyText(accounts));
+
+    [Fact]
+    public async Task WhenTheServerSaysTheTrashOnShowIsEmptyItsLeftoverRowsGo()
+    {
+        // Viewing Trash with rows the server no longer has (deleted for good from another client):
+        // the box said the Trash was empty and left the rows on show (#1325 review).
+        var f = await Fixture.CreateAsync(Work);
+        CacheTrashCount(f, Work, 2);
+        f.Mail.TrashCounts[Work] = 0;
+        var trash = f.Vm.CachedFolders[Work].Single(x => x.Kind == SpecialFolderKind.Trash);
+        await f.Vm.SelectFolderCommand.ExecuteAsync(trash);
+        MailMessageSummary[] rows =
+        [
+            new() { MessageId = "1", AccountId = Work, FolderName = "Trash", Subject = "Gone 1" },
+            new() { MessageId = "2", AccountId = Work, FolderName = "Trash", Subject = "Gone 2" },
+        ];
+        f.Vm.Messages.Clear();
+        foreach (var m in rows) f.Vm.Messages.Add(m);
+        typeof(MainViewModel)
+            .GetField("_rawMessages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(f.Vm, rows.ToList());
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Asked);
+        Assert.Equal([("The Trash of Work is already empty.", "Empty Trash")], f.Shown);
+        Assert.Empty(f.Vm.Messages);
+        Assert.Empty(f.Vm.LoadedMessages);
         Assert.Empty(f.Mail.EmptiedTrash);
     }
 

@@ -727,4 +727,28 @@ public class SearchBoxIndexTests
 
         Assert.Equal("Search cleared. 1 message.", vm.ClearSearchAndDescribe());
     }
+
+    // "3 messages found" was followed by the status bar's "3 messages": a search's count is said once,
+    // by the search, and the status bar shows it without speaking it.
+    [Fact]
+    public async Task ASearchsCountIsSpokenOnceBySearchAlone()
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"), Msg("2", "Lunch"), Msg("3", "Budget again"));
+        await vm.InitialLoadAsync();
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        await Search(vm, "budget");
+
+        Assert.Equal("2 messages found", vm.SearchAnnouncement);
+        Assert.Equal("2 messages", vm.StatusText);
+        Assert.DoesNotContain(announced.Announced,
+            a => a.Text == "2 messages" && a.Category != AnnouncementCategory.Silent);
+    }
+
+    [Theory]
+    [InlineData(0, "No messages")]
+    [InlineData(1, "1 message loaded.")]
+    [InlineData(12, "12 messages loaded.")]
+    public void TheLoadedCountIsSingularForOneMessage(int n, string expected) =>
+        Assert.Equal(expected, MainViewModel.LoadedCountText(n));
 }

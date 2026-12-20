@@ -1150,7 +1150,7 @@
                          BorderThickness="0,0,1,0"
                          TabIndex="1"
                          KeyboardNavigation.TabNavigation="Once"
-                         GotKeyboardFocus="List_GotKeyboardFocus"
+                         sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                          PreviewKeyDown="AccountList_PreviewKeyDown"
                          PreviewMouseLeftButtonDown="AccountList_PreviewMouseLeftButtonDown"
                          PreviewMouseRightButtonDown="AccountList_PreviewMouseRightButtonDown"
@@ -1775,7 +1775,7 @@
                                   VirtualizingPanel.VirtualizationMode="Recycling"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                  GotKeyboardFocus="CalendarList_GotKeyboardFocus"
+                                  sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                                   PreviewKeyDown="CalendarList_PreviewKeyDown">
                             <ListView.Resources>
                                 <!-- The cells DisplayMemberBinding generates are plain TextBlocks; this gives
@@ -1851,7 +1851,7 @@
                               TabIndex="3"
                               KeyboardNavigation.TabNavigation="Once"
                               KeyboardNavigation.DirectionalNavigation="Contained"
-                              GotKeyboardFocus="List_GotKeyboardFocus"
+                              sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                               PreviewTextInput="MessageList_PreviewTextInput"
                               PreviewKeyDown="MessageList_PreviewKeyDown"
                               PreviewMouseLeftButtonDown="MessageList_PreviewMouseLeftButtonDown"
