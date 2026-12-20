@@ -1194,6 +1194,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public Func<RichBodySnapshot>? RichBodyProvider { get; set; }
 
     /// <summary>
+    /// Set by the View. Returns only the rich editor's HTML, for callers that need nothing
+    /// else, so they don't also run the Markdown and plain-text writers over a long message.
+    /// Falls back to <see cref="RichBodyProvider"/> when unset.
+    /// </summary>
+    public Func<string>? RichHtmlProvider { get; set; }
+
+    /// <summary>The rich editor's HTML, or null when the View has wired neither provider.</summary>
+    private string? CurrentRichHtml() =>
+        RichHtmlProvider?.Invoke() ?? RichBodyProvider?.Invoke().Html;
+
+    /// <summary>
     /// Raised when content must flow into the rich editor (entering HTML mode).
     /// The View converts the HTML fragment into the editor document.
     /// </summary>
@@ -1287,8 +1298,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                         ? _markdown.PlainTextToHtml(leftMarkdown)
                         : _markdown.ToHtml(leftMarkdown)));
                 // Keep the Markdown, with the HTML the editor now holds to tell whether it is edited.
-                if (RichBodyProvider?.Invoke() is { } loaded)
-                    _modeMemory.Remember(ComposeMode.Markdown, leftMarkdown, loaded.Html);
+                if (CurrentRichHtml() is { } loadedHtml)
+                    _modeMemory.Remember(ComposeMode.Markdown, leftMarkdown, loadedHtml);
                 else
                     _modeMemory.Forget();
                 break;
@@ -1362,7 +1373,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         ComposeMode.Markdown => _markdown.ToHtml(Body),
         // As it is sent: each line one line high (#1130).
-        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml(CurrentRichHtml() ?? string.Empty),
         _                    => string.Empty,
     };
 
@@ -1647,7 +1658,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// <summary>The pictures the body shows now, in whichever mode it is in.</summary>
     private List<AttachmentModel> ReferencedInlineImages() => CurrentMode switch
     {
-        ComposeMode.Html => PicturesReferencedBy((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html => PicturesReferencedBy(CurrentRichHtml() ?? string.Empty),
         ComposeMode.Markdown => PicturesWithIds(Helpers.InlineImages.ReferencedInMarkdown(Body)),
         _ => [],
     };

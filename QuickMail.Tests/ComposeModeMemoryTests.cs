@@ -30,6 +30,7 @@ public class ComposeModeMemoryTests
         public FlowDocument Document { get; } = new();
         public int Loads { get; private set; }
         public string? LastLoaded { get; private set; }
+        public int Snapshots { get; private set; }
 
         public void Attach(ComposeViewModel vm)
         {
@@ -39,7 +40,8 @@ public class ComposeModeMemoryTests
                 LastLoaded = html;
                 RichTextDocumentConverter.LoadInto(Document, html);
             };
-            vm.RichBodyProvider = () => RichTextDocumentConverter.Snapshot(Document);
+            vm.RichBodyProvider = () => { Snapshots++; return RichTextDocumentConverter.Snapshot(Document); };
+            vm.RichHtmlProvider = () => RichTextDocumentConverter.ToHtml(Document);
         }
 
         public string Html => RichTextDocumentConverter.ToHtml(Document);
@@ -164,16 +166,38 @@ public class ComposeModeMemoryTests
     }
 
     [StaFact]
-    public void AnEditInMarkdownThatIsUndoneStillRestores()
+    public void AnEditInMarkdownThatIsUndoneConvertsAgain()
     {
-        // The body is compared, not only watched: typing and deleting it again is no change.
+        // Any edit drops the kept copy, even one that is typed and then deleted again: the
+        // Markdown is converted on the way back rather than the HTML being restored.
         var (vm, editor) = HtmlMessage(RichHtml);
-        var before = editor.Html;
         vm.SetMode(ComposeMode.Markdown);
+        var markdown = vm.Body;
+        Assert.True(vm.HasKeptModeBody);
 
+        vm.Body = markdown + " x";
+        vm.Body = markdown;
+        Assert.False(vm.HasKeptModeBody);
+
+        var loadsBefore = editor.Loads;
         vm.SetMode(ComposeMode.Html);
 
-        Assert.Equal(before, editor.Html);
+        Assert.Equal(loadsBefore + 1, editor.Loads);
+        Assert.Equal(new QuickMail.Services.MarkdownService().ToHtml(markdown), editor.LastLoaded);
+        // Converted, so the parts Markdown can't carry (cell-by-cell alignment) are gone.
+        Assert.NotEqual(RichTextDocumentConverter.ToHtml(RichTextDocumentConverter.FromHtml(RichHtml)), editor.Html);
+    }
+
+    [StaFact]
+    public void SwitchingFromMarkdownToHtmlReadsOnlyTheEditorsHtml()
+    {
+        // The full snapshot also runs the Markdown and plain-text writers; going to HTML needs neither.
+        var (vm, editor) = MarkdownMessage("Hi ++Bob++,\n\n\n\nThanks");
+        var before = editor.Snapshots;
+        Assert.True(vm.SetMode(ComposeMode.Html));
+        Assert.Equal(before, editor.Snapshots);
+        Assert.True(vm.HasKeptModeBody);
+        Assert.Contains("<u>Bob</u>", editor.Html);
     }
 
     [StaFact]
