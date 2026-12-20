@@ -9,7 +9,10 @@ internal enum DraftPlace
 {
     /// <summary>A draft in the account's Drafts folder.</summary>
     Server,
-    /// <summary>The compose window's row in the local Outbox (#637). A window owns at most one.</summary>
+    /// <summary>
+    /// A row of the compose window's in the local Outbox (#637). Usually one; offline auto-save writes a
+    /// second beside a row the user saved, as it does on the server, so No leaves the user's row as it was.
+    /// </summary>
     Outbox,
 }
 
@@ -85,7 +88,8 @@ internal sealed record DraftSettlement(IReadOnlyList<DraftCopy> Keep, IReadOnlyL
 /// still leave their draft as it was. Every other copy goes.</item>
 /// <item><b>Kept</b>: only the newest copy stays.</item>
 /// <item><b>Discarded</b>: every copy auto-save wrote goes; every one of the user's stays.</item>
-/// <item><b>Sent</b>: every server copy goes (to Trash). An Outbox row stays: it is the queued send.</item>
+/// <item><b>Sent</b>: every server copy goes (to Trash), and every Outbox row but the newest, which is the
+/// queued send.</item>
 /// <item>Except when discarding, a server copy that a staying Outbox row carries is left for that row
 /// to settle when it uploads, rather than removed now. A row written while the server was out of reach
 /// replaces those copies when it goes up; removing them first would leave the message only on this
@@ -128,7 +132,7 @@ internal static class DraftCopies
                 anchors.AddRange(copies.Where(c => c.IsUsers));
                 break;
             case DraftStage.Sent:
-                anchors.AddRange(copies.Where(c => c.Place == DraftPlace.Outbox));
+                AddIfAny(anchors, Newest(copies.Where(c => c.Place == DraftPlace.Outbox)));
                 break;
         }
 

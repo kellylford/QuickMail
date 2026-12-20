@@ -933,10 +933,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (_closingComposeWindows.Count == 0) continue;
             deadline ??= DateTime.UtcNow + ComposeCloseWorkWait;
             var work = Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork));
-            // Silent when it is quick; said once when it is not (#1349).
+            // Silent when it is quick; said once when it is not (#1349). Only when a message was
+            // discarded: after Yes or a clean close the wait is not removing anything the user threw away.
             var finished = await ExitWait.WaitAsync(work, announced ? TimeSpan.MaxValue : ExitWait.NoticeAfter,
                 deadline.Value - DateTime.UtcNow, () =>
                 {
+                    if (!_closingComposeWindows.Any(w => w.DraftsDiscarded)) return;
                     announced = true;
                     AccessibilityHelper.Announce(this, "Removing discarded drafts", category: AnnouncementCategory.Status);
                 });

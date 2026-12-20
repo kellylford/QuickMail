@@ -105,6 +105,10 @@ public class DraftCopiesTests
         Assert.Equal(["A", "D"], Removed(DraftStage.Sent, Opened("D"), Auto("A", 5, 1)));
 
     [Fact]
+    public void SentRemovesEveryRowButTheQueuedSend() =>
+        Assert.Equal(["U"], Removed(DraftStage.Sent, Row("U", 3, 1, users: true), Row("Q", 6, 2, users: true)));
+
+    [Fact]
     public void SentLeavesTheQueuedSendAndTheCopiesItCarries() =>
         Assert.Equal(["L"], Removed(DraftStage.Sent, Opened("D"), Auto("A", 5, 1), Row("Q", 6, 3, users: true, "A", "D"), Auto("L", 4, 2)));
 

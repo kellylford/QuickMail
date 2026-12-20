@@ -588,6 +588,9 @@ public partial class ComposeWindow : Window
     /// </summary>
     internal Task PendingCloseWork => _vm.PendingCloseWork;
 
+    /// <summary>True once No discarded this window's auto-saved copies, so exit's wait is removing them.</summary>
+    internal bool DraftsDiscarded => _vm.DraftsDiscarded;
+
     /// <summary>
     /// Closes this window for File, Exit (#1323), asking "Save Draft?" as any close does, and
     /// completes once the window has closed (true) or the user kept it open (false). Exit waits on

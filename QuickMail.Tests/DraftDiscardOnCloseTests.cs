@@ -34,6 +34,8 @@ public class DraftDiscardOnCloseTests
         public Exception? AppendFailure { get; set; }
         /// <summary>When set, appends wait for it: a save still on the wire.</summary>
         public TaskCompletionSource? AppendGate { get; set; }
+        /// <summary>When set, appends report no id, as an IMAP server without UIDPLUS does.</summary>
+        public bool ReportNoId { get; set; }
 
         public DraftsServer(params string[] existing) => Drafts.AddRange(existing);
 
@@ -48,7 +50,7 @@ public class DraftDiscardOnCloseTests
             Drafts.Add(id);
             Subjects[id] = draft.Subject ?? string.Empty;
             if (!string.IsNullOrEmpty(replaceMessageId)) Drafts.Remove(replaceMessageId);
-            return id;
+            return ReportNoId ? string.Empty : id;
         }
 
         public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
@@ -548,5 +550,173 @@ public class DraftDiscardOnCloseTests
         Assert.DoesNotContain(row, outbox.Removed);
         Assert.Equal(auto, outbox.Composes[row].DraftMessageId);
         Assert.Equal(["orig"], outbox.Composes[row].SupersededDraftIds);
+    }
+
+    // ── Review follow-ups to the redesign ──────────────────────────────────────
+
+    [Fact]
+    public async Task ALateAutoSaveAfterYesIsRemovedWhenItLands()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new DraftsServer { AppendGate = gate };
+        var vm = NewVm(server);
+        vm.Subject = "typed before closing";
+        var saving = vm.AutoSaveAsync();
+
+        // Yes at "Save Draft?": closing cancels auto-save, the save runs, the window keeps it.
+        vm.CancelAutoSave();
+        await saving;
+        server.AppendGate = null;
+        vm.Subject = "typed before Yes";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        var saved = Assert.Single(server.Drafts);
+        vm.KeepAutoSavedCopy();
+
+        gate.SetResult();   // the abandoned auto-save lands after all
+        await vm.AbandonedDraftSave;
+        await vm.PendingCloseWork;
+
+        Assert.Equal([saved], server.Drafts);
+        Assert.Equal("typed before Yes", server.Subjects[saved]);
+    }
+
+    [Fact]
+    public async Task AnExplicitSaveTheServerGaveNoIdForStillLeavesOneDraft()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        Assert.Equal(2, server.Drafts.Count);
+
+        server.ReportNoId = true;   // a server without UIDPLUS
+        vm.Body = "saved on purpose";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        await vm.PendingCloseWork;
+
+        // The save replaced the auto-saved copy, and the opened draft it supersedes is gone too.
+        var left = Assert.Single(server.Drafts);
+        Assert.Equal("Budget notes", server.Subjects[left]);
+        Assert.Contains("orig", server.PermanentlyDeleted);
+    }
+
+    [Fact]
+    public async Task OfflineAutoSaveWritesBesideTheUsersOutboxRowAndNoLeavesThatRowAsItWas()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedOutboxDraft("row-1"));
+        vm.Body = "typed offline";
+        await vm.AutoSaveAsync();
+
+        var (_, _, _, existing, autoRow) = Assert.Single(outbox.Enqueued);
+        Assert.Null(existing);   // a row of its own, not the user's row rewritten
+        Assert.NotEqual("row-1", autoRow);
+
+        vm.DiscardAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        Assert.Contains(autoRow, outbox.Removed);
+        Assert.DoesNotContain("row-1", outbox.Removed);
+    }
+
+    [Fact]
+    public async Task ASecondOfflineAutoSaveRewritesItsOwnRow()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedOutboxDraft("row-1"));
+        vm.Body = "v1";
+        await vm.AutoSaveAsync();
+        vm.Body = "v2";
+        await vm.AutoSaveAsync();
+
+        Assert.Equal(2, outbox.Enqueued.Count);
+        Assert.Equal(outbox.Enqueued[0].Id, outbox.Enqueued[1].ExistingId);
+        Assert.Empty(outbox.Removed);
+    }
+
+    [Fact]
+    public async Task AnExplicitOfflineSaveAfterAnOfflineAutoSaveLeavesOneRow()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedOutboxDraft("row-1"));
+        vm.Body = "typed offline";
+        await vm.AutoSaveAsync();
+        var autoRow = outbox.Enqueued[0].Id;
+
+        vm.Body = "saved offline";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        await vm.PendingCloseWork;
+
+        // The save rewrote the newest row and made it the user's; the row it was opened from goes.
+        Assert.Equal(autoRow, outbox.Enqueued[1].ExistingId);
+        Assert.Contains("row-1", outbox.Removed);
+        Assert.DoesNotContain(autoRow, outbox.Removed);
+    }
+
+    [Fact]
+    public async Task AQueuedSendRemovesEveryOtherRowOfTheWindow()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var smtp = new StubSmtpService { SendFailure = Unreachable() };
+        var vm = new ComposeViewModel(smtp, new StubAccountService(), new StubCredentialService(),
+            server, new StubTemplateService(), outbox: outbox);
+        vm.Seed(OpenedOutboxDraft("row-1"));
+        // Signed in with OAuth, so sending needs no stored password.
+        vm.SenderAccount = new AccountModel { Id = Account.Id, Username = Account.Username, AuthType = AuthType.OAuth2Google };
+        vm.To = "sam@example.com";
+        vm.Body = "typed offline";
+        await vm.AutoSaveAsync();
+        var autoRow = outbox.Enqueued[0].Id;
+
+        await vm.SendCommand.ExecuteAsync(null);
+        await vm.PendingCloseWork;
+
+        var send = outbox.Enqueued.Last();
+        Assert.Equal(OutboxKind.Send, send.Kind);
+        Assert.Equal(autoRow, send.ExistingId);
+        Assert.Contains("row-1", outbox.Removed);
+        Assert.DoesNotContain(autoRow, outbox.Removed);
+    }
+
+    [Fact]
+    public async Task NoWhileTheRowIsBeingRewrittenLeavesTheRowUntilTheWriteReturns()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "v1";
+        await vm.AutoSaveAsync();
+        var row = Assert.Single(outbox.Items).Id;
+
+        var removedDuringTheWrite = false;
+        outbox.DuringEnqueue = () =>
+        {
+            vm.DiscardAutoSavedCopy();   // No, while the row is being rewritten
+            removedDuringTheWrite = outbox.Removed.Contains(row);
+        };
+        vm.Subject = "v2";
+        await vm.AutoSaveAsync();
+        await vm.PendingCloseWork;
+
+        Assert.False(removedDuringTheWrite);   // removing it then races the write on the same row
+        Assert.Contains(row, outbox.Removed);  // and once the write returns, No removes it
+        Assert.Empty(outbox.Items);
+    }
+
+    [Fact]
+    public void OnlyNoMarksTheWindowAsHavingDiscardedDrafts()
+    {
+        var kept = NewVm(new DraftsServer());
+        kept.KeepAutoSavedCopy();
+        var discarded = NewVm(new DraftsServer());
+        discarded.DiscardAutoSavedCopy();
+
+        Assert.False(NewVm(new DraftsServer()).DraftsDiscarded);
+        Assert.False(kept.DraftsDiscarded);   // exit's wait is then not announced as removing drafts
+        Assert.True(discarded.DraftsDiscarded);
     }
 }

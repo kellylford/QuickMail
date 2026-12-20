@@ -165,7 +165,21 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private bool _openedFromOutbox;
 
     /// <summary>The window's Outbox row, if it has one.</summary>
-    private DraftCopy? OutboxCopy => _copies.FirstOrDefault(c => c.Place == DraftPlace.Outbox);
+    /// <summary>The window's Outbox rows: usually one, two when auto-save wrote beside the user's row.</summary>
+    private List<DraftCopy> OutboxRows => [.. _copies.Where(c => c.Place == DraftPlace.Outbox)];
+
+    /// <summary>
+    /// The Outbox row a write replaces (#1349), like <see cref="ReplaceTarget"/> on the server: auto-save
+    /// rewrites only a row auto-save wrote, never the user's; an explicit save or a send, the newest row.
+    /// </summary>
+    private DraftCopy? RowTarget(bool auto) =>
+        DraftCopies.Newest(OutboxRows.Where(c => !auto || !c.IsUsers));
+
+    /// <summary>
+    /// The Outbox row being rewritten now, if any. Settling leaves it alone until the write returns:
+    /// removing it then races the write on the same row and can delete what was just written.
+    /// </summary>
+    private string? _rowBeingWritten;
 
     /// <summary>Every copy of the message as the window knows them now. For tests.</summary>
     internal IReadOnlyList<DraftCopy> Copies => _copies;
@@ -611,13 +625,15 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             var version = _editVersion;
             var sequence = ++_writeSequence;
             var compose = BuildComposeModel(account.Id);
-            var id = await _outbox.EnqueueDraftAsync(compose, account.Id, OutboxCopy?.Id);
+            var target = RowTarget(auto);
+            string id;
+            _rowBeingWritten = target?.Id;
+            try { id = await _outbox.EnqueueDraftAsync(compose, account.Id, _rowBeingWritten); }
+            finally { _rowBeingWritten = null; }
             // Ours while this window is open: a drain must not upload or send it from under the edit.
             _outbox.Hold(id);
-            // An explicit save makes the row the user's; auto-save writing into it does not undo that.
-            var isUsers = !auto || OutboxCopy?.IsUsers == true;
-            _copies.RemoveAll(c => c.Place == DraftPlace.Outbox);
-            _copies.Add(new DraftCopy(DraftPlace.Outbox, id, version, sequence, isUsers, account.Id,
+            _copies.RemoveAll(c => c.Place == DraftPlace.Outbox && (c.Id == id || c.Id == target?.Id));
+            _copies.Add(new DraftCopy(DraftPlace.Outbox, id, version, sequence, IsUsers: !auto, account.Id,
                 Carries: CarriedBy(compose)));
             if (_editVersion == version) _isDirty = false;
             LogService.Log(auto ? "AutoSave: kept the draft on this computer" : "SaveDraft: kept the draft on this computer");
@@ -638,8 +654,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             .Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct(StringComparer.Ordinal)];
 
     /// <summary>The server copies in <paramref name="accountId"/>'s Drafts folder.</summary>
+    /// A copy whose id the server never reported is left out: nothing can replace or name it.
     private IEnumerable<DraftCopy> ServerCopiesIn(Guid accountId) =>
-        _copies.Where(c => c.Place == DraftPlace.Server && (c.AccountId == accountId || c.AccountId == Guid.Empty));
+        _copies.Where(c => c.Place == DraftPlace.Server && !string.IsNullOrEmpty(c.Id)
+                           && (c.AccountId == accountId || c.AccountId == Guid.Empty));
 
     /// <summary>
     /// The server copy a save replaces as it writes (#1349): for auto-save, the newest copy auto-save
@@ -650,11 +668,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         DraftCopies.Newest(ServerCopiesIn(accountId).Where(c => !auto || !c.IsUsers));
 
     /// <summary>Drops the window's Outbox row: the message is on the server, or has been sent.</summary>
-    private Task ForgetLocalCopyAsync()
+    private async Task ForgetLocalCopyAsync()
     {
-        if (OutboxCopy is not { } row) return Task.CompletedTask;
-        _copies.Remove(row);
-        return RemoveOutboxRowAsync(row.Id);
+        foreach (var row in OutboxRows)
+        {
+            _copies.Remove(row);
+            await RemoveOutboxRowAsync(row.Id);
+        }
     }
 
     /// <summary>Removes an Outbox row this window held. Best effort; never throws.</summary>
@@ -676,15 +696,18 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         string id;
         try
         {
-            id = await _outbox.EnqueueSendAsync(compose, account.Id, OutboxCopy?.Id);
+            _rowBeingWritten = RowTarget(auto: false)?.Id;
+            id = await _outbox.EnqueueSendAsync(compose, account.Id, _rowBeingWritten);
         }
         catch (Exception ex)
         {
             LogService.Log("Send: queueing the message in the Outbox failed", ex);
             return false;
         }
-        // The queued send carries every server copy, and trashes them once it goes out (#1349).
-        _copies.RemoveAll(c => c.Place == DraftPlace.Outbox);
+        finally { _rowBeingWritten = null; }
+        // The queued send carries every server copy, and trashes them once it goes out (#1349). Settling
+        // removes any other row.
+        _copies.RemoveAll(c => c.Place == DraftPlace.Outbox && c.Id == id);
         _copies.Add(new DraftCopy(DraftPlace.Outbox, id, _editVersion, ++_writeSequence, IsUsers: true, account.Id,
             Carries: CarriedBy(compose)));
         _isSent = true;
@@ -738,15 +761,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         if (upload.Replaced is { } replaced)
             _copies.RemoveAll(c => c.Place == DraftPlace.Server && c.Id == replaced);
         if (string.IsNullOrEmpty(upload.MessageId))
-        {
             LogService.Log("SaveDraft: the server reported no id for the saved draft, so it cannot be removed later");
-        }
-        else
-        {
-            _copies.RemoveAll(c => c.Place == DraftPlace.Server && c.Id == upload.MessageId);
-            _copies.Add(new DraftCopy(DraftPlace.Server, upload.MessageId, upload.EditVersion, upload.Sequence,
-                IsUsers: !upload.IsAuto, upload.AccountId, upload.Folder));
-        }
+        // A save with no id still joins the list, so settling knows it is the newest and removes what it
+        // supersedes; with no id it is never replaced or removed itself (ServerCopiesIn, RemoveServerCopyAsync).
+        var id = upload.MessageId ?? string.Empty;
+        _copies.RemoveAll(c => c.Place == DraftPlace.Server && c.Id == id);
+        _copies.Add(new DraftCopy(DraftPlace.Server, id, upload.EditVersion,
+            upload.Sequence, IsUsers: !upload.IsAuto, upload.AccountId, upload.Folder));
         return SettleCopiesAsync();
     }
 
@@ -872,6 +893,11 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     private async Task RemoveServerCopyAsync(DraftCopy copy, bool trash)
     {
         var what = $"{(copy.IsUsers ? "a draft" : "an auto-saved copy")} ({copy.Id})";
+        if (string.IsNullOrEmpty(copy.Id))
+        {
+            LogService.Log($"Compose: cannot remove {what}: the server reported no id for it");
+            return;
+        }
         var folder = copy.Folder ?? _draftFolderName;
         var accountId = copy.AccountId != Guid.Empty ? copy.AccountId : SenderAccount?.Id ?? Guid.Empty;
         if (folder == null || accountId == Guid.Empty)
@@ -921,11 +947,13 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// </summary>
     private Task SettleCopiesAsync()
     {
-        var settlement = DraftCopies.Settle(_copies, _stage);
-        if (settlement.Remove.Count == 0) return Task.CompletedTask;
-        foreach (var copy in settlement.Remove) _copies.Remove(copy);
+        // The row being written stays in the list; the writer replaces it and settles again.
+        var remove = DraftCopies.Settle(_copies, _stage).Remove
+            .Where(c => !(c.Place == DraftPlace.Outbox && c.Id == _rowBeingWritten)).ToList();
+        if (remove.Count == 0) return Task.CompletedTask;
+        foreach (var copy in remove) _copies.Remove(copy);
         var trash = _stage == DraftStage.Sent;
-        var work = RemoveAllAsync(settlement.Remove, trash);
+        var work = RemoveAllAsync(remove, trash);
         TrackCloseWork(work);
         return work;
 
@@ -947,6 +975,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// own failure. File, Exit waits on it, with a limit, before the app shuts down.
     /// </summary>
     public Task PendingCloseWork => WaitForCloseWorkAsync();
+
+    /// <summary>True once No at "Save Draft?" discarded this window's auto-saved copies.</summary>
+    public bool DraftsDiscarded => _stage == DraftStage.Discarded;
 
     private Task _closeWork = Task.CompletedTask;
     /// <summary>The auto-save running now, or the last one.</summary>
@@ -1062,7 +1093,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         _sourceImagesCts.Cancel();
         _sourceImagesCts.Dispose();
         // The window is gone; whatever row it held can be drained now (#637).
-        if (OutboxCopy is { } row) _outbox?.Release(row.Id);
+        foreach (var row in OutboxRows) _outbox?.Release(row.Id);
         GC.SuppressFinalize(this);
     }
 
@@ -1714,7 +1745,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         {
             // Kind and the Outbox row travel with the model so a queued reply reopens as a reply.
             Kind                = ComposeKind,
-            OutboxId            = OutboxCopy?.Id,
+            OutboxId            = DraftCopies.Newest(OutboxRows)?.Id,
             AccountId           = accountId,
             To                  = To,
             Cc                  = Cc,
