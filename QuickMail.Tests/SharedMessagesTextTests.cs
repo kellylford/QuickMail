@@ -309,7 +309,9 @@ public class SharedMessagesTextTests
     public static TheoryData<string, int, string[]> OwnedFiles => new()
     {
         { "Helpers/SenderList.cs", 2, ["; "] },
-        { "Helpers/MessageExport.cs", 30, ["yyyy-MM-dd HHmm", " - ", "_", "Q3 / Q4 plan", "NUL.x - Jane.eml"] },
+        { "Helpers/MessageExport.cs", 30, [   // the saved page's style sheet
+            "main table{max-width:100%;border-collapse:collapse;}main td,main th{vertical-align:top;}",
+            "main img{max-width:100%;height:auto;}"] },
         { "Helpers/RowSpeechBuilder.cs", 8, [] },
         { "Helpers/SubjectDisplay.cs", 1, ["(no subject)"] },
         { "ViewModels/MessageSaver.cs", 25, [] },
@@ -368,7 +370,8 @@ public class SharedMessagesTextTests
             }
         }
         Assert.True(found.Count == 0, $"English typed into {file}: " + string.Join(" | ", found));
-        Assert.True(StringsUse.Matches(source).Count >= minimumStrings,
-            $"{file} has {StringsUse.Matches(source).Count} uses of Strings; expected at least {minimumStrings}, so the scan may not be reading it.");
+        var uses = StringsUse.Count(source);
+        Assert.True(uses >= minimumStrings,
+            $"{file} has {uses} uses of Strings; expected at least {minimumStrings}, so the scan may not be reading it.");
     }
 }
