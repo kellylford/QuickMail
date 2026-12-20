@@ -1469,9 +1469,19 @@ Every compose window offers three modes, switchable at any time with `Ctrl+Shift
 
 You can also switch with the **Compose mode** list in the window's status row. Your text converts as you switch: Markdown becomes real formatting in HTML mode, and formatting becomes Markdown when you leave it. Switching from a rich mode to Plain Text asks for confirmation because formatting would be lost. The mode new messages start in is **Default compose mode** in **Settings → General → Composing**. Replies follow the format of the message you are replying to, whatever that setting says. A reply to a message that has formatting (HTML) opens in HTML mode, so the original is quoted as a real quote rather than as lines beginning with `>`; forwards of those messages do too. A reply to a plain-text message opens in Plain Text, or in Markdown if that is your default. Turn off **Reply in the original message's format**, in the same place, to have replies use the default mode.
 
-**What Markdown understands:** headings (`#` to `######`), bold, italic, strikethrough (`~~`), inline code and fenced code blocks (with a language name after the opening fence), bullet, numbered and nested lists, links, bare web addresses, pictures (`![description](address)`), quotes (`>`), horizontal rules (`---`), and tables written with pipes (`| A | B |`). HTML typed into a Markdown message is never run; it stays as visible text. A task list (`- [x] done`) is sent as the text you typed, since mail programs strip checkboxes and they are not accessible in email.
+**What Markdown understands:** headings (`#` to `######`), bold, italic, underline (`++underlined++`), strikethrough (`~~`), inline code and fenced code blocks (with a language name after the opening fence), bullet, numbered and nested lists, links, bare web addresses, pictures (`![description](address)`), quotes (`>`), horizontal rules (`---`), and tables written with pipes (`| A | B |`). HTML typed into a Markdown message is never run; it stays as visible text. A task list (`- [x] done`) is sent as the text you typed, since mail programs strip checkboxes and they are not accessible in email.
 
-**Switching Markdown to HTML and back gives you what you wrote:** heading levels, table header rows and column alignment, picture descriptions, code-block languages, quotes, and link addresses all come back unchanged.
+**Switching between Markdown and HTML keeps your message:** heading levels, table header rows and column alignment, picture descriptions and sizes, code-block languages, quotes, and link addresses all come back unchanged. If you switch and switch straight back without changing anything, you get exactly the message you left. When HTML becomes Markdown, a few things are written in a form Markdown can hold:
+
+- An empty line is one more blank line. One blank line separates two paragraphs, as always in Markdown; each blank line beyond that is an empty line in the message. The same goes for blank lines at the start and end, and for lines that are just `>` inside a quote.
+- Underlining is `++text++`.
+- A line break made with Shift+Enter is a new line. A line break at the very end of a paragraph or heading is a backslash (`\`) at the end of its last line, and an empty line inside a paragraph is a line holding only a backslash. A heading with a line break is written as one heading line per line, each but the last ending in a backslash.
+- A line break in a table cell is `<br>`. A table with no header row gets an empty one.
+- A picture's size goes at the end of its title: `![Chart](cid:… "320x200")`.
+- Text that would otherwise be read as Markdown gets a backslash in front, such as `1\. not a list` or `\*not italic*`. Only what Markdown would misread is escaped.
+- Two lists of the same kind in a row are written with different markers (`-` then `*`, or `1.` then `1)`), so they stay two lists.
+
+A web address typed as plain text in HTML mode becomes a link after a trip through Markdown, as it would in the message a recipient reads.
 
 **What recipients get:** a Markdown or HTML message goes out as a complete HTML document that declares its language, uses your subject as its title, keeps picture descriptions, and marks table header cells so a recipient's screen reader announces column headers. A plain text part goes alongside it.
 
@@ -1497,7 +1507,7 @@ You can also switch with the **Compose mode** list in the window's status row. Y
 
 **Nested lists:** In a list, press **Tab** to indent an item (creating a sub-list); press **Shift+Tab** to dedent.
 
-In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. Underline has no Markdown form, so it works in HTML mode only, and QuickMail says so if you try it in Markdown. Each command says what it did, for example "Bold on" or "Bullet list off".
+In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. The Underline command works in HTML mode only, and QuickMail says so if you try it in Markdown; to underline in Markdown, type `++` on each side of the text. Each command says what it did, for example "Bold on" or "Bullet list off".
 
 Every compose action is also on the menu bar, which you reach with **Alt** or **F10**: **File** (Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close), **Edit**, **View** (the three modes, with the current one checked, and Preview), **Format**, **Insert** (Link, Image, Image Properties), and **Tools** (Check Spelling, Next and Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette). Format items are unavailable in Plain Text mode.
 

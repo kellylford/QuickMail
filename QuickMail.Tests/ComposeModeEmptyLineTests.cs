@@ -19,7 +19,7 @@ namespace QuickMail.Tests;
 /// turns each paragraph back into one line, so switching either way neither adds nor removes a
 /// line. Empty lines are sent as <c>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;</c> so the recipient sees them,
 /// except at the very end of a sent message. Markdown keeps its own meaning: there a blank line
-/// separates paragraphs.
+/// separates paragraphs, and each blank line beyond that one is an empty line (#1360).
 /// </summary>
 [Collection("WpfTests")]
 public class ComposeModeEmptyLineTests
@@ -608,12 +608,17 @@ public class ComposeModeEmptyLineTests
 
     // ── Markdown keeps its own meaning ───────────────────────────────────────
 
-    [StaTheory]
-    [InlineData("Alpha\n\nBeta")]
-    [InlineData("Alpha\n\n\n\nBeta")]
-    public void Markdown_BlankLinesSeparateParagraphs_WithNoEmptyParagraph(string markdown)
+    [StaFact]
+    public void MarkdownABlankLineSeparatesParagraphsWithNoEmptyParagraph()
     {
-        Assert.Equal(["Alpha", "Beta"], Lines(Doc(Markdown.ToHtml(markdown))));
+        Assert.Equal(["Alpha", "Beta"], Lines(Doc(Markdown.ToHtml("Alpha\n\nBeta"))));
+    }
+
+    [StaFact]
+    public void MarkdownEachBlankLineBeyondTheFirstIsAnEmptyLine()
+    {
+        // The form HTML → Markdown writes an empty line in (#1360).
+        Assert.Equal(["Alpha", "", "", "Beta"], Lines(Doc(Markdown.ToHtml("Alpha\n\n\n\nBeta"))));
     }
 
     [StaFact]
@@ -634,13 +639,13 @@ public class ComposeModeEmptyLineTests
     [StaFact]
     public void HtmlToMarkdown_LinesStayParagraphs()
     {
-        // HTML → Markdown is unchanged: each paragraph is a Markdown paragraph, and an empty line
-        // only adds blank lines Markdown ignores.
+        // Each paragraph is a Markdown paragraph, and an empty line is one more blank line, which
+        // comes back as the empty line it was (#1360).
         var doc = Doc("<p>Thanks</p><p></p><p>Kelly</p>");
         var markdown = RichTextDocumentConverter.ToMarkdown(doc);
 
-        Assert.DoesNotContain("<", markdown);
-        Assert.Equal(["Thanks", "Kelly"], Lines(Doc(Markdown.ToHtml(markdown))));
+        Assert.Equal("Thanks\n\n\nKelly", markdown);
+        Assert.Equal(["Thanks", "", "Kelly"], Lines(Doc(Markdown.ToHtml(markdown))));
     }
 
     // ── Repeated round trips ─────────────────────────────────────────────────
