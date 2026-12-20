@@ -4227,7 +4227,7 @@
     <comment>Translates: Cc</comment>
   </data>
   <data name="Compose_BccField" xml:space="preserve">
-    <value>Aan</value>
+    <value>Bcc</value>
     <comment>Translates: Bcc</comment>
   </data>
   <data name="Compose_SaveDraftQuestion" xml:space="preserve">
@@ -7451,7 +7451,7 @@
     <comment>Translates: Newest subject</comment>
   </data>
   <data name="RowFieldsVm_SampleFolder" xml:space="preserve">
-    <value>Opvolgen</value>
+    <value>Werk — Archief</value>
     <comment>Translates: Work — Archive</comment>
   </data>
   <data name="TabList_Title" xml:space="preserve">
@@ -9215,7 +9215,7 @@
     <comment>Translates: Manage Rules</comment>
   </data>
   <data name="AddressBook_Bcc" xml:space="preserve">
-    <value>_Aan</value>
+    <value>_Bcc</value>
     <comment>Translates: _Bcc</comment>
   </data>
   <data name="AddressBook_AddToBccName" xml:space="preserve">
@@ -9239,7 +9239,7 @@
     <comment>Translates: Contact email</comment>
   </data>
   <data name="AddressBook_GroupBcc" xml:space="preserve">
-    <value>_Aan</value>
+    <value>_Bcc</value>
     <comment>Translates: _Bcc</comment>
   </data>
   <data name="AddressBook_AddGroupToBccName" xml:space="preserve">
@@ -9247,7 +9247,7 @@
     <comment>Translates: Add all group members to Bcc</comment>
   </data>
   <data name="AddressBook_SentToBcc" xml:space="preserve">
-    <value>_Aan</value>
+    <value>_Bcc</value>
     <comment>Translates: _Bcc</comment>
   </data>
   <data name="EventEditor_AllDay" xml:space="preserve">
@@ -9449,5 +9449,25 @@
   <data name="AdminConsent_Cancel" xml:space="preserve">
     <value>A_nnuleren</value>
     <comment>Translates: _Cancel</comment>
+  </data>
+  <data name="RowFieldsVm_SampleFlag" xml:space="preserve">
+    <value>Opvolgen</value>
+    <comment>Translates: Follow up</comment>
+  </data>
+  <data name="RowFieldsVm_SampleSender" xml:space="preserve">
+    <value>Chris Lee</value>
+    <comment>Translates: Chris Lee</comment>
+  </data>
+  <data name="RowFieldsVm_SampleSubject" xml:space="preserve">
+    <value>Budgetoverleg</value>
+    <comment>Translates: Budget review</comment>
+  </data>
+  <data name="RowFieldsVm_SamplePreview" xml:space="preserve">
+    <value>Morgen lunchen?</value>
+    <comment>Translates: Lunch tomorrow?</comment>
+  </data>
+  <data name="RowFieldsVm_SampleTo" xml:space="preserve">
+    <value>Verkoopteam</value>
+    <comment>Translates: Sales Team</comment>
   </data>
 </root>
