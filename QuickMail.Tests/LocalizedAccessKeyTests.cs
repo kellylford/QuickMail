@@ -140,6 +140,50 @@ public class LocalizedAccessKeyTests
         foreach (var tab in new[] { "General", "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
             Assert.Contains($"Settings: {tab} tab", groups.Keys);
         Assert.Contains("Add Account window", groups.Keys);
+        Assert.Equal(3, groups["Among: All day, Invite, Save"].Count);   // the appointment editor
+        Assert.Equal(10, groups["Among: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close"].Count);   // Spelling
+    }
+
+    /// <summary>
+    /// Strings with an access key that take part in no clash group, each with the reason. Anything
+    /// else whose comment talks about its access key must name its siblings in a form
+    /// <see cref="Groups"/> reads, or a translation could give two of them the same letter unseen.
+    /// </summary>
+    private static readonly Dictionary<string, string> Ungrouped = new(StringComparer.Ordinal)
+    {
+        // Attachment and context menu items whose comments say "unique among its neighbors"
+        // without listing them: written before the groups were read from comments.
+        ["MainWindow_Save2"] = "attachment context menu; neighbors not listed",
+        ["MainWindow_SaveAll"] = "attachment context menu; neighbors not listed",
+        ["MainWindow_Open"] = "attachment context menu; neighbors not listed",
+        ["MainWindow_Copy"] = "attachment context menu; neighbors not listed",
+        ["MainWindow_CopyAll"] = "attachment context menu; neighbors not listed",
+        ["MainWindow_DeleteView"] = "folder tree context menu on a saved view; neighbors not listed",
+        ["MainWindow_ClearFlagMenu"] = "Flag submenu; its flag names are user data",
+        ["MainWindow_ManageFlagsMenu"] = "Flag submenu; its flag names are user data",
+        // Alone in their window or menu: nothing to clash with.
+        ["MessageWindow_Rules"] = "the only item on the message window's Tools menu",
+        ["GoToDate_Go"] = "the Go to date window's only access key",
+        ["RenameFolder_Rename"] = "the Rename Folder window's only access key",
+    };
+
+    [Fact]
+    public void EveryAccessKeyTheCommentsDescribeIsInAGroup()
+    {
+        var grouped = Groups().Values.SelectMany(keys => keys).ToHashSet(StringComparer.Ordinal);
+        var entries = EnglishEntries();
+        var loose = entries
+            .Where(e => AccessKey(e.English) != null && !IsSettingsTabHeader(e)
+                        && e.Comment.Contains("access key", StringComparison.OrdinalIgnoreCase)
+                        && !grouped.Contains(e.Key) && !Ungrouped.ContainsKey(e.Key))
+            .Select(e => e.Key)
+            .ToList();
+        Assert.True(loose.Count == 0,
+            "These access keys are in no clash group; end the comment with \"The underscore marks the access key, which must be unique among these: …\": "
+            + string.Join(", ", loose));
+
+        var stale = Ungrouped.Keys.Where(k => grouped.Contains(k) || entries.All(e => e.Key != k)).ToList();
+        Assert.True(stale.Count == 0, "No longer ungrouped, take off the Ungrouped list: " + string.Join(", ", stale));
     }
 
     [Fact]

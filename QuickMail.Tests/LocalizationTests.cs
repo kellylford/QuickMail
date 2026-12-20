@@ -520,7 +520,9 @@ public class LocalizationTests
         "Views/AdvancedSearchWindow.xaml",
         "Views/CommandPaletteWindow.xaml",
         "Views/ComposeWindow.xaml",
+        "Views/EventEditorWindow.xaml",
         "Views/FolderPickerWindow.xaml",
+        "Views/GoToDateWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/MessageWindow.xaml",
@@ -528,6 +530,7 @@ public class LocalizationTests
         "Views/RenameFolderWindow.xaml",
         "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
+        "Views/SpellCheckDialog.xaml",
         "Views/UnifiedRulesWindow.xaml",
         "Styles/ThemedControls.xaml",
     ];

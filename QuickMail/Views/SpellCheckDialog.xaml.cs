@@ -44,8 +44,8 @@ public partial class SpellCheckDialog : Window
         Loaded += (_, _) => PresentCurrent();
     }
 
-    private void OnCheckingSourceChanged(string sourceName) =>
-        AccessibilityHelper.Announce(this, $"Checking {sourceName}.",
+    private void OnCheckingSourceChanged(SpellCheckRegion region) =>
+        AccessibilityHelper.Announce(this, SpellCheckDialogViewModel.CheckingAnnouncement(region),
             category: AnnouncementCategory.Status);
 
     /// <summary>Announces the current error and lands focus per the classic flow.</summary>
@@ -164,26 +164,26 @@ public partial class SpellCheckDialog : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.change", category: Strings.Commands_CategorySpelling, title: "Change",
+            id: "spelling.change", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandChange,
             execute: () => Advance(_vm.Change())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.changeAll", category: Strings.Commands_CategorySpelling, title: "Change All",
+            id: "spelling.changeAll", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandChangeAll,
             execute: () => Advance(_vm.ChangeAll())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.ignore", category: Strings.Commands_CategorySpelling, title: "Ignore",
+            id: "spelling.ignore", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandIgnore,
             execute: () => Advance(_vm.Ignore())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.ignoreAll", category: Strings.Commands_CategorySpelling, title: "Ignore All",
+            id: "spelling.ignoreAll", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandIgnoreAll,
             execute: () => Advance(_vm.IgnoreAll())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.addToDictionary", category: Strings.Commands_CategorySpelling, title: "Add to Dictionary",
+            id: "spelling.addToDictionary", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandAddToDictionary,
             execute: () => Advance(_vm.AddToDictionary())));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.readInContext", category: Strings.Commands_CategorySpelling, title: "Read in Context",
+            id: "spelling.readInContext", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandReadInContext,
             execute: () => AccessibilityHelper.Announce(this, _vm.ContextLine, interrupt: true,
                 category: AnnouncementCategory.Result)));
         _localRegistry.Register(new CommandDefinition(
-            id: "spelling.close", category: Strings.Commands_CategorySpelling, title: "Close",
+            id: "spelling.close", category: Strings.Commands_CategorySpelling, title: Strings.SpellCheck_CommandClose,
             execute: Close));
     }
 }
