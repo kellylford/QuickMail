@@ -304,17 +304,27 @@ public class ViewManagerWindowTests
     [StaTheory]
     [InlineData(true, "Save View")]
     [InlineData(false, "View Manager")]
-    public void TheWindowIsNamedByItsTitleBeforeItIsShown(bool createMode, string expected)
+    public void TheWindowIsNamedByItsTitle(bool createMode, string expected)
     {
         EnsureApplication();
         var window = new ViewManagerWindow(MakeVm(), createMode);
         try
         {
+            // Before it is shown: the title is already right, and nothing overrides it as the name.
             Assert.Equal(expected, window.Title);
+            Assert.Equal(string.Empty, System.Windows.Automation.AutomationProperties.GetName(window));
+
+            // A window's automation name is read from its HWND's title, which exists only once it is
+            // shown: shown off-screen and not activated, so it takes no focus from other tests.
+            window.WindowStyle = WindowStyle.None;
+            window.ShowActivated = false;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -10000;
+            window.Top = -10000;
+            window.Show();
             var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(window);
             Assert.NotNull(peer);
             Assert.Equal(expected, peer!.GetName());
-            Assert.Equal(string.Empty, System.Windows.Automation.AutomationProperties.GetName(window));
         }
         finally
         {
