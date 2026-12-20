@@ -210,6 +210,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Tracks open compose windows so they can be explicitly closed when the main window
     // closes. Independent (unowned) windows are not auto-closed by WPF on owner close.
     private readonly List<ComposeWindow> _openComposeWindows = new();
+    /// <summary>Set as this window closes for good, not when it only goes to the tray.</summary>
+    private bool _closedForGood;
 
     // Tracks open standalone message windows (MessageOpenMode = Window) for the same reason as
     // compose windows: they are unowned, so WPF does not close them when the main window closes,
@@ -954,6 +956,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     protected override void OnClosed(EventArgs e)
     {
         if (!_xamlLoaded) { base.OnClosed(e); return; }   // see OnClosing
+        _closedForGood = true;   // the compose windows closed below hand nothing back (ReturnToOpener)
 
         // A message still opening in the reading pane stops quietly (no focus attempt, log line or
         // announcement after close), and the picture requests it was waiting on are answered now (#959).
@@ -6977,6 +6980,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     composeVm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     composeVm.CloseRequested += window.Close;
+                    // Closing it hands activation back to the window the user opened it from.
+                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
@@ -8811,6 +8816,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     cvm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
                     cvm.CloseRequested += window.Close;
+                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
                     _openComposeWindows.Add(window);
                     window.Closed += (_, _) => _openComposeWindows.Remove(window);
                     return window;
