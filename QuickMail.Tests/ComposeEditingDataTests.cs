@@ -144,6 +144,60 @@ public class ComposeEditingDataTests
         Assert.True(asked);
     }
 
+    // ── #1360: HTML to Markdown asks only when underline would be lost ───────────
+
+    [StaTheory]
+    [InlineData("<p>one <u>underlined</u></p>", true)]
+    [InlineData("<p>one <strong>bold</strong> <em>it</em> <s>gone</s> <a href=\"https://example.com\">link</a></p>", false)]
+    [InlineData("<ul><li>one</li><li>two</li></ul><blockquote><p>quoted</p></blockquote>", false)]
+    [InlineData("<p>one<br />two</p><p>three</p>", false)]
+    public void HtmlToMarkdownAsksOnlyWhenUnderlineWouldBeLost(string html, bool expectAsk)
+    {
+        var snapshot = RichTextDocumentConverter.Snapshot(RichTextDocumentConverter.FromHtml(html));
+        var vm = NewVm();
+        vm.SetMode(ComposeMode.Html);
+        vm.RichBodyProvider = () => snapshot;
+        string? title = null;
+        vm.ConfirmationRequested = (_, t) => { title = t; return true; };
+
+        Assert.True(vm.SetMode(ComposeMode.Markdown));
+        Assert.Equal(expectAsk, title is not null);
+        if (expectAsk) Assert.Equal("Switch to Markdown", title);
+        Assert.Equal(ComposeMode.Markdown, vm.CurrentMode);
+    }
+
+    [StaFact]
+    public void HtmlToMarkdownDecliningKeepsTheMessageInHtml()
+    {
+        var snapshot = RichTextDocumentConverter.Snapshot(
+            RichTextDocumentConverter.FromHtml("<p>one <u>underlined</u></p>"));
+        var vm = NewVm();
+        vm.SetMode(ComposeMode.Html);
+        vm.RichBodyProvider = () => snapshot;
+        var bodyBefore = vm.Body;
+        vm.ConfirmationRequested = (_, _) => false;
+
+        Assert.False(vm.SetMode(ComposeMode.Markdown));
+        Assert.Equal(ComposeMode.Html, vm.CurrentMode);
+        Assert.Equal(bodyBefore, vm.Body);
+    }
+
+    [StaFact]
+    public void HtmlToPlainWithUnderlineAsksOnce()
+    {
+        // The Plain Text question already covers underline; the Markdown one must not ask as well.
+        var snapshot = RichTextDocumentConverter.Snapshot(
+            RichTextDocumentConverter.FromHtml("<p>one <u>underlined</u></p>"));
+        var vm = NewVm();
+        vm.SetMode(ComposeMode.Html);
+        vm.RichBodyProvider = () => snapshot;
+        int asked = 0;
+        vm.ConfirmationRequested = (_, _) => { asked++; return true; };
+
+        Assert.True(vm.SetMode(ComposeMode.PlainText));
+        Assert.Equal(1, asked);
+    }
+
     // ── #888/#889: Insert Template in the window ──────────────────────────────
 
     [StaFact]

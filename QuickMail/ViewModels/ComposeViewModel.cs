@@ -1215,6 +1215,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (!confirmed) return false;
         }
 
+        // Markdown keeps bold, italic, links, lists, tables and pictures, but has no underline, and
+        // switching back to HTML doesn't bring it back. Left or Right on the closed Compose mode box
+        // changes the mode, as in a native drop-down list, so one stray key would lose it (#1360).
+        if (CurrentMode == ComposeMode.Html && newMode == ComposeMode.Markdown
+            && HtmlHasUnderline(RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty))
+        {
+            var confirmed = ConfirmationRequested?.Invoke(
+                "Underlining will be lost when switching to Markdown. Continue?", "Switch to Markdown") ?? true;
+            if (!confirmed) return false;
+        }
+
         switch (CurrentMode, newMode)
         {
             case (ComposeMode.PlainText, ComposeMode.Markdown):
@@ -1296,11 +1307,14 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     // The Markdown of text with no formatting is that text, so when the two agree nothing is lost
     // going to plain text — a Plain → HTML → Plain round trip doesn't ask (#887). A picture is
     // always lost, and so is underline, which has no Markdown form; either always asks.
+    private static bool HtmlHasUnderline(RichBodySnapshot snap) =>
+        !snap.IsEmpty && snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase);
+
     private bool HtmlHasFormattingWorthConfirming(RichBodySnapshot snap)
     {
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
-        if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
+        if (HtmlHasUnderline(snap)) return true;
         // Empty lines don't count, nor quote lines with nothing in them (">", "> >"). Plain text
         // keeps each line and each empty line as it is (#1130); Markdown must put a blank line
         // between paragraphs, written ">" inside a quote, and cannot hold an empty one, so

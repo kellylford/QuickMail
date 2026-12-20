@@ -1,5 +1,8 @@
 # QuickMail v0.8.84 Release Notes
 
+## Fixed
+
+- Switching a message from HTML to Markdown now asks first when the message has underlining, which Markdown can't keep. Before, a stray Left arrow on the Compose mode box switched to Markdown and the underlining was lost. (#1360)
 
 ## Reporting Issues
 
