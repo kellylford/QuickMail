@@ -497,7 +497,8 @@ public partial class AddressBookViewModel : ObservableObject
             ? StringsHelper.Format(Strings.AddressBookVm_SyncFailed, result.Error)
             : result.AccountsSynced == 0
                 ? Strings.AddressBookVm_NoSyncAccounts
-                : StringsHelper.Format(Strings.AddressBookVm_ContactsSynced, result.ContactsFetched);
+                : StringsHelper.Count(result.ContactsFetched,
+                    Strings.AddressBookVm_ContactsSynced_One, Strings.AddressBookVm_ContactsSynced_Other);
         Announce(message, AnnouncementCategory.Result);
     }
 
@@ -678,20 +679,10 @@ public partial class AddressBookViewModel : ObservableObject
     private async Task DeleteGroupAsync()
     {
         if (SelectedGroup is not { } g) return;
-        var memberCount = g.ResolvedMemberCount;
-        var body = GroupDeleteQuestion(g.Name, memberCount);
-        var confirmed = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, body);
+        var confirmed = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, g.DeleteQuestion);
         if (!confirmed) return;
         await DeleteGroupConfirmedAsync(g);
     }
-
-    /// <summary>
-    /// The question asked before a group is deleted, here and in the Group Manager. An empty group
-    /// has its own sentence: "Its 0 members will not be deleted" would answer a question nobody asked.
-    /// </summary>
-    internal static string GroupDeleteQuestion(string name, int memberCount) => memberCount == 0
-        ? StringsHelper.Format(Strings.Groups_DeleteEmpty, name)
-        : StringsHelper.Count(memberCount, Strings.Groups_DeleteWithMembers_One, Strings.Groups_DeleteWithMembers_Other, name);
 
     /// <summary>
     /// Deletes <paramref name="g"/> once the user has confirmed, leaving selection and keyboard

@@ -481,13 +481,25 @@ public partial class AddressBookWindow : Window
         {
             foreach (var group in _vm.Groups)
             {
-                var item = new System.Windows.Controls.MenuItem { Header = StringsHelper.Format(Strings.AddressBook_AddToGroupMenu, group.Name) };
+                var item = new System.Windows.Controls.MenuItem { Header = AddToGroupHeader(group.Name) };
                 var g = group;
                 item.Click += (_, _) => _vm.AddContactToGroupCommand.Execute(g);
                 menu.Items.Add(item);
             }
         }
     }
+
+    /// <summary>
+    /// The context menu item for adding to <paramref name="groupName"/>. A header reads an underscore
+    /// as an access key, so a group named "work_mail" would show as "workmail" and take Alt+M;
+    /// doubling it shows the name as typed.
+    /// </summary>
+    internal static string AddToGroupHeader(string groupName) =>
+        StringsHelper.Format(Strings.AddressBook_AddToGroupMenu, groupName.Replace("_", "__", StringComparison.Ordinal));
+
+    /// <summary>What Ctrl+A in the contact list announces once every contact is selected.</summary>
+    internal static string SelectedCountText(int count) =>
+        StringsHelper.Count(count, Strings.AddressBook_ContactsSelected_One, Strings.AddressBook_ContactsSelected_Other);
 
     private async void ContactList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -508,7 +520,7 @@ public partial class AddressBookWindow : Window
             e.Handled = true;
             ContactList.SelectAll();
             OnAnnouncement(
-                StringsHelper.Count(ContactList.SelectedItems.Count, Strings.AddressBook_ContactsSelected_One, Strings.AddressBook_ContactsSelected_Other),
+                SelectedCountText(ContactList.SelectedItems.Count),
                 AnnouncementCategory.Result);
             return;
         }

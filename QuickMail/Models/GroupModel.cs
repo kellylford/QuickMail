@@ -69,10 +69,22 @@ public class GroupModel
                 ? Strings.Groups_NoMembers
                 : StringsHelper.Count(ResolvedMemberCount, Strings.Groups_MemberCount_One, Strings.Groups_MemberCount_Other);
             return MissingContactCount > 0
-                ? StringsHelper.Format(Strings.Groups_MemberCountMissing, count, MissingContactCount)
+                ? StringsHelper.Count(MissingContactCount,
+                    Strings.Groups_MemberCountMissing_One, Strings.Groups_MemberCountMissing_Other, count)
                 : count;
         }
     }
+
+    /// <summary>
+    /// The question asked before this group is deleted, in the address book and the Group Manager.
+    /// An empty group has its own sentence: "Its 0 members will not be deleted" would answer a
+    /// question nobody asked.
+    /// </summary>
+    [JsonIgnore]
+    public string DeleteQuestion => ResolvedMemberCount == 0
+        ? StringsHelper.Format(Strings.Groups_DeleteEmpty, Name)
+        : StringsHelper.Count(ResolvedMemberCount,
+            Strings.Groups_DeleteWithMembers_One, Strings.Groups_DeleteWithMembers_Other, Name);
 
     // A screen reader reads a data-bound Selector item's UIA Name from ToString()
     // (DisplayMemberPath="Display" only sets the visual). Without this the Groups

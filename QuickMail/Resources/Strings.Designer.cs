@@ -1941,9 +1941,18 @@ namespace QuickMail.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Contacts synced, {0} total..
         /// </summary>
-        public static string AddressBookVm_ContactsSynced {
+        public static string AddressBookVm_ContactsSynced_One {
             get {
-                return ResourceManager.GetString("AddressBookVm_ContactsSynced", resourceCulture);
+                return ResourceManager.GetString("AddressBookVm_ContactsSynced_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts synced, {0} total..
+        /// </summary>
+        public static string AddressBookVm_ContactsSynced_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_ContactsSynced_Other", resourceCulture);
             }
         }
         
@@ -2101,7 +2110,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} contact is missing and were skipped..
+        ///   Looks up a localized string similar to {0} contact is missing and was skipped..
         /// </summary>
         public static string AddressBookVm_MissingSkipped_One {
             get {
@@ -2632,11 +2641,20 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} ({1} missing).
+        ///   Looks up a localized string similar to {1} ({0} missing).
         /// </summary>
-        public static string Groups_MemberCountMissing {
+        public static string Groups_MemberCountMissing_One {
             get {
-                return ResourceManager.GetString("Groups_MemberCountMissing", resourceCulture);
+                return ResourceManager.GetString("Groups_MemberCountMissing_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} ({0} missing).
+        /// </summary>
+        public static string Groups_MemberCountMissing_Other {
+            get {
+                return ResourceManager.GetString("Groups_MemberCountMissing_Other", resourceCulture);
             }
         }
         

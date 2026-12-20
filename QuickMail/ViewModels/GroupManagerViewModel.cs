@@ -114,9 +114,7 @@ public partial class GroupManagerViewModel : ObservableObject
     private async Task DeleteSelectedAsync()
     {
         if (SelectedGroup is not { } g) return;
-        var memberCount = g.ResolvedMemberCount;
-        var body = AddressBookViewModel.GroupDeleteQuestion(g.Name, memberCount);
-        var ok = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, body);
+        var ok = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, g.DeleteQuestion);
         if (!ok) return;
         await _contactService.DeleteGroupAsync(g.Id);
         await ReloadGroupsAsync();

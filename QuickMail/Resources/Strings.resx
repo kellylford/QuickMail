@@ -7817,7 +7817,11 @@
     <value>No accounts are set up to sync contacts.</value>
     <comment>Address book, Contacts tab: announced when Sync Now finds no account that syncs contacts.</comment>
   </data>
-  <data name="AddressBookVm_ContactsSynced" xml:space="preserve">
+  <data name="AddressBookVm_ContactsSynced_One" xml:space="preserve">
+    <value>Contacts synced, {0} total.</value>
+    <comment>Address book, Contacts tab: announced when Sync Now finishes. {0} is how many contacts were fetched.</comment>
+  </data>
+  <data name="AddressBookVm_ContactsSynced_Other" xml:space="preserve">
     <value>Contacts synced, {0} total.</value>
     <comment>Address book, Contacts tab: announced when Sync Now finishes. {0} is how many contacts were fetched.</comment>
   </data>
@@ -7910,8 +7914,8 @@
     <comment>Address book, Groups tab: announced when a group with missing members is selected, before AddressBookVm_MissingSkipped_One or _Other. {1} is the group's name; {0} is how many members it has.</comment>
   </data>
   <data name="AddressBookVm_MissingSkipped_One" xml:space="preserve">
-    <value>{0} contact is missing and were skipped.</value>
-    <comment>Address book, Groups tab: follows AddressBookVm_GroupMemberCount_One or _Other. {0} is how many of the group's contacts no longer exist. (The English "is ... were" is as shipped; translate the meaning.)</comment>
+    <value>{0} contact is missing and was skipped.</value>
+    <comment>Address book, Groups tab: follows AddressBookVm_GroupMemberCount_One or _Other. {0} is how many of the group's contacts no longer exist.</comment>
   </data>
   <data name="AddressBookVm_MissingSkipped_Other" xml:space="preserve">
     <value>{0} contacts are missing and were skipped.</value>
@@ -7966,9 +7970,13 @@
     <value>{0} members</value>
     <comment>Address book and Group Manager, groups list: a group's member count. Follows the group's name (Groups_Display).</comment>
   </data>
-  <data name="Groups_MemberCountMissing" xml:space="preserve">
-    <value>{0} ({1} missing)</value>
-    <comment>Address book and Group Manager, groups list: {0} is the member count (Groups_MemberCount_One or _Other); {1} is how many of the group's contacts no longer exist.</comment>
+  <data name="Groups_MemberCountMissing_One" xml:space="preserve">
+    <value>{1} ({0} missing)</value>
+    <comment>Address book and Group Manager, groups list: a group's member count with the contacts that no longer exist. {1} is the member count (Groups_NoMembers, or Groups_MemberCount_One or _Other); {0} is how many are missing.</comment>
+  </data>
+  <data name="Groups_MemberCountMissing_Other" xml:space="preserve">
+    <value>{1} ({0} missing)</value>
+    <comment>Address book and Group Manager, groups list: a group's member count with the contacts that no longer exist. {1} is the member count (Groups_NoMembers, or Groups_MemberCount_One or _Other); {0} is how many are missing.</comment>
   </data>
   <data name="Groups_Display" xml:space="preserve">
     <value>{0}, {1}</value>
@@ -7989,7 +7997,7 @@
   </data>
   <data name="PeopleSentTo_RowLastSent" xml:space="preserve">
     <value>{0}, last sent {1}</value>
-    <comment>Address book, People I've Sent To list: a person's row with when they were last sent to. {0} is the row so far (PeopleSentTo_Row or PeopleSentTo_RowLabeled); {1} is a date.</comment>
+    <comment>Address book, People I've Sent To list: a person's row with when they were last sent to. {0} is the row so far (a name and address, or the address alone, with or without field labels); {1} is a date.</comment>
   </data>
   <data name="PeopleSentToVm_LoadFailed" xml:space="preserve">
     <value>Couldn't load the people you've sent to. {0}</value>
