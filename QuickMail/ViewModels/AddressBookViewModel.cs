@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -224,10 +225,7 @@ public partial class AddressBookViewModel : ObservableObject
     /// </summary>
     public ObservableCollection<AccountFilterOption> AccountFilterOptions { get; } = [];
 
-    private AccountFilterOption _selectedAccountFilter = new(AccountFilterKind.All, AllAccountsLabel);
-
-    private const string AllAccountsLabel = "All accounts";
-    private const string LocalLabel       = "Local address book";
+    private AccountFilterOption _selectedAccountFilter = new(AccountFilterKind.All, Strings.AddressBookVm_AllAccounts);
 
     /// <summary>The filter currently in effect. Never null — it starts on "All accounts".</summary>
     public AccountFilterOption SelectedAccountFilter
@@ -248,7 +246,7 @@ public partial class AddressBookViewModel : ObservableObject
     /// visible button text is this string with an access key added by the View (see
     /// <c>AccessKeyLabelConverter</c>); the VM stays free of WPF markup conventions.
     /// </summary>
-    public string AccountFilterButtonName => $"Filter: {SelectedAccountFilter.Name}";
+    public string AccountFilterButtonName => StringsHelper.Format(Strings.AddressBookVm_FilterName, SelectedAccountFilter.Name);
 
     /// <summary>
     /// Applies a filter chosen from the menu. Always refreshes every option's check state,
@@ -273,9 +271,8 @@ public partial class AddressBookViewModel : ObservableObject
         ApplyFilter(SearchText);
         if (!announce) return;
         Announce(
-            FilteredContacts.Count == 1
-                ? $"{option.Name}, 1 contact"
-                : $"{option.Name}, {FilteredContacts.Count} contacts",
+            StringsHelper.Count(FilteredContacts.Count,
+                Strings.AddressBookVm_FilterResult_One, Strings.AddressBookVm_FilterResult_Other, option.Name),
             AnnouncementCategory.Result);
     }
 
@@ -293,8 +290,8 @@ public partial class AddressBookViewModel : ObservableObject
         var accounts = _accountLabels;
 
         AccountFilterOptions.Clear();
-        AccountFilterOptions.Add(new AccountFilterOption(AccountFilterKind.All, AllAccountsLabel));
-        AccountFilterOptions.Add(new AccountFilterOption(AccountFilterKind.Local, LocalLabel));
+        AccountFilterOptions.Add(new AccountFilterOption(AccountFilterKind.All, Strings.AddressBookVm_AllAccounts));
+        AccountFilterOptions.Add(new AccountFilterOption(AccountFilterKind.Local, Strings.AddressBookVm_LocalAddressBook));
         foreach (var (id, label) in accounts.OrderBy(a => a.Value, StringComparer.CurrentCultureIgnoreCase))
             AccountFilterOptions.Add(new AccountFilterOption(AccountFilterKind.Account, label, id));
 
@@ -470,22 +467,22 @@ public partial class AddressBookViewModel : ObservableObject
     private void StampDisplay(ContactModel c)
     {
         c.SourceLabel = c.IsLocal
-            ? "Local address book"
-            : (c.OwnerAccountId is { } id && _accountLabels.TryGetValue(id, out var label) ? label : "Synced contact");
+            ? Strings.AddressBookVm_LocalAddressBook
+            : (c.OwnerAccountId is { } id && _accountLabels.TryGetValue(id, out var label) ? label : Strings.AddressBookVm_SyncedContact);
 
         var name  = c.DisplayName?.Trim() ?? string.Empty;
         var email = c.EmailAddress;
         if (_showFieldLabels)
         {
             c.AccessibleName = string.IsNullOrEmpty(name)
-                ? $"Email {email}, account {c.SourceLabel}"
-                : $"Name {name}, email {email}, account {c.SourceLabel}";
+                ? StringsHelper.Format(Strings.AddressBookVm_RowLabeledNoName, email, c.SourceLabel)
+                : StringsHelper.Format(Strings.AddressBookVm_RowLabeled, name, email, c.SourceLabel);
         }
         else
         {
             c.AccessibleName = string.IsNullOrEmpty(name)
-                ? $"{email}, {c.SourceLabel}"
-                : $"{name}, {email}, {c.SourceLabel}";
+                ? StringsHelper.Format(Strings.AddressBookVm_RowNoName, email, c.SourceLabel)
+                : StringsHelper.Format(Strings.AddressBookVm_Row, name, email, c.SourceLabel);
         }
     }
 
@@ -493,14 +490,14 @@ public partial class AddressBookViewModel : ObservableObject
     private async Task SyncContactsNowAsync()
     {
         if (_contactSync is null) return;
-        Announce("Syncing contacts…", AnnouncementCategory.Status);
+        Announce(Strings.AddressBookVm_SyncingContacts, AnnouncementCategory.Status);
         var result = await _contactSync.SyncAllAsync();
         await LoadAsync();
         var message = result.Error is not null
-            ? $"Contact sync failed: {result.Error}"
+            ? StringsHelper.Format(Strings.AddressBookVm_SyncFailed, result.Error)
             : result.AccountsSynced == 0
-                ? "No accounts are set up to sync contacts."
-                : $"Contacts synced, {result.ContactsFetched} total.";
+                ? Strings.AddressBookVm_NoSyncAccounts
+                : StringsHelper.Format(Strings.AddressBookVm_ContactsSynced, result.ContactsFetched);
         Announce(message, AnnouncementCategory.Result);
     }
 
@@ -512,7 +509,7 @@ public partial class AddressBookViewModel : ObservableObject
         ContactError       = string.Empty;
         IsEditingContact   = true;
         _contactEditMode   = ContactEditMode.Adding;
-        Announce("Add contact", AnnouncementCategory.Result);
+        Announce(Strings.AddressBookVm_AddContact, AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -523,7 +520,7 @@ public partial class AddressBookViewModel : ObservableObject
         IsEditingContact  = true;
         _contactEditMode  = ContactEditMode.Editing;
         ContactError      = string.Empty;
-        Announce($"Edit {c.DisplayName}", AnnouncementCategory.Result);
+        Announce(StringsHelper.Format(Strings.AddressBookVm_EditContact, c.DisplayName), AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -542,7 +539,7 @@ public partial class AddressBookViewModel : ObservableObject
             EditEmail = string.Empty;
         }
         ContactError = string.Empty;
-        Announce("Edit cancelled", AnnouncementCategory.Result);
+        Announce(Strings.AddressBookVm_EditCancelled, AnnouncementCategory.Result);
     }
 
     [RelayCommand]
@@ -550,7 +547,7 @@ public partial class AddressBookViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(EditEmail))
         {
-            ContactError = "Email address required";
+            ContactError = Strings.AddressBookVm_EmailRequired;
             return;
         }
 
@@ -582,8 +579,8 @@ public partial class AddressBookViewModel : ObservableObject
             if (added is not null) SelectedContact = added;
             Announce(
                 filterReset
-                    ? $"{addedName} added. Filter reset to all accounts."
-                    : $"{addedName} added",
+                    ? StringsHelper.Format(Strings.AddressBookVm_AddedFilterReset, addedName)
+                    : StringsHelper.Format(Strings.AddressBookVm_Added, addedName),
                 AnnouncementCategory.Result);
         }
         else if (_contactEditMode == ContactEditMode.Editing)
@@ -595,8 +592,8 @@ public partial class AddressBookViewModel : ObservableObject
 
             if (!success)
             {
-                ContactError = "Email address is already used by another contact";
-                Announce("Email address is already used by another contact", AnnouncementCategory.Result);
+                ContactError = Strings.AddressBookVm_EmailInUse;
+                Announce(Strings.AddressBookVm_EmailInUse, AnnouncementCategory.Result);
                 return;
             }
 
@@ -606,7 +603,7 @@ public partial class AddressBookViewModel : ObservableObject
             await LoadAsync();
             // Restore selection by id
             SelectedContact = _allContacts.FirstOrDefault(c => c.Id == _editingContactId);
-            Announce($"{updatedName} updated", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.AddressBookVm_Updated, updatedName), AnnouncementCategory.Result);
         }
     }
 
@@ -658,7 +655,7 @@ public partial class AddressBookViewModel : ObservableObject
         }
         catch (DuplicateGroupNameException)
         {
-            Announce($"A group named '{name}' already exists. Choose a different name.", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_NameExists, name), AnnouncementCategory.Result);
             return;
         }
         catch (ArgumentException)
@@ -673,7 +670,7 @@ public partial class AddressBookViewModel : ObservableObject
         var created = Groups.FirstOrDefault(g => g.Id == id);
         if (created is not null) SelectedGroup = created;
         Announce(
-            $"Group '{name}' created",
+            StringsHelper.Format(Strings.Groups_Created, name),
             AnnouncementCategory.Result);
     }
 
@@ -682,16 +679,19 @@ public partial class AddressBookViewModel : ObservableObject
     {
         if (SelectedGroup is not { } g) return;
         var memberCount = g.ResolvedMemberCount;
-        var body = memberCount switch
-        {
-            0 => $"Delete group '{g.Name}'? It is empty.",
-            1 => $"Delete group '{g.Name}'? Its 1 member will not be deleted.",
-            _ => $"Delete group '{g.Name}'? Its {memberCount} members will not be deleted.",
-        };
-        var confirmed = await RequestConfirmAsync("Confirm", body);
+        var body = GroupDeleteQuestion(g.Name, memberCount);
+        var confirmed = await RequestConfirmAsync(Strings.Groups_ConfirmTitle, body);
         if (!confirmed) return;
         await DeleteGroupConfirmedAsync(g);
     }
+
+    /// <summary>
+    /// The question asked before a group is deleted, here and in the Group Manager. An empty group
+    /// has its own sentence: "Its 0 members will not be deleted" would answer a question nobody asked.
+    /// </summary>
+    internal static string GroupDeleteQuestion(string name, int memberCount) => memberCount == 0
+        ? StringsHelper.Format(Strings.Groups_DeleteEmpty, name)
+        : StringsHelper.Count(memberCount, Strings.Groups_DeleteWithMembers_One, Strings.Groups_DeleteWithMembers_Other, name);
 
     /// <summary>
     /// Deletes <paramref name="g"/> once the user has confirmed, leaving selection and keyboard
@@ -725,7 +725,7 @@ public partial class AddressBookViewModel : ObservableObject
         // was nowhere to land, where it is the only sign the delete happened.
         if (!landed)
             Announce(
-                $"Group '{deletedName}' deleted",
+                StringsHelper.Format(Strings.AddressBookVm_GroupDeleted, deletedName),
                 AnnouncementCategory.Result);
     }
 
@@ -741,7 +741,7 @@ public partial class AddressBookViewModel : ObservableObject
         }
         catch (DuplicateGroupNameException)
         {
-            Announce($"A group named '{newName}' already exists. Choose a different name.", AnnouncementCategory.Result);
+            Announce(StringsHelper.Format(Strings.Groups_NameExists, newName), AnnouncementCategory.Result);
             return;
         }
         NewGroupName = string.Empty;
@@ -749,7 +749,7 @@ public partial class AddressBookViewModel : ObservableObject
         var renamed = Groups.FirstOrDefault(x => x.Id == g.Id);
         if (renamed is not null) SelectedGroup = renamed;
         Announce(
-            $"Renamed group to '{newName}'",
+            StringsHelper.Format(Strings.Groups_Renamed, newName),
             AnnouncementCategory.Result);
     }
 
@@ -767,7 +767,7 @@ public partial class AddressBookViewModel : ObservableObject
             RebuildSelectedGroupMembers();
         }
         Announce(
-            $"Added {c.Display} to {targetGroup.Name}",
+            StringsHelper.Format(Strings.Groups_AddedMember, c.Display, targetGroup.Name),
             AnnouncementCategory.Result);
     }
 
@@ -804,7 +804,7 @@ public partial class AddressBookViewModel : ObservableObject
         // As for a group delete: once focus has landed on the next member, that is the feedback.
         if (!landed)
             Announce(
-                $"Removed {contact.Display} from {g.Name}",
+                StringsHelper.Format(Strings.Groups_RemovedMember, contact.Display, g.Name),
                 AnnouncementCategory.Result);
     }
 
@@ -830,9 +830,8 @@ public partial class AddressBookViewModel : ObservableObject
         // Fire-and-forget: touch the group so it sorts to the top next time.
         _ = _contactService.TouchGroupAsync(g.Id);
         Announce(
-            ordered.Count == 1
-                ? $"Inserted 1 address from group '{g.Name}'"
-                : $"Inserted {ordered.Count} addresses from group '{g.Name}'",
+            StringsHelper.Count(ordered.Count,
+                Strings.AddressBookVm_InsertedFromGroup_One, Strings.AddressBookVm_InsertedFromGroup_Other, g.Name),
             AnnouncementCategory.Result);
     }
 
@@ -881,21 +880,19 @@ public partial class AddressBookViewModel : ObservableObject
         {
             // Nothing changes, so keyboard focus stays on the row it was on and the announcement
             // interrupts nothing.
-            ContactError = readOnly == 1
-                ? $"{(string.IsNullOrWhiteSpace(selected[0].DisplayName) ? selected[0].EmailAddress : selected[0].DisplayName)} is synced from an account. Synced contacts are read-only and can't be deleted here."
-                : $"All {readOnly} selected contacts are synced from an account. Synced contacts are read-only and can't be deleted here.";
+            ContactError = StringsHelper.Count(readOnly,
+                Strings.AddressBookVm_SyncedCannotDelete_One, Strings.AddressBookVm_SyncedCannotDelete_Other,
+                string.IsNullOrWhiteSpace(selected[0].DisplayName) ? selected[0].EmailAddress : selected[0].DisplayName);
             Announce(ContactError, AnnouncementCategory.Result);
             return;
         }
 
-        var prompt = local.Count == 1
-            ? $"Delete {local[0].Display}?"
-            : $"Delete {local.Count} contacts?";
+        var prompt = StringsHelper.Count(local.Count,
+            Strings.AddressBookVm_DeleteContacts_One, Strings.AddressBookVm_DeleteContacts_Other, local[0].Display);
         if (readOnly > 0)
-            prompt += readOnly == 1
-                ? " 1 selected contact is synced from an account and read-only, so it will be kept."
-                : $" {readOnly} selected contacts are synced from an account and read-only, so they will be kept.";
-        if (!await RequestConfirmAsync("Confirm Delete", prompt)) return;
+            prompt = StringsHelper.Format(Strings.MainVm_TwoSentences, prompt, StringsHelper.Count(readOnly,
+                Strings.AddressBookVm_DeleteKeepsSynced_One, Strings.AddressBookVm_DeleteKeepsSynced_Other));
+        if (!await RequestConfirmAsync(Strings.AddressBookVm_ConfirmDeleteTitle, prompt)) return;
 
         var landed = await DeleteMultipleAsync(local);
 
@@ -905,9 +902,8 @@ public partial class AddressBookViewModel : ObservableObject
             // when it did, that row is being read, and an announcement would cut it off — the rule
             // the group delete and member removal follow (#265, #667). The confirmation already
             // said the synced contacts would be kept.
-            ContactError = readOnly == 1
-                ? "1 synced contact was not deleted. Synced contacts are read-only."
-                : $"{readOnly} synced contacts were not deleted. Synced contacts are read-only.";
+            ContactError = StringsHelper.Count(readOnly,
+                Strings.AddressBookVm_SyncedNotDeleted_One, Strings.AddressBookVm_SyncedNotDeleted_Other);
             if (!landed)
                 Announce(ContactError, AnnouncementCategory.Result);
         }
@@ -1002,8 +998,11 @@ public partial class AddressBookViewModel : ObservableObject
         if (g.MissingContactCount > 0)
         {
             Announce(
-                $"{g.Name}, {g.ResolvedMemberCount} member{(g.ResolvedMemberCount == 1 ? "" : "s")}. " +
-                $"{g.MissingContactCount} contact{(g.MissingContactCount == 1 ? " is" : "s are")} missing and were skipped.",
+                StringsHelper.Format(Strings.MainVm_TwoSentences,
+                    StringsHelper.Count(g.ResolvedMemberCount,
+                        Strings.AddressBookVm_GroupMemberCount_One, Strings.AddressBookVm_GroupMemberCount_Other, g.Name),
+                    StringsHelper.Count(g.MissingContactCount,
+                        Strings.AddressBookVm_MissingSkipped_One, Strings.AddressBookVm_MissingSkipped_Other)),
                 AnnouncementCategory.Status);
         }
     }

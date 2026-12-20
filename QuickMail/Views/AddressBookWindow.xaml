@@ -4,13 +4,14 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:QuickMail.Views"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Address Book"
+        Title="{x:Static res:Strings.AddressBook_Title}"
         Height="520" Width="700"
         MinHeight="380" MinWidth="520"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        AutomationProperties.Name="Address Book"
+        AutomationProperties.Name="{x:Static res:Strings.AddressBook_WindowName}"
         PreviewKeyDown="Window_PreviewKeyDown"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
@@ -33,8 +34,8 @@
         <TabControl x:Name="MainTabs"
                     KeyboardNavigation.TabNavigation="Local"
                     TabIndex="0">
-            <TabItem Header="Contacts"
-                     AutomationProperties.Name="Contacts"
+            <TabItem Header="{x:Static res:Strings.AddressBook_ContactsTab}"
+                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_ContactsTabName}"
                      KeyboardNavigation.TabNavigation="Local">
                 <DockPanel Margin="0,6,0,0">
                     <!-- Search + account filter.  The Filter button is deliberately the
@@ -50,7 +51,7 @@
                         <TextBox Grid.Column="0"
                                  x:Name="SearchBox"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="Search contacts"
+                                 AutomationProperties.Name="{x:Static res:Strings.AddressBook_SearchContactsName}"
                                  TabIndex="0"/>
 
                         <!-- Opens a menu of accounts; arrow keys and Enter choose one.
@@ -60,7 +61,7 @@
                                 x:Name="AccountFilterButton"
                                 Content="{Binding SelectedAccountFilter.Name,
                                                   Converter={x:Static local:AccessKeyLabelConverter.Instance},
-                                                  ConverterParameter='_Filter: {0}'}"
+                                                  ConverterParameter={x:Static res:Strings.AddressBook_FilterButton}}"
                                 AutomationProperties.Name="{Binding AccountFilterButtonName}"
                                 MinWidth="120" Margin="6,0,0,0"
                                 TabIndex="1"
@@ -68,7 +69,7 @@
                             <Button.ContextMenu>
                                 <ContextMenu x:Name="AccountFilterMenu"
                                              ItemsSource="{Binding AccountFilterOptions}"
-                                             AutomationProperties.Name="Filter addresses"
+                                             AutomationProperties.Name="{x:Static res:Strings.AddressBook_FilterMenuName}"
                                              Opened="AccountFilterMenu_Opened">
                                     <ContextMenu.ItemContainerStyle>
                                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
@@ -103,22 +104,22 @@
                                 Style="{StaticResource InsertRow}"
                                 Orientation="Horizontal"
                                 Margin="0,0,0,6">
-                        <TextBlock Text="Add selected contact to:"
+                        <TextBlock Text="{x:Static res:Strings.AddressBook_AddSelectedContactTo}"
                                    VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Button Content="_To"
+                        <Button Content="{x:Static res:Strings.AddressBook_To}"
                                 Command="{Binding AddToToCommand}"
                                 IsEnabled="{Binding HasSelectedContact}"
-                                AutomationProperties.Name="Add to To field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToToName}"
                                 MinWidth="50" Margin="0,0,4,0" TabIndex="2"/>
-                        <Button Content="_Cc"
+                        <Button Content="{x:Static res:Strings.AddressBook_Cc}"
                                 Command="{Binding AddToCcCommand}"
                                 IsEnabled="{Binding HasSelectedContact}"
-                                AutomationProperties.Name="Add to Cc field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToCcName}"
                                 MinWidth="50" Margin="0,0,4,0" TabIndex="3"/>
-                        <Button Content="_Bcc"
+                        <Button Content="{x:Static res:Strings.AddressBook_Bcc}"
                                 Command="{Binding AddToBccCommand}"
                                 IsEnabled="{Binding HasSelectedContact}"
-                                AutomationProperties.Name="Add to Bcc field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToBccName}"
                                 MinWidth="50" TabIndex="4"/>
                     </StackPanel>
 
@@ -141,20 +142,20 @@
 
                             <Label Grid.Column="0"
                                    x:Name="ContactNameLabel"
-                                   Content="_Name:"
+                                   Content="{x:Static res:Strings.AddressBook_NameLabel}"
                                    Target="{Binding ElementName=ContactNameBox}"
                                    VerticalAlignment="Center"/>
                             <TextBox Grid.Column="1"
                                      x:Name="ContactNameBox"
                                      Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding ElementName=ContactNameLabel}"
-                                     AutomationProperties.Name="Contact name"
+                                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_ContactNameName}"
                                      PreviewKeyDown="ContactFieldBox_PreviewKeyDown"
                                      Margin="4,0" TabIndex="6"/>
 
                             <Label Grid.Column="2"
                                    x:Name="ContactEmailLabel"
-                                   Content="_Email:"
+                                   Content="{x:Static res:Strings.AddressBook_EmailLabel}"
                                    Target="{Binding ElementName=ContactEmailBox}"
                                    VerticalAlignment="Center"
                                    Margin="8,0,0,0"/>
@@ -162,7 +163,7 @@
                                      x:Name="ContactEmailBox"
                                      Text="{Binding EditEmail, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding ElementName=ContactEmailLabel}"
-                                     AutomationProperties.Name="Contact email"
+                                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_ContactEmailName}"
                                      PreviewKeyDown="ContactFieldBox_PreviewKeyDown"
                                      Margin="4,0" TabIndex="7"/>
                         </Grid>
@@ -172,32 +173,32 @@
                         <StackPanel Grid.Row="1" Orientation="Horizontal"
                                     Visibility="{Binding IsContactReadOnly, Converter={StaticResource BoolToVis}}"
                                     Margin="0,4,0,0">
-                            <Button Content="_Add"
+                            <Button Content="{x:Static res:Strings.AddressBook_Add}"
                                     Command="{Binding BeginAddContactCommand}"
-                                    AutomationProperties.Name="Add contact"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddContactName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="8"/>
-                            <Button Content="_Edit"
+                            <Button Content="{x:Static res:Strings.AddressBook_Edit}"
                                     Command="{Binding BeginEditContactCommand}"
-                                    AutomationProperties.Name="Edit contact"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_EditContactName}"
                                     IsEnabled="{Binding CanEditContact}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="9"/>
                             <!-- Runs what the Delete key runs in the contact list (issue #827). A Click
                                  handler rather than an async command: an async command disables its
                                  button while it runs, and this button holds focus during the delete. -->
-                            <Button Content="_Delete"
+                            <Button Content="{x:Static res:Strings.AddressBook_Delete}"
                                     x:Name="DeleteContactButton"
                                     Click="DeleteButton_Click"
-                                    AutomationProperties.Name="Delete selected contact"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_DeleteContactName}"
                                     IsEnabled="{Binding CanDeleteContact}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="10"/>
-                            <Button Content="Sync _Now"
+                            <Button Content="{x:Static res:Strings.AddressBook_SyncNow}"
                                     Command="{Binding SyncContactsNowCommand}"
-                                    AutomationProperties.Name="Sync contacts now"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_SyncNowName}"
                                     Visibility="{Binding CanSyncContacts, Converter={StaticResource BoolToVis}}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="11"/>
                             <Border Margin="0,0,4,0"/>
-                            <Button Content="Close"
-                                    AutomationProperties.Name="Close address book"
+                            <Button Content="{x:Static res:Strings.AddressBook_Close}"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_CloseName}"
                                     MinWidth="60" TabIndex="12"
                                     Click="Close_Click"/>
                         </StackPanel>
@@ -206,17 +207,17 @@
                         <StackPanel Grid.Row="1" Orientation="Horizontal"
                                     Visibility="{Binding IsEditingContact, Converter={StaticResource BoolToVis}}"
                                     Margin="0,4,0,0">
-                            <Button Content="_Save"
+                            <Button Content="{x:Static res:Strings.AddressBook_Save}"
                                     Command="{Binding SaveContactCommand}"
-                                    AutomationProperties.Name="Save contact"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_SaveContactName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="8"/>
-                            <Button Content="Cancel"
+                            <Button Content="{x:Static res:Strings.AddressBook_Cancel}"
                                     Command="{Binding CancelEditCommand}"
-                                    AutomationProperties.Name="Cancel edit"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_CancelEditName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="9"/>
                             <Border Margin="0,0,4,0"/>
-                            <Button Content="Close"
-                                    AutomationProperties.Name="Close address book"
+                            <Button Content="{x:Static res:Strings.AddressBook_Close}"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_CloseName}"
                                     MinWidth="60" TabIndex="10"
                                     Click="Close_Click"/>
                         </StackPanel>
@@ -251,7 +252,7 @@
                     <ListView x:Name="ContactList"
                               ItemsSource="{Binding FilteredContacts}"
                               SelectedItem="{Binding SelectedContact}"
-                              AutomationProperties.Name="Contacts"
+                              AutomationProperties.Name="{x:Static res:Strings.AddressBook_ContactListName}"
                               IsTextSearchEnabled="True"
                               TextSearch.TextPath="TypeAheadText"
                               TabIndex="5"
@@ -265,7 +266,7 @@
                             <!-- Items are built in ContactList_ContextMenuOpening: the two
                                  "Find mail…" actions (when the host can show results) then
                                  one "Add to group" item per group. -->
-                            <ContextMenu AutomationProperties.Name="Contact actions"/>
+                            <ContextMenu AutomationProperties.Name="{x:Static res:Strings.AddressBook_ContactActionsName}"/>
                         </ListView.ContextMenu>
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
@@ -298,8 +299,8 @@
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Groups"
-                     AutomationProperties.Name="Groups"
+            <TabItem Header="{x:Static res:Strings.AddressBook_GroupsTab}"
+                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_GroupsTabName}"
                      KeyboardNavigation.TabNavigation="Local">
                 <Grid Margin="0,6,0,0">
                     <Grid.RowDefinitions>
@@ -314,13 +315,13 @@
                     <!-- Left: groups list -->
                     <DockPanel Grid.Row="0" Grid.Column="0">
                         <TextBlock DockPanel.Dock="Top"
-                                   Text="Groups"
+                                   Text="{x:Static res:Strings.AddressBook_GroupsHeading}"
                                    FontWeight="SemiBold"
                                    Margin="0,0,0,3"/>
                         <ListView x:Name="GroupsList"
                                   ItemsSource="{Binding Groups}"
                                   SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
-                                  AutomationProperties.Name="Groups"
+                                  AutomationProperties.Name="{x:Static res:Strings.AddressBook_GroupsListName}"
                                   IsTextSearchEnabled="True"
                                   TextSearch.TextPath="Name"
                                   TabIndex="20"
@@ -349,33 +350,33 @@
                     <!-- Right: members of selected group + insert buttons -->
                     <DockPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,0">
                         <TextBlock DockPanel.Dock="Top"
-                                   Text="{Binding SelectedGroup.Name, StringFormat='Members of {0}'}"
+                                   Text="{Binding SelectedGroup.Name, StringFormat={x:Static res:Strings.AddressBook_MembersOf}}"
                                    FontWeight="SemiBold"
                                    Margin="0,0,0,3"/>
                         <StackPanel DockPanel.Dock="Top"
                                     Style="{StaticResource InsertRow}"
                                     Orientation="Horizontal"
                                     Margin="0,0,0,4">
-                            <TextBlock Text="Insert all into:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <Button Content="_To"
+                            <TextBlock Text="{x:Static res:Strings.AddressBook_InsertAllInto}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Button Content="{x:Static res:Strings.AddressBook_GroupTo}"
                                     Command="{Binding AddGroupToToCommand}"
                                     IsEnabled="{Binding HasSelectedGroup}"
-                                    AutomationProperties.Name="Add all group members to To"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddGroupToToName}"
                                     MinWidth="48" Margin="0,0,3,0"/>
-                            <Button Content="_Cc"
+                            <Button Content="{x:Static res:Strings.AddressBook_GroupCc}"
                                     Command="{Binding AddGroupToCcCommand}"
                                     IsEnabled="{Binding HasSelectedGroup}"
-                                    AutomationProperties.Name="Add all group members to Cc"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddGroupToCcName}"
                                     MinWidth="48" Margin="0,0,3,0"/>
-                            <Button Content="_Bcc"
+                            <Button Content="{x:Static res:Strings.AddressBook_GroupBcc}"
                                     Command="{Binding AddGroupToBccCommand}"
                                     IsEnabled="{Binding HasSelectedGroup}"
-                                    AutomationProperties.Name="Add all group members to Bcc"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddGroupToBccName}"
                                     MinWidth="48"/>
                         </StackPanel>
                         <ListView x:Name="GroupMembersList"
                                   ItemsSource="{Binding SelectedGroupMembers}"
-                                  AutomationProperties.Name="Group members"
+                                  AutomationProperties.Name="{x:Static res:Strings.AddressBook_GroupMembersName}"
                                   IsTextSearchEnabled="True"
                                   TextSearch.TextPath="TypeAheadText"
                                   TabIndex="21"
@@ -424,12 +425,12 @@
                                    Visibility="Collapsed" Margin="0,0,0,6">
                             <Label DockPanel.Dock="Left"
                                    x:Name="GroupNameLabel"
-                                   Content="Name:"
+                                   Content="{x:Static res:Strings.AddressBook_GroupNameLabel}"
                                    Target="{Binding ElementName=NewGroupNameBox}"
                                    VerticalAlignment="Center"/>
                             <TextBox x:Name="NewGroupNameBox"
                                      Text="{Binding NewGroupName, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="Group name"
+                                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_GroupNameName}"
                                      IsTabStop="False"
                                      Margin="4,0"
                                      PreviewKeyDown="NewGroupNameBox_PreviewKeyDown"/>
@@ -439,34 +440,34 @@
                              pushes Close to the right without wrapping in a DockPanel) -->
                         <Button Grid.Row="1" Grid.Column="0"
                                 x:Name="NewGroupButton"
-                                Content="_New"
-                                AutomationProperties.Name="New group"
+                                Content="{x:Static res:Strings.AddressBook_NewGroup}"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_NewGroupName}"
                                 MinWidth="60" Margin="0,0,4,0" TabIndex="23"
                                 Click="NewGroupButton_Click"/>
                         <Button Grid.Row="1" Grid.Column="1"
                                 x:Name="RenameGroupButton"
-                                Content="_Rename"
+                                Content="{x:Static res:Strings.AddressBook_RenameGroup}"
                                 IsEnabled="{Binding HasSelectedGroup}"
-                                AutomationProperties.Name="Rename selected group"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_RenameGroupName}"
                                 MinWidth="60" Margin="0,0,4,0" TabIndex="24"
                                 Click="RenameGroupButton_Click"/>
                         <Button Grid.Row="1" Grid.Column="2"
-                                Content="_Delete"
+                                Content="{x:Static res:Strings.AddressBook_DeleteGroup}"
                                 Command="{Binding DeleteGroupCommand}"
                                 IsEnabled="{Binding HasSelectedGroup}"
-                                AutomationProperties.Name="Delete selected group"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_DeleteGroupName}"
                                 MinWidth="60" Margin="0,0,4,0" TabIndex="25"/>
                         <Button Grid.Row="1" Grid.Column="3"
                                 x:Name="ManageGroupsButton"
-                                Content="_Manage…"
-                                AutomationProperties.Name="Open Group Manager"
+                                Content="{x:Static res:Strings.AddressBook_Manage}"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_ManageName}"
                                 MinWidth="70" Margin="0,0,4,0" TabIndex="26"
                                 Click="ManageGroupsButton_Click"/>
                         <!-- Col 4 (*) is empty — acts as spacer to right-align Close -->
                         <Button Grid.Row="1" Grid.Column="5"
-                                Content="Close"
+                                Content="{x:Static res:Strings.AddressBook_Close}"
                                 IsCancel="True"
-                                AutomationProperties.Name="Close address book"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_CloseName}"
                                 MinWidth="60" TabIndex="27"
                                 Click="Close_Click"/>
                     </Grid>
@@ -477,8 +478,8 @@
                  book. Absent where there is no store (tests): the constructor collapses it, since whether
                  there is one never changes. Its content binds to the SentTo view model. -->
             <TabItem x:Name="SentToTab"
-                     Header="People I've Sent To"
-                     AutomationProperties.Name="People I've Sent To"
+                     Header="{x:Static res:Strings.AddressBook_SentToTab}"
+                     AutomationProperties.Name="{x:Static res:Strings.AddressBook_SentToTabName}"
                      KeyboardNavigation.TabNavigation="Local">
                 <DockPanel Margin="0,6,0,0" DataContext="{Binding SentTo}">
                     <!-- Why the list is empty, or that remembering is off. Tab never reaches a TextBlock,
@@ -506,22 +507,22 @@
                                 Style="{StaticResource InsertRow}"
                                 Orientation="Horizontal"
                                 Margin="0,0,0,6">
-                        <TextBlock Text="Add selected person to:"
+                        <TextBlock Text="{x:Static res:Strings.AddressBook_AddSelectedPersonTo}"
                                    VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Button Content="_To"
+                        <Button Content="{x:Static res:Strings.AddressBook_SentToTo}"
                                 Command="{Binding AddToToCommand}"
                                 IsEnabled="{Binding HasSelectedPerson}"
-                                AutomationProperties.Name="Add to To field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToToName}"
                                 MinWidth="50" Margin="0,0,4,0" TabIndex="30"/>
-                        <Button Content="_Cc"
+                        <Button Content="{x:Static res:Strings.AddressBook_SentToCc}"
                                 Command="{Binding AddToCcCommand}"
                                 IsEnabled="{Binding HasSelectedPerson}"
-                                AutomationProperties.Name="Add to Cc field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToCcName}"
                                 MinWidth="50" Margin="0,0,4,0" TabIndex="31"/>
-                        <Button Content="_Bcc"
+                        <Button Content="{x:Static res:Strings.AddressBook_SentToBcc}"
                                 Command="{Binding AddToBccCommand}"
                                 IsEnabled="{Binding HasSelectedPerson}"
-                                AutomationProperties.Name="Add to Bcc field"
+                                AutomationProperties.Name="{x:Static res:Strings.AddressBook_AddToBccName}"
                                 MinWidth="50" TabIndex="32"/>
                     </StackPanel>
 
@@ -531,25 +532,25 @@
                             <!-- Click handlers, not commands: an async command disables its button while it
                                  runs, and these buttons hold focus while they do (as Delete on Contacts). -->
                             <Button x:Name="SaveSentToContactButton"
-                                    Content="_Save to Contacts"
+                                    Content="{x:Static res:Strings.AddressBook_SaveToContacts}"
                                     Click="SaveSentToContact_Click"
                                     IsEnabled="{Binding HasSelectedPerson}"
-                                    AutomationProperties.Name="Save selected person to contacts"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_SaveToContactsName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="34"/>
                             <Button x:Name="ForgetSentToButton"
-                                    Content="_Forget"
+                                    Content="{x:Static res:Strings.AddressBook_Forget}"
                                     Click="ForgetSentTo_Click"
                                     IsEnabled="{Binding HasSelectedPerson}"
-                                    AutomationProperties.Name="Forget selected person"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_ForgetName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="35"/>
                             <Button x:Name="ForgetAllSentToButton"
-                                    Content="Forget _All…"
+                                    Content="{x:Static res:Strings.AddressBook_ForgetAll}"
                                     Click="ForgetAllSentTo_Click"
-                                    AutomationProperties.Name="Forget everyone"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_ForgetAllName}"
                                     MinWidth="60" Margin="0,0,4,0" TabIndex="36"/>
                             <Border Margin="0,0,4,0"/>
-                            <Button Content="Close"
-                                    AutomationProperties.Name="Close address book"
+                            <Button Content="{x:Static res:Strings.AddressBook_Close}"
+                                    AutomationProperties.Name="{x:Static res:Strings.AddressBook_CloseName}"
                                     MinWidth="60" TabIndex="37"
                                     Click="Close_Click"/>
                         </StackPanel>
@@ -561,7 +562,7 @@
                               ItemsSource="{Binding People}"
                               SelectedItem="{Binding SelectedPerson}"
                               SelectionMode="Single"
-                              AutomationProperties.Name="People I've sent to"
+                              AutomationProperties.Name="{x:Static res:Strings.AddressBook_SentToListName}"
                               AutomationProperties.HelpText="{Binding Notice}"
                               IsTextSearchEnabled="True"
                               TextSearch.TextPath="TypeAheadText"
