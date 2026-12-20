@@ -462,6 +462,11 @@ public class LocalizationTests
         [("MessageWindow.xaml", nameof(Strings.MainWindow_ToName))] = "the message's recipients",
         [("MessageWindow.xaml", nameof(Strings.MainWindow_CcName))] = "the message's Cc recipients",
         [("MessageWindow.xaml", nameof(Strings.MainWindow_DateName))] = "the message's date",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_SummaryName))] = "the summary the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_WhatHappenedName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_WhatExpectedName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBug_StepsName))] = "the text the user types",
+        [("ReportBugWindow.xaml", nameof(Strings.ReportBugVm_PublicNotice))] = "the preview's text, the report built from the fields, sent in English",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_RuleName))] = "the rule name the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SenderContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SubjectContains))] = "the text the user types",
@@ -634,6 +639,7 @@ public class LocalizationTests
     internal static readonly string[] LocalizedXamlPaths =
     [
         "Controls/TokenizedAddressBox.xaml",
+        "Views/AboutDialog.xaml",
         "Views/AccountManagerDialog.xaml",
         "Views/AddAccountDialog.xaml",
         "Views/AddSharedMailboxWindow.xaml",
@@ -651,10 +657,14 @@ public class LocalizationTests
         "Views/MessageWindow.xaml",
         "Views/NewFolderDialog.xaml",
         "Views/RenameFolderWindow.xaml",
+        "Views/ReportBugWindow.xaml",
         "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Views/SpellCheckDialog.xaml",
+        "Views/TutorialOverlay.xaml",
         "Views/UnifiedRulesWindow.xaml",
+        "Views/UpdateDialog.xaml",
+        "Views/UpdateInstalledDialog.xaml",
         "Styles/ThemedControls.xaml",
     ];
 
