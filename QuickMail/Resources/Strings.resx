@@ -48,6 +48,10 @@
     <value>Cancel</value>
     <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows.</comment>
   </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+    <comment>An OK button. No access key: Enter is its key, as in Windows' own dialogs. Used by the Image Description window (puts the picture in with its description) and the Insert Link window (inserts the link).</comment>
+  </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
        unique among the controls visible at once. Keys ending in Name are the screen reader name of a
@@ -12444,7 +12448,7 @@
   </data>
   <data name="ForwardAttachment_PropertiesTitle" xml:space="preserve">
     <value>Attachment Properties</value>
-    <comment>Include Attachments window: title of the box Alt+Enter shows for the focused attachment.</comment>
+    <comment>Include Attachments window: title of the box Alt+Enter shows for the focused attachment. AttachmentPropertiesBuilder shows the same title; reuse this key when it is converted.</comment>
   </data>
   <data name="ForwardAttachment_PropertiesFileName" xml:space="preserve">
     <value>File name: {0}</value>
@@ -12538,10 +12542,6 @@
     <value>_Remove Image</value>
     <comment>Image Description window: button, shown only for a picture already in the message, that takes it out. The underscore marks the access key, which must be unique among these: Alternative text, Decorative image (no description), Shrink to 1600 pixels wide, Remove Image.</comment>
   </data>
-  <data name="ImageDescription_Ok" xml:space="preserve">
-    <value>OK</value>
-    <comment>Image Description window: button that puts the picture in with its description. No access key: Enter is its key.</comment>
-  </data>
   <data name="InsertLink_UrlLabel" xml:space="preserve">
     <value>_URL:</value>
     <comment>Insert Link window (from a new message): label of the box for the web or email address. The underscore marks the access key, which must be unique among these: URL, Display text.</comment>
@@ -12549,10 +12549,6 @@
   <data name="InsertLink_DisplayTextLabel" xml:space="preserve">
     <value>_Display text:</value>
     <comment>Insert Link window: label of the box for the words the link shows. The underscore marks the access key, which must be unique among these: URL, Display text.</comment>
-  </data>
-  <data name="InsertLink_Ok" xml:space="preserve">
-    <value>OK</value>
-    <comment>Insert Link window: button that inserts the link. No access key: Enter is its key.</comment>
   </data>
   <data name="MarkdownPreview_Title" xml:space="preserve">
     <value>{0} — Preview — QuickMail</value>

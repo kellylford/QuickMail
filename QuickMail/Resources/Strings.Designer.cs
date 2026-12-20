@@ -3667,6 +3667,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to OK.
+        /// </summary>
+        public static string Common_Ok {
+            get {
+                return ResourceManager.GetString("Common_Ok", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Add Attachments….
         /// </summary>
         public static string Compose_AddAttachmentsMenu {
@@ -8536,15 +8545,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to OK.
-        /// </summary>
-        public static string ImageDescription_Ok {
-            get {
-                return ResourceManager.GetString("ImageDescription_Ok", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Image Properties.
         /// </summary>
         public static string ImageDescription_PropertiesTitle {
@@ -8595,15 +8595,6 @@ namespace QuickMail.Resources {
         public static string InsertLink_DisplayTextLabel {
             get {
                 return ResourceManager.GetString("InsertLink_DisplayTextLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to OK.
-        /// </summary>
-        public static string InsertLink_Ok {
-            get {
-                return ResourceManager.GetString("InsertLink_Ok", resourceCulture);
             }
         }
         

@@ -112,6 +112,24 @@ public class ComposeDialogsTextTests
         Assert.DoesNotContain("No content to preview.", untitled, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TheEmptyMessageLineIsEncodedOnce()
+    {
+        // A translation may hold & or <; it must reach the page as text, encoded exactly once.
+        var line = MarkdownPreviewWindow.EmptyBodyHtml("Niets & <niks> \"hier\"");
+        Assert.Contains(">Niets &amp; &lt;niks&gt; &quot;hier&quot;</p>", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("<niks>", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("&amp;amp;", line, StringComparison.Ordinal);
+
+        // And the page uses that line, under any UI language.
+        foreach (var culture in new[] { "en-US", UiLanguage.PseudoLocale })
+        {
+            var (html, expected) = With(culture, () => (MarkdownPreviewWindow.BuildHtml("x", "", null),
+                MarkdownPreviewWindow.EmptyBodyHtml(Strings.MarkdownPreview_NoContent)));
+            Assert.Contains(expected, html, StringComparison.Ordinal);
+        }
+    }
+
     // ── Every window ─────────────────────────────────────────────────────────
 
     [Fact]
@@ -142,25 +160,46 @@ public class ComposeDialogsTextTests
 
     public static TheoryData<string, int> CodeBehind => new()
     {
-        // File, and how many palette titles or announcements it words from Strings at least.
+        // File, and how many texts it words straight from Strings at least.
         { "FormattingListWindow.xaml.cs", 0 },
         { "ForwardAttachmentDialogWindow.xaml.cs", 0 },
-        { "GrabAddressesDialog.xaml.cs", 3 },
-        { "ImageDescriptionDialog.xaml.cs", 0 },
+        { "GrabAddressesDialog.xaml.cs", 3 },     // three announcements
+        { "ImageDescriptionDialog.xaml.cs", 1 },  // the Image Properties title
         { "InsertLinkDialog.xaml.cs", 0 },
-        { "MarkdownPreviewWindow.xaml.cs", 2 },
+        { "MarkdownPreviewWindow.xaml.cs", 3 },   // two palette titles and the link box
         { "TemplatePickerWindow.xaml.cs", 0 },
     };
 
+    // Where text goes: a palette title or description, an announcement, a Title, Content or Text
+    // set in code, and the text of a message box.
+    private const string TextSite =
+        @"(?:\btitle:|\bdescription:|Announce\(this,|\b(?:Title|Content|Text)\s*=(?!=)|(?:SafeModal\.MessageBox|MessageBox\.Show)\(\s*this,)\s*";
+
+    private static readonly Regex Literal = new(TextSite + @"[$@]*""");
+
+    [Theory]
+    [InlineData("title: \"Close\"", true)]
+    [InlineData("Announce(this, $\"{n} saved\"", true)]
+    [InlineData("Title = \"Image Properties\";", true)]
+    [InlineData("ShrinkBox.Content = $\"_Shrink to {w}\";", true)]
+    [InlineData("FileText.Text = @\"x\";", true)]
+    [InlineData("SafeModal.MessageBox(this, \"Could not open the link.\", \"QuickMail\"", true)]
+    [InlineData("MessageBox.Show(\r\n            this,\r\n            \"File name\"", true)]
+    [InlineData("Title = Strings.ImageDescription_PropertiesTitle;", false)]
+    [InlineData("if (Title == \"x\")", false)]
+    [InlineData("ContentType = \"application/pdf\"", false)]
+    [InlineData("SafeModal.MessageBox(this, Strings.MarkdownPreview_CouldNotOpenLink, \"QuickMail\"", false)]
+    public void TheScanFindsEnglishAtEachTextSite(string code, bool english) =>
+        Assert.Equal(english, Literal.IsMatch(code));
+
     [Theory]
     [MemberData(nameof(CodeBehind))]
-    public void TheWindowsCodeTypesNoEnglishIntoTitlesDescriptionsOrAnnouncements(string file, int fromStrings)
+    public void TheWindowsCodeTypesNoEnglishWhereTextGoes(string file, int fromStrings)
     {
         var source = File.ReadAllText(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Views", file));
-        var literal = new Regex(@"(?:title:|description:|Announce\(this,)\s*[$@]*""");
-        var found = literal.Matches(source).Select(m => m.Value).ToList();
+        var found = Literal.Matches(source).Select(m => m.Value).ToList();
         Assert.True(found.Count == 0, $"English typed into {file}: " + string.Join(", ", found));
-        var worded = Regex.Count(source, @"(?:title:|description:|Announce\(this,)\s*(?:Strings\.|StringsHelper\.)");
-        Assert.True(worded >= fromStrings, $"The scan is not seeing {file}'s titles and announcements ({worded} found).");
+        var worded = Regex.Count(source, TextSite + @"(?:Strings\.|StringsHelper\.)");
+        Assert.True(worded >= fromStrings, $"The scan is not seeing {file}'s text ({worded} found).");
     }
 }

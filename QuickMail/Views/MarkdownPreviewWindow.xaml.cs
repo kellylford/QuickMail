@@ -360,11 +360,15 @@ public partial class MarkdownPreviewWindow : Window, IParksMessageBodyFocus
 
     // ── HTML builder ─────────────────────────────────────────────────────────
 
+    /// <summary>The line shown in place of an empty message, <paramref name="text"/> encoded once.</summary>
+    internal static string EmptyBodyHtml(string text) =>
+        "<p style=\"color:var(--text-muted);font-style:italic;\">" + System.Net.WebUtility.HtmlEncode(text) + "</p>";
+
     internal static string BuildHtml(string? subject, string fragment, string? themeCss)
     {
         var isEmpty = string.IsNullOrWhiteSpace(fragment);
         var body = isEmpty
-            ? "<p style=\"color:var(--text-muted);font-style:italic;\">" + System.Net.WebUtility.HtmlEncode(Strings.MarkdownPreview_NoContent) + "</p>"
+            ? EmptyBodyHtml(Strings.MarkdownPreview_NoContent)
             : fragment;
 
         var titleText = string.IsNullOrWhiteSpace(subject)
