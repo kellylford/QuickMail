@@ -1273,24 +1273,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Alt+M.
-        /// </summary>
-        public static string Compose_AltMKeys {
-            get {
-                return ResourceManager.GetString("Compose_AltMKeys", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Alt+U.
-        /// </summary>
-        public static string Compose_AltUKeys {
-            get {
-                return ResourceManager.GetString("Compose_AltUKeys", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to _Announce Formatting.
         /// </summary>
         public static string Compose_AnnounceFormattingMenu {

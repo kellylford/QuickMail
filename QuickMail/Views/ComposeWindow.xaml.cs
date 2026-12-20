@@ -56,6 +56,11 @@ public partial class ComposeWindow : Window
     // use to steal focus to the menu bar after our handler returns.
     private bool _suppressNextMenuActivation;
 
+    // The keys of the Subject and From labels' access keys, read from the labels themselves so a
+    // translation that marks another letter moves the handling with it (#1313).
+    private Key? _subjectAccessKey;
+    private Key? _fromAccessKey;
+
     // Last block type announced while navigating in HTML mode (e.g. "Heading 2", "Normal text").
     // Used to suppress repeat announcements when the caret stays on the same paragraph type.
     private string? _lastAnnouncedBlockType;
@@ -100,6 +105,7 @@ public partial class ComposeWindow : Window
         _themeService = themeService;
         InitializeComponent();
         DataContext = vm;
+        WireLabelAccessKeys();
 
         // Spell-check is turned on in code (not via SpellCheck.IsEnabled in XAML) and
         // deferred to Background priority — see EnableSpellCheckDeferred for why (#181).
@@ -731,21 +737,21 @@ public partial class ComposeWindow : Window
             e.Handled = true;
             return;
         }
-        else if (e.SystemKey == Key.U && (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+        else if (e.SystemKey == _subjectAccessKey && (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
         {
             SubjectBox.Focus();
             SubjectBox.SelectAll();
             e.Handled = true;
             _suppressNextMenuActivation = true;
-            LogService.Debug("[AltMenu] Alt+U handled; arming suppress");
+            LogService.Debug("[AltMenu] Subject access key handled; arming suppress");
         }
-        else if (e.SystemKey == Key.M && (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+        else if (e.SystemKey == _fromAccessKey && (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
         {
             FromCombo.Focus();
             FromCombo.IsDropDownOpen = true;
             e.Handled = true;
             _suppressNextMenuActivation = true;
-            LogService.Debug("[AltMenu] Alt+M handled; arming suppress");
+            LogService.Debug("[AltMenu] From access key handled; arming suppress");
         }
         else if (e.SystemKey == Key.Y && (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
         {
@@ -770,6 +776,20 @@ public partial class ComposeWindow : Window
             if ((modifiers & ModifierKeys.Alt) != 0)
                 _suppressNextMenuActivation = true;
         }
+    }
+
+    /// <summary>
+    /// Takes the Subject and From access keys from their labels' text, for the Alt+letter handling
+    /// in Window_PreviewKeyDown and for what a screen reader is told the key is.
+    /// </summary>
+    private void WireLabelAccessKeys()
+    {
+        var subject = SubjectLabel.Content as string;
+        var from = FromLabel.Content as string;
+        _subjectAccessKey = LabelAccessKey.KeyOf(subject);
+        _fromAccessKey = LabelAccessKey.KeyOf(from);
+        System.Windows.Automation.AutomationProperties.SetAcceleratorKey(SubjectBox, LabelAccessKey.GestureOf(subject) ?? string.Empty);
+        System.Windows.Automation.AutomationProperties.SetAcceleratorKey(FromCombo, LabelAccessKey.GestureOf(from) ?? string.Empty);
     }
 
     // Belt-and-suspenders: if the WndProc hook above didn't eat the Alt key release
@@ -1351,7 +1371,7 @@ public partial class ComposeWindow : Window
             RunBlockEdit(() => removed = RichTextBlockEditing.RemoveQuote(para, para));
             if (!removed) return false;
             var depth = RichTextDocumentConverter.QuoteDepth(para);
-            AnnounceFormatting(depth == 0 ? Strings.ComposeFormat_QuoteOff : BlockLabels.WithQuote(Strings.ComposeFormat_NormalText, depth));
+            AnnounceFormatting(depth == 0 ? Strings.ComposeFormat_QuoteOff : BlockLabels.WithQuote(Strings.ComposeFormat_NormalText, depth, plainParagraph: true));
             return true;
         }
 
@@ -2433,8 +2453,9 @@ public partial class ComposeWindow : Window
     internal static string BlockTypeLabel(Paragraph? para)
     {
         string label;
+        var plain = false;
         if (para is null)
-            label = Strings.ComposeFormat_NormalText;
+            (label, plain) = (Strings.ComposeFormat_NormalText, true);
         else if (RichTextBlockEditing.HeadingLevel(para) is > 0 and var level)
             label = StringsHelper.Format(Strings.ComposeFormat_Heading, level);
         else if (RichTextDocumentConverter.IsPreTag(para.Tag as string))
@@ -2447,8 +2468,8 @@ public partial class ComposeWindow : Window
             label = depth > 1 ? StringsHelper.Format(Strings.ComposeFormat_ListItemLevel, kind, depth) : kind;
         }
         else
-            label = Strings.ComposeFormat_NormalText;
-        return BlockLabels.WithQuote(label, RichTextDocumentConverter.QuoteDepth(para));
+            (label, plain) = (Strings.ComposeFormat_NormalText, true);
+        return BlockLabels.WithQuote(label, RichTextDocumentConverter.QuoteDepth(para), plain);
     }
 
     /// <summary>Shows the caret paragraph's style in the Paragraph style box, without applying anything.</summary>

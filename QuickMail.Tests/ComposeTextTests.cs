@@ -102,7 +102,7 @@ public class ComposeTextTests
     [InlineData("Heading 2", 1, "Heading 2, quote")]
     [InlineData("Bullet list item", 3, "Bullet list item, quote level 3")]
     public void ABlockInAQuoteIsNamedAsBefore(string label, int depth, string expected) =>
-        Assert.Equal(expected, English(() => BlockLabels.WithQuote(label, depth)));
+        Assert.Equal(expected, English(() => BlockLabels.WithQuote(label, depth, plainParagraph: label == "Normal text")));
 
     [Fact]
     public void MarkdownFormattingIsDescribedAsBefore()
@@ -115,20 +115,82 @@ public class ComposeTextTests
 
     // The Paragraph Style menu's check mark was read from the spoken label ("Heading 3"), which is now
     // in the UI language; it is read from the Markdown instead, with the same results.
+    // Caret -1 means the end of the text.
     [Theory]
-    [InlineData("plain line", 0)]
-    [InlineData("### Title", 3)]
-    [InlineData("> ### Title", 3)]
-    [InlineData("> quoted", 7)]
-    [InlineData("> > deeper", 7)]
-    [InlineData("- item", -1)]
-    [InlineData("> - item", -1)]
-    [InlineData("```\ncode\n```", -1)]
-    public void TheParagraphStyleAtTheCaretComesFromTheMarkdown(string text, int expected)
+    [InlineData("plain line", -1, 0)]
+    [InlineData("", -1, 0)]
+    [InlineData("### Title", -1, 3)]
+    [InlineData("a\r\n## b", -1, 2)]
+    [InlineData("> ### Title", -1, 3)]
+    [InlineData("> quoted", -1, 7)]
+    [InlineData("> > deeper", -1, 7)]
+    [InlineData("- item", -1, -1)]
+    [InlineData("> - item", -1, -1)]
+    [InlineData("```\ncode\n```", 5, -1)]     // inside the code
+    [InlineData("```\ncode\n```", -1, -1)]    // on the closing fence
+    [InlineData("```\ncode\n```", 0, 0)]      // on the opening fence: read as a plain line, as before
+    [InlineData("Title\n=====", 2, 0)]         // a setext heading is not recognized: a plain line, as before
+    [InlineData("Title\n=====", -1, 0)]
+    public void TheParagraphStyleAtTheCaretComesFromTheMarkdown(string text, int caret, int expected)
     {
-        var caret = text.Contains('\n') ? text.IndexOf("code", StringComparison.Ordinal) + 1 : text.Length;
+        if (caret < 0) caret = text.Length;
         Assert.Equal(expected, MarkdownEditing.ParagraphStyleAt(text, caret));
         Assert.Equal(expected, With(UiLanguage.PseudoLocale, () => MarkdownEditing.ParagraphStyleAt(text, caret)));
+    }
+
+    // Alt+U and Alt+M were handled as fixed keys while the Subject and From labels' letters became
+    // translatable. The window now takes both keys, and the boxes' AcceleratorKey, from the labels.
+    [Fact]
+    public void TheSubjectAndFromKeysAreTheLabelsAccessKeys()
+    {
+        Assert.Equal(System.Windows.Input.Key.U, English(() => LabelAccessKey.KeyOf(Strings.Compose_SubjectLabel)));
+        Assert.Equal(System.Windows.Input.Key.M, English(() => LabelAccessKey.KeyOf(Strings.Compose_FromLabel)));
+        Assert.Equal("Alt+U", English(() => LabelAccessKey.GestureOf(Strings.Compose_SubjectLabel)));
+        Assert.Equal("Alt+M", English(() => LabelAccessKey.GestureOf(Strings.Compose_FromLabel)));
+
+        // The pseudo-locale keeps the underscore and the letter inside its brackets.
+        Assert.Equal(System.Windows.Input.Key.U, With(UiLanguage.PseudoLocale, () => LabelAccessKey.KeyOf(Strings.Compose_SubjectLabel)));
+        Assert.Equal(System.Windows.Input.Key.M, With(UiLanguage.PseudoLocale, () => LabelAccessKey.KeyOf(Strings.Compose_FromLabel)));
+    }
+
+    [Theory]
+    [InlineData("_Onderwerp:", System.Windows.Input.Key.O, "Alt+O")]
+    [InlineData("Afzen_der:", System.Windows.Input.Key.D, "Alt+D")]
+    [InlineData("Veld _2:", System.Windows.Input.Key.D2, "Alt+2")]
+    public void ATranslatedLabelMovesTheKeyWithIt(string label, System.Windows.Input.Key key, string gesture)
+    {
+        Assert.Equal(key, LabelAccessKey.KeyOf(label));
+        Assert.Equal(gesture, LabelAccessKey.GestureOf(label));
+    }
+
+    [Theory]
+    [InlineData("Van:")]          // no access key
+    [InlineData("a__b")]          // a doubled underscore is a literal one
+    [InlineData("")]
+    [InlineData(null)]
+    public void ALabelWithoutAUsableAccessKeyHandlesNoKey(string? label)
+    {
+        Assert.Null(LabelAccessKey.KeyOf(label));
+        Assert.Null(LabelAccessKey.GestureOf(label));
+    }
+
+    // A letter with no key of its own is left to WPF's access key handling, which still moves focus
+    // to the label's box; the box still reports the key.
+    [Fact]
+    public void AnAccentedAccessKeyIsReportedButNotHandledHere()
+    {
+        Assert.Null(LabelAccessKey.KeyOf("_\u00DCber:"));
+        Assert.Equal("Alt+\u00DC", LabelAccessKey.GestureOf("_\u00FCber:"));
+    }
+
+    [Fact]
+    public void TheComposeWindowNoLongerHardCodesTheSubjectAndFromKeys()
+    {
+        var code = System.IO.File.ReadAllText(System.IO.Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Views", "ComposeWindow.xaml.cs"));
+        Assert.DoesNotContain("e.SystemKey == Key.U", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("e.SystemKey == Key.M", code, StringComparison.Ordinal);
+        Assert.Contains("LabelAccessKey.KeyOf(subject)", code, StringComparison.Ordinal);
+        Assert.Contains("LabelAccessKey.KeyOf(from)", code, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -174,7 +236,8 @@ public class ComposeTextTests
         // each must come back with no English outside the brackets.
         var texts = With(UiLanguage.PseudoLocale, () => new[]
         {
-            BlockLabels.WithQuote(StringsHelper.Format(Strings.ComposeFormat_Heading, 2), 2),
+            BlockLabels.WithQuote(StringsHelper.Format(Strings.ComposeFormat_Heading, 2), 2, plainParagraph: false),
+            BlockLabels.WithQuote(Strings.ComposeFormat_NormalText, 2, plainParagraph: true),
             string.Join(" ", MarkdownEditing.DescribeFormattingParts("> - item", 4)),
             ComposeWindow.AddressCheckSummary(2, 0, 1),
             ComposeWindow.SpellingAnnouncement("teh", ["the"], true, "numbered"),

@@ -347,7 +347,6 @@
                       SelectedItem="{Binding SenderAccount, Mode=TwoWay}"
                       DisplayMemberPath="AccountLabel"
                       AutomationProperties.Name="{x:Static res:Strings.Compose_FromName}"
-                      AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_AltMKeys}"
                       AutomationProperties.HelpText="{x:Static res:Strings.Compose_FromHelp}"
                       Margin="0,4" TabIndex="0"
                       PreviewKeyDown="FromCombo_PreviewKeyDown"/>
@@ -393,7 +392,6 @@
                      Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.LabeledBy="{Binding ElementName=SubjectLabel}"
                      AutomationProperties.Name="{x:Static res:Strings.Compose_SubjectName}"
-                     AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_AltUKeys}"
                      IsInactiveSelectionHighlightEnabled="True"
                      Margin="0,4" TabIndex="4"/>
 

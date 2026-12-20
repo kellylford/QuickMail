@@ -7383,39 +7383,39 @@
   <!-- Compose window XAML (#1313). Labels carry their access key (the underscore); each comment names the controls or menu items its letter must differ from. Keys ending in Name are a control's screen reader name. -->
   <data name="Compose_FileMenu" xml:space="preserve">
     <value>_File</value>
-    <comment>Compose window: the File menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the File menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_EditMenu" xml:space="preserve">
     <value>_Edit</value>
-    <comment>Compose window: the Edit menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the Edit menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_ViewMenu" xml:space="preserve">
     <value>_View</value>
-    <comment>Compose window: the View menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the View menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_FormatMenu" xml:space="preserve">
     <value>F_ormat</value>
-    <comment>Compose window: the Format menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the Format menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_InsertMenu" xml:space="preserve">
     <value>_Insert</value>
-    <comment>Compose window: the Insert menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the Insert menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_ToolsMenu" xml:space="preserve">
     <value>_Tools</value>
-    <comment>Compose window: the Tools menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: the Tools menu on the menu bar. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_FromLabel" xml:space="preserve">
     <value>Fro_m:</value>
-    <comment>Compose window: label of the box choosing the account to send from. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: label of the box choosing the account to send from. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_SubjectLabel" xml:space="preserve">
     <value>S_ubject:</value>
-    <comment>Compose window: label of the Subject box. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: label of the Subject box. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_CancelButton" xml:space="preserve">
     <value>_Cancel</value>
-    <comment>Compose window: button at the bottom that closes the window, asking first about saving a draft. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel.</comment>
+    <comment>Compose window: button at the bottom that closes the window, asking first about saving a draft. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
   <data name="Compose_SendMenu" xml:space="preserve">
     <value>_Send</value>
@@ -7492,14 +7492,6 @@
   <data name="Compose_CtrlShiftPKeys" xml:space="preserve">
     <value>Ctrl+Shift+P</value>
     <comment>Compose window, Tools menu: the shortcut of Command Palette. Key names, as Windows shows them. Keep the keys themselves as written: other shortcuts are not translated yet.</comment>
-  </data>
-  <data name="Compose_AltMKeys" xml:space="preserve">
-    <value>Alt+M</value>
-    <comment>Compose window: the access key of the From box, as a screen reader reports it. It must match the letter marked in Compose_FromLabel. Key names, as Windows shows them.</comment>
-  </data>
-  <data name="Compose_AltUKeys" xml:space="preserve">
-    <value>Alt+U</value>
-    <comment>Compose window: the access key of the Subject box, as a screen reader reports it. It must match the letter marked in Compose_SubjectLabel. Key names, as Windows shows them.</comment>
   </data>
   <data name="Compose_PlainTextMenu" xml:space="preserve">
     <value>_Plain Text</value>
@@ -8135,11 +8127,11 @@
   </data>
   <data name="Compose_PicturesFileType" xml:space="preserve">
     <value>Pictures</value>
-    <comment>Compose window: file type in the Insert Image dialog. Windows shows it followed by the list of picture file patterns in parentheses.</comment>
+    <comment>Compose window: file type in the Insert Image dialog. Windows shows it followed by the list of picture file patterns in parentheses. Don't use the | character: it separates the parts of the file type list.</comment>
   </data>
   <data name="Compose_AllFilesType" xml:space="preserve">
     <value>All files</value>
-    <comment>Compose window: the catch-all file type in the Insert Image dialog. Windows shows it followed by "(*.*)".</comment>
+    <comment>Compose window: the catch-all file type in the Insert Image dialog. Windows shows it followed by "(*.*)". Don't use the | character: it separates the parts of the file type list.</comment>
   </data>
   <data name="Compose_AttachPictureInstead" xml:space="preserve">
     <value>Pictures can go in the message body only in Markdown or HTML mode. Attach the picture as a file instead?</value>

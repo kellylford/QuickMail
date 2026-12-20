@@ -316,6 +316,7 @@ public static class MarkdownEditing
         int caretInLine = Math.Clamp(caretIndex - lineStart, 0, line.Length);
 
         string block;
+        var plain = false;
         var content = line[QuotePrefixLength(line, out int quoteDepth)..];
         if (IsInsideFencedCodeBlock(text, lineStart))
             block = Strings.ComposeFormat_CodeBlock;
@@ -324,8 +325,8 @@ public static class MarkdownEditing
         else if (ListPrefixLength(content, out bool isOrdered) > 0)
             block = isOrdered ? Strings.ComposeFormat_NumberedListItem : Strings.ComposeFormat_BulletListItem;
         else
-            block = Strings.ComposeFormat_NormalText;
-        block = BlockLabels.WithQuote(block, quoteDepth);
+            (block, plain) = (Strings.ComposeFormat_NormalText, true);
+        block = BlockLabels.WithQuote(block, quoteDepth, plain);
 
         var bold = OddCountBefore(line, caretInLine, "**");
         var withoutBold = line.Replace("**", "\x01\x01"); // placeholder, keeps indices
