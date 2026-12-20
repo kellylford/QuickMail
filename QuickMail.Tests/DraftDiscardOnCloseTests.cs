@@ -505,4 +505,46 @@ public class DraftDiscardOnCloseTests
 
         Assert.Single(server.Drafts);
     }
+
+    [Fact]
+    public async Task NoWhileAFailedAutoSaveIsBeingKeptOfflineRemovesThatRow()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        outbox.DuringEnqueue = vm.DiscardAutoSavedCopy;   // No, while the row is being written
+        vm.Subject = "said no to this";
+
+        await vm.AutoSaveAsync();
+        await vm.PendingCloseWork;
+
+        var (_, _, _, _, row) = Assert.Single(outbox.Enqueued);
+        Assert.Contains(row, outbox.Removed);
+        Assert.Empty(outbox.Items);
+        Assert.Empty(outbox.Held);
+    }
+
+    [Fact]
+    public async Task ACleanCloseLeavesTheServerCopiesToANewerRowThatReplacesThem()
+    {
+        var server = new DraftsServer("orig");
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        var auto = server.Drafts.Single(d => d != "orig");
+        server.AppendFailure = Unreachable();
+        vm.Body = "edited offline";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        var row = Assert.Single(outbox.Items).Id;
+
+        vm.KeepAutoSavedCopy();
+        await vm.PendingCloseWork;
+
+        // The row replaces the auto-saved copy and removes the opened draft when it uploads.
+        Assert.Equal(["orig", auto], server.Drafts);
+        Assert.DoesNotContain(row, outbox.Removed);
+        Assert.Equal(auto, outbox.Composes[row].DraftMessageId);
+        Assert.Equal(["orig"], outbox.Composes[row].SupersededDraftIds);
+    }
 }

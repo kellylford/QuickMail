@@ -587,7 +587,7 @@ public partial class ComposeWindow : Window
             // A minimized one is restored first, so the question is not asked over nothing.
             if (IsVisible)
             {
-                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this);
                 Activate();
             }
             Close();

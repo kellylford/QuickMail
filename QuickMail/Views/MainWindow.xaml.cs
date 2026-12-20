@@ -832,7 +832,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!_explicitExit && (_exitInProgress || HasComposeWorkForExit()))
         {
             e.Cancel = true;
-            RequestExit();
+            // After this handler returns: the questions are modal, and must not run inside Closing.
+            if (!_exitInProgress) Dispatcher.BeginInvoke(new Action(RequestExit));
             return;
         }
         base.OnClosing(e);
@@ -936,7 +937,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             try { await Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork)).WaitAsync(left); }
             catch (TimeoutException)
             {
+                // A save that never answers (#781) must not hold every later exit too.
                 LogService.Log("Exit: draft clean-up after closing a message did not finish in time");
+                _closingComposeWindows.Clear();
                 break;
             }
         }
@@ -953,7 +956,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         composeVm.ForgetCachedDraftAction = _vm.ForgetRemovedDraftAsync;   // #1349
         composeVm.CloseRequested += window.Close;
         // Closing it hands activation back to the window the user opened it from.
-        ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
+        // During exit the next question, not the main window, is where focus goes.
+        ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood || _exitInProgress);
         _openComposeWindows.Add(window);
         window.Closed += (_, _) =>
         {

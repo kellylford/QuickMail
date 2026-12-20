@@ -450,7 +450,6 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         _draftFolderName    = model.DraftFolderName;
         _outboxId           = model.OutboxId;
         _outboxRowIsUsers   = model.OutboxId != null;
-        _outboxRowVersion   = _editVersion;
         _outboxRowReplaces  = NullIfEmpty(model.DraftMessageId);
         _carriedDraftIds.Clear();
         _carriedDraftIds.AddRange(model.SupersededDraftIds.Where(id => !string.IsNullOrEmpty(id)));
@@ -486,6 +485,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
         // Loading existing data (reply, forward, or re-opened draft) is not itself a dirty edit
         _isDirty = false;
+        // The row holds the message as it was just loaded.
+        _outboxRowVersion = _editVersion;
 
         var accounts = _accountService.LoadAccounts();
         SenderAccounts = new ObservableCollection<AccountModel>(accounts);
@@ -627,6 +628,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (!auto) _outboxRowIsUsers = true;
             _outboxRowVersion  = version;
             _outboxRowReplaces = NullIfEmpty(compose.DraftMessageId);
+            // No at "Save Draft?" came while this row was being written (#1349).
+            if (auto && !_outboxRowIsUsers && _autoCopyFate == AutoCopyFate.Discarded)
+            {
+                await ForgetLocalCopyAsync();
+                return true;
+            }
             if (_editVersion == version) _isDirty = false;
             // An abandoned server save that finished during the enqueue has been adopted as the
             // draft on the server (#781). This row replaces the id it was built with, not that one,
@@ -831,6 +838,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 try { timeoutCts.Cancel(); }
                 catch (AggregateException) { /* a registered callback threw; the save is abandoned either way */ }
                 AbandonedDraftSave = WatchAbandonedSaveAsync(upload, account.Id, serial, tag, sw, timeoutCts, linked);
+                TrackCloseWork(AbandonedDraftSave);
                 if (externalCt.IsCancellationRequested)
                 {
                     LogService.Log($"{tag}: abandoned after {sw.ElapsedMilliseconds} ms because the window is closing");
@@ -1224,12 +1232,12 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         var account = SenderAccount!;
         // This run's own token source: ResumeAutoSave may replace the field while it runs.
         var autoSaveCts = _autoSaveCts;
+        var run = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _autoSaveRun = run.Task;
         IsBusy = true;
         try
         {
-            var saving = SaveDraftCoreAsync(account, "auto", autoSaveCts.Token);
-            _autoSaveRun = saving;
-            await saving;
+            await SaveDraftCoreAsync(account, "auto", autoSaveCts.Token);
             // A row only auto-save wrote is superseded by this copy. The user's own row is not (#1349):
             // No at "Save Draft?" must still find it as it was.
             if (!_outboxRowIsUsers) await ForgetLocalCopyAsync();
@@ -1245,7 +1253,10 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("AutoSaveAsync: draft auto-save failed", ex);
-            if (ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: true))
+            // A close decided while this save ran settles the draft itself (#1349): keeping it on this
+            // computer now would bring back a message the user said No to.
+            if (_autoCopyFate == AutoCopyFate.Undecided && !autoSaveCts.IsCancellationRequested
+                && ShouldKeepLocally(ex) && await TryKeepDraftLocallyAsync(account, auto: true))
             {
                 AutoSaveText = $"Kept on this computer {DateTime.Now:t}";
                 if (!_localAutoSaveNoticed)
@@ -1265,6 +1276,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         finally
         {
             IsBusy = false;
+            run.SetResult();
         }
     }
 

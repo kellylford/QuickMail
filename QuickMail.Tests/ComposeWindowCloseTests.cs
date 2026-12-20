@@ -390,6 +390,31 @@ public class ComposeWindowCloseTests
     }
 
     [StaFact]
+    public void AutoSaveRunsAgainAfterCancelAtSaveDraft()
+    {
+        // Closing cancels auto-save before it asks; Cancel used to leave it off for good.
+        var (window, vm, outbox) = NewWindow(outboxAvailable: true);
+        window.ConfirmSaveOnClose = () => Task.FromResult<bool?>(null);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            window.Close();
+            DoEvents();
+            Assert.Equal(0, closed);
+            Assert.Empty(outbox.Enqueued);
+
+            vm.Subject = "still writing";
+            var tick = vm.AutoSaveAsync();
+            DoEvents();
+            Assert.True(tick.IsCompletedSuccessfully);
+
+            Assert.Single(outbox.Enqueued);   // the server is unreachable here, so it is kept locally
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
     public void ExitYesWhoseSaveWentNowhereStopsTheExit()
     {
         var (window, _, asked) = ExitWindow(answer: true, outboxAvailable: false);
