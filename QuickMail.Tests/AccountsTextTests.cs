@@ -374,6 +374,31 @@ public class DiagnosticsTextTests : IDisposable
     }
 
     [Fact]
+    public void ARefreshUnderTheComboBoxsWriteBackKeepsTheChosenAccountsEvents()
+    {
+        // Rebuilding FilterOptions makes the ComboBox drop its selection, and its TwoWay binding
+        // writes that null into SelectedFilter mid-Refresh. Mimic it: the chosen account must come
+        // back as a new item of the rebuilt list, still filtering the journal.
+        ConnectionJournal.Record(ConnectionEventKind.Pool, "Work", "h", "work-event");
+        ConnectionJournal.Record(ConnectionEventKind.Pool, "Home", "h", "home-event");
+        var vm = new ConnectionDiagnosticsViewModel(null, () => new[] { Account("Work", true), Account("Home", true) });
+        vm.FilterOptions.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                vm.SelectedFilter = null;
+        };
+
+        vm.SelectedFilter = vm.FilterOptions.Single(o => o.Account == "Home");
+        var before = vm.SelectedFilter;
+        vm.Refresh();
+
+        Assert.Equal("Home", vm.EventFilter);
+        Assert.Contains(vm.FilterOptions, o => ReferenceEquals(o, vm.SelectedFilter));
+        Assert.NotSame(before, vm.SelectedFilter);
+        Assert.Equal("home-event", Assert.Single(vm.Events).Phase);
+    }
+
+    [Fact]
     public void AnAccountNamedLikeTheAllChoiceIsFilteredToItself()
     {
         // The filter matches the account, not the label: an account named "All accounts" is one

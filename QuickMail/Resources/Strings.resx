@@ -66,11 +66,11 @@
   </data>
   <data name="AddAccount_EmailLabel" xml:space="preserve">
     <value>_Email address:</value>
-    <comment>Add Account: label of the email address box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the email address box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_PasswordLabel" xml:space="preserve">
     <value>Pass_word:</value>
-    <comment>Add Account: label of the password box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the password box. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_AppPasswordLinkName" xml:space="preserve">
     <value>Create an app password</value>
@@ -86,7 +86,7 @@
   </data>
   <data name="AddAccount_SyncContacts" xml:space="preserve">
     <value>Sync _contacts from this account</value>
-    <comment>Add Account: check box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SyncContactsName" xml:space="preserve">
     <value>Sync contacts from this account</value>
@@ -94,7 +94,7 @@
   </data>
   <data name="AddAccount_SyncCalendar" xml:space="preserve">
     <value>Sync ca_lendar from this account</value>
-    <comment>Add Account: check box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SyncCalendarName" xml:space="preserve">
     <value>Sync calendar from this account</value>
@@ -102,7 +102,7 @@
   </data>
   <data name="AddAccount_Advanced" xml:space="preserve">
     <value>Ad_vanced settings</value>
-    <comment>Add Account: heading of the section that opens to show server settings. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: heading of the section that opens to show server settings. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_AdvancedName" xml:space="preserve">
     <value>Advanced settings</value>
@@ -138,7 +138,7 @@
   </data>
   <data name="AddAccount_LoginUsernameLabel" xml:space="preserve">
     <value>Login _username:</value>
-    <comment>Add Account, Advanced settings: label of the box for a server login that is not the email address. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account, Advanced settings: label of the box for a server login that is not the email address. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_IncomingImapHeading" xml:space="preserve">
     <value>Incoming Mail (IMAP)</value>
@@ -146,7 +146,7 @@
   </data>
   <data name="AddAccount_ImapHostLabel" xml:space="preserve">
     <value>IMAP _host:</value>
-    <comment>Add Account: label of the incoming server name box. Same access key as POP3 host: only one is shown at a time. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the incoming server name box. Same access key as POP3 host: only one is shown at a time. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_ImapPortLabel" xml:space="preserve">
     <value>IMAP port:</value>
@@ -174,7 +174,7 @@
   </data>
   <data name="AddAccount_Pop3HostLabel" xml:space="preserve">
     <value>POP3 _host:</value>
-    <comment>Add Account: label of the incoming server name box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the incoming server name box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_Pop3PortLabel" xml:space="preserve">
     <value>POP3 port:</value>
@@ -194,7 +194,7 @@
   </data>
   <data name="AddAccount_Pop3KeepOnServer" xml:space="preserve">
     <value>_Keep mail on the server after downloading</value>
-    <comment>Add Account: POP3 check box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: POP3 check box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_OutgoingSmtpHeading" xml:space="preserve">
     <value>Outgoing Mail (SMTP)</value>
@@ -202,15 +202,15 @@
   </data>
   <data name="AddAccount_SmtpHostLabel" xml:space="preserve">
     <value>SMTP h_ost:</value>
-    <comment>Add Account: label of the outgoing server name box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the outgoing server name box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpPortLabel" xml:space="preserve">
     <value>SMTP po_rt:</value>
-    <comment>Add Account: label of the outgoing port box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the outgoing port box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpImplicitSsl" xml:space="preserve">
     <value>Implicit SSL on connect (port _465; uncheck for STARTTLS on port 587)</value>
-    <comment>Add Account: check box. The access key is on the 4 of 465. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: check box. The access key is on the 4 of 465. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SmtpImplicitSslName" xml:space="preserve">
     <value>SMTP implicit SSL on connect</value>
@@ -230,11 +230,11 @@
   </data>
   <data name="AddAccount_SignatureLabel" xml:space="preserve">
     <value>Si_gnature (plain text, appended to new messages):</value>
-    <comment>Add Account: label of the signature box. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: label of the signature box. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInMicrosoft" xml:space="preserve">
     <value>Sign in _with Microsoft…</value>
-    <comment>Add Account: button. Same access key as the Google one: only one is shown at a time. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: button. Same access key as the Google one: only one is shown at a time. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInMicrosoftName" xml:space="preserve">
     <value>Sign in with Microsoft</value>
@@ -242,7 +242,7 @@
   </data>
   <data name="AddAccount_SignInGoogle" xml:space="preserve">
     <value>Sign in _with Google…</value>
-    <comment>Add Account: button. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: button. Manage Accounts uses it too. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_SignInGoogleName" xml:space="preserve">
     <value>Sign in with Google</value>
@@ -254,7 +254,7 @@
   </data>
   <data name="AddAccount_ImportSettings" xml:space="preserve">
     <value>_Import Settings…</value>
-    <comment>Add Account, first run only: button. Its access key is named in AddAccount_ImportSettingsHint. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account, first run only: button. Its access key is named in AddAccount_ImportSettingsHint. Manage Accounts uses it too. In Manage Accounts its I is shared on purpose between Import Settings and Accept invalid certificates: Import Settings shows only while there are no accounts, when the settings form is empty and disabled. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_ImportSettingsName" xml:space="preserve">
     <value>Import settings</value>
@@ -270,7 +270,7 @@
   </data>
   <data name="AddAccount_TestConnection" xml:space="preserve">
     <value>_Test Connection</value>
-    <comment>Add Account: button. Manage Accounts uses it too. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Add Account: button. Manage Accounts uses it too. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AddAccount_TestConnectionName" xml:space="preserve">
     <value>Test connection</value>
@@ -11919,7 +11919,7 @@
   </data>
   <data name="AccountManager_RowDefault" xml:space="preserve">
     <value>{0} - default</value>
-    <comment>Manage Accounts, account list: the default account, as typed to find it and as a screen reader reads it. {0} is the account's name. Use the same words as AccountManager_DefaultMarker.</comment>
+    <comment>Manage Accounts, account list: the default account, as typed to find it and as a screen reader reads it. {0} is the account's name. Use the same words as AccountManager_DefaultMarker. Keep {0} at the start: typing the account's name finds it in the list.</comment>
   </data>
   <data name="AccountManager_RowShared" xml:space="preserve">
     <value>{0}, shared mailbox</value>
@@ -11955,7 +11955,7 @@
   </data>
   <data name="AccountManager_SharedNotify" xml:space="preserve">
     <value>Notify me of ne_w mail in this shared mailbox</value>
-    <comment>Manage Accounts, for a shared mailbox: check box. Only one of this and AddAccount_PasswordLabel is shown at a time. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Manage Accounts, for a shared mailbox: check box. In Manage Accounts its W is shared on purpose with Password, Sign in with Microsoft, Sign in with Google and Notify me of new mail: at most one of them shows at a time. A password account shows Password; a Microsoft or Google account shows its own sign-in button; a shared mailbox shows only Notify. In Manage Accounts, the underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AccountManager_ContactsHeading" xml:space="preserve">
     <value>Contacts</value>
@@ -11967,15 +11967,15 @@
   </data>
   <data name="AccountManager_ImapUseSsl" xml:space="preserve">
     <value>Use SSL (port _993)</value>
-    <comment>Manage Accounts, Advanced settings: check box for the IMAP server. The access key is on the 9. Only one of this and AccountManager_Pop3UseSsl is shown at a time. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Manage Accounts, Advanced settings: check box for the IMAP server. The access key is on the 9. Its 9 is shared on purpose with the other Use SSL check box (IMAP port 993, POP3 port 995): only the IMAP or the POP3 section shows, by the account's connection method. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AccountManager_Pop3UseSsl" xml:space="preserve">
     <value>Use SSL (port _995)</value>
-    <comment>Manage Accounts, Advanced settings: check box for the POP3 server. The access key is on the 9. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Manage Accounts, Advanced settings: check box for the POP3 server. The access key is on the 9. Its 9 is shared on purpose with the other Use SSL check box (IMAP port 993, POP3 port 995): only the IMAP or the POP3 section shows, by the account's connection method. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AccountManager_AcceptInvalidCerts" xml:space="preserve">
     <value>Accept _invalid certificates</value>
-    <comment>Manage Accounts, Advanced settings: check box for the incoming server, IMAP or POP3 (only one is shown at a time). The screen reader names are AccountManager_ImapAcceptInvalidName and AccountManager_Pop3AcceptInvalidName. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
+    <comment>Manage Accounts, Advanced settings: check box for the incoming server, IMAP or POP3 (only one is shown at a time). The screen reader names are AccountManager_ImapAcceptInvalidName and AccountManager_Pop3AcceptInvalidName. In Manage Accounts its I is shared on purpose between Import Settings and Accept invalid certificates: Import Settings shows only while there are no accounts, when the settings form is empty and disabled. The underscore marks the access key, which must be unique among these: New, Import Settings, Delete, Set Default, Add shared mailbox, Convert to Microsoft 365, Account name, Sender display name, Email address, Notify me of new mail, Password, Sync contacts, Sync calendar, Advanced settings, Login username, IMAP host, POP3 host, Use SSL, Accept invalid certificates, Keep mail on the server, SMTP host, SMTP port, Implicit SSL, Signature, Sign in with Microsoft, Sign in with Google, Save, Test Connection.</comment>
   </data>
   <data name="AccountManager_ImapAcceptInvalidName" xml:space="preserve">
     <value>IMAP accept invalid SSL certificates</value>
