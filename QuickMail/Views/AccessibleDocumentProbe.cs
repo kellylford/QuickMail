@@ -84,14 +84,17 @@ internal static class AccessibleDocumentProbe
             var render = FindDescendant(host, RenderWindowClass);
             if (render == IntPtr.Zero) return AccessibleDocumentState.NoRenderWindow;
             var root = AutomationElement.FromHandle(render);
-            var document = root.Current.ControlType == ControlType.Document
-                ? root
-                : root.FindFirst(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+            // Walked, not searched: FindFirst with a condition does not cross from the window's proxy
+            // (the "Chrome Legacy Window" pane) into Chromium's own provider, and finds nothing, while
+            // the tree walker and screen readers go straight to its Document child (measured in the VM).
+            var document = FindDocument(root, depth: 0);
             if (document is null) return AccessibleDocumentState.NoDocument;
-            if (!document.TryGetCurrentPattern(TextPattern.Pattern, out var pattern))
-                return AccessibleDocumentState.NoDocument;
-            var text = ((TextPattern)pattern).DocumentRange.GetText(4000);
+            // Chromium's tree reached through the MSAA proxy has no TextPattern; its text is in the
+            // names of the document's descendants, which is how a screen reader reading through MSAA
+            // sees it too.
+            var text = document.TryGetCurrentPattern(TextPattern.Pattern, out var pattern)
+                ? ((TextPattern)pattern).DocumentRange.GetText(4000)
+                : DescendantNames(document, 4000);
             return Holds(text, snippet) ? AccessibleDocumentState.Ready : AccessibleDocumentState.NotYet;
         }
         catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
@@ -99,6 +102,47 @@ internal static class AccessibleDocumentProbe
         {
             return AccessibleDocumentState.Error;
         }
+    }
+
+    /// <summary><paramref name="element"/> if it is a Document, else the first Document among its descendants, three levels down at most.</summary>
+    private static AutomationElement? FindDocument(AutomationElement element, int depth)
+    {
+        if (element.Current.ControlType == ControlType.Document) return element;
+        if (depth >= 3) return null;
+        var walker = TreeWalker.RawViewWalker;
+        for (var child = walker.GetFirstChild(element); child is not null; child = walker.GetNextSibling(child))
+        {
+            if (FindDocument(child, depth + 1) is { } found) return found;
+        }
+        return null;
+    }
+
+    /// <summary>The names of <paramref name="root"/>'s descendants in document order, up to <paramref name="max"/> characters or 400 elements.</summary>
+    private static string DescendantNames(AutomationElement root, int max)
+    {
+        var walker = TreeWalker.RawViewWalker;
+        var text = new System.Text.StringBuilder();
+        var stack = new System.Collections.Generic.Stack<AutomationElement>();
+        var child = walker.GetFirstChild(root);
+        var visited = 0;
+        while (child is not null && text.Length < max && visited < 400)
+        {
+            visited++;
+            var first = walker.GetFirstChild(child);
+            // Leaves only: a paragraph's name repeats the text of the text inside it.
+            if (first is null && child.Current.Name is { Length: > 0 } name) text.Append(name).Append(' ');
+            if (first is not null)
+            {
+                stack.Push(child);
+                child = first;
+                continue;
+            }
+            var next = walker.GetNextSibling(child);
+            while (next is null && stack.Count > 0)
+                next = walker.GetNextSibling(stack.Pop());
+            child = next;
+        }
+        return text.ToString();
     }
 
     private delegate bool EnumChildProc(IntPtr hwnd, IntPtr lParam);
