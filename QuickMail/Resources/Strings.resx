@@ -7953,7 +7953,7 @@
   </data>
   <data name="Compose_SpellingTitle" xml:space="preserve">
     <value>Spelling</value>
-    <comment>Compose window: title of the message box shown when Check Spelling finishes.</comment>
+    <comment>Compose window: title of the message box shown when Check Spelling finishes. Use the same words as SpellCheck_Title, the Spelling window's title.</comment>
   </data>
   <data name="Compose_NoMisspellingsFound" xml:space="preserve">
     <value>No misspellings found.</value>
