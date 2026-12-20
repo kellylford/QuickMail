@@ -76,6 +76,37 @@ public class MarkdownEditingTests
         Assert.Equal("~~gone~~", Apply("gone", edit));
     }
 
+    [Fact]
+    public void ToggleInlineUnderlineWrapsSelectionInPlusMarkersAndRendersAsUnderline()
+    {
+        const string text = "make this underlined please";
+        var edit = MarkdownEditing.ToggleInline(text, 5, 15, "++");   // "this underlined"
+        var result = Apply(text, edit);
+
+        Assert.Equal("make ++this underlined++ please", result);
+        Assert.True(edit.TurnedOn);
+        Assert.Equal(7, edit.SelectionStart);
+        Assert.Equal(15, edit.SelectionLength);
+        Assert.Contains("<ins>this underlined</ins>", new QuickMail.Services.MarkdownService().ToHtml(result), StringComparison.Ordinal);
+
+        // Pressed again on the same selection, the markers come off.
+        var off = MarkdownEditing.ToggleInline(result, edit.SelectionStart, edit.SelectionLength, "++");
+        Assert.False(off.TurnedOn);
+        Assert.Equal(text, Apply(result, off));
+    }
+
+    [Fact]
+    public void ToggleInlineUnderlineAtCaretInsertsEmptyPairAndRemovesItWhenPressedAgain()
+    {
+        var edit = MarkdownEditing.ToggleInline("hello ", 6, 0, "++");
+        var result = Apply("hello ", edit);
+        Assert.Equal("hello ++++", result);
+        Assert.Equal(8, edit.SelectionStart);
+
+        var off = MarkdownEditing.ToggleInline(result, 8, 0, "++");
+        Assert.Equal("hello ", Apply(result, off));
+    }
+
     // ── ToggleHeading ─────────────────────────────────────────────────────────
 
     [Fact]

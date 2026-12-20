@@ -2199,12 +2199,8 @@ public partial class ComposeWindow : Window
 
     private void ToggleUnderline()
     {
-        if (_vm.CurrentMode == ComposeMode.Markdown)
-        {
-            // Markdown has no underline and the pipeline blocks raw HTML.
-            AnnounceFormatting("Underline is not available in Markdown. Use HTML mode for underline.");
-            return;
-        }
+        // Markdown writes underline as ++text++ (Markdig's Inserted extra renders <ins>).
+        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("++", "Underline"); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleUnderline.Execute(null, RichBodyBox);
         var on = SelectionHasDecoration(TextDecorationLocation.Underline);

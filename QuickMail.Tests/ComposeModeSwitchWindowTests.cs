@@ -22,7 +22,7 @@ public class ComposeModeSwitchWindowTests
         + "<p>Kelly<br /><br /></p>";
 
     [StaFact]
-    public void StraySwitchToMarkdownAndBack_LeavesTheEditorAsItWas()
+    public void StraySwitchToMarkdownAndBackLeavesTheEditorAsItWas()
     {
         var (window, vm) = ComposeWindowSpellCheckTests.NewHeadlessComposeWindowWithVm(checkSpellingAsYouType: false);
         try
@@ -57,7 +57,7 @@ public class ComposeModeSwitchWindowTests
     }
 
     [StaFact]
-    public void TypingInMarkdown_IsConvertedOnTheWayBack()
+    public void TypingInMarkdownIsConvertedOnTheWayBack()
     {
         var (window, vm) = ComposeWindowSpellCheckTests.NewHeadlessComposeWindowWithVm(checkSpellingAsYouType: false);
         try
@@ -81,6 +81,39 @@ public class ComposeModeSwitchWindowTests
             Assert.Contains("P.S. <u>late</u>", html);
             Assert.Contains("<u>Bob</u>", html);
             Assert.Contains("width=\"320\"", html);
+        }
+        finally { window.Close(); }
+    }
+
+    [StaFact]
+    public void UnderlineInMarkdownWrapsTheSelectionInPlusMarkers()
+    {
+        var (window, vm) = ComposeWindowSpellCheckTests.NewHeadlessComposeWindowWithVm(checkSpellingAsYouType: false);
+        try
+        {
+            var bodyBox = window.FindName("BodyBox") as TextBox;
+            Assert.NotNull(bodyBox);
+            window.Show();
+            vm.SetMode(ComposeMode.Markdown);
+            window.UpdateLayout();
+            bodyBox!.Text = "Please read this today";
+            bodyBox.Select(7, 10);   // "read this"
+
+            var registry = typeof(QuickMail.Views.ComposeWindow)
+                .GetField("_registry", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .GetValue(window) as QuickMail.Services.CommandRegistry;
+            Assert.NotNull(registry);
+            var underline = registry!.FindById("compose.toggleUnderline");
+            Assert.NotNull(underline);
+            Assert.True(underline!.IsAvailable?.Invoke() ?? true);
+            underline.Execute();
+
+            Assert.Equal("Please ++read this++ today", bodyBox.Text);
+            Assert.Equal("Please ++read this++ today", vm.Body);
+            Assert.Equal("read this", bodyBox.SelectedText);
+
+            underline.Execute();
+            Assert.Equal("Please read this today", bodyBox.Text);
         }
         finally { window.Close(); }
     }

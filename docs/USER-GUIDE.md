@@ -1491,7 +1491,7 @@ A web address typed as plain text in HTML mode (one starting with `https://` or 
 |---------|----------|
 | Bold | `Ctrl+B` |
 | Italic | `Ctrl+I` |
-| Underline (HTML only) | `Ctrl+U` |
+| Underline | `Ctrl+U` |
 | Strikethrough | `Ctrl+Shift+X` |
 | Normal text | `Ctrl+Alt+0` |
 | Heading 1 to 6 | `Ctrl+Alt+1` to `Ctrl+Alt+6` |
@@ -1507,7 +1507,7 @@ A web address typed as plain text in HTML mode (one starting with `https://` or 
 
 **Nested lists:** In a list, press **Tab** to indent an item (creating a sub-list); press **Shift+Tab** to dedent.
 
-In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. The Underline command works in HTML mode only, and QuickMail says so if you try it in Markdown; to underline in Markdown, type `++` on each side of the text. Each command says what it did, for example "Bold on" or "Bullet list off".
+In Markdown mode these commands type the Markdown for you: `**` for bold, `*` for italic, `++` for underline, `~~` for strikethrough, `- ` or `1. ` for lists, and `[text](address)` for a link. With text selected, a command wraps or unwraps it; with nothing selected, it puts in an empty pair and leaves the cursor between them. Each command says what it did, for example "Bold on" or "Bullet list off".
 
 Every compose action is also on the menu bar, which you reach with **Alt** or **F10**: **File** (Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close), **Edit**, **View** (the three modes, with the current one checked, and Preview), **Format**, **Insert** (Link, Image, Image Properties), and **Tools** (Check Spelling, Next and Previous Misspelling, Toggle Spelling Announcements, Address Book, Check Addresses, Command Palette). Format items are unavailable in Plain Text mode.
 
@@ -3275,7 +3275,7 @@ Every announcement is optional and controlled by the settings above. No custom s
 | `F8` | Open preview (Markdown and HTML) |
 | `Ctrl+B` | Bold |
 | `Ctrl+I` | Italic |
-| `Ctrl+U` | Underline (HTML only) |
+| `Ctrl+U` | Underline |
 | `Ctrl+Shift+X` | Strikethrough |
 | `Ctrl+Alt+0` | Normal text |
 | `Ctrl+Alt+1` to `Ctrl+Alt+6` | Heading 1 to 6 |

@@ -80,7 +80,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsSpellNavAvailable))]
     private ComposeMode _currentMode = ComposeMode.PlainText;
 
-    /// <summary>True in HTML mode — some formatting (underline) is HTML-only.</summary>
+    /// <summary>True in HTML mode.</summary>
     public bool IsHtmlMode => CurrentMode == ComposeMode.Html;
 
     /// <summary>True in Markdown mode — drives preview availability.</summary>
