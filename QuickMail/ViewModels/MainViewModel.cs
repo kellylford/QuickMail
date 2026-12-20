@@ -2315,8 +2315,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Say what did change — saved views, the startup folder — when it changes. A later launch finds those
             // already done and has nothing new to say, so this is heard once, not at every launch.
             var changed = report.Summary();
+            var logged = report.LogText();
             LogService.Log($"Conversion of {account.AccountLabel} to Microsoft 365 is waiting for its client-side rules, which can't be read."
-                           + (changed.Length > 0 ? $" Already updated: {changed}." : string.Empty));
+                           + (logged.Length > 0 ? $" Already updated: {logged}." : string.Empty));
             if (changed.Length > 0)
                 Announce(StringsHelper.Format(Strings.MainVm_ConvertedExceptRules, account.AccountLabel, changed),
                          AnnouncementCategory.Result);

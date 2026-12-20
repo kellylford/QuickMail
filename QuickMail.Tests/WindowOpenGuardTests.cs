@@ -553,7 +553,7 @@ public class FailureReportTests
         var owner = new Window();
         try
         {
-            FailureReport.ShowCore(FailureReport.WindowFailed("reply window"),
+            FailureReport.ShowCore(FailureReport.WindowFailed(ReportedWindow.Reply),
                 new InvalidOperationException("outer", new FormatException("inner cause")), owner,
                 (o, text) => { shownOver = o; shownText = text; });
 
@@ -629,7 +629,7 @@ public class ComposeOpenCallSiteTests
         Assert.Contains("WindowOpenGuard.Open(", deferred, StringComparison.Ordinal);
         Assert.Contains("ReportWindowOpenFailure(", deferred, StringComparison.Ordinal);
         Assert.Contains("beforeClose: SkipSaveDraftPrompt", deferred, StringComparison.Ordinal);
-        Assert.Contains("ComposeWindowName(", deferred, StringComparison.Ordinal);
+        Assert.Contains("ComposeReportedWindow(", deferred, StringComparison.Ordinal);
         AssertEveryComposeWindowIsBuiltInTheGuard(method, deferred);
         // Nothing of the open is left outside the delegate.
         Assert.DoesNotContain("new ComposeWindow", method[..invoke], StringComparison.Ordinal);
@@ -655,7 +655,7 @@ public class ComposeOpenCallSiteTests
     [InlineData(ComposeKind.EditDraft, "draft window")]
     public void AComposeWindowIsNamedForWhatItWrites_NotAsTheMessageWindow(ComposeKind kind, string expected)
     {
-        Assert.Equal(expected, MainWindow.ComposeWindowName(kind));
+        Assert.Equal(expected, FailureReport.LogName(MainWindow.ComposeReportedWindow(kind)));
     }
 
     /// <summary>Each deferred helper defers AND reports: a bare InvokeAsync would hide the failure again.</summary>
@@ -706,7 +706,7 @@ public class ComposeOpenCallSiteTests
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-s\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-p\"", "RelayCommandFromBody(")]
     [InlineData("MainWindow.xaml.cs", "msg == \"f12\"", "RelayCommandFromBody(")]
-    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-p\"", "DeferWindowOpen(\"command palette\"")]
+    [InlineData("MainWindow.xaml.cs", "msg == \"ctrl-shift-p\"", "DeferWindowOpen(ReportedWindow.CommandPalette")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-w\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-s\":", "RelayGesture(")]
     [InlineData("MessageWindow.xaml.cs", "case \"ctrl-p\":", "RelayGesture(")]

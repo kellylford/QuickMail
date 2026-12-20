@@ -64,6 +64,45 @@ public static class UiLanguage
         return windows.TwoLetterISOLanguageName == "en" ? null : CultureInfo.GetCultureInfo("en");
     }
 
+    /// <summary>
+    /// Runs <paramref name="text"/> with the UI culture following Windows would give, for what is worded
+    /// before <see cref="Apply"/> has run: --help, a bad --profileDir, a missing WebView2 Runtime, a failed
+    /// start. Until then the UI culture is the Windows display language as it is, and ResourceManager
+    /// would show a translation built into the app but not yet offered. The setting itself can't be read
+    /// yet (the profile isn't known), so a language chosen in Settings isn't used here. After Apply this
+    /// changes nothing: every language Apply leaves in place is offered. Word the text inside the
+    /// callback and show it at once; nothing worded here may be kept.
+    /// <para>
+    /// The culture is changed only inside a copy of the execution context, which is dropped when the
+    /// callback returns or throws. Setting the culture back by hand would leave an explicit value in the
+    /// context: work queued after it would keep the Windows language instead of following the
+    /// <see cref="CultureInfo.DefaultThreadCurrentUICulture"/> Apply sets, and Apply would record
+    /// whatever was set back.
+    /// </para>
+    /// </summary>
+    public static T BeforeApply<T>(Func<T> text)
+    {
+        var gated = FollowingWindows(CultureInfo.CurrentUICulture, Available);
+        if (gated is null) return text();
+        // Null only when flow is suppressed, which nothing at startup does; then there is no context to
+        // copy, and the value is set back by hand instead.
+        var context = ExecutionContext.Capture();
+        if (context is null)
+        {
+            var windows = CultureInfo.CurrentUICulture;
+            CultureInfo.CurrentUICulture = gated;
+            try { return text(); }
+            finally { CultureInfo.CurrentUICulture = windows; }
+        }
+        T result = default!;
+        ExecutionContext.Run(context, _ =>
+        {
+            CultureInfo.CurrentUICulture = gated;
+            result = text();
+        }, null);
+        return result;
+    }
+
     /// <summary>True when following Windows pinned the UI to English (see <see cref="FollowingWindows"/>).</summary>
     public static bool PinnedToEnglish { get; private set; }
 

@@ -909,7 +909,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (!_vm.IsAccountReady(act.AccountId)) return;
 
         _pendingActivation = null;
-        _ = ReportOpenFailureAsync(OpenMessageByIdentityAsync(act.AccountId, act.Folder, act.MessageId), "message");
+        _ = ReportOpenFailureAsync(OpenMessageByIdentityAsync(act.AccountId, act.Folder, act.MessageId), ReportedWindow.Message);
     }
 
     /// <summary>
@@ -2710,7 +2710,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         else if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.P)
         {
             if (ReferenceEquals(e.OriginalSource, MessageBody))
-                DeferWindowOpen("command palette", () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
+                DeferWindowOpen(ReportedWindow.CommandPalette, () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
                     DispatcherPriority.Input, over: this);
             else OpenCommandPalette();
             e.Handled = true;
@@ -4239,7 +4239,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (TargetMessage() is not { } msg) return;
         if (_vm.IsSelectedFolderOutbox || _vm.IsSelectedFolderDrafts)
-            _ = ReportOpenFailureAsync(OpenMessageFromListAsync(msg), "draft window");
+            _ = ReportOpenFailureAsync(OpenMessageFromListAsync(msg), ReportedWindow.Draft);
         else
             OpenMessageInNewWindow(msg);
     }
@@ -4600,7 +4600,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     RelayCommandFromBody(
                         () => _registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift)?.Execute());
                 else if (msg == "ctrl-shift-p")
-                    DeferWindowOpen("command palette", () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
+                    DeferWindowOpen(ReportedWindow.CommandPalette, () => { if (BodyKeyRelay.CanRun(this)) OpenCommandPalette(); },
                         DispatcherPriority.Input, over: this);
                 else if (msg?.StartsWith(MenuBarAccess.AltKeyMessagePrefix, StringComparison.Ordinal) == true
                          && msg.Length == MenuBarAccess.AltKeyMessagePrefix.Length + 1)
@@ -5740,7 +5740,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Once the menu has closed and given focus back, so that's the place the window returns to on
     // closing, rather than a menu item that has gone.
     private void MenuSoundTutorial_Click(object sender, RoutedEventArgs e) =>
-        DeferWindowOpen("sound tutorial", ShowSoundTutorial, System.Windows.Threading.DispatcherPriority.Background);
+        DeferWindowOpen(ReportedWindow.SoundTutorial, ShowSoundTutorial, System.Windows.Threading.DispatcherPriority.Background);
 
     private void MenuConnectionDiagnostics_Click(object sender, RoutedEventArgs e)
     {
@@ -6971,8 +6971,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         {
             // A window the guard closes leaves _openComposeWindows through its own Closed handler,
             // so only once it is really gone.
-            var what = ComposeWindowName(composeModel.Kind);
-            WindowOpenGuard.Open(what,
+            var what = ComposeReportedWindow(composeModel.Kind);
+            WindowOpenGuard.Open(FailureReport.LogName(what),
                 build: () =>
                 {
                     var composeVm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
@@ -7003,13 +7003,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// What a compose window is called in a failure report: "message window" is the reading window, so
     /// a compose window is named for what it is writing.
     /// </summary>
-    internal static string ComposeWindowName(ComposeKind kind) => kind switch
+    internal static ReportedWindow ComposeReportedWindow(ComposeKind kind) => kind switch
     {
-        ComposeKind.Reply or ComposeKind.ReplyAll => "reply window",
-        ComposeKind.Forward                       => "forward window",
-        ComposeKind.EditDraft or ComposeKind.NewDraft => "draft window",
-        ComposeKind.EditTemplate                  => "template window",
-        _                                         => "new message window",
+        ComposeKind.Reply or ComposeKind.ReplyAll => ReportedWindow.Reply,
+        ComposeKind.Forward                       => ReportedWindow.Forward,
+        ComposeKind.EditDraft or ComposeKind.NewDraft => ReportedWindow.Draft,
+        ComposeKind.EditTemplate                  => ReportedWindow.Template,
+        _                                         => ReportedWindow.NewMessage,
     };
 
     /// <summary>
@@ -7030,7 +7030,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// window that failed. A window that was on screen before the error stays open, so the report says
     /// that instead of claiming the open failed, and is never owned by that window.
     /// </summary>
-    private void ReportWindowOpenFailure(string what, Exception ex, Window? openedAnyway = null, Window? over = null) =>
+    private void ReportWindowOpenFailure(ReportedWindow what, Exception ex, Window? openedAnyway = null, Window? over = null) =>
         FailureReport.Show(
             openedAnyway is null ? FailureReport.WindowFailed(what) : FailureReport.WindowOpenedWithError(what),
             ex, FailureReport.ChooseOwner(over, this, exclude: openedAnyway));
@@ -7053,16 +7053,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// Runs a whole window open on a later dispatcher turn, guarded as <see cref="OpenComposeWindow"/>
     /// is: a bare <c>Dispatcher.InvokeAsync</c> would keep its failure where nothing sees it (#1123).
     /// </summary>
-    private void DeferWindowOpen(string what, Action open, DispatcherPriority priority, Window? over = null) =>
+    private void DeferWindowOpen(ReportedWindow what, Action open, DispatcherPriority priority, Window? over = null) =>
         Dispatcher.InvokeAsync(
-            () => WindowOpenGuard.Run(what, open, (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway, over)),
+            () => WindowOpenGuard.Run(FailureReport.LogName(what), open, (ex, openedAnyway) => ReportWindowOpenFailure(what, ex, openedAnyway, over)),
             priority);
 
     /// <summary>
     /// Observes a fire-and-forget open, so a failure reaches the user now instead of the finalizer's
     /// UnobservedTask log line later (#1123). Never throws.
     /// </summary>
-    private async Task ReportOpenFailureAsync(Task open, string what)
+    private async Task ReportOpenFailureAsync(Task open, ReportedWindow what)
     {
         try
         {
@@ -7074,7 +7074,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
         catch (Exception ex)
         {
-            LogService.Log($"Could not open the {what}", ex);
+            LogService.Log($"Could not open the {FailureReport.LogName(what)}", ex);
             ReportWindowOpenFailure(what, ex);
         }
     }
@@ -7515,7 +7515,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // the same reason OpenComposeWindow defers.
         // Guarded, so a failure is reported in this window rather than kept unseen in the deferred
         // operation (#1123).
-        winVm.CreateRuleAction = () => DeferWindowOpen("Rules Manager", () =>
+        winVm.CreateRuleAction = () => DeferWindowOpen(ReportedWindow.RulesManager, () =>
         {
             if (!win.IsLoaded) return;
             _announceTarget = win;
@@ -7525,7 +7525,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             if (template != null)
                 OpenRulesManager(template, returnTo: win, accountContext: template.AccountId);
         }, DispatcherPriority.Input, over: win);
-        winVm.ManageRulesAction = () => DeferWindowOpen("Rules Manager", () =>
+        winVm.ManageRulesAction = () => DeferWindowOpen(ReportedWindow.RulesManager, () =>
         {
             if (!win.IsLoaded) return;
             OpenRulesManager(returnTo: win, accountContext: _vm.RulesAccountContextFor(winVm.SelectedMessage));
@@ -8804,7 +8804,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         ComposeWindow? GetOrOpenCompose()
         {
             if (pending is { IsLoaded: true } or { IsVisible: true }) return pending;   // on screen, as WindowOpenGuard judges it
-            pending = WindowOpenGuard.Open("message window",
+            pending = WindowOpenGuard.Open(FailureReport.LogName(ReportedWindow.NewMessage),
                 build: () =>
                 {
                     var cvm = new ComposeViewModel(_smtp, _accountService, _credentials, _imap, _templateService, outbox: _outbox, connectivity: _connectivity, isAccountConnected: _vm.IsAccountReady, sounds: _vm.Sounds);
@@ -8822,7 +8822,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     return window;
                 },
                 show: window => window.Show(),
-                reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure("new message window", ex, openedAnyway, over: win),
+                reportFailure: (ex, openedAnyway) => ReportWindowOpenFailure(ReportedWindow.NewMessage, ex, openedAnyway, over: win),
                 beforeClose: SkipSaveDraftPrompt);
             return pending;
         }
