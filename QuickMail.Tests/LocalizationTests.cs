@@ -483,6 +483,33 @@ public class LocalizationTests
         Assert.True(found > 200, $"Only {found} uses of the shared category keys were found; the scan is not seeing the registrations.");
     }
 
+    [Fact]
+    public void TheRunReportVerbsAreTheOnesTheReportSays()
+    {
+        // RulesVm_RunReportVerbs is a hand-kept copy of the verb in each run-report string; a rule name
+        // holding one is quoted so it can't blur into the report. A translation that changes a verb in
+        // one place and not the other would quote the wrong names. Checked in English and in every
+        // translation, as each shows it (its own string, or the English it falls back to).
+        var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
+        var cultures = new System.Collections.Generic.List<CultureInfo> { CultureInfo.InvariantCulture };
+        cultures.AddRange(Directory.GetFiles(dir, "Strings.*.resx")
+            .Select(f => CultureInfo.GetCultureInfo(Path.GetFileNameWithoutExtension(f)["Strings.".Length..])));
+        string[] verbs = ["Moved", "Deleted", "Failed"];
+        foreach (var culture in cultures)
+        {
+            var entries = Strings.ResourceManager.GetString(nameof(Strings.RulesVm_RunReportVerbs), culture)!
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            Assert.True(entries.Length == verbs.Length, $"{culture.Name}: RulesVm_RunReportVerbs has {entries.Length} entries, not {verbs.Length}.");
+            for (var i = 0; i < verbs.Length; i++)
+                foreach (var key in new[] { $"RulesVm_Run{verbs[i]}_One", $"RulesVm_Run{verbs[i]}_Other", $"RulesVm_Run{verbs[i]}Messages_One", $"RulesVm_Run{verbs[i]}Messages_Other" })
+                {
+                    var text = Strings.ResourceManager.GetString(key, culture)!;
+                    Assert.True(text.Contains(entries[i], StringComparison.OrdinalIgnoreCase),
+                        $"{culture.Name}: {key} (\"{text}\") does not contain \"{entries[i]}\" from RulesVm_RunReportVerbs.");
+                }
+        }
+    }
+
     // Windows whose text has all moved to Strings.resx (#1313, phase 2). Add each window here as it
     // is done, so English typed straight into its XAML later fails the build instead of shipping.
     internal static readonly string[] LocalizedXamlPaths =
@@ -505,8 +532,10 @@ public class LocalizationTests
         "Views/MessageWindow.xaml",
         "Views/NewFolderDialog.xaml",
         "Views/RenameFolderWindow.xaml",
+        "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Views/SpellCheckDialog.xaml",
+        "Views/UnifiedRulesWindow.xaml",
         "Styles/ThemedControls.xaml",
     ];
 

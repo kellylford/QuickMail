@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
+using QuickMail.Resources;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -25,10 +27,28 @@ public class RulesWindowWordingTests
         => Assert.Contains("AutomationProperties.Name=\"Test selected rule against the message list\"",
                            Source("Views/UnifiedRulesWindow.xaml"), StringComparison.Ordinal);
 
+    // The title comes from Strings.resx (#1313): the registration must use the key, and the key's English
+    // must still name the message list.
     [Fact]
     public void ThePaletteEntry_IsNamedForTheMessageList()
-        => Assert.Contains("title: \"Test Rule Against the Message List\"",
-                           Source("Views/UnifiedRulesWindow.xaml.cs"), StringComparison.Ordinal);
+    {
+        Assert.Contains("title: Strings.Rules_CmdTest,", Source("Views/UnifiedRulesWindow.xaml.cs"), StringComparison.Ordinal);
+        Assert.Equal("Test Rule Against the Message List",
+                     Strings.ResourceManager.GetString(nameof(Strings.Rules_CmdTest), CultureInfo.InvariantCulture));
+    }
+
+    // The window's own sentences live in Strings.resx now, where the source scan above can't see them.
+    [Fact]
+    public void NoRulesStringDescribesTestAsUsingTheSelection()
+    {
+        var set = Strings.ResourceManager.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: true)!;
+        foreach (System.Collections.DictionaryEntry entry in set)
+        {
+            var key = (string)entry.Key;
+            if (key.StartsWith("Rules_", StringComparison.Ordinal) || key.StartsWith("RulesVm_", StringComparison.Ordinal))
+                Assert.DoesNotContain("selected messages", (string)entry.Value!, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     private static string Source(string relativePath)
     {
