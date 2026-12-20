@@ -29353,6 +29353,654 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string SoundGallery_Close {
+            get {
+                return ResourceManager.GetString("SoundGallery_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add or Update Sound Scheme.
+        /// </summary>
+        public static string SoundGallery_CmdAdd {
+            get {
+                return ResourceManager.GetString("SoundGallery_CmdAdd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Gallery.
+        /// </summary>
+        public static string SoundGallery_CmdClose {
+            get {
+                return ResourceManager.GetString("SoundGallery_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reload the Gallery.
+        /// </summary>
+        public static string SoundGallery_CmdReload {
+            get {
+                return ResourceManager.GetString("SoundGallery_CmdReload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        public static string SoundGallery_DetailsName {
+            get {
+                return ResourceManager.GetString("SoundGallery_DetailsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Reload.
+        /// </summary>
+        public static string SoundGallery_Reload {
+            get {
+                return ResourceManager.GetString("SoundGallery_Reload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reload.
+        /// </summary>
+        public static string SoundGallery_ReloadName {
+            get {
+                return ResourceManager.GetString("SoundGallery_ReloadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Sound schemes:.
+        /// </summary>
+        public static string SoundGallery_SoundSchemes {
+            get {
+                return ResourceManager.GetString("SoundGallery_SoundSchemes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound schemes.
+        /// </summary>
+        public static string SoundGallery_SoundSchemesName {
+            get {
+                return ResourceManager.GetString("SoundGallery_SoundSchemesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound Scheme Gallery.
+        /// </summary>
+        public static string SoundGallery_Title {
+            get {
+                return ResourceManager.GetString("SoundGallery_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Add.
+        /// </summary>
+        public static string SoundGalleryVm_Add {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string SoundGalleryVm_AddName {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_AddName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You&apos;ve already added {0}..
+        /// </summary>
+        public static string SoundGalleryVm_AlreadyAdded {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_AlreadyAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} By {1}. Licence: {2}..
+        /// </summary>
+        public static string SoundGalleryVm_Details {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Details", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to By {0}. Licence: {1}..
+        /// </summary>
+        public static string SoundGalleryVm_DetailsNoDescription {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_DetailsNoDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading {0}….
+        /// </summary>
+        public static string SoundGalleryVm_Downloading {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Downloading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery has no schemes yet..
+        /// </summary>
+        public static string SoundGalleryVm_Empty {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, by {1}..
+        /// </summary>
+        public static string SoundGalleryVm_Entry {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Entry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Licence: {1}..
+        /// </summary>
+        public static string SoundGalleryVm_EntryHelp {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_EntryHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Licence: {0}..
+        /// </summary>
+        public static string SoundGalleryVm_EntryHelpNoDescription {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_EntryHelpNoDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, by {2}. {0} of {3} events have a sound..
+        /// </summary>
+        public static string SoundGalleryVm_EntryWithCount_One {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_EntryWithCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, by {2}. {0} of {3} events have a sound..
+        /// </summary>
+        public static string SoundGalleryVm_EntryWithCount_Other {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_EntryWithCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That scheme&apos;s listing is not valid..
+        /// </summary>
+        public static string SoundGalleryVm_ListingNotValid {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_ListingNotValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading the sound scheme gallery….
+        /// </summary>
+        public static string SoundGalleryVm_Loading {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery needs a newer version of QuickMail. Update QuickMail and try again..
+        /// </summary>
+        public static string SoundGalleryVm_NeedsUpdate {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_NeedsUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The scheme could not be saved to a temporary folder. {0}.
+        /// </summary>
+        public static string SoundGalleryVm_NotSaved {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_NotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The download of {0} was not the file the gallery lists, so it was not used. Try again later..
+        /// </summary>
+        public static string SoundGalleryVm_NotTheListedFile {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_NotTheListedFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery&apos;s list could not be checked, so it was not used. Try again later..
+        /// </summary>
+        public static string SoundGalleryVm_NotTrusted {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_NotTrusted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Added..
+        /// </summary>
+        public static string SoundGalleryVm_RowAdded {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_RowAdded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Update available..
+        /// </summary>
+        public static string SoundGalleryVm_RowUpdateAvailable {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_RowUpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The gallery could not be reached. Check your connection, then choose Reload..
+        /// </summary>
+        public static string SoundGalleryVm_Unreachable {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Unreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Update.
+        /// </summary>
+        public static string SoundGalleryVm_Update {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_Update", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string SoundGalleryVm_UpdateName {
+            get {
+                return ResourceManager.GetString("SoundGalleryVm_UpdateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Name:.
+        /// </summary>
+        public static string SoundSchemeName_Name {
+            get {
+                return ResourceManager.GetString("SoundSchemeName_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name.
+        /// </summary>
+        public static string SoundSchemeName_NameName {
+            get {
+                return ResourceManager.GetString("SoundSchemeName_NameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new event is added.
+        /// </summary>
+        public static string SoundSchemeUpdate_Added_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Added_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new events are added.
+        /// </summary>
+        public static string SoundSchemeUpdate_Added_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Added_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Add only what&apos;s missing.
+        /// </summary>
+        public static string SoundSchemeUpdate_AddMissing {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_AddMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add only what&apos;s missing: {0} event your copy doesn&apos;t have gets a sound, and nothing else changes..
+        /// </summary>
+        public static string SoundSchemeUpdate_AddMissingEvents_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_AddMissingEvents_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add only what&apos;s missing: {0} events your copy doesn&apos;t have get a sound, and nothing else changes..
+        /// </summary>
+        public static string SoundSchemeUpdate_AddMissingEvents_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_AddMissingEvents_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add only what&apos;s missing.
+        /// </summary>
+        public static string SoundSchemeUpdate_AddMissingName {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_AddMissingName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add only what&apos;s missing: nothing is missing from your copy, so none of its sounds change..
+        /// </summary>
+        public static string SoundSchemeUpdate_AddMissingNothing {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_AddMissingNothing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel leaves your copy as it is..
+        /// </summary>
+        public static string SoundSchemeUpdate_CancelLeaves {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_CancelLeaves", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}..
+        /// </summary>
+        public static string SoundSchemeUpdate_Changes {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Changes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sound file the new version doesn&apos;t use is deleted when you save..
+        /// </summary>
+        public static string SoundSchemeUpdate_FilesNewVersionDoesNotUse_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_FilesNewVersionDoesNotUse_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sound files the new version doesn&apos;t use are deleted when you save..
+        /// </summary>
+        public static string SoundSchemeUpdate_FilesNewVersionDoesNotUse_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_FilesNewVersionDoesNotUse_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sound file it doesn&apos;t use is deleted when you save..
+        /// </summary>
+        public static string SoundSchemeUpdate_FilesReplacedDoesNotUse_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_FilesReplacedDoesNotUse_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} sound files it doesn&apos;t use are deleted when you save..
+        /// </summary>
+        public static string SoundSchemeUpdate_FilesReplacedDoesNotUse_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_FilesReplacedDoesNotUse_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event you changed is kept.
+        /// </summary>
+        public static string SoundSchemeUpdate_Kept_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Kept_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events you changed are kept.
+        /// </summary>
+        public static string SoundSchemeUpdate_Kept_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Kept_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string SoundSchemeUpdate_ListSeparator {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_ListSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your copy already has the new version&apos;s sounds, so none of them change..
+        /// </summary>
+        public static string SoundSchemeUpdate_NothingChanges {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_NothingChanges", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update {0} with the gallery&apos;s newer version?.
+        /// </summary>
+        public static string SoundSchemeUpdate_Question {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Question", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Replace everything.
+        /// </summary>
+        public static string SoundSchemeUpdate_Replace {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Replace", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replace everything: every event gets the new version&apos;s sound, so any changes you made are lost..
+        /// </summary>
+        public static string SoundSchemeUpdate_ReplaceEverythingLoses {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_ReplaceEverythingLoses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replace everything.
+        /// </summary>
+        public static string SoundSchemeUpdate_ReplaceName {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_ReplaceName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event the new version no longer has goes silent.
+        /// </summary>
+        public static string SoundSchemeUpdate_Silenced_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Silenced_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events the new version no longer has go silent.
+        /// </summary>
+        public static string SoundSchemeUpdate_Silenced_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Silenced_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update Sound Scheme.
+        /// </summary>
+        public static string SoundSchemeUpdate_Title {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing changes until you save Settings..
+        /// </summary>
+        public static string SoundSchemeUpdate_UntilSave {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_UntilSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You added it before QuickMail kept track of the changes you make, so it can&apos;t tell yours from the gallery&apos;s..
+        /// </summary>
+        public static string SoundSchemeUpdate_Untracked {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Untracked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event gets the new version&apos;s sound.
+        /// </summary>
+        public static string SoundSchemeUpdate_Updated_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Updated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events get the new version&apos;s sounds.
+        /// </summary>
+        public static string SoundSchemeUpdate_Updated_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Updated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string SoundTutorial_Close {
+            get {
+                return ResourceManager.GetString("SoundTutorial_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Sound Tutorial.
+        /// </summary>
+        public static string SoundTutorial_CmdClose {
+            get {
+                return ResourceManager.GetString("SoundTutorial_CmdClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Play Sound for Selected Event.
+        /// </summary>
+        public static string SoundTutorial_CmdPlay {
+            get {
+                return ResourceManager.GetString("SoundTutorial_CmdPlay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound events:.
+        /// </summary>
+        public static string SoundTutorial_SoundEvents {
+            get {
+                return ResourceManager.GetString("SoundTutorial_SoundEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sound Tutorial.
+        /// </summary>
+        public static string SoundTutorial_Title {
+            get {
+                return ResourceManager.GetString("SoundTutorial_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Its sound file is missing, so the built-in sound plays..
+        /// </summary>
+        public static string SoundTutorialVm_FileMissing {
+            get {
+                return ResourceManager.GetString("SoundTutorialVm_FileMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arrow to an event and press Space to hear it in the {0} scheme. Change sounds in Settings, Sounds..
+        /// </summary>
+        public static string SoundTutorialVm_Intro {
+            get {
+                return ResourceManager.GetString("SoundTutorialVm_Intro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No sound..
+        /// </summary>
+        public static string SoundTutorialVm_NoSound {
+            get {
+                return ResourceManager.GetString("SoundTutorialVm_NoSound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to scheme.
+        /// </summary>
+        public static string SoundTutorialVm_SchemeWord {
+            get {
+                return ResourceManager.GetString("SoundTutorialVm_SchemeWord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Add to Dictionary.
         /// </summary>
         public static string SpellCheck_AddToDictionary {
