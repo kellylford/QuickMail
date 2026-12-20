@@ -6,6 +6,11 @@ using Xunit;
 
 namespace QuickMail.Tests;
 
+// ConfigService.Save applies the saved announcement switches to AccessibilityHelper, which holds them
+// process-wide. A test here that saves one turned off silences that category for every test running
+// at the same moment, so the speech tests in WpfTests heard nothing at random. Sharing their
+// collection keeps this class from running alongside them.
+[Collection("WpfTests")]
 public class ConfigServiceSaveTests
 {
     private static ProfileContext MakeTempProfile()
@@ -22,10 +27,18 @@ public class ConfigServiceSaveTests
 
         var config = service.Load();
         config.AnnounceHints = !config.AnnounceHints;
-        service.Save(config);
+        try
+        {
+            service.Save(config);
 
-        var reloaded = new ConfigService(profile).Load();
-        Assert.Equal(config.AnnounceHints, reloaded.AnnounceHints);
+            var reloaded = new ConfigService(profile).Load();
+            Assert.Equal(config.AnnounceHints, reloaded.AnnounceHints);
+        }
+        finally
+        {
+            // Save turned hints off process-wide; put the defaults back for the tests after this one.
+            QuickMail.Views.AccessibilityHelper.Configure(new ConfigModel());
+        }
     }
 
     // #1050: on unless turned off, a config.ini written before it existed still means "on",
