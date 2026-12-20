@@ -5,7 +5,8 @@
         xmlns:helpers="clr-namespace:QuickMail.Helpers"
         xmlns:views="clr-namespace:QuickMail.Views"
         xmlns:vm="clr-namespace:QuickMail.ViewModels"
-        Title="Advanced Search"
+        xmlns:res="clr-namespace:QuickMail.Resources"
+        Title="{x:Static res:Strings.AdvancedSearch_Title}"
         Width="560"
         SizeToContent="Height"
         MaxHeight="760"
@@ -25,16 +26,16 @@
     <DockPanel Margin="14">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button x:Name="SearchButton"
-                    Content="Search"
+                    Content="{x:Static res:Strings.AdvancedSearch_Search}"
                     IsDefault="True"
                     MinWidth="90"
                     Click="Search_Click"/>
             <Button x:Name="ClearButton"
-                    Content="Clear"
+                    Content="{x:Static res:Strings.AdvancedSearch_Clear}"
                     MinWidth="90" Margin="8,0,0,0"
                     Click="Clear_Click"/>
             <Button x:Name="CloseButton"
-                    Content="Close"
+                    Content="{x:Static res:Strings.AdvancedSearch_Close}"
                     MinWidth="90" Margin="8,0,0,0"
                     Click="Close_Click"/>
         </StackPanel>
@@ -69,73 +70,73 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <Label Grid.Row="0" Grid.Column="0" Content="_Words anywhere:" Target="{Binding ElementName=WordsBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="0" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_WordsAnywhere}" Target="{Binding ElementName=WordsBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="0" Grid.Column="1" x:Name="WordsBox" Margin="0,2"
                              Text="{Binding Words, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Words anywhere"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_WordsAnywhereName}"/>
 
-                    <Label Grid.Row="1" Grid.Column="0" Content="_From:" Target="{Binding ElementName=FromBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="1" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_From}" Target="{Binding ElementName=FromBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="FromBox" Margin="0,2"
                              Text="{Binding From, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="From"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_FromName}"/>
 
-                    <Label Grid.Row="2" Grid.Column="0" Content="_To:" Target="{Binding ElementName=ToBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="2" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_To}" Target="{Binding ElementName=ToBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="2" Grid.Column="1" x:Name="ToBox" Margin="0,2"
                              Text="{Binding To, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="To"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ToName}"/>
 
-                    <Label Grid.Row="3" Grid.Column="0" Content="_Cc:" Target="{Binding ElementName=CcBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="3" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_Cc}" Target="{Binding ElementName=CcBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="3" Grid.Column="1" x:Name="CcBox" Margin="0,2"
                              Text="{Binding Cc, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Cc"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_CcName}"/>
 
-                    <Label Grid.Row="4" Grid.Column="0" Content="_Subject:" Target="{Binding ElementName=SubjectBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="4" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_Subject}" Target="{Binding ElementName=SubjectBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="4" Grid.Column="1" x:Name="SubjectBox" Margin="0,2"
                              Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Subject"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_SubjectName}"/>
 
-                    <Label Grid.Row="5" Grid.Column="0" Content="_Body:" Target="{Binding ElementName=BodyBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="5" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_Body}" Target="{Binding ElementName=BodyBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="5" Grid.Column="1" x:Name="BodyBox" Margin="0,2"
                              Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Body"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_BodyName}"/>
 
-                    <Label Grid.Row="6" Grid.Column="0" Content="Attachment _name:" Target="{Binding ElementName=AttachmentBox}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="6" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_AttachmentName}" Target="{Binding ElementName=AttachmentBox}" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="6" Grid.Column="1" x:Name="AttachmentBox" Margin="0,2"
                              Text="{Binding Attachment, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Attachment name"/>
+                             AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_AttachmentNameName}"/>
 
                     <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,6,0,4"
-                              Content="Has _attachments"
+                              Content="{x:Static res:Strings.AdvancedSearch_HasAttachments}"
                               IsChecked="{Binding HasAttachments}"/>
 
-                    <Label Grid.Row="8" Grid.Column="0" Content="_Read state:" Target="{Binding ElementName=ReadCombo}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="8" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_ReadState}" Target="{Binding ElementName=ReadCombo}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="8" Grid.Column="1" x:Name="ReadCombo" Margin="0,2"
                               ItemsSource="{x:Static vm:AdvancedSearchViewModel.ReadChoices}"
                               SelectedItem="{Binding ReadState}"
                               DisplayMemberPath="Label"
-                              AutomationProperties.Name="Read state"/>
+                              AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ReadStateName}"/>
 
-                    <Label Grid.Row="9" Grid.Column="0" Content="F_lag:" Target="{Binding ElementName=FlagCombo}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="9" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_Flag}" Target="{Binding ElementName=FlagCombo}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="9" Grid.Column="1" x:Name="FlagCombo" Margin="0,2"
                               ItemsSource="{x:Static vm:AdvancedSearchViewModel.FlagChoices}"
                               SelectedItem="{Binding FlagState}"
                               DisplayMemberPath="Label"
-                              AutomationProperties.Name="Flag"/>
+                              AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_FlagName}"/>
 
-                    <Label Grid.Row="10" Grid.Column="0" Content="Recei_ved from:" Target="{Binding ElementName=FromDateField}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="10" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_ReceivedFrom}" Target="{Binding ElementName=FromDateField}" VerticalAlignment="Center"/>
                     <controls:DateTimeField Grid.Row="10" Grid.Column="1" x:Name="FromDateField" Margin="0,2"
                                             Kind="Date" AllowEmpty="True"
                                             Value="{Binding ReceivedFrom}"
-                                            AutomationProperties.Name="Received from"/>
+                                            AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ReceivedFromName}"/>
 
-                    <Label Grid.Row="11" Grid.Column="0" Content="Received _up to:" Target="{Binding ElementName=ToDateField}" VerticalAlignment="Center"/>
+                    <Label Grid.Row="11" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_ReceivedUpTo}" Target="{Binding ElementName=ToDateField}" VerticalAlignment="Center"/>
                     <controls:DateTimeField Grid.Row="11" Grid.Column="1" x:Name="ToDateField" Margin="0,2"
                                             Kind="Date" AllowEmpty="True"
                                             Value="{Binding ReceivedTo}"
-                                            AutomationProperties.Name="Received up to"/>
+                                            AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ReceivedUpToName}"/>
                 </Grid>
 
-                <GroupBox Header="Look in" Margin="0,12,0,0" Padding="8">
+                <GroupBox Header="{x:Static res:Strings.AdvancedSearch_LookIn}" Margin="0,12,0,0" Padding="8">
                     <StackPanel>
                         <StackPanel x:Name="LookInGroup"
                                     KeyboardNavigation.TabNavigation="Once"
@@ -149,7 +150,7 @@
                             <RadioButton x:Name="AccountsRadio"
                                          GroupName="AdvancedSearchLookIn"
                                          Margin="0,4,0,0"
-                                         Content="Every folder of these accounts"
+                                         Content="{x:Static res:Strings.AdvancedSearch_EveryFolderOfTheseAccounts}"
                                          IsChecked="{Binding SearchInAccounts}"/>
                         </StackPanel>
 
@@ -157,7 +158,7 @@
                              check box and only a check box — see FieldCheckList for why a stock ListBox or
                              ItemsControl cannot be used (both add a wrapper that repeats the row's name). -->
                         <Label x:Name="AccountsLabel"
-                               Content="Accounts to searc_h:"
+                               Content="{x:Static res:Strings.AdvancedSearch_AccountsToSearch}"
                                Target="{Binding ElementName=AccountsList}"
                                Margin="20,8,0,0" Padding="0"
                                IsEnabled="{Binding SearchInAccounts}"/>
@@ -167,7 +168,7 @@
                                               KeyboardNavigation.TabNavigation="Once"
                                               KeyboardNavigation.DirectionalNavigation="Contained"
                                               IsEnabled="{Binding SearchInAccounts}"
-                                              AutomationProperties.Name="Accounts to search">
+                                              AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_AccountsToSearchName}">
                             <views:FieldCheckList.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:AdvancedSearchAccount}">
                                     <CheckBox Content="{Binding DisplayName}"
@@ -179,7 +180,7 @@
                         </views:FieldCheckList>
 
                         <CheckBox x:Name="AlsoSearchServerBox"
-                                  Content="Also search the _mail server"
+                                  Content="{x:Static res:Strings.AdvancedSearch_AlsoSearchServer}"
                                   IsChecked="{Binding AlsoSearchServer}"
                                   IsEnabled="{Binding SearchInAccounts}"
                                   Margin="20,8,0,0"/>

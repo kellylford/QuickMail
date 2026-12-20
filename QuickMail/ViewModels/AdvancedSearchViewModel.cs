@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -55,18 +56,21 @@ public sealed record AdvancedSearchChoice(string Label, bool? Value)
 /// </summary>
 public sealed partial class AdvancedSearchViewModel : ObservableObject
 {
-    public static readonly IReadOnlyList<AdvancedSearchChoice> ReadChoices =
+    // Built on each read, so the labels are in the UI language of the moment rather than whichever
+    // was current when the class was first touched. A choice is a record, so a fresh list's items
+    // still equal the selected one, and choices are looked up by Value, never by Label.
+    public static IReadOnlyList<AdvancedSearchChoice> ReadChoices =>
     [
-        new("Read or unread", null),
-        new("Unread", false),
-        new("Read", true),
+        new(Strings.AdvancedSearchVm_ReadOrUnread, null),
+        new(Strings.AdvancedSearchVm_Unread, false),
+        new(Strings.AdvancedSearchVm_Read, true),
     ];
 
-    public static readonly IReadOnlyList<AdvancedSearchChoice> FlagChoices =
+    public static IReadOnlyList<AdvancedSearchChoice> FlagChoices =>
     [
-        new("Flagged or not", null),
-        new("Flagged", true),
-        new("Not flagged", false),
+        new(Strings.AdvancedSearchVm_FlaggedOrNot, null),
+        new(Strings.AdvancedSearchVm_Flagged, true),
+        new(Strings.AdvancedSearchVm_NotFlagged, false),
     ];
 
     public AdvancedSearchViewModel(
@@ -103,8 +107,8 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
     /// Underscores in the folder name are doubled so they show as themselves.
     /// </summary>
     public string CurrentFolderChoiceLabel => CanSearchCurrentFolder
-        ? $"This folder ({CurrentFolderName.Replace("_", "__", StringComparison.Ordinal)})"
-        : "This folder";
+        ? StringsHelper.Format(Strings.AdvancedSearchVm_ThisFolderNamed, CurrentFolderName.Replace("_", "__", StringComparison.Ordinal))
+        : Strings.AdvancedSearchVm_ThisFolder;
 
     [ObservableProperty] private string _words = string.Empty;
     [ObservableProperty] private string _from = string.Empty;
@@ -214,19 +218,19 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
         var query = BuildQuery();
         if (query.IsEmpty)
         {
-            Problem = "Enter something to search for.";
+            Problem = Strings.AdvancedSearchVm_EnterSomething;
             return;
         }
         if (ReceivedFrom.HasValue && ReceivedTo.HasValue && ReceivedTo.Value.Date < ReceivedFrom.Value.Date)
         {
-            Problem = "The Received to date is before the Received from date.";
+            Problem = Strings.AdvancedSearchVm_DatesReversed;
             return;
         }
         var inFolder = SearchInCurrentFolder && CanSearchCurrentFolder;
         var accounts = Accounts.Where(a => a.IsChosen).Select(a => a.Id).ToList();
         if (!inFolder && accounts.Count == 0)
         {
-            Problem = "Choose at least one account to search.";
+            Problem = Strings.AdvancedSearchVm_ChooseAnAccount;
             return;
         }
         Problem = string.Empty;

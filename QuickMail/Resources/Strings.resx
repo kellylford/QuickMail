@@ -827,7 +827,7 @@
   </data>
   <data name="MainWindow_FolderActionsName" xml:space="preserve">
     <value>Folder actions</value>
-    <comment>Main window: screen reader name. Used in: ContextMenu.</comment>
+    <comment>Main window: screen reader name. Used in: ContextMenu. The folder picker's context menu uses it too.</comment>
   </data>
   <data name="MainWindow_NewFolder" xml:space="preserve">
     <value>_New Folder…</value>
@@ -855,11 +855,11 @@
   </data>
   <data name="MainWindow_RenameFolder" xml:space="preserve">
     <value>_Rename Folder…</value>
-    <comment>Main window. Used in: Folder actions, MenuItem; Main menu &gt; Folder, MenuItem. The underscore marks the access key; it must be unique in every menu listed.</comment>
+    <comment>Main window. Used in: Folder actions, MenuItem; Main menu &gt; Folder, MenuItem. The underscore marks the access key; it must be unique in every menu listed. The folder picker's Folder actions menu uses it too, where it is the only item.</comment>
   </data>
   <data name="MainWindow_RenameFolderName" xml:space="preserve">
     <value>Rename Folder</value>
-    <comment>Main window: screen reader name. Used in: Folder actions, MenuItem; Main menu &gt; Folder, MenuItem. The same words as MainWindow_RenameFolder, without the underscore or the ellipsis.</comment>
+    <comment>Main window: screen reader name. Used in: Folder actions, MenuItem; Main menu &gt; Folder, MenuItem. The same words as MainWindow_RenameFolder, without the underscore or the ellipsis. The folder picker's Folder actions menu uses it too.</comment>
   </data>
   <data name="MainWindow_PasteMessages" xml:space="preserve">
     <value>Paste Messa_ges</value>
@@ -3345,7 +3345,7 @@
   </data>
   <data name="MainVmParts_RenameRefusedAccount" xml:space="preserve">
     <value>'{0}' is an account, not a folder. To rename an account, use Manage Accounts.</value>
-    <comment>Status line and spoken, when Rename Folder is refused. {0} is the account's name.</comment>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the account's name. The folder picker says it too, when F2 is pressed on an account.</comment>
   </data>
   <data name="MainVmParts_RenameRefusedHeading" xml:space="preserve">
     <value>'{0}' is a heading, not a folder, so it cannot be renamed.</value>
@@ -3353,7 +3353,7 @@
   </data>
   <data name="MainVmParts_RenameRefusedPathPart" xml:space="preserve">
     <value>'{0}' is part of a folder path on the server, not a folder, so it cannot be renamed.</value>
-    <comment>Status line and spoken, when Rename Folder is refused. {0} is the item's name in the folder tree.</comment>
+    <comment>Status line and spoken, when Rename Folder is refused. {0} is the item's name in the folder tree. The folder picker says it too.</comment>
   </data>
   <data name="MainVmParts_SelectFolderFirst" xml:space="preserve">
     <value>Select a folder first.</value>
@@ -3389,7 +3389,7 @@
   </data>
   <data name="MainVmParts_RenameFailed" xml:space="preserve">
     <value>Could not rename {0}. {1}</value>
-    <comment>Shown and spoken. {0} is the folder's name; {1} is the reason (an error message).</comment>
+    <comment>Shown and spoken. {0} is the folder's name; {1} is the reason (an error message). The Rename Folder window and the folder picker say it too, for a failure the rename did not foresee.</comment>
   </data>
   <data name="MainVmParts_RenameProblemLocalStore" xml:space="preserve">
     <value>the messages saved on this computer for it will download again</value>
@@ -8552,5 +8552,374 @@
   <data name="GroupManagerVm_GroupDeleted" xml:space="preserve">
     <value>Group deleted</value>
     <comment>Group Manager window: announced after a group is deleted.</comment>
+  </data>
+  <!-- Advanced Search, folder picker, New Folder, Rename Folder and command palette (#1313) -->
+  <data name="NewFolder_Title" xml:space="preserve">
+    <value>New Folder</value>
+    <comment>New Folder dialog: window title.</comment>
+  </data>
+  <data name="NewFolder_Ok" xml:space="preserve">
+    <value>_OK</value>
+    <comment>New Folder dialog: button that creates the folder. The underscore marks the access key, which must be unique among these: OK, Cancel.</comment>
+  </data>
+  <data name="NewFolder_OkName" xml:space="preserve">
+    <value>Create folder</value>
+    <comment>New Folder dialog: screen reader name of the OK button. The visible text is NewFolder_Ok; keep this a short label.</comment>
+  </data>
+  <data name="NewFolder_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>New Folder dialog: button that closes without creating a folder. The underscore marks the access key, which must be unique among these: OK, Cancel.</comment>
+  </data>
+  <data name="NewFolder_CancelName" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>New Folder dialog: screen reader name of the Cancel button. Use the same words as NewFolder_Cancel.</comment>
+  </data>
+  <data name="NewFolder_FolderNameName" xml:space="preserve">
+    <value>Folder name</value>
+    <comment>New Folder dialog: screen reader name of the box the new name is typed in.</comment>
+  </data>
+  <data name="NewFolder_FolderNameHelp" xml:space="preserve">
+    <value>Enter a name for the new folder</value>
+    <comment>New Folder dialog: screen reader help text of the folder name box.</comment>
+  </data>
+  <data name="NewFolder_ParentFolder" xml:space="preserve">
+    <value>Parent folder: {0}</value>
+    <comment>New Folder dialog: line above the name box. {0} is the folder, or the account, the new folder goes in.</comment>
+  </data>
+  <data name="RenameFolder_Title" xml:space="preserve">
+    <value>Rename Folder</value>
+    <comment>Rename Folder window: window title.</comment>
+  </data>
+  <data name="RenameFolder_Rename" xml:space="preserve">
+    <value>_Rename</value>
+    <comment>Rename Folder window: button that renames the folder. The underscore marks the access key. It is the only one in the window; Escape cancels and Ctrl+Enter renames.</comment>
+  </data>
+  <data name="RenameFolder_CmdRename" xml:space="preserve">
+    <value>Rename</value>
+    <comment>Rename Folder window, command palette: the name of the command that renames the folder.</comment>
+  </data>
+  <data name="RenameFolder_CmdCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Rename Folder window, command palette: the name of the command that closes the window without renaming.</comment>
+  </data>
+  <data name="RenameFolder_WaitForRename" xml:space="preserve">
+    <value>The folder is being renamed. Wait for it to finish.</value>
+    <comment>Rename Folder window and the folder picker: spoken when the user tries to close while the server is renaming a folder.</comment>
+  </data>
+  <data name="RenameFolderVm_Prompt" xml:space="preserve">
+    <value>New name for {0}:</value>
+    <comment>Rename Folder window, and the rename box in the folder picker: the label of the name box, which is also its screen reader name. {0} is the folder's current name. No access key: the box has focus when it opens.</comment>
+  </data>
+  <data name="AdvancedSearch_Title" xml:space="preserve">
+    <value>Advanced Search</value>
+    <comment>Advanced Search window: window title.</comment>
+  </data>
+  <data name="AdvancedSearch_Search" xml:space="preserve">
+    <value>Search</value>
+    <comment>Advanced Search window: button that runs the search. No access key: Enter is its key.</comment>
+  </data>
+  <data name="AdvancedSearch_Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Advanced Search window: button that empties every field. No access key.</comment>
+  </data>
+  <data name="AdvancedSearch_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Advanced Search window: button that closes the window. No access key: Escape is its key.</comment>
+  </data>
+  <data name="AdvancedSearch_WordsAnywhere" xml:space="preserve">
+    <value>_Words anywhere:</value>
+    <comment>Advanced Search window: label of the box for words found in any part of a message. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_WordsAnywhereName" xml:space="preserve">
+    <value>Words anywhere</value>
+    <comment>Advanced Search window: screen reader name of the Words anywhere box. Use the same words as AdvancedSearch_WordsAnywhere.</comment>
+  </data>
+  <data name="AdvancedSearch_From" xml:space="preserve">
+    <value>_From:</value>
+    <comment>Advanced Search window: label of the box for the sender. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_FromName" xml:space="preserve">
+    <value>From</value>
+    <comment>Advanced Search window: screen reader name of the From box. Use the same words as AdvancedSearch_From.</comment>
+  </data>
+  <data name="AdvancedSearch_To" xml:space="preserve">
+    <value>_To:</value>
+    <comment>Advanced Search window: label of the box for a recipient. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_ToName" xml:space="preserve">
+    <value>To</value>
+    <comment>Advanced Search window: screen reader name of the To box. Use the same words as AdvancedSearch_To.</comment>
+  </data>
+  <data name="AdvancedSearch_Cc" xml:space="preserve">
+    <value>_Cc:</value>
+    <comment>Advanced Search window: label of the box for a copied recipient. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_CcName" xml:space="preserve">
+    <value>Cc</value>
+    <comment>Advanced Search window: screen reader name of the Cc box. Use the same words as AdvancedSearch_Cc.</comment>
+  </data>
+  <data name="AdvancedSearch_Subject" xml:space="preserve">
+    <value>_Subject:</value>
+    <comment>Advanced Search window: label of the box for words in the subject. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_SubjectName" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Advanced Search window: screen reader name of the Subject box. Use the same words as AdvancedSearch_Subject.</comment>
+  </data>
+  <data name="AdvancedSearch_Body" xml:space="preserve">
+    <value>_Body:</value>
+    <comment>Advanced Search window: label of the box for words in the message text. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_BodyName" xml:space="preserve">
+    <value>Body</value>
+    <comment>Advanced Search window: screen reader name of the Body box. Use the same words as AdvancedSearch_Body.</comment>
+  </data>
+  <data name="AdvancedSearch_AttachmentName" xml:space="preserve">
+    <value>Attachment _name:</value>
+    <comment>Advanced Search window: label of the box for an attachment's file name. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_AttachmentNameName" xml:space="preserve">
+    <value>Attachment name</value>
+    <comment>Advanced Search window: screen reader name of the Attachment name box. Use the same words as AdvancedSearch_AttachmentName.</comment>
+  </data>
+  <data name="AdvancedSearch_HasAttachments" xml:space="preserve">
+    <value>Has _attachments</value>
+    <comment>Advanced Search window: check box that finds only messages with attachments. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_ReadState" xml:space="preserve">
+    <value>_Read state:</value>
+    <comment>Advanced Search window: label of the drop-down that chooses read, unread or either. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_ReadStateName" xml:space="preserve">
+    <value>Read state</value>
+    <comment>Advanced Search window: screen reader name of the Read state drop-down. Use the same words as AdvancedSearch_ReadState.</comment>
+  </data>
+  <data name="AdvancedSearch_Flag" xml:space="preserve">
+    <value>F_lag:</value>
+    <comment>Advanced Search window: label of the drop-down that chooses flagged, not flagged or either. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_FlagName" xml:space="preserve">
+    <value>Flag</value>
+    <comment>Advanced Search window: screen reader name of the Flag drop-down. Use the same words as AdvancedSearch_Flag.</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedFrom" xml:space="preserve">
+    <value>Recei_ved from:</value>
+    <comment>Advanced Search window: label of the earliest date a message was received. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedFromName" xml:space="preserve">
+    <value>Received from</value>
+    <comment>Advanced Search window: screen reader name of the Received from date. Use the same words as AdvancedSearch_ReceivedFrom.</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedUpTo" xml:space="preserve">
+    <value>Received _up to:</value>
+    <comment>Advanced Search window: label of the latest date a message was received, that day included. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedUpToName" xml:space="preserve">
+    <value>Received up to</value>
+    <comment>Advanced Search window: screen reader name of the Received up to date. Use the same words as AdvancedSearch_ReceivedUpTo.</comment>
+  </data>
+  <data name="AdvancedSearch_LookIn" xml:space="preserve">
+    <value>Look in</value>
+    <comment>Advanced Search window: heading of the group that chooses where to search.</comment>
+  </data>
+  <data name="AdvancedSearch_EveryFolderOfTheseAccounts" xml:space="preserve">
+    <value>Every folder of these accounts</value>
+    <comment>Advanced Search window, Look in group: option that searches every folder of the accounts checked below it. No access key: the arrow keys choose within the group.</comment>
+  </data>
+  <data name="AdvancedSearch_AccountsToSearch" xml:space="preserve">
+    <value>Accounts to searc_h:</value>
+    <comment>Advanced Search window, Look in group: label of the list of accounts to search. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_AccountsToSearchName" xml:space="preserve">
+    <value>Accounts to search</value>
+    <comment>Advanced Search window: screen reader name of the account list. Use the same words as AdvancedSearch_AccountsToSearch.</comment>
+  </data>
+  <data name="AdvancedSearch_AlsoSearchServer" xml:space="preserve">
+    <value>Also search the _mail server</value>
+    <comment>Advanced Search window, Look in group: check box that also asks each account's mail server. The underscore marks the access key, which must be unique among these: Words anywhere, From, To, Cc, Subject, Body, Attachment name, Has attachments, Read state, Flag, Received from, Received up to, Accounts to search, Also search the mail server.</comment>
+  </data>
+  <data name="AdvancedSearch_CmdSearch" xml:space="preserve">
+    <value>Search</value>
+    <comment>Advanced Search window, command palette: the name of the command that runs the search.</comment>
+  </data>
+  <data name="AdvancedSearch_CmdClearFields" xml:space="preserve">
+    <value>Clear Fields</value>
+    <comment>Advanced Search window, command palette: the name of the command that empties every field.</comment>
+  </data>
+  <data name="AdvancedSearch_CmdClose" xml:space="preserve">
+    <value>Close Advanced Search</value>
+    <comment>Advanced Search window, command palette: the name of the command that closes the window.</comment>
+  </data>
+  <data name="AdvancedSearch_CouldNotSearch" xml:space="preserve">
+    <value>Could not search.</value>
+    <comment>Advanced Search window: spoken when the search failed.</comment>
+  </data>
+  <data name="AdvancedSearch_NoMessagesFound" xml:space="preserve">
+    <value>No messages found.</value>
+    <comment>Advanced Search window: spoken when the search found nothing.</comment>
+  </data>
+  <data name="AdvancedSearch_NoneOnThisComputer" xml:space="preserve">
+    <value>No messages found on this computer. Check Also search the mail server to look there too.</value>
+    <comment>Advanced Search window: spoken when a search of the messages on this computer found nothing. "Also search the mail server" is the check box; use the words of AdvancedSearch_AlsoSearchServer, without the underscore.</comment>
+  </data>
+  <data name="AdvancedSearch_NoServerSearched" xml:space="preserve">
+    <value>No messages found. No account's mail server could be searched.</value>
+    <comment>Advanced Search window: spoken when nothing was found and no chosen account's mail server can be searched.</comment>
+  </data>
+  <data name="AdvancedSearch_NoneAndServerFailed" xml:space="preserve">
+    <value>No messages found on this computer, and could not search the server.</value>
+    <comment>Advanced Search window: spoken when nothing was found on this computer and every mail server asked failed.</comment>
+  </data>
+  <data name="AdvancedSearchVm_ReadOrUnread" xml:space="preserve">
+    <value>Read or unread</value>
+    <comment>Advanced Search window, Read state drop-down: the choice that finds messages whether read or not.</comment>
+  </data>
+  <data name="AdvancedSearchVm_Unread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Advanced Search window, Read state drop-down: the choice that finds unread messages.</comment>
+  </data>
+  <data name="AdvancedSearchVm_Read" xml:space="preserve">
+    <value>Read</value>
+    <comment>Advanced Search window, Read state drop-down: the choice that finds messages already read.</comment>
+  </data>
+  <data name="AdvancedSearchVm_FlaggedOrNot" xml:space="preserve">
+    <value>Flagged or not</value>
+    <comment>Advanced Search window, Flag drop-down: the choice that finds messages whether flagged or not.</comment>
+  </data>
+  <data name="AdvancedSearchVm_Flagged" xml:space="preserve">
+    <value>Flagged</value>
+    <comment>Advanced Search window, Flag drop-down: the choice that finds flagged messages.</comment>
+  </data>
+  <data name="AdvancedSearchVm_NotFlagged" xml:space="preserve">
+    <value>Not flagged</value>
+    <comment>Advanced Search window, Flag drop-down: the choice that finds messages with no flag.</comment>
+  </data>
+  <data name="AdvancedSearchVm_ThisFolderNamed" xml:space="preserve">
+    <value>This folder ({0})</value>
+    <comment>Advanced Search window, Look in group: option that searches the folder on screen. {0} is its name. No access key: an underscore in this text would be shown and read as an underscore.</comment>
+  </data>
+  <data name="AdvancedSearchVm_ThisFolder" xml:space="preserve">
+    <value>This folder</value>
+    <comment>Advanced Search window, Look in group: the same option when no folder is on screen, so it is unavailable. No access key.</comment>
+  </data>
+  <data name="AdvancedSearchVm_EnterSomething" xml:space="preserve">
+    <value>Enter something to search for.</value>
+    <comment>Advanced Search window: shown and spoken when Search is chosen with every field empty.</comment>
+  </data>
+  <data name="AdvancedSearchVm_DatesReversed" xml:space="preserve">
+    <value>The Received to date is before the Received from date.</value>
+    <comment>Advanced Search window: shown and spoken when the two dates are the wrong way round. The dates are the Received up to and Received from fields (AdvancedSearch_ReceivedUpTo, AdvancedSearch_ReceivedFrom).</comment>
+  </data>
+  <data name="AdvancedSearchVm_ChooseAnAccount" xml:space="preserve">
+    <value>Choose at least one account to search.</value>
+    <comment>Advanced Search window: shown and spoken when every folder of the accounts is chosen but no account is checked.</comment>
+  </data>
+  <data name="CommandPalette_Title" xml:space="preserve">
+    <value>Command Palette</value>
+    <comment>Command palette: window title. Every window's palette uses it.</comment>
+  </data>
+  <data name="CommandPalette_FilterName" xml:space="preserve">
+    <value>Filter commands</value>
+    <comment>Command palette: screen reader name of the box that filters the commands as you type.</comment>
+  </data>
+  <data name="CommandPalette_CommandsName" xml:space="preserve">
+    <value>Commands</value>
+    <comment>Command palette: screen reader name of the list of commands.</comment>
+  </data>
+  <data name="CommandPalette_NoMatchingCommands" xml:space="preserve">
+    <value>No matching commands</value>
+    <comment>Command palette: spoken when the filter leaves no commands. No full stop, as before.</comment>
+  </data>
+  <data name="CommandPalette_CommandCount_One" xml:space="preserve">
+    <value>{0} command</value>
+    <comment>Command palette: spoken when typing narrows the list but leaves the same command first. {0} is the number of commands still listed (one).</comment>
+  </data>
+  <data name="CommandPalette_CommandCount_Other" xml:space="preserve">
+    <value>{0} commands</value>
+    <comment>Command palette: spoken when typing narrows the list but leaves the same command first. {0} is the number of commands still listed.</comment>
+  </data>
+  <data name="CommandPaletteVm_ActiveSummary_One" xml:space="preserve">
+    <value>{1}, {2} of {0}</value>
+    <comment>Command palette: spoken for the chosen command when the palette announces it itself. {1} is the command's name, {2} its position in the list, {0} the number of commands listed (one).</comment>
+  </data>
+  <data name="CommandPaletteVm_ActiveSummary_Other" xml:space="preserve">
+    <value>{1}, {2} of {0}</value>
+    <comment>Command palette: spoken for the chosen command when the palette announces it itself. {1} is the command's name, {2} its position in the list, {0} the number of commands listed.</comment>
+  </data>
+  <data name="FolderPicker_Title" xml:space="preserve">
+    <value>Go to Folder</value>
+    <comment>Folder picker: window title when it is opened by Go to Folder.</comment>
+  </data>
+  <data name="FolderPicker_StartupTitle" xml:space="preserve">
+    <value>Choose Startup Folder</value>
+    <comment>Folder picker: window title when it chooses the folder QuickMail opens on (Settings, Startup).</comment>
+  </data>
+  <data name="FolderPicker_RenameKeys" xml:space="preserve">
+    <value>F2</value>
+    <comment>Folder picker, Folder actions menu: the shortcut shown beside Rename Folder. A key name, as Windows shows it. Keep it as written: other shortcuts are not translated yet.</comment>
+  </data>
+  <data name="FolderPicker_SearchName" xml:space="preserve">
+    <value>Folder search</value>
+    <comment>Folder picker: screen reader name of the box that filters the folder list.</comment>
+  </data>
+  <data name="FolderPicker_FoldersName" xml:space="preserve">
+    <value>Folders</value>
+    <comment>Folder picker: screen reader name of the folder list, and of the folder tree.</comment>
+  </data>
+  <data name="FolderPicker_AccountRootHelp" xml:space="preserve">
+    <value>Top level of the account</value>
+    <comment>Folder picker, when moving or copying a folder: screen reader help text of an account in the tree, which there stands for the top level of that account.</comment>
+  </data>
+  <data name="FolderPicker_NewFolder" xml:space="preserve">
+    <value>New Folder…</value>
+    <comment>Folder picker: button that creates a folder inside the selected one. No underscore: Alt plus FolderPicker_NewFolderLetter is its key.</comment>
+  </data>
+  <data name="FolderPicker_NewFolderName" xml:space="preserve">
+    <value>New Folder</value>
+    <comment>Folder picker: screen reader name of the New Folder button. Use the same words as FolderPicker_NewFolder, without the ellipsis.</comment>
+  </data>
+  <data name="FolderPicker_Open" xml:space="preserve">
+    <value>Open</value>
+    <comment>Folder picker: button that chooses the selected folder. No underscore: Enter, or Alt plus FolderPicker_OpenLetter, is its key.</comment>
+  </data>
+  <data name="FolderPicker_OpenName" xml:space="preserve">
+    <value>Open selected folder</value>
+    <comment>Folder picker: screen reader name of the Open button. The visible text is FolderPicker_Open; keep this a short label.</comment>
+  </data>
+  <data name="FolderPicker_NewFolderLetter" xml:space="preserve">
+    <value>N</value>
+    <comment>Folder picker: the letter that, with Alt, presses New Folder. Usually the first letter of FolderPicker_NewFolder. One letter, A to Z, with no underscore. It must be unique among these: FolderPicker_NewFolderLetter, FolderPicker_OpenLetter, FolderPicker_CancelLetter.</comment>
+  </data>
+  <data name="FolderPicker_OpenLetter" xml:space="preserve">
+    <value>O</value>
+    <comment>Folder picker: the letter that, with Alt, presses Open. Usually the first letter of FolderPicker_Open. One letter, A to Z, with no underscore. It must be unique among these: FolderPicker_NewFolderLetter, FolderPicker_OpenLetter, FolderPicker_CancelLetter.</comment>
+  </data>
+  <data name="FolderPicker_CancelLetter" xml:space="preserve">
+    <value>C</value>
+    <comment>Folder picker: the letter that, with Alt, presses Cancel. Usually the first letter of Common_Cancel. One letter, A to Z, with no underscore. It must be unique among these: FolderPicker_NewFolderLetter, FolderPicker_OpenLetter, FolderPicker_CancelLetter.</comment>
+  </data>
+  <data name="FolderPicker_ChooseWhereToCreate" xml:space="preserve">
+    <value>Choose where to create the folder.</value>
+    <comment>Folder picker: spoken when New Folder is pressed with nothing selected that a folder can be created in.</comment>
+  </data>
+  <data name="FolderPicker_CouldNotCreate" xml:space="preserve">
+    <value>Could not create the folder '{0}'.</value>
+    <comment>Folder picker: spoken when creating a folder failed. {0} is the name typed.</comment>
+  </data>
+  <data name="FolderPicker_CouldNotCreateBecause" xml:space="preserve">
+    <value>Could not create the folder '{0}'. {1}</value>
+    <comment>Folder picker: spoken when creating a folder failed. {0} is the name typed; {1} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="FolderPicker_ChooseFolderToRename" xml:space="preserve">
+    <value>Choose a folder to rename.</value>
+    <comment>Folder picker: spoken when Rename Folder is chosen with no folder selected.</comment>
+  </data>
+  <data name="FolderPicker_ItemName" xml:space="preserve">
+    <value>{0} - {1}</value>
+    <comment>Folder picker, Go to Folder list: a folder's screen reader name. {0} is the account, {1} the folder's path. The list's filter also matches this text.</comment>
+  </data>
+  <data name="FolderPicker_ChooseAFolder" xml:space="preserve">
+    <value>Choose a folder.</value>
+    <comment>Folder picker: spoken when Open is pressed on something that is not a folder, such as an account.</comment>
   </data>
 </root>

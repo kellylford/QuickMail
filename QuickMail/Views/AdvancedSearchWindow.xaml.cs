@@ -48,13 +48,13 @@ public partial class AdvancedSearchWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.search", category: Strings.Commands_CategoryMail, title: "Search",
+            id: "advancedSearch.search", category: Strings.Commands_CategoryMail, title: Strings.AdvancedSearch_CmdSearch,
             execute: RunSearch));
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.clear", category: Strings.Commands_CategoryMail, title: "Clear Fields",
+            id: "advancedSearch.clear", category: Strings.Commands_CategoryMail, title: Strings.AdvancedSearch_CmdClearFields,
             execute: ClearFields));
         _registry.Register(new CommandDefinition(
-            id: "advancedSearch.close", category: Strings.Commands_CategoryMail, title: "Close Advanced Search",
+            id: "advancedSearch.close", category: Strings.Commands_CategoryMail, title: Strings.AdvancedSearch_CmdClose,
             execute: Close,
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }
@@ -103,7 +103,7 @@ public partial class AdvancedSearchWindow : Window
         catch (Exception ex)
         {
             LogService.Log("Advanced search failed", ex);
-            AccessibilityHelper.Announce(this, "Could not search.", interrupt: true, category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, Strings.AdvancedSearch_CouldNotSearch, interrupt: true, category: AnnouncementCategory.Result);
         }
         finally
         {
@@ -115,17 +115,17 @@ public partial class AdvancedSearchWindow : Window
     /// <summary>What to say when a search found nothing — including why the server did not help, if asked.</summary>
     internal static string NothingFoundText(AdvancedSearchRequest request, MainViewModel.AdvancedSearchOutcome outcome)
     {
-        if (outcome.Failed) return "Could not search.";
-        if (request.InCurrentFolder) return "No messages found.";
+        if (outcome.Failed) return Strings.AdvancedSearch_CouldNotSearch;
+        if (request.InCurrentFolder) return Strings.AdvancedSearch_NoMessagesFound;
         if (!request.SearchServer)
-            return "No messages found on this computer. Check Also search the mail server to look there too.";
+            return Strings.AdvancedSearch_NoneOnThisComputer;
         var server = outcome.Server;
-        if (server == null) return "No messages found.";
+        if (server == null) return Strings.AdvancedSearch_NoMessagesFound;
         if (server.Asked == 0)
-            return "No messages found. No account's mail server could be searched.";
+            return Strings.AdvancedSearch_NoServerSearched;
         if (server.FailedAccounts.Count == server.Asked)
-            return "No messages found on this computer, and could not search the server.";
-        return "No messages found.";
+            return Strings.AdvancedSearch_NoneAndServerFailed;
+        return Strings.AdvancedSearch_NoMessagesFound;
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

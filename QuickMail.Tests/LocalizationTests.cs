@@ -489,9 +489,14 @@ public class LocalizationTests
     [
         "Views/AddAccountDialog.xaml",
         "Views/AddressBookWindow.xaml",
+        "Views/AdvancedSearchWindow.xaml",
+        "Views/CommandPaletteWindow.xaml",
+        "Views/FolderPickerWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/MessageWindow.xaml",
+        "Views/NewFolderDialog.xaml",
+        "Views/RenameFolderWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",
     ];
