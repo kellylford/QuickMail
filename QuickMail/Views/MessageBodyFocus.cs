@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -250,12 +251,12 @@ public static class MessageBodyFocus
     public static string Label(string? subject)
     {
         if (string.IsNullOrWhiteSpace(subject))
-            return "Message body";
+            return Strings.MessageBody_FocusLabel;
 
         var trimmed = subject.Trim();
         if (trimmed.Length > 120)
             trimmed = trimmed[..120] + "...";
 
-        return $"Message body. {trimmed}";
+        return StringsHelper.Format(Strings.MessageBody_FocusLabelWithSubject, trimmed);
     }
 }

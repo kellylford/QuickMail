@@ -22,6 +22,12 @@ public class WebPictureTests
     private const string Embedded = "https://quickmail-images.invalid/e1/";
     private const string Web = "https://quickmail-images.invalid/w1/";
 
+    /// <summary>
+    /// The notice as it appears in the page: encoded, so a translation with an apostrophe or an
+    /// accented letter is still found, or still missed, for the right reason.
+    /// </summary>
+    private static string Notice => WebUtility.HtmlEncode(MessageBodyHtmlBuilder.WebPicturesNoticeText);
+
     /// <summary>What every picture in a displayed message carries, so it does not hold the page's load (#959).</summary>
     private const string Lazy = " loading=\"lazy\" decoding=\"async\"";
 
@@ -38,7 +44,7 @@ public class WebPictureTests
         Assert.Equal(1, doc.BlockedWebPictures);
         Assert.Empty(doc.WebPictures);
         Assert.DoesNotContain("news.example", doc.Html);
-        Assert.Contains(MessageBodyHtmlBuilder.WebPicturesNoticeText, doc.Html);
+        Assert.Contains(Notice, doc.Html);
         Assert.Contains(QuickMailLinks.Build(MessageBodyHtmlBuilder.LoadPicturesAction), doc.Html);
         Assert.Contains("img-src 'none'", doc.Html);
         // Blocked as before: its description is still read in its place.
@@ -51,7 +57,7 @@ public class WebPictureTests
         var doc = Build("<img src=\"https://news.example/a.png\" alt=\"x\">", web: false, note: false);
 
         Assert.Equal(1, doc.BlockedWebPictures);
-        Assert.DoesNotContain(MessageBodyHtmlBuilder.WebPicturesNoticeText, doc.Html);
+        Assert.DoesNotContain(Notice, doc.Html);
     }
 
     [Fact]
@@ -60,7 +66,7 @@ public class WebPictureTests
         var doc = Build("<p>Just words <img src=\"cid:a@b\" alt=\"inline\"></p>", web: false);
 
         Assert.Equal(0, doc.BlockedWebPictures);
-        Assert.DoesNotContain(MessageBodyHtmlBuilder.WebPicturesNoticeText, doc.Html);
+        Assert.DoesNotContain(Notice, doc.Html);
     }
 
     [Fact]
@@ -76,7 +82,7 @@ public class WebPictureTests
         Assert.DoesNotContain("onerror", doc.Html);
         Assert.DoesNotContain("position:fixed", doc.Html);
         Assert.Contains("img-src https://quickmail-images.invalid;", doc.Html);
-        Assert.DoesNotContain(MessageBodyHtmlBuilder.WebPicturesNoticeText, doc.Html);
+        Assert.DoesNotContain(Notice, doc.Html);
     }
 
     [Fact]
@@ -114,7 +120,7 @@ public class WebPictureTests
 
         var blocked = Build($"<p>Hi<img src=\"https://t.example/o.gif\" {size}></p>", web: false);
         Assert.Equal(0, blocked.BlockedWebPictures);
-        Assert.DoesNotContain(MessageBodyHtmlBuilder.WebPicturesNoticeText, blocked.Html);
+        Assert.DoesNotContain(Notice, blocked.Html);
     }
 
     [Theory]
@@ -180,7 +186,7 @@ public class WebPictureTests
             null, true, null, PictureSources.None);
 
         Assert.Equal(0, doc.BlockedWebPictures);
-        Assert.DoesNotContain(MessageBodyHtmlBuilder.WebPicturesNoticeText, doc.Html);
+        Assert.DoesNotContain(Notice, doc.Html);
     }
 
     [Fact]
