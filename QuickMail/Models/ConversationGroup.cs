@@ -65,6 +65,7 @@ public sealed class ConversationGroup : INotifyPropertyChanged
                  or nameof(MailMessageSummary.Date))
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Subject)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SubjectDisplay)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LastSenderName)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DateDisplay)));
         }
@@ -84,6 +85,12 @@ public sealed class ConversationGroup : INotifyPropertyChanged
 
     /// <summary>Display subject taken from the newest message.</summary>
     public string Subject => Messages.Count > 0 ? Messages[0].Subject : NormalizedSubject;
+
+    /// <summary>
+    /// The subject as the conversation row shows and speaks it, with "(no subject)" in the UI language
+    /// when there is none. Display only: grouping and sorting use <see cref="Subject"/>.
+    /// </summary>
+    public string SubjectDisplay => Helpers.SubjectText.Shown(Subject);
 
     /// <summary>Sender name of the most recent (newest) message in the conversation.</summary>
     public string LastSenderName => Messages.Count > 0 ? Messages[0].From : string.Empty;

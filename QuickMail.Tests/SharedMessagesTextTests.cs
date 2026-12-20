@@ -144,6 +144,84 @@ public class SharedMessagesTextTests
     public void ASavedPageIsMarkedWithTheLanguageItsLabelsAreIn() =>
         Assert.Equal("nl", InCultures("nl-NL", "nl-NL", () => MessageExport.ShownLanguage));
 
+    [Theory]
+    [InlineData("en-US", "en")]
+    [InlineData("nl-NL", "nl")]
+    public void ASavedPagesOwnWordsFollowTheUiLanguageAndTheBodyStaysEnglish(string culture, string lang)
+    {
+        // A formatted message, and a plain-text one (which goes through the page's other branch).
+        var (html, plain) = InCultures(culture, culture, () => (
+            MessageExport.BuildHtmlDocument(Detail("Lunch"), Context),
+            MessageExport.BuildHtmlDocument(new MailMessageDetail { Subject = "Lunch", PlainTextBody = "Hi", HtmlBody = "" }, Context)));
+        foreach (var page in new[] { html, plain })
+        {
+            // The page's own words (title, details, caption) are in the UI language...
+            Assert.StartsWith($"<!DOCTYPE html><html lang=\"{lang}\">", page);
+            // ...and the sender's body is marked as the reading pane marks it, whatever QuickMail is in.
+            Assert.Contains("<hr><main lang=\"en\">", page);
+            Assert.Single(Regex.Matches(page, "<main\\b"));
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(SubjectText.NoSubjectStored)]
+    public void AMessageWithNoSubjectIsSavedUnderTheNoSubjectName(string subject)
+    {
+        var message = new MailMessageSummary
+        {
+            Subject = subject, From = "Ann <a@example.com>",
+            Date = new DateTimeOffset(2026, 9, 17, 14, 32, 0, TimeSpan.Zero),
+        };
+        var english = English(() => MessageExport.BuildFileName(message, MessageSaveFormat.Eml));
+        var pseudo  = Pseudo(() => MessageExport.BuildFileName(message, MessageSaveFormat.Eml));
+        var expected = English(() => MessageExport.CleanForFileName(Strings.MessageExport_NoSubjectFileName));
+        Assert.StartsWith(expected, english, StringComparison.Ordinal);
+        Assert.DoesNotContain("(no subject)", english, StringComparison.Ordinal);
+        Assert.StartsWith(Pseudo(() => MessageExport.CleanForFileName(Strings.MessageExport_NoSubjectFileName)), pseudo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARowForAMessageWithNoSubjectIsAllOneLanguage()
+    {
+        // The subject a backend stores for a message with none is shown and spoken through
+        // SubjectDisplay, so under the pseudo-language no English is left in the row's name.
+        var message = new MailMessageSummary { Subject = SubjectText.NoSubjectStored, From = "Ann", IsRead = false };
+        var conversation = new ConversationGroup { NormalizedSubject = "", Messages = [message] };
+        var sender = new SenderGroup { SenderKey = "Ann", Messages = [message] };
+
+        var (row, group, senderRow, shown) = Pseudo(() => (
+            RowSpeechBuilder.Build(RowKind.Message, RowFieldCatalog.ValuesFor(RowKind.Message, message),
+                [On("from"), On("subject")], showLabels: true),
+            RowSpeechBuilder.Build(RowKind.Conversation, RowFieldCatalog.ValuesFor(RowKind.Conversation, conversation),
+                [On("subject")], showLabels: true),
+            RowSpeechBuilder.Build(RowKind.SenderGroup, RowFieldCatalog.ValuesFor(RowKind.SenderGroup, sender),
+                [On("newestsubject")], showLabels: true),
+            message.SubjectDisplay));
+        var noSubject = Pseudo(() => Strings.MainVm_NoSubject);
+        foreach (var text in new[] { row, group, senderRow, shown })
+        {
+            Assert.Contains(noSubject, text, StringComparison.Ordinal);
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(text.Replace("Ann", "", StringComparison.Ordinal)), text);
+        }
+        // Sorting, searching and grouping still see what was stored.
+        Assert.Equal(SubjectText.NoSubjectStored, message.Subject);
+    }
+
+    [Fact]
+    public void SubjectDisplayChangesWhenTheSubjectDoes()
+    {
+        var message = new MailMessageSummary { Subject = "Old" };
+        var raised = new List<string?>();
+        message.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        message.Subject = "New";
+        Assert.Contains(nameof(MailMessageSummary.SubjectDisplay), raised);
+        Assert.Equal("New", message.SubjectDisplay);
+        // Display only: never written out with the message.
+        Assert.NotNull(typeof(MailMessageSummary).GetProperty(nameof(MailMessageSummary.SubjectDisplay))!
+            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false).SingleOrDefault());
+    }
+
     [Fact]
     public void RowSpeechAndItsWordsKeepTheirEnglish()
     {

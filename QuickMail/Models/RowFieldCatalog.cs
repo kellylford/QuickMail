@@ -121,7 +121,7 @@ public static class RowFieldCatalog
         new("attachments", () => S.RowFieldsVm_FieldAttachments, () => S.RowField_LabelAttachments, "HasAttachments",  RowFieldFormat.State,
             () => S.RowField_WordAttachments),
         new("from",        () => S.RowFieldsVm_FieldFrom,        () => S.RowField_LabelFrom,        "From",            RowFieldFormat.Text),
-        new("subject",     () => S.RowFieldsVm_FieldSubject,     () => S.RowField_LabelSubject,     "Subject",         RowFieldFormat.Text),
+        new("subject",     () => S.RowFieldsVm_FieldSubject,     () => S.RowField_LabelSubject,     "SubjectDisplay",  RowFieldFormat.Text),
         new("preview",     () => S.RowFieldsVm_FieldPreview,     () => S.RowField_LabelPreview,     "Preview",         RowFieldFormat.Text),
         new("date",        () => S.RowFieldsVm_FieldDate,        () => S.RowField_LabelDate,        "DateDisplay",     RowFieldFormat.Text),
         new("unread",      () => S.RowFieldsVm_FieldUnread,      () => S.RowField_LabelReadState,   "IsUnread",        RowFieldFormat.State,
@@ -146,7 +146,7 @@ public static class RowFieldCatalog
 
     private static readonly RowFieldDef[] ConversationFields =
     [
-        new("subject",   () => S.RowFieldsVm_FieldSubject,   () => S.RowField_LabelSubject, "Subject",        RowFieldFormat.Text),
+        new("subject",   () => S.RowFieldsVm_FieldSubject,   () => S.RowField_LabelSubject, "SubjectDisplay", RowFieldFormat.Text),
         new("count",     () => S.RowFieldsVm_FieldCount,     () => S.RowField_LabelCount,   "Count",          RowFieldFormat.Count),
         new("sender",    () => S.RowFieldsVm_FieldSender,    () => S.RowField_LabelFrom,    "LastSenderName", RowFieldFormat.Text),
         new("flag",      () => S.RowFieldsVm_FieldFlag,      () => S.RowField_LabelFlag,    "FlagLabel",      RowFieldFormat.Text),
@@ -171,7 +171,7 @@ public static class RowFieldCatalog
             () => S.RowField_WordHasUnread),
         new("preview",       () => S.RowFieldsVm_FieldPreview,       () => S.RowField_LabelPreview,       "Preview",       RowFieldFormat.Text),
         new("date",          () => S.RowFieldsVm_FieldDate,          () => S.RowField_LabelDate,          "DateDisplay",   RowFieldFormat.Text),
-        new("newestsubject", () => S.RowFieldsVm_FieldNewestSubject, () => S.RowField_LabelNewestSubject, "NewestSubject", RowFieldFormat.Text),
+        new("newestsubject", () => S.RowFieldsVm_FieldNewestSubject, () => S.RowField_LabelNewestSubject, "NewestSubjectDisplay", RowFieldFormat.Text),
         // As on conversation rows (#800), and likewise off by default.
         new("unreadcount",   () => S.RowFieldsVm_FieldUnreadCount,   () => S.RowField_LabelUnread,        "UnreadCount",   RowFieldFormat.UnreadCount),
         new("unreadoftotal", () => S.RowFieldsVm_FieldUnreadOfTotal, () => S.RowField_LabelUnread,        "UnreadOfTotal", RowFieldFormat.UnreadOfTotal),

@@ -16450,7 +16450,7 @@
   </data>
   <data name="MessageSaver_EmptyMessage" xml:space="preserve">
     <value>The server returned an empty message.</value>
-    <comment>Save in the original format: the reason the original could not be saved when the server sent nothing, in MessageSaver_ExplainOriginalFailure's question and the status line.</comment>
+    <comment>Save in the original format: the reason the original could not be saved when the server sent nothing, in MessageSaver_ExplainOriginalFailure's question and the status line. Translate it together with MessageSaver_OriginalNotSaved.</comment>
   </data>
   <data name="MessageSaver_NoFreeFileName" xml:space="preserve">
     <value>No free file name could be found in the folder.</value>
@@ -16458,7 +16458,7 @@
   </data>
   <data name="MessageSaver_ServerUnreachable" xml:space="preserve">
     <value>QuickMail cannot reach the server right now, and the original message is only on the server.</value>
-    <comment>Save in the original format: the reason the original could not be saved, after MessageSaver_OriginalNotSaved or the others in the same question.</comment>
+    <comment>Save in the original format: the reason the original could not be saved, after MessageSaver_OriginalNotSaved or the others in the same question. Translate it together with MessageSaver_OriginalNotSaved.</comment>
   </data>
   <data name="MessageSaver_OriginalNotSaved" xml:space="preserve">
     <value>The original of this message could not be saved.</value>
@@ -16759,6 +16759,10 @@
   <data name="RowSpeech_OfTotal_Other" xml:space="preserve">
     <value>{0} of {1}</value>
     <comment>Conversation and sender group rows: as RowSpeech_OfTotal_One. {0} is the unread count. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowSpeech_LabeledValue" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Message list rows, with field labels on: one field as it is spoken, {0} the field's label (RowField_Label* or a label the user chose) and {1} its value, such as "From: Ana". Translate it together with RowSpeech_Messages_Other.</comment>
   </data>
   <data name="MailMessage_StatusReplied" xml:space="preserve">
     <value>Replied</value>

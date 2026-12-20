@@ -71,7 +71,10 @@ public static class MessageExport
     /// </summary>
     public static string BuildFileName(MailMessageSummary message, MessageSaveFormat format)
     {
-        var subject = Clip(CleanForFileName(message.Subject), MaxSubjectChars);
+        // A subject stored as the no-subject placeholder is no subject: it is named like an empty one.
+        var subject = SubjectText.IsNone(message.Subject)
+            ? string.Empty
+            : Clip(CleanForFileName(message.Subject), MaxSubjectChars);
         // In the UI language, like the labels inside the file: the name of a document the user keeps.
         if (subject.Length == 0) subject = CleanForFileName(Strings.MessageExport_NoSubjectFileName);
 
@@ -305,6 +308,17 @@ public static class MessageExport
     // ── Web page ──────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// The <c>lang</c> of a saved page's own words (its title, details table, caption and notes):
+    /// the language QuickMail is shown in (en when it falls back to English), not the Windows
+    /// language. The message body keeps <c>lang="en"</c>, as the reading pane gives it.
+    /// </summary>
+    internal static string ShownLanguage =>
+        StringsHelper.ShownLanguage(CultureInfo.CurrentUICulture, UiLanguage.Available);
+
+    /// <summary>Most characters of picture data one saved page carries: about 60 MB of pictures.</summary>
+    internal const long MaxPicturePageChars = 80L * 1024 * 1024;
+
+    /// <summary>
     /// The web-page form: one self-contained file, the details as a table, then the body as the
     /// reading pane renders it. The sender's HTML goes through the reading pane's own sanitizer, and
     /// the page carries the reading pane's strict Content-Security-Policy, so opening it in a browser
@@ -314,16 +328,6 @@ public static class MessageExport
     /// <para>Sender HTML that cannot be sanitized in time falls back to the plain-text body, with a
     /// note, rather than writing a partially stripped document (the reading pane's own rule).</para>
     /// </summary>
-    /// <summary>
-    /// The <c>lang</c> of a saved page: the language its labels and notes are shown in (en when
-    /// QuickMail falls back to English), not the Windows language.
-    /// </summary>
-    internal static string ShownLanguage =>
-        StringsHelper.ShownLanguage(CultureInfo.CurrentUICulture, UiLanguage.Available);
-
-    /// <summary>Most characters of picture data one saved page carries: about 60 MB of pictures.</summary>
-    internal const long MaxPicturePageChars = 80L * 1024 * 1024;
-
     public static string BuildHtmlDocument(MailMessageDetail detail, MessageSaveContext context,
         SavedPictures? pictures = null, long maxPictureChars = MaxPicturePageChars)
     {
@@ -398,7 +402,9 @@ public static class MessageExport
             sb.Append("<tr><th scope=\"row\">").Append(e(label)).Append("</th><td><bdi>")
               .Append(e(OneLine(value))).Append("</bdi></td></tr>");
         }
-        sb.Append("</tbody></table></header><hr><main>");
+        // The body keeps lang="en", as the reading pane gives it; only the page's own words follow
+        // the UI language.
+        sb.Append("</tbody></table></header><hr><main lang=\"en\">");
 
         if (sanitized)
         {
@@ -409,9 +415,9 @@ public static class MessageExport
             var (text, derived) = PlainBody(detail);
             var fellBack = !string.IsNullOrWhiteSpace(detail.HtmlBody);
             if (fellBack)
-                sb.Append("<p class=\"qm-note\">").Append(e(Strings.MessageExport_FormattingLostNote)).Append("</p>");
+                sb.Append("<p class=\"qm-note\" lang=\"").Append(e(ShownLanguage)).Append("\">").Append(e(Strings.MessageExport_FormattingLostNote)).Append("</p>");
             else if (derived)
-                sb.Append("<p class=\"qm-note\">").Append(e(Strings.MessageExport_NoPlainTextNote)).Append("</p>");
+                sb.Append("<p class=\"qm-note\" lang=\"").Append(e(ShownLanguage)).Append("\">").Append(e(Strings.MessageExport_NoPlainTextNote)).Append("</p>");
             sb.Append("<div class=\"qm-plain\">")
               .Append(MessageBodyHtmlBuilder.LinkifyPlainText(text ?? string.Empty))
               .Append("</div>");

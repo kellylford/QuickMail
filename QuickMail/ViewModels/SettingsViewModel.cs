@@ -435,7 +435,8 @@ public partial class SettingsViewModel : ObservableObject
 
         StartupFolder        = isVirtual ? folder.FullName[1..] : folder.FullName;
         StartupFolderAccount = isVirtual ? string.Empty : folder.AccountId.ToString();
-        StartupFolderLabel   = folder.DisplayName;
+        // A virtual folder is worded when shown (StartupFolderMigration.ShownLabel), as migration stores it.
+        StartupFolderLabel   = isVirtual ? string.Empty : folder.DisplayName;
     }
 
     [RelayCommand]

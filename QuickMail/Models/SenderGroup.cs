@@ -64,6 +64,7 @@ public sealed class SenderGroup : INotifyPropertyChanged
                  or nameof(MailMessageSummary.Date))
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NewestSubject)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NewestSubjectDisplay)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DateDisplay)));
         }
         else if (e.PropertyName is nameof(MailMessageSummary.Preview))
@@ -85,6 +86,12 @@ public sealed class SenderGroup : INotifyPropertyChanged
 
     /// <summary>Subject of the most recent message in this group.</summary>
     public string NewestSubject => Messages.Count > 0 ? Messages[0].Subject : string.Empty;
+
+    /// <summary>
+    /// The newest subject as the group row shows and speaks it, with "(no subject)" in the UI language
+    /// when that message has none. Display only.
+    /// </summary>
+    public string NewestSubjectDisplay => Messages.Count > 0 ? Helpers.SubjectText.Shown(Messages[0].Subject) : string.Empty;
 
     /// <summary>Preview text taken from the newest message.</summary>
     public string Preview => Messages.Count > 0 ? Messages[0].Preview : string.Empty;

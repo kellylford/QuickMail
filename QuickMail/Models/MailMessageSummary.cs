@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Helpers;
 using QuickMail.Resources;
@@ -94,8 +95,22 @@ public partial class MailMessageSummary : ObservableObject
     /// </summary>
     public string Cc { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The subject as stored: what the backend reported, which is <see cref="SubjectText.NoSubjectStored"/>
+    /// for a message with none. Sorting, searching, grouping and the cache use this; the list shows
+    /// and speaks <see cref="SubjectDisplay"/>.
+    /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SubjectDisplay))]
     private string _subject = string.Empty;
+
+    /// <summary>
+    /// The subject as the message list shows and speaks it: a message with no subject (empty, or the
+    /// stored stand-in) reads "(no subject)" in the UI language, so a row is never part English.
+    /// Display only: never stored, sorted or searched on.
+    /// </summary>
+    [JsonIgnore]
+    public string SubjectDisplay => SubjectText.Shown(Subject);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DateDisplay))]

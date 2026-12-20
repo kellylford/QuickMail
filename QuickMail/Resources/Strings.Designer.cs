@@ -27049,6 +27049,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string RowSpeech_LabeledValue {
+            get {
+                return ResourceManager.GetString("RowSpeech_LabeledValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} message.
         /// </summary>
         public static string RowSpeech_Messages_One {

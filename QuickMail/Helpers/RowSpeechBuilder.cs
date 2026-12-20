@@ -148,7 +148,9 @@ public static class RowSpeechBuilder
                 // A label chosen as empty means this field goes unlabelled even with labels on.
                 // A chosen label typed with its own colon would otherwise read "From:: value".
                 var label = (setting.Word ?? def.SpokenLabel).Trim().TrimEnd(':').TrimEnd();
-                return showLabels && label.Length > 0 ? $"{label}: {value}" : value;
+                return showLabels && label.Length > 0
+                    ? StringsHelper.Format(Strings.RowSpeech_LabeledValue, label, value)
+                    : value;
             }
         }
     }
