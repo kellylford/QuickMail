@@ -126,6 +126,11 @@ public class ComposeToolbarArrowKeyTests
                 var want = order[i];
                 Assert.True(PumpUntil(() => Focused() == want), $"Right #{i}: focus on {Focused()}, expected {want}");
             }
+            // The toolbar wraps: Right from the last item goes to the first, and Left comes back.
+            OsInput.PressKey(VK_RIGHT);
+            Assert.True(PumpUntil(() => Focused() == "Bold"), $"Right from Clear: focus on {Focused()}, expected Bold");
+            OsInput.PressKey(VK_LEFT);
+            Assert.True(PumpUntil(() => Focused() == "Clear"), $"Left from Bold: focus on {Focused()}, expected Clear");
             for (var i = order.Length - 2; i >= 0; i--)
             {
                 OsInput.PressKey(VK_LEFT);
@@ -182,6 +187,8 @@ public class ComposeToolbarArrowKeyTests
             var combo = Combo(window);
             var strikethrough = ToolbarButton(window, "Strikethrough");
             var bulletList = ToolbarButton(window, "Bullet list");
+            var bold = ToolbarButton(window, "Bold");
+            var clear = ToolbarButton(window, "Clear");
             var editor = window.FindName("RichBodyBox") as RichTextBox;
             Assert.NotNull(editor);
             var htmlBefore = QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor!.Document);
@@ -204,6 +211,9 @@ public class ComposeToolbarArrowKeyTests
                     (combo, VK_LEFT, strikethrough, "box Left"),
                     (strikethrough, VK_RIGHT, combo, "Strikethrough Right"),
                     (bulletList, VK_LEFT, combo, "Bullet list Left"),
+                    // The toolbar wraps, with a modifier too.
+                    (bold, VK_LEFT, clear, "Bold Left"),
+                    (clear, VK_RIGHT, bold, "Clear Right"),
                 })
                 {
                     FocusOn(from);

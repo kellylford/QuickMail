@@ -1980,9 +1980,11 @@ public partial class ComposeWindow : Window
 
             case ComposeFocusStop.Toolbar:
                 if (!FormattingToolbarTray.IsVisible) return null;
-                // The item last used on the toolbar, where Tab would go back to, or its first. After
-                // a choice in the Paragraph style list the toolbar remembers that list's item, which
-                // is in a closed popup now: its box is the item to go back to.
+                // The item last used on the toolbar (the toolbar's focus scope remembers it), or its
+                // first. F6 out of the open Paragraph style list leaves the scope remembering that
+                // list's item, in a popup that is closed now: go back to its box. (After Enter in the
+                // list the scope remembers the box itself.) Measured with real keys in
+                // RealKeysBackToTheToolbarAfterTheStyleListLandOnTheBox.
                 var last = FocusManager.GetFocusedElement(FormattingToolbar) as DependencyObject;
                 if (last is ComboBoxItem listItem && ItemsControl.ItemsControlFromItemContainer(listItem) is ComboBox box)
                     last = box;
@@ -2572,31 +2574,7 @@ public partial class ComposeWindow : Window
     // then the user is back in the text, as with the toolbar buttons. Escape in the
     // open list, or leaving the box, puts it back to the style at the caret.
 
-    public enum ToolbarArrowAction { LeaveToItem, MoveLeft, MoveRight, Ignore }
-
-    /// <summary>
-    /// What an arrow key does on an item of the formatting toolbar, one rule for the whole toolbar
-    /// (#1293, #1302). Left and Right, bare or with Ctrl, Shift or both, move to the neighboring
-    /// item, from a button and from a closed combo box alike; a closed ComboBox would otherwise take
-    /// them as a change of value, and the items after it could not be reached. On a closed combo box
-    /// only plain Up and Down choose a value (and Alt+Down opens the list); with Ctrl or Shift they
-    /// do nothing, so a modified arrow cannot change the choice in passing. An open list keeps every
-    /// key, and so does anything with Alt, which is the box's own Alt+Down and the menu's.
-    /// </summary>
-    internal static ToolbarArrowAction ToolbarArrow(Key key, ModifierKeys modifiers, bool onComboBox, bool dropDownOpen)
-    {
-        if (dropDownOpen) return ToolbarArrowAction.LeaveToItem;
-        if ((modifiers & ~(ModifierKeys.Control | ModifierKeys.Shift)) != ModifierKeys.None)
-            return ToolbarArrowAction.LeaveToItem;
-        return key switch
-        {
-            Key.Left => ToolbarArrowAction.MoveLeft,
-            Key.Right => ToolbarArrowAction.MoveRight,
-            Key.Up or Key.Down when onComboBox && modifiers != ModifierKeys.None => ToolbarArrowAction.Ignore,
-            _ => ToolbarArrowAction.LeaveToItem,
-        };
-    }
-
+    // The arrow rule for every toolbar item is ComposeToolbarArrow.Decide (Helpers/).
     private void FormattingToolbar_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         // The toolbar item the key was sent to. An open list's items are in a popup: map one to its box.
@@ -2607,13 +2585,15 @@ public partial class ComposeWindow : Window
             return;
         var combo = element as ComboBox;
 
-        switch (ToolbarArrow(e.Key, Keyboard.Modifiers, combo != null, combo?.IsDropDownOpen == true))
+        switch (ComposeToolbarArrow.Decide(e.Key, Keyboard.Modifiers, combo != null, combo?.IsDropDownOpen == true))
         {
             case ToolbarArrowAction.MoveLeft:
             case ToolbarArrowAction.MoveRight:
-                e.Handled = true;
-                element.MoveFocus(new TraversalRequest(
+                var moved = element.MoveFocus(new TraversalRequest(
                     e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+                // When nothing moved, a button gets the key back for WPF's own handling. The box
+                // keeps it taken, so a Left or Right still can't change its style.
+                e.Handled = moved || combo != null;
                 return;
             case ToolbarArrowAction.Ignore:
                 e.Handled = true;

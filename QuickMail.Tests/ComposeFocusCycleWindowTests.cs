@@ -116,6 +116,73 @@ public class ComposeFocusCycleWindowTests
         finally { window.Close(); }
     }
 
+    // Back to the toolbar after the Paragraph style list, by real keys as a keyboard user gets there
+    // (Right from Bold to the box, Alt+Down, Down):
+    // - "list F6": F6 out of the open list leaves the toolbar's focus scope remembering the list's
+    //   item, in a popup that is closed now. Shift+F6 back to the toolbar lands on the box.
+    // - "Enter F6": Enter applies the style and goes to the body; Shift+F6 back lands on the box.
+    // - "Enter Shift+Tab": after Enter, F6 twice to From, and Shift+Tab into the toolbar lands on the box.
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealKeysBackToTheToolbarAfterTheStyleListLandOnTheBox()
+    {
+        const ushort VK_DOWN = 0x28, VK_RIGHT = 0x27, VK_TAB = 0x09;
+        // The app's own ToolBar template, as in the app. Without it the stock template's toolbar
+        // forgets its Tab stop and Shift+Tab lands on Clear, its last item (measured in the VM).
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
+        foreach (var path in new[] { "list F6", "Enter F6", "Enter Shift+Tab" })
+        {
+            var window = Window(ComposeMode.Html, activated: true);
+            try
+            {
+                TakeForeground(window, path);
+                var toolbar = Named<ToolBar>(window, "FormattingToolbar");
+                var combo = Named<ComboBox>(window, "ParagraphStyleCombo");
+                var editor = Named<RichTextBox>(window, "RichBodyBox");
+                var bold = Named<Button>(window, "BoldButton");
+                Keyboard.Focus(bold);
+                Assert.True(PumpUntil(() => bold.IsKeyboardFocused), $"{path}: setup: Bold never got focus");
+                for (var i = 0; i < 4; i++) OsInput.PressKey(VK_RIGHT);
+                Assert.True(PumpUntil(() => combo.IsKeyboardFocused), $"{path}: Right x4: focus on {Keyboard.FocusedElement}");
+
+                OsInput.PressAltKey(VK_DOWN);
+                Assert.True(PumpUntil(() => combo.IsDropDownOpen), $"{path}: Alt+Down did not open the list");
+                OsInput.PressKey(VK_DOWN);
+                Assert.True(PumpUntil(() => Keyboard.FocusedElement is ComboBoxItem), $"{path}: Down: focus on {Keyboard.FocusedElement}");
+
+                if (path == "list F6")
+                {
+                    OsInput.PressKey(VK_F6);
+                    Assert.True(PumpUntil(() => !combo.IsDropDownOpen && editor.IsKeyboardFocusWithin),
+                        $"{path}: F6: focus on {Keyboard.FocusedElement}, expected the body");
+                    // What this path is about: the scope remembers the list's item, not the box.
+                    Assert.IsType<ComboBoxItem>(FocusManager.GetFocusedElement(toolbar));
+                    OsInput.PressKey(VK_F6, shift: true);
+                }
+                else
+                {
+                    OsInput.PressKey(OsInput.VK_RETURN);
+                    Assert.True(PumpUntil(() => !combo.IsDropDownOpen && editor.IsKeyboardFocusWithin),
+                        $"{path}: Enter: focus on {Keyboard.FocusedElement}, expected the body");
+                    if (path == "Enter F6")
+                    {
+                        OsInput.PressKey(VK_F6, shift: true);
+                    }
+                    else
+                    {
+                        var from = Named<ComboBox>(window, "FromCombo");
+                        OsInput.PressKey(VK_F6);
+                        OsInput.PressKey(VK_F6);
+                        Assert.True(PumpUntil(() => from.IsKeyboardFocused), $"{path}: F6 twice: focus on {Keyboard.FocusedElement}, expected From");
+                        OsInput.PressKey(VK_TAB, shift: true);
+                    }
+                }
+                Assert.True(PumpUntil(() => combo.IsKeyboardFocused), $"{path}: focus on {Keyboard.FocusedElement}, expected the box");
+            }
+            finally { window.Close(); }
+        }
+    }
+
     // The bottom row's stop is the Compose mode box when every button there is disabled.
     [StaFact]
     public void TheBottomRowFallsBackToTheModeBox()
