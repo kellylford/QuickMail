@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:QuickMail.ViewModels"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Report a Bug - QuickMail"
-        AutomationProperties.Name="Report a Bug - QuickMail"
+        Title="{x:Static res:Strings.ReportBug_Title}"
+        AutomationProperties.Name="{x:Static res:Strings.ReportBug_Title}"
         Height="620" Width="520"
         MinHeight="480" MinWidth="420"
         WindowStartupLocation="CenterOwner"
@@ -38,40 +38,40 @@
                  the window, and the help text of Summary (focused when the window opens) and of the
                  preview (passed on the way to Send). -->
             <TextBlock x:Name="PublicNoticeText"
-                       Text="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                       Text="{x:Static res:Strings.ReportBugVm_PublicNotice}"
                        TextWrapping="Wrap"
                        FontWeight="SemiBold"
                        Margin="0,0,0,8"/>
 
-            <TextBlock Text="Summary:" Margin="0,0,0,2"/>
+            <TextBlock Text="{x:Static res:Strings.ReportBug_SummaryLabel}" Margin="0,0,0,2"/>
             <TextBox x:Name="SummaryBox"
                      Text="{Binding Summary, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Summary"
-                     AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                     AutomationProperties.Name="{x:Static res:Strings.ReportBug_SummaryName}"
+                     AutomationProperties.HelpText="{x:Static res:Strings.ReportBugVm_PublicNotice}"
                      MaxLength="200"
                      Margin="0,0,0,8"/>
 
-            <TextBlock Text="What happened:" Margin="0,0,0,2"/>
+            <TextBlock Text="{x:Static res:Strings.ReportBug_WhatHappenedLabel}" Margin="0,0,0,2"/>
             <TextBox Text="{Binding WhatHappened, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="What happened"
+                     AutomationProperties.Name="{x:Static res:Strings.ReportBug_WhatHappenedName}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      Height="70"
                      VerticalScrollBarVisibility="Auto"
                      Margin="0,0,0,8"/>
 
-            <TextBlock Text="What you expected:" Margin="0,0,0,2"/>
+            <TextBlock Text="{x:Static res:Strings.ReportBug_WhatExpectedLabel}" Margin="0,0,0,2"/>
             <TextBox Text="{Binding WhatExpected, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="What you expected"
+                     AutomationProperties.Name="{x:Static res:Strings.ReportBug_WhatExpectedName}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      Height="50"
                      VerticalScrollBarVisibility="Auto"
                      Margin="0,0,0,8"/>
 
-            <TextBlock Text="Steps to reproduce:" Margin="0,0,0,2"/>
+            <TextBlock Text="{x:Static res:Strings.ReportBug_StepsLabel}" Margin="0,0,0,2"/>
             <TextBox Text="{Binding StepsToReproduce, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Steps to reproduce"
+                     AutomationProperties.Name="{x:Static res:Strings.ReportBug_StepsName}"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      Height="60"
@@ -81,7 +81,7 @@
         <!-- Alt+P moves to the preview: P is free here (Send is S, Copy is C). -->
         <Label x:Name="PreviewLabel"
                Grid.Row="1"
-               Content="_Preview — exactly what will be sent:"
+               Content="{x:Static res:Strings.ReportBug_PreviewLabel}"
                Target="{Binding ElementName=PreviewBox}"
                Padding="0"
                Margin="0,8,0,2"/>
@@ -97,7 +97,7 @@
                  Grid.Row="2"
                  Text="{Binding PreviewText, Mode=OneWay}"
                  AutomationProperties.LabeledBy="{Binding ElementName=PreviewLabel}"
-                 AutomationProperties.HelpText="{x:Static vm:ReportBugViewModel.PublicNotice}"
+                 AutomationProperties.HelpText="{x:Static res:Strings.ReportBugVm_PublicNotice}"
                  AcceptsReturn="True"
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"
@@ -117,8 +117,8 @@
 
         <Button x:Name="IssueLinkButton"
                 Grid.Row="4"
-                Content="{Binding IssueUrl, StringFormat='Open issue: {0}'}"
-                AutomationProperties.Name="Open issue in browser"
+                Content="{Binding IssueUrl, StringFormat={x:Static res:Strings.ReportBug_OpenIssue}}"
+                AutomationProperties.Name="{x:Static res:Strings.ReportBug_OpenIssueName}"
                 Command="{Binding OpenIssueCommand}"
                 Visibility="{Binding IsSent, Converter={StaticResource BoolToVisibility}}"
                 HorizontalAlignment="Left"
@@ -128,16 +128,16 @@
                     Orientation="Horizontal"
                     HorizontalAlignment="Right">
             <Button x:Name="SendButton"
-                    Content="_Send"
+                    Content="{x:Static res:Strings.ReportBug_Send}"
                     IsDefault="True"
-                    AutomationProperties.Name="Send"
+                    AutomationProperties.Name="{x:Static res:Strings.ReportBug_SendName}"
                     Command="{Binding SendCommand}"
                     IsEnabled="{Binding CanSend}"
                     MinWidth="80"
                     Margin="0,0,8,0"/>
             <Button x:Name="CopyAndOpenButton"
-                    Content="_Copy report and open GitHub"
-                    AutomationProperties.Name="Copy report and open GitHub"
+                    Content="{x:Static res:Strings.ReportBug_CopyAndOpen}"
+                    AutomationProperties.Name="{x:Static res:Strings.ReportBug_CopyAndOpenName}"
                     Command="{Binding CopyAndOpenCommand}"
                     MinWidth="80"
                     Margin="0,0,8,0"/>

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -58,14 +59,12 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
     /// copies and opens the new-issue page, and the issue is public once the user submits it
     /// there, so the one notice covers both.
     /// </summary>
-    public const string PublicNotice =
-        "Reports are filed as public issues on GitHub that anyone can read, whether you send one here " +
-        "or submit it on GitHub yourself. Don't include email addresses, names or message content.";
+    public static string PublicNotice => Strings.ReportBugVm_PublicNotice;
 
     public bool CanSend => !IsSending;
 
     /// <summary>"Cancel" before a send succeeds, "Close" afterward — one button, state-reflecting label.</summary>
-    public string CancelButtonLabel => IsSent ? "Close" : "Cancel";
+    public string CancelButtonLabel => IsSent ? Strings.ReportBugVm_Close : Strings.Common_Cancel;
 
     /// <summary>Exactly what will be submitted — shown read-only before the user sends.</summary>
     public string PreviewText => _bugReportService.BuildReportText(BuildModel());
@@ -103,7 +102,7 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
     {
         if (string.IsNullOrWhiteSpace(Summary))
         {
-            AnnouncementRequested?.Invoke("Enter a summary before sending.", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(Strings.ReportBugVm_EnterSummary, AnnouncementCategory.Result);
             return;
         }
 
@@ -111,7 +110,7 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
         _sendCts = new CancellationTokenSource();
 
         IsSending     = true;
-        StatusMessage = "Sending report…";
+        StatusMessage = Strings.ReportBugVm_Sending;
         AnnouncementRequested?.Invoke(StatusMessage, AnnouncementCategory.Status);
 
         var result = await _bugReportService.SubmitAsync(BuildModel(), _sendCts.Token);
@@ -122,13 +121,13 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
         {
             IsSent        = true;
             IssueUrl      = result.IssueUrl;
-            StatusMessage = $"Report sent. Issue created: {result.IssueUrl}.";
+            StatusMessage = StringsHelper.Format(Strings.ReportBugVm_Sent, result.IssueUrl);
             AnnouncementRequested?.Invoke(StatusMessage, AnnouncementCategory.Result);
             SendSucceeded?.Invoke(this, EventArgs.Empty);
         }
         else
         {
-            StatusMessage = "Could not send the report automatically. Your report is ready to copy.";
+            StatusMessage = Strings.ReportBugVm_SendFailed;
             AnnouncementRequested?.Invoke(StatusMessage, AnnouncementCategory.Result);
             SendFailed?.Invoke(this, EventArgs.Empty);
         }
@@ -139,13 +138,13 @@ public partial class ReportBugViewModel : ObservableObject, IDisposable
     {
         if (string.IsNullOrWhiteSpace(Summary))
         {
-            AnnouncementRequested?.Invoke("Enter a summary before sending.", AnnouncementCategory.Result);
+            AnnouncementRequested?.Invoke(Strings.ReportBugVm_EnterSummary, AnnouncementCategory.Result);
             return;
         }
 
         var model = BuildModel();
         _clipboard.SetText($"{Summary}\n\n{_bugReportService.BuildReportText(model)}");
-        StatusMessage = "Report copied. Opening GitHub in your browser.";
+        StatusMessage = Strings.ReportBugVm_Copied;
         AnnouncementRequested?.Invoke(StatusMessage, AnnouncementCategory.Result);
         ExternalUriPolicy.TryOpenExternal(_bugReportService.BuildFallbackUrl(model));
     }
