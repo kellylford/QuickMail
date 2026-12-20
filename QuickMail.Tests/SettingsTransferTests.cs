@@ -490,7 +490,7 @@ public sealed class SettingsTransferTests : IDisposable
 
         Assert.Equal([ReadJson<ContactModel>(laptop, "contacts.json").Single().Id],
                      ReadJson<GroupModel>(laptop, "groups.json").Single().MemberContactIds);
-        Assert.Contains(result.Lines, l => l.Contains("1 group member synced from a server could not be found", StringComparison.Ordinal));
+        Assert.Contains(result.ReportLines, l => l.Contains("1 group member synced from a server could not be found", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -507,7 +507,7 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Equal(ImportAccountOutcome.Skipped, plan.Accounts.Single(a => a.Source.Id == DesktopImap).Outcome);
 
         var result = Import(bundle, laptop);
-        Assert.Contains(result.Lines, l => l.Contains("matches more than one account", StringComparison.Ordinal));
+        Assert.Contains(result.ReportLines, l => l.Contains("matches more than one account", StringComparison.Ordinal));
         Assert.False(ReadJson<MailRule>(laptop, "rules.json").Single(r => r.Name == "Receipts").IsEnabled);
     }
 
@@ -527,7 +527,7 @@ public sealed class SettingsTransferTests : IDisposable
         var cfg = ConfigService.ParseFile(File.ReadAllLines(Path.Combine(laptop, "config.ini")));
         Assert.Equal(string.Empty, cfg.DefaultCalendarSource);
         Assert.False(cfg.Accounts.ContainsKey(DesktopGraph));
-        Assert.Contains(result.Lines, l => l.Contains("Work news", StringComparison.Ordinal));
+        Assert.Contains(result.ReportLines, l => l.Contains("Work news", StringComparison.Ordinal));
         Assert.Single(ReadJson<AccountModel>(laptop, "accounts.json"));     // nothing added
     }
 
@@ -1091,7 +1091,7 @@ public sealed class SettingsTransferTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(laptop, "sounds", "Laptop only.wav")));
         Assert.True(File.Exists(Path.Combine(laptop, "sounds", "Chime.wav")));
-        Assert.Contains("Custom sounds: 1 sound added.", result.Lines);
+        Assert.Contains("Custom sounds: 1 sound added.", result.ReportLines);
     }
 
     [Fact]
@@ -1105,7 +1105,7 @@ public sealed class SettingsTransferTests : IDisposable
         var result = Import(Export(desktop), laptop);
 
         Assert.Equal([(byte)1], File.ReadAllBytes(Path.Combine(laptop, "sounds", "Chime.wav")));
-        Assert.Contains("Custom sounds: 0 sounds added, 1 already here kept.", result.Lines);
+        Assert.Contains("Custom sounds: 0 sounds added, 1 already here kept.", result.ReportLines);
     }
 
     /// <summary>A real export, with extra entries added the way someone crafting a file could.</summary>
