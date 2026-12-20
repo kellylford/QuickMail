@@ -528,6 +528,39 @@ public class MouseClickInputTests
         });
     }
 
+    [StaFact(Skip = InputTests.MouseSkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void PrintWithTwoMessagesSelectedSaysWhyOnceFromTheKeyAndFromTheCommand()
+    {
+        // Ctrl+P with several messages selected was dropped without a word: the one-message check was
+        // in the command's availability, and the key dispatcher skips an unavailable command silently.
+        // The key, and the registered command the palette and the menus run, each say why once.
+        Run(app =>
+        {
+            app.ClickMessageRow(app.Messages[0]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            app.ClickMessageRow(app.Messages[2], withControl: true);
+            app.WaitUntil(() => app.SelectedMessageCount == 2,
+                          () => $"setup: Ctrl+click left {app.SelectedMessageCount} messages selected");
+            app.Settle();
+            const string Why = "Print works on one message at a time. Select a single message.";
+
+            var fromKey = app.RecordAnnouncements();
+            OsInput.PressCtrlKey(OsInput.VK_P);
+            app.WaitUntil(() => app.Heard(fromKey).Count > 0,
+                          () => "Ctrl+P with two messages selected said nothing; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Equal([(Why, AnnouncementCategory.Result)], app.Heard(fromKey));
+
+            var fromCommand = app.RecordAnnouncements();
+            app.RunCommand("mail.print");
+            app.WaitUntil(() => app.Heard(fromCommand).Count > 0, "running mail.print with two messages selected said nothing");
+            app.Settle();
+            Assert.Equal([(Why, AnnouncementCategory.Result)], app.Heard(fromCommand));
+            Assert.Equal(2, app.SelectedMessageCount);
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -794,6 +827,7 @@ public class MouseClickInputTests
         private readonly Dispatcher _dispatcher;
         private MainWindow _window = null!;
         private MainViewModel _vm = null!;
+        private StubCommandRegistry _registry = null!;
         private int _moves;
         private int _downs;
         private int _clickCount;
@@ -926,6 +960,7 @@ public class MouseClickInputTests
             var creds = new StubCredentialService();
             var config = new StubConfigService();
             var registry = new StubCommandRegistry();
+            _registry = registry;
 
             // Explicit, not left to the model default: with close-to-tray on, MainWindow.OnClosing
             // CANCELS the close and hides to the notification area instead. Dispose would then return
@@ -1214,6 +1249,22 @@ public class MouseClickInputTests
 
 
         public int ListedCount => On(() => MessageList.Items.Count);
+
+        /// <summary>Starts recording what the window would speak, on the window's own thread.</summary>
+        public StatusAnnouncementRecorder RecordAnnouncements() => On(() => StatusAnnouncementRecorder.Watch(_vm));
+
+        /// <summary>What <paramref name="recorder"/> has heard so far, less the silent status changes.</summary>
+        public List<(string Text, AnnouncementCategory Category)> Heard(StatusAnnouncementRecorder recorder) =>
+            On(() => recorder.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+
+        /// <summary>Runs a registered command the way the palette and the menus do: no availability check.</summary>
+        public void RunCommand(string id) => On(() =>
+        {
+            var command = _registry.FindById(id);
+            Assert.True(command is not null, id + " is not registered.");
+            command!.Execute();
+        });
+
 
         /// <summary>Appends <paramref name="count"/> more messages after the seeded ones.</summary>
         public void AddMessages(int count) => On(() =>

@@ -659,7 +659,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                  !_cachedFolders.ContainsKey(accountId))
         {
             // The account is there but its folders are not known yet; that is not the folder being gone.
-            SetStatus("Folders are still loading.", AnnouncementCategory.Result);
+            SetStatusAndAnnounce("Folders are still loading.");
             return false;
         }
 
@@ -3114,10 +3114,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Not HasSelectedMessage: on a From/To group header the resolver returns null even
             // though a stale message is still selected, and the command must be unavailable there.
-            // Deliberately reads the target without storing it — an availability query is polled
-            // (command palette, every keystroke) and must not mutate VM state or raise change
-            // notifications while it runs.
-            isAvailable: () => _watchService != null && HasWatchableSubject(ResolveWatchTarget())));
+            // Not HasWatchableSubject either: a message whose subject is blank or only "Re:" is a
+            // target, and Ctrl+Shift+W on it has to reach ToggleWatchConversationFor to be told why
+            // nothing was watched. An unavailable command's key is dropped without a word. The menu
+            // item still dims for it (HasWatchTarget).
+            // Deliberately reads the target without storing it: availability is asked on every key
+            // press that matches, and must not mutate VM state or raise change notifications.
+            isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
 
         registry.Register(new CommandDefinition(
             id: "view.toggleConversation", category: "View", title: "Cycle View Mode",
@@ -7690,9 +7693,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. The menu item and the
-                // palette entry show as unavailable here (HasWatchTarget); the shortcut is told why,
-                // once, as a result.
+                // in every account, so it is refused rather than silently stored. The menu item dims
+                // here (HasWatchTarget); the key, the palette and a message window's key reach this
+                // line and are told why, once, as a result.
                 SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
             }
@@ -10323,8 +10326,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         : 0)))
                 .ToList();
             // Every Trash the question would name is empty on its server: there is nothing to ask about,
-            // and "all messages" would say there was mail to lose (#1325). Said in a box, as the other
-            // refusals are.
+            // and "all messages" would say there was mail to lose (#1325). Said once as a result, not in
+            // a box: nothing was lost or blocked, and there is nothing to decide.
             if (perAccount.Count > 0 && perAccount.All(p => p.Count == 0))
             {
                 var empty = TrashAlreadyEmptyText(perAccount.Select(p => p.Account).ToList());
@@ -10346,8 +10349,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999). With no account that has a Trash
-            // there is nothing to ask about: that is said in a box, as the other refusal is, so the key
-            // is never silent for someone who has turned result announcements off.
+            // the request is blocked: that is said in a box, as the no-scope refusal above is (a box
+            // only for work that was lost or blocked, or a decision; see CLAUDE.md).
             if (perAccount.Count == 0)
             {
                 var none = DescribeEmptyTrash(accountsToEmpty.Count, [], accountsToEmpty, [], 0, false);

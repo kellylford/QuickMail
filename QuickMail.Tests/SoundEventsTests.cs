@@ -683,6 +683,30 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task GoingHomeBeforeTheStartupAccountsFoldersLoadSaysSoOnce()
+    {
+        // The startup folder is on an account whose folder list has not come in yet. It was set as
+        // spoken status text in the Result category, the same pattern the View's Report had.
+        var account = new AccountModel { Id = Guid.NewGuid(), AccountName = "Home" };
+        var config = new StubConfigService();
+        var cfg = config.Load();
+        cfg.StartupFolder = "INBOX";
+        cfg.StartupFolderAccount = account.Id.ToString();
+        config.Save(cfg);
+        var vm = new MainViewModel(new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
+        vm.Accounts.Add(account);
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        Assert.False(await vm.GoToStartupFolderAsync());
+
+        Assert.Equal("Folders are still loading.", vm.StatusText);
+        Assert.Equal([("Folders are still loading.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
     public void TheMainWindowNeverSetsTheStatusAndAnnouncesItToo()
     {
         // The View's outcomes go through the ViewModel's ReportResult. Setting StatusText

@@ -301,7 +301,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             description: "Watch or unwatch this message's conversation",
             execute: RequestWatchToggle,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
-            isAvailable: () => !string.IsNullOrWhiteSpace(_vm.SelectedMessage?.Subject)));
+            // Any open message, a blank subject included: the main window's toggle says why a
+            // blank or "Re:"-only subject cannot be watched. An unavailable key would say nothing.
+            isAvailable: () => _vm.SelectedMessage is not null));
 
         // Answering an invitation is otherwise reachable only by tabbing to the links inside the
         // card's document. No default keys — the palette is the discoverable route, and the New
@@ -336,11 +338,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     public event Action<string>? WatchToggleRequested;
 
+    // A blank subject is passed on too: the main window's toggle refuses it with one result,
+    // spoken in this window, as it does for "Re:" alone. Dropping it here said nothing at all.
     private void RequestWatchToggle()
     {
-        var subject = _vm.SelectedMessage?.Subject;
-        if (!string.IsNullOrWhiteSpace(subject))
-            WatchToggleRequested?.Invoke(subject);
+        if (_vm.SelectedMessage is { } message)
+            WatchToggleRequested?.Invoke(message.Subject);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

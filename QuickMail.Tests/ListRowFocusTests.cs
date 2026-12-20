@@ -125,6 +125,23 @@ public class ListRowFocusTests
     }
 
     [StaFact]
+    public void AnItemThatLeavesTheListDuringTheWaitPutsFocusOnTheList()
+    {
+        // A reload replaced the item while its row was awaited. The pass that follows cannot make it,
+        // and focus goes to the list, as when the item is already gone at the call, not left behind.
+        using var f = new Fixture();
+        ListRowFocus.FocusRow(f.List, (object)"bravo");
+        Drain();
+        f.List.Items.Remove("bravo");
+
+        f.List.Visibility = Visibility.Visible;
+        f.List.UpdateLayout();
+
+        Assert.True(PumpUntil(() => f.List.IsKeyboardFocusWithin, 1000),
+                    "focus did not go to the list once its item had gone; focus is on " + Keyboard.FocusedElement);
+    }
+
+    [StaFact]
     public void ARowAskedForBehindAModalDialogIsNotFocusedLaterByTheList()
     {
         // The row has no container yet, so the call waits; a modal dialog is up when it is made. After

@@ -1864,7 +1864,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "mail.print", category: "Mail", title: "Print…",
             execute: async () => await PrintSelectedMessageAsync(),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control,
-            isAvailable: () => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget()));
+            // Not HasOnePrintTarget: an unavailable command's key is dropped without a word, and
+            // Ctrl+P with several messages selected has to say why it printed nothing. The menus
+            // dim Print for that case (HasPrintTarget); PrintSelectedMessageCoreAsync says why.
+            isAvailable: CanActOnSelectionOutsideCalendar));
 
         // ── Calendar list commands (T/Enter while the calendar list has focus) ──
         // F5 is not registered separately here: MainViewModel.RefreshAsync (mail.refresh)
@@ -3485,7 +3488,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// </summary>
     private bool CanActOnSelectionOutsideCalendar() => _vm.CanActOnSelection() && !CalendarHasFocus;
 
-    /// <summary>Print is one message: a group header's newest, or a selection of one.</summary>
+    /// <summary>Print is one message: a group header's newest, or a selection of one. For the menus'
+    /// dimming only: the command itself stays available so every route can say why it did nothing.</summary>
     private bool HasOnePrintTarget() =>
         SelectedGroupTarget() is not null || GetSelectedMessages().Count <= 1;
 

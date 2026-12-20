@@ -9,12 +9,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using QuickMail.Models;
 using QuickMail.Services;
 using QuickMail.ViewModels;
+using QuickMail.Views;
 using Xunit;
 
 namespace QuickMail.Tests;
@@ -461,7 +463,7 @@ public class WatchedConversationsTests
     public void ARefusedWatchIsSaidOnceAsAResultAndShowsNoBox()
     {
         // Announcements are the default: nothing was lost and there is nothing to decide. The menu
-        // item and the palette entry show as unavailable here; the shortcut is told why, once.
+        // item dims here; every route that reaches the toggle is told why, once.
         var (vm, watch, _) = MakeVm();
         var shown = new List<(string Message, string Title)>();
         vm.InformationRequested = (message, title) => shown.Add((message, title));
@@ -476,5 +478,69 @@ public class WatchedConversationsTests
         Assert.Equal("Cannot watch a conversation with no subject.", vm.StatusText);
         Assert.Equal([("Cannot watch a conversation with no subject.", AnnouncementCategory.Result)],
                      announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
+    public void CtrlShiftWOnAReOnlySubjectReachesTheToggleAndSaysWhyOnce()
+    {
+        // The key dispatcher drops an unavailable command without a word, so a subject that is only
+        // "Re:" has to leave the command available for the refusal to be heard at all.
+        var registry = new CommandRegistry();
+        var (vm, watch, _) = MakeVm(registry: registry);
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+        vm.SelectedMessage = Msg("1", "Re:");
+
+        var cmd = registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift);
+        Assert.Equal("mail.toggleWatch", cmd?.Id);
+        Assert.True(cmd!.IsAvailable?.Invoke() ?? true, "Ctrl+Shift+W on a \"Re:\" subject would be dropped silently.");
+
+        cmd.Execute();
+
+        Assert.Empty(watch.GetAll());
+        Assert.Equal([("Cannot watch a conversation with no subject.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
+    public void WithNoTargetTheToggleIsUnavailable()
+    {
+        // Nothing selected (or a From/To group header, where the View's resolver answers null):
+        // there is no conversation to talk about, so the key is left to anything else that wants it.
+        var registry = new CommandRegistry();
+        var (vm, _, _) = MakeVm(registry: registry);
+        vm.SelectedMessage = null;
+
+        var cmd = registry.FindById("mail.toggleWatch");
+        Assert.False(cmd!.IsAvailable?.Invoke() ?? true);
+    }
+
+    [StaFact]
+    public void CtrlShiftWInAMessageWindowWithABlankSubjectSaysWhyOnce()
+    {
+        // The message window used to drop a blank subject before it reached the main window's
+        // toggle, so the key said nothing. It now passes it on, and the toggle refuses it once.
+        var (vm, watch, _) = MakeVm();
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+        var win = new MessageWindow(new MessageWindowViewModel { SelectedMessage = Msg("1", "") },
+            new StubImapMailService(), new StubLocalStoreService());
+        try
+        {
+            win.WatchToggleRequested += vm.ToggleWatchConversationFor;
+            var registry = (CommandRegistry)typeof(MessageWindow)
+                .GetField("_localRegistry", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+            var cmd = registry.FindByGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift);
+            Assert.Equal("window.toggleWatch", cmd?.Id);
+            Assert.True(cmd!.IsAvailable?.Invoke() ?? true, "Ctrl+Shift+W on a blank subject would be dropped silently.");
+
+            cmd.Execute();
+
+            Assert.Empty(watch.GetAll());
+            Assert.Equal([("Cannot watch a conversation with no subject.", AnnouncementCategory.Result)],
+                         announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+        }
+        finally
+        {
+            win.Close();   // constructed windows join Application.Current.Windows (#252)
+        }
     }
 }

@@ -118,8 +118,9 @@ internal static class ListRowFocus
     /// Puts focus on <paramref name="item"/>'s row. The lists virtualize, so a row out of sight has no
     /// container: it is scrolled into view first, and if it still has none, focus goes to it when the
     /// list next makes its rows, if that pass makes it, <paramref name="stillWanted"/> still says so
-    /// then, and it all comes within <see cref="RowWait"/>. A row that exists but will not take focus (the window is
-    /// behind a modal box, say) is not waited for.
+    /// then, and it all comes within <see cref="RowWait"/>. If the item has left the list by then, focus
+    /// goes to the list, as it does when the item is gone at the call. A row that exists but will not
+    /// take focus (the window is behind a modal box, say) is not waited for.
     /// </summary>
     internal static void FocusRow(ListBox list, object item, Func<bool> stillWanted)
     {
@@ -176,8 +177,15 @@ internal static class ListRowFocus
             list.Dispatcher.InvokeAsync(() =>
             {
                 if (!InTime() || !stillWanted()) return;
-                // The pass did not make this row: the wait ends, and focus stays where it is.
-                if (generator.ContainerFromItem(item) is ListBoxItem late) late.Focus();
+                if (generator.ContainerFromItem(item) is ListBoxItem late) { late.Focus(); return; }
+                // The item left the list while it was rebuilt (a reload replaced it): the list
+                // itself, as the synchronous path does, so focus is not left where the user was not.
+                if (!list.Items.Contains(item))
+                {
+                    if (!list.IsKeyboardFocusWithin) list.Focus();
+                    return;
+                }
+                // Still listed, but this pass did not make its row: the wait ends, and focus stays.
             }, DispatcherPriority.Input);
         }
 
