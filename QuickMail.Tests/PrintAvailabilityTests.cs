@@ -75,7 +75,13 @@ public class PrintMenuDimmingTests
         }
     }
 
-    private static Color ColorOf(Brush brush) => Assert.IsAssignableFrom<SolidColorBrush>(brush).Color;
+    private static void Drain()
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.SystemIdle, new System.Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+    }
 
     [StaFact]
     public void BothPrintItemsDimWithoutASinglePrintTargetAndStayEnabled()
@@ -100,12 +106,21 @@ public class PrintMenuDimmingTests
 
             foreach (var item in new[] { PrintItemIn(menuBar), PrintItemIn(contextMenu) })
             {
+                // From true to false, so the change is raised; with the dispatcher drained, since a
+                // binding whose source was not ready when the window was built attaches at DataBind
+                // priority, on a later turn.
+                vm.HasPrintTarget = true;
+                Drain();
                 vm.HasPrintTarget = false;
-                Assert.Equal(disabled, ColorOf(item.Foreground));
+                Drain();
+                Assert.True(item.Foreground is SolidColorBrush dim && dim.Color == disabled,
+                            $"Print is not dimmed with no single print target: Foreground {item.Foreground}, " +
+                            $"DataContext {item.DataContext?.GetType().Name ?? "null"}, in {(ReferenceEquals(item, PrintItemIn(menuBar)) ? "the File menu" : "the context menu")}.");
                 // Dimmed, not disabled: it stays in the arrow-key order and says why when chosen.
                 Assert.True(item.IsEnabled);
 
                 vm.HasPrintTarget = true;
+                Drain();
                 Assert.False(item.Foreground is SolidColorBrush shown && shown.Color == disabled,
                              "Print stayed dimmed with a single print target.");
             }
