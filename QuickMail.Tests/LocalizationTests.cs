@@ -478,6 +478,7 @@ public class LocalizationTests
         [("ImportSettingsWindow.xaml", nameof(Strings.ImportSettings_PreviewName))] = "the summary of the settings file, the read-only box's value",
         [("SettingsImportedWindow.xaml", nameof(Strings.SettingsImported_ReportName))] = "the import report, the read-only box's value",
         [("ViewManagerWindow.xaml", nameof(Strings.ViewManager_AssignedShortcutName))] = "the view's keyboard shortcut, the read-only box's value",
+        [("SoundGalleryWindow.xaml", nameof(Strings.SoundGallery_DetailsName))] = "the selected scheme's description and credit, the box's value",
         // Status and error lines: the name labels the line; the bound text is the message it shows,
         // the value of the control, which follows the UI language on its own.
         [("AccountManagerDialog.xaml", nameof(Strings.AddAccount_StatusName))] = "a status line's message",
@@ -677,6 +678,10 @@ public class LocalizationTests
         "Views/ServerRuleEditorWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Views/SettingsImportedWindow.xaml",
+        "Views/SoundGalleryWindow.xaml",
+        "Views/SoundSchemeNameDialog.xaml",
+        "Views/SoundSchemeUpdateDialog.xaml",
+        "Views/SoundTutorialWindow.xaml",
         "Views/SpellCheckDialog.xaml",
         "Views/TabListWindow.xaml",
         "Views/TemplatePickerWindow.xaml",

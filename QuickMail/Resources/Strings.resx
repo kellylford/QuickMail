@@ -46,11 +46,11 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
   </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
-    <comment>An OK button. No access key: Enter is its key, as in Windows' own dialogs. Used by the Image Description window (puts the picture in with its description) and the Insert Link window (inserts the link).</comment>
+    <comment>An OK button. No access key: Enter is its key, as in Windows' own dialogs. Used by the Image Description window (puts the picture in with its description) and the Insert Link window (inserts the link). Also used by the sound scheme name window (uses the name typed).</comment>
   </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
@@ -6921,7 +6921,7 @@
   </data>
   <data name="Settings_SoundEventsName" xml:space="preserve">
     <value>Sound events</value>
-    <comment>Settings window, Sounds tab: screen reader name of the list. Use the same words as Settings_SoundEvents, without the underscore and the colon.</comment>
+    <comment>Settings window, Sounds tab: screen reader name of the list. Use the same words as Settings_SoundEvents, without the underscore and the colon. Also used by the Sound Tutorial window (Help, Sound Tutorial) as the screen reader name of its list of events, whose label is SoundTutorial_SoundEvents.</comment>
   </data>
   <data name="Settings_SoundForThisEvent" xml:space="preserve">
     <value>Soun_d for this event:</value>
@@ -15494,5 +15494,294 @@
   <data name="TemplatePickerVm_CountMatching_Other" xml:space="preserve">
     <value>{0} templates matching '{1}'</value>
     <comment>Insert Template window: spoken as a search is typed. {0} is the number of templates found; {1} is the search text.</comment>
+  </data>
+  <!-- Sound Scheme Gallery, sound scheme name, Update Sound Scheme and Sound Tutorial windows (#1313). -->
+  <data name="SoundGallery_Title" xml:space="preserve">
+    <value>Sound Scheme Gallery</value>
+    <comment>Sound Scheme Gallery window (Settings, Sounds tab, Gallery): window title.</comment>
+  </data>
+  <data name="SoundGallery_SoundSchemes" xml:space="preserve">
+    <value>_Sound schemes:</value>
+    <comment>Sound Scheme Gallery window: label of the list of the gallery's schemes. The underscore marks the access key, which must be unique among these: Sound schemes, Add, Update, Reload.</comment>
+  </data>
+  <data name="SoundGallery_SoundSchemesName" xml:space="preserve">
+    <value>Sound schemes</value>
+    <comment>Sound Scheme Gallery window: screen reader name of the list. Use the same words as SoundGallery_SoundSchemes, without the underscore and the colon.</comment>
+  </data>
+  <data name="SoundGallery_DetailsName" xml:space="preserve">
+    <value>Details</value>
+    <comment>Sound Scheme Gallery window: screen reader name of the read-only box under the list that shows the selected scheme's description, author and licence (SoundGalleryVm_Details).</comment>
+  </data>
+  <data name="SoundGallery_Reload" xml:space="preserve">
+    <value>_Reload</value>
+    <comment>Sound Scheme Gallery window: button that reads the gallery again. The underscore marks the access key, which must be unique among these: Sound schemes, Add, Update, Reload.</comment>
+  </data>
+  <data name="SoundGallery_ReloadName" xml:space="preserve">
+    <value>Reload</value>
+    <comment>Sound Scheme Gallery window: screen reader name of the Reload button. Use the same words as SoundGallery_Reload, without the underscore. SoundGalleryVm_Unreachable tells people to choose it by this name.</comment>
+  </data>
+  <data name="SoundGallery_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Sound Scheme Gallery window: the Close button, its text and its screen reader name. No access key: Escape is its key.</comment>
+  </data>
+  <data name="SoundGallery_CmdAdd" xml:space="preserve">
+    <value>Add or Update Sound Scheme</value>
+    <comment>Sound Scheme Gallery window, command palette (Ctrl+Shift+P): command title that adds the selected scheme, or updates it.</comment>
+  </data>
+  <data name="SoundGallery_CmdReload" xml:space="preserve">
+    <value>Reload the Gallery</value>
+    <comment>Sound Scheme Gallery window, command palette (Ctrl+Shift+P): command title that reads the gallery again.</comment>
+  </data>
+  <data name="SoundGallery_CmdClose" xml:space="preserve">
+    <value>Close Gallery</value>
+    <comment>Sound Scheme Gallery window, command palette (Ctrl+Shift+P): command title that closes the window.</comment>
+  </data>
+  <data name="SoundGalleryVm_Add" xml:space="preserve">
+    <value>_Add</value>
+    <comment>Sound Scheme Gallery window: button that adds the selected scheme, shown when it is not added yet. SoundGalleryVm_Update takes its place for a scheme with a newer version. The underscore marks the access key, which must be unique among these: Sound schemes, Add, Update, Reload.</comment>
+  </data>
+  <data name="SoundGalleryVm_AddName" xml:space="preserve">
+    <value>Add</value>
+    <comment>Sound Scheme Gallery window: screen reader name of the Add button. Use the same words as SoundGalleryVm_Add, without the underscore.</comment>
+  </data>
+  <data name="SoundGalleryVm_Update" xml:space="preserve">
+    <value>_Update</value>
+    <comment>Sound Scheme Gallery window: the Add button's text when the selected scheme is added already and the gallery has a newer version of it. The underscore marks the access key, which must be unique among these: Sound schemes, Add, Update, Reload.</comment>
+  </data>
+  <data name="SoundGalleryVm_UpdateName" xml:space="preserve">
+    <value>Update</value>
+    <comment>Sound Scheme Gallery window: screen reader name of the button when it reads Update. Use the same words as SoundGalleryVm_Update, without the underscore.</comment>
+  </data>
+  <data name="SoundGalleryVm_Entry" xml:space="preserve">
+    <value>{0}, by {1}.</value>
+    <comment>Sound Scheme Gallery window: a row of the list, its screen reader name and its text, when the gallery does not say how many events have a sound. {0} is the scheme's name; {1} is its author. Both come from the gallery, in the language they were written in.</comment>
+  </data>
+  <data name="SoundGalleryVm_EntryWithCount_One" xml:space="preserve">
+    <value>{1}, by {2}. {0} of {3} events have a sound.</value>
+    <comment>Sound Scheme Gallery window: a row of the list, its screen reader name and its text. {0} is how many events the scheme gives a sound (1); {1} is the scheme's name; {2} is its author; {3} is how many events QuickMail has. The English has always said "have" here; translate it as the singular.</comment>
+  </data>
+  <data name="SoundGalleryVm_EntryWithCount_Other" xml:space="preserve">
+    <value>{1}, by {2}. {0} of {3} events have a sound.</value>
+    <comment>Sound Scheme Gallery window: a row of the list, its screen reader name and its text. {0} is how many events the scheme gives a sound; {1} is the scheme's name; {2} is its author; {3} is how many events QuickMail has.</comment>
+  </data>
+  <data name="SoundGalleryVm_RowAdded" xml:space="preserve">
+    <value>{0} Added.</value>
+    <comment>Sound Scheme Gallery window: a row of the list for a scheme already added. {0} is the row as SoundGalleryVm_Entry or SoundGalleryVm_EntryWithCount words it, ending with its full stop.</comment>
+  </data>
+  <data name="SoundGalleryVm_RowUpdateAvailable" xml:space="preserve">
+    <value>{0} Update available.</value>
+    <comment>Sound Scheme Gallery window: a row of the list for a scheme added already that the gallery has a newer version of. {0} is the row as SoundGalleryVm_Entry or SoundGalleryVm_EntryWithCount words it, ending with its full stop.</comment>
+  </data>
+  <data name="SoundGalleryVm_EntryHelp" xml:space="preserve">
+    <value>{0} Licence: {1}.</value>
+    <comment>Sound Scheme Gallery window: help text of a row of the list. {0} is the scheme's description, from the gallery, ending with its own full stop; {1} is the licence's short name, such as CC-BY-4.0.</comment>
+  </data>
+  <data name="SoundGalleryVm_EntryHelpNoDescription" xml:space="preserve">
+    <value>Licence: {0}.</value>
+    <comment>Sound Scheme Gallery window: help text of a row of the list, for a scheme with no description. {0} is the licence's short name, such as CC-BY-4.0.</comment>
+  </data>
+  <data name="SoundGalleryVm_Details" xml:space="preserve">
+    <value>{0} By {1}. Licence: {2}.</value>
+    <comment>Sound Scheme Gallery window: the Details box under the list (SoundGallery_DetailsName). {0} is the selected scheme's description, from the gallery, ending with its own full stop; {1} is its author; {2} is the licence's short name, such as CC-BY-4.0.</comment>
+  </data>
+  <data name="SoundGalleryVm_DetailsNoDescription" xml:space="preserve">
+    <value>By {0}. Licence: {1}.</value>
+    <comment>Sound Scheme Gallery window: the Details box under the list, for a scheme with no description. {0} is its author; {1} is the licence's short name, such as CC-BY-4.0.</comment>
+  </data>
+  <data name="SoundGalleryVm_Loading" xml:space="preserve">
+    <value>Loading the sound scheme gallery…</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, while the gallery is read.</comment>
+  </data>
+  <data name="SoundGalleryVm_Empty" xml:space="preserve">
+    <value>The gallery has no schemes yet.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when the gallery lists no schemes.</comment>
+  </data>
+  <data name="SoundGalleryVm_AlreadyAdded" xml:space="preserve">
+    <value>You've already added {0}.</value>
+    <comment>Sound Scheme Gallery window: spoken when Enter is pressed on a scheme already added. {0} is the scheme's name.</comment>
+  </data>
+  <data name="SoundGalleryVm_Downloading" xml:space="preserve">
+    <value>Downloading {0}…</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, while a scheme is fetched. {0} is the scheme's name.</comment>
+  </data>
+  <data name="SoundGalleryVm_Unreachable" xml:space="preserve">
+    <value>The gallery could not be reached. Check your connection, then choose Reload.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when the gallery could not be read. Reload is the button SoundGallery_ReloadName names; use its words.</comment>
+  </data>
+  <data name="SoundGalleryVm_NotTrusted" xml:space="preserve">
+    <value>The gallery's list could not be checked, so it was not used. Try again later.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when the gallery's signed list failed its check.</comment>
+  </data>
+  <data name="SoundGalleryVm_NeedsUpdate" xml:space="preserve">
+    <value>The gallery needs a newer version of QuickMail. Update QuickMail and try again.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when the gallery's list is in a newer format than this version reads.</comment>
+  </data>
+  <data name="SoundGalleryVm_ListingNotValid" xml:space="preserve">
+    <value>That scheme's listing is not valid.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when the selected scheme's entry in the gallery is damaged.</comment>
+  </data>
+  <data name="SoundGalleryVm_NotTheListedFile" xml:space="preserve">
+    <value>The download of {0} was not the file the gallery lists, so it was not used. Try again later.</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when a downloaded scheme's size or checksum did not match the gallery's list. {0} is the scheme's name.</comment>
+  </data>
+  <data name="SoundGalleryVm_NotSaved" xml:space="preserve">
+    <value>The scheme could not be saved to a temporary folder. {0}</value>
+    <comment>Sound Scheme Gallery window: status line, also spoken, when a downloaded scheme could not be written to disk. {0} is the reason, from Windows.</comment>
+  </data>
+  <data name="SoundSchemeName_Name" xml:space="preserve">
+    <value>_Name:</value>
+    <comment>Sound scheme name window (Settings, Sounds tab: New scheme, Copy scheme, Rename scheme): label of the name box. The underscore marks the access key, which must be unique among these: Name.</comment>
+  </data>
+  <data name="SoundSchemeName_NameName" xml:space="preserve">
+    <value>Name</value>
+    <comment>Sound scheme name window: screen reader name of the name box. Use the same words as SoundSchemeName_Name, without the underscore and the colon.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Title" xml:space="preserve">
+    <value>Update Sound Scheme</value>
+    <comment>Update Sound Scheme window (Settings, Sounds tab, updating a scheme from the gallery): window title. Also the title of the question box Settings shows for the same question.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_AddMissing" xml:space="preserve">
+    <value>_Add only what's missing</value>
+    <comment>Update Sound Scheme window: button that updates a scheme by adding only the events it lacks. SoundSchemeUpdate_AddMissingEvents and SoundSchemeUpdate_AddMissingNothing quote it. The underscore marks the access key, which must be unique among these: Add only what's missing, Replace everything.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_AddMissingName" xml:space="preserve">
+    <value>Add only what's missing</value>
+    <comment>Update Sound Scheme window: screen reader name of the Add only what's missing button. Use the same words as SoundSchemeUpdate_AddMissing, without the underscore. Its help text is the window's explanation, starting with SoundSchemeUpdate_Question.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Replace" xml:space="preserve">
+    <value>_Replace everything</value>
+    <comment>Update Sound Scheme window: button that replaces every sound with the gallery's. SoundSchemeUpdate_ReplaceEverythingLoses quotes it. The underscore marks the access key, which must be unique among these: Add only what's missing, Replace everything.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_ReplaceName" xml:space="preserve">
+    <value>Replace everything</value>
+    <comment>Update Sound Scheme window: screen reader name of the Replace everything button. Use the same words as SoundSchemeUpdate_Replace, without the underscore.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Question" xml:space="preserve">
+    <value>Update {0} with the gallery's newer version?</value>
+    <comment>Update Sound Scheme window, and Settings' question box for the same update: first sentence of the explanation; other sentences follow, after a space. Also the start of the HelpText for the control labeled SoundSchemeUpdate_AddMissingName. {0} is the scheme's name.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Updated_One" xml:space="preserve">
+    <value>{0} event gets the new version's sound</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Updated_Other" xml:space="preserve">
+    <value>{0} events get the new version's sounds</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Added_One" xml:space="preserve">
+    <value>{0} new event is added</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Added_Other" xml:space="preserve">
+    <value>{0} new events are added</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Silenced_One" xml:space="preserve">
+    <value>{0} event the new version no longer has goes silent</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Silenced_Other" xml:space="preserve">
+    <value>{0} events the new version no longer has go silent</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Kept_One" xml:space="preserve">
+    <value>{0} event you changed is kept</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Kept_Other" xml:space="preserve">
+    <value>{0} events you changed are kept</value>
+    <comment>Update Sound Scheme question: an item of the list of changes (SoundSchemeUpdate_Changes), with no full stop. {0} is how many events.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Update Sound Scheme question: separates the items of the list of changes, as in "3 events get the new version's sounds, 2 events you changed are kept". Keep the space after it if your language uses one.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Changes" xml:space="preserve">
+    <value>{0}.</value>
+    <comment>Update Sound Scheme question: the sentence listing what an update changes. {0} is the items, such as SoundSchemeUpdate_Updated and SoundSchemeUpdate_Kept, separated by SoundSchemeUpdate_ListSeparator.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_NothingChanges" xml:space="preserve">
+    <value>Your copy already has the new version's sounds, so none of them change.</value>
+    <comment>Update Sound Scheme question: said in place of the list of changes when the update changes no sound.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_FilesNewVersionDoesNotUse_One" xml:space="preserve">
+    <value>{0} sound file the new version doesn't use is deleted when you save.</value>
+    <comment>Update Sound Scheme question: said when the update leaves sound files unused. {0} is how many files (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_FilesNewVersionDoesNotUse_Other" xml:space="preserve">
+    <value>{0} sound files the new version doesn't use are deleted when you save.</value>
+    <comment>Update Sound Scheme question: said when the update leaves sound files unused. {0} is how many files.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_Untracked" xml:space="preserve">
+    <value>You added it before QuickMail kept track of the changes you make, so it can't tell yours from the gallery's.</value>
+    <comment>Update Sound Scheme window: second sentence of the explanation, for a scheme added from the gallery by an older version of QuickMail.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_AddMissingNothing" xml:space="preserve">
+    <value>Add only what's missing: nothing is missing from your copy, so none of its sounds change.</value>
+    <comment>Update Sound Scheme window: what the Add only what's missing button would do when nothing is missing. Starts with the button's words, SoundSchemeUpdate_AddMissingName.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_AddMissingEvents_One" xml:space="preserve">
+    <value>Add only what's missing: {0} event your copy doesn't have gets a sound, and nothing else changes.</value>
+    <comment>Update Sound Scheme window: what the Add only what's missing button would do. Starts with the button's words, SoundSchemeUpdate_AddMissingName. {0} is how many events (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_AddMissingEvents_Other" xml:space="preserve">
+    <value>Add only what's missing: {0} events your copy doesn't have get a sound, and nothing else changes.</value>
+    <comment>Update Sound Scheme window: what the Add only what's missing button would do. Starts with the button's words, SoundSchemeUpdate_AddMissingName. {0} is how many events.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_ReplaceEverythingLoses" xml:space="preserve">
+    <value>Replace everything: every event gets the new version's sound, so any changes you made are lost.</value>
+    <comment>Update Sound Scheme window: what the Replace everything button would do. Starts with the button's words, SoundSchemeUpdate_ReplaceName.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_FilesReplacedDoesNotUse_One" xml:space="preserve">
+    <value>{0} sound file it doesn't use is deleted when you save.</value>
+    <comment>Update Sound Scheme window: follows SoundSchemeUpdate_ReplaceEverythingLoses when replacing everything would leave sound files unused. "It" is the new version. {0} is how many files (1).</comment>
+  </data>
+  <data name="SoundSchemeUpdate_FilesReplacedDoesNotUse_Other" xml:space="preserve">
+    <value>{0} sound files it doesn't use are deleted when you save.</value>
+    <comment>Update Sound Scheme window: follows SoundSchemeUpdate_ReplaceEverythingLoses when replacing everything would leave sound files unused. "It" is the new version. {0} is how many files.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_CancelLeaves" xml:space="preserve">
+    <value>Cancel leaves your copy as it is.</value>
+    <comment>Update Sound Scheme window: what the Cancel button would do. Cancel is the button's words, Common_Cancel.</comment>
+  </data>
+  <data name="SoundSchemeUpdate_UntilSave" xml:space="preserve">
+    <value>Nothing changes until you save Settings.</value>
+    <comment>Update Sound Scheme question: last sentence of the explanation.</comment>
+  </data>
+  <data name="SoundTutorial_Title" xml:space="preserve">
+    <value>Sound Tutorial</value>
+    <comment>Sound Tutorial window (Help, Sound Tutorial): window title.</comment>
+  </data>
+  <data name="SoundTutorial_SoundEvents" xml:space="preserve">
+    <value>Sound events:</value>
+    <comment>Sound Tutorial window: label of the list of events. No access key: focus starts in the list, and letters typed there jump to an event.</comment>
+  </data>
+  <data name="SoundTutorial_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Sound Tutorial window: button that closes the window. No access key: Escape is its key.</comment>
+  </data>
+  <data name="SoundTutorial_CmdPlay" xml:space="preserve">
+    <value>Play Sound for Selected Event</value>
+    <comment>Sound Tutorial window, command palette (Ctrl+Shift+P): command title that plays the selected event's sound.</comment>
+  </data>
+  <data name="SoundTutorial_CmdClose" xml:space="preserve">
+    <value>Close Sound Tutorial</value>
+    <comment>Sound Tutorial window, command palette (Ctrl+Shift+P): command title that closes the window.</comment>
+  </data>
+  <data name="SoundTutorialVm_Intro" xml:space="preserve">
+    <value>Arrow to an event and press Space to hear it in the {0} scheme. Change sounds in Settings, Sounds.</value>
+    <comment>Sound Tutorial window: the line at the top, also spoken when the window opens. {0} is the name of the sound scheme in use; a name already ending with SoundTutorialVm_SchemeWord has that word taken off, so it is not said twice. "Settings, Sounds" is the Settings window's Sounds tab.</comment>
+  </data>
+  <data name="SoundTutorialVm_SchemeWord" xml:space="preserve">
+    <value>scheme</value>
+    <comment>Sound Tutorial window: the word SoundTutorialVm_Intro puts after the scheme's name. A scheme whose name ends with a space and this word has it taken off before the name goes into SoundTutorialVm_Intro. Use the same word as in SoundTutorialVm_Intro.</comment>
+  </data>
+  <data name="SoundTutorialVm_NoSound" xml:space="preserve">
+    <value>No sound.</value>
+    <comment>Sound Tutorial window: shown and spoken after playing an event the scheme in use gives no sound.</comment>
+  </data>
+  <data name="SoundTutorialVm_FileMissing" xml:space="preserve">
+    <value>Its sound file is missing, so the built-in sound plays.</value>
+    <comment>Sound Tutorial window: shown and spoken after playing an event whose custom sound file is gone.</comment>
   </data>
 </root>

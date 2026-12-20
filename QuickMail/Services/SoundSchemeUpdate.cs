@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -58,7 +59,7 @@ public sealed record SoundSchemeUpdatePlan(
 /// </summary>
 public static class SoundSchemeUpdate
 {
-    public const string Title = "Update Sound Scheme";
+    public static string Title => Strings.SoundSchemeUpdate_Title;
 
     private static readonly string None = SoundRef.None.ToStored();
 
@@ -175,42 +176,44 @@ public static class SoundSchemeUpdate
     /// <param name="filesDeletedIfReplaced">The same, for replacing everything; used only without recorded sounds.</param>
     public static SoundSchemeUpdateQuestion Question(string schemeName, SoundSchemeUpdatePlan plan, int filesDeleted, int filesDeletedIfReplaced = 0)
     {
-        var start = $"Update {schemeName} with the gallery's newer version?";
-        const string untilSave = "Nothing changes until you save Settings.";
+        // Whole sentences, each one resource, joined by a space; the only list is the changes, whose
+        // items are joined by SoundSchemeUpdate_ListSeparator.
+        var sentences = new List<string> { StringsHelper.Format(Strings.SoundSchemeUpdate_Question, schemeName) };
 
         if (plan.Mode != SoundSchemeUpdateMode.AddMissingOnly)
         {
             var parts = new List<string>();
             if (plan.Updated > 0)
-                parts.Add(plan.Updated == 1 ? "1 event gets the new version's sound" : $"{plan.Updated} events get the new version's sounds");
+                parts.Add(StringsHelper.Count(plan.Updated, Strings.SoundSchemeUpdate_Updated_One, Strings.SoundSchemeUpdate_Updated_Other));
             if (plan.Added > 0)
-                parts.Add(plan.Added == 1 ? "1 new event is added" : $"{plan.Added} new events are added");
+                parts.Add(StringsHelper.Count(plan.Added, Strings.SoundSchemeUpdate_Added_One, Strings.SoundSchemeUpdate_Added_Other));
             if (plan.Silenced > 0)
-                parts.Add(plan.Silenced == 1 ? "1 event the new version no longer has goes silent" : $"{plan.Silenced} events the new version no longer has go silent");
+                parts.Add(StringsHelper.Count(plan.Silenced, Strings.SoundSchemeUpdate_Silenced_One, Strings.SoundSchemeUpdate_Silenced_Other));
             if (plan.Kept > 0)
-                parts.Add(plan.Kept == 1 ? "1 event you changed is kept" : $"{plan.Kept} events you changed are kept");
-            var what = parts.Count > 0 ? string.Join(", ", parts) + "." : "Your copy already has the new version's sounds, so none of them change.";
-            var files = filesDeleted > 0 ? " " + FilesSentence(filesDeleted, "the new version doesn't use") : string.Empty;
-            return new SoundSchemeUpdateQuestion(Title, $"{start} {what}{files} {untilSave}", OffersReplaceEverything: false);
+                parts.Add(StringsHelper.Count(plan.Kept, Strings.SoundSchemeUpdate_Kept_One, Strings.SoundSchemeUpdate_Kept_Other));
+            sentences.Add(parts.Count > 0
+                ? StringsHelper.Format(Strings.SoundSchemeUpdate_Changes, string.Join(Strings.SoundSchemeUpdate_ListSeparator, parts))
+                : Strings.SoundSchemeUpdate_NothingChanges);
+            if (filesDeleted > 0)
+                sentences.Add(StringsHelper.Count(filesDeleted, Strings.SoundSchemeUpdate_FilesNewVersionDoesNotUse_One,
+                    Strings.SoundSchemeUpdate_FilesNewVersionDoesNotUse_Other));
+            sentences.Add(Strings.SoundSchemeUpdate_UntilSave);
+            return new SoundSchemeUpdateQuestion(Title, string.Join(" ", sentences), OffersReplaceEverything: false);
         }
 
         // Worded for the dialog's buttons, which say what they do (#971).
-        var missing = plan.Added switch
-        {
-            0 => "Add only what's missing: nothing is missing from your copy, so none of its sounds change.",
-            1 => "Add only what's missing: 1 event your copy doesn't have gets a sound, and nothing else changes.",
-            _ => $"Add only what's missing: {plan.Added} events your copy doesn't have get a sound, and nothing else changes.",
-        };
-        var replaceFiles = filesDeletedIfReplaced > 0 ? " " + FilesSentence(filesDeletedIfReplaced, "it doesn't use") : string.Empty;
-        var text = $"{start} You added it before QuickMail kept track of the changes you make, so it can't tell yours from the gallery's. "
-            + missing
-            + $" Replace everything: every event gets the new version's sound, so any changes you made are lost.{replaceFiles}"
-            + $" Cancel leaves your copy as it is. {untilSave}";
-        return new SoundSchemeUpdateQuestion(Title, text, OffersReplaceEverything: true);
+        sentences.Add(Strings.SoundSchemeUpdate_Untracked);
+        sentences.Add(plan.Added == 0
+            ? Strings.SoundSchemeUpdate_AddMissingNothing
+            : StringsHelper.Count(plan.Added, Strings.SoundSchemeUpdate_AddMissingEvents_One, Strings.SoundSchemeUpdate_AddMissingEvents_Other));
+        sentences.Add(Strings.SoundSchemeUpdate_ReplaceEverythingLoses);
+        if (filesDeletedIfReplaced > 0)
+            sentences.Add(StringsHelper.Count(filesDeletedIfReplaced, Strings.SoundSchemeUpdate_FilesReplacedDoesNotUse_One,
+                Strings.SoundSchemeUpdate_FilesReplacedDoesNotUse_Other));
+        sentences.Add(Strings.SoundSchemeUpdate_CancelLeaves);
+        sentences.Add(Strings.SoundSchemeUpdate_UntilSave);
+        return new SoundSchemeUpdateQuestion(Title, string.Join(" ", sentences), OffersReplaceEverything: true);
     }
-
-    private static string FilesSentence(int count, string unused) =>
-        count == 1 ? $"1 sound file {unused} is deleted when you save." : $"{count} sound files {unused} are deleted when you save.";
 }
 
 /// <summary>
