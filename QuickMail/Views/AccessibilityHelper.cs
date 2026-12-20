@@ -34,6 +34,14 @@ internal static class AccessibilityHelper
     /// </summary>
     internal static Action<string, AnnouncementCategory>? AnnouncementObserver { get; set; }
 
+    /// <summary>
+    /// Test-only observer, invoked on the calling thread after every <see cref="Configure"/> with
+    /// whether every switch was left on. The switches are process-wide, so a test that saves one
+    /// turned off silences the speech tests running alongside it; the test project's
+    /// AnnouncementSwitchGuard uses this to fail the test that did it. Null in production.
+    /// </summary>
+    internal static Action<bool>? ConfigureObserver { get; set; }
+
     /// <summary>Called on startup and after every settings save so changes apply immediately.</summary>
     public static void Configure(ConfigModel config)
     {
@@ -42,6 +50,8 @@ internal static class AccessibilityHelper
         _statusEnabled         = config.AnnounceStatus;
         _resultsEnabled        = config.AnnounceResults;
         _messageActionsEnabled = config.AnnounceMessageActions;
+        ConfigureObserver?.Invoke(_masterEnabled && _hintsEnabled && _statusEnabled
+                                  && _resultsEnabled && _messageActionsEnabled);
     }
 
     /// <summary>
