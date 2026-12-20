@@ -457,11 +457,42 @@ public class MouseClickInputTests
     public void CtrlThreePutsFocusOnTheSelectedMessage()
     {
         // The same as Ctrl+1 for the message list: focus goes to the selected row, not the list.
-        // The seeded messages are in the list the fixture opens with; selecting a folder reloads the
-        // list from a service with none, so the setup stays in it and leaves by Ctrl+0 instead.
+        // The setup opens no message: with one opened by a click first, focus once left the row after
+        // Ctrl+3 had put it there, for a reason that run did not record, and an open message leaves
+        // work running that is not what this test is about. A click on Inbox brings the window to the
+        // foreground and reloads the list from a service with no mail, and rows are then added.
         Run(app =>
         {
-            // The click brings the window to the foreground and selects the third message.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.WaitUntil(() => app.ListedCount == 0, "setup: the Inbox reload did not finish");
+            app.Settle();
+            app.AddMessages(3);
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
+            Assert.Null(app.FocusedMessage);
+
+            OsInput.PressCtrlKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedMessage is not null, "Ctrl+3 did not put focus on a message");
+            var focused = app.FocusedMessage!;
+            Assert.True(app.SelectedMessageIs(focused), "focus is on a message that is not the selected one.");
+            app.Settle();
+            // And it stays there. Read at the point of failure, not before.
+            if (!ReferenceEquals(app.FocusedMessage, focused))
+                Assert.Fail("focus left the message after Ctrl+3; it is on " + app.FocusedDescription + "; " + app.MessageListState);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreeAfterOpeningAMessagePutsFocusBackOnIt()
+    {
+        // With a message opened by a click, Ctrl+0 and then Ctrl+3: focus goes back to that row and
+        // stays. A run of this once saw focus leave the row after reaching it; where it went is now
+        // read at the point of failure.
+        Run(app =>
+        {
             app.ClickMessageRow(app.Messages[2]);
             app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
             app.Settle();
@@ -469,15 +500,19 @@ public class MouseClickInputTests
 
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
-                          "setup: Ctrl+0 did not move focus out of the message list; it is on " + app.FocusedDescription);
+                          "setup: Ctrl+0 did not move focus out of the message list");
+            app.Settle();
 
             OsInput.PressCtrlKey(OsInput.VK_3);
 
-            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
-                          "Ctrl+3 did not put focus on the selected message; focus is on " + app.FocusedDescription +
-                          "; " + app.MessageListState);
-            app.Settle();
-            Assert.Same(app.Messages[2], app.FocusedMessage);
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2], "Ctrl+3 did not put focus on the open message");
+            for (var i = 0; i < 5; i++)
+            {
+                app.Settle();
+                if (!ReferenceEquals(app.FocusedMessage, app.Messages[2]))
+                    Assert.Fail($"focus left the message {(i + 1) * 200} ms after Ctrl+3; it is on " +
+                                app.FocusedDescription + "; " + app.MessageListState);
+            }
             Assert.True(app.SelectedMessageIs(app.Messages[2]), "Ctrl+3 changed the selected message.");
         });
     }
