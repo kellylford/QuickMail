@@ -457,21 +457,28 @@ public class MouseClickInputTests
     public void CtrlThreePutsFocusOnTheSelectedMessage()
     {
         // The same as Ctrl+1 for the message list: focus goes to the selected row, not the list.
+        // The seeded messages are in the list the fixture opens with; selecting a folder reloads the
+        // list from a service with none, so the setup stays in it and leaves by Ctrl+0 instead.
         Run(app =>
         {
-            app.ClickFolderLabel(app.Inbox);
-            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            // The click brings the window to the foreground and selects the third message.
+            app.ClickMessageRow(app.Messages[2]);
+            app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
             app.Settle();
             Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
 
+            OsInput.PressCtrlKey(OsInput.VK_0);
+            app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
+                          "setup: Ctrl+0 did not move focus out of the message list; it is on " + app.FocusedDescription);
+
             OsInput.PressCtrlKey(OsInput.VK_3);
 
-            app.WaitUntil(() => app.FocusedMessage is not null,
-                          "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription +
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          "Ctrl+3 did not put focus on the selected message; focus is on " + app.FocusedDescription +
                           "; " + app.MessageListState);
             app.Settle();
-            Assert.NotNull(app.FocusedMessage);
-            Assert.True(app.SelectedMessageIs(app.FocusedMessage!), "focus is on a message that is not the selected one.");
+            Assert.Same(app.Messages[2], app.FocusedMessage);
+            Assert.True(app.SelectedMessageIs(app.Messages[2]), "Ctrl+3 changed the selected message.");
         });
     }
 
