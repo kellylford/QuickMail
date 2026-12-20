@@ -36,9 +36,11 @@ public interface ILocalStoreService
     /// a dropped body, and any preview with a sure mark of the bad decode, is cleared (see #1338 for
     /// when it is rebuilt). A message whose body backs a calendar
     /// invite is left alone. Returns how many bodies were dropped. Never give it a POP3 account: there the
-    /// cache is the only copy.
+    /// cache is the only copy. With <paramref name="onlySureMarks"/>, only bodies and previews with an
+    /// escape or C1 control character go (see <c>LegacyCharsetCacheRepair.HasSureMark</c>): mail labeled
+    /// iso-8859-1 or us-ascii that was really windows-1252, read before #1341.
     /// </summary>
-    Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds);
+    Task<int> ForgetLegacyCharsetBodiesAsync(IEnumerable<Guid> accountIds, bool onlySureMarks = false);
 
     /// <summary>
     /// Deletes calendar events for accounts not in <paramref name="knownAccountIds"/> (orphans from a
