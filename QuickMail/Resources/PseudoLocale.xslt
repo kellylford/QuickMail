@@ -17,6 +17,12 @@
     <xsl:value-of select="concat('&#x27E6;', ., '&#x27E7;')"/>
   </xsl:template>
 
+  <!-- An Alt letter (a key ending in "Letter") is a key, not text: wrapped, it would match no key
+       press and the window's Alt shortcuts would stop working in the pseudo-language. -->
+  <xsl:template match="/root/data[substring(@name, string-length(@name) - 5) = 'Letter']/value/text()" priority="1">
+    <xsl:value-of select="."/>
+  </xsl:template>
+
   <!-- Comments are for translators; the pseudo-language needs none. -->
   <xsl:template match="/root/data/comment"/>
 </xsl:stylesheet>

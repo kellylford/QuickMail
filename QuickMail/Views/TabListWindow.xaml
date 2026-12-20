@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Open Tabs"
+        Title="{x:Static res:Strings.TabList_Title}"
         WindowStyle="None"
         ResizeMode="NoResize"
         AllowsTransparency="True"
@@ -29,7 +30,7 @@
         <DockPanel>
             <TextBlock DockPanel.Dock="Top"
                        x:Name="HeaderText"
-                       Text="Open tabs"
+                       Text="{x:Static res:Strings.TabList_Heading}"
                        FontWeight="SemiBold"
                        Padding="10,8,10,4"
                        Foreground="{DynamicResource Theme.TextPrimary}"/>
@@ -40,7 +41,7 @@
                      BorderThickness="0"
                      Background="Transparent"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.Name="Open tabs. Arrow keys to navigate, Enter to activate, Delete to close, Escape to cancel."
+                     AutomationProperties.Name="{x:Static res:Strings.TabList_ListName}"
                      MouseDoubleClick="TabList_MouseDoubleClick">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -68,7 +69,7 @@
                                     FontSize="{DynamicResource Theme.FontSizeSmall}"
                                     Tag="{Binding}"
                                     Click="CloseTabButton_Click"
-                                    AutomationProperties.Name="Close this tab"/>
+                                    AutomationProperties.Name="{x:Static res:Strings.MainWindow_CloseThisTabName}"/>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

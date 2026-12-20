@@ -24,10 +24,20 @@ public partial class FlagDefinition : ObservableObject
     [ObservableProperty]
     private bool _isBuiltIn;
 
+    /// <summary>
+    /// What flags.json holds as the built-in flag's name. Never shown and never read back: the flag
+    /// is known by <see cref="BuiltInFlagId"/>, and loading puts the name in the UI language back.
+    /// </summary>
+    public const string BuiltInStoredName = "Flagged";
+
+    /// <summary>
+    /// The built-in flag, named in the UI language (#1313). The name is display only and is worded
+    /// when the flags load, never stored: <c>FlagService</c> writes <see cref="BuiltInStoredName"/>.
+    /// </summary>
     public static FlagDefinition CreateBuiltIn() => new()
     {
         Id        = BuiltInFlagId,
-        Name      = "Flagged",
+        Name      = Resources.Strings.FlagManager_BuiltInFlagName,
         ColorHex  = "#C05621",
         SortOrder = 0,
         IsBuiltIn = true,

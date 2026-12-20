@@ -46,14 +46,14 @@ public partial class FlagPickerWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.apply", Strings.Commands_CategoryFlag, "Apply Selected Flag",
+            "flagpicker.apply", Strings.Commands_CategoryFlag, Strings.FlagPicker_CmdApply,
             () => _vm.ApplyFlagCommand.Execute(null),
             isAvailable: () => _vm.SelectedFlag != null));
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.clear", Strings.Commands_CategoryFlag, "Clear Flag",
+            "flagpicker.clear", Strings.Commands_CategoryFlag, Strings.FlagPicker_CmdClear,
             () => _vm.ClearFlagCommand.Execute(null)));
         _localRegistry.Register(new CommandDefinition(
-            "flagpicker.cancel", Strings.Commands_CategoryFlag, "Cancel",
+            "flagpicker.cancel", Strings.Commands_CategoryFlag, Strings.Common_Cancel,
             () => { DialogResult = false; }));
     }
 

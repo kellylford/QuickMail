@@ -172,6 +172,7 @@ public class LocalizedAccessKeyTests
         ["MessageWindow_Rules"] = "the only item on the message window's Tools menu",
         ["GoToDate_Go"] = "the Go to date window's only access key",
         ["RenameFolder_Rename"] = "the Rename Folder window's only access key",
+        ["FlagPicker_ClearFlag"] = "the Select Flag window's only access key",
     };
 
     [Fact]
