@@ -48,10 +48,25 @@ internal static class OsInput
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
+
+    // The arrow, Home, End, Page, Insert and Delete keys of the separate cluster are extended keys
+    // on a real keyboard. Sent without the flag they arrive as the numeric keypad's, which a screen
+    // reader running in the test VM (NVDA's desktop layout) takes for its own review commands, so the
+    // app never saw them.
+    private static bool IsExtended(ushort vk) => vk is >= 0x21 and <= 0x28 or 0x2D or 0x2E;
+
     private static INPUT Key(ushort vk, bool up) => new()
     {
         type = INPUT_KEYBOARD,
-        u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, dwFlags = up ? KEYEVENTF_KEYUP : 0 } },
+        u = new InputUnion
+        {
+            ki = new KEYBDINPUT
+            {
+                wVk = vk,
+                dwFlags = (up ? KEYEVENTF_KEYUP : 0) | (IsExtended(vk) ? KEYEVENTF_EXTENDEDKEY : 0),
+            },
+        },
     };
 
     private static INPUT Mouse(int x, int y, uint flags) => new()
@@ -110,13 +125,17 @@ internal static class OsInput
     public static bool TakeForeground(IntPtr window)
     {
         if (GetForegroundWindow() == window) return true;
+        // Once, and given time to arrive before the switch: SendInput only queues, and an Alt that
+        // lands after it would put the window being tested into menu mode.
         Send(Key(VK_MENU, false), Key(VK_MENU, true));
-        SetForegroundWindow(window);
+        System.Threading.Thread.Sleep(100);
+        for (var i = 0; i < 20 && GetForegroundWindow() != window; i++)
+        {
+            SetForegroundWindow(window);
+            System.Threading.Thread.Sleep(50);
+        }
         return GetForegroundWindow() == window;
     }
-
-    /// <summary>Whether <paramref name="window"/> is the foreground window.</summary>
-    public static bool IsForeground(IntPtr window) => GetForegroundWindow() == window;
 
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
     public static void PressAltKey(ushort vk) =>

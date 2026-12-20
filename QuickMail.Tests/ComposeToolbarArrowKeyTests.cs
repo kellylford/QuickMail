@@ -179,7 +179,7 @@ public class ComposeToolbarArrowKeyTests
         var window = HtmlWindow(activated: true);
         try
         {
-            ComposeFocusCycleWindowTests.TakeForeground(window, "Ctrl arrows");
+            InputTestWindow.TakeForeground(window, "Ctrl arrows");
             var combo = Combo(window);
             var editor = window.FindName("RichBodyBox") as RichTextBox;
             Assert.NotNull(editor);

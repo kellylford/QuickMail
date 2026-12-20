@@ -1926,8 +1926,9 @@ public partial class ComposeWindow : Window
     /// <summary>The F6 stop holding focus, or null when focus is in none of them (a menu, say).</summary>
     internal ComposeFocusStop? CurrentFocusStop()
     {
-        // Keyboard focus when the window has it; otherwise the window's own record of its focused
-        // element, which a window that is not active still keeps.
+        // Keyboard focus, which the window always has when F6 is pressed (focus in one of its popups
+        // counts). The window's own record of its focused element is read only when it has none,
+        // which happens in the tests that drive a window that is not active.
         var focused = (IsKeyboardFocusWithin ? Keyboard.FocusedElement : FocusManager.GetFocusedElement(this))
             as DependencyObject;
         // An open drop-down's items live in a popup, outside the box's visual tree.
@@ -1937,7 +1938,10 @@ public partial class ComposeWindow : Window
 
         bool In(Visual container) => ReferenceEquals(container, visual) || container.IsAncestorOf(visual);
 
-        if (In(FormattingToolbarTray)) return ComposeFocusStop.Toolbar;
+        // The toolbar is its own focus scope, which also takes in the items moved to its overflow
+        // popup when the window is narrow, outside the tray's visual tree.
+        if (In(FormattingToolbarTray) || ReferenceEquals(FocusManager.GetFocusScope(focused), FormattingToolbar))
+            return ComposeFocusStop.Toolbar;
         if (In(BodyBox) || In(RichBodyBox)) return ComposeFocusStop.Body;
         if (In(BottomRow)) return ComposeFocusStop.Buttons;
         // The address suggestions open in a popup, outside the form's visual tree.

@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.ViewModels;
@@ -168,24 +167,74 @@ public class ComposeFocusCycleWindowTests
         }
     }
 
-    /// <summary>
-    /// The window active and in the foreground, with no menu left open by the Alt that
-    /// <see cref="OsInput.TakeForeground"/> may send. IsActive alone is not enough: keys go to the
-    /// foreground window.
-    /// </summary>
-    internal static void TakeForeground(Window window, string label)
+    // F6 out of the open Paragraph style list is a cancel, as Escape is: the style chosen with Down
+    // is put back, nothing is applied, and focus goes to the next stop rather than back into the
+    // text. Shift+F6 goes to the header.
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealF6OutOfTheOpenStyleListPutsTheStyleBack()
     {
-        window.Activate();
-        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-        Assert.True(PumpUntil(() => OsInput.TakeForeground(handle) && window.IsActive),
-            $"{label} setup: the window never became the foreground window");
-        Drain();
-        if (Keyboard.FocusedElement is MenuItem)
+        const ushort VK_DOWN = 0x28;
+        foreach (var shift in new[] { false, true })
         {
-            OsInput.PressKey(OsInput.VK_ESCAPE);
-            Assert.True(PumpUntil(() => Keyboard.FocusedElement is not MenuItem), $"{label} setup: a menu stayed open");
+            var window = Window(ComposeMode.Html, activated: true);
+            try
+            {
+                TakeForeground(window, "style list");
+                var combo = Named<ComboBox>(window, "ParagraphStyleCombo");
+                var editor = Named<RichTextBox>(window, "RichBodyBox");
+                var htmlBefore = RichTextDocumentConverter.ToHtml(editor.Document);
+                Keyboard.Focus(combo);
+                Assert.True(PumpUntil(() => combo.IsKeyboardFocused), "setup: the box never got focus");
+                var start = combo.SelectedIndex;
+
+                OsInput.PressKey(VK_DOWN);
+                Assert.True(PumpUntil(() => combo.SelectedIndex == start + 1), $"Down: style index {combo.SelectedIndex}");
+                OsInput.PressAltKey(VK_DOWN);
+                Assert.True(PumpUntil(() => combo.IsDropDownOpen), "Alt+Down did not open the list");
+
+                OsInput.PressKey(VK_F6, shift);
+                var want = shift ? ComposeFocusStop.Header : ComposeFocusStop.Body;
+                Assert.True(PumpUntil(() => !combo.IsDropDownOpen && window.CurrentFocusStop() == want),
+                    $"{(shift ? "Shift+F6" : "F6")}: focus in {window.CurrentFocusStop()}, expected {want}");
+                // Let anything the list's closing would do run before checking it did nothing.
+                PumpUntil(() => false, 300);
+                Assert.Equal(want, window.CurrentFocusStop());
+                Assert.Equal(start, combo.SelectedIndex);
+                Assert.Equal(htmlBefore, RichTextDocumentConverter.ToHtml(editor.Document));
+            }
+            finally { window.Close(); }
         }
     }
+
+    // An open menu keeps F6: focus stays in the menu.
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealF6InAnOpenMenuLeavesTheMenuAlone()
+    {
+        var window = Window(ComposeMode.PlainText, activated: true);
+        try
+        {
+            TakeForeground(window, "menu");
+            var body = Named<TextBox>(window, "BodyBox");
+            Keyboard.Focus(body);
+            Assert.True(PumpUntil(() => body.IsKeyboardFocused), "setup: the body never got focus");
+            OsInput.PressAltKey(OsInput.VK_F);
+            Assert.True(PumpUntil(() => Keyboard.FocusedElement is MenuItem), $"Alt+F: focus on {Keyboard.FocusedElement}");
+            OsInput.PressKey(VK_F6);
+            PumpUntil(() => false, 300);
+            Assert.True(Keyboard.FocusedElement is MenuItem, $"F6 in the menu moved focus to {Keyboard.FocusedElement}");
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            OsInput.PressKey(OsInput.VK_ESCAPE);
+            Assert.True(PumpUntil(() => Keyboard.FocusedElement is not MenuItem), "the menu did not close");
+        }
+        finally { window.Close(); }
+    }
+
+    private static void TakeForeground(Window window, string label) => InputTestWindow.TakeForeground(window, label);
+
+    private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000) =>
+        InputTestWindow.PumpUntil(condition, timeoutMs);
 
     private static void TypeAndSeeItArrive(ComposeWindow window, Control body, ComposeMode mode)
     {
@@ -197,25 +246,5 @@ public class ComposeFocusCycleWindowTests
         Assert.True(PumpUntil(() => Text().Length > before && Text().Contains('a', StringComparison.OrdinalIgnoreCase)),
             $"{mode}: a key typed after F6 did not reach the body (focus on {Keyboard.FocusedElement})");
         Assert.Equal(ComposeFocusStop.Body, window.CurrentFocusStop());
-    }
-
-    private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000)
-    {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (!condition())
-        {
-            if (DateTime.UtcNow > deadline) return false;
-            Drain();
-            System.Threading.Thread.Sleep(10);
-        }
-        return true;
-    }
-
-    private static void Drain()
-    {
-        var frame = new DispatcherFrame();
-        Dispatcher.CurrentDispatcher.BeginInvoke(
-            DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
-        Dispatcher.PushFrame(frame);
     }
 }

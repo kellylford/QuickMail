@@ -2,7 +2,7 @@
 
 ## Fixed
 
-- In a new message, F6 and Shift+F6 now move between the address fields, the formatting toolbar, the message body and the buttons at the bottom. The toolbar is skipped when it is hidden. (#1304)
+- In a new message, F6 and Shift+F6 now move between the address fields, the formatting toolbar, the message body and the buttons at the bottom. The formatting toolbar is in HTML mode only, so Plain Text and Markdown skip it. (#1304)
 - On the Paragraph style box, Ctrl+Left and Ctrl+Right now move to the next toolbar item, like Left and Right. Ctrl+Up and Ctrl+Down no longer change the style. (#1302)
 
 ## Reporting Issues
