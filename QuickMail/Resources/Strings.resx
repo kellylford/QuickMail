@@ -1507,7 +1507,7 @@
   </data>
   <data name="MainWindow_SyncRangeName" xml:space="preserve">
     <value>Sync range</value>
-    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu.</comment>
+    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_Sync7Days, MainVm_Sync30Days, MainVm_Sync6Months, MainVm_Sync1Year or MainVm_SyncAll, set from code.</comment>
   </data>
   <data name="MainWindow_Last6Months180Days" xml:space="preserve">
     <value>Last _6 Months (180 Days)</value>
@@ -1519,7 +1519,7 @@
   </data>
   <data name="MainWindow_ViewModeName" xml:space="preserve">
     <value>View mode</value>
-    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu.</comment>
+    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_ViewMessages, MainVm_ViewConversations, MainVm_ViewFrom or MainVm_ViewTo, set from code.</comment>
   </data>
   <data name="MainWindow_SelectMessageViewModeHelp" xml:space="preserve">
     <value>Select message view mode</value>
@@ -1603,7 +1603,7 @@
   </data>
   <data name="MainWindow_FolderListName" xml:space="preserve">
     <value>Folder list</value>
-    <comment>Main window: screen reader name. Used in: TreeView.</comment>
+    <comment>Main window: screen reader name. Used in: TreeView. Its heading is MainWindow_Folders, shown just above the tree.</comment>
   </data>
   <data name="MainWindow_ResizeLeftAndRightPanesName" xml:space="preserve">
     <value>Resize left and right panes</value>
@@ -1667,7 +1667,7 @@
   </data>
   <data name="MainWindow_CurrentFolderName" xml:space="preserve">
     <value>Current folder</value>
-    <comment>Main window: screen reader name. Used in: TextBlock.</comment>
+    <comment>Main window: screen reader name of the heading above the message list. Used in: TextBlock. The visible text is MainWindow_NoFolderSelected when no folder is open; otherwise it is the open folder's name, which is content rather than a label.</comment>
   </data>
   <data name="MainWindow_Close" xml:space="preserve">
     <value>Close</value>
@@ -1863,7 +1863,7 @@
   </data>
   <data name="MainWindow_OpenRulesManagerHelp" xml:space="preserve">
     <value>Open Rules Manager</value>
-    <comment>Main window: screen reader help text. Used in: MainStatusBar, Button.</comment>
+    <comment>Main window: screen reader help text. Used in: MainStatusBar, Button. HelpText for the control labeled MainVm_NoActiveRules, MainVm_RulesCantBeRead, MainVm_SharedMailboxRulesStatus, MainVm_RulesStatus, MainVm_RulesStatusMatched, MainVm_RulesStatusMatchedNotRun or MainVm_RulesStatusNotRun: the status bar button's text and name, set from code.</comment>
   </data>
   <data name="MainWindow_OpenRulesManagerTip" xml:space="preserve">
     <value>Open Rules Manager</value>

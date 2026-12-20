@@ -369,20 +369,23 @@ public class LocalizationTests
     [Fact]
     public void EveryTranslationTranslatesAControlsLabelAndNameTogether()
     {
-        // A key whose comment says "same words as X" or "visible text is X" (or "X and Y") is the
-        // screen reader name of a control labeled X. The localized XAML pairs them too, whatever
-        // the comments say. One translated without the other gives a control whose visible label
-        // and name are in different languages.
-        var twin = new System.Text.RegularExpressions.Regex(@"(?:same words as|visible text is) (\w+)(?: and (\w+))?");
+        // Every string one control shows or reports (its visible text, its screen reader name, its
+        // help text, the heading that labels it) is translated together or not at all; one
+        // translated without the rest gives a control that speaks one language and shows another.
+        // The localized XAML pairs them where it sets them (XamlLabelNamePairs). A string set from
+        // code, such as a button's text from the view model, is paired by its comment: "The visible
+        // text is X", "Use the same words as X", "Its heading is X" or "HelpText for the control
+        // labeled X", where X is one key or a list ("X, Y and Z", "X or Y").
+        var twin = new System.Text.RegularExpressions.Regex(
+            @"(?:same words as|visible text is|heading is|HelpText for the control labeled) (\w+(?:(?:,? and |,? or |, )\w+)*)");
         var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
         var english = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
             .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("comment") ?? "");
         var fromComments = english
-            .Select(kv => (Name: kv.Key, Match: twin.Match(kv.Value)))
-            .Where(p => p.Match.Success)
-            .SelectMany(p => p.Match.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1)
-                .Where(g => g.Success && english.ContainsKey(g.Value) && g.Value != p.Name)
-                .Select(g => (p.Name, Label: g.Value)))
+            .SelectMany(kv => twin.Matches(kv.Value).Select(m => (Name: kv.Key, List: m.Groups[1].Value)))
+            .SelectMany(p => System.Text.RegularExpressions.Regex.Split(p.List, @",? and |,? or |, ")
+                .Where(key => english.ContainsKey(key) && key != p.Name)
+                .Select(key => (p.Name, Label: key)))
             .ToList();
         Assert.True(fromComments.Count > 50, $"Only {fromComments.Count} label/name pairs were found in the comments.");
         var fromXaml = LocalizedXamlPaths.SelectMany(XamlLabelNamePairs).ToList();
@@ -553,9 +556,11 @@ public class LocalizationTests
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    // The label/name pairs a localized window shows: an element's Content, Header or Text with its
-    // own AutomationProperties.Name, and a Label's Content with the AutomationProperties.Name of
-    // its Target. Both must be Strings keys, and different ones.
+    // The pairs a localized window shows together: an element's Content, Header or Text with its
+    // own AutomationProperties.Name, a Label's Content with the AutomationProperties.Name of its
+    // Target, and an element's name with its help text: AutomationProperties.HelpText, or a plain
+    // ToolTip where there is none (WPF reports that tooltip's text as the help text). Both keys
+    // must be Strings keys, and different ones.
     internal static System.Collections.Generic.IEnumerable<(string Name, string Label)> XamlLabelNamePairs(string relativePath)
     {
         var xaml = XDocument.Load(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", relativePath));
@@ -564,11 +569,22 @@ public class LocalizationTests
         foreach (var element in xaml.Descendants())
         {
             var name = StringKey(element, "AutomationProperties.Name");
-            if (name == null) continue;
-            if ((string?)element.Attribute(x + "Name") is { } id) named[id] = name;
-            foreach (var visible in VisibleTextAttributes.Select(a => StringKey(element, a)))
-                if (visible != null && visible != name)
-                    yield return (name, visible);
+            var shown = VisibleTextAttributes.Select(a => StringKey(element, a)).Where(k => k != null).Cast<string>().ToList();
+            if (name != null)
+            {
+                if ((string?)element.Attribute(x + "Name") is { } id) named[id] = name;
+                foreach (var visible in shown)
+                    if (visible != name)
+                        yield return (name, visible);
+            }
+            // With no name of its own, the control is named by its text.
+            var own = name ?? shown.FirstOrDefault();
+            if (own == null) continue;
+            var help = element.Attribute("AutomationProperties.HelpText") != null
+                ? StringKey(element, "AutomationProperties.HelpText")
+                : StringKey(element, "ToolTip");
+            if (help != null && help != own)
+                yield return (own, help);
         }
         foreach (var label in xaml.Descendants().Where(e => e.Name.LocalName == "Label"))
         {
