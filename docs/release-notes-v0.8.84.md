@@ -1,5 +1,10 @@
 # QuickMail v0.8.84 Release Notes
 
+## Fixed
+
+- Answering No at "Save Draft?" now removes the copy auto-save made. A draft you saved yourself, or opened from Drafts, stays as it was. (#1349)
+- Ctrl+N now starts a new message from a message window and from a new message window. It is also on their File menu. (#1350)
+- File, Exit with an unsaved message no longer shows an unexpected error after Yes, or asks twice. Yes saves and exits, No discards and exits, and Cancel stops the exit. (#1323)
 
 ## Reporting Issues
 
