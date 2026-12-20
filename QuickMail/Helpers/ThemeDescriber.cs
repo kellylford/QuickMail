@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Theming;
 
 namespace QuickMail.Helpers;
@@ -24,46 +25,49 @@ namespace QuickMail.Helpers;
 /// </summary>
 public static class ThemeDescriber
 {
-    /// <summary>Token → (spoken label, where it is used). Grouped into the sections below.</summary>
-    private static readonly (string Header, (string Key, string Label, string Usage)[] Tokens)[] Sections =
+    /// <summary>
+    /// Token → (spoken label, where it is used). Grouped into the sections below. Built on each
+    /// read, not once, so the words follow the UI language.
+    /// </summary>
+    private static (string Header, (string Key, string Label, string Usage)[] Tokens)[] Sections => new[]
     {
-        ("Backgrounds and borders", new[]
+        (Strings.ThemeDescriber_SectionBackgrounds, new[]
         {
-            ("windowBackground",  "Window background",   "the main window and the message reading area"),
-            ("surfaceBackground", "Panel background",    "raised surfaces — the message list, the folder tree, and dialogs"),
-            ("chromeBackground",  "Toolbar background",  "the menu bar, toolbars, and the status bar"),
-            ("inputBackground",   "Input background",    "inside text boxes, search fields, and dropdowns"),
-            ("border",            "Border",              "lines around controls and between panels"),
-            ("borderSubtle",      "Subtle border",       "faint dividers, such as between list rows"),
-            ("inputBorder",       "Input border",        "the outline of text boxes and dropdowns"),
+            ("windowBackground", Strings.ThemeDescriber_WindowBackground, Strings.ThemeDescriber_WindowBackgroundUsage),
+            ("surfaceBackground", Strings.ThemeDescriber_SurfaceBackground, Strings.ThemeDescriber_SurfaceBackgroundUsage),
+            ("chromeBackground", Strings.ThemeDescriber_ChromeBackground, Strings.ThemeDescriber_ChromeBackgroundUsage),
+            ("inputBackground", Strings.ThemeDescriber_InputBackground, Strings.ThemeDescriber_InputBackgroundUsage),
+            ("border", Strings.ThemeDescriber_Border, Strings.ThemeDescriber_BorderUsage),
+            ("borderSubtle", Strings.ThemeDescriber_BorderSubtle, Strings.ThemeDescriber_BorderSubtleUsage),
+            ("inputBorder", Strings.ThemeDescriber_InputBorder, Strings.ThemeDescriber_InputBorderUsage),
         }),
-        ("Text", new[]
+        (Strings.ThemeDescriber_SectionText, new[]
         {
-            ("textPrimary",   "Primary text",   "body text — messages, list items, and labels"),
-            ("textSecondary", "Secondary text", "supporting detail — timestamps, previews, and hints"),
-            ("textDisabled",  "Disabled text",  "labels on disabled buttons and unavailable options"),
-            ("textOnAccent",  "Text on accent", "text drawn on top of the accent color, such as on a selected button"),
+            ("textPrimary", Strings.ThemeDescriber_TextPrimary, Strings.ThemeDescriber_TextPrimaryUsage),
+            ("textSecondary", Strings.ThemeDescriber_TextSecondary, Strings.ThemeDescriber_TextSecondaryUsage),
+            ("textDisabled", Strings.ThemeDescriber_TextDisabled, Strings.ThemeDescriber_TextDisabledUsage),
+            ("textOnAccent", Strings.ThemeDescriber_TextOnAccent, Strings.ThemeDescriber_TextOnAccentUsage),
         }),
-        ("Accent and selection", new[]
+        (Strings.ThemeDescriber_SectionAccent, new[]
         {
-            ("accent",              "Accent",              "primary highlights — default buttons and the unread marker"),
-            ("accentSubtle",        "Subtle accent",       "soft accent fills, such as hover backgrounds"),
-            ("hyperlink",           "Hyperlink",           "clickable links in messages and text"),
-            ("selectionBackground", "Selection background", "the highlighted background of the selected list or tree item"),
-            ("selectionText",       "Selection text",      "text of the selected item, over the selection background"),
-            ("selectionInactive",   "Inactive selection",  "the selected item when its list does not have keyboard focus"),
-            ("focusIndicator",      "Focus outline",       "the keyboard focus rectangle around the focused control"),
+            ("accent", Strings.ThemeDescriber_Accent, Strings.ThemeDescriber_AccentUsage),
+            ("accentSubtle", Strings.ThemeDescriber_AccentSubtle, Strings.ThemeDescriber_AccentSubtleUsage),
+            ("hyperlink", Strings.ThemeDescriber_Hyperlink, Strings.ThemeDescriber_HyperlinkUsage),
+            ("selectionBackground", Strings.ThemeDescriber_SelectionBackground, Strings.ThemeDescriber_SelectionBackgroundUsage),
+            ("selectionText", Strings.ThemeDescriber_SelectionText, Strings.ThemeDescriber_SelectionTextUsage),
+            ("selectionInactive", Strings.ThemeDescriber_SelectionInactive, Strings.ThemeDescriber_SelectionInactiveUsage),
+            ("focusIndicator", Strings.ThemeDescriber_FocusIndicator, Strings.ThemeDescriber_FocusIndicatorUsage),
         }),
-        ("Status colors", new[]
+        (Strings.ThemeDescriber_SectionStatus, new[]
         {
-            ("error",             "Error",                  "error text and icons"),
-            ("errorBackground",   "Error background",       "the fill behind error messages"),
-            ("warning",           "Warning",                "warning text and icons"),
-            ("warningBackground", "Warning background",     "the fill behind warnings"),
-            ("success",           "Success",                "success text and confirmations"),
-            ("successBackground", "Success background",     "the fill behind success messages"),
-            ("info",              "Information",            "informational text and icons"),
-            ("infoBackground",    "Information background", "the fill behind informational messages"),
+            ("error", Strings.ThemeDescriber_Error, Strings.ThemeDescriber_ErrorUsage),
+            ("errorBackground", Strings.ThemeDescriber_ErrorBackground, Strings.ThemeDescriber_ErrorBackgroundUsage),
+            ("warning", Strings.ThemeDescriber_Warning, Strings.ThemeDescriber_WarningUsage),
+            ("warningBackground", Strings.ThemeDescriber_WarningBackground, Strings.ThemeDescriber_WarningBackgroundUsage),
+            ("success", Strings.ThemeDescriber_Success, Strings.ThemeDescriber_SuccessUsage),
+            ("successBackground", Strings.ThemeDescriber_SuccessBackground, Strings.ThemeDescriber_SuccessBackgroundUsage),
+            ("info", Strings.ThemeDescriber_Info, Strings.ThemeDescriber_InfoUsage),
+            ("infoBackground", Strings.ThemeDescriber_InfoBackground, Strings.ThemeDescriber_InfoBackgroundUsage),
         }),
     };
 
@@ -78,13 +82,13 @@ public static class ThemeDescriber
 
         if (isSystem)
         {
-            sb.AppendLine("System theme — follows the Windows light and dark setting.");
-            sb.AppendLine($"It currently shows the {theme.Name} colors, described below.");
+            sb.AppendLine(Strings.ThemeDescriber_SystemTheme);
+            sb.AppendLine(StringsHelper.Format(Strings.ThemeDescriber_SystemShows, theme.Name));
         }
         else
         {
-            var baseWord = string.Equals(theme.Base, "dark", StringComparison.OrdinalIgnoreCase) ? "dark" : "light";
-            sb.AppendLine($"{theme.Name} — a {baseWord} theme.");
+            var isDark = string.Equals(theme.Base, "dark", StringComparison.OrdinalIgnoreCase);
+            sb.AppendLine(StringsHelper.Format(isDark ? Strings.ThemeDescriber_DarkTheme : Strings.ThemeDescriber_LightTheme, theme.Name));
         }
         sb.AppendLine();
 
@@ -93,15 +97,15 @@ public static class ThemeDescriber
             var bg = DescribeColorShort(theme.ColorOf("windowBackground"));
             var txt = DescribeColorShort(theme.ColorOf("textPrimary"));
             var accent = DescribeColorShort(theme.ColorOf("accent"));
-            sb.AppendLine("Overall");
-            sb.AppendLine($"{Article(bg, capital: true)} {bg} background with {txt} text and " +
-                          $"{Article(accent, capital: false)} {accent} accent.");
+            sb.AppendLine(Strings.ThemeDescriber_Overall);
+            sb.AppendLine(StringsHelper.Format(Strings.ThemeDescriber_OverallLine,
+                Article(bg, capital: true), txt, Article(accent, capital: false)));
             sb.AppendLine();
         }
 
-        sb.AppendLine("Fonts");
-        sb.AppendLine($"Interface font: {theme.Typography.FontFamily}, base size {Number(theme.Typography.BaseFontSize)} pixels.");
-        sb.AppendLine($"Code font: {theme.Typography.MonoFontFamily}.");
+        sb.AppendLine(Strings.ThemeDescriber_Fonts);
+        sb.AppendLine(StringsHelper.Format(Strings.ThemeDescriber_InterfaceFont, theme.Typography.FontFamily, Number(theme.Typography.BaseFontSize)));
+        sb.AppendLine(StringsHelper.Format(Strings.ThemeDescriber_CodeFont, theme.Typography.MonoFontFamily));
         sb.AppendLine();
 
         foreach (var (header, tokens) in Sections)
@@ -111,7 +115,7 @@ public static class ThemeDescriber
             {
                 if (!theme.Colors.TryGetValue(key, out var hex))
                     continue;
-                sb.AppendLine($"{label}: {DescribeColor(hex)} — {usage}.");
+                sb.AppendLine(StringsHelper.Format(Strings.ThemeDescriber_TokenLine, label, DescribeColor(hex), usage));
             }
             sb.AppendLine();
         }
@@ -125,7 +129,7 @@ public static class ThemeDescriber
     public static string DescribeColor(string hex)
     {
         var (_, r, g, b) = ThemeDefinition.HexToArgb(hex);
-        return $"{Descriptor(r, g, b)} ({ThemeDefinition.NormalizeHex(hex)}, like {NearestName(r, g, b)})";
+        return StringsHelper.Format(Strings.ThemeDescriber_Color, Descriptor(r, g, b), ThemeDefinition.NormalizeHex(hex), NearestName(r, g, b));
     }
 
     /// <summary>The spoken descriptor only, e.g. "warm off-white" — for the one-line overall summary.</summary>
@@ -147,28 +151,40 @@ public static class ThemeDescriber
         // Near-neutral: describe as black/white/off-white/gray with a warm/cool tinge.
         if (chroma < 0.10)
         {
-            var warmCool = r - b >= 6 ? "warm " : (b - r >= 6 ? "cool " : "");
-            if (l >= 0.985 && warmCool.Length == 0) return "white";
-            if (l >= 0.90) return (warmCool + "off-white").Trim();
-            if (l <= 0.06) return "black";
-            var grayLight = l <= 0.20 ? "very dark " : l <= 0.38 ? "dark " : l >= 0.72 ? "light " : "";
-            return (grayLight + warmCool + "gray").Trim();
+            var warmCool = r - b >= 6 ? Strings.ThemeDescriber_Warm : (b - r >= 6 ? Strings.ThemeDescriber_Cool : "");
+            if (l >= 0.985 && warmCool.Length == 0) return Strings.ThemeDescriber_White;
+            if (l >= 0.90) return Words(warmCool, Strings.ThemeDescriber_OffWhite);
+            if (l <= 0.06) return Strings.ThemeDescriber_Black;
+            var grayLight = l <= 0.20 ? Strings.ThemeDescriber_VeryDark : l <= 0.38 ? Strings.ThemeDescriber_Dark
+                          : l >= 0.72 ? Strings.ThemeDescriber_Light : "";
+            return Words(grayLight, warmCool, Strings.ThemeDescriber_Gray);
         }
 
         var lightWord = l switch
         {
-            < 0.18 => "very dark",
-            < 0.38 => "dark",
-            < 0.60 => "medium",
-            < 0.78 => "light",
-            _      => "pale",
+            < 0.18 => Strings.ThemeDescriber_VeryDark,
+            < 0.38 => Strings.ThemeDescriber_Dark,
+            < 0.60 => Strings.ThemeDescriber_Medium,
+            < 0.78 => Strings.ThemeDescriber_Light,
+            _      => Strings.ThemeDescriber_Pale,
         };
-        var satWord = chroma < 0.30 ? "muted" : chroma > 0.55 ? "vivid" : "";
+        var satWord = chroma < 0.30 ? Strings.ThemeDescriber_Muted : chroma > 0.55 ? Strings.ThemeDescriber_Vivid : "";
+        return Words(lightWord, satWord, HueName(h));
+    }
 
-        var parts = new List<string> { lightWord };
-        if (satWord.Length > 0) parts.Add(satWord);
-        parts.Add(HueName(h));
-        return string.Join(" ", parts);
+    /// <summary>
+    /// A color's words in the order the language puts them (lightness, then tinge or strength, then
+    /// the color), leaving out the empty ones. The order is a resource, so a translation can change it.
+    /// </summary>
+    private static string Words(params string[] words)
+    {
+        var present = words.Where(w => w.Length > 0).ToArray();
+        return present.Length switch
+        {
+            1 => present[0],
+            2 => StringsHelper.Format(Strings.ThemeDescriber_TwoWords, present[0], present[1]),
+            _ => StringsHelper.Format(Strings.ThemeDescriber_ThreeWords, present[0], present[1], present[2]),
+        };
     }
 
     private static string HueName(double h)
@@ -176,19 +192,19 @@ public static class ThemeDescriber
         h = ((h % 360) + 360) % 360;
         return h switch
         {
-            < 15  => "red",
-            < 45  => "orange",
-            < 70  => "yellow",
-            < 95  => "yellow-green",
-            < 150 => "green",
-            < 175 => "teal",
-            < 200 => "cyan",
-            < 240 => "blue",
-            < 270 => "indigo",
-            < 300 => "purple",
-            < 330 => "magenta",
-            < 345 => "pink",
-            _     => "red",
+            < 15  => Strings.ThemeDescriber_Red,
+            < 45  => Strings.ThemeDescriber_Orange,
+            < 70  => Strings.ThemeDescriber_Yellow,
+            < 95  => Strings.ThemeDescriber_YellowGreen,
+            < 150 => Strings.ThemeDescriber_Green,
+            < 175 => Strings.ThemeDescriber_Teal,
+            < 200 => Strings.ThemeDescriber_Cyan,
+            < 240 => Strings.ThemeDescriber_Blue,
+            < 270 => Strings.ThemeDescriber_Indigo,
+            < 300 => Strings.ThemeDescriber_Purple,
+            < 330 => Strings.ThemeDescriber_Magenta,
+            < 345 => Strings.ThemeDescriber_Pink,
+            _     => Strings.ThemeDescriber_Red,
         };
     }
 
@@ -257,11 +273,20 @@ public static class ThemeDescriber
     private static string Number(double value) =>
         value.ToString("0.#", CultureInfo.InvariantCulture);
 
-    /// <summary>"a" / "an" (capitalized on request) for the word that follows.</summary>
+    /// <summary>
+    /// <paramref name="word"/> with "a" or "an" before it (capitalized on request). The choice by first
+    /// letter is English's; a language without it gives the A and An strings the same text.
+    /// </summary>
     private static string Article(string word, bool capital)
     {
         var vowel = word.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(word[0]));
-        var article = vowel ? "an" : "a";
-        return capital ? char.ToUpperInvariant(article[0]) + article[1..] : article;
+        var template = (vowel, capital) switch
+        {
+            (true, true)   => Strings.ThemeDescriber_AnCapital,
+            (true, false)  => Strings.ThemeDescriber_An,
+            (false, true)  => Strings.ThemeDescriber_ACapital,
+            (false, false) => Strings.ThemeDescriber_A,
+        };
+        return StringsHelper.Format(template, word);
     }
 }

@@ -2,14 +2,15 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="View Manager"
+        Title="{x:Static res:Strings.ViewManager_Title}"
         Height="520" Width="720"
         MinHeight="420" MinWidth="580"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        AutomationProperties.Name="View Manager"
+        AutomationProperties.Name="{x:Static res:Strings.ViewManager_Title}"
         Background="{DynamicResource Theme.WindowBackground}"
         Foreground="{DynamicResource Theme.TextPrimary}"
         FontFamily="{DynamicResource Theme.FontFamily}"
@@ -52,7 +53,7 @@
         <Border Grid.Row="0" Background="{DynamicResource Theme.InfoBackground}" BorderBrush="{DynamicResource Theme.Info}"
                 BorderThickness="1" CornerRadius="3" Padding="10,7" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Current state: " FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="{x:Static res:Strings.ViewManager_CurrentState}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding CurrentStateSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </Border>
@@ -68,12 +69,12 @@
             <!-- Left: saved views list -->
             <DockPanel Grid.Column="0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionLabel}"
-                           Text="Saved Views" Margin="0,0,0,4"/>
+                           Text="{x:Static res:Strings.ViewManager_SavedViews}" Margin="0,0,0,4"/>
                 <ListBox x:Name="ViewsList"
                          ItemsSource="{Binding SavedViews}"
                          SelectedItem="{Binding SelectedView, Mode=TwoWay}"
                          DisplayMemberPath="Name"
-                         AutomationProperties.Name="Saved views"
+                         AutomationProperties.Name="{x:Static res:Strings.ViewManager_SavedViewsName}"
                          KeyboardNavigation.TabNavigation="Once"/>
             </DockPanel>
 
@@ -88,11 +89,11 @@
                 <StackPanel Margin="8,0,0,0">
 
                     <!-- ── Empty state: nothing selected ─────────────────────────── -->
-                    <TextBlock Text="Select a view from the list, or create a new one."
+                    <TextBlock Text="{x:Static res:Strings.ViewManager_SelectOrCreate}"
                                Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,8,0,0"
                                Visibility="{Binding HasNoSelectedView, Converter={StaticResource BoolToVis}}"/>
                     <Button x:Name="CreateNewViewButton"
-                            Content="Create New View from Current State"
+                            Content="{x:Static res:Strings.ViewManager_CreateNewView}"
                             Command="{Binding SaveAsNewCommand}"
                             HorizontalAlignment="Left"
                             Margin="0,10,0,0"
@@ -107,25 +108,25 @@
                                TextTrimming="CharacterEllipsis"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
 
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Keyboard Shortcut"
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ViewManager_KeyboardShortcut}"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
                     <TextBlock Text="{Binding EditHotkey}"
                                Margin="0,0,0,6"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
 
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Saved Folders"
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ViewManager_SavedFolders}"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
                     <TextBox Style="{StaticResource ReadonlyField}"
                              Text="{Binding SelectedFoldersSummary, Mode=OneWay}"
-                             AutomationProperties.Name="Saved folders"
+                             AutomationProperties.Name="{x:Static res:Strings.ViewManager_SavedFoldersName}"
                              Margin="0,0,0,6"
                              Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
 
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Saved Settings"
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ViewManager_SavedSettings}"
                                Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
                     <TextBox Style="{StaticResource ReadonlyField}"
                              Text="{Binding SelectedModeSummary, Mode=OneWay}"
-                             AutomationProperties.Name="Saved view settings"
+                             AutomationProperties.Name="{x:Static res:Strings.ViewManager_SavedSettingsName}"
                              Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}"/>
 
                     <!-- Edit + Delete action buttons -->
@@ -133,25 +134,25 @@
                                 Orientation="Horizontal" Margin="0,14,0,0"
                                 Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVis}}">
                         <Button x:Name="ApplyViewButton"
-                                Content="_Apply View"
+                                Content="{x:Static res:Strings.ViewManager_ApplyView}"
                                 Command="{Binding ApplySelectedViewCommand}"
                                 MinWidth="90" Margin="0,0,8,0"
-                                ToolTip="Activate this view and close the dialog"/>
+                                ToolTip="{x:Static res:Strings.ViewManager_ApplyViewTip}"/>
                         <Button x:Name="EditViewButton"
-                                Content="_Edit"
+                                Content="{x:Static res:Strings.ViewManager_Edit}"
                                 Command="{Binding StartEditCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Edit this view's name, shortcut, and options"/>
+                                ToolTip="{x:Static res:Strings.ViewManager_EditTip}"/>
                         <Button x:Name="DeleteViewButton"
-                                Content="_Delete"
+                                Content="{x:Static res:Strings.ViewManager_Delete}"
                                 Command="{Binding DeleteCommand}"
                                 MinWidth="70" Margin="0,0,8,0"
-                                ToolTip="Delete this view"/>
+                                ToolTip="{x:Static res:Strings.ViewManager_DeleteTip}"/>
                         <Button x:Name="SaveAsNewButton"
-                                Content="Save As _New"
+                                Content="{x:Static res:Strings.ViewManager_SaveAsNew}"
                                 Command="{Binding SaveAsNewCommand}"
                                 MinWidth="100"
-                                ToolTip="Create a new view from current app state"/>
+                                ToolTip="{x:Static res:Strings.ViewManager_SaveAsNewTip}"/>
                     </StackPanel>
 
                     <!-- ── Edit state: view selected and editing ──────────────────── -->
@@ -160,7 +161,7 @@
                          and Clear are read inside "Keyboard Shortcut" while keeping their own labels
                          as their names (#1102). Styled by ThemedControls' implicit GroupBox style. -->
                     <GroupBox x:Name="ShortcutGroup"
-                              Header="Keyboard Shortcut"
+                              Header="{x:Static res:Strings.ViewManager_KeyboardShortcut}"
                               Margin="0,10,0,0" Padding="6"
                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
@@ -174,29 +175,29 @@
                                  Text="{Binding EditHotkey, Mode=OneWay}"
                                  IsReadOnly="True" IsTabStop="False"
                                  Background="{DynamicResource Theme.SurfaceBackground}"
-                                 AutomationProperties.Name="Assigned shortcut"
+                                 AutomationProperties.Name="{x:Static res:Strings.ViewManager_AssignedShortcutName}"
                                  Margin="0,0,4,0"/>
                         <Button x:Name="SetHotkeyButton"
                                 Grid.Column="1"
-                                Content="_Set…"
+                                Content="{x:Static res:Strings.ViewManager_Set}"
                                 Command="{Binding RequestSetHotkeyCommand}"
                                 MinWidth="60" Margin="0,0,4,0"/>
                         <Button x:Name="ClearHotkeyButton"
                                 Grid.Column="2"
-                                Content="C_lear"
+                                Content="{x:Static res:Strings.ViewManager_Clear}"
                                 Command="{Binding ClearHotkeyCommand}"
                                 MinWidth="60"/>
                     </Grid>
-                    <TextBlock Text="Also configurable in File → Settings → Keyboard Shortcuts."
+                    <TextBlock Text="{x:Static res:Strings.ViewManager_AlsoInSettings}"
                                FontSize="{DynamicResource Theme.FontSizeSmall}" Foreground="{DynamicResource Theme.TextSecondary}" Margin="0,3,0,0"/>
                     </StackPanel>
                     </GroupBox>
 
                     <!-- Day Limit -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="Day Limit"
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.ViewManager_DayLimit}"
                                Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
                     <CheckBox x:Name="UnlimitedDaysCheckBox"
-                              Content="Show _all messages (no day limit)"
+                              Content="{x:Static res:Strings.ViewManager_ShowAllMessages}"
                               IsChecked="{Binding EditUnlimitedDays}"
                               Margin="0,0,0,4"
                               Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
@@ -209,12 +210,12 @@
                                  Grid.Column="0"
                                  Text="{Binding EditDaysOfMail, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding IsDayLimitFieldEnabled}"
-                                 AutomationProperties.Name="Day limit — number of days of mail to show"
+                                 AutomationProperties.Name="{x:Static res:Strings.ViewManager_DayLimitName}"
                                  MaxLength="4"
                                  PreviewTextInput="DayLimitBox_PreviewTextInput"/>
                         <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"
                                    Foreground="{DynamicResource Theme.TextSecondary}" FontSize="{DynamicResource Theme.FontSizeSmall}"
-                                   Text="days"/>
+                                   Text="{x:Static res:Strings.ViewManager_Days}"/>
                     </Grid>
 
                     <!-- The "Default view (applied on startup)" checkbox lived here until #516. Setting
@@ -223,11 +224,11 @@
                          section went with it, being that checkbox and nothing else. -->
 
                     <!-- Name (last before Save — shown after day limit so the suggestion already includes it) -->
-                    <TextBlock Style="{StaticResource SectionLabel}" Text="Name"
+                    <TextBlock Style="{StaticResource SectionLabel}" Text="{x:Static res:Strings.ViewManager_Name}"
                                Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
                     <TextBox x:Name="NameBox"
                              Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="View name"
+                             AutomationProperties.Name="{x:Static res:Strings.ViewManager_ViewNameName}"
                              MaxLength="120"
                              Visibility="{Binding ShowEditPanel, Converter={StaticResource BoolToVis}}"/>
 
@@ -239,14 +240,14 @@
                              (closing without Save View takes it out again). It was never seen there
                              because its command was stuck disabled (#1102). -->
                         <Button x:Name="SaveEditButton"
-                                Content="Sa_ve"
+                                Content="{x:Static res:Strings.ViewManager_Save}"
                                 Command="{Binding SaveCommand}"
                                 Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"
                                 MinWidth="80" Margin="0,0,8,0"
-                                ToolTip="Save current app state to this view"/>
+                                ToolTip="{x:Static res:Strings.ViewManager_SaveTip}"/>
                         <!-- Cancel is only shown in manage mode; create mode uses the dialog's Cancel button -->
                         <Button x:Name="CancelEditButton"
-                                Content="Ca_ncel"
+                                Content="{x:Static res:Strings.ViewManager_Cancel}"
                                 Command="{Binding CancelEditCommand}"
                                 MinWidth="80"
                                 Visibility="{Binding IsManageMode, Converter={StaticResource BoolToVis}}"/>
@@ -261,14 +262,14 @@
                     HorizontalAlignment="Right" Margin="0,12,0,0">
             <!-- Visible only in create mode (opened via Save View…) -->
             <Button x:Name="SaveViewAndCloseButton"
-                    Content="Save _View"
+                    Content="{x:Static res:Strings.ViewManager_SaveView}"
                     IsEnabled="{Binding CanSave}"
                     MinWidth="90" Margin="0,0,8,0"
                     Visibility="Collapsed"
                     Click="SaveViewAndCloseButton_Click"/>
             <!-- Close in manage mode; Cancel in create mode (content set in code-behind) -->
             <Button x:Name="CloseButton"
-                    Content="_Close"
+                    Content="{x:Static res:Strings.ViewManager_Close}"
                     IsCancel="True"
                     MinWidth="80"
                     Click="CloseButton_Click"/>
