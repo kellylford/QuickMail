@@ -27751,6 +27751,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} was not imported..
+        /// </summary>
+        public static string SettingsImportedVm_AccountNotImportedNoReason {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_AccountNotImportedNoReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Accounts: {0} added, {1} updated..
         /// </summary>
         public static string SettingsImportedVm_AccountsLine {
@@ -27873,6 +27882,15 @@ namespace QuickMail.Resources {
         public static string SettingsImportedVm_ImportedFrom {
             get {
                 return ResourceManager.GetString("SettingsImportedVm_ImportedFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string SettingsImportedVm_ListSeparator {
+            get {
+                return ResourceManager.GetString("SettingsImportedVm_ListSeparator", resourceCulture);
             }
         }
         

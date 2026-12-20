@@ -141,10 +141,23 @@ public sealed class SettingsImportResult
 
     private bool IsCalendarOnly => CalendarOnly || !string.IsNullOrEmpty(Heading);
 
-    /// <summary>Every line of the report after the first, in the UI language now.</summary>
+    /// <summary>
+    /// Every line of the report after the first, in the UI language now. A line this build cannot word
+    /// (<see cref="ImportReportLine.IsKnown"/>) is left out. In a file from an older build, whose last
+    /// line says where the backup is, lines added since (the Local Calendar's) go before that one.
+    /// </summary>
     [JsonIgnore]
-    public IReadOnlyList<string> ReportLines =>
-        Lines.Concat(Entries.Select(e => e.ToText())).Where(l => l.Length > 0).ToList();
+    public IReadOnlyList<string> ReportLines
+    {
+        get
+        {
+            var added = Entries.Where(e => e.IsKnown).Select(e => e.ToText());
+            var lines = Lines.Count > 0 && !IsCalendarOnly
+                ? Lines.Take(Lines.Count - 1).Concat(added).Append(Lines[^1])
+                : Lines.Concat(added);
+            return lines.Where(l => l.Length > 0).ToList();
+        }
+    }
 
     /// <summary>The window title: what happened, so it is right before the report is read.</summary>
     [JsonIgnore]
@@ -177,7 +190,7 @@ public sealed class SettingsImportFailedException(string backupFolder, IReadOnly
     private static ImportReportLine Describe(string backupFolder, IReadOnlyList<string> notRestored, Exception inner) =>
         notRestored.Count == 0
             ? ImportReportLine.Of(ImportReportKind.FailedRestored, backupFolder, inner.Message)
-            : ImportReportLine.Of(ImportReportKind.FailedNotRestored, string.Join(", ", notRestored), backupFolder, inner.Message);
+            : ImportReportLine.Of(ImportReportKind.FailedNotRestored, [backupFolder, inner.Message, .. notRestored]);
 }
 
 /// <summary>
@@ -420,7 +433,11 @@ public static class SettingsImporter
         if (!File.Exists(path)) return null;
         try
         {
-            return JsonSerializer.Deserialize<SettingsImportResult>(File.ReadAllText(path));
+            var result = JsonSerializer.Deserialize<SettingsImportResult>(File.ReadAllText(path));
+            var unknown = result?.Entries.Count(e => !e.IsKnown) ?? 0;
+            if (unknown > 0)
+                LogService.Log($"Settings import: {unknown} line(s) of the recorded result are from a newer QuickMail and are not shown");
+            return result;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -712,8 +729,7 @@ public static class SettingsImporter
         if (turnedOff.Count == 0) return;
         foreach (var rule in turnedOff) rule.IsEnabled = false;
         WriteJson(path, rules);
-        result.Entries.Add(ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [turnedOff.Count],
-            string.Join(", ", turnedOff.Select(r => r.Name))));
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [.. turnedOff.Select(r => r.Name)]));
     }
 
     private static void DropOrphanedViewFolders(string profileDir, HashSet<Guid> accountIds, SettingsImportResult result)
@@ -723,8 +739,7 @@ public static class SettingsImporter
         var changed = views.Where(v => v.Folders.RemoveAll(f => !accountIds.Contains(f.AccountId)) > 0).ToList();
         if (changed.Count == 0) return;
         WriteJson(path, views);
-        result.Entries.Add(ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, [changed.Count],
-            string.Join(", ", changed.Select(v => v.Name))));
+        result.Entries.Add(ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, [.. changed.Select(v => v.Name)]));
     }
 
     private static void ApplyPreferences(SettingsBundle bundle, string profileDir, Func<string, string> rewrite,
@@ -869,7 +884,7 @@ public static class SettingsImporter
         }
     }
 
-    private static void AppendResultLine(string profileDir, ImportReportLine line)
+    internal static void AppendResultLine(string profileDir, ImportReportLine line)
     {
         var path = Path.Combine(profileDir, ResultFileName);
         try
@@ -879,10 +894,11 @@ public static class SettingsImporter
             var result = File.Exists(path)
                 ? JsonSerializer.Deserialize<SettingsImportResult>(File.ReadAllText(path)) ?? new SettingsImportResult { Succeeded = true }
                 : new SettingsImportResult { Succeeded = true, CalendarOnly = true };
-            // Before the last line, which says where the backup is. A result from an older build keeps
-            // its lines as words; the calendar's then goes after them, as data like every new line.
-            if (result.Entries.Count > 0)
-                result.Entries.Insert(result.Entries.Count - 1, line);
+            // Before the line that says where the backup is. A result from an older build keeps its
+            // lines as words, the backup's last; ReportLines puts the calendar's before that one.
+            var backup = result.Entries.FindIndex(e => e.Kind == ImportReportKind.BackupIn);
+            if (backup >= 0)
+                result.Entries.Insert(backup, line);
             else
                 result.Entries.Add(line);
             AtomicFile.WriteAllText(path, JsonSerializer.Serialize(result, Indented));

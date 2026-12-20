@@ -12864,7 +12864,7 @@
   </data>
   <data name="SettingsImportedVm_FailedNotRestored" xml:space="preserve">
     <value>The import failed, and these could not be put back: {0}. Copy them back by hand from the folder {1} in your QuickMail data folder, with QuickMail closed. {2}</value>
-    <comment>Settings Imported report: a failed import that could not undo everything. {0} is a list of file names, separated by commas; {1} is the name of the backup folder; {2} is the reason, a sentence of its own.</comment>
+    <comment>Settings Imported report: a failed import that could not undo everything. {0} is a list of file names, separated by SettingsImportedVm_ListSeparator; {1} is the name of the backup folder; {2} is the reason, a sentence of its own.</comment>
   </data>
   <data name="SettingsImportedVm_CouldNotComplete" xml:space="preserve">
     <value>The import could not be completed. {0}</value>
@@ -12888,7 +12888,7 @@
   </data>
   <data name="SettingsImportedVm_AccountNotImported" xml:space="preserve">
     <value>{0} was not imported: {1}.</value>
-    <comment>Settings Imported report: a line for an account left out. {0} is the account's name; {1} is ImportSettingsVm_ReasonParentNotImported or ImportSettingsVm_ReasonAmbiguous.</comment>
+    <comment>Settings Imported report: a line for an account left out. {0} is the account's name; {1} is ImportSettingsVm_ReasonParentNotImported or ImportSettingsVm_ReasonAmbiguous. When the reason is not known, SettingsImportedVm_AccountNotImportedNoReason is used instead.</comment>
   </data>
   <data name="SettingsImportedVm_PreferencesLine" xml:space="preserve">
     <value>Preferences and custom dictionary: updated. Settings that belong to this computer were kept.</value>
@@ -12908,19 +12908,19 @@
   </data>
   <data name="SettingsImportedVm_RulesTurnedOff_One" xml:space="preserve">
     <value>Turned off a rule for an account that is not on this computer: {1}.</value>
-    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by commas.</comment>
+    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
   </data>
   <data name="SettingsImportedVm_RulesTurnedOff_Other" xml:space="preserve">
     <value>Turned off rules for an account that is not on this computer: {1}.</value>
-    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by commas.</comment>
+    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
   </data>
   <data name="SettingsImportedVm_ViewFoldersRemoved_One" xml:space="preserve">
     <value>Removed folders of an account that is not on this computer from the saved view: {1}.</value>
-    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by commas.</comment>
+    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
   </data>
   <data name="SettingsImportedVm_ViewFoldersRemoved_Other" xml:space="preserve">
     <value>Removed folders of an account that is not on this computer from the saved views: {1}.</value>
-    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by commas.</comment>
+    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
   </data>
   <data name="SettingsImportedVm_AddressBookLine" xml:space="preserve">
     <value>Address book: {0}, {1}.</value>
@@ -13837,5 +13837,13 @@
   <data name="ViewManagerVm_ConflictCancel" xml:space="preserve">
     <value>Cancel = do nothing</value>
     <comment>View Manager, Folder Changed box: what the Cancel button does; always the last line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="SettingsImportedVm_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Settings Imported report: separates the names in a list, such as rule names, saved view names or file names. Keep the space after it if your language uses one.</comment>
+  </data>
+  <data name="SettingsImportedVm_AccountNotImportedNoReason" xml:space="preserve">
+    <value>{0} was not imported.</value>
+    <comment>Settings Imported report: a line for an account left out, for a reason this version of QuickMail cannot name. {0} is the account's name. Word it as SettingsImportedVm_AccountNotImported without the reason.</comment>
   </data>
 </root>

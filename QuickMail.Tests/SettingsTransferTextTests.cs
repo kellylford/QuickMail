@@ -325,7 +325,6 @@ public sealed class SettingsTransferTextTests : IDisposable
     /// <summary>One line of every kind the report can hold, with the English it said before #1313.</summary>
     public static TheoryData<ImportReportLine, string> EveryReportLine() => new()
     {
-        { ImportReportLine.Of(ImportReportKind.Text, "As is."), "As is." },
         { ImportReportLine.Of(ImportReportKind.Accounts, [1, 0]), "Accounts: 1 account added, 0 accounts updated." },
         { ImportReportLine.Of(ImportReportKind.Accounts, [2, 1]), "Accounts: 2 accounts added, 1 account updated." },
         { ImportReportLine.Of(ImportReportKind.AccountNotImported, [(int)ImportAccountReason.Ambiguous], "Work"),
@@ -335,9 +334,11 @@ public sealed class SettingsTransferTextTests : IDisposable
         { ImportReportLine.Of(ImportReportKind.Preferences), "Preferences and custom dictionary: updated. Settings that belong to this computer were kept." },
         { ImportReportLine.Of(ImportReportKind.Sounds, [1, 0]), "Custom sounds: 1 sound added." },
         { ImportReportLine.Of(ImportReportKind.Sounds, [0, 1]), "Custom sounds: 0 sounds added, 1 already here kept." },
-        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [1], "A"), "Turned off a rule for an account that is not on this computer: A." },
-        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, [2], "A, B"), "Turned off rules for an account that is not on this computer: A, B." },
-        { ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, [1], "V"), "Removed folders of an account that is not on this computer from the saved view: V." },
+        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, "A"), "Turned off a rule for an account that is not on this computer: A." },
+        { ImportReportLine.Of(ImportReportKind.RulesTurnedOff, "A", "B"), "Turned off rules for an account that is not on this computer: A, B." },
+        { ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, "V"), "Removed folders of an account that is not on this computer from the saved view: V." },
+        { ImportReportLine.Of(ImportReportKind.ViewFoldersRemoved, "V", "W"), "Removed folders of an account that is not on this computer from the saved views: V, W." },
+        { ImportReportLine.Of(ImportReportKind.AccountNotImported, [99], "Work"), "Work was not imported." },
         { ImportReportLine.Of(ImportReportKind.AddressBook, [1, 2, 0]), "Address book: 1 contact, 2 groups." },
         { ImportReportLine.Of(ImportReportKind.AddressBook, [2, 1, 1]),
             "Address book: 2 contacts, 1 group. 1 group member synced from a server could not be found here and was left out." },
@@ -353,7 +354,7 @@ public sealed class SettingsTransferTextTests : IDisposable
             "Your current settings could not be copied before importing, so nothing was changed. Denied." },
         { ImportReportLine.Of(ImportReportKind.FailedRestored, "backup-1", "Why."),
             "The import failed and your previous settings were restored from backup-1. Why." },
-        { ImportReportLine.Of(ImportReportKind.FailedNotRestored, "rules.json, views.json", "backup-1", "Why."),
+        { ImportReportLine.Of(ImportReportKind.FailedNotRestored, "backup-1", "Why.", "rules.json", "views.json"),
             "The import failed, and these could not be put back: rules.json, views.json. Copy them back by hand from the folder backup-1 in your QuickMail data folder, with QuickMail closed. Why." },
         { ImportReportLine.Of(ImportReportKind.NotASettingsFile), "This file could not be read as a QuickMail settings file." },
         { ImportReportLine.Of(ImportReportKind.Damaged, "rules.json"), "This settings file is damaged: rules.json could not be read." },
@@ -372,7 +373,6 @@ public sealed class SettingsTransferTextTests : IDisposable
     public void EveryReportLineIsReadInTheUiLanguage(ImportReportLine line, string english)
     {
         _ = english;
-        if (line.Kind == ImportReportKind.Text) return;   // given as is, by design
         var text = With(UiLanguage.PseudoLocale, line.ToText);
         Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
     }
@@ -414,14 +414,81 @@ public sealed class SettingsTransferTextTests : IDisposable
             English(() => calendar.Report));
     }
 
-    // A line kind this build does not know (one from a newer build) is not read as anything.
+    // A line kind or category this build does not know (one from a newer build) is left out; the rest
+    // of the report, and the accounts to sign in, still show.
     [Fact]
-    public void AResultWithAnUnknownLineIsLeftUnread()
+    public void AResultWithAnUnknownLineKeepsTheRest()
     {
         var profile = NewDir("unknown");
+        var account = Guid.NewGuid();
         File.WriteAllText(Path.Combine(profile, SettingsImporter.ResultFileName),
-            """{"Succeeded":true,"Entries":[{"Kind":"SomethingNew","Category":"Templates","Counts":[],"Names":[]}]}""");
-        Assert.Null(SettingsImporter.TakeResult(profile));
+            "{\"Succeeded\":true,\"DeviceName\":\"DESKTOP\",\"AccountsNeedingSignIn\":[\"" + account + "\"],\"Entries\":["
+            + """{"Kind":"SomethingNew","Category":"Templates","Counts":[],"Names":[]},"""
+            + """{"Kind":"Category","Category":"SomethingElse","Counts":[1,2],"Names":[]},"""
+            + """{"Kind":99,"Category":99,"Counts":[],"Names":[]},"""
+            + """{"Kind":"Preferences","Category":"Accounts","Counts":[],"Names":[]},"""
+            + """{"Kind":"BackupIn","Category":"Accounts","Counts":[],"Names":["backup-1"]}]}""");
+        var result = SettingsImporter.TakeResult(profile);
+        Assert.NotNull(result);
+        Assert.Equal([account], result.AccountsNeedingSignIn);
+        Assert.Equal(
+            ["Preferences and custom dictionary: updated. Settings that belong to this computer were kept.",
+             "A copy of your previous settings is in the folder backup-1 in your QuickMail data folder."],
+            English(() => result.ReportLines));
+    }
+
+    // A Local Calendar line recorded after the import, into a result an older build wrote, goes before
+    // the line that says where the backup is, as it did when every line was text.
+    [Fact]
+    public void TheCalendarLineGoesBeforeTheBackupLineInAnOlderResult()
+    {
+        var profile = NewDir("old-calendar");
+        File.WriteAllText(Path.Combine(profile, SettingsImporter.ResultFileName),
+            """{"Succeeded":true,"DeviceName":"DESKTOP","Lines":["Message templates: 1 template, in place of the 2 here","A copy of your previous settings is in the folder backup-1 in your QuickMail data folder."],"Heading":""}""");
+        SettingsImporter.AppendResultLine(profile, ImportReportLine.Of(ImportReportKind.Calendar, [2, 1]));
+        var result = SettingsImporter.TakeResult(profile)!;
+        Assert.Equal(
+            ["Message templates: 1 template, in place of the 2 here",
+             "Local Calendar: 2 appointments added, 1 updated.",
+             "A copy of your previous settings is in the folder backup-1 in your QuickMail data folder."],
+            English(() => result.ReportLines));
+    }
+
+    [Fact]
+    public void TheCalendarLineGoesBeforeTheBackupLine()
+    {
+        var profile = NewDir("new-calendar");
+        File.WriteAllText(Path.Combine(profile, SettingsImporter.ResultFileName), JsonSerializer.Serialize(new SettingsImportResult
+        {
+            Succeeded = true,
+            Entries = [ImportReportLine.Of(ImportReportKind.Preferences), ImportReportLine.Of(ImportReportKind.BackupIn, "backup-1")],
+        }));
+        SettingsImporter.AppendResultLine(profile, ImportReportLine.Of(ImportReportKind.CalendarFailed));
+        var result = SettingsImporter.TakeResult(profile)!;
+        Assert.Equal(
+            ["Preferences and custom dictionary: updated. Settings that belong to this computer were kept.",
+             "Local Calendar: the appointments could not be added.",
+             "A copy of your previous settings is in the folder backup-1 in your QuickMail data folder."],
+            English(() => result.ReportLines));
+
+        // With no result waiting, the calendar's is its own.
+        var alone = NewDir("calendar-alone");
+        SettingsImporter.AppendResultLine(alone, ImportReportLine.Of(ImportReportKind.Calendar, [1, 0]));
+        var own = SettingsImporter.TakeResult(alone)!;
+        Assert.Equal("Local Calendar Imported", English(() => own.Title));
+        Assert.Equal("The Local Calendar from your imported settings." + Environment.NewLine + "Local Calendar: 1 appointment added, 0 updated.",
+            English(() => own.Report));
+    }
+
+    // Names are stored one by one, never joined into one string in the language of the moment.
+    [Fact]
+    public void ListsAreStoredAsSeparateNames()
+    {
+        var failed = new SettingsImportFailedException("backup-1", ["rules.json", "views.json"], new IOException("Why."));
+        Assert.Equal(["backup-1", "Why.", "rules.json", "views.json"], failed.Line.Names);
+        var restored = new SettingsImportFailedException("backup-1", [], new IOException("Why."));
+        Assert.Equal(ImportReportKind.FailedRestored, restored.Line.Kind);
+        Assert.Equal(["backup-1", "Why."], restored.Line.Names);
     }
 
     [Theory]
