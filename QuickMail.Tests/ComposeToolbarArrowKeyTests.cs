@@ -103,8 +103,7 @@ public class ComposeToolbarArrowKeyTests
         var window = HtmlWindow(activated: true);
         try
         {
-            window.Activate();
-            Assert.True(PumpUntil(() => window.IsActive), "setup: the compose window never became active");
+            InputTestWindow.TakeForeground(window, "arrows");
             var combo = Combo(window);
             var bold = ToolbarButton(window, "Bold");
             Keyboard.Focus(bold);
@@ -127,6 +126,11 @@ public class ComposeToolbarArrowKeyTests
                 var want = order[i];
                 Assert.True(PumpUntil(() => Focused() == want), $"Right #{i}: focus on {Focused()}, expected {want}");
             }
+            // The toolbar wraps: Right from the last item goes to the first, and Left comes back.
+            OsInput.PressKey(VK_RIGHT);
+            Assert.True(PumpUntil(() => Focused() == "Bold"), $"Right from Clear: focus on {Focused()}, expected Bold");
+            OsInput.PressKey(VK_LEFT);
+            Assert.True(PumpUntil(() => Focused() == "Clear"), $"Left from Bold: focus on {Focused()}, expected Clear");
             for (var i = order.Length - 2; i >= 0; i--)
             {
                 OsInput.PressKey(VK_LEFT);
@@ -168,23 +172,74 @@ public class ComposeToolbarArrowKeyTests
         finally { window.Close(); }
     }
 
-    private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000)
+    // Left and Right with Ctrl, Shift or both move along the whole toolbar like bare Left and Right,
+    // from the closed box and from the buttons either side of it. On the closed box, Up and Down
+    // with Ctrl, Shift or both do nothing: the style and focus stay as they were (#1302).
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void RealArrowKeysWithModifiersMoveOrDoNothing()
     {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (!condition())
+        const ushort VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28;
+        var window = HtmlWindow(activated: true);
+        try
         {
-            if (DateTime.UtcNow > deadline) return false;
-            Drain();
-            System.Threading.Thread.Sleep(10);
+            InputTestWindow.TakeForeground(window, "modified arrows");
+            var combo = Combo(window);
+            var strikethrough = ToolbarButton(window, "Strikethrough");
+            var bulletList = ToolbarButton(window, "Bullet list");
+            var bold = ToolbarButton(window, "Bold");
+            var clear = ToolbarButton(window, "Clear");
+            var editor = window.FindName("RichBodyBox") as RichTextBox;
+            Assert.NotNull(editor);
+            var htmlBefore = QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor!.Document);
+            var start = combo.SelectedIndex;
+
+            void FocusOn(Control c)
+            {
+                Keyboard.Focus(c);
+                Assert.True(PumpUntil(() => c.IsKeyboardFocused), $"setup: {c} never got focus");
+            }
+
+            var modifiers = new (bool Ctrl, bool Shift, string Name)[]
+                { (true, false, "Ctrl"), (false, true, "Shift"), (true, true, "Ctrl+Shift") };
+            foreach (var (ctrl, shift, name) in modifiers)
+            {
+                // From the box to the buttons either side, and from those buttons back to the box.
+                foreach (var (from, vk, lands, label) in new (Control, ushort, Control, string)[]
+                {
+                    (combo, VK_RIGHT, bulletList, "box Right"),
+                    (combo, VK_LEFT, strikethrough, "box Left"),
+                    (strikethrough, VK_RIGHT, combo, "Strikethrough Right"),
+                    (bulletList, VK_LEFT, combo, "Bullet list Left"),
+                    // The toolbar wraps, with a modifier too.
+                    (bold, VK_LEFT, clear, "Bold Left"),
+                    (clear, VK_RIGHT, bold, "Clear Right"),
+                })
+                {
+                    FocusOn(from);
+                    OsInput.PressKeyWith(vk, ctrl, shift);
+                    Assert.True(PumpUntil(() => ReferenceEquals(Keyboard.FocusedElement, lands)),
+                        $"{name}+{label}: focus on {Keyboard.FocusedElement}, expected {lands}");
+                }
+
+                FocusOn(combo);
+                OsInput.PressKeyWith(VK_DOWN, ctrl, shift);
+                OsInput.PressKeyWith(VK_UP, ctrl, shift);
+                OsInput.PressKeyWith(VK_DOWN, ctrl, shift);
+                // Let the keys arrive before checking that nothing happened: a bare Down after them
+                // shows they have been through the queue.
+                OsInput.PressKey(VK_DOWN);
+                Assert.True(PumpUntil(() => combo.SelectedIndex == start + 1),
+                    $"after {name}+Down, Up, Down and a bare Down: style index {combo.SelectedIndex}, expected {start + 1}");
+                Assert.True(combo.IsKeyboardFocused, $"{name}: focus left the box, now on {Keyboard.FocusedElement}");
+                OsInput.PressKey(VK_UP);
+                Assert.True(PumpUntil(() => combo.SelectedIndex == start), $"Up: style index {combo.SelectedIndex}");
+            }
+            Assert.Equal(htmlBefore, QuickMail.Helpers.RichTextDocumentConverter.ToHtml(editor.Document));
         }
-        return true;
+        finally { window.Close(); }
     }
 
-    private static void Drain()
-    {
-        var frame = new DispatcherFrame();
-        Dispatcher.CurrentDispatcher.BeginInvoke(
-            DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
-        Dispatcher.PushFrame(frame);
-    }
+    private static bool PumpUntil(Func<bool> condition, int timeoutMs = 5000) =>
+        InputTestWindow.PumpUntil(condition, timeoutMs);
 }
