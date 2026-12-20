@@ -659,7 +659,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                  !_cachedFolders.ContainsKey(accountId))
         {
             // The account is there but its folders are not known yet; that is not the folder being gone.
-            SetStatus("Folders are still loading.", AnnouncementCategory.Result);
+            SetStatusAndAnnounce("Folders are still loading.");
             return false;
         }
 
@@ -1580,16 +1580,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetStatusSilently(string text) => SetStatus(text, AnnouncementCategory.Silent);
 
     /// <summary>
-    /// Puts an action's result in the status bar and says it once, at once, as a Result. Not through
+    /// Puts an action's result in the status bar and says it once, at once, in <paramref name="category"/>
+    /// (a Result unless said otherwise). Not through
     /// <see cref="SetStatus"/>: that speaks by way of StatusText's change, which is debounced (a sync
     /// status arriving in the gap replaces the result) and raises nothing when the same text is set
     /// again, so a second "already in Archive" was silent. Not as <c>StatusText = …</c> plus
     /// <see cref="Announce"/> either, which said it twice: once as Result, then again as Status (#1233).
     /// </summary>
-    private void SetStatusAndAnnounce(string text)
+    private void SetStatusAndAnnounce(string text, AnnouncementCategory category = AnnouncementCategory.Result)
     {
         SetStatusSilently(text);
-        Announce(text);
+        Announce(text, category);
     }
 
     /// <summary>
@@ -1600,6 +1601,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// category, which is the wrong one for an action outcome.
     /// </summary>
     public void SetStatusWithoutSpeaking(string text) => SetStatusSilently(text);
+
+    /// <summary>
+    /// For the View: an outcome for the status bar, said once in <paramref name="category"/>. See
+    /// <see cref="SetStatusAndAnnounce"/>; <c>StatusText = …</c> plus an announcement says it twice.
+    /// </summary>
+    public void ReportResult(string text, AnnouncementCategory category = AnnouncementCategory.Result) =>
+        SetStatusAndAnnounce(text, category);
+
+    /// <summary>
+    /// Backs the dimming of Print in the File menu and the message context menu: false when there is
+    /// no message to print, or several are selected (Print is one message). Set by the View as those
+    /// menus open, since only it can tell how many rows are selected.
+    /// </summary>
+    [ObservableProperty]
+    private bool _hasPrintTarget;
 
     [ObservableProperty]
     private string _rulesStatusText = string.Empty;
@@ -3098,10 +3114,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             // Not HasSelectedMessage: on a From/To group header the resolver returns null even
             // though a stale message is still selected, and the command must be unavailable there.
-            // Deliberately reads the target without storing it — an availability query is polled
-            // (command palette, every keystroke) and must not mutate VM state or raise change
-            // notifications while it runs.
-            isAvailable: () => _watchService != null && HasWatchableSubject(ResolveWatchTarget())));
+            // Not HasWatchableSubject either: a message whose subject is blank or only "Re:" is a
+            // target, and Ctrl+Shift+W on it has to reach ToggleWatchConversationFor to be told why
+            // nothing was watched. An unavailable command's key is dropped without a word. The menu
+            // item still dims for it (HasWatchTarget).
+            // Deliberately reads the target without storing it: availability is asked on every key
+            // press that matches, and must not mutate VM state or raise change notifications.
+            isAvailable: () => _watchService != null && ResolveWatchTarget() is not null));
 
         registry.Register(new CommandDefinition(
             id: "view.toggleConversation", category: "View", title: "Cycle View Mode",
@@ -3614,8 +3633,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         else if (fallbackReason != null)
         {
-            StatusText = fallbackReason;
-            Announce(fallbackReason, AnnouncementCategory.Status);
+            SetStatusAndAnnounce(fallbackReason, AnnouncementCategory.Status);
             LogService.Log($"InitialLoad: {fallbackReason}");
         }
 
@@ -3641,8 +3659,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (view == null && resolved == null)
         {
             if (fallbackReason == null) return;      // nothing was configured after all
-            StatusText = fallbackReason;
-            Announce(fallbackReason, AnnouncementCategory.Status);
+            SetStatusAndAnnounce(fallbackReason, AnnouncementCategory.Status);
             LogService.Log($"StartupFolder retry: {fallbackReason}");
             return;
         }
@@ -3817,8 +3834,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             LogService.Log("BackgroundSync", ex);
-            StatusText = $"Sync error: {ex.Message}";
-            Announce($"Sync error: {ex.Message}", AnnouncementCategory.Status);
+            SetStatusAndAnnounce($"Sync error: {ex.Message}", AnnouncementCategory.Status);
             // With nothing connected the derived label reads "Offline", which is the truth the old
             // "Connection error" was gesturing at (#637).
             SetConnectionPhase(ConnectionPhase.Idle);
@@ -5154,10 +5170,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // calling SetMessages, so this value is overwritten during loads and only
         // "sticks" for user-triggered changes (filter, search, sort).
         var n = Messages.Count;
-        StatusText = n == 0 ? "No messages" : $"{n} {(n == 1 ? "message" : "messages")}";
+        var count = n == 0 ? "No messages" : $"{n} {(n == 1 ? "message" : "messages")}";
 
-        if (IsSearchFiltering)
+        // While a search filters the list, its own "N messages found" is what says the count, so the
+        // status bar takes it without speaking it a second time.
+        if (!IsSearchFiltering)
         {
+            StatusText = count;
+        }
+        else
+        {
+            SetStatusSilently(count);
             SearchAnnouncement = n == 0
                 ? "No messages found"
                 : $"{n} {(n == 1 ? "message" : "messages")} found";
@@ -6202,8 +6225,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            StatusText = $"Connection failed: {ex.Message}";
-            Announce($"Connection failed: {ex.Message}", AnnouncementCategory.Status);
+            SetStatusAndAnnounce($"Connection failed: {ex.Message}", AnnouncementCategory.Status);
             LogService.Log("SelectAccount", ex);
         }
         finally
@@ -6520,6 +6542,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             : _imap.GetMessageSummariesAsync(accountId, folderFullName, 50000, ct);
     }
 
+    /// <summary>The status after a folder loads from the server: "1 message loaded.", "12 messages loaded."</summary>
+    internal static string LoadedCountText(int n) => n switch
+    {
+        0 => "No messages",
+        1 => "1 message loaded.",
+        _ => $"{n} messages loaded.",
+    };
+
     private async Task RefreshFolderFromServerAsync(
         Guid accountId, MailFolderModel folder, int version, CancellationToken ct)
     {
@@ -6536,7 +6566,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return;
 
             SetMessages(list);
-            StatusText = list.Count == 0 ? "No messages" : $"{list.Count} messages loaded.";
+            StatusText = LoadedCountText(list.Count);
             if (!OnlineMode)
                 CacheAndSettleRules(list);
 
@@ -7663,11 +7693,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. Said in the status
-                // bar as well as announced, so the refusal is not invisible to a user who has turned
-                // result announcements off.
-                StatusText = "Cannot watch a conversation with no subject.";
-                Announce("Cannot watch a conversation with no subject.", AnnouncementCategory.Result);
+                // in every account, so it is refused rather than silently stored. The menu item dims
+                // here (HasWatchTarget); the key, the palette and a message window's key reach this
+                // line and are told why, once, as a result.
+                SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
             }
 
@@ -9385,8 +9414,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     for (int i = 0; i < selected.Count; i++)
                     {
                         var att = selected[i];
-                        StatusText = $"Downloading {i + 1} of {total} attachment{(total == 1 ? "" : "s")}…";
-                        Announce(StatusText, AnnouncementCategory.Status);
+                        SetStatusAndAnnounce($"Downloading {i + 1} of {total} attachment{(total == 1 ? "" : "s")}…",
+                            AnnouncementCategory.Status);
                         if (!att.IsLoaded && att.PartSpecifier != null)
                         {
                             try
@@ -9426,16 +9455,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     {
                         if (offlineFailures > 0)
                             NoteFetchUnreachable(detail.AccountId, null, "attachment-download-failed");
-                        StatusText = offlineFailures == failed
-                            ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
-                            : AttachmentsIncludedText(downloaded, total, failed);
                         // Result, not Status: the outcome of the user's Forward, as Edit as New reports it (#1151).
-                        Announce(StatusText, AnnouncementCategory.Result);
+                        SetStatusAndAnnounce(offlineFailures == failed
+                            ? $"{downloaded} of {total} attachment{(total == 1 ? "" : "s")} included — attachments are not available offline."
+                            : AttachmentsIncludedText(downloaded, total, failed));
                     }
                     else
                     {
-                        StatusText = $"{downloaded} attachment{(downloaded == 1 ? "" : "s")} ready.";
-                        Announce(StatusText, AnnouncementCategory.Status);
+                        SetStatusAndAnnounce($"{downloaded} attachment{(downloaded == 1 ? "" : "s")} ready.",
+                            AnnouncementCategory.Status);
                     }
 
                     model.Attachments = selected.Where(a => a.IsLoaded).ToList();
@@ -10078,6 +10106,46 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return [.. await Task.WhenAll(lookups)];
     }
 
+    /// <summary>
+    /// <see cref="TrashLookupsAsync"/> with each Trash's count as the server has it now, for the Empty
+    /// Trash question (#1325): one connection and one folder list per account for both. A lookup that
+    /// fails or is slow gives null for both; a count that fails gives null for the count alone, and
+    /// the question falls back to the cached count for it, rather than being held up.
+    /// </summary>
+    internal async Task<List<(AccountModel Account, TrashLookup? Lookup, int? Count)>> TrashLookupsAndCountsAsync(
+        IReadOnlyList<AccountModel> accounts)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var surveys = accounts.Select(async a =>
+        {
+            try
+            {
+                var (lookup, count) = await _imap.FindTrashFolderAndCountAsync(a.Id, cts.Token);
+                return (Account: a, Lookup: (TrashLookup?)lookup, Count: count);
+            }
+            catch (Exception ex)
+            {
+                LogService.Debug($"EmptyTrash: Trash lookup for the question failed for {a.Id}: {ex.Message}");
+                return (Account: a, Lookup: (TrashLookup?)null, Count: (int?)null);
+            }
+        }).ToList();
+        return [.. await Task.WhenAll(surveys)];
+    }
+
+    /// <summary>
+    /// What Empty Trash says, in place of its question, when every Trash it names is empty on its
+    /// server: the accounts counted as the question counts them ("both accounts", "all 3 accounts").
+    /// </summary>
+    internal static string TrashAlreadyEmptyText(IReadOnlyList<string> accounts) => accounts.Count switch
+    {
+        1 => $"The Trash of {accounts[0]} is already empty.",
+        2 => "The Trash of both accounts is already empty.",
+        _ => $"The Trash of all {accounts.Count} accounts is already empty.",
+    };
+
+    // A count from the cache or the rows on screen: 0 there means not known, not empty.
+    private static int? NonZeroOrUnknown(int n) => n > 0 ? n : null;
+
     private static string NestedTrashNote(IReadOnlyList<(AccountModel Account, TrashLookup? Lookup)> lookups)
     {
         var withTrash = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).ToList();
@@ -10091,12 +10159,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The Empty Trash question's first part: whose Trash will be emptied, and how many messages in
     /// each. Every account is named, so emptying from All Inboxes says it empties every account's
-    /// Trash. A count of 0 is one not known (the cache counts at connection time), so it reads as
-    /// "all messages" rather than claiming the Trash is empty.
+    /// Trash. A null count is one not known (no server answer, and a cache that counts at connection
+    /// time), so it reads as "all messages" rather than claiming a number. A count of 0 is the server
+    /// saying that Trash is empty (#1325).
     /// </summary>
-    internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int Count)> accounts)
+    internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int? Count)> accounts)
     {
-        static string Messages(int n) => n > 0 ? $"{n:N0} {(n == 1 ? "message" : "messages")}" : "all messages";
+        static string Messages(int? n) => n switch
+        {
+            > 0 => $"{n.Value:N0} {(n == 1 ? "message" : "messages")}",
+            0 => "no messages",
+            _ => "all messages",
+        };
         if (accounts.Count == 1)
         {
             var (name, count) = accounts[0];
@@ -10213,6 +10287,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         bool viewingTrash = SelectedFolder?.Kind == SpecialFolderKind.Trash
                          || SelectedFolder?.FullName == AllTrashFolder.FullName;
+        // The folder on show when the key was pressed: the server's answer can take a moment.
+        var questionAsked = SelectedFolder;
         // Accounts the question left out because their lookup found no Trash. They are never emptied
         // after it: the emptying looks again, and a Trash made meanwhile would go without being named.
         var leftOut = new HashSet<Guid>();
@@ -10220,31 +10296,61 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Confirmation dialog (if enabled in settings).
         if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
         {
-            // When the user is already viewing a trash folder, _rawMessages contains exactly
-            // what is displayed — use that count.  Otherwise fall back to the cached
-            // MessageCount from each account's trash folder model (zero IMAP cost). Counted per
+            // The server's count first (below). Failing that: when the user is already viewing a trash
+            // folder, _rawMessages contains exactly what is displayed — use that count. Otherwise the
+            // cached MessageCount from each account's trash folder model. Counted per
             // account, so the question can name every account it empties: from a combined folder such
             // as All Inboxes that is all of them, and the question used to say only "your trash".
             // An account with no Trash folder has nothing to empty, so it isn't listed: "NoTrash: all
             // messages" read as if all its mail would go. The result still says it has no Trash folder.
-            var lookups = await TrashLookupsAsync(accountsToEmpty);
+            // The count is asked of the server at the same time as the lookup (#1325): the cached count
+            // is from the last sync, so right after a permanent delete in Trash it still counted the
+            // deleted messages ("Work: 8 messages" with 7 left). Where the server can't answer in time,
+            // the cached count stands in, as before.
+            var surveys = await TrashLookupsAndCountsAsync(accountsToEmpty);
+            var lookups = surveys.Select(r => (r.Account, r.Lookup)).ToList();
+            var serverCounts = surveys.Where(r => r.Count is not null).ToDictionary(r => r.Account.Id, r => r.Count!.Value);
             var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
             leftOut.UnionWith(lookups.Where(r => r.Lookup?.AccountHasNoTrash == true).Select(r => r.Account.Id));
             // Two accounts with one name are told apart by their address, even when only one is listed.
             var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var perAccount = listed
-                .Select(a => (labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
-                    Count: viewingTrash
+                .Select(a => (Account: labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
+                    Count: serverCounts.TryGetValue(a.Id, out var onServer)
+                    ? onServer
+                    : NonZeroOrUnknown(viewingTrash
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
-                        : 0))
+                        : 0)))
                 .ToList();
+            // Every Trash the question would name is empty on its server: there is nothing to ask about,
+            // and "all messages" would say there was mail to lose (#1325). Said once as a result, not in
+            // a box: nothing was lost or blocked, and there is nothing to decide.
+            if (perAccount.Count > 0 && perAccount.All(p => p.Count == 0))
+            {
+                var empty = TrashAlreadyEmptyText(perAccount.Select(p => p.Account).ToList());
+                // Rows still on show from the Trash the server counted are ones it no longer has (deleted
+                // for good elsewhere, or before a sync): take them out, as emptying would have. Only from
+                // that folder: an account can have other folders that look like Trash ("Deleted Items"
+                // beside a tagged "Trash"), which the count says nothing about.
+                if (viewingTrash && SelectedFolder?.FullName == questionAsked?.FullName
+                    && SelectedFolder?.AccountId == questionAsked?.AccountId)
+                {
+                    var countedFolder = surveys
+                        .Where(r => r.Lookup?.Folder is not null)
+                        .ToDictionary(r => r.Account.Id, r => r.Lookup!.Folder!.FullName);
+                    RemoveEmptiedTrashFromList(listed, countedFolder);
+                }
+                // A result, said once: nothing was lost and there is nothing to decide.
+                SetStatusAndAnnounce(empty);
+                return;
+            }
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999). With no account that has a Trash
-            // there is nothing to ask about: that is said in a box, as the other refusal is, so the key
-            // is never silent for someone who has turned result announcements off.
+            // the request is blocked: that is said in a box, as the no-scope refusal above is (a box
+            // only for work that was lost or blocked, or a decision; see CLAUDE.md).
             if (perAccount.Count == 0)
             {
                 var none = DescribeEmptyTrash(accountsToEmpty.Count, [], accountsToEmpty, [], 0, false);
@@ -10349,8 +10455,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RemoveEmptiedTrashFromList(emptied);
         }
 
-        StatusText = DescribeEmptyTrash(accountsToEmpty.Count, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck);
-        Announce(StatusText, AnnouncementCategory.Result);
+        SetStatusAndAnnounce(DescribeEmptyTrash(accountsToEmpty.Count, failures, noTrashFolder, removedMail, totalDeleted, confirmedByCheck));
         if (failures.Count > 0)
             _sounds?.Play(SoundEvent.ActionFailed);
         else if (removedMail.Count > 0)
@@ -10358,14 +10463,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
-    private void RemoveEmptiedTrashFromList(List<AccountModel> emptied)
+    private void RemoveEmptiedTrashFromList(List<AccountModel> emptied, Dictionary<Guid, string>? onlyFromFolder = null)
     {
         var gone = emptied.Select(a => a.Id).ToHashSet();
-        bool IsGone(MailMessageSummary? m) => m is not null && gone.Contains(m.AccountId);
+        // With onlyFromFolder, an account's rows go only from the folder named for it, and not at all
+        // when none is named.
+        bool IsGone(MailMessageSummary? m) => m is not null && gone.Contains(m.AccountId)
+            && (onlyFromFolder is null
+                || (onlyFromFolder.TryGetValue(m.AccountId, out var folder) && folder == m.FolderName));
 
         // What's open and what's selected can differ, since arrowing doesn't change what's open, so
         // what's open decides. An account that wasn't emptied still has its messages.
-        if (MessageDetail is { } open ? gone.Contains(open.AccountId) : IsGone(SelectedMessage))
+        if (MessageDetail is { } open ? IsGone(open) : IsGone(SelectedMessage))
         {
             MessageDetail = null;
             IsMessageOpen = false;

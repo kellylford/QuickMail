@@ -654,6 +654,77 @@ public class SoundEventsTests
     }
 
     [Fact]
+    public async Task EmptyTrashsResultIsSpokenOnce()
+    {
+        // It was set as status text, which is spoken, and announced as well: heard twice.
+        var (vm, _, _) = await MakeWithFoldersAsync(new TrashMail());
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        await vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var spoken = announced.Announced
+            .Where(a => a.Text == "6 messages deleted from trash." && a.Category != AnnouncementCategory.Silent)
+            .ToList();
+        Assert.Equal([("6 messages deleted from trash.", AnnouncementCategory.Result)], spoken);
+    }
+
+    [Fact]
+    public async Task AResultTheViewReportsIsSpokenOnce()
+    {
+        // MainWindow.Report set StatusText, which is spoken, and announced as well: heard twice.
+        var (vm, _, _) = await MakeWithFoldersAsync(new TrashMail());
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        vm.ReportResult("Folders are still loading.");
+
+        Assert.Equal("Folders are still loading.", vm.StatusText);
+        Assert.Equal([("Folders are still loading.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
+    public async Task GoingHomeBeforeTheStartupAccountsFoldersLoadSaysSoOnce()
+    {
+        // The startup folder is on an account whose folder list has not come in yet. It was set as
+        // spoken status text in the Result category, the same pattern the View's Report had.
+        var account = new AccountModel { Id = Guid.NewGuid(), AccountName = "Home" };
+        var config = new StubConfigService();
+        var cfg = config.Load();
+        cfg.StartupFolder = "INBOX";
+        cfg.StartupFolderAccount = account.Id.ToString();
+        config.Save(cfg);
+        var vm = new MainViewModel(new StubImapMailService(), new StubAccountService(), new StubCredentialService(),
+            new StubLocalStoreService(), new StubOAuthService(), new StubSyncService(), config,
+            new StubCommandRegistry(), new StubViewService(), new StubRuleService(), new StubSmtpService());
+        vm.Accounts.Add(account);
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        Assert.False(await vm.GoToStartupFolderAsync());
+
+        Assert.Equal("Folders are still loading.", vm.StatusText);
+        Assert.Equal([("Folders are still loading.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
+    [Fact]
+    public void TheMainWindowNeverSetsTheStatusAndAnnouncesItToo()
+    {
+        // The View's outcomes go through the ViewModel's ReportResult. Setting StatusText
+        // and announcing the same text beside it is the pattern that said things twice (#1365).
+        string? source = null;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null && source == null; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
+            if (File.Exists(path)) source = File.ReadAllText(path);
+        }
+        Assert.NotNull(source);
+        Assert.Contains("private void Report(string message) => _vm.ReportResult(message);", source);
+        Assert.DoesNotContain("AccessibilityHelper.Announce(this, _vm.StatusText", source);
+        Assert.DoesNotContain("_vm.StatusText = message;", source);
+        Assert.Contains("Report(\"Print works on one message at a time. Select a single message.\");", source);
+    }
+
+    [Fact]
     public async Task EmptyingATrashWithNothingInItPlaysNothing()
     {
         var (vm, sounds, _) = await MakeWithFoldersAsync(new TrashMail { Deleted = 0 });
@@ -993,9 +1064,11 @@ public class SoundEventsTests
         await vm.EmptyTrashCommand.ExecuteAsync(null);
         await vm.EmptyTrashCommand.ExecuteAsync(null);
 
-        // Each account's count is its own: Work was emptied, so its count is no longer known.
-        Assert.Contains("Work: 5 messages\nHome: 5 messages", prompts[0], StringComparison.Ordinal);
-        Assert.Contains("Work: all messages\nHome: 5 messages", prompts[1], StringComparison.Ordinal);
+        // Each account's count is its own: Work was emptied, so its count is no longer known. Work's
+        // server can't be counted here, so its cached count stands in; Home's server says 2, and the
+        // question asks the server first (#1325).
+        Assert.Contains("Work: 5 messages\nHome: 2 messages", prompts[0], StringComparison.Ordinal);
+        Assert.Contains("Work: all messages\nHome: 2 messages", prompts[1], StringComparison.Ordinal);
     }
 
     [Fact]

@@ -48,6 +48,11 @@ public partial class ViewManagerWindow : Window
         InitializeComponent();
         DataContext = vm;
 
+        // The window's accessible name is its title: no AutomationProperties.Name on the window, which
+        // overrode the title and had Save View read as "View Manager dialog" (#1307). Set here, before
+        // the window is shown, so it is announced with the right title when it opens.
+        if (createMode) Title = "Save View";
+
         DataObject.AddPastingHandler(DayLimitBox, DayLimitBox_Pasting);
 
         vm.FolderConflictDetected += OnFolderConflict;
@@ -76,9 +81,6 @@ public partial class ViewManagerWindow : Window
 
     private void OnLoadedCreateMode(object sender, RoutedEventArgs e)
     {
-        // Retitle the window.
-        Title = "Save View";
-
         // Collapse the saved-views list and splitter so the editing panel fills the dialog.
         ListColumn.Width     = new System.Windows.GridLength(0);
         SplitterColumn.Width = new System.Windows.GridLength(0);

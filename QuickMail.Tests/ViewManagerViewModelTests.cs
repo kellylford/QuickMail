@@ -295,6 +295,43 @@ public class ViewManagerWindowTests
         window.Close();
     }
 
+    // ── The window's accessible name (#1307) ──────────────────────────────────────────
+    //
+    // Save View was read as "View Manager dialog": the window carried AutomationProperties.Name
+    // "View Manager", which a screen reader is given instead of the title, and the title only
+    // changed to "Save View" once the window had loaded. The name is the title, from construction.
+
+    [StaTheory]
+    [InlineData(true, "Save View")]
+    [InlineData(false, "View Manager")]
+    public void TheWindowIsNamedByItsTitle(bool createMode, string expected)
+    {
+        EnsureApplication();
+        var window = new ViewManagerWindow(MakeVm(), createMode);
+        try
+        {
+            // Before it is shown: the title is already right, and nothing overrides it as the name.
+            Assert.Equal(expected, window.Title);
+            Assert.Equal(string.Empty, System.Windows.Automation.AutomationProperties.GetName(window));
+
+            // A window's automation name is read from its HWND's title, which exists only once it is
+            // shown: shown off-screen and not activated, so it takes no focus from other tests.
+            window.WindowStyle = WindowStyle.None;
+            window.ShowActivated = false;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -10000;
+            window.Top = -10000;
+            window.Show();
+            var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(window);
+            Assert.NotNull(peer);
+            Assert.Equal(expected, peer!.GetName());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     // ── Visibility: no view selected ──────────────────────────────────────────────────
     //
     // When nothing is selected in the list:
@@ -402,5 +439,53 @@ public class ViewManagerWindowTests
         Assert.Equal(Visibility.Collapsed, actionsPanel.Visibility);
 
         window.Close();
+    }
+}
+
+/// <summary>
+/// The View Manager and Save View windows are unowned (#1307), so MainWindow does by hand what an
+/// owner would. Read from the source: the steps need the real main window and a modal loop, which
+/// the input harness can't host.
+/// </summary>
+public class ViewManagerUnownedDialogSourceTests
+{
+    private static string OpenViewManagerSource()
+    {
+        string? source = null;
+        for (var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory); dir != null && source == null; dir = dir.Parent)
+        {
+            var path = System.IO.Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
+            if (System.IO.File.Exists(path)) source = System.IO.File.ReadAllText(path);
+        }
+        Assert.NotNull(source);
+        var start = source!.IndexOf("private void OpenViewManager(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "OpenViewManager not found.");
+        var end = source.IndexOf("var shownViewGone", start, StringComparison.Ordinal);
+        Assert.True(end > start, "the end of OpenViewManager's dialog handling not found.");
+        return source[start..end];
+    }
+
+    [Fact]
+    public void ADialogThatWasNeverClosedIsClosedInTheFinally()
+    {
+        // A window joins Application.Windows when it is made; one never shown or closed keeps the
+        // process alive (#252).
+        var body = OpenViewManagerSource();
+        Assert.Contains("dialog.Closed += OnDialogClosed;", body);
+        Assert.Contains("if (!dialogClosed) dialog.Close();", body);
+        Assert.True(body.IndexOf("finally", StringComparison.Ordinal) < body.IndexOf("if (!dialogClosed) dialog.Close();", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheDialogOpensOverTheMainWindowAndFollowsItsState()
+    {
+        var body = OpenViewManagerSource();
+        Assert.DoesNotContain("Owner =", body);
+        Assert.Contains("PlaceOverThisWindow(dialog);", body);
+        Assert.Contains("dialog.StateChanged += FollowDialogState;", body);
+        Assert.Contains("WindowForeground.RestoreFromMinimized(dialog);", body);
+        // The main window comes back in the state it had, maximized included, not as Normal.
+        Assert.Contains("WindowForeground.RestoreFromMinimized(this);", body);
+        Assert.DoesNotContain("WindowState = WindowState.Normal", body);
     }
 }
