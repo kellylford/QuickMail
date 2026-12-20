@@ -3,7 +3,7 @@
 ## Fixed
 
 - Curly quotes, apostrophes, dashes and the euro sign now show in mail labeled Western European (iso-8859-1) or US-ASCII, as Outlook often sends it. They used to be missing or invisible. QuickMail now reads such mail as other mail programs and browsers do. On IMAP accounts, a message QuickMail already downloaded with these characters missing is downloaded again the next time you open it. On POP3 accounts, new mail reads correctly, but mail already collected still has the characters missing. (#1341)
-- Switching a new message between HTML and Markdown now keeps it as it was. Blank lines, underlining, picture sizes and line breaks you made with Shift+Enter all come back, and text that only looks like Markdown, such as a line starting "1. " or a word in asterisks, stays as you wrote it. Switching to Markdown and straight back, with no change in between, gives you exactly the message you left. (#1360)
+- Switching a new message between HTML and Markdown now keeps it as it was. Blank lines, underlining, picture sizes and line breaks you made with Shift+Enter all come back, and text that only looks like Markdown, such as a line starting "1. " or a word in asterisks, stays as you wrote it. Switching to Markdown and straight back, with no change in between, gives you exactly the message you left. In Markdown mode, each blank line beyond the one that separates two paragraphs is now sent as an empty line, and `++text++` underlines. (#1360)
 
 ## Reporting Issues
 

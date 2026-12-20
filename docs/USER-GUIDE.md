@@ -1475,13 +1475,13 @@ You can also switch with the **Compose mode** list in the window's status row. Y
 
 - An empty line is one more blank line. One blank line separates two paragraphs, as always in Markdown; each blank line beyond that is an empty line in the message. The same goes for blank lines at the start and end, and for lines that are just `>` inside a quote.
 - Underlining is `++text++`.
-- A line break made with Shift+Enter is a new line. A line break at the very end of a paragraph or heading is a backslash (`\`) at the end of its last line, and an empty line inside a paragraph is a line holding only a backslash. A heading with a line break is written as one heading line per line, each but the last ending in a backslash.
+- A line break made with Shift+Enter is a new line. A line break at the very end of a paragraph or heading is a space and a backslash (` \`) at the end of its last line, and an empty line inside a paragraph is a line holding only a backslash. A heading with a line break is written as one heading line per line, each but the last ending in a space and a backslash.
 - A line break in a table cell is `<br>`. A table with no header row gets an empty one.
 - A picture's size goes at the end of its title: `![Chart](cid:… "320x200")`.
 - Text that would otherwise be read as Markdown gets a backslash in front, such as `1\. not a list` or `\*not italic*`. Only what Markdown would misread is escaped.
 - Two lists of the same kind in a row are written with different markers (`-` then `*`, or `1.` then `1)`), so they stay two lists.
 
-A web address typed as plain text in HTML mode becomes a link after a trip through Markdown, as it would in the message a recipient reads.
+A web address typed as plain text in HTML mode (one starting with `https://` or `www.`) becomes a link after a trip through Markdown, as it would in the message a recipient reads. Markdown can't place formatting between punctuation and a letter, so in text such as **Note:**text the colon loses its bold; the rest keeps it.
 
 **What recipients get:** a Markdown or HTML message goes out as a complete HTML document that declares its language, uses your subject as its title, keeps picture descriptions, and marks table header cells so a recipient's screen reader announces column headers. A plain text part goes alongside it.
 

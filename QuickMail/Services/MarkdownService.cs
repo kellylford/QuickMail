@@ -39,7 +39,17 @@ public sealed class MarkdownService : IMarkdownService
     {
         if (string.IsNullOrEmpty(markdown)) return string.Empty;
         var document = Markdig.Markdown.Parse(markdown, Pipeline);
-        ComposeMarkdownExtension.Process(document, markdown);
+        try
+        {
+            ComposeMarkdownExtension.Process(document, markdown);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            // A message must still render and send: fall back to standard Markdown, which loses
+            // only the extra forms (#1360).
+            LogService.Log("Markdown: the compose forms could not be applied; rendering standard Markdown", ex);
+            document = Markdig.Markdown.Parse(markdown, Pipeline);
+        }
         using var writer = new System.IO.StringWriter(CultureInfo.InvariantCulture);
         var renderer = new Markdig.Renderers.HtmlRenderer(writer);
         Pipeline.Setup(renderer);

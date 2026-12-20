@@ -145,6 +145,18 @@ public class ComposeModeRoundTripTests
     [InlineData("<p><img src=\"cid:d@quickmail\" alt=\"Logo\" /> and <img src=\"cid:e@quickmail\" /></p>")]
     [InlineData("<p><del>struck</del></p>")]
     [InlineData("<p>Line one<br />Line two</p>")]
+    // Found in review.
+    [InlineData("<p><a href=\"https://example.com\">https://example.com</a>abc</p>")]
+    [InlineData("<p><a href=\"https://example.com\">https://example.com</a>/more</p>")]
+    [InlineData("<p>x<a href=\"https://example.com\">https://example.com</a></p>")]
+    [InlineData("<p><a href=\"https://example.com\">https://example.com</a><strong>bold</strong></p>")]
+    [InlineData("<p><u>C+</u></p>")]
+    [InlineData("<p><del>a~</del> b</p>")]
+    [InlineData("<p><em>a*</em> b</p>")]
+    [InlineData("<table><tr><th>H</th></tr><tr><td>a<br /><br /></td></tr></table>")]
+    [InlineData("<table><tr><th>H</th></tr><tr><td><p>a</p><p><br /></p></td></tr></table>")]
+    [InlineData("<p>a <code>  </code> b and <code> a </code></p>")]
+    [InlineData("<p>mailto:a@b.com and tel:123</p>")]
     public void HtmlToMarkdownToHtmlKeepsTheMessage(string html) => AssertHtmlRoundTrip(html);
 
     // ── What the Markdown reads like ─────────────────────────────────────────
@@ -159,8 +171,8 @@ public class ComposeModeRoundTripTests
     [InlineData("<p>- a *note*</p>", "\\- a \\*note*")]
     [InlineData("<p>snake_case and C++ and a * b</p>", "snake_case and C++ and a * b")]
     [InlineData("<p>- [x] done</p>", "\\- [x] done")]
-    [InlineData("<h2>First<br />second</h2>", "## First\\\n## second")]
-    [InlineData("<p>Kelly<br /><br /></p>", "Kelly\\")]
+    [InlineData("<h2>First<br />second</h2>", "## First \\\n## second")]
+    [InlineData("<p>Kelly<br /><br /></p>", "Kelly \\")]
     [InlineData("<p>a<br /><br />b</p>", "a\n\\\nb")]
     [InlineData("<table><tr><td>a</td><td>b<br />c</td></tr></table>", "|  |  |\n| --- | --- |\n| a | b<br>c |")]
     [InlineData("<ul><li>a</li></ul><ul><li>b</li></ul>", "- a\n\n* b")]
@@ -182,8 +194,8 @@ public class ComposeModeRoundTripTests
     [InlineData("This is ++underlined++.")]
     [InlineData("![Chart](cid:a@quickmail \"320x200\")")]
     [InlineData("![](cid:b@quickmail \"no description, 64x48\")")]
-    [InlineData("## First\\\n## second")]
-    [InlineData("Kelly\\")]
+    [InlineData("## First \\\n## second")]
+    [InlineData("Kelly \\")]
     [InlineData("a\n\\\nb")]
     [InlineData("|  |  |\n| --- | --- |\n| a | b<br>c |")]
     [InlineData("- a\n\n* b")]
@@ -228,6 +240,20 @@ public class ComposeModeRoundTripTests
         var html = Svc.ToHtml("![](cid:b@quickmail \"no description, 64x48\")");
         Assert.Contains("title=\"no description\"", html);
         Assert.Contains("width=\"64\"", html);
+    }
+
+    [Fact]
+    public void SentMarkdownATitleEndingInASizeStaysATitle()
+    {
+        var html = Svc.ToHtml("![t](https://example.com/a.png \"Screenshot, 1920x1080\")");
+        Assert.Contains("title=\"Screenshot, 1920x1080\"", html);
+        Assert.DoesNotContain("width=", html);
+    }
+
+    [Fact]
+    public void SentMarkdownABackslashEndingAWordStaysText()
+    {
+        Assert.Equal("<p>Save it to C:\\Temp\\</p>\n", Svc.ToHtml("Save it to C:\\Temp\\"));
     }
 
     [Fact]
@@ -280,8 +306,30 @@ public class ComposeModeRoundTripTests
         Assert.DoesNotContain("width=", html);
     }
 
+    [StaTheory]
+    // Markdown has no way to put a marker between punctuation and a letter, so the punctuation at
+    // that edge takes the formatting beside it; the rest keeps its formatting, and no asterisks show.
+    [InlineData("<p><strong>Note:</strong>text</p>", "<p><strong>Note</strong>:text</p>")]
+    [InlineData("<p><em>Hello.</em>World</p>", "<p><em>Hello</em>.World</p>")]
+    [InlineData("<p>Price<strong>(5)</strong></p>", "<p>Price(<strong>5)</strong></p>")]
+    [InlineData("<p>a<strong>.</strong>b</p>", "<p>a.b</p>")]
+    [InlineData("<p><del>a.</del>b</p>", "<p><del>a</del>.b</p>")]
+    [InlineData("<p>a<strong><code>x</code></strong></p>", "<p>a<code>x</code></p>")]
+    public void FormattingAtAPunctuationEdgeKeepsAllButThatCharacter(string html, string expected)
+    {
+        Assert.Equal(expected, Html(ThroughMarkdown(Doc(html))));
+    }
+
     [StaFact]
-    public void AWebAddressTypedAsText_BecomesALink()
+    public void ALinkAddressWithAngleBracketsStaysALink()
+    {
+        // Markdown writes the brackets percent-encoded, which is the same address.
+        var back = ThroughMarkdown(Doc("<p><a href=\"https://x.com/a&lt;b&gt;c\">lt</a></p>"));
+        Assert.Equal("<p><a href=\"https://x.com/a%3Cb%3Ec\">lt</a></p>", Html(back));
+    }
+
+    [StaFact]
+    public void AWebAddressTypedAsTextBecomesALink()
     {
         // The one deliberate difference: Markdown links a bare address, as the reading pane and
         // other mail programs do. The text itself is unchanged.

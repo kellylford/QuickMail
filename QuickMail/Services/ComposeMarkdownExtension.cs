@@ -25,16 +25,16 @@ namespace QuickMail.Services;
 /// line beyond that is one empty line (an empty paragraph, as Enter makes in the HTML editor). Blank
 /// lines at the start and end, and inside a quote (written "&gt;"), are empty lines too.</item>
 /// <item><b>A line break at the end of a paragraph or heading</b> (Shift+Enter with nothing after
-/// it) is a backslash at the end of its last line, the CommonMark hard-break mark. A line holding
+/// it) is a space and a backslash at the end of its last line, the CommonMark hard-break mark. A line holding
 /// only a backslash at the start of a paragraph is a line break there.</item>
 /// <item><b>A line break inside a heading</b>: ATX headings are one line, so each line of the
-/// heading is written as its own heading line ending in a backslash, and lines of one level that
+/// heading is written as its own heading line ending in a space and a backslash, and lines of one level that
 /// follow each other with no blank line between are joined back into one heading.</item>
 /// <item><b>A line break inside a table cell</b> is <c>&lt;br&gt;</c>, as GitHub writes it. With
 /// HTML disabled that is otherwise literal text; here it becomes a line break, only in a cell.</item>
 /// <item><b>A table with no header row</b> is written with an empty one, which is dropped.</item>
 /// <item><b>A picture's size</b> is the last part of the picture's title, "120x80" (or
-/// "no description, 120x80"): it becomes <c>width</c> and <c>height</c>, and leaves the title.</item>
+/// "no description, 120x80"; no other title): it becomes <c>width</c> and <c>height</c>, and leaves the title.</item>
 /// </list>
 /// Underline is Markdig's own emphasis extra, <c>++text++</c>, which renders as <c>&lt;ins&gt;</c>.
 /// </summary>
@@ -243,13 +243,18 @@ internal static partial class ComposeMarkdownExtension
         }
     }
 
-    /// <summary>True when the line ends in an odd number of backslashes: the last one escapes nothing.</summary>
+    /// <summary>
+    /// True when the line ends in a backslash that escapes nothing (an odd number of them) with a
+    /// space before it, or the backslash is all the line holds. The space keeps "C:\Temp\" typed in
+    /// Markdown as text.
+    /// </summary>
     private static bool EndsWithBreakMark(string line)
     {
         var trimmed = line.TrimEnd();
-        int n = 0;
-        for (int i = trimmed.Length - 1; i >= 0 && trimmed[i] == '\\'; i--) n++;
-        return n % 2 == 1;
+        int i = trimmed.Length - 1;
+        while (i >= 0 && trimmed[i] == '\\') i--;
+        int n = trimmed.Length - 1 - i;
+        return n % 2 == 1 && (i < 0 || char.IsWhiteSpace(trimmed[i]));
     }
 
     /// <summary>Takes the break mark off the end of the inline text; false when it isn't there.</summary>
@@ -258,8 +263,9 @@ internal static partial class ComposeMarkdownExtension
         if (inline?.LastChild is not LiteralInline literal) return false;
         var text = literal.Content.ToString();
         if (!text.EndsWith('\\') || (text.Length == 1 && literal.IsFirstCharacterEscaped)) return false;
-        if (text.Length == 1) literal.Remove();
-        else literal.Content = new Markdig.Helpers.StringSlice(text[..^1]);
+        var rest = text[..^1].TrimEnd();
+        if (rest.Length == 0) literal.Remove();
+        else literal.Content = new Markdig.Helpers.StringSlice(rest);
         return true;
     }
 
@@ -283,8 +289,15 @@ internal static partial class ComposeMarkdownExtension
             table.RemoveAt(0);
 
         foreach (var cell in table.Descendants<TableCell>())
+        {
             foreach (var literal in cell.Descendants<LiteralInline>().ToList())
                 SplitCellBreaks(literal);
+            // A cell keeps a break at its end (the editor draws it, and a cell's HTML says so),
+            // but Markdig writes no <br> for a break last in its block.
+            foreach (var paragraph in cell.Descendants<ParagraphBlock>())
+                if (paragraph.Inline?.LastChild is LineBreakInline)
+                    paragraph.Inline.AppendChild(new LiteralInline(string.Empty));
+        }
     }
 
     [GeneratedRegex(@"<br\s*/?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -310,7 +323,9 @@ internal static partial class ComposeMarkdownExtension
 
     // ── Picture size ────────────────────────────────────────────────────────
 
-    [GeneratedRegex(@"^(?:(?<rest>.*?),\s*)?(?<w>[1-9][0-9]{0,4})x(?<h>[1-9][0-9]{0,4})$", RegexOptions.CultureInvariant)]
+    // Only the two titles the editor's Markdown writes: a size, or "no description" and a size. A
+    // title someone writes themselves, such as "Screenshot, 1920x1080", stays a title.
+    [GeneratedRegex(@"^(?:(?<rest>no description),\s*)?(?<w>[1-9][0-9]{0,4})x(?<h>[1-9][0-9]{0,4})$", RegexOptions.CultureInvariant)]
     private static partial Regex SizeTitle();
 
     /// <summary>The title a picture is written with: its other title, then its size.</summary>

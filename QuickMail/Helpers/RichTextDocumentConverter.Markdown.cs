@@ -163,7 +163,8 @@ public static partial class RichTextDocumentConverter
         var written = lines.Select(line => LineStart(RenderLine(line, context))).ToList();
         for (int i = 0; i < written.Count; i++)
             if (written[i].Length == 0) written[i] = "\\";
-        if (trailingBreak && written[^1] != "\\") written[^1] += "\\";
+        // A space before the mark, so a path typed in Markdown that ends in a backslash stays text.
+        if (trailingBreak && written[^1] != "\\") written[^1] += " \\";
         return string.Join("\n", written);
     }
 
@@ -187,7 +188,7 @@ public static partial class RichTextDocumentConverter
             sb.Append(hashes);
             if (text.Length > 0 || !last || trailingBreak) sb.Append(' ');
             sb.Append(text);
-            if (!last || trailingBreak) sb.Append('\\');
+            if (!last || trailingBreak) sb.Append(text.Length > 0 ? " \\" : "\\");
         }
         return sb.ToString();
     }
@@ -379,6 +380,7 @@ public static partial class RichTextDocumentConverter
     /// </summary>
     private static string RenderLine(List<MdToken> tokens, MarkdownContext context)
     {
+        tokens = KeepMarkersWhereTheyWork(tokens);
         var sb = new StringBuilder();
         var open = new List<string>();
         var pendingSpace = string.Empty;
@@ -413,6 +415,12 @@ public static partial class RichTextDocumentConverter
             bool lastToken = t == tokens.Count - 1;
             switch (tokens[t])
             {
+                case MdText { Style.Code: true } code:
+                    // Code keeps its spaces; only the markers around it hug it.
+                    OpenFor(MarkersOf(code.Style with { Code = false }));
+                    sb.Append(CodeSpan(code.Text));
+                    break;
+
                 case MdText text:
                     var s = text.Text;
                     int lead = s.Length - s.TrimStart().Length;
@@ -420,14 +428,9 @@ public static partial class RichTextDocumentConverter
                     if (core.Length == 0) { pendingSpace += s; break; }
                     pendingSpace += s[..lead];
                     var trailing = s[(lead + core.Length)..];
-                    OpenFor(MarkersOf(text.Style with { Code = false }));
-                    if (text.Style.Code)
-                        sb.Append(CodeSpan(core));
-                    else
-                    {
-                        bool linkNext = !lastToken && trailing.Length == 0 && tokens[t + 1] is MdLink;
-                        EscapeText(sb, core, context, open.Count > 0, lastToken, linkNext);
-                    }
+                    OpenFor(MarkersOf(text.Style));
+                    bool linkNext = !lastToken && trailing.Length == 0 && tokens[t + 1] is MdLink;
+                    EscapeText(sb, core, context, string.Concat(open), lastToken, linkNext);
                     pendingSpace = trailing;
                     break;
 
@@ -437,13 +440,94 @@ public static partial class RichTextDocumentConverter
                     break;
 
                 case MdLink link:
+                    // A bare address is read as one only between spaces: text against it would
+                    // join the address, or keep it from being one.
+                    bool spaceBefore = sb.Length == 0 || pendingSpace.Length > 0;
+                    bool spaceAfter = lastToken || tokens[t + 1] is MdText { Text: var after } && after.Length > 0 && char.IsWhiteSpace(after[0]);
                     OpenFor([]);
-                    sb.Append(LinkMarkdown(link, context));
+                    sb.Append(LinkMarkdown(link, context, bareAllowed: spaceBefore && spaceAfter));
                     break;
             }
         }
         CloseTo(0);
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// A formatting marker only works with a space or punctuation on its outer side when there is
+    /// punctuation on its inner side: "**Note:**text" stays asterisks. Where that would happen, the
+    /// punctuation at the edge takes the formatting of the text beside it, so one character's
+    /// formatting is lost rather than the whole span's (#1360 review). Code can't be split; its
+    /// other formatting is dropped instead.
+    /// </summary>
+    private static List<MdToken> KeepMarkersWhereTheyWork(List<MdToken> tokens)
+    {
+        static bool Outer(char c) => char.IsWhiteSpace(c) || IsPunctuationOrSymbol(c);
+        static char LastOf(MdToken? t) => t switch
+        {
+            MdText { Text.Length: > 0 } x => x.Text[^1],
+            null => ' ',
+            _ => ')',
+        };
+        static char FirstOf(MdToken? t) => t switch
+        {
+            MdText { Text.Length: > 0 } x => x.Text[0],
+            null => ' ',
+            MdLink => '[',
+            _ => '!',
+        };
+
+        for (int pass = 0; pass < 4; pass++)
+        {
+            bool changed = false;
+            var result = new List<MdToken>(tokens.Count + 2);
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                if (tokens[i] is not MdText text || MarkersOf(text.Style).Count == 0 || text.Text.Trim().Length == 0)
+                {
+                    result.Add(tokens[i]);
+                    continue;
+                }
+                var prev = i > 0 ? tokens[i - 1] : null;
+                var next = i + 1 < tokens.Count ? tokens[i + 1] : null;
+                var s = text.Text;
+                // Code is written between backticks, so its edges are punctuation.
+                char first = text.Style.Code ? '`' : s[0], last = text.Style.Code ? '`' : s[^1];
+                bool openerFails = !char.IsWhiteSpace(first) && IsPunctuationOrSymbol(first) && !Outer(LastOf(prev));
+                bool closerFails = !char.IsWhiteSpace(last) && IsPunctuationOrSymbol(last) && !Outer(FirstOf(next));
+                if (!openerFails && !closerFails)
+                {
+                    result.Add(text);
+                    continue;
+                }
+                changed = true;
+                if (text.Style.Code)
+                {
+                    result.Add(text with { Style = new InlineStyle(Code: true) });
+                    continue;
+                }
+                int start = 0, end = s.Length;
+                if (openerFails) while (start < end && IsPunctuationOrSymbol(s[start])) start++;
+                if (closerFails) while (end > start && IsPunctuationOrSymbol(s[end - 1])) end--;
+                var before = (prev as MdText)?.Style ?? default;
+                var after = (next as MdText)?.Style ?? default;
+                if (start > 0) result.Add(new MdText(s[..start], before with { Code = false }));
+                if (end > start) result.Add(new MdText(s[start..end], text.Style));
+                if (end < s.Length) result.Add(new MdText(s[end..], after with { Code = false }));
+            }
+            // Pieces that now share their neighbor's formatting are one piece of text again.
+            var merged = new List<MdToken>(result.Count);
+            foreach (var token in result)
+            {
+                if (token is MdText t && merged.Count > 0 && merged[^1] is MdText p && p.Style == t.Style)
+                    merged[^1] = p with { Text = p.Text + t.Text };
+                else
+                    merged.Add(token);
+            }
+            tokens = merged;
+            if (!changed) break;
+        }
+        return tokens;
     }
 
     private static string CodeSpan(string code)
@@ -465,19 +549,19 @@ public static partial class RichTextDocumentConverter
     private static string ImageMarkdown(ComposeImage image, MarkdownContext context)
     {
         var alt = new StringBuilder();
-        EscapeText(alt, image.Alt ?? string.Empty, context with { InBrackets = true }, insideMarkers: false, lineEndNext: true, linkNext: false);
+        EscapeText(alt, image.Alt ?? string.Empty, context with { InBrackets = true }, openMarkers: string.Empty, lineEndNext: true, linkNext: false);
         var title = ComposeMarkdownExtension.PictureTitle(image.Alt is null ? NoDescriptionTitle : null, image.Width, image.Height);
         var sb = new StringBuilder("![").Append(alt).Append("](").Append(Destination(image.Src));
         if (title != null) sb.Append(" \"").Append(title).Append('"');
         return sb.Append(')').ToString();
     }
 
-    private static string LinkMarkdown(MdLink link, MarkdownContext context)
+    private static string LinkMarkdown(MdLink link, MarkdownContext context, bool bareAllowed)
     {
         var tokens = new List<MdToken>();
         AddTokens(tokens, link.Link.Inlines, link.Baseline);
         // A web address that is its own text stays bare, as it was typed.
-        if (tokens is [MdText { Style: var style, Text: var text }] && style == default
+        if (bareAllowed && tokens is [MdText { Style: var style, Text: var text }] && style == default
             && string.Equals(text, link.Url, StringComparison.Ordinal) && BareUrl().IsMatch(link.Url))
             return link.Url;
         var (lines, _) = SplitLines(tokens);
@@ -490,7 +574,9 @@ public static partial class RichTextDocumentConverter
 
     private static string Destination(string url)
     {
-        if (url.Any(c => char.IsWhiteSpace(c) || c is '<' or '>')) return "<" + url + ">";
+        if (url.Any(c => char.IsWhiteSpace(c) || c is '<' or '>'))
+            return "<" + url.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("<", "\\<", StringComparison.Ordinal)
+                             .Replace(">", "\\>", StringComparison.Ordinal) + ">";
         var sb = new StringBuilder(url.Length);
         for (int i = 0; i < url.Length; i++)
         {
@@ -509,6 +595,9 @@ public static partial class RichTextDocumentConverter
     [GeneratedRegex(@"^<(?:[A-Za-z][A-Za-z0-9+.\-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>]+)>", RegexOptions.CultureInvariant)]
     private static partial Regex AutolinkAhead();
 
+    [GeneratedRegex(@"(?:^|[\s(*_~])(?:mailto|tel)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AutolinkScheme();
+
     [GeneratedRegex(@"^<br\s*/?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CellBreakAhead();
 
@@ -518,9 +607,10 @@ public static partial class RichTextDocumentConverter
     /// a "*", "_", "~~" or "++" that could close it is escaped too. A neighbor outside this text is
     /// taken to be a letter, the case that escapes the most.
     /// </summary>
-    private static void EscapeText(StringBuilder sb, string text, MarkdownContext context, bool insideMarkers,
+    private static void EscapeText(StringBuilder sb, string text, MarkdownContext context, string openMarkers,
                                    bool lineEndNext, bool linkNext)
     {
+        bool insideMarkers = openMarkers.Length > 0;
         char before = sb.Length > 0 ? sb[^1] : ' ';
         char after = lineEndNext ? ' ' : 'a';
         char Prev(int i) => i > 0 ? text[i - 1] : before;
@@ -537,7 +627,9 @@ public static partial class RichTextDocumentConverter
                     char runPrev = Prev(i), runNext = end < text.Length ? text[end] : after;
                     // "~~" and "++" need two; one next to a marker of the same character is part of a longer run.
                     bool counts = c is '*' or '_' || length >= 2 || runPrev == c || runNext == c;
-                    bool escape = counts && DelimiterRunActive(c, runPrev, runNext, insideMarkers);
+                    // At the end, right before an open marker of the same character, it would join it.
+                    bool escape = (end == text.Length && openMarkers.Contains(c))
+                                  || (counts && DelimiterRunActive(c, runPrev, runNext, insideMarkers));
                     for (int k = i; k < end; k++)
                     {
                         if (escape) sb.Append('\\');
@@ -573,6 +665,11 @@ public static partial class RichTextDocumentConverter
                     if (AutolinkAhead().IsMatch(rest) || (context.InCell && CellBreakAhead().IsMatch(rest))
                         || (!rest.Contains('>') && i + 1 < text.Length && !char.IsWhiteSpace(text[i + 1])))
                         sb.Append('\\');
+                    break;
+
+                case ':':
+                    // "mailto:" and "tel:" would become a link showing only what follows them.
+                    if (AutolinkScheme().IsMatch(text[..i]) ) sb.Append('\\');
                     break;
 
                 case '&':
@@ -641,7 +738,11 @@ public static partial class RichTextDocumentConverter
                     continue;
                 }
                 if (i + 1 >= markdown.Length || markdown[i + 1] is '\n' or '\r')
-                    continue; // a line-break mark
+                {
+                    // A line-break mark, and the space written before it.
+                    while (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
+                    continue;
+                }
             }
             sb.Append(c);
         }
