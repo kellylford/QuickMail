@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -154,8 +155,7 @@ public sealed class MessageSaver
             catch (Exception ex)
             {
                 LogService.Log($"MessageSaver: save folder unavailable: {ex.GetType().Name} (0x{ex.HResult:X8})");
-                return new MessageSaveOutcome(
-                    $"The save folder {folder} is not available. Choose another in Settings, or use Save As.");
+                return new MessageSaveOutcome(StringsHelper.Format(Strings.MessageSaver_SaveFolderUnavailable, folder));
             }
         }
 
@@ -204,7 +204,7 @@ public sealed class MessageSaver
                 // path is built from the subject and sender, which the log must not record.
                 LogService.Log($"MessageSaver: could not save a message as {format}: {ex.GetType().Name} (0x{ex.HResult:X8})");
                 otherFailed.Add(ConnectionFailure.IsConnectionFailure(ex, ct)
-                    ? "the message is not available offline"
+                    ? Strings.MessageSaver_NotAvailableOffline
                     : ex.Message);
             }
         }
@@ -236,24 +236,28 @@ public sealed class MessageSaver
         {
             LogService.Log($"MessageSaver: could not load a message to print: {ex.GetType().Name} (0x{ex.HResult:X8})");
             return new MessageSaveOutcome(ConnectionFailure.IsConnectionFailure(ex, ct)
-                ? "This message is not available offline, so it cannot be printed."
-                : $"Could not print: {ex.Message}");
+                ? Strings.MessageSaver_PrintNotAvailableOffline
+                : StringsHelper.Format(Strings.MessageSaver_CouldNotPrint, ex.Message));
         }
 
-        var title = string.IsNullOrWhiteSpace(detail.Subject) ? "Message" : detail.Subject.Trim();
+        var title = PrintTitle(detail.Subject);
         try
         {
             var html = await HtmlDocumentAsync(detail, _context(detail), ct);
             return await ui.PrintAsync(html, title, ct)
-                ? new MessageSaveOutcome($"Sent {title} to the printer.")
+                ? new MessageSaveOutcome(StringsHelper.Format(Strings.MessageSaver_SentToPrinter, title))
                 : new MessageSaveOutcome(null);
         }
         catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
             LogService.Log($"MessageSaver: print failed: {ex.GetType().Name} (0x{ex.HResult:X8})");
-            return new MessageSaveOutcome($"Could not print: {ex.Message}");
+            return new MessageSaveOutcome(StringsHelper.Format(Strings.MessageSaver_CouldNotPrint, ex.Message));
         }
     }
+
+    /// <summary>The name a printout goes by: its subject, or a word for a message with none.</summary>
+    internal static string PrintTitle(string? subject) =>
+        string.IsNullOrWhiteSpace(subject) ? Strings.MessageSaver_PrintTitleNoSubject : SubjectDisplay.Of(subject).Trim();
 
     /// <summary>Saves one message, and returns the path it was written to.</summary>
     private async Task<string> WriteOneAsync(
@@ -271,7 +275,7 @@ public sealed class MessageSaver
                 {
                     await _mail.CopyOriginalMessageToAsync(message.AccountId, message.FolderName, message.MessageId, stream, ct);
                     if (stream.Length == 0)
-                        throw new MessageOriginalUnavailableException("The server returned an empty message.");
+                        throw new MessageOriginalUnavailableException(Strings.MessageSaver_EmptyMessage);
                 }
                 Finish(writing, final);
                 keep = true;
@@ -350,7 +354,7 @@ public sealed class MessageSaver
                 // Taken since UniquePath looked; try the next number.
             }
         }
-        throw new IOException("No free file name could be found in the folder.");
+        throw new IOException(Strings.MessageSaver_NoFreeFileName);
     }
 
     private bool Exists(string path) => _fileExists(path) || File.Exists(path);
@@ -443,41 +447,44 @@ public sealed class MessageSaver
     {
         MessageOriginalUnavailableException gone => gone.Message,
         _ when ConnectionFailure.IsConnectionFailure(ex, ct) || ex is AccountNotConnectedException
-            => "QuickMail cannot reach the server right now, and the original message is only on the server.",
+            => Strings.MessageSaver_ServerUnreachable,
         _ => null,
     };
 
     internal static string ExplainOriginalFailure(int requested, int failed, string reason, int savedCount)
     {
-        var what = requested == 1
-            ? "The original of this message could not be saved."
-            : $"The originals of {failed} of {requested} messages could not be saved{(savedCount > 0 ? $"; the other {savedCount} were" : string.Empty)}.";
-        var instead = failed == 1 ? "it" : "them";
-        return $"{what} {reason}\n\nYou can save {instead} as a text file, web page, or PDF instead. Choose another format?";
+        // Plural forms follow the number that could not be saved, the subject of each sentence.
+        var what = requested == 1 ? Strings.MessageSaver_OriginalNotSaved
+            : savedCount > 0 ? StringsHelper.Count(failed, Strings.MessageSaver_OriginalsNotSavedOthersWere_One, Strings.MessageSaver_OriginalsNotSavedOthersWere_Other, requested, savedCount)
+            : StringsHelper.Count(failed, Strings.MessageSaver_OriginalsNotSaved_One, Strings.MessageSaver_OriginalsNotSaved_Other, requested);
+        var instead = StringsHelper.Count(failed, Strings.MessageSaver_TryAnotherFormat_One, Strings.MessageSaver_TryAnotherFormat_Other);
+        return $"{what} {reason}\n\n{instead}";
     }
 
-    private static MessageSaveOutcome Describe(int requested, List<string> saved, string folder, int failedCount, string? firstReason)
+    internal static MessageSaveOutcome Describe(int requested, List<string> saved, string folder, int failedCount, string? firstReason)
     {
         var where = FolderLabel(folder);
         if (failedCount == 0)
         {
             return new MessageSaveOutcome(requested == 1
-                ? $"Saved {Path.GetFileName(saved[0])} in {where}."
-                : $"Saved {saved.Count} messages in {where}.");
+                ? StringsHelper.Format(Strings.MessageSaver_SavedOne, Path.GetFileName(saved[0]), where)
+                : StringsHelper.Count(saved.Count, Strings.MessageSaver_SavedMany_One, Strings.MessageSaver_SavedMany_Other, where));
         }
         if (saved.Count == 0)
         {
             return new MessageSaveOutcome(requested == 1
-                ? $"Could not save the message: {Sentence(firstReason)}"
-                : $"Could not save the {requested} messages: {Sentence(firstReason)}");
+                ? StringsHelper.Format(Strings.MessageSaver_CouldNotSaveOne, Sentence(firstReason))
+                : StringsHelper.Count(requested, Strings.MessageSaver_CouldNotSaveMany_One, Strings.MessageSaver_CouldNotSaveMany_Other, Sentence(firstReason)));
         }
+        // Two sentences, each with its own count, so each takes its own plural form.
         return new MessageSaveOutcome(
-            $"Saved {saved.Count} of {requested} messages in {where}. {failedCount} could not be saved: {Sentence(firstReason)}");
+            StringsHelper.Count(saved.Count, Strings.MessageSaver_SavedSome_One, Strings.MessageSaver_SavedSome_Other, requested, where) + " " +
+            StringsHelper.Count(failedCount, Strings.MessageSaver_SomeNotSaved_One, Strings.MessageSaver_SomeNotSaved_Other, Sentence(firstReason)));
     }
 
     private static string Sentence(string? reason)
     {
-        var r = string.IsNullOrWhiteSpace(reason) ? "an unknown error" : reason.Trim();
+        var r = string.IsNullOrWhiteSpace(reason) ? Strings.MessageSaver_UnknownError : reason.Trim();
         return r.EndsWith('.') ? r : r + ".";
     }
 

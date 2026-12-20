@@ -58,6 +58,114 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0}, connected.
+        /// </summary>
+        public static string Account_NameConnected {
+            get {
+                return ResourceManager.GetString("Account_NameConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, connected, {0} unread.
+        /// </summary>
+        public static string Account_NameConnectedUnread_One {
+            get {
+                return ResourceManager.GetString("Account_NameConnectedUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, connected, {0} unread.
+        /// </summary>
+        public static string Account_NameConnectedUnread_Other {
+            get {
+                return ResourceManager.GetString("Account_NameConnectedUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, disconnected.
+        /// </summary>
+        public static string Account_NameDisconnected {
+            get {
+                return ResourceManager.GetString("Account_NameDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, shared mailbox, connected.
+        /// </summary>
+        public static string Account_NameSharedConnected {
+            get {
+                return ResourceManager.GetString("Account_NameSharedConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, shared mailbox, connected, {0} unread.
+        /// </summary>
+        public static string Account_NameSharedConnectedUnread_One {
+            get {
+                return ResourceManager.GetString("Account_NameSharedConnectedUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, shared mailbox, connected, {0} unread.
+        /// </summary>
+        public static string Account_NameSharedConnectedUnread_Other {
+            get {
+                return ResourceManager.GetString("Account_NameSharedConnectedUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, shared mailbox, disconnected.
+        /// </summary>
+        public static string Account_NameSharedDisconnected {
+            get {
+                return ResourceManager.GetString("Account_NameSharedDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected.
+        /// </summary>
+        public static string Account_StatusConnected {
+            get {
+                return ResourceManager.GetString("Account_StatusConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected — {0:N0} unread.
+        /// </summary>
+        public static string Account_StatusConnectedUnread_One {
+            get {
+                return ResourceManager.GetString("Account_StatusConnectedUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected — {0:N0} unread.
+        /// </summary>
+        public static string Account_StatusConnectedUnread_Other {
+            get {
+                return ResourceManager.GetString("Account_StatusConnectedUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnected.
+        /// </summary>
+        public static string Account_StatusDisconnected {
+            get {
+                return ResourceManager.GetString("Account_StatusDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter your email address..
         /// </summary>
         public static string AccountEditor_EnterAddress {
@@ -3442,6 +3550,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to (unnamed attachment).
+        /// </summary>
+        public static string Attachment_Unnamed {
+            get {
+                return ResourceManager.GetString("Attachment_Unnamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Calendar_SourceAccount {
@@ -6466,6 +6583,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Conversation.
+        /// </summary>
+        public static string ConversationGroup_Fallback {
+            get {
+                return ResourceManager.GetString("ConversationGroup_Fallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Press Enter to test whether the selected account is really reachable..
         /// </summary>
         public static string Diagnostics_AccountListHint {
@@ -8554,6 +8680,105 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to (default).
+        /// </summary>
+        public static string Folder_DefaultCalendarMarker {
+            get {
+                return ResourceManager.GetString("Folder_DefaultCalendarMarker", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, default calendar.
+        /// </summary>
+        public static string Folder_NameDefaultCalendar {
+            get {
+                return ResourceManager.GetString("Folder_NameDefaultCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, shared mailbox.
+        /// </summary>
+        public static string Folder_NameSharedMailbox {
+            get {
+                return ResourceManager.GetString("Folder_NameSharedMailbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} unread.
+        /// </summary>
+        public static string Folder_NameUnread_One {
+            get {
+                return ResourceManager.GetString("Folder_NameUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} unread.
+        /// </summary>
+        public static string Folder_NameUnread_Other {
+            get {
+                return ResourceManager.GetString("Folder_NameUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} waiting.
+        /// </summary>
+        public static string Folder_NameWaiting_One {
+            get {
+                return ResourceManager.GetString("Folder_NameWaiting_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} waiting.
+        /// </summary>
+        public static string Folder_NameWaiting_Other {
+            get {
+                return ResourceManager.GetString("Folder_NameWaiting_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} unread.
+        /// </summary>
+        public static string Folder_StatusUnread_One {
+            get {
+                return ResourceManager.GetString("Folder_StatusUnread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} unread.
+        /// </summary>
+        public static string Folder_StatusUnread_Other {
+            get {
+                return ResourceManager.GetString("Folder_StatusUnread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} waiting.
+        /// </summary>
+        public static string Folder_StatusWaiting_One {
+            get {
+                return ResourceManager.GetString("Folder_StatusWaiting_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} waiting.
+        /// </summary>
+        public static string Folder_StatusWaiting_Other {
+            get {
+                return ResourceManager.GetString("Folder_StatusWaiting_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Top level of the account.
         /// </summary>
         public static string FolderPicker_AccountRootHelp {
@@ -10062,6 +10287,42 @@ namespace QuickMail.Resources {
         public static string KeyCapture_WindowName {
             get {
                 return ResourceManager.GetString("KeyCapture_WindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message.
+        /// </summary>
+        public static string MailMessage_Fallback {
+            get {
+                return ResourceManager.GetString("MailMessage_Fallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fwd.
+        /// </summary>
+        public static string MailMessage_StatusForwarded {
+            get {
+                return ResourceManager.GetString("MailMessage_StatusForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New.
+        /// </summary>
+        public static string MailMessage_StatusNew {
+            get {
+                return ResourceManager.GetString("MailMessage_StatusNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replied.
+        /// </summary>
+        public static string MailMessage_StatusReplied {
+            get {
+                return ResourceManager.GetString("MailMessage_StatusReplied", resourceCulture);
             }
         }
         
@@ -21523,6 +21784,636 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Attachment.
+        /// </summary>
+        public static string MessageExport_Attachments_One {
+            get {
+                return ResourceManager.GetString("MessageExport_Attachments_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachments ({0}).
+        /// </summary>
+        public static string MessageExport_Attachments_Other {
+            get {
+                return ResourceManager.GetString("MessageExport_Attachments_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message details.
+        /// </summary>
+        public static string MessageExport_DetailsCaption {
+            get {
+                return ResourceManager.GetString("MessageExport_DetailsCaption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message&apos;s formatting could not be kept, so this is its text..
+        /// </summary>
+        public static string MessageExport_FormattingLostNote {
+            get {
+                return ResourceManager.GetString("MessageExport_FormattingLostNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invitation.
+        /// </summary>
+        public static string MessageExport_Invitation {
+            get {
+                return ResourceManager.GetString("MessageExport_Invitation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, all day.
+        /// </summary>
+        public static string MessageExport_InviteAllDay {
+            get {
+                return ResourceManager.GetString("MessageExport_InviteAllDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} to {1}.
+        /// </summary>
+        public static string MessageExport_InviteRange {
+            get {
+                return ResourceManager.GetString("MessageExport_InviteRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message has no plain-text version. This is text extracted from its formatted version..
+        /// </summary>
+        public static string MessageExport_NoPlainTextNote {
+            get {
+                return ResourceManager.GetString("MessageExport_NoPlainTextNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No subject.
+        /// </summary>
+        public static string MessageExport_NoSubjectFileName {
+            get {
+                return ResourceManager.GetString("MessageExport_NoSubjectFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Organizer.
+        /// </summary>
+        public static string MessageExport_Organizer {
+            get {
+                return ResourceManager.GetString("MessageExport_Organizer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply to.
+        /// </summary>
+        public static string MessageExport_ReplyTo {
+            get {
+                return ResourceManager.GetString("MessageExport_ReplyTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved.
+        /// </summary>
+        public static string MessageExport_Saved {
+            get {
+                return ResourceManager.GetString("MessageExport_Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, from QuickMail.
+        /// </summary>
+        public static string MessageExport_SavedValue {
+            get {
+                return ResourceManager.GetString("MessageExport_SavedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to flagged.
+        /// </summary>
+        public static string MessageExport_StatusFlagged {
+            get {
+                return ResourceManager.GetString("MessageExport_StatusFlagged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to flagged ({0}).
+        /// </summary>
+        public static string MessageExport_StatusFlaggedAs {
+            get {
+                return ResourceManager.GetString("MessageExport_StatusFlaggedAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to forwarded.
+        /// </summary>
+        public static string MessageExport_StatusForwarded {
+            get {
+                return ResourceManager.GetString("MessageExport_StatusForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to replied.
+        /// </summary>
+        public static string MessageExport_StatusReplied {
+            get {
+                return ResourceManager.GetString("MessageExport_StatusReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unnamed attachment.
+        /// </summary>
+        public static string MessageExport_UnnamedAttachment {
+            get {
+                return ResourceManager.GetString("MessageExport_UnnamedAttachment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When.
+        /// </summary>
+        public static string MessageExport_When {
+            get {
+                return ResourceManager.GetString("MessageExport_When", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Where.
+        /// </summary>
+        public static string MessageExport_Where {
+            get {
+                return ResourceManager.GetString("MessageExport_Where", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages.
+        /// </summary>
+        public static string MessageListTab_Title {
+            get {
+                return ResourceManager.GetString("MessageListTab_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message list.
+        /// </summary>
+        public static string MessageListTab_Tooltip {
+            get {
+                return ResourceManager.GetString("MessageListTab_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email message.
+        /// </summary>
+        public static string MessageSaveFormat_Eml {
+            get {
+                return ResourceManager.GetString("MessageSaveFormat_Eml", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Web page.
+        /// </summary>
+        public static string MessageSaveFormat_Html {
+            get {
+                return ResourceManager.GetString("MessageSaveFormat_Html", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PDF.
+        /// </summary>
+        public static string MessageSaveFormat_Pdf {
+            get {
+                return ResourceManager.GetString("MessageSaveFormat_Pdf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text file.
+        /// </summary>
+        public static string MessageSaveFormat_Text {
+            get {
+                return ResourceManager.GetString("MessageSaveFormat_Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not print: {0}.
+        /// </summary>
+        public static string MessageSaver_CouldNotPrint {
+            get {
+                return ResourceManager.GetString("MessageSaver_CouldNotPrint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save the {0} messages: {1}.
+        /// </summary>
+        public static string MessageSaver_CouldNotSaveMany_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_CouldNotSaveMany_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save the {0} messages: {1}.
+        /// </summary>
+        public static string MessageSaver_CouldNotSaveMany_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_CouldNotSaveMany_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save the message: {0}.
+        /// </summary>
+        public static string MessageSaver_CouldNotSaveOne {
+            get {
+                return ResourceManager.GetString("MessageSaver_CouldNotSaveOne", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server returned an empty message..
+        /// </summary>
+        public static string MessageSaver_EmptyMessage {
+            get {
+                return ResourceManager.GetString("MessageSaver_EmptyMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No free file name could be found in the folder..
+        /// </summary>
+        public static string MessageSaver_NoFreeFileName {
+            get {
+                return ResourceManager.GetString("MessageSaver_NoFreeFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the message is not available offline.
+        /// </summary>
+        public static string MessageSaver_NotAvailableOffline {
+            get {
+                return ResourceManager.GetString("MessageSaver_NotAvailableOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original of this message could not be saved..
+        /// </summary>
+        public static string MessageSaver_OriginalNotSaved {
+            get {
+                return ResourceManager.GetString("MessageSaver_OriginalNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The originals of {0} of {1} messages could not be saved..
+        /// </summary>
+        public static string MessageSaver_OriginalsNotSaved_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_OriginalsNotSaved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The originals of {0} of {1} messages could not be saved..
+        /// </summary>
+        public static string MessageSaver_OriginalsNotSaved_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_OriginalsNotSaved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The originals of {0} of {1} messages could not be saved; the other {2} were..
+        /// </summary>
+        public static string MessageSaver_OriginalsNotSavedOthersWere_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_OriginalsNotSavedOthersWere_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The originals of {0} of {1} messages could not be saved; the other {2} were..
+        /// </summary>
+        public static string MessageSaver_OriginalsNotSavedOthersWere_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_OriginalsNotSavedOthersWere_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message is not available offline, so it cannot be printed..
+        /// </summary>
+        public static string MessageSaver_PrintNotAvailableOffline {
+            get {
+                return ResourceManager.GetString("MessageSaver_PrintNotAvailableOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message.
+        /// </summary>
+        public static string MessageSaver_PrintTitleNoSubject {
+            get {
+                return ResourceManager.GetString("MessageSaver_PrintTitleNoSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} messages in {1}..
+        /// </summary>
+        public static string MessageSaver_SavedMany_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_SavedMany_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} messages in {1}..
+        /// </summary>
+        public static string MessageSaver_SavedMany_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_SavedMany_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} in {1}..
+        /// </summary>
+        public static string MessageSaver_SavedOne {
+            get {
+                return ResourceManager.GetString("MessageSaver_SavedOne", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} of {1} messages in {2}..
+        /// </summary>
+        public static string MessageSaver_SavedSome_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_SavedSome_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved {0} of {1} messages in {2}..
+        /// </summary>
+        public static string MessageSaver_SavedSome_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_SavedSome_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The save folder {0} is not available. Choose another in Settings, or use Save As..
+        /// </summary>
+        public static string MessageSaver_SaveFolderUnavailable {
+            get {
+                return ResourceManager.GetString("MessageSaver_SaveFolderUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent {0} to the printer..
+        /// </summary>
+        public static string MessageSaver_SentToPrinter {
+            get {
+                return ResourceManager.GetString("MessageSaver_SentToPrinter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail cannot reach the server right now, and the original message is only on the server..
+        /// </summary>
+        public static string MessageSaver_ServerUnreachable {
+            get {
+                return ResourceManager.GetString("MessageSaver_ServerUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be saved: {1}.
+        /// </summary>
+        public static string MessageSaver_SomeNotSaved_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_SomeNotSaved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be saved: {1}.
+        /// </summary>
+        public static string MessageSaver_SomeNotSaved_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_SomeNotSaved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can save it as a text file, web page, or PDF instead. Choose another format?.
+        /// </summary>
+        public static string MessageSaver_TryAnotherFormat_One {
+            get {
+                return ResourceManager.GetString("MessageSaver_TryAnotherFormat_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can save them as a text file, web page, or PDF instead. Choose another format?.
+        /// </summary>
+        public static string MessageSaver_TryAnotherFormat_Other {
+            get {
+                return ResourceManager.GetString("MessageSaver_TryAnotherFormat_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to an unknown error.
+        /// </summary>
+        public static string MessageSaver_UnknownError {
+            get {
+                return ResourceManager.GetString("MessageSaver_UnknownError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of these {1} messages are already saved in {2}..
+        /// </summary>
+        public static string MessageSaveUi_AlreadySaved_One {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_AlreadySaved_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of these {1} messages are already saved in {2}..
+        /// </summary>
+        public static string MessageSaveUi_AlreadySaved_Other {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_AlreadySaved_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string MessageSaveUi_Caption {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each message is saved under its own name.
+        /// </summary>
+        public static string MessageSaveUi_EachUnderOwnName {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_EachUnderOwnName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The page could not be laid out ({0})..
+        /// </summary>
+        public static string MessageSaveUi_LayoutFailed {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_LayoutFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The page took too long to lay out..
+        /// </summary>
+        public static string MessageSaveUi_LayoutTimedOut {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_LayoutTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The PDF could not be made..
+        /// </summary>
+        public static string MessageSaveUi_PdfFailed {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_PdfFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The PDF took too long to make..
+        /// </summary>
+        public static string MessageSaveUi_PdfTimedOut {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_PdfTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The printer reported an error..
+        /// </summary>
+        public static string MessageSaveUi_PrinterError {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_PrinterError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The printer took too long to respond..
+        /// </summary>
+        public static string MessageSaveUi_PrinterTimedOut {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_PrinterTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The printer is not available..
+        /// </summary>
+        public static string MessageSaveUi_PrinterUnavailable {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_PrinterUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes replaces them. No keeps both, saving new copies beside them. Cancel saves nothing..
+        /// </summary>
+        public static string MessageSaveUi_ReplaceChoices {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_ReplaceChoices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replace the saved copies?.
+        /// </summary>
+        public static string MessageSaveUi_ReplaceQuestion {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_ReplaceQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save As.
+        /// </summary>
+        public static string MessageSaveUi_SaveAsTitle {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_SaveAsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save {0} Messages.
+        /// </summary>
+        public static string MessageSaveUi_SaveManyTitle_One {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_SaveManyTitle_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save {0} Messages.
+        /// </summary>
+        public static string MessageSaveUi_SaveManyTitle_Other {
+            get {
+                return ResourceManager.GetString("MessageSaveUi_SaveManyTitle_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Untitled.
+        /// </summary>
+        public static string MessageTab_Untitled {
+            get {
+                return ResourceManager.GetString("MessageTab_Untitled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Close _Window.
         /// </summary>
         public static string MessageWindow_CloseWindow {
@@ -22221,6 +23112,78 @@ namespace QuickMail.Resources {
         public static string NewFolder_Title {
             get {
                 return ResourceManager.GetString("NewFolder_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for its account to be signed in.
+        /// </summary>
+        public static string Outbox_AwaitingSignIn {
+            get {
+                return ResourceManager.GetString("Outbox_AwaitingSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Outbox_Failed {
+            get {
+                return ResourceManager.GetString("Outbox_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed: {0}.
+        /// </summary>
+        public static string Outbox_FailedReason {
+            get {
+                return ResourceManager.GetString("Outbox_FailedReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sending….
+        /// </summary>
+        public static string Outbox_Sending {
+            get {
+                return ResourceManager.GetString("Outbox_Sending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uploading draft….
+        /// </summary>
+        public static string Outbox_UploadingDraft {
+            get {
+                return ResourceManager.GetString("Outbox_UploadingDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting.
+        /// </summary>
+        public static string Outbox_Waiting {
+            get {
+                return ResourceManager.GetString("Outbox_Waiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting to send.
+        /// </summary>
+        public static string Outbox_WaitingToSend {
+            get {
+                return ResourceManager.GetString("Outbox_WaitingToSend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting to upload draft.
+        /// </summary>
+        public static string Outbox_WaitingToUploadDraft {
+            get {
+                return ResourceManager.GetString("Outbox_WaitingToUploadDraft", resourceCulture);
             }
         }
         
@@ -23953,6 +24916,267 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Attachments.
+        /// </summary>
+        public static string RowField_LabelAttachments {
+            get {
+                return ResourceManager.GetString("RowField_LabelAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Count.
+        /// </summary>
+        public static string RowField_LabelCount {
+            get {
+                return ResourceManager.GetString("RowField_LabelCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date.
+        /// </summary>
+        public static string RowField_LabelDate {
+            get {
+                return ResourceManager.GetString("RowField_LabelDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Flag.
+        /// </summary>
+        public static string RowField_LabelFlag {
+            get {
+                return ResourceManager.GetString("RowField_LabelFlag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Folder.
+        /// </summary>
+        public static string RowField_LabelFolder {
+            get {
+                return ResourceManager.GetString("RowField_LabelFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forwarded.
+        /// </summary>
+        public static string RowField_LabelForwarded {
+            get {
+                return ResourceManager.GetString("RowField_LabelForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string RowField_LabelFrom {
+            get {
+                return ResourceManager.GetString("RowField_LabelFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mailing list.
+        /// </summary>
+        public static string RowField_LabelMailingList {
+            get {
+                return ResourceManager.GetString("RowField_LabelMailingList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newest subject.
+        /// </summary>
+        public static string RowField_LabelNewestSubject {
+            get {
+                return ResourceManager.GetString("RowField_LabelNewestSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preview.
+        /// </summary>
+        public static string RowField_LabelPreview {
+            get {
+                return ResourceManager.GetString("RowField_LabelPreview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read state.
+        /// </summary>
+        public static string RowField_LabelReadState {
+            get {
+                return ResourceManager.GetString("RowField_LabelReadState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replied.
+        /// </summary>
+        public static string RowField_LabelReplied {
+            get {
+                return ResourceManager.GetString("RowField_LabelReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
+        public static string RowField_LabelStatus {
+            get {
+                return ResourceManager.GetString("RowField_LabelStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject.
+        /// </summary>
+        public static string RowField_LabelSubject {
+            get {
+                return ResourceManager.GetString("RowField_LabelSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string RowField_LabelTo {
+            get {
+                return ResourceManager.GetString("RowField_LabelTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unread.
+        /// </summary>
+        public static string RowField_LabelUnread {
+            get {
+                return ResourceManager.GetString("RowField_LabelUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched.
+        /// </summary>
+        public static string RowField_LabelWatched {
+            get {
+                return ResourceManager.GetString("RowField_LabelWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to messages.
+        /// </summary>
+        public static string RowField_UnitMessages {
+            get {
+                return ResourceManager.GetString("RowField_UnitMessages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unread.
+        /// </summary>
+        public static string RowField_UnitUnread {
+            get {
+                return ResourceManager.GetString("RowField_UnitUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to attachments.
+        /// </summary>
+        public static string RowField_WordAttachments {
+            get {
+                return ResourceManager.GetString("RowField_WordAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to forwarded.
+        /// </summary>
+        public static string RowField_WordForwarded {
+            get {
+                return ResourceManager.GetString("RowField_WordForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Has unread.
+        /// </summary>
+        public static string RowField_WordHasUnread {
+            get {
+                return ResourceManager.GetString("RowField_WordHasUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to mailing list.
+        /// </summary>
+        public static string RowField_WordMailingList {
+            get {
+                return ResourceManager.GetString("RowField_WordMailingList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to not forwarded.
+        /// </summary>
+        public static string RowField_WordNotForwarded {
+            get {
+                return ResourceManager.GetString("RowField_WordNotForwarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to not replied.
+        /// </summary>
+        public static string RowField_WordNotReplied {
+            get {
+                return ResourceManager.GetString("RowField_WordNotReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to read.
+        /// </summary>
+        public static string RowField_WordRead {
+            get {
+                return ResourceManager.GetString("RowField_WordRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to replied.
+        /// </summary>
+        public static string RowField_WordReplied {
+            get {
+                return ResourceManager.GetString("RowField_WordReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unread.
+        /// </summary>
+        public static string RowField_WordUnread {
+            get {
+                return ResourceManager.GetString("RowField_WordUnread", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to watched.
+        /// </summary>
+        public static string RowField_WordWatched {
+            get {
+                return ResourceManager.GetString("RowField_WordWatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to About this field.
         /// </summary>
         public static string RowFields_AboutFieldName {
@@ -24813,6 +26037,78 @@ namespace QuickMail.Resources {
         public static string RowFieldsVm_Silent {
             get {
                 return ResourceManager.GetString("RowFieldsVm_Silent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} message.
+        /// </summary>
+        public static string RowSpeech_Messages_One {
+            get {
+                return ResourceManager.GetString("RowSpeech_Messages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} messages.
+        /// </summary>
+        public static string RowSpeech_Messages_Other {
+            get {
+                return ResourceManager.GetString("RowSpeech_Messages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1}.
+        /// </summary>
+        public static string RowSpeech_OfTotal_One {
+            get {
+                return ResourceManager.GetString("RowSpeech_OfTotal_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1}.
+        /// </summary>
+        public static string RowSpeech_OfTotal_Other {
+            get {
+                return ResourceManager.GetString("RowSpeech_OfTotal_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} unread.
+        /// </summary>
+        public static string RowSpeech_Unread_One {
+            get {
+                return ResourceManager.GetString("RowSpeech_Unread_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} unread.
+        /// </summary>
+        public static string RowSpeech_Unread_Other {
+            get {
+                return ResourceManager.GetString("RowSpeech_Unread_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} unread.
+        /// </summary>
+        public static string RowSpeech_UnreadOfTotal_One {
+            get {
+                return ResourceManager.GetString("RowSpeech_UnreadOfTotal_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} unread.
+        /// </summary>
+        public static string RowSpeech_UnreadOfTotal_Other {
+            get {
+                return ResourceManager.GetString("RowSpeech_UnreadOfTotal_Other", resourceCulture);
             }
         }
         
@@ -26478,6 +27774,33 @@ namespace QuickMail.Resources {
         public static string RulesVm_UnnamedRule {
             get {
                 return ResourceManager.GetString("RulesVm_UnnamedRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group.
+        /// </summary>
+        public static string SenderGroup_Fallback {
+            get {
+                return ResourceManager.GetString("SenderGroup_Fallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}; and {0} more.
+        /// </summary>
+        public static string SenderList_AndMore_One {
+            get {
+                return ResourceManager.GetString("SenderList_AndMore_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}; and {0} more.
+        /// </summary>
+        public static string SenderList_AndMore_Other {
+            get {
+                return ResourceManager.GetString("SenderList_AndMore_Other", resourceCulture);
             }
         }
         
@@ -34479,6 +35802,51 @@ namespace QuickMail.Resources {
         public static string ThemeManagerVm_RowCustomCurrent {
             get {
                 return ResourceManager.GetString("ThemeManagerVm_RowCustomCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new messages.
+        /// </summary>
+        public static string Toast_NewMessages_One {
+            get {
+                return ResourceManager.GetString("Toast_NewMessages_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new messages.
+        /// </summary>
+        public static string Toast_NewMessages_Other {
+            get {
+                return ResourceManager.GetString("Toast_NewMessages_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new in watched conversations.
+        /// </summary>
+        public static string Toast_NewWatched_One {
+            get {
+                return ResourceManager.GetString("Toast_NewWatched_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} new in watched conversations.
+        /// </summary>
+        public static string Toast_NewWatched_Other {
+            get {
+                return ResourceManager.GetString("Toast_NewWatched_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched: {0}.
+        /// </summary>
+        public static string Toast_Watched {
+            get {
+                return ResourceManager.GetString("Toast_Watched", resourceCulture);
             }
         }
         

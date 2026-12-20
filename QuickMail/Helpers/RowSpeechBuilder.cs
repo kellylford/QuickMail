@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -115,8 +116,11 @@ public static class RowSpeechBuilder
             {
                 if (raw is not int n) return string.Empty;
                 // Self-describing, so unlabelled like the state fields. A chosen word serves for
-                // one and for many alike; only the shipped wording knows its singular.
-                return WithUnit(n, setting.Word ?? (n == 1 ? "message" : "messages"));
+                // one and for many alike; only the shipped wording knows its singular. The shipped
+                // wording is a whole phrase, so a language can put its word before the number.
+                return setting.Word is { } word
+                    ? WithUnit(n, word)
+                    : StringsHelper.Count(n, Strings.RowSpeech_Messages_One, Strings.RowSpeech_Messages_Other);
             }
 
             // Both unread forms say nothing when nothing is unread, the way Has unread does: a row
@@ -124,15 +128,17 @@ public static class RowSpeechBuilder
             case RowFieldFormat.UnreadCount:
             {
                 if (raw is not int n || n <= 0) return string.Empty;
-                return WithUnit(n, setting.Word ?? "unread");
+                return setting.Word is { } word
+                    ? WithUnit(n, word)
+                    : StringsHelper.Count(n, Strings.RowSpeech_Unread_One, Strings.RowSpeech_Unread_Other);
             }
 
             case RowFieldFormat.UnreadOfTotal:
             {
                 if (raw is not UnreadTally { Unread: > 0 } t) return string.Empty;
-                return WithUnit(
-                    string.Create(CultureInfo.CurrentCulture, $"{t.Unread} of {t.Total}"),
-                    setting.Word ?? "unread");
+                return setting.Word is { } word
+                    ? WithUnit(StringsHelper.Count(t.Unread, Strings.RowSpeech_OfTotal_One, Strings.RowSpeech_OfTotal_Other, t.Total), word)
+                    : StringsHelper.Count(t.Unread, Strings.RowSpeech_UnreadOfTotal_One, Strings.RowSpeech_UnreadOfTotal_Other, t.Total);
             }
 
             default:

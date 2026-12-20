@@ -1,5 +1,6 @@
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Helpers;
 using QuickMail.Models;
 
 namespace QuickMail.ViewModels;
@@ -31,7 +32,7 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
             Kind       = TabKind.Message,
             ContentKey = summary.MessageId,
             Title      = TruncateTitle(summary.Subject),
-            Tooltip    = summary.Subject ?? string.Empty,
+            Tooltip    = TooltipFor(summary.Subject),
         })
     {
         Summary = summary;
@@ -44,13 +45,18 @@ public sealed partial class MessageTabViewModel : TabSessionViewModel
         {
             IsLoaded = true;
             Title    = TruncateTitle(value.Subject ?? Summary.Subject);
-            Model.Tooltip = value.Subject ?? Summary.Subject ?? string.Empty;
+            Model.Tooltip = TooltipFor(value.Subject ?? Summary.Subject);
         }
     }
 
-    private static string TruncateTitle(string? raw)
+    // The subject in full; empty stays empty, and the backends' stored "(no subject)" is worded
+    // in the UI language.
+    internal static string TooltipFor(string? subject) =>
+        string.IsNullOrWhiteSpace(subject) ? subject ?? string.Empty : SubjectDisplay.Of(subject);
+
+    internal static string TruncateTitle(string? raw)
     {
-        var s = string.IsNullOrWhiteSpace(raw) ? "Untitled" : raw.Trim();
+        var s = string.IsNullOrWhiteSpace(raw) ? Resources.Strings.MessageTab_Untitled : SubjectDisplay.Of(raw).Trim();
         return s.Length > MaxTitleLength ? s[..MaxTitleLength] + "…" : s;
     }
 }

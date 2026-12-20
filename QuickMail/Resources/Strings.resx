@@ -3133,7 +3133,7 @@
   </data>
   <data name="MainVmParts_OutboxRowSubject" xml:space="preserve">
     <value>{0}: {1}</value>
-    <comment>Main window, message list: an Outbox row's subject. {0} is its state (such as "Waiting to send"); {1} is the message's subject.</comment>
+    <comment>Main window, message list: an Outbox row's subject. {0} is its state (such as "Waiting to send"); {1} is the message's subject. Also used as an Outbox row's name in the Outbox list.</comment>
   </data>
   <data name="MainVmParts_LoadingOutbox" xml:space="preserve">
     <value>Loading Outbox…</value>
@@ -3650,35 +3650,35 @@
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>
-    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllInboxes" xml:space="preserve">
     <value>All Inboxes</value>
-    <comment>Folder tree: name of the virtual folder with every account's Inbox. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Inbox. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllDrafts" xml:space="preserve">
     <value>All Drafts</value>
-    <comment>Folder tree: name of the virtual folder with every account's Drafts. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Drafts. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllSent" xml:space="preserve">
     <value>All Sent</value>
-    <comment>Folder tree: name of the virtual folder with every account's Sent mail. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Sent mail. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllTrash" xml:space="preserve">
     <value>All Trash</value>
-    <comment>Folder tree: name of the virtual folder with every account's Trash. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Trash. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllArchive" xml:space="preserve">
     <value>All Archive</value>
-    <comment>Folder tree: name of the virtual folder with every account's Archive. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Archive. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_AllFlagged" xml:space="preserve">
     <value>All Flagged</value>
-    <comment>Folder tree: name of the virtual folder with every flagged message. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with every flagged message. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_WatchedConversations" xml:space="preserve">
     <value>Watched Conversations</value>
-    <comment>Folder tree: name of the virtual folder with the conversations the user is watching. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
+    <comment>Folder tree: name of the virtual folder with the conversations the user is watching. Also used by the View Manager window, for a combined folder a saved view shows. Also used for the startup folder: in Settings and in what QuickMail says about it.</comment>
   </data>
   <data name="MainVm_Calendar" xml:space="preserve">
     <value>Calendar</value>
@@ -4594,7 +4594,7 @@
   </data>
   <data name="MainVm_NoSubject" xml:space="preserve">
     <value>(no subject)</value>
-    <comment>Spoken in place of a conversation's subject when it has none.</comment>
+    <comment>Spoken in place of a conversation's subject when it has none. Also used wherever a message with no subject is named: a saved or printed message, a message tab's title and tooltip, and Windows notifications.</comment>
   </data>
   <data name="MainVm_Unflagged" xml:space="preserve">
     <value>Unflagged</value>
@@ -8609,11 +8609,11 @@
   </data>
   <data name="ComposeVm_SizeMegabytes" xml:space="preserve">
     <value>{0:F1} MB</value>
-    <comment>Compose window: the size of the attachments in megabytes, in ComposeVm_AttachmentSummary. {0} is the number.</comment>
+    <comment>Compose window: the size of the attachments in megabytes, in ComposeVm_AttachmentSummary. {0} is the number. Also used for an attachment's size in the attachment lists of the main window, the message window and the compose window, and in a saved message's details.</comment>
   </data>
   <data name="ComposeVm_SizeKilobytes" xml:space="preserve">
     <value>{0:F0} KB</value>
-    <comment>Compose window: the size of the attachments in kilobytes, in ComposeVm_AttachmentSummary. {0} is the number.</comment>
+    <comment>Compose window: the size of the attachments in kilobytes, in ComposeVm_AttachmentSummary. {0} is the number. Also used for an attachment's size in the attachment lists of the main window, the message window and the compose window, and in a saved message's details.</comment>
   </data>
   <data name="ComposeVm_AttachmentSummary_One" xml:space="preserve">
     <value>{0} file, {1} of 25 MB limit</value>
@@ -13031,7 +13031,7 @@
   </data>
   <data name="PropertiesVm_Subject" xml:space="preserve">
     <value>Subject</value>
-    <comment>Properties window, message and conversation: field name.</comment>
+    <comment>Properties window, message and conversation: field name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_Messages" xml:space="preserve">
     <value>Messages</value>
@@ -13055,7 +13055,7 @@
   </data>
   <data name="PropertiesVm_Date" xml:space="preserve">
     <value>Date</value>
-    <comment>Properties window, message and conversation: field name.</comment>
+    <comment>Properties window, message and conversation: field name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_Name" xml:space="preserve">
     <value>Name</value>
@@ -13067,7 +13067,7 @@
   </data>
   <data name="PropertiesVm_Account" xml:space="preserve">
     <value>Account</value>
-    <comment>Properties window, folder and message: field name.</comment>
+    <comment>Properties window, folder and message: field name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_Type" xml:space="preserve">
     <value>Type</value>
@@ -13103,15 +13103,15 @@
   </data>
   <data name="PropertiesVm_From" xml:space="preserve">
     <value>From</value>
-    <comment>Properties window, message: field name of the sender. A label of this window, not the raw header name, which is listed unchanged under Full headers.</comment>
+    <comment>Properties window, message: field name of the sender. A label of this window, not the raw header name, which is listed unchanged under Full headers. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_To" xml:space="preserve">
     <value>To</value>
-    <comment>Properties window, message: field name of the recipients. A label of this window, not the raw header name.</comment>
+    <comment>Properties window, message: field name of the recipients. A label of this window, not the raw header name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_Cc" xml:space="preserve">
     <value>Cc</value>
-    <comment>Properties window, message: field name of the copy recipients. A label of this window, not the raw header name.</comment>
+    <comment>Properties window, message: field name of the copy recipients. A label of this window, not the raw header name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_ReplyTo" xml:space="preserve">
     <value>Reply-To</value>
@@ -13123,7 +13123,7 @@
   </data>
   <data name="PropertiesVm_Folder" xml:space="preserve">
     <value>Folder</value>
-    <comment>Properties window, message: field name.</comment>
+    <comment>Properties window, message: field name. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_ImapUid" xml:space="preserve">
     <value>IMAP UID</value>
@@ -13135,7 +13135,7 @@
   </data>
   <data name="PropertiesVm_Status" xml:space="preserve">
     <value>Status</value>
-    <comment>Properties window, message: field name; its value lists Unread, Replied, Forwarded or Read.</comment>
+    <comment>Properties window, message: field name; its value lists Unread, Replied, Forwarded or Read. Also used as a label in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_Format" xml:space="preserve">
     <value>Format</value>
@@ -13231,7 +13231,7 @@
   </data>
   <data name="PropertiesVm_SizeBytes" xml:space="preserve">
     <value>{0} B</value>
-    <comment>Properties window, attachment: a size in bytes. {0} is the number.</comment>
+    <comment>Properties window, attachment: a size in bytes. {0} is the number. Also used for an attachment's size in the attachment lists of the main window, the message window and the compose window, and in a saved message's details.</comment>
   </data>
   <data name="PropertiesVm_SizeKilobytes" xml:space="preserve">
     <value>{0:F1} KB</value>
@@ -13303,7 +13303,7 @@
   </data>
   <data name="PropertiesVm_StatusUnread" xml:space="preserve">
     <value>Unread</value>
-    <comment>Properties window, message: a word in the value of Status.</comment>
+    <comment>Properties window, message: a word in the value of Status. Also used as the first word of Status in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_StatusReplied" xml:space="preserve">
     <value>Replied</value>
@@ -13315,7 +13315,7 @@
   </data>
   <data name="PropertiesVm_StatusRead" xml:space="preserve">
     <value>Read</value>
-    <comment>Properties window, message: value of Status for a read message not replied to or forwarded.</comment>
+    <comment>Properties window, message: value of Status for a read message not replied to or forwarded. Also used as the first word of Status in the details at the top of a saved or printed message.</comment>
   </data>
   <data name="PropertiesVm_StatusSeparator" xml:space="preserve">
     <value>, </value>
@@ -13587,7 +13587,7 @@
   </data>
   <data name="RowFieldsVm_NoteStatusDoubled" xml:space="preserve">
     <value>Says one word: replied, forwarded, unread, or read. Unread, Replied or Forwarded is also on, so that word is said twice — turn this off to use those instead.</value>
-    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are not translated yet, so keep them as in English. Unread, Replied and Forwarded name the fields RowFieldsVm_FieldUnread and the rest.</comment>
+    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are the words RowField_WordReplied, RowField_WordForwarded, RowField_WordUnread and RowField_WordRead. Unread, Replied and Forwarded name the fields RowFieldsVm_FieldUnread and the rest.</comment>
   </data>
   <data name="RowFieldsVm_NoteStatusPart" xml:space="preserve">
     <value>{0} is also on and already says this, so it is said twice. Turn {0} off to use this field on its own.</value>
@@ -13599,7 +13599,7 @@
   </data>
   <data name="RowFieldsVm_NoteStatus" xml:space="preserve">
     <value>Says one word: replied, forwarded, unread, or read — whichever applies first, so a replied message never says unread. Off by default: Unread, Replied and Forwarded say the same things separately and can each be set to speak only when true.</value>
-    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are not translated yet, so keep them as in English. Unread, Replied and Forwarded name the fields; "speak only when true" names RowFields_SpeakWhenTrue.</comment>
+    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are the words RowField_WordReplied, RowField_WordForwarded, RowField_WordUnread and RowField_WordRead. Unread, Replied and Forwarded name the fields; "speak only when true" names RowFields_SpeakWhenTrue.</comment>
   </data>
   <data name="RowFieldsVm_FieldFlag" xml:space="preserve">
     <value>Flag</value>
@@ -15783,5 +15783,613 @@
   <data name="SoundTutorialVm_FileMissing" xml:space="preserve">
     <value>Its sound file is missing, so the built-in sound plays.</value>
     <comment>Sound Tutorial window: shown and spoken after playing an event whose custom sound file is gone.</comment>
+  </data>
+  <data name="SenderList_AndMore_One" xml:space="preserve">
+    <value>{1}; and {0} more</value>
+    <comment>Properties window, conversation and sender group: the value of Senders or Participants when more than ten are listed. {1} is the first ten, separated by semicolons; {0} is how many more there are (1).</comment>
+  </data>
+  <data name="SenderList_AndMore_Other" xml:space="preserve">
+    <value>{1}; and {0} more</value>
+    <comment>Properties window, conversation and sender group: the value of Senders or Participants when more than ten are listed. {1} is the first ten, separated by semicolons; {0} is how many more there are.</comment>
+  </data>
+  <data name="Attachment_Unnamed" xml:space="preserve">
+    <value>(unnamed attachment)</value>
+    <comment>Main window, message window and compose window, attachment lists: screen reader name of an attachment that has no file name. A named one is read as its name and size.</comment>
+  </data>
+  <data name="MessageExport_NoSubjectFileName" xml:space="preserve">
+    <value>No subject</value>
+    <comment>Save and Save As: the start of a saved message's file name when the message has no subject, as in "No subject - Jane Smith - 2026-09-17 1432.eml". Characters Windows does not allow in file names are replaced with spaces.</comment>
+  </data>
+  <data name="MessageExport_ReplyTo" xml:space="preserve">
+    <value>Reply to</value>
+    <comment>Saved or printed message, details at the top: label of the reply-to address, shown when it differs from the sender.</comment>
+  </data>
+  <data name="MessageExport_Invitation" xml:space="preserve">
+    <value>Invitation</value>
+    <comment>Saved or printed message, details at the top: label of a meeting invitation's title.</comment>
+  </data>
+  <data name="MessageExport_When" xml:space="preserve">
+    <value>When</value>
+    <comment>Saved or printed message, details at the top: label of a meeting invitation's time.</comment>
+  </data>
+  <data name="MessageExport_Where" xml:space="preserve">
+    <value>Where</value>
+    <comment>Saved or printed message, details at the top: label of a meeting invitation's place.</comment>
+  </data>
+  <data name="MessageExport_Organizer" xml:space="preserve">
+    <value>Organizer</value>
+    <comment>Saved or printed message, details at the top: label of a meeting invitation's organizer.</comment>
+  </data>
+  <data name="MessageExport_Attachments_One" xml:space="preserve">
+    <value>Attachment</value>
+    <comment>Saved or printed message, details at the top: label of the list of attachments when there is one. It leaves the number out.</comment>
+  </data>
+  <data name="MessageExport_Attachments_Other" xml:space="preserve">
+    <value>Attachments ({0})</value>
+    <comment>Saved or printed message, details at the top: label of the list of attachments. {0} is how many there are.</comment>
+  </data>
+  <data name="MessageExport_UnnamedAttachment" xml:space="preserve">
+    <value>unnamed attachment</value>
+    <comment>Saved or printed message, details at the top: stands in for an attachment with no file name in the list of attachments, before its size in parentheses.</comment>
+  </data>
+  <data name="MessageExport_Saved" xml:space="preserve">
+    <value>Saved</value>
+    <comment>Saved or printed message, details at the top: label of when the copy was made.</comment>
+  </data>
+  <data name="MessageExport_SavedValue" xml:space="preserve">
+    <value>{0}, from QuickMail</value>
+    <comment>Saved or printed message, details at the top: the value of MessageExport_Saved. {0} is the date and time the copy was made.</comment>
+  </data>
+  <data name="MessageExport_StatusFlagged" xml:space="preserve">
+    <value>flagged</value>
+    <comment>Saved or printed message, details at the top: a word in the value of Status, after PropertiesVm_StatusRead or PropertiesVm_StatusUnread and a comma, for a flagged message whose flag has no name.</comment>
+  </data>
+  <data name="MessageExport_StatusFlaggedAs" xml:space="preserve">
+    <value>flagged ({0})</value>
+    <comment>Saved or printed message, details at the top: a word in the value of Status for a flagged message. {0} is the flag's name.</comment>
+  </data>
+  <data name="MessageExport_StatusReplied" xml:space="preserve">
+    <value>replied</value>
+    <comment>Saved or printed message, details at the top: a word in the value of Status, after a comma.</comment>
+  </data>
+  <data name="MessageExport_StatusForwarded" xml:space="preserve">
+    <value>forwarded</value>
+    <comment>Saved or printed message, details at the top: a word in the value of Status, after a comma.</comment>
+  </data>
+  <data name="MessageExport_InviteAllDay" xml:space="preserve">
+    <value>{0}, all day</value>
+    <comment>Saved or printed message, details at the top: the value of When for an all-day meeting. {0} is its date.</comment>
+  </data>
+  <data name="MessageExport_InviteRange" xml:space="preserve">
+    <value>{0} to {1}</value>
+    <comment>Saved or printed message, details at the top: the value of When for a meeting. {0} is when it starts (date and time); {1} is when it ends (the time, or the date and time when it ends on another day).</comment>
+  </data>
+  <data name="MessageExport_NoPlainTextNote" xml:space="preserve">
+    <value>This message has no plain-text version. This is text extracted from its formatted version.</value>
+    <comment>Saved message (text file, web page or PDF): a note before the body when the message came only in a formatted version. The text file puts it in square brackets.</comment>
+  </data>
+  <data name="MessageExport_FormattingLostNote" xml:space="preserve">
+    <value>This message's formatting could not be kept, so this is its text.</value>
+    <comment>Saved message (web page or PDF) and printout: a note before the body when the message's formatting could not be made safe in time.</comment>
+  </data>
+  <data name="MessageExport_DetailsCaption" xml:space="preserve">
+    <value>Message details</value>
+    <comment>Saved message (web page or PDF) and printout: caption of the table of details at the top. Read by screen readers; not shown.</comment>
+  </data>
+  <data name="MessageSaver_SaveFolderUnavailable" xml:space="preserve">
+    <value>The save folder {0} is not available. Choose another in Settings, or use Save As.</value>
+    <comment>Status line and spoken, after Save (Ctrl+S) when the save folder cannot be used. {0} is the folder's path. "Save As" names the command MainWindow_SaveAsName.</comment>
+  </data>
+  <data name="MessageSaver_NotAvailableOffline" xml:space="preserve">
+    <value>the message is not available offline</value>
+    <comment>Status line and spoken: the reason a message could not be saved, after a colon in MessageSaver_CouldNotSaveOne and the others. Starts in lower case for that reason.</comment>
+  </data>
+  <data name="MessageSaver_PrintNotAvailableOffline" xml:space="preserve">
+    <value>This message is not available offline, so it cannot be printed.</value>
+    <comment>Status line and spoken, after Print when the message could not be loaded with no connection.</comment>
+  </data>
+  <data name="MessageSaver_CouldNotPrint" xml:space="preserve">
+    <value>Could not print: {0}</value>
+    <comment>Status line and spoken, after Print fails. {0} is the reason, such as MessageSaveUi_PrinterUnavailable.</comment>
+  </data>
+  <data name="MessageSaver_SentToPrinter" xml:space="preserve">
+    <value>Sent {0} to the printer.</value>
+    <comment>Status line and spoken, after Print. {0} is the message's subject, or MessageSaver_PrintTitleNoSubject.</comment>
+  </data>
+  <data name="MessageSaver_PrintTitleNoSubject" xml:space="preserve">
+    <value>Message</value>
+    <comment>Print: the name a printout of a message with no subject goes by, in MessageSaver_SentToPrinter and in the print queue.</comment>
+  </data>
+  <data name="MessageSaver_EmptyMessage" xml:space="preserve">
+    <value>The server returned an empty message.</value>
+    <comment>Save in the original format: the reason the original could not be saved when the server sent nothing, in MessageSaver_ExplainOriginalFailure's question and the status line.</comment>
+  </data>
+  <data name="MessageSaver_NoFreeFileName" xml:space="preserve">
+    <value>No free file name could be found in the folder.</value>
+    <comment>Save: the reason a message could not be saved when every numbered copy of its file name is taken, after a colon in MessageSaver_CouldNotSaveOne and the others.</comment>
+  </data>
+  <data name="MessageSaver_ServerUnreachable" xml:space="preserve">
+    <value>QuickMail cannot reach the server right now, and the original message is only on the server.</value>
+    <comment>Save in the original format: the reason the original could not be saved, after MessageSaver_OriginalNotSaved or the others in the same question.</comment>
+  </data>
+  <data name="MessageSaver_OriginalNotSaved" xml:space="preserve">
+    <value>The original of this message could not be saved.</value>
+    <comment>Save in the original format, question box: the first sentence when one message's original could not be saved. A reason sentence follows, then MessageSaver_TryAnotherFormat_One. Translate it together with MessageSaver_TryAnotherFormat_One and MessageSaveUi_Caption.</comment>
+  </data>
+  <data name="MessageSaver_OriginalsNotSaved_One" xml:space="preserve">
+    <value>The originals of {0} of {1} messages could not be saved.</value>
+    <comment>Save in the original format, question box: the first sentence when several messages were saved and none of the originals could be. {0} is how many could not be saved (1); {1} is how many were being saved. Translate it together with MessageSaver_TryAnotherFormat_One.</comment>
+  </data>
+  <data name="MessageSaver_OriginalsNotSaved_Other" xml:space="preserve">
+    <value>The originals of {0} of {1} messages could not be saved.</value>
+    <comment>Save in the original format, question box: as MessageSaver_OriginalsNotSaved_One, for more than one. Translate it together with MessageSaver_TryAnotherFormat_Other.</comment>
+  </data>
+  <data name="MessageSaver_OriginalsNotSavedOthersWere_One" xml:space="preserve">
+    <value>The originals of {0} of {1} messages could not be saved; the other {2} were.</value>
+    <comment>Save in the original format, question box: the first sentence when some originals were saved. {0} is how many could not be saved (1); {1} is how many were being saved; {2} is how many were saved. Translate it together with MessageSaver_TryAnotherFormat_One.</comment>
+  </data>
+  <data name="MessageSaver_OriginalsNotSavedOthersWere_Other" xml:space="preserve">
+    <value>The originals of {0} of {1} messages could not be saved; the other {2} were.</value>
+    <comment>Save in the original format, question box: as MessageSaver_OriginalsNotSavedOthersWere_One, for more than one that could not be saved. Translate it together with MessageSaver_TryAnotherFormat_Other.</comment>
+  </data>
+  <data name="MessageSaver_TryAnotherFormat_One" xml:space="preserve">
+    <value>You can save it as a text file, web page, or PDF instead. Choose another format?</value>
+    <comment>Save in the original format, question box: the last paragraph, when one original could not be saved. The box's buttons are Yes and No, which Windows labels in its own display language. Translate it together with MessageSaver_TryAnotherFormat_Other.</comment>
+  </data>
+  <data name="MessageSaver_TryAnotherFormat_Other" xml:space="preserve">
+    <value>You can save them as a text file, web page, or PDF instead. Choose another format?</value>
+    <comment>Save in the original format, question box: the last paragraph, when more than one original could not be saved. It leaves the number out. Translate it together with MessageSaveUi_Caption.</comment>
+  </data>
+  <data name="MessageSaver_SavedOne" xml:space="preserve">
+    <value>Saved {0} in {1}.</value>
+    <comment>Status line and spoken, after one message is saved. {0} is the file's name; {1} is the folder's name.</comment>
+  </data>
+  <data name="MessageSaver_SavedMany_One" xml:space="preserve">
+    <value>Saved {0} messages in {1}.</value>
+    <comment>Status line and spoken, after several messages are saved. {0} is how many (1); {1} is the folder's name.</comment>
+  </data>
+  <data name="MessageSaver_SavedMany_Other" xml:space="preserve">
+    <value>Saved {0} messages in {1}.</value>
+    <comment>Status line and spoken, after several messages are saved. {0} is how many; {1} is the folder's name.</comment>
+  </data>
+  <data name="MessageSaver_CouldNotSaveOne" xml:space="preserve">
+    <value>Could not save the message: {0}</value>
+    <comment>Status line and spoken, when one message could not be saved. {0} is the reason, a sentence ending in a period.</comment>
+  </data>
+  <data name="MessageSaver_CouldNotSaveMany_One" xml:space="preserve">
+    <value>Could not save the {0} messages: {1}</value>
+    <comment>Status line and spoken, when none of several messages could be saved. {0} is how many (1); {1} is the reason, a sentence ending in a period.</comment>
+  </data>
+  <data name="MessageSaver_CouldNotSaveMany_Other" xml:space="preserve">
+    <value>Could not save the {0} messages: {1}</value>
+    <comment>Status line and spoken, when none of several messages could be saved. {0} is how many; {1} is the reason, a sentence ending in a period.</comment>
+  </data>
+  <data name="MessageSaver_SavedSome_One" xml:space="preserve">
+    <value>Saved {0} of {1} messages in {2}.</value>
+    <comment>Status line and spoken, when only some messages could be saved: the first sentence. {0} is how many were saved (1); {1} is how many were being saved; {2} is the folder's name. MessageSaver_SomeNotSaved_One follows. Translate it together with MessageSaver_SomeNotSaved_One.</comment>
+  </data>
+  <data name="MessageSaver_SavedSome_Other" xml:space="preserve">
+    <value>Saved {0} of {1} messages in {2}.</value>
+    <comment>Status line and spoken, as MessageSaver_SavedSome_One. {0} is how many were saved. Translate it together with MessageSaver_SomeNotSaved_Other and MessageSaver_SavedSome_One.</comment>
+  </data>
+  <data name="MessageSaver_SomeNotSaved_One" xml:space="preserve">
+    <value>{0} could not be saved: {1}</value>
+    <comment>Status line and spoken, when only some messages could be saved: the second sentence, after MessageSaver_SavedSome_One. {0} is how many could not be saved (1); {1} is the reason, a sentence ending in a period. Translate it together with MessageSaver_SomeNotSaved_Other.</comment>
+  </data>
+  <data name="MessageSaver_SomeNotSaved_Other" xml:space="preserve">
+    <value>{0} could not be saved: {1}</value>
+    <comment>Status line and spoken, as MessageSaver_SomeNotSaved_One. {0} is how many could not be saved.</comment>
+  </data>
+  <data name="MessageSaver_UnknownError" xml:space="preserve">
+    <value>an unknown error</value>
+    <comment>Status line and spoken: the reason a message could not be saved when nothing more is known, after a colon in MessageSaver_CouldNotSaveOne and the others. Starts in lower case for that reason.</comment>
+  </data>
+  <data name="MessageSaveUi_SaveAsTitle" xml:space="preserve">
+    <value>Save As</value>
+    <comment>Save As: title of the Windows Save As dialog for one message. Use the words of the Save As command (MainWindow_SaveAsName).</comment>
+  </data>
+  <data name="MessageSaveUi_SaveManyTitle_One" xml:space="preserve">
+    <value>Save {0} Messages</value>
+    <comment>Save As with several messages chosen: title of the Windows save dialog. {0} is how many (1).</comment>
+  </data>
+  <data name="MessageSaveUi_SaveManyTitle_Other" xml:space="preserve">
+    <value>Save {0} Messages</value>
+    <comment>Save As with several messages chosen: title of the Windows save dialog. {0} is how many.</comment>
+  </data>
+  <data name="MessageSaveUi_EachUnderOwnName" xml:space="preserve">
+    <value>Each message is saved under its own name</value>
+    <comment>Save As with several messages chosen: put in the dialog's file name box, which is ignored, to say what will happen.</comment>
+  </data>
+  <data name="MessageSaveUi_Caption" xml:space="preserve">
+    <value>Save</value>
+    <comment>Save and Save As: title of the question boxes about copies already saved and about choosing another format.</comment>
+  </data>
+  <data name="MessageSaveUi_AlreadySaved_One" xml:space="preserve">
+    <value>{0} of these {1} messages are already saved in {2}.</value>
+    <comment>Save, question box: the first paragraph. {0} is how many are already saved (1); {1} is how many are being saved; {2} is the folder's name. Translate it together with MessageSaveUi_ReplaceQuestion.</comment>
+  </data>
+  <data name="MessageSaveUi_AlreadySaved_Other" xml:space="preserve">
+    <value>{0} of these {1} messages are already saved in {2}.</value>
+    <comment>Save, question box: as MessageSaveUi_AlreadySaved_One. {0} is how many are already saved. Translate it together with MessageSaveUi_AlreadySaved_One.</comment>
+  </data>
+  <data name="MessageSaveUi_ReplaceQuestion" xml:space="preserve">
+    <value>Replace the saved copies?</value>
+    <comment>Save, question box: the second paragraph, after MessageSaveUi_AlreadySaved_One. Translate it together with MessageSaveUi_ReplaceChoices.</comment>
+  </data>
+  <data name="MessageSaveUi_ReplaceChoices" xml:space="preserve">
+    <value>Yes replaces them. No keeps both, saving new copies beside them. Cancel saves nothing.</value>
+    <comment>Save, question box: the last paragraph. Yes, No and Cancel name the box's buttons, which Windows labels in its own display language; use the words Windows uses for them in your language. Translate it together with MessageSaveUi_Caption.</comment>
+  </data>
+  <data name="MessageSaveUi_PdfTimedOut" xml:space="preserve">
+    <value>The PDF took too long to make.</value>
+    <comment>Save as PDF: the reason it failed, after a colon in MessageSaver_CouldNotSaveOne and the others.</comment>
+  </data>
+  <data name="MessageSaveUi_PdfFailed" xml:space="preserve">
+    <value>The PDF could not be made.</value>
+    <comment>Save as PDF: the reason it failed, after a colon in MessageSaver_CouldNotSaveOne and the others.</comment>
+  </data>
+  <data name="MessageSaveUi_PrinterTimedOut" xml:space="preserve">
+    <value>The printer took too long to respond.</value>
+    <comment>Print: the reason it failed, in MessageSaver_CouldNotPrint.</comment>
+  </data>
+  <data name="MessageSaveUi_PrinterUnavailable" xml:space="preserve">
+    <value>The printer is not available.</value>
+    <comment>Print: the reason it failed, in MessageSaver_CouldNotPrint.</comment>
+  </data>
+  <data name="MessageSaveUi_PrinterError" xml:space="preserve">
+    <value>The printer reported an error.</value>
+    <comment>Print: the reason it failed, in MessageSaver_CouldNotPrint.</comment>
+  </data>
+  <data name="MessageSaveUi_LayoutFailed" xml:space="preserve">
+    <value>The page could not be laid out ({0}).</value>
+    <comment>Save as PDF and Print: the reason it failed. {0} is a technical error name from the browser engine, such as ConnectionAborted; it is not translated.</comment>
+  </data>
+  <data name="MessageSaveUi_LayoutTimedOut" xml:space="preserve">
+    <value>The page took too long to lay out.</value>
+    <comment>Save as PDF and Print: the reason it failed.</comment>
+  </data>
+  <data name="MessageSaveFormat_Eml" xml:space="preserve">
+    <value>Email message</value>
+    <comment>Save As: a file type in the dialog's type list, before its extension (.eml); also in Settings, the save format list. The message exactly as the server holds it.</comment>
+  </data>
+  <data name="MessageSaveFormat_Text" xml:space="preserve">
+    <value>Text file</value>
+    <comment>Save As: a file type in the dialog's type list, before its extension (.txt); also in Settings, the save format list.</comment>
+  </data>
+  <data name="MessageSaveFormat_Html" xml:space="preserve">
+    <value>Web page</value>
+    <comment>Save As: a file type in the dialog's type list, before its extension (.html); also in Settings, the save format list.</comment>
+  </data>
+  <data name="MessageSaveFormat_Pdf" xml:space="preserve">
+    <value>PDF</value>
+    <comment>Save As: a file type in the dialog's type list, before its extension (.pdf); also in Settings, the save format list.</comment>
+  </data>
+  <data name="RowField_LabelFlag" xml:space="preserve">
+    <value>Flag</value>
+    <comment>Message list rows: the label said before the flag's name while Speak field labels is on ("Flag: Follow up"). Translate it together with RowSpeech_Messages_Other: the words of one row are one language.</comment>
+  </data>
+  <data name="RowField_LabelStatus" xml:space="preserve">
+    <value>Status</value>
+    <comment>Message list rows: the label said before the read status word while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelAttachments" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Message list rows: the label of the attachments field (shown in Message List Fields as the field's Spoken as word only while labels are on). Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelFrom" xml:space="preserve">
+    <value>From</value>
+    <comment>Message list rows: the label said before the sender while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelSubject" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Message list rows: the label said before the subject while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelPreview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>Message list rows: the label said before the start of the message while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelDate" xml:space="preserve">
+    <value>Date</value>
+    <comment>Message list rows: the label said before the date while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelReadState" xml:space="preserve">
+    <value>Read state</value>
+    <comment>Message list rows: the label of the unread field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelReplied" xml:space="preserve">
+    <value>Replied</value>
+    <comment>Message list rows: the label of the replied field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelForwarded" xml:space="preserve">
+    <value>Forwarded</value>
+    <comment>Message list rows: the label of the forwarded field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelTo" xml:space="preserve">
+    <value>To</value>
+    <comment>Message list rows: the label said before the recipients while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelFolder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>Message list rows: the label said before the folder a message is in while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelMailingList" xml:space="preserve">
+    <value>Mailing list</value>
+    <comment>Message list rows: the label of the mailing list field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelWatched" xml:space="preserve">
+    <value>Watched</value>
+    <comment>Message list rows: the label of the watched field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelCount" xml:space="preserve">
+    <value>Count</value>
+    <comment>Conversation and sender group rows: the label of the message count field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelUnread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Conversation and sender group rows: the label of the unread fields. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_LabelNewestSubject" xml:space="preserve">
+    <value>Newest subject</value>
+    <comment>Sender group rows: the label said before the newest message's subject while Speak field labels is on. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordAttachments" xml:space="preserve">
+    <value>attachments</value>
+    <comment>Message list rows: said for a message with attachments. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordUnread" xml:space="preserve">
+    <value>unread</value>
+    <comment>Message list rows: said for an unread message, by the unread field and the read status field. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordRead" xml:space="preserve">
+    <value>read</value>
+    <comment>Message list rows: said for a read message, by the read status field, and by the unread field when set to speak always. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordReplied" xml:space="preserve">
+    <value>replied</value>
+    <comment>Message list rows: said for a message replied to. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordNotReplied" xml:space="preserve">
+    <value>not replied</value>
+    <comment>Message list rows: said for a message not replied to, when the replied field is set to speak always. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordForwarded" xml:space="preserve">
+    <value>forwarded</value>
+    <comment>Message list rows: said for a forwarded message. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordNotForwarded" xml:space="preserve">
+    <value>not forwarded</value>
+    <comment>Message list rows: said for a message not forwarded, when the forwarded field is set to speak always. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordMailingList" xml:space="preserve">
+    <value>mailing list</value>
+    <comment>Message list rows: said for a message from a mailing list. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordWatched" xml:space="preserve">
+    <value>watched</value>
+    <comment>Message list rows: said for a message in a watched conversation. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_WordHasUnread" xml:space="preserve">
+    <value>Has unread</value>
+    <comment>Conversation and sender group rows: said for a group with unread mail. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_UnitMessages" xml:space="preserve">
+    <value>messages</value>
+    <comment>Message List Fields window: the shipped word of the message count field, shown in its Spoken as box. Use the word in RowSpeech_Messages_Other. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowField_UnitUnread" xml:space="preserve">
+    <value>unread</value>
+    <comment>Message List Fields window: the shipped word of the unread count fields, shown in their Spoken as box. Use the word in RowSpeech_Unread_Other. Translate it together with RowSpeech_Unread_Other.</comment>
+  </data>
+  <data name="RowSpeech_Messages_One" xml:space="preserve">
+    <value>{0} message</value>
+    <comment>Conversation and sender group rows: how many messages the group holds (1). A word the user chooses in Message List Fields replaces the whole phrase's word. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="RowSpeech_Messages_Other" xml:space="preserve">
+    <value>{0} messages</value>
+    <comment>Conversation and sender group rows: how many messages the group holds. Translate it together with RowSpeech_Unread_Other, MailMessage_StatusNew and Outbox_Waiting.</comment>
+  </data>
+  <data name="RowSpeech_Unread_One" xml:space="preserve">
+    <value>{0} unread</value>
+    <comment>Conversation and sender group rows: how many messages in the group are unread (1). Translate it together with RowSpeech_Unread_Other.</comment>
+  </data>
+  <data name="RowSpeech_Unread_Other" xml:space="preserve">
+    <value>{0} unread</value>
+    <comment>Conversation and sender group rows: how many messages in the group are unread. Translate it together with RowSpeech_UnreadOfTotal_Other.</comment>
+  </data>
+  <data name="RowSpeech_UnreadOfTotal_One" xml:space="preserve">
+    <value>{0} of {1} unread</value>
+    <comment>Conversation and sender group rows: how many of the group's messages are unread. {0} is the unread count (1); {1} is all the messages. Translate it together with RowSpeech_UnreadOfTotal_Other.</comment>
+  </data>
+  <data name="RowSpeech_UnreadOfTotal_Other" xml:space="preserve">
+    <value>{0} of {1} unread</value>
+    <comment>Conversation and sender group rows: as RowSpeech_UnreadOfTotal_One. {0} is the unread count. Translate it together with RowSpeech_OfTotal_Other.</comment>
+  </data>
+  <data name="RowSpeech_OfTotal_One" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Conversation and sender group rows: RowSpeech_UnreadOfTotal_One without its word, when the user chose their own word in Message List Fields; their word follows. {0} is the unread count (1). Translate it together with RowSpeech_OfTotal_Other.</comment>
+  </data>
+  <data name="RowSpeech_OfTotal_Other" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Conversation and sender group rows: as RowSpeech_OfTotal_One. {0} is the unread count. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="MailMessage_StatusReplied" xml:space="preserve">
+    <value>Replied</value>
+    <comment>Message list, Status column: shown for a message replied to and not flagged. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="MailMessage_StatusForwarded" xml:space="preserve">
+    <value>Fwd</value>
+    <comment>Message list, Status column: shown for a forwarded message, short for Forwarded. Keep it short. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="MailMessage_StatusNew" xml:space="preserve">
+    <value>New</value>
+    <comment>Message list, Status column: shown for an unread message. Translate it together with MailMessage_StatusReplied and MailMessage_StatusForwarded.</comment>
+  </data>
+  <data name="MailMessage_Fallback" xml:space="preserve">
+    <value>Message</value>
+    <comment>Message list: screen reader name of a message row only when its spoken fields have nothing to say and it has no sender or subject.</comment>
+  </data>
+  <data name="ConversationGroup_Fallback" xml:space="preserve">
+    <value>Conversation</value>
+    <comment>Message list, Conversations view: screen reader name of a conversation row only when its spoken fields have nothing to say and it has no subject.</comment>
+  </data>
+  <data name="SenderGroup_Fallback" xml:space="preserve">
+    <value>Group</value>
+    <comment>Message list, From and To views: screen reader name of a group row only when its spoken fields have nothing to say and it has no name.</comment>
+  </data>
+  <data name="Outbox_AwaitingSignIn" xml:space="preserve">
+    <value>Waiting for its account to be signed in</value>
+    <comment>Message list, Outbox folder: a row's state, in its subject (MainVmParts_OutboxRowSubject) and preview. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_Failed" xml:space="preserve">
+    <value>Failed</value>
+    <comment>Message list, Outbox folder: a row's state when sending failed and no reason is known. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_FailedReason" xml:space="preserve">
+    <value>Failed: {0}</value>
+    <comment>Message list, Outbox folder: a row's state when sending failed. {0} is the reason. Translate it together with Outbox_Failed.</comment>
+  </data>
+  <data name="Outbox_Sending" xml:space="preserve">
+    <value>Sending…</value>
+    <comment>Message list, Outbox folder: a row's state while it is sent. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_UploadingDraft" xml:space="preserve">
+    <value>Uploading draft…</value>
+    <comment>Message list, Outbox folder: a row's state while the draft is uploaded to the account's Drafts folder. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_WaitingToSend" xml:space="preserve">
+    <value>Waiting to send</value>
+    <comment>Message list, Outbox folder: a row's state while it waits to be sent. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_WaitingToUploadDraft" xml:space="preserve">
+    <value>Waiting to upload draft</value>
+    <comment>Message list, Outbox folder: a row's state while a draft waits to be uploaded. Translate it together with RowSpeech_Messages_Other.</comment>
+  </data>
+  <data name="Outbox_Waiting" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>Message list, Outbox folder: a row's state when nothing more is known. Translate it together with Outbox_WaitingToSend.</comment>
+  </data>
+  <data name="Folder_NameUnread_One" xml:space="preserve">
+    <value>{1}, {0} unread</value>
+    <comment>Folder tree and folder pickers: screen reader name of a folder with unread mail. {1} is the folder's name; {0} is how many messages are unread (1). Translate it together with Folder_NameUnread_Other.</comment>
+  </data>
+  <data name="Folder_NameUnread_Other" xml:space="preserve">
+    <value>{1}, {0} unread</value>
+    <comment>Folder tree and folder pickers: screen reader name of a folder with unread mail. {1} is the folder's name; {0} is how many messages are unread.</comment>
+  </data>
+  <data name="Folder_NameWaiting_One" xml:space="preserve">
+    <value>{1}, {0} waiting</value>
+    <comment>Folder tree: screen reader name of the Outbox with mail waiting to be sent. {1} is the folder's name; {0} is how many messages are waiting (1). Translate it together with Folder_NameWaiting_Other.</comment>
+  </data>
+  <data name="Folder_NameWaiting_Other" xml:space="preserve">
+    <value>{1}, {0} waiting</value>
+    <comment>Folder tree: screen reader name of the Outbox with mail waiting to be sent. {1} is the folder's name; {0} is how many messages are waiting. Translate it together with Folder_NameUnread_Other.</comment>
+  </data>
+  <data name="Folder_NameDefaultCalendar" xml:space="preserve">
+    <value>{0}, default calendar</value>
+    <comment>Calendar list: screen reader name of the calendar new appointments go on. {0} is its name. The visible text is Folder_DefaultCalendarMarker.</comment>
+  </data>
+  <data name="Folder_NameSharedMailbox" xml:space="preserve">
+    <value>{0}, shared mailbox</value>
+    <comment>Folder tree: screen reader name of a shared mailbox's node. {0} is its name. Translate it together with Folder_NameUnread_Other.</comment>
+  </data>
+  <data name="Folder_DefaultCalendarMarker" xml:space="preserve">
+    <value>(default)</value>
+    <comment>Calendar list: shown after the name of the calendar new appointments go on.</comment>
+  </data>
+  <data name="Folder_StatusUnread_One" xml:space="preserve">
+    <value>{0} unread</value>
+    <comment>Folder tree: the status a screen reader may read after a folder's name. {0} is how many messages are unread (1). Use the same words as Folder_NameUnread_One for the count.</comment>
+  </data>
+  <data name="Folder_StatusUnread_Other" xml:space="preserve">
+    <value>{0} unread</value>
+    <comment>Folder tree: the status a screen reader may read after a folder's name. {0} is how many messages are unread. Use the same words as Folder_NameUnread_Other for the count.</comment>
+  </data>
+  <data name="Folder_StatusWaiting_One" xml:space="preserve">
+    <value>{0} waiting</value>
+    <comment>Folder tree: the status a screen reader may read after the Outbox's name. {0} is how many messages are waiting to be sent (1). Use the same words as Folder_NameWaiting_One for the count.</comment>
+  </data>
+  <data name="Folder_StatusWaiting_Other" xml:space="preserve">
+    <value>{0} waiting</value>
+    <comment>Folder tree: the status a screen reader may read after the Outbox's name. {0} is how many messages are waiting to be sent. Use the same words as Folder_NameWaiting_Other for the count.</comment>
+  </data>
+  <data name="Account_StatusDisconnected" xml:space="preserve">
+    <value>Disconnected</value>
+    <comment>Main window, account list: shown under an account's name when it is not connected, and as its tooltip.</comment>
+  </data>
+  <data name="Account_StatusConnected" xml:space="preserve">
+    <value>Connected</value>
+    <comment>Main window, account list: shown under an account's name when it is connected and has no unread mail, and as its tooltip.</comment>
+  </data>
+  <data name="Account_StatusConnectedUnread_One" xml:space="preserve">
+    <value>Connected — {0:N0} unread</value>
+    <comment>Main window, account list: shown under an account's name when it is connected, and as its tooltip. {0} is how much mail is unread in all its folders (1). Translate it together with Account_StatusConnectedUnread_Other.</comment>
+  </data>
+  <data name="Account_StatusConnectedUnread_Other" xml:space="preserve">
+    <value>Connected — {0:N0} unread</value>
+    <comment>Main window, account list: shown under an account's name when it is connected, and as its tooltip. {0} is how much mail is unread in all its folders.</comment>
+  </data>
+  <data name="Account_NameDisconnected" xml:space="preserve">
+    <value>{0}, disconnected</value>
+    <comment>Main window, account list: screen reader name of an account that is not connected. {0} is the account's name. The visible text is Account_StatusDisconnected.</comment>
+  </data>
+  <data name="Account_NameSharedDisconnected" xml:space="preserve">
+    <value>{0}, shared mailbox, disconnected</value>
+    <comment>Main window, account list: screen reader name of a shared mailbox that is not connected. {0} is its name. The visible text is Account_StatusDisconnected.</comment>
+  </data>
+  <data name="Account_NameConnected" xml:space="preserve">
+    <value>{0}, connected</value>
+    <comment>Main window, account list: screen reader name of a connected account with no unread mail. {0} is the account's name. The visible text is Account_StatusConnected.</comment>
+  </data>
+  <data name="Account_NameSharedConnected" xml:space="preserve">
+    <value>{0}, shared mailbox, connected</value>
+    <comment>Main window, account list: screen reader name of a connected shared mailbox with no unread mail. {0} is its name. The visible text is Account_StatusConnected.</comment>
+  </data>
+  <data name="Account_NameConnectedUnread_One" xml:space="preserve">
+    <value>{1}, connected, {0} unread</value>
+    <comment>Main window, account list: screen reader name of a connected account. {1} is the account's name; {0} is how much mail is unread in all its folders (1). The visible text is Account_StatusConnectedUnread_One.</comment>
+  </data>
+  <data name="Account_NameConnectedUnread_Other" xml:space="preserve">
+    <value>{1}, connected, {0} unread</value>
+    <comment>Main window, account list: screen reader name of a connected account. {1} is the account's name; {0} is how much mail is unread in all its folders. The visible text is Account_StatusConnectedUnread_Other.</comment>
+  </data>
+  <data name="Account_NameSharedConnectedUnread_One" xml:space="preserve">
+    <value>{1}, shared mailbox, connected, {0} unread</value>
+    <comment>Main window, account list: screen reader name of a connected shared mailbox. {1} is its name; {0} is how much mail is unread in it (1). The visible text is Account_StatusConnectedUnread_One.</comment>
+  </data>
+  <data name="Account_NameSharedConnectedUnread_Other" xml:space="preserve">
+    <value>{1}, shared mailbox, connected, {0} unread</value>
+    <comment>Main window, account list: screen reader name of a connected shared mailbox. {1} is its name; {0} is how much mail is unread in it. The visible text is Account_StatusConnectedUnread_Other.</comment>
+  </data>
+  <data name="MessageTab_Untitled" xml:space="preserve">
+    <value>Untitled</value>
+    <comment>Main window, Tab mode: the title of a message's tab when the message has no subject at all.</comment>
+  </data>
+  <data name="MessageListTab_Title" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Main window, Tab mode: the title of the first tab, which shows the message list. Translate it together with MessageListTab_Tooltip.</comment>
+  </data>
+  <data name="MessageListTab_Tooltip" xml:space="preserve">
+    <value>Message list</value>
+    <comment>Main window, Tab mode: the tooltip of the first tab, which shows the message list.</comment>
+  </data>
+  <data name="Toast_NewMessages_One" xml:space="preserve">
+    <value>{0} new messages</value>
+    <comment>Windows notification for new mail: the first line when more than one message arrived for an account; the account's name follows on the next line. {0} is how many (1).</comment>
+  </data>
+  <data name="Toast_NewMessages_Other" xml:space="preserve">
+    <value>{0} new messages</value>
+    <comment>Windows notification for new mail: the first line when more than one message arrived for an account; the account's name follows on the next line. {0} is how many.</comment>
+  </data>
+  <data name="Toast_Watched" xml:space="preserve">
+    <value>Watched: {0}</value>
+    <comment>Windows notification for a reply in a watched conversation: the first line. {0} is the conversation's subject.</comment>
+  </data>
+  <data name="Toast_NewWatched_One" xml:space="preserve">
+    <value>{0} new in watched conversations</value>
+    <comment>Windows notification for replies in watched conversations: the first line when more than one arrived for an account. {0} is how many (1).</comment>
+  </data>
+  <data name="Toast_NewWatched_Other" xml:space="preserve">
+    <value>{0} new in watched conversations</value>
+    <comment>Windows notification for replies in watched conversations: the first line when more than one arrived for an account. {0} is how many.</comment>
   </data>
 </root>

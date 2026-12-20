@@ -622,8 +622,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(cfg.StartupFolder))
             return Strings.MainVm_NoStartupFolder;
 
-        var previous = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel)
-            ? cfg.StartupFolder : cfg.StartupFolderLabel;
+        var previous = StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
         cfg.StartupFolder        = string.Empty;
         cfg.StartupFolderAccount = string.Empty;
         cfg.StartupFolderLabel   = string.Empty;
@@ -3338,7 +3337,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var key = cfg.StartupFolder;
         if (string.IsNullOrWhiteSpace(key)) return null;    // empty == All Mail, the default
 
-        var label = string.IsNullOrWhiteSpace(cfg.StartupFolderLabel) ? key : cfg.StartupFolderLabel;
+        var label = StartupFolderMigration.ShownLabel(key, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
 
         // A real folder on a specific account.
         if (!string.IsNullOrWhiteSpace(cfg.StartupFolderAccount))

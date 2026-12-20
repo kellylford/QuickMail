@@ -404,9 +404,11 @@ public partial class SettingsViewModel : ObservableObject
     public Func<MailFolderModel?>? PickStartupFolderRequested { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupFolderDisplay))]
     private string _startupFolder = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupFolderDisplay))]
     private string _startupFolderAccount = string.Empty;
 
     /// <summary>Read-only text of the current choice. "All Mail" stands for "nothing configured",
@@ -416,7 +418,8 @@ public partial class SettingsViewModel : ObservableObject
     private string _startupFolderLabel = string.Empty;
 
     public string StartupFolderDisplay =>
-        string.IsNullOrWhiteSpace(StartupFolderLabel) ? Strings.MainVm_AllMail : StartupFolderLabel;
+        string.IsNullOrWhiteSpace(StartupFolder) ? Strings.MainVm_AllMail
+        : StartupFolderMigration.ShownLabel(StartupFolder, StartupFolderAccount, StartupFolderLabel);
 
     [RelayCommand]
     private void ChooseStartupFolder()

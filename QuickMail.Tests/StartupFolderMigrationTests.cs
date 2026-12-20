@@ -49,8 +49,11 @@ public class StartupFolderMigrationTests
         Assert.True(StartupFolderMigration.ApplyToConfig(cfg, Views(VirtualView("AllInboxes"))));
 
         Assert.Equal("AllInboxes", cfg.StartupFolder);
-        Assert.Equal("All Inboxes", cfg.StartupFolderLabel);
+        // No worded label is stored (#1313): it is worded when shown, in that run's language.
+        Assert.Equal(string.Empty, cfg.StartupFolderLabel);
         Assert.Equal(string.Empty, cfg.StartupFolderAccount);
+        Assert.Equal("All Inboxes", WindowSourceScan.InUiCulture("en-US", () =>
+            StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel)));
     }
 
     [Fact]

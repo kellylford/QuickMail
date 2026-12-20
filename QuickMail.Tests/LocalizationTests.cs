@@ -376,8 +376,10 @@ public class LocalizationTests
         // translated without the rest gives a control that speaks one language and shows another.
         // The localized XAML pairs them where it sets them (XamlLabelNamePairs). A string set from
         // code, such as a button's text from the view model, is paired by its comment: "The visible
-        // text is X", "Use the same words as X", "Its heading is X" or "HelpText for the control
-        // labeled X", where X is one key or a list ("X, Y and Z", "X or Y").
+        // text is X", "Use the same words as X", "Its heading is X", "HelpText for the control
+        // labeled X" or, for strings code puts together into one name or one box (the words of a
+        // list row, the paragraphs of a message box), "Translate it together with X", where X is
+        // one key or a list ("X, Y and Z", "X or Y").
         var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
         var (fromComments, unknown) = CommentPairs();
         // A key misspelled in a comment would pair nothing and pass; say so instead.
@@ -396,6 +398,7 @@ public class LocalizationTests
             (nameof(Strings.MainWindow_SyncRangeName), nameof(Strings.MainVm_SyncAll)),                     // visible text comment, last of a list
             (nameof(Strings.MainWindow_SearchMessagesName), nameof(Strings.MainWindow_SearchTheMessagesInThisFolderTip)), // XAML plain ToolTip
             (nameof(Strings.MainWindow_DeleteMessageName), nameof(Strings.MainWindow_DeleteTip)),            // XAML CommandShortcut.ToolTip
+            (nameof(Strings.RowField_WordUnread), nameof(Strings.RowSpeech_Messages_Other)),                // "together with" comment
             (nameof(Strings.Settings_ReadingPaneName), nameof(Strings.Settings_OpensMessagesInTheReadingPaneHelp)), // XAML HelpText
         ];
         foreach (var pair in known)
@@ -419,7 +422,7 @@ public class LocalizationTests
     private const string CommentKey = @"[A-Za-z0-9]+_\w+";
 
     private static readonly System.Text.RegularExpressions.Regex PairingComment = new(
-        $@"(?:same words as|visible text is|heading is|HelpText for the control labeled) ({CommentKey}(?:(?:,? and |,? or |, ){CommentKey})*)",
+        $@"(?:same words as|visible text is|heading is|HelpText for the control labeled|together with) ({CommentKey}(?:(?:,? and |,? or |, ){CommentKey})*)",
         System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // The pairs the English comments name, and every key they name that Strings.resx lacks.

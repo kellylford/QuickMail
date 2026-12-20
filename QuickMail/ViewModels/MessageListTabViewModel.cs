@@ -13,8 +13,8 @@ public sealed class MessageListTabViewModel : TabSessionViewModel
         : base(new TabSessionModel
         {
             Kind     = TabKind.MessageList,
-            Title    = "Messages",
-            Tooltip  = "Message list",
+            Title    = Resources.Strings.MessageListTab_Title,
+            Tooltip  = Resources.Strings.MessageListTab_Tooltip,
             CanClose = false,
         })
     {

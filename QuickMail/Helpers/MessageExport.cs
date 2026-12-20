@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using MimeKit;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Helpers;
@@ -71,7 +72,8 @@ public static class MessageExport
     public static string BuildFileName(MailMessageSummary message, MessageSaveFormat format)
     {
         var subject = Clip(CleanForFileName(message.Subject), MaxSubjectChars);
-        if (subject.Length == 0) subject = "No subject";
+        // In the UI language, like the labels inside the file: the name of a document the user keeps.
+        if (subject.Length == 0) subject = CleanForFileName(Strings.MessageExport_NoSubjectFileName);
 
         var sender = Clip(CleanForFileName(SenderName(message.From)), MaxSenderChars);
         var date   = message.Date == default
@@ -168,51 +170,58 @@ public static class MessageExport
     /// The human-readable details every saved copy leads with, in reading order. Only fields with a
     /// value appear — no "Cc: (none)". Labels are words a person would use, not header names.
     /// </summary>
-    public static IReadOnlyList<(string Label, string Value)> BuildDetails(MailMessageDetail detail, MessageSaveContext context)
+    public static IReadOnlyList<(string Label, string Value)> BuildDetails(MailMessageDetail detail, MessageSaveContext context) =>
+        DetailRows(detail, context).Select(r => (r.Label, r.Value)).ToList();
+
+    // The details with the subject row marked, so the web page can leave it out of the table (it is
+    // the heading) without comparing a label that is now in the UI language.
+    private static List<(string Label, string Value, bool IsSubject)> DetailRows(MailMessageDetail detail, MessageSaveContext context)
     {
-        var rows = new List<(string, string)>();
-        void Add(string label, string? value)
+        var rows = new List<(string, string, bool)>();
+        void Add(string label, string? value, bool isSubject = false)
         {
-            if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value.Trim()));
+            if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value.Trim(), isSubject));
         }
 
-        Add("Subject", string.IsNullOrWhiteSpace(detail.Subject) ? "(no subject)" : detail.Subject);
-        Add("From", detail.From);
+        Add(Strings.PropertiesVm_Subject, SubjectDisplay.Of(detail.Subject), isSubject: true);
+        Add(Strings.PropertiesVm_From, detail.From);
         if (!string.Equals(detail.ReplyTo?.Trim(), detail.From?.Trim(), StringComparison.OrdinalIgnoreCase))
-            Add("Reply to", detail.ReplyTo);
-        Add("To", detail.To);
-        Add("Cc", detail.Cc);
-        if (detail.Date != default) Add("Date", FormatDate(detail.Date));
+            Add(Strings.MessageExport_ReplyTo, detail.ReplyTo);
+        Add(Strings.PropertiesVm_To, detail.To);
+        Add(Strings.PropertiesVm_Cc, detail.Cc);
+        if (detail.Date != default) Add(Strings.PropertiesVm_Date, FormatDate(detail.Date));
 
         if (detail.CalendarInvite is { } invite)
         {
-            Add("Invitation", invite.Summary);
-            Add("When", FormatInviteTime(invite));
-            Add("Where", invite.Location);
-            Add("Organizer", !string.IsNullOrWhiteSpace(invite.OrganizerName) ? invite.OrganizerName : invite.Organizer);
+            Add(Strings.MessageExport_Invitation, invite.Summary);
+            Add(Strings.MessageExport_When, FormatInviteTime(invite));
+            Add(Strings.MessageExport_Where, invite.Location);
+            Add(Strings.MessageExport_Organizer, !string.IsNullOrWhiteSpace(invite.OrganizerName) ? invite.OrganizerName : invite.Organizer);
         }
 
-        Add("Account", context.AccountLabel);
-        Add("Folder", context.FolderPath);
-        Add("Status", StatusText(detail, context.FlagName));
+        Add(Strings.PropertiesVm_Account, context.AccountLabel);
+        Add(Strings.PropertiesVm_Folder, context.FolderPath);
+        Add(Strings.PropertiesVm_Status, StatusText(detail, context.FlagName));
 
         if (detail.Attachments.Count > 0)
-            Add(detail.Attachments.Count == 1 ? "Attachment" : $"Attachments ({detail.Attachments.Count})",
+            Add(StringsHelper.Count(detail.Attachments.Count, Strings.MessageExport_Attachments_One, Strings.MessageExport_Attachments_Other),
                 string.Join(", ", detail.Attachments.Select(a =>
-                    $"{(string.IsNullOrWhiteSpace(a.FileName) ? "unnamed attachment" : a.FileName)} ({a.FileSizeDisplay})")));
+                    $"{(string.IsNullOrWhiteSpace(a.FileName) ? Strings.MessageExport_UnnamedAttachment : a.FileName)} ({a.FileSizeDisplay})")));
 
-        Add("Saved", $"{FormatDate(context.SavedAt)}, from QuickMail");
+        Add(Strings.MessageExport_Saved, StringsHelper.Format(Strings.MessageExport_SavedValue, FormatDate(context.SavedAt)));
         return rows;
     }
 
     /// <summary>"Read, flagged (Follow up), replied, forwarded" — the state a person would describe.</summary>
     internal static string StatusText(MailMessageSummary message, string? flagName)
     {
-        var parts = new List<string> { message.IsRead ? "Read" : "Unread" };
+        var parts = new List<string> { message.IsRead ? Strings.PropertiesVm_StatusRead : Strings.PropertiesVm_StatusUnread };
         if (message.IsFlagged)
-            parts.Add(string.IsNullOrWhiteSpace(flagName) ? "flagged" : $"flagged ({flagName})");
-        if (message.IsReplied)   parts.Add("replied");
-        if (message.IsForwarded) parts.Add("forwarded");
+            parts.Add(string.IsNullOrWhiteSpace(flagName)
+                ? Strings.MessageExport_StatusFlagged
+                : StringsHelper.Format(Strings.MessageExport_StatusFlaggedAs, flagName));
+        if (message.IsReplied)   parts.Add(Strings.MessageExport_StatusReplied);
+        if (message.IsForwarded) parts.Add(Strings.MessageExport_StatusForwarded);
         return string.Join(", ", parts);
     }
 
@@ -226,12 +235,12 @@ public static class MessageExport
     private static string? FormatInviteTime(IcsModel invite)
     {
         if (invite.StartTime is not { } start) return null;
-        if (invite.IsAllDay) return start.ToString("D", CultureInfo.CurrentCulture) + ", all day";
+        if (invite.IsAllDay) return StringsHelper.Format(Strings.MessageExport_InviteAllDay, start.ToString("D", CultureInfo.CurrentCulture));
         var text = $"{start.ToString("D", CultureInfo.CurrentCulture)} {start.ToString("t", CultureInfo.CurrentCulture)}";
         if (invite.EndTime is { } end)
-            text += end.Date == start.Date
-                ? $" to {end.ToString("t", CultureInfo.CurrentCulture)}"
-                : $" to {end.ToString("D", CultureInfo.CurrentCulture)} {end.ToString("t", CultureInfo.CurrentCulture)}";
+            text = StringsHelper.Format(Strings.MessageExport_InviteRange, text, end.Date == start.Date
+                ? end.ToString("t", CultureInfo.CurrentCulture)
+                : $"{end.ToString("D", CultureInfo.CurrentCulture)} {end.ToString("t", CultureInfo.CurrentCulture)}");
         return text;
     }
 
@@ -252,7 +261,7 @@ public static class MessageExport
 
         var (body, derived) = PlainBody(detail);
         if (derived)
-            sb.Append("[This message has no plain-text version. This is text extracted from its formatted version.]\r\n\r\n");
+            sb.Append('[').Append(Strings.MessageExport_NoPlainTextNote).Append("]\r\n\r\n");
         sb.Append(NormalizeNewlines(body));
         if (!body.EndsWith('\n')) sb.Append("\r\n");
         return sb.ToString();
@@ -305,6 +314,13 @@ public static class MessageExport
     /// <para>Sender HTML that cannot be sanitized in time falls back to the plain-text body, with a
     /// note, rather than writing a partially stripped document (the reading pane's own rule).</para>
     /// </summary>
+    /// <summary>
+    /// The <c>lang</c> of a saved page: the language its labels and notes are shown in (en when
+    /// QuickMail falls back to English), not the Windows language.
+    /// </summary>
+    internal static string ShownLanguage =>
+        StringsHelper.ShownLanguage(CultureInfo.CurrentUICulture, UiLanguage.Available);
+
     /// <summary>Most characters of picture data one saved page carries: about 60 MB of pictures.</summary>
     internal const long MaxPicturePageChars = 80L * 1024 * 1024;
 
@@ -312,7 +328,7 @@ public static class MessageExport
         SavedPictures? pictures = null, long maxPictureChars = MaxPicturePageChars)
     {
         var e = (Func<string?, string>)(s => WebUtility.HtmlEncode(s ?? string.Empty));
-        var title = string.IsNullOrWhiteSpace(detail.Subject) ? "(no subject)" : detail.Subject.Trim();
+        var title = SubjectDisplay.Of(detail.Subject).Trim();
 
         // Each picture is encoded once, however often the message shows it, and the pictures
         // written into one page stop at MaxPicturePageChars: a message repeating one large picture
@@ -346,7 +362,8 @@ public static class MessageExport
             : MessageBodyHtmlBuilder.StrictCspContent;
 
         var sb = new StringBuilder();
-        sb.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">");
+        // The page's own words (the labels, the notes) are in the language QuickMail is shown in.
+        sb.Append("<!DOCTYPE html><html lang=\"").Append(e(ShownLanguage)).Append("\"><head><meta charset=\"utf-8\">");
         sb.Append("<meta http-equiv=\"Content-Security-Policy\" content=\"")
           .Append(csp).Append("\">");
         sb.Append("<meta name=\"referrer\" content=\"no-referrer\">");
@@ -372,10 +389,11 @@ public static class MessageExport
           .Append("</style></head><body>");
 
         sb.Append("<header><h1><bdi>").Append(e(OneLine(title))).Append("</bdi></h1>");
-        sb.Append("<table class=\"qm-details\"><caption style=\"position:absolute;left:-10000px\">Message details</caption><tbody>");
-        foreach (var (label, value) in BuildDetails(detail, context))
+        sb.Append("<table class=\"qm-details\"><caption style=\"position:absolute;left:-10000px\">")
+          .Append(e(Strings.MessageExport_DetailsCaption)).Append("</caption><tbody>");
+        foreach (var (label, value, isSubject) in DetailRows(detail, context))
         {
-            if (label == "Subject") continue;   // it is the heading
+            if (isSubject) continue;   // it is the heading
             // <bdi>: a value's own text direction cannot spill into the row around it.
             sb.Append("<tr><th scope=\"row\">").Append(e(label)).Append("</th><td><bdi>")
               .Append(e(OneLine(value))).Append("</bdi></td></tr>");
@@ -391,9 +409,9 @@ public static class MessageExport
             var (text, derived) = PlainBody(detail);
             var fellBack = !string.IsNullOrWhiteSpace(detail.HtmlBody);
             if (fellBack)
-                sb.Append("<p class=\"qm-note\">This message's formatting could not be kept, so this is its text.</p>");
+                sb.Append("<p class=\"qm-note\">").Append(e(Strings.MessageExport_FormattingLostNote)).Append("</p>");
             else if (derived)
-                sb.Append("<p class=\"qm-note\">This message has no plain-text version. This is text extracted from its formatted version.</p>");
+                sb.Append("<p class=\"qm-note\">").Append(e(Strings.MessageExport_NoPlainTextNote)).Append("</p>");
             sb.Append("<div class=\"qm-plain\">")
               .Append(MessageBodyHtmlBuilder.LinkifyPlainText(text ?? string.Empty))
               .Append("</div>");
