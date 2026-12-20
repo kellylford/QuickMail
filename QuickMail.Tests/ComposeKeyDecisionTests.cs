@@ -46,32 +46,75 @@ public class ComposeKeyDecisionTests
         Assert.Equal(Buttons, ComposeFocusCycle.Next(null, forward: false, toolbarShown: false));
     }
 
+    private const ModifierKeys CtrlShift = ModifierKeys.Control | ModifierKeys.Shift;
+
+    // Left and Right move along the toolbar with no modifier, Ctrl, Shift or both, from a closed
+    // combo box and from a button alike.
     [Theory]
-    [InlineData(Key.Left, ModifierKeys.None, ComposeWindow.ParagraphStyleArrowAction.MoveLeft)]
-    [InlineData(Key.Right, ModifierKeys.None, ComposeWindow.ParagraphStyleArrowAction.MoveRight)]
-    [InlineData(Key.Left, ModifierKeys.Control, ComposeWindow.ParagraphStyleArrowAction.MoveLeft)]
-    [InlineData(Key.Right, ModifierKeys.Control, ComposeWindow.ParagraphStyleArrowAction.MoveRight)]
-    [InlineData(Key.Up, ModifierKeys.Control, ComposeWindow.ParagraphStyleArrowAction.Ignore)]
-    [InlineData(Key.Down, ModifierKeys.Control, ComposeWindow.ParagraphStyleArrowAction.Ignore)]
-    [InlineData(Key.Up, ModifierKeys.None, ComposeWindow.ParagraphStyleArrowAction.LeaveToBox)]
-    [InlineData(Key.Down, ModifierKeys.None, ComposeWindow.ParagraphStyleArrowAction.LeaveToBox)]
-    [InlineData(Key.Down, ModifierKeys.Alt, ComposeWindow.ParagraphStyleArrowAction.LeaveToBox)]
-    [InlineData(Key.Right, ModifierKeys.Shift, ComposeWindow.ParagraphStyleArrowAction.LeaveToBox)]
-    [InlineData(Key.Return, ModifierKeys.None, ComposeWindow.ParagraphStyleArrowAction.LeaveToBox)]
-    public void ArrowsOnTheClosedParagraphStyleBox(Key key, ModifierKeys modifiers,
-                                                   ComposeWindow.ParagraphStyleArrowAction expected)
+    [InlineData(ModifierKeys.None)]
+    [InlineData(ModifierKeys.Control)]
+    [InlineData(ModifierKeys.Shift)]
+    [InlineData(CtrlShift)]
+    public void LeftAndRightMoveWithAnyCtrlOrShift(ModifierKeys modifiers)
     {
-        Assert.Equal(expected, ComposeWindow.ParagraphStyleArrow(key, modifiers, dropDownOpen: false));
+        foreach (var onComboBox in new[] { true, false })
+        {
+            Assert.Equal(ComposeWindow.ToolbarArrowAction.MoveLeft,
+                         ComposeWindow.ToolbarArrow(Key.Left, modifiers, onComboBox, dropDownOpen: false));
+            Assert.Equal(ComposeWindow.ToolbarArrowAction.MoveRight,
+                         ComposeWindow.ToolbarArrow(Key.Right, modifiers, onComboBox, dropDownOpen: false));
+        }
+    }
+
+    [Fact]
+    public void ShiftCtrlRightOnTheClosedBoxMovesRight() =>
+        Assert.Equal(ComposeWindow.ToolbarArrowAction.MoveRight,
+                     ComposeWindow.ToolbarArrow(Key.Right, CtrlShift, onComboBox: true, dropDownOpen: false));
+
+    // On the closed box only plain Up and Down choose a value; with Ctrl, Shift or both they do
+    // nothing. Alt+Down (open the list) is left to the box.
+    [Theory]
+    [InlineData(Key.Up, ModifierKeys.None, ComposeWindow.ToolbarArrowAction.LeaveToItem)]
+    [InlineData(Key.Down, ModifierKeys.None, ComposeWindow.ToolbarArrowAction.LeaveToItem)]
+    [InlineData(Key.Up, ModifierKeys.Control, ComposeWindow.ToolbarArrowAction.Ignore)]
+    [InlineData(Key.Down, ModifierKeys.Control, ComposeWindow.ToolbarArrowAction.Ignore)]
+    [InlineData(Key.Up, ModifierKeys.Shift, ComposeWindow.ToolbarArrowAction.Ignore)]
+    [InlineData(Key.Down, CtrlShift, ComposeWindow.ToolbarArrowAction.Ignore)]
+    [InlineData(Key.Down, ModifierKeys.Alt, ComposeWindow.ToolbarArrowAction.LeaveToItem)]
+    [InlineData(Key.Return, ModifierKeys.None, ComposeWindow.ToolbarArrowAction.LeaveToItem)]
+    public void UpAndDownOnTheClosedBox(Key key, ModifierKeys modifiers, ComposeWindow.ToolbarArrowAction expected)
+    {
+        Assert.Equal(expected, ComposeWindow.ToolbarArrow(key, modifiers, onComboBox: true, dropDownOpen: false));
+    }
+
+    // A button's Up and Down are its own, with or without a modifier.
+    [Theory]
+    [InlineData(Key.Up, ModifierKeys.None)]
+    [InlineData(Key.Down, ModifierKeys.Control)]
+    public void UpAndDownOnAButtonAreLeftToIt(Key key, ModifierKeys modifiers)
+    {
+        Assert.Equal(ComposeWindow.ToolbarArrowAction.LeaveToItem,
+                     ComposeWindow.ToolbarArrow(key, modifiers, onComboBox: false, dropDownOpen: false));
+    }
+
+    // Anything with Alt is left alone: Alt+Left and Alt+Right included.
+    [Theory]
+    [InlineData(Key.Left)]
+    [InlineData(Key.Right)]
+    public void AltArrowsAreLeftAlone(Key key)
+    {
+        Assert.Equal(ComposeWindow.ToolbarArrowAction.LeaveToItem,
+                     ComposeWindow.ToolbarArrow(key, ModifierKeys.Alt, onComboBox: true, dropDownOpen: false));
     }
 
     [Theory]
     [InlineData(Key.Left, ModifierKeys.None)]
-    [InlineData(Key.Right, ModifierKeys.Control)]
+    [InlineData(Key.Right, CtrlShift)]
     [InlineData(Key.Up, ModifierKeys.Control)]
     [InlineData(Key.Down, ModifierKeys.None)]
     public void TheOpenListKeepsEveryArrow(Key key, ModifierKeys modifiers)
     {
-        Assert.Equal(ComposeWindow.ParagraphStyleArrowAction.LeaveToBox,
-                     ComposeWindow.ParagraphStyleArrow(key, modifiers, dropDownOpen: true));
+        Assert.Equal(ComposeWindow.ToolbarArrowAction.LeaveToItem,
+                     ComposeWindow.ToolbarArrow(key, modifiers, onComboBox: true, dropDownOpen: true));
     }
 }

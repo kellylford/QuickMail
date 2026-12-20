@@ -145,6 +145,7 @@
                      Background="{DynamicResource Theme.ChromeBackground}">
             <ToolBar x:Name="FormattingToolbar"
                      AutomationProperties.Name="Formatting"
+                     PreviewKeyDown="FormattingToolbar_PreviewKeyDown"
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle"
                      Background="{DynamicResource Theme.ChromeBackground}"

@@ -1931,6 +1931,12 @@ public partial class ComposeWindow : Window
         // which happens in the tests that drive a window that is not active.
         var focused = (IsKeyboardFocusWithin ? Keyboard.FocusedElement : FocusManager.GetFocusedElement(this))
             as DependencyObject;
+        return FocusStopOf(focused);
+    }
+
+    /// <summary>The F6 stop <paramref name="focused"/> belongs to, or null for none.</summary>
+    internal ComposeFocusStop? FocusStopOf(DependencyObject? focused)
+    {
         // An open drop-down's items live in a popup, outside the box's visual tree.
         if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is { } box)
             focused = box;
@@ -1974,9 +1980,14 @@ public partial class ComposeWindow : Window
 
             case ComposeFocusStop.Toolbar:
                 if (!FormattingToolbarTray.IsVisible) return null;
-                // The item last used on the toolbar, where Tab would go back to, or its first.
-                if (FocusManager.GetFocusedElement(FormattingToolbar) is UIElement last && Usable(last))
-                    return last;
+                // The item last used on the toolbar, where Tab would go back to, or its first. After
+                // a choice in the Paragraph style list the toolbar remembers that list's item, which
+                // is in a closed popup now: its box is the item to go back to.
+                var last = FocusManager.GetFocusedElement(FormattingToolbar) as DependencyObject;
+                if (last is ComboBoxItem listItem && ItemsControl.ItemsControlFromItemContainer(listItem) is ComboBox box)
+                    last = box;
+                if (last is UIElement remembered && Usable(remembered))
+                    return remembered;
                 return FormattingToolbar.Items.OfType<Control>().FirstOrDefault(Usable);
 
             case ComposeFocusStop.Body:
@@ -2561,45 +2572,57 @@ public partial class ComposeWindow : Window
     // then the user is back in the text, as with the toolbar buttons. Escape in the
     // open list, or leaving the box, puts it back to the style at the caret.
 
-    public enum ParagraphStyleArrowAction { LeaveToBox, MoveLeft, MoveRight, Ignore }
+    public enum ToolbarArrowAction { LeaveToItem, MoveLeft, MoveRight, Ignore }
 
     /// <summary>
-    /// What an arrow key does on the Paragraph style box. On the closed box Left and Right, alone or
-    /// with Ctrl, move along the toolbar, as they do from every button and as in a native toolbar
-    /// with a combo box (#1293, #1302); a closed ComboBox would otherwise take them as style changes
-    /// and the buttons after it could not be reached. Ctrl+Up and Ctrl+Down do nothing: a closed
-    /// ComboBox would change the style with them, and screen readers use them to move by paragraph
-    /// (#1302). Up, Down and Alt+Down still choose a style or open the list, and in the open list
-    /// every key is left to the ComboBox.
+    /// What an arrow key does on an item of the formatting toolbar, one rule for the whole toolbar
+    /// (#1293, #1302). Left and Right, bare or with Ctrl, Shift or both, move to the neighboring
+    /// item, from a button and from a closed combo box alike; a closed ComboBox would otherwise take
+    /// them as a change of value, and the items after it could not be reached. On a closed combo box
+    /// only plain Up and Down choose a value (and Alt+Down opens the list); with Ctrl or Shift they
+    /// do nothing, so a modified arrow cannot change the choice in passing. An open list keeps every
+    /// key, and so does anything with Alt, which is the box's own Alt+Down and the menu's.
     /// </summary>
-    internal static ParagraphStyleArrowAction ParagraphStyleArrow(Key key, ModifierKeys modifiers, bool dropDownOpen)
+    internal static ToolbarArrowAction ToolbarArrow(Key key, ModifierKeys modifiers, bool onComboBox, bool dropDownOpen)
     {
-        if (dropDownOpen) return ParagraphStyleArrowAction.LeaveToBox;
-        if (modifiers is not (ModifierKeys.None or ModifierKeys.Control)) return ParagraphStyleArrowAction.LeaveToBox;
+        if (dropDownOpen) return ToolbarArrowAction.LeaveToItem;
+        if ((modifiers & ~(ModifierKeys.Control | ModifierKeys.Shift)) != ModifierKeys.None)
+            return ToolbarArrowAction.LeaveToItem;
         return key switch
         {
-            Key.Left => ParagraphStyleArrowAction.MoveLeft,
-            Key.Right => ParagraphStyleArrowAction.MoveRight,
-            Key.Up or Key.Down when modifiers == ModifierKeys.Control => ParagraphStyleArrowAction.Ignore,
-            _ => ParagraphStyleArrowAction.LeaveToBox,
+            Key.Left => ToolbarArrowAction.MoveLeft,
+            Key.Right => ToolbarArrowAction.MoveRight,
+            Key.Up or Key.Down when onComboBox && modifiers != ModifierKeys.None => ToolbarArrowAction.Ignore,
+            _ => ToolbarArrowAction.LeaveToItem,
         };
+    }
+
+    private void FormattingToolbar_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // The toolbar item the key was sent to. An open list's items are in a popup: map one to its box.
+        var focused = e.OriginalSource as DependencyObject;
+        if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is ComboBox owner)
+            focused = owner;
+        if (focused is not UIElement element || !ReferenceEquals(FocusManager.GetFocusScope(element), FormattingToolbar))
+            return;
+        var combo = element as ComboBox;
+
+        switch (ToolbarArrow(e.Key, Keyboard.Modifiers, combo != null, combo?.IsDropDownOpen == true))
+        {
+            case ToolbarArrowAction.MoveLeft:
+            case ToolbarArrowAction.MoveRight:
+                e.Handled = true;
+                element.MoveFocus(new TraversalRequest(
+                    e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+                return;
+            case ToolbarArrowAction.Ignore:
+                e.Handled = true;
+                return;
+        }
     }
 
     private void ParagraphStyleCombo_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        switch (ParagraphStyleArrow(e.Key, Keyboard.Modifiers, ParagraphStyleCombo.IsDropDownOpen))
-        {
-            case ParagraphStyleArrowAction.MoveLeft:
-            case ParagraphStyleArrowAction.MoveRight:
-                e.Handled = true;
-                ParagraphStyleCombo.MoveFocus(new TraversalRequest(
-                    e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
-                return;
-            case ParagraphStyleArrowAction.Ignore:
-                e.Handled = true;
-                return;
-        }
-
         if (e.Key == Key.Escape && ParagraphStyleCombo.IsDropDownOpen)
             _paragraphStyleCancelled = true;
         else if (e.Key == Key.Return && !ParagraphStyleCombo.IsDropDownOpen && Keyboard.Modifiers == ModifierKeys.None)

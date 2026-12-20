@@ -137,6 +137,19 @@ internal static class OsInput
         return GetForegroundWindow() == window;
     }
 
+    /// <summary>Presses and releases <paramref name="vk"/> with Ctrl, Shift or both held around it.</summary>
+    public static void PressKeyWith(ushort vk, bool ctrl, bool shift)
+    {
+        var inputs = new System.Collections.Generic.List<INPUT>();
+        if (ctrl) inputs.Add(Key(VK_CONTROL, false));
+        if (shift) inputs.Add(Key(VK_SHIFT, false));
+        inputs.Add(Key(vk, false));
+        inputs.Add(Key(vk, true));
+        if (shift) inputs.Add(Key(VK_SHIFT, true));
+        if (ctrl) inputs.Add(Key(VK_CONTROL, true));
+        Send(inputs.ToArray());
+    }
+
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>
     public static void PressAltKey(ushort vk) =>
         Send(Key(VK_MENU, false), Key(vk, false), Key(vk, true), Key(VK_MENU, true));

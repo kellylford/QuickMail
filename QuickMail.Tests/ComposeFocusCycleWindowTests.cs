@@ -91,6 +91,31 @@ public class ComposeFocusCycleWindowTests
         finally { window.Close(); }
     }
 
+    // In a narrow window some toolbar items move to the overflow popup, outside the tray's visual
+    // tree. Focus there still counts as the toolbar stop.
+    [StaFact]
+    public void AToolbarItemInTheOverflowIsTheToolbarStop()
+    {
+        var window = Window(ComposeMode.Html, activated: false);
+        try
+        {
+            window.MinWidth = 0;
+            window.Width = 260;
+            window.UpdateLayout();
+            var toolbar = Named<ToolBar>(window, "FormattingToolbar");
+            var tray = Named<ToolBarTray>(window, "FormattingToolbarTray");
+            Assert.True(toolbar.HasOverflowItems, "setup: nothing went to the overflow at 260 wide");
+            toolbar.IsOverflowOpen = true;
+            window.UpdateLayout();
+            var overflowed = toolbar.Items.OfType<Control>().FirstOrDefault(ToolBar.GetIsOverflowItem);
+            Assert.NotNull(overflowed);
+            Assert.False(tray.IsAncestorOf(overflowed!), "setup: the overflowed item is still under the tray");
+            Assert.Equal(ComposeFocusStop.Toolbar, window.FocusStopOf(overflowed));
+            toolbar.IsOverflowOpen = false;
+        }
+        finally { window.Close(); }
+    }
+
     // The bottom row's stop is the Compose mode box when every button there is disabled.
     [StaFact]
     public void TheBottomRowFallsBackToTheModeBox()
