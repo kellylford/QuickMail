@@ -16,24 +16,48 @@ namespace QuickMail.Services;
 /// </summary>
 public sealed class MarkdownService : IMarkdownService
 {
-    // Explicit, bounded extension set: pipe tables, strikethrough, and auto-links.
-    // This is deliberately narrower than UseAdvancedExtensions so every construct
-    // the pipeline can emit round-trips losslessly through the rich editor and
+    // Explicit, bounded extension set: pipe tables, strikethrough, underline (++text++, written
+    // as <ins>), and auto-links. This is deliberately narrower than UseAdvancedExtensions so every
+    // construct the pipeline can emit round-trips losslessly through the rich editor and
     // produces accessible markup (e.g. task lists are excluded because they render
     // as unlabeled <input> checkboxes, which fail WCAG 4.1.2 and are stripped by
     // most mail clients). Soft line breaks render as <br /> (email convention —
     // people expect their line breaks to survive). Raw HTML in Markdown is disabled
     // so pasted markup cannot smuggle script or active content into the rendered body.
+    // ComposeMarkdownExtension then reads the forms the HTML editor's Markdown uses for what
+    // standard Markdown can't write — empty lines, a line break that ends a block or sits in a
+    // heading or table cell, a table without a header row, a picture's size (#1360).
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UsePipeTables()
-        .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
+        .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Inserted)
         .UseAutoLinks()
         .UseSoftlineBreakAsHardlineBreak()
         .DisableHtml()
         .Build();
 
-    public string ToHtml(string markdown) =>
-        string.IsNullOrEmpty(markdown) ? string.Empty : Markdown.ToHtml(markdown, Pipeline);
+    public string ToHtml(string markdown)
+    {
+        if (string.IsNullOrEmpty(markdown)) return string.Empty;
+        var document = Markdig.Markdown.Parse(markdown, Pipeline);
+        try
+        {
+            ComposeMarkdownExtension.Process(document, markdown);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            // A message must still render and send: fall back to standard Markdown, which loses
+            // only the extra forms (#1360).
+            LogService.Log("Markdown: the compose forms could not be applied; rendering standard Markdown", ex);
+            document = Markdig.Markdown.Parse(markdown, Pipeline);
+        }
+        using var writer = new System.IO.StringWriter(CultureInfo.InvariantCulture);
+        var renderer = new Markdig.Renderers.HtmlRenderer(writer);
+        Pipeline.Setup(renderer);
+        ComposeMarkdownExtension.SetupRenderer(renderer);
+        renderer.Render(document);
+        writer.Flush();
+        return writer.ToString();
+    }
 
     public string ToPlainText(string markdown) =>
         HtmlStripper.ToPlainText(ToHtml(markdown));

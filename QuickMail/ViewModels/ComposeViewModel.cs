@@ -80,7 +80,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsSpellNavAvailable))]
     private ComposeMode _currentMode = ComposeMode.PlainText;
 
-    /// <summary>True in HTML mode — some formatting (underline) is HTML-only.</summary>
+    /// <summary>True in HTML mode.</summary>
     public bool IsHtmlMode => CurrentMode == ComposeMode.Html;
 
     /// <summary>True in Markdown mode — drives preview availability.</summary>
@@ -400,7 +400,21 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     partial void OnCcChanged(string value)      => MarkEdited();
     partial void OnBccChanged(string value)     => MarkEdited();
     partial void OnSubjectChanged(string value) => MarkEdited();
-    partial void OnBodyChanged(string value)    => MarkEdited();
+    partial void OnBodyChanged(string value)
+    {
+        MarkEdited();
+        // An edit in Markdown mode: the HTML kept from the last switch no longer matches (#1360).
+        if (!_changingMode) _modeMemory.Forget();
+    }
+
+    /// <summary>The body the last switch between HTML and Markdown left behind (#1360).</summary>
+    private readonly ComposeModeMemory _modeMemory = new();
+
+    /// <summary>True while <see cref="SetMode"/> sets <see cref="Body"/> itself.</summary>
+    private bool _changingMode;
+
+    /// <summary>For tests: whether a body is kept from the last mode switch.</summary>
+    internal bool HasKeptModeBody => _modeMemory.HasCopy;
 
     public void Seed(ComposeModel model)
     {
@@ -1180,6 +1194,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public Func<RichBodySnapshot>? RichBodyProvider { get; set; }
 
     /// <summary>
+    /// Set by the View. Returns only the rich editor's HTML, for callers that need nothing
+    /// else, so they don't also run the Markdown and plain-text writers over a long message.
+    /// Falls back to <see cref="RichBodyProvider"/> when unset.
+    /// </summary>
+    public Func<string>? RichHtmlProvider { get; set; }
+
+    /// <summary>The rich editor's HTML, or null when the View has wired neither provider.</summary>
+    private string? CurrentRichHtml() =>
+        RichHtmlProvider?.Invoke() ?? RichBodyProvider?.Invoke().Html;
+
+    /// <summary>
     /// Raised when content must flow into the rich editor (entering HTML mode).
     /// The View converts the HTML fragment into the editor document.
     /// </summary>
@@ -1215,6 +1240,26 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
             if (!confirmed) return false;
         }
 
+        // Only a switch between HTML and Markdown keeps what it left (#1360); see each case below.
+        if (CurrentMode == ComposeMode.PlainText || newMode == ComposeMode.PlainText)
+            _modeMemory.Forget();
+
+        _changingMode = true;
+        try
+        {
+            SwitchBody(newMode);
+        }
+        finally
+        {
+            _changingMode = false;
+        }
+
+        CurrentMode = newMode;
+        return true;
+    }
+
+    private void SwitchBody(ComposeMode newMode)
+    {
         switch (CurrentMode, newMode)
         {
             case (ComposeMode.PlainText, ComposeMode.Markdown):
@@ -1246,9 +1291,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.Html):
-                LoadHtmlIntoEditorRequested?.Invoke(IsUntouchedNewMessageBody
-                    ? _markdown.PlainTextToHtml(Body)
-                    : _markdown.ToHtml(Body));
+                // Back from a switch with nothing edited: the HTML exactly as it was left.
+                var leftMarkdown = Body;
+                LoadHtmlIntoEditorRequested?.Invoke(_modeMemory.Restore(ComposeMode.Html, leftMarkdown)
+                    ?? (IsUntouchedNewMessageBody
+                        ? _markdown.PlainTextToHtml(leftMarkdown)
+                        : _markdown.ToHtml(leftMarkdown)));
+                // Keep the Markdown, with the HTML the editor now holds to tell whether it is edited.
+                if (CurrentRichHtml() is { } loadedHtml)
+                    _modeMemory.Remember(ComposeMode.Markdown, leftMarkdown, loadedHtml);
+                else
+                    _modeMemory.Forget();
                 break;
 
             case (ComposeMode.Markdown, ComposeMode.PlainText):
@@ -1260,7 +1313,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 var mdSnap = RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty;
                 if (mdSnap.IsEmpty && RichBodyProvider != null)
                     LogService.Debug("SetMode Html→Markdown: provider returned empty snapshot");
-                Body = mdSnap.Markdown;
+                // Back from a switch with nothing edited: the Markdown exactly as it was left.
+                Body = _modeMemory.Restore(ComposeMode.Markdown, mdSnap.Html) ?? mdSnap.Markdown;
+                _modeMemory.Remember(ComposeMode.Html, mdSnap.Html, Body);
                 break;
 
             case (ComposeMode.Html, ComposeMode.PlainText):
@@ -1270,9 +1325,6 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 Body = ptSnap.PlainText;
                 break;
         }
-
-        CurrentMode = newMode;
-        return true;
     }
 
     /// <summary>
@@ -1295,20 +1347,22 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
 
     // The Markdown of text with no formatting is that text, so when the two agree nothing is lost
     // going to plain text — a Plain → HTML → Plain round trip doesn't ask (#887). A picture is
-    // always lost, and so is underline, which has no Markdown form; either always asks.
+    // always lost, and so is underline (written "++" in Markdown, but plain text can't show it);
+    // either always asks.
     private bool HtmlHasFormattingWorthConfirming(RichBodySnapshot snap)
     {
         if (snap.IsEmpty) return false;
         if (PicturesReferencedBy(snap.Html).Count > 0) return true;
         if (snap.Html.Contains("<u>", StringComparison.OrdinalIgnoreCase)) return true;
         // Empty lines don't count, nor quote lines with nothing in them (">", "> >"). Plain text
-        // keeps each line and each empty line as it is (#1130); Markdown must put a blank line
-        // between paragraphs, written ">" inside a quote, and cannot hold an empty one, so
-        // the two differ there even when no formatting would be lost.
+        // keeps each line and each empty line as it is (#1130); Markdown puts a blank line between
+        // paragraphs, written ">" inside a quote, and one more for each empty line, so the two
+        // differ there even when no formatting would be lost.
         static string Norm(string s) => string.Join("\n",
             s.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd())
              .Where(l => l.Any(c => c != '>' && !char.IsWhiteSpace(c))));
-        return Norm(snap.Markdown) != Norm(snap.PlainText);
+        // Without the backslashes that keep text that looks like Markdown from being read as it (#1360).
+        return Norm(Helpers.RichTextDocumentConverter.WithoutMarkdownEscapes(snap.Markdown)) != Norm(snap.PlainText);
     }
 
     /// <summary>Renders the current Markdown body as a full HTML document for the preview pane.</summary>
@@ -1319,12 +1373,17 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     {
         ComposeMode.Markdown => _markdown.ToHtml(Body),
         // As it is sent: each line one line high (#1130).
-        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html     => Helpers.RichTextDocumentConverter.ToMailHtml(CurrentRichHtml() ?? string.Empty),
         _                    => string.Empty,
     };
 
     /// <summary>Called by the View when the rich editor content changes (RichTextBox has no Body binding).</summary>
-    public void MarkBodyDirty() => MarkEdited();
+    public void MarkBodyDirty()
+    {
+        MarkEdited();
+        // An edit in the HTML editor: the Markdown kept from the last switch no longer matches (#1360).
+        _modeMemory.Forget();
+    }
 
     /// <summary>
     /// Opens the template picker. The View subscribes to this event to show the dialog.
@@ -1356,6 +1415,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
                 .Replace("{date}", now.ToString("d"), StringComparison.OrdinalIgnoreCase)
                 .Replace("{time}", now.ToString("t"), StringComparison.OrdinalIgnoreCase);
 
+        _modeMemory.Forget();
         // The editor inserts at the caret, as one undo step, on lines of its own (#888, #889).
         // Unwired (tests), plain text falls back to appending.
         if (InsertTextIntoEditorRequested != null)
@@ -1494,8 +1554,9 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
         switch (CurrentMode)
         {
             case ComposeMode.Markdown when !string.IsNullOrWhiteSpace(Body):
+                // The trimmed body when sending: blank lines at the end are empty lines (#1360).
                 htmlBody = _markdown.WrapDocument(
-                    Helpers.InlineImages.RestoreUndescribed(_markdown.ToHtml(Body)), Subject);
+                    Helpers.InlineImages.RestoreUndescribed(_markdown.ToHtml(body)), Subject);
                 break;
 
             case ComposeMode.Html:
@@ -1597,7 +1658,7 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     /// <summary>The pictures the body shows now, in whichever mode it is in.</summary>
     private List<AttachmentModel> ReferencedInlineImages() => CurrentMode switch
     {
-        ComposeMode.Html => PicturesReferencedBy((RichBodyProvider?.Invoke() ?? RichBodySnapshot.Empty).Html),
+        ComposeMode.Html => PicturesReferencedBy(CurrentRichHtml() ?? string.Empty),
         ComposeMode.Markdown => PicturesWithIds(Helpers.InlineImages.ReferencedInMarkdown(Body)),
         _ => [],
     };
