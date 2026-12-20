@@ -199,6 +199,19 @@ public class FocusCoordinatorPrototypeTests
         Assert.Contains("new BodyFocusCoordinator(this, MessageBody, \"MessageWindow\"", code, StringComparison.Ordinal);
         Assert.Contains("ownsActivation: true", code, StringComparison.Ordinal);
         Assert.Contains("standAside: () => _menuEnteredFromBody || _paletteRestoresFocus", code, StringComparison.Ordinal);
+        Assert.Contains("enterBody: FocusMessageBodyHost", code, StringComparison.Ordinal);
+    }
+
+    /// <summary>The first message in a window gets one re-entry, only while focus is still in the body (#1353).</summary>
+    [Fact]
+    public void TheFirstMessageInAWindowIsReenteredOnce()
+    {
+        var code = View("MessageWindow.xaml.cs");
+        var settle = Method(code, "private async Task SettleFirstOpenAsync()");
+        Assert.Contains("_focus.IsCurrent(ticket)", settle, StringComparison.Ordinal);
+        Assert.Contains("MessageBody.IsKeyboardFocusWithin", settle, StringComparison.Ordinal);
+        Assert.Contains("_focus.ReenterBody(\"first open\")", settle, StringComparison.Ordinal);
+        Assert.Contains("_firstOpenSettled = true;", code, StringComparison.Ordinal);
     }
 
     private static string Method(string code, string signature)
