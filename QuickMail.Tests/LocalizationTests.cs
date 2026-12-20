@@ -467,6 +467,7 @@ public class LocalizationTests
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_SubjectContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyOrSubjectContains))] = "the text the user types",
         [("ServerRuleEditorWindow.xaml", nameof(Strings.ServerRule_BodyContains))] = "the text the user types",
+        [("TemplatePickerWindow.xaml", nameof(Strings.TemplatePicker_SearchName))] = "the search text the user types",
         [("UnifiedRulesWindow.xaml", nameof(Strings.Rules_DetailName))] = "the selected rule's description, the box's value",
         // Status and error lines: the name labels the line; the bound text is the message it shows,
         // the value of the control, which follows the UI language on its own.
