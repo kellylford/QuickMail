@@ -80,6 +80,14 @@ public class PrintMenuDimmingTests
     [StaFact]
     public void BothPrintItemsDimWithoutASinglePrintTargetAndStayEnabled()
     {
+        // The theme tokens are loaded by the theme service at run time, which these tests do not
+        // start. A brush of a colour nothing else uses stands in for the token, application-wide,
+        // since the context menu is not in the window's tree and finds resources from there.
+        var disabled = Color.FromRgb(0x12, 0x34, 0x56);
+        var resources = Application.Current.Resources;
+        var hadToken = resources.Contains("Theme.TextDisabled");
+        var previous = hadToken ? resources["Theme.TextDisabled"] : null;
+        resources["Theme.TextDisabled"] = new SolidColorBrush(disabled);
         var window = MakeWindow(out var vm);
         try
         {
@@ -89,7 +97,6 @@ public class PrintMenuDimmingTests
             Assert.NotNull(contextMenu);
             // What opening it does: a context menu takes its DataContext from its placement target.
             contextMenu.DataContext = vm;
-            var disabled = ColorOf((Brush)window.FindResource("Theme.TextDisabled"));
 
             foreach (var item in new[] { PrintItemIn(menuBar), PrintItemIn(contextMenu) })
             {
@@ -99,9 +106,15 @@ public class PrintMenuDimmingTests
                 Assert.True(item.IsEnabled);
 
                 vm.HasPrintTarget = true;
-                Assert.NotEqual(disabled, ColorOf(item.Foreground));
+                Assert.False(item.Foreground is SolidColorBrush shown && shown.Color == disabled,
+                             "Print stayed dimmed with a single print target.");
             }
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+            if (hadToken) resources["Theme.TextDisabled"] = previous;
+            else resources.Remove("Theme.TextDisabled");
+        }
     }
 }
