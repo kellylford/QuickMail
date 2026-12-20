@@ -2,11 +2,11 @@
 
 ## Fixed
 
+- Curly quotes, apostrophes, dashes and the euro sign now show in mail labeled Western European (iso-8859-1) or US-ASCII, as Outlook often sends it. They used to be missing or invisible. QuickMail now reads such mail as other mail programs and browsers do. On IMAP accounts, a message QuickMail already downloaded with these characters missing is downloaded again the next time you open it. On POP3 accounts, new mail reads correctly, but mail already collected still has the characters missing. (#1341)
 - Ctrl+1 puts focus on the selected account, so the account is read right away. Ctrl+Alt+1 and F6 do the same. (#1354)
 - Press Escape in the search box, and "Search cleared" gives the number of messages in the whole folder, not the number the search had found. (#1326)
 - The Save View window is read with its title, "Save View", not "View Manager". (#1307)
 - The Empty Trash question gives each account's count as the server has it now, so it is right just after you delete messages from Trash. When every Trash is already empty, it says so instead of asking. (#1325)
-
 
 ## Reporting Issues
 
