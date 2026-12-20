@@ -1054,11 +1054,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (e.Key == Key.Escape)
         {
-            var count = _vm.Messages.Count;
-            _vm.ClearSearchCommand.Execute(null);
+            // A "N messages found" still waiting out the typing debounce is for the search being
+            // cleared; spoken after this it would contradict it (#1326).
+            _searchAnnounceTimer?.Stop();
+            _pendingSearchAnnounceText = null;
+            var cleared = _vm.ClearSearchAndDescribe();
             ReturnFocusToMessageList();
-            var word = count == 1 ? "message" : "messages";
-            AccessibilityHelper.Announce(this, $"Search cleared. {count} {word}.", interrupt: true, category: AnnouncementCategory.Result);
+            AccessibilityHelper.Announce(this, cleared, interrupt: true, category: AnnouncementCategory.Result);
             e.Handled = true;
         }
         else if (e.Key == Key.Down || (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None))
@@ -2946,6 +2948,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             var idx = lb.SelectedIndex >= 0 ? lb.SelectedIndex : 0;
             if (lb == MessageList)
                 Dispatcher.InvokeAsync(() => FocusItemAt(idx), DispatcherPriority.Input);
+            // The account list too (#1354): Ctrl+1, Ctrl+Alt+1 and F6 call AccountList.Focus(), which
+            // left focus on the list itself, read as just "Email accounts list" with no account. A
+            // native list box puts focus on its selected item, so the account is read right away.
+            else if (lb == AccountList && lb.SelectedItem is AccountModel account)
+                FocusAccountRow(account);
         }
     }
 
@@ -7201,8 +7208,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Puts keyboard focus on an account's row. ScrollIntoView first: the list virtualizes, so a row
-    /// out of sight has no container, and the AccountList.Focus() fallback lands on the ListBox rather
-    /// than a row, because List_GotKeyboardFocus only redirects into a row for the message list.
+    /// out of sight has no container. The AccountList.Focus() fallback lands on the ListBox itself;
+    /// List_GotKeyboardFocus then tries the row again once more after layout.
     /// </summary>
     private void FocusAccountRow(AccountModel account)
     {

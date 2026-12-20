@@ -917,6 +917,64 @@ public class TrashFolderQuestionTests
         Assert.Contains("\nHome: ", message, StringComparison.Ordinal);
     }
 
+    // #1325: right after a permanent delete in Trash, the question gave the count from the last sync
+    // ("Work: 8 messages" with 7 on the server, "Nested: 1 message" with none). It asks the server.
+
+    /// <summary>Gives an account a cached Trash folder with <paramref name="count"/>, as the last sync left it.</summary>
+    private static void CacheTrashCount(Fixture f, Guid account, int count) =>
+        f.Vm.CachedFolders[account].Add(new MailFolderModel
+        {
+            AccountId = account, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash, MessageCount = count,
+        });
+
+    [Fact]
+    public async Task EmptyTrashCountsWhatIsOnTheServerNow_NotTheCachedCount()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        CacheTrashCount(f, Work, 8);
+        CacheTrashCount(f, Home, 1);
+        f.Mail.TrashCounts[Work] = 7;   // one deleted for good since the last sync
+        f.Mail.TrashCounts[Home] = 0;   // its only message deleted for good
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains("\n\nWork: 7 messages\nHome: all messages", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EmptyTrashCountsTheServer_EvenWhileViewingTrash()
+    {
+        // In a Trash view the rows on screen were counted, which leaves out mail older than the sync
+        // range and anything another client put there since. Emptying takes all of it.
+        var f = await Fixture.CreateAsync(Work);
+        CacheTrashCount(f, Work, 3);
+        f.Mail.TrashCounts[Work] = 12;
+        f.Vm.SelectedFolder = f.Vm.CachedFolders[Work].Single(x => x.Kind == SpecialFolderKind.Trash);
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.StartsWith("This will permanently delete 12 messages from the Trash of Work.", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhenTheServerCannotBeCountedTheCachedCountStandsIn()
+    {
+        var f = await Fixture.CreateAsync(Work, Home);
+        CacheTrashCount(f, Work, 8);
+        CacheTrashCount(f, Home, 3);
+        f.Mail.TrashCountFails.Add(Work);
+        f.Mail.TrashCounts[Home] = 2;
+        f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        var (message, _) = Assert.Single(f.Asked);
+        Assert.Contains("\n\nWork: 8 messages\nHome: 2 messages", message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task EmptyTrashFromAnAccountsAllMailEmptiesOnlyThatAccount()
     {

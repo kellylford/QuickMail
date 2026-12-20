@@ -10049,6 +10049,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return [.. await Task.WhenAll(lookups)];
     }
 
+    /// <summary>
+    /// Each account's Trash count as the server has it now, for the Empty Trash question (#1325). An
+    /// account whose count fails or is slow is left out, and the question falls back to the cached
+    /// count for it, rather than being held up.
+    /// </summary>
+    internal async Task<Dictionary<Guid, int>> TrashCountsAsync(IReadOnlyList<AccountModel> accounts)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var counts = accounts.Select(async a =>
+        {
+            try { return (a.Id, Count: (int?)await _imap.CountTrashMessagesAsync(a.Id, cts.Token)); }
+            catch (Exception ex)
+            {
+                LogService.Debug($"EmptyTrash: Trash count for the question failed for {a.Id}: {ex.Message}");
+                return (a.Id, Count: (int?)null);
+            }
+        }).ToList();
+        var results = await Task.WhenAll(counts);
+        return results.Where(r => r.Count is not null).ToDictionary(r => r.Id, r => r.Count!.Value);
+    }
+
     private static string NestedTrashNote(IReadOnlyList<(AccountModel Account, TrashLookup? Lookup)> lookups)
     {
         var withTrash = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).ToList();
@@ -10191,14 +10212,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Confirmation dialog (if enabled in settings).
         if (_configService.Load().ConfirmEmptyTrash && DestructiveConfirmationRequested != null)
         {
-            // When the user is already viewing a trash folder, _rawMessages contains exactly
-            // what is displayed — use that count.  Otherwise fall back to the cached
-            // MessageCount from each account's trash folder model (zero IMAP cost). Counted per
+            // The server's count first (below). Failing that: when the user is already viewing a trash
+            // folder, _rawMessages contains exactly what is displayed — use that count. Otherwise the
+            // cached MessageCount from each account's trash folder model. Counted per
             // account, so the question can name every account it empties: from a combined folder such
             // as All Inboxes that is all of them, and the question used to say only "your trash".
             // An account with no Trash folder has nothing to empty, so it isn't listed: "NoTrash: all
             // messages" read as if all its mail would go. The result still says it has no Trash folder.
-            var lookups = await TrashLookupsAsync(accountsToEmpty);
+            // The count is asked of the server at the same time as the lookup (#1325): the cached count
+            // is from the last sync, so right after a permanent delete in Trash it still counted the
+            // deleted messages ("Work: 8 messages" with 7 left). Where the server can't answer in time,
+            // the cached count stands in, as before.
+            var lookupsTask = TrashLookupsAsync(accountsToEmpty);
+            var serverCountsTask = TrashCountsAsync(accountsToEmpty);
+            await Task.WhenAll(lookupsTask, serverCountsTask);
+            var lookups = await lookupsTask;
+            var serverCounts = await serverCountsTask;
             var listed = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).Select(r => r.Account).ToList();
             leftOut.UnionWith(lookups.Where(r => r.Lookup?.AccountHasNoTrash == true).Select(r => r.Account.Id));
             // Two accounts with one name are told apart by their address, even when only one is listed.
@@ -10206,7 +10235,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var perAccount = listed
                 .Select(a => (labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
-                    Count: viewingTrash
+                    Count: serverCounts.TryGetValue(a.Id, out var onServer)
+                    ? onServer
+                    : viewingTrash
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)

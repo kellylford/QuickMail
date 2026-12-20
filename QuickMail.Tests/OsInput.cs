@@ -79,6 +79,8 @@ internal static class OsInput
     public const ushort VK_DOWN = 0x28;
     public const ushort VK_ESCAPE = 0x1B;
     public const ushort VK_DELETE = 0x2E;
+    public const ushort VK_1 = 0x31;
+    public const ushort VK_F6 = 0x75;
 
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl held around it.</summary>
     public static void PressCtrlKey(ushort vk) =>

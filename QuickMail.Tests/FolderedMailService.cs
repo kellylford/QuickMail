@@ -102,7 +102,16 @@ internal sealed class FolderedMailService : IMailService
         return Task.CompletedTask;
     }
     public Task NoOpAsync(Guid accountId, CancellationToken ct = default) => Task.CompletedTask;
-    public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(0);
+    /// <summary>Each account's Trash count as the server reports it; 0 for an account not here.</summary>
+    public Dictionary<Guid, int> TrashCounts { get; } = new();
+
+    /// <summary>Accounts whose Trash count fails, as a dropped connection would.</summary>
+    public HashSet<Guid> TrashCountFails { get; } = new();
+
+    public Task<int> CountTrashMessagesAsync(Guid accountId, CancellationToken ct = default) =>
+        TrashCountFails.Contains(accountId)
+            ? Task.FromException<int>(new InvalidOperationException("connection lost"))
+            : Task.FromResult(TrashCounts.TryGetValue(accountId, out var n) ? n : 0);
     /// <summary>Accounts whose Trash was emptied, in order.</summary>
     public List<Guid> EmptiedTrash { get; } = new();
 

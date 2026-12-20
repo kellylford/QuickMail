@@ -380,6 +380,54 @@ public class MouseClickInputTests
         });
     }
 
+    // -- The account list (#1354) ---------------------------------------------
+    //
+    // Ctrl+1 and Shift+F6 put focus on the account list itself, read as "Email accounts list" with no
+    // account. A native list box puts focus on its selected item, so the account is read right away.
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlOnePutsFocusOnTheSelectedAccount()
+    {
+        Run(app =>
+        {
+            // A click first brings the window to the foreground, so the keystrokes go to it.
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+
+            app.WaitUntil(() => app.FocusedAccount == app.TheAccount,
+                          "Ctrl+1 did not put focus on the account; focus is on " + app.FocusedDescription);
+            app.Settle();
+            // And it stays there, rather than being taken back to the list.
+            Assert.Same(app.TheAccount, app.FocusedAccount);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void ShiftF6FromTheFolderTreePutsFocusOnTheSelectedAccount()
+    {
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            app.FocusFolder(app.Inbox);
+            app.Settle();
+            Assert.True(app.FocusedTreeItemLabel == app.Inbox.Label,
+                        "setup: focus is not on Inbox; it is on " + app.FocusedTreeItemLabel);
+
+            OsInput.PressKey(OsInput.VK_F6, shift: true);
+
+            app.WaitUntil(() => app.FocusedAccount == app.TheAccount,
+                          "Shift+F6 from the folder tree did not put focus on the account; focus is on " + app.FocusedDescription);
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,
@@ -1184,6 +1232,12 @@ public class MouseClickInputTests
             ((ContextMenu)_window.FindResource("FolderContextMenu")).PlacementTarget is TreeViewItem { DataContext: FolderTreeNode node }
                 ? node.Label
                 : "something other than a folder");
+
+        /// <summary>The account whose row in the account list has keyboard focus, or null (#1354).</summary>
+        public AccountModel? FocusedAccount => On(() =>
+            System.Windows.Input.Keyboard.FocusedElement is ListBoxItem { DataContext: AccountModel a } ? a : null);
+
+        public bool IsTabStripShown => On(() => _vm.ShowTabStrip);
 
         public void CloseFolderMenu() => On(() => ((ContextMenu)_window.FindResource("FolderContextMenu")).IsOpen = false);
 

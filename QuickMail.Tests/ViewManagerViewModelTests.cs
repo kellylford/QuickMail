@@ -295,6 +295,33 @@ public class ViewManagerWindowTests
         window.Close();
     }
 
+    // ── The window's accessible name (#1307) ──────────────────────────────────────────
+    //
+    // Save View was read as "View Manager dialog": the window carried AutomationProperties.Name
+    // "View Manager", which a screen reader is given instead of the title, and the title only
+    // changed to "Save View" once the window had loaded. The name is the title, from construction.
+
+    [StaTheory]
+    [InlineData(true, "Save View")]
+    [InlineData(false, "View Manager")]
+    public void TheWindowIsNamedByItsTitle_BeforeItIsShown(bool createMode, string expected)
+    {
+        EnsureApplication();
+        var window = new ViewManagerWindow(MakeVm(), createMode);
+        try
+        {
+            Assert.Equal(expected, window.Title);
+            var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(window);
+            Assert.NotNull(peer);
+            Assert.Equal(expected, peer!.GetName());
+            Assert.Equal(string.Empty, System.Windows.Automation.AutomationProperties.GetName(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     // ── Visibility: no view selected ──────────────────────────────────────────────────
     //
     // When nothing is selected in the list:
