@@ -399,7 +399,8 @@ public partial class ImapDraftReplaceOrderTests
         using var _s = server; using var _v = service;
         server.SearchUids = "7 8";
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        // Typed, so the main window tells it from other refusals without reading the words (#1313).
+        var ex = await Assert.ThrowsAsync<StandardFolderRefusedException>(() =>
             service.DeleteFolderAsync(account.Id, asked, deleteMailIfNoTrash: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(ImapMailService.StandardFolderCannotBeDeleted, ex.Message);

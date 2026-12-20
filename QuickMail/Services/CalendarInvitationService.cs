@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -79,7 +80,8 @@ public sealed class CalendarInvitationService : ICalendarInvitationService
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             LogService.Log($"CalendarInvitations: timed out sending for {account.AccountLabel}");
-            return outcome with { Error = "the mail server did not answer in time." };
+            // Shown in the calendar's announcement, unlike the invitation text below, which goes out in English.
+            return outcome with { Error = Strings.CalendarInvitations_TimedOut };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -4018,10 +4018,6 @@
     <value>Standaardgeluid</value>
     <comment>Translates: Default sound</comment>
   </data>
-  <data name="SettingsVm_SoundNone" xml:space="preserve">
-    <value>Geen</value>
-    <comment>Translates: None</comment>
-  </data>
   <data name="SettingsVm_SchemeNameEmpty" xml:space="preserve">
     <value>Typ een naam voor het geluidsschema.</value>
     <comment>Translates: Type a name for the sound scheme.</comment>

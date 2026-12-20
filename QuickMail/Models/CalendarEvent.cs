@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -231,45 +232,39 @@ public partial class CalendarEvent : ObservableObject
     {
         get
         {
-            var sb = new StringBuilder();
-            sb.Append(string.IsNullOrWhiteSpace(Summary) ? "Calendar event" : Summary);
+            var parts = new List<string> { string.IsNullOrWhiteSpace(Summary) ? Strings.CalendarEvent_Untitled : Summary };
 
             if (StartTime.HasValue)
             {
                 var now = DateTime.Now;
                 var start = StartTime.Value;
-                var dayWord = start.Date == now.Date ? "today"
-                    : start.Date == now.Date.AddDays(1) ? "tomorrow"
-                    : start.Date == now.Date.AddDays(-1) ? "yesterday"
-                    : null;
-                var datePart = dayWord ?? RegionalDates.ShortWeekdayMonthDay(start);
+                var datePart = start.Date == now.Date ? Strings.CalendarEvent_RowToday
+                    : start.Date == now.Date.AddDays(1) ? Strings.CalendarEvent_RowTomorrow
+                    : start.Date == now.Date.AddDays(-1) ? Strings.CalendarEvent_RowYesterday
+                    : RegionalDates.ShortWeekdayMonthDay(start);
                 if (IsAllDay)
-                {
-                    sb.Append(", ").Append(datePart).Append(" all day");
-                }
+                    parts.Add(StringsHelper.Format(Strings.CalendarEvent_RowAllDay, datePart));
+                else if (EndTime.HasValue && EndTime.Value.TimeOfDay != start.TimeOfDay)
+                    parts.Add(StringsHelper.Format(Strings.CalendarEvent_RowTimeRange, datePart, start.ToString("t"), EndTime.Value.ToString("t")));
                 else
-                {
-                    sb.Append(", ").Append(datePart).Append(' ').Append(start.ToString("t"));
-                    if (EndTime.HasValue && EndTime.Value.TimeOfDay != start.TimeOfDay)
-                        sb.Append(" to ").Append(EndTime.Value.ToString("t"));
-                }
+                    parts.Add(StringsHelper.Format(Strings.CalendarEvent_RowTime, datePart, start.ToString("t")));
             }
 
             // Local appointments are the user's own; a "Pending/Accepted" RSVP word is
             // meaningless for them, so only invite-sourced events announce a response status.
             if (!IsUserCreated)
-                sb.Append(", ").Append(ResponseStatus.ToString());
+                parts.Add(StatusName(ResponseStatus));
             // Concise mode carries no field labels (that's what the labeled variant is for) — just
             // the values, comma-separated. Location/organizer are appended without a "Location:" /
             // "Organizer:" prefix.
             if (!string.IsNullOrWhiteSpace(Location))
-                sb.Append(", ").Append(Location);
+                parts.Add(Location);
             if (!string.IsNullOrWhiteSpace(OrganizerName))
-                sb.Append(", ").Append(OrganizerName);
+                parts.Add(OrganizerName);
             else if (!string.IsNullOrWhiteSpace(Organizer))
-                sb.Append(", ").Append(Organizer);
+                parts.Add(Organizer);
 
-            return sb.ToString();
+            return string.Join(Strings.CalendarEvent_FieldSeparator, parts);
         }
     }
 
@@ -282,20 +277,36 @@ public partial class CalendarEvent : ObservableObject
     {
         get
         {
-            var sb = new StringBuilder();
-            sb.Append("Subject ").Append(string.IsNullOrWhiteSpace(Summary) ? "no title" : Summary);
-            sb.Append(", when ").Append(WhenText);
+            var parts = new List<string>
+            {
+                StringsHelper.Format(Strings.CalendarEvent_LabeledSubject,
+                    string.IsNullOrWhiteSpace(Summary) ? Strings.CalendarEvent_LabeledNoTitle : Summary),
+                StringsHelper.Format(Strings.CalendarEvent_LabeledWhen, WhenText),
+            };
             if (!IsUserCreated)
-                sb.Append(", status ").Append(ResponseStatus.ToString());
+                parts.Add(StringsHelper.Format(Strings.CalendarEvent_LabeledStatus, StatusName(ResponseStatus)));
             if (!string.IsNullOrWhiteSpace(Location))
-                sb.Append(", location ").Append(Location);
+                parts.Add(StringsHelper.Format(Strings.CalendarEvent_LabeledLocation, Location));
             var org = !string.IsNullOrWhiteSpace(OrganizerName) ? OrganizerName
                     : !string.IsNullOrWhiteSpace(Organizer) ? Organizer : null;
             if (!IsUserCreated && org != null)
-                sb.Append(", organizer ").Append(org);
-            return sb.ToString();
+                parts.Add(StringsHelper.Format(Strings.CalendarEvent_LabeledOrganizer, org));
+            return string.Join(Strings.CalendarEvent_FieldSeparator, parts);
         }
     }
+
+    /// <summary>
+    /// What a response status is called in the list, the Status column and the details pane, in the UI
+    /// language. The enum value is what is stored; this is only ever shown.
+    /// </summary>
+    public static string StatusName(CalendarResponseStatus status) => status switch
+    {
+        CalendarResponseStatus.Accepted  => Strings.CalendarEvent_StatusAccepted,
+        CalendarResponseStatus.Tentative => Strings.CalendarEvent_StatusTentative,
+        CalendarResponseStatus.Declined  => Strings.CalendarEvent_StatusDeclined,
+        CalendarResponseStatus.Cancelled => Strings.CalendarEvent_StatusCancelled,
+        _                                => Strings.CalendarEvent_StatusPending,
+    };
 
     /// <summary>
     /// The composed accessible name for the row, stamped by <see cref="ViewModels.CalendarViewModel"/>
@@ -328,25 +339,23 @@ public partial class CalendarEvent : ObservableObject
     {
         get
         {
-            if (!StartTime.HasValue) return "No date";
+            if (!StartTime.HasValue) return Strings.CalendarEvent_NoDate;
             var start = StartTime.Value;
             var now = DateTime.Now;
-            var dayWord = start.Date == now.Date ? "Today"
-                : start.Date == now.Date.AddDays(1) ? "Tomorrow"
-                : start.Date == now.Date.AddDays(-1) ? "Yesterday"
+            var dayWord = start.Date == now.Date ? Strings.CalendarEvent_WhenToday
+                : start.Date == now.Date.AddDays(1) ? Strings.CalendarEvent_WhenTomorrow
+                : start.Date == now.Date.AddDays(-1) ? Strings.CalendarEvent_WhenYesterday
                 : RegionalDates.ShortWeekdayMonthDay(start);
             if (IsAllDay)
-                return dayWord + " (all day)";
-            var sb = new StringBuilder();
-            sb.Append(dayWord).Append(' ').Append(start.ToString("t"));
+                return StringsHelper.Format(Strings.CalendarEvent_WhenAllDay, dayWord);
             if (EndTime.HasValue && EndTime.Value.TimeOfDay != start.TimeOfDay)
-                sb.Append('–').Append(EndTime.Value.ToString("t"));
-            return sb.ToString();
+                return StringsHelper.Format(Strings.CalendarEvent_WhenTimeRange, dayWord, start.ToString("t"), EndTime.Value.ToString("t"));
+            return StringsHelper.Format(Strings.CalendarEvent_WhenTime, dayWord, start.ToString("t"));
         }
     }
 
     /// <summary>Column text for the "Status" grid column. Local events show "Appointment".</summary>
-    public string StatusText => IsUserCreated ? "Appointment" : ResponseStatus.ToString();
+    public string StatusText => IsUserCreated ? Strings.CalendarEvent_StatusAppointment : StatusName(ResponseStatus);
 
     /// <summary>
     /// Multi-line detail block shown in the master/detail Details pane, one field per line.
@@ -356,57 +365,57 @@ public partial class CalendarEvent : ObservableObject
     {
         get
         {
-            var sb = new StringBuilder();
-            sb.Append(string.IsNullOrWhiteSpace(Summary) ? "(no title)" : Summary).Append('\n');
+            // One field per line; the line breaks are added here because a resource can't hold one.
+            var lines = new List<string> { string.IsNullOrWhiteSpace(Summary) ? Strings.CalendarEvent_DetailNoTitle : Summary };
 
             if (StartTime.HasValue && IsAllDay)
             {
-                sb.Append("When: ").Append(RegionalDates.LongDate(StartTime.Value))
-                  .Append(" (all day)");
-                if (EndTime.HasValue && EndTime.Value.Date > StartTime.Value.Date)
-                    sb.Append(" to ").Append(RegionalDates.LongDate(EndTime.Value));
-                sb.Append('\n');
+                var day = RegionalDates.LongDate(StartTime.Value);
+                lines.Add(EndTime.HasValue && EndTime.Value.Date > StartTime.Value.Date
+                    ? StringsHelper.Format(Strings.CalendarEvent_DetailWhenAllDayRange, day, RegionalDates.LongDate(EndTime.Value))
+                    : StringsHelper.Format(Strings.CalendarEvent_DetailWhenAllDay, day));
             }
             else if (StartTime.HasValue)
             {
-                sb.Append("When: ").Append(RegionalDates.LongDateAndTime(StartTime.Value));
-                if (EndTime.HasValue)
-                    sb.Append(" to ").Append(
+                var from = RegionalDates.LongDateAndTimeShown(StartTime.Value);
+                lines.Add(EndTime.HasValue
+                    ? StringsHelper.Format(Strings.CalendarEvent_DetailWhenRange, from,
                         EndTime.Value.Date == StartTime.Value.Date
                             ? RegionalDates.ShortTime(EndTime.Value)
-                            : RegionalDates.LongDateAndTime(EndTime.Value));
-                sb.Append('\n');
+                            : RegionalDates.LongDateAndTimeShown(EndTime.Value))
+                    : StringsHelper.Format(Strings.CalendarEvent_DetailWhen, from));
             }
             else
             {
-                sb.Append("When: no date set\n");
+                lines.Add(Strings.CalendarEvent_DetailNoDate);
             }
 
             if (IsRecurring)
             {
                 var r = global::QuickMail.Models.RecurrenceRule.Parse(RecurrenceRule);
-                if (r != null) sb.Append("Repeats: ").Append(r.Describe()).Append('\n');
+                if (r != null) lines.Add(StringsHelper.Format(Strings.CalendarEvent_DetailRepeats, r.Describe()));
             }
 
             if (!string.IsNullOrWhiteSpace(Location))
-                sb.Append("Location: ").Append(Location).Append('\n');
+                lines.Add(StringsHelper.Format(Strings.CalendarEvent_DetailLocation, Location));
 
             if (!IsUserCreated)
             {
-                sb.Append("Status: ").Append(ResponseStatus.ToString()).Append('\n');
+                lines.Add(StringsHelper.Format(Strings.CalendarEvent_DetailStatus, StatusName(ResponseStatus)));
                 var org = !string.IsNullOrWhiteSpace(OrganizerName) ? OrganizerName
                         : !string.IsNullOrWhiteSpace(Organizer) ? Organizer : null;
                 if (org != null)
-                    sb.Append("Organizer: ").Append(org).Append('\n');
+                    lines.Add(StringsHelper.Format(Strings.CalendarEvent_DetailOrganizer, org));
             }
 
             if (HasAttendees)
-                sb.Append("Invited: ").Append(string.Join(", ", Attendees)).Append('\n');
+                lines.Add(StringsHelper.Format(Strings.CalendarEvent_DetailInvited,
+                    string.Join(Strings.CalendarEvent_FieldSeparator, Attendees)));
 
+            var text = string.Join('\n', lines);
             if (!string.IsNullOrWhiteSpace(Description))
-                sb.Append('\n').Append(Description).Append('\n');
-
-            return sb.ToString().TrimEnd('\n');
+                text += "\n\n" + Description;
+            return text.TrimEnd('\n');
         }
     }
 }

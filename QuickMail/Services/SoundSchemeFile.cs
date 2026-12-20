@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -48,7 +49,10 @@ public sealed record SoundSchemeFileContents(string Name, string? Author, string
 public static class SoundSchemeFile
 {
     public const string FileExtension = ".qmsounds";
-    public const string FileFilter = "QuickMail sound scheme (*.qmsounds)|*.qmsounds";
+    /// <summary>The Open and Save dialogs' filter: the file type's name in the UI language, then the pattern.</summary>
+    // A "|" in the translated words would split the filter in the wrong place, so it is taken out.
+    public static string FileFilter =>
+        $"{Strings.SoundSchemeFile_FileType.Replace("|", string.Empty, StringComparison.Ordinal)} (*{FileExtension})|*{FileExtension}";
 
     /// <summary>QuickMail's id in app-kit's <c>sounds/apps.json</c>, written into every scheme file.</summary>
     public const string AppId = "quickmail";
@@ -65,11 +69,11 @@ public static class SoundSchemeFile
 
         public bool TryParse(string? value, out SoundRef sound) => SoundRef.TryParse(value, out sound, BuiltInSounds, AllowMp3);
 
-        public string Unreadable => $"This file could not be read as a sound scheme for {Name}.";
+        public string Unreadable => StringsHelper.Format(Strings.SoundSchemeFile_Unreadable, Name);
 
-        public string NewerVersion => $"This sound scheme was made by a newer version of {Name}. Update {Name} and try again.";
+        public string NewerVersion => StringsHelper.Format(Strings.SoundSchemeFile_NewerVersion, Name);
 
-        public string ForAnotherApp(string appName) => $"This is a sound scheme for {appName}, so {Name} can't use it.";
+        public string ForAnotherApp(string appName) => StringsHelper.Format(Strings.SoundSchemeFile_ForAnotherApp, appName, Name);
     }
 
     /// <summary>The apps app-kit knows, so a scheme file for one of them can be refused by name.</summary>
@@ -90,12 +94,15 @@ public static class SoundSchemeFile
     internal const int MaxLicenseLength = 40;
     internal const int MaxDescriptionLength = 300;
     private const int MaxAppNameLength = 40;
-    private const string ImportedName = "Imported scheme";
+    // The name a scheme gets when its file gives none. It becomes the scheme's own name, as the
+    // person could have typed it, so it is worded in the UI language when the file is read and never
+    // compared with anything afterwards.
+    private static string ImportedName => Strings.SoundSchemeFile_ImportedName;
 
     /// <summary>The largest scheme file accepted, counting every byte read from it.</summary>
     public const long MaxFileBytes = 80L * 1024 * 1024;
 
-    internal const string TooLarge = "This sound scheme is too large to use.";
+    internal static string TooLarge => Strings.SoundSchemeFile_TooLarge;
 
     /// <summary>The words for a scheme file made for another app.</summary>
     internal static string ForAnotherApp(string appName) => SchemeApp.QuickMail.ForAnotherApp(appName);
@@ -303,7 +310,7 @@ public static class SoundSchemeFile
         {
             // Staging in the temp folder failed: full, or locked down. Sounds copied in so far are in
             // the scheme's folder, which the caller deletes for a scheme that was never made (#948).
-            throw new SoundSchemeFileException("The scheme's sounds could not be copied into QuickMail. " + ex.Message, ex);
+            throw new SoundSchemeFileException(StringsHelper.Format(Strings.SoundSchemeFile_NotCopied, ex.Message), ex);
         }
         finally
         {
@@ -452,7 +459,7 @@ public static class SoundSchemeFile
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new SoundSchemeFileException("The file could not be opened. " + ex.Message, ex);
+            throw new SoundSchemeFileException(StringsHelper.Format(Strings.SoundSchemeFile_NotOpened, ex.Message), ex);
         }
     }
 
@@ -530,7 +537,7 @@ public static class SoundSchemeFile
     {
         if (id is not null && KnownApps.TryGetValue(id, out var known)) return known;
         var clean = CleanText(id, MaxAppNameLength);
-        return clean.Length > 0 ? clean : "another app";
+        return clean.Length > 0 ? clean : Strings.SoundSchemeFile_AnotherApp;
     }
 
     /// <summary>

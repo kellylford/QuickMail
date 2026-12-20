@@ -299,12 +299,10 @@ public static class SoundSchemeUpdateCheck
     }
 
     /// <summary>What the status bar shows, and a screen reader hears, when updates are waiting.</summary>
-    public static string Notice(IReadOnlyList<string> names) => names.Count switch
-    {
-        0 => string.Empty,
-        1 => $"An update is available for the {names[0]} sound scheme. Settings, Sounds, Browse schemes.",
-        _ => $"Updates are available for the {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} sound schemes. Settings, Sounds, Browse schemes.",
-    };
+    public static string Notice(IReadOnlyList<string> names) => names.Count == 0
+        ? string.Empty
+        : StringsHelper.Count(names.Count, Strings.SoundSchemeUpdate_Notice_One, Strings.SoundSchemeUpdate_Notice_Other,
+            string.Join(Strings.SoundSchemeUpdate_NoticeSeparator, names.Take(names.Count - 1)), names[^1]);
 }
 
 /// <summary>A gallery scheme here with a newer version in the gallery.</summary>

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -422,7 +423,7 @@ public sealed class SoundService : ISoundService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             LogService.Log($"Removing the custom sound {fileName} failed", ex);
-            refusal = $"{fileName} could not be removed. It may be open in another program; try again later.";
+            refusal = StringsHelper.Format(Strings.SoundService_NotRemoved, fileName);
             return false;
         }
     }
@@ -433,13 +434,13 @@ public sealed class SoundService : ISoundService
         refusal = string.Empty;
         if (FolderFor(schemeId) is not { } folder)
         {
-            refusal = "QuickMail can't keep sound files for this sound scheme.";
+            refusal = Strings.SoundService_NoFolder;
             return false;
         }
         var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
         if (extension is not (".wav" or ".mp3"))
         {
-            refusal = "QuickMail can play WAV and MP3 files. Choose one of those.";
+            refusal = Strings.SoundService_WavOrMp3;
             return false;
         }
 
@@ -447,7 +448,7 @@ public sealed class SoundService : ISoundService
         {
             if (new FileInfo(sourcePath).Length > SoundCatalog.MaxCustomFileBytes)
             {
-                refusal = $"That file is larger than {SoundCatalog.MaxCustomFileBytes / (1024 * 1024)} MB. Choose a shorter sound.";
+                refusal = StringsHelper.Format(Strings.SoundService_TooLarge, SoundCatalog.MaxCustomFileBytes / (1024 * 1024));
                 return false;
             }
 
@@ -458,14 +459,14 @@ public sealed class SoundService : ISoundService
             catch (SoundTooLongException ex)
             {
                 LogService.Log("A chosen sound was too long", ex);
-                refusal = $"That sound is longer than {SoundCatalog.MaxCustomSoundLength.TotalSeconds:0} seconds. Choose a shorter one.";
+                refusal = StringsHelper.Format(Strings.SoundService_TooLong, SoundCatalog.MaxCustomSoundLength.TotalSeconds.ToString("0", System.Globalization.CultureInfo.CurrentCulture));
                 return false;
             }
             catch (Exception ex) when (ex is not (UnauthorizedAccessException or FileNotFoundException or DirectoryNotFoundException))
             {
                 // Includes EndOfStreamException, an IOException, from a file too short to have a header.
                 LogService.Log("A chosen sound could not be decoded", ex);
-                refusal = "That file could not be played. It may be damaged, or not really a sound file.";
+                refusal = Strings.SoundService_NotPlayable;
                 return false;
             }
 
@@ -479,7 +480,7 @@ public sealed class SoundService : ISoundService
         {
             LogService.Log("Adding a custom sound failed", ex);
             fileName = string.Empty;
-            refusal = "That file could not be copied into QuickMail's sounds folder. Check that it can be opened, and try again.";
+            refusal = Strings.SoundService_NotCopied;
             return false;
         }
     }

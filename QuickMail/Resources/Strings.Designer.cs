@@ -3766,6 +3766,42 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The server did not report a calendar home for this account..
+        /// </summary>
+        public static string CalDav_NoCalendarHome {
+            get {
+                return ResourceManager.GetString("CalDav_NoCalendarHome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No event calendar was found for this account..
+        /// </summary>
+        public static string CalDav_NoEventCalendar {
+            get {
+                return ResourceManager.GetString("CalDav_NoEventCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server did not report an account principal — check the server address..
+        /// </summary>
+        public static string CalDav_NoPrincipal {
+            get {
+                return ResourceManager.GetString("CalDav_NoPrincipal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CalDAV request failed: too many redirects..
+        /// </summary>
+        public static string CalDav_TooManyRedirects {
+            get {
+                return ResourceManager.GetString("CalDav_TooManyRedirects", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Calendar_SourceAccount {
@@ -3789,6 +3825,1131 @@ namespace QuickMail.Resources {
         public static string Calendar_SourceLocal {
             get {
                 return ResourceManager.GetString("Calendar_SourceLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invited: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailInvited {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailInvited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailLocation {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: no date set.
+        /// </summary>
+        public static string CalendarEvent_DetailNoDate {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailNoDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (no title).
+        /// </summary>
+        public static string CalendarEvent_DetailNoTitle {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailNoTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Organizer: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailOrganizer {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailOrganizer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeats: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailRepeats {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailRepeats", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailStatus {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0}.
+        /// </summary>
+        public static string CalendarEvent_DetailWhen {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailWhen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0} (all day).
+        /// </summary>
+        public static string CalendarEvent_DetailWhenAllDay {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailWhenAllDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0} (all day) to {1}.
+        /// </summary>
+        public static string CalendarEvent_DetailWhenAllDayRange {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailWhenAllDayRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0} to {1}.
+        /// </summary>
+        public static string CalendarEvent_DetailWhenRange {
+            get {
+                return ResourceManager.GetString("CalendarEvent_DetailWhenRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string CalendarEvent_FieldSeparator {
+            get {
+                return ResourceManager.GetString("CalendarEvent_FieldSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to location {0}.
+        /// </summary>
+        public static string CalendarEvent_LabeledLocation {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no title.
+        /// </summary>
+        public static string CalendarEvent_LabeledNoTitle {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledNoTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to organizer {0}.
+        /// </summary>
+        public static string CalendarEvent_LabeledOrganizer {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledOrganizer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to status {0}.
+        /// </summary>
+        public static string CalendarEvent_LabeledStatus {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject {0}.
+        /// </summary>
+        public static string CalendarEvent_LabeledSubject {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to when {0}.
+        /// </summary>
+        public static string CalendarEvent_LabeledWhen {
+            get {
+                return ResourceManager.GetString("CalendarEvent_LabeledWhen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No date.
+        /// </summary>
+        public static string CalendarEvent_NoDate {
+            get {
+                return ResourceManager.GetString("CalendarEvent_NoDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} all day.
+        /// </summary>
+        public static string CalendarEvent_RowAllDay {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowAllDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string CalendarEvent_RowTime {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1} to {2}.
+        /// </summary>
+        public static string CalendarEvent_RowTimeRange {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowTimeRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to today.
+        /// </summary>
+        public static string CalendarEvent_RowToday {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowToday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to tomorrow.
+        /// </summary>
+        public static string CalendarEvent_RowTomorrow {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowTomorrow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to yesterday.
+        /// </summary>
+        public static string CalendarEvent_RowYesterday {
+            get {
+                return ResourceManager.GetString("CalendarEvent_RowYesterday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accepted.
+        /// </summary>
+        public static string CalendarEvent_StatusAccepted {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment.
+        /// </summary>
+        public static string CalendarEvent_StatusAppointment {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusAppointment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancelled.
+        /// </summary>
+        public static string CalendarEvent_StatusCancelled {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Declined.
+        /// </summary>
+        public static string CalendarEvent_StatusDeclined {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusDeclined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pending.
+        /// </summary>
+        public static string CalendarEvent_StatusPending {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentative.
+        /// </summary>
+        public static string CalendarEvent_StatusTentative {
+            get {
+                return ResourceManager.GetString("CalendarEvent_StatusTentative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar event.
+        /// </summary>
+        public static string CalendarEvent_Untitled {
+            get {
+                return ResourceManager.GetString("CalendarEvent_Untitled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (all day).
+        /// </summary>
+        public static string CalendarEvent_WhenAllDay {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenAllDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string CalendarEvent_WhenTime {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}–{2}.
+        /// </summary>
+        public static string CalendarEvent_WhenTimeRange {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenTimeRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        public static string CalendarEvent_WhenToday {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenToday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tomorrow.
+        /// </summary>
+        public static string CalendarEvent_WhenTomorrow {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenTomorrow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yesterday.
+        /// </summary>
+        public static string CalendarEvent_WhenYesterday {
+            get {
+                return ResourceManager.GetString("CalendarEvent_WhenYesterday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the mail server did not answer in time..
+        /// </summary>
+        public static string CalendarInvitations_TimedOut {
+            get {
+                return ResourceManager.GetString("CalendarInvitations_TimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not update your online calendar..
+        /// </summary>
+        public static string CalendarRefusal_GenericFailure {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GenericFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change birthday events. Change the birthday on the contact in Google Contacts..
+        /// </summary>
+        public static string CalendarRefusal_GoogleBirthday {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleBirthday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change focus time events. Change it in Google Calendar..
+        /// </summary>
+        public static string CalendarRefusal_GoogleFocusTime {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleFocusTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change events Gmail created. Change it from the original message in Gmail..
+        /// </summary>
+        public static string CalendarRefusal_GoogleFromGmail {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleFromGmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change this kind of event. Change it in Google Calendar..
+        /// </summary>
+        public static string CalendarRefusal_GoogleOtherKind {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleOtherKind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change out of office events. Change it in Google Calendar..
+        /// </summary>
+        public static string CalendarRefusal_GoogleOutOfOffice {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleOutOfOffice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Google doesn&apos;t let other programs change working location events. Change it in Google Calendar..
+        /// </summary>
+        public static string CalendarRefusal_GoogleWorkingLocation {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_GoogleWorkingLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} doesn&apos;t allow your account to change this event..
+        /// </summary>
+        public static string CalendarRefusal_ProviderForbids {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ProviderForbids", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read the {0}, so this event can&apos;t be deleted here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyCalendarNameDelete {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyCalendarNameDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read the {0}, so this event can&apos;t be edited here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyCalendarNameEdit {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyCalendarNameEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read the {0} calendar, so this event can&apos;t be deleted here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyNamedDelete {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyNamedDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read the {0} calendar, so this event can&apos;t be edited here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyNamedEdit {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyNamedEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read this calendar, so this event can&apos;t be deleted here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyThisDelete {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyThisDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account can only read this calendar, so this event can&apos;t be edited here..
+        /// </summary>
+        public static string CalendarRefusal_ReadOnlyThisEdit {
+            get {
+                return ResourceManager.GetString("CalendarRefusal_ReadOnlyThisEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This iCloud appointment has no calendar to delete from..
+        /// </summary>
+        public static string CalendarSync_NoCalendarToDeleteFrom {
+            get {
+                return ResourceManager.GetString("CalendarSync_NoCalendarToDeleteFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This iCloud appointment has no calendar to update..
+        /// </summary>
+        public static string CalendarSync_NoCalendarToUpdate {
+            get {
+                return ResourceManager.GetString("CalendarSync_NoCalendarToUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No iCloud calendar was selected for the new appointment..
+        /// </summary>
+        public static string CalendarSync_NoICloudCalendarSelected {
+            get {
+                return ResourceManager.GetString("CalendarSync_NoICloudCalendarSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All events. {0} event..
+        /// </summary>
+        public static string CalendarVm_AllEventsCount_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_AllEventsCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All events. {0} events..
+        /// </summary>
+        public static string CalendarVm_AllEventsCount_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_AllEventsCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment created. {0}, {1}..
+        /// </summary>
+        public static string CalendarVm_AppointmentCreated {
+            get {
+                return ResourceManager.GetString("CalendarVm_AppointmentCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment deleted. {0}..
+        /// </summary>
+        public static string CalendarVm_AppointmentDeleted {
+            get {
+                return ResourceManager.GetString("CalendarVm_AppointmentDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment updated. {0}, {1}..
+        /// </summary>
+        public static string CalendarVm_AppointmentUpdated {
+            get {
+                return ResourceManager.GetString("CalendarVm_AppointmentUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The cancellation was not sent: {0}.
+        /// </summary>
+        public static string CalendarVm_CancellationNotSent {
+            get {
+                return ResourceManager.GetString("CalendarVm_CancellationNotSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancellation sent to {0} person..
+        /// </summary>
+        public static string CalendarVm_CancellationSent_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_CancellationSent_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancellation sent to {0} people..
+        /// </summary>
+        public static string CalendarVm_CancellationSent_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_CancellationSent_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} will be sent a cancellation..
+        /// </summary>
+        public static string CalendarVm_CancellationWillGo_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_CancellationWillGo_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The {0} people invited will be sent a cancellation..
+        /// </summary>
+        public static string CalendarVm_CancellationWillGo_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_CancellationWillGo_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Appointment created on {0}. {1}, {2}..
+        /// </summary>
+        public static string CalendarVm_CreatedOn {
+            get {
+                return ResourceManager.GetString("CalendarVm_CreatedOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deleted from your online calendar. {0}..
+        /// </summary>
+        public static string CalendarVm_DeletedOnline {
+            get {
+                return ResourceManager.GetString("CalendarVm_DeletedOnline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the appointment “{0}”?.
+        /// </summary>
+        public static string CalendarVm_DeleteQuestion {
+            get {
+                return ResourceManager.GetString("CalendarVm_DeleteQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the repeating appointment “{0}” and all its occurrences?.
+        /// </summary>
+        public static string CalendarVm_DeleteRepeatingQuestion {
+            get {
+                return ResourceManager.GetString("CalendarVm_DeleteRepeatingQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to appointment.
+        /// </summary>
+        public static string CalendarVm_ExportFileName {
+            get {
+                return ResourceManager.GetString("CalendarVm_ExportFileName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported {0} appointment to Local Calendar..
+        /// </summary>
+        public static string CalendarVm_Imported_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_Imported_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported {0} appointments to Local Calendar..
+        /// </summary>
+        public static string CalendarVm_Imported_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_Imported_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported {0} appointment to Local Calendar and updated {1}..
+        /// </summary>
+        public static string CalendarVm_ImportedAndUpdated_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportedAndUpdated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported {0} appointments to Local Calendar and updated {1}..
+        /// </summary>
+        public static string CalendarVm_ImportedAndUpdated_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportedAndUpdated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The appointments could not be saved to the Local Calendar. See the log for details..
+        /// </summary>
+        public static string CalendarVm_ImportNotSaved {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} {0} skipped..
+        /// </summary>
+        public static string CalendarVm_ImportSkipped_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportSkipped_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} {0} skipped..
+        /// </summary>
+        public static string CalendarVm_ImportSkipped_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportSkipped_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated {0} appointment in Local Calendar..
+        /// </summary>
+        public static string CalendarVm_ImportUpdated_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportUpdated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated {0} appointments in Local Calendar..
+        /// </summary>
+        public static string CalendarVm_ImportUpdated_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportUpdated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.
+        /// </summary>
+        public static string CalendarVm_ImportUpdatedTally_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportUpdatedTally_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}.
+        /// </summary>
+        public static string CalendarVm_ImportUpdatedTally_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_ImportUpdatedTally_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original invitation email is no longer in your local message cache..
+        /// </summary>
+        public static string CalendarVm_InvitationNotCached {
+            get {
+                return ResourceManager.GetString("CalendarVm_InvitationNotCached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invitation sent to {0} person..
+        /// </summary>
+        public static string CalendarVm_InvitationSent_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_InvitationSent_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invitation sent to {0} people..
+        /// </summary>
+        public static string CalendarVm_InvitationSent_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_InvitationSent_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The invitations were not sent: {0}.
+        /// </summary>
+        public static string CalendarVm_InvitationsNotSent {
+            get {
+                return ResourceManager.GetString("CalendarVm_InvitationsNotSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no date.
+        /// </summary>
+        public static string CalendarVm_NoDate {
+            get {
+                return ResourceManager.GetString("CalendarVm_NoDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No calendar events were found in {0}..
+        /// </summary>
+        public static string CalendarVm_NoEventsInFile {
+            get {
+                return ResourceManager.GetString("CalendarVm_NoEventsInFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No calendar events were found in these files:.
+        /// </summary>
+        public static string CalendarVm_NoEventsInFiles {
+            get {
+                return ResourceManager.GetString("CalendarVm_NoEventsInFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Occurrence deleted. {0}. The rest of the series is unchanged..
+        /// </summary>
+        public static string CalendarVm_OccurrenceDeleted {
+            get {
+                return ResourceManager.GetString("CalendarVm_OccurrenceDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This occurrence updated. {0}, {1}. The rest of the series is unchanged..
+        /// </summary>
+        public static string CalendarVm_OccurrenceUpdated {
+            get {
+                return ResourceManager.GetString("CalendarVm_OccurrenceUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only appointments you created can be deleted..
+        /// </summary>
+        public static string CalendarVm_OnlyYoursCanBeDeleted {
+            get {
+                return ResourceManager.GetString("CalendarVm_OnlyYoursCanBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only appointments you created can be edited..
+        /// </summary>
+        public static string CalendarVm_OnlyYoursCanBeEdited {
+            get {
+                return ResourceManager.GetString("CalendarVm_OnlyYoursCanBeEdited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar. {0} upcoming event. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list..
+        /// </summary>
+        public static string CalendarVm_OpenHint_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_OpenHint_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar. {0} upcoming events. Use Up and Down arrows to browse. Press Enter to open. Press N for a new appointment, E to edit, Delete to remove. Press A for agenda, D for day, W for week; Control plus Left or Right to move between days or weeks. Press Escape to return to the folder list..
+        /// </summary>
+        public static string CalendarVm_OpenHint_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_OpenHint_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar. No events. Press N to create an appointment..
+        /// </summary>
+        public static string CalendarVm_OpenHintNoEvents {
+            get {
+                return ResourceManager.GetString("CalendarVm_OpenHintNoEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening message. {0}..
+        /// </summary>
+        public static string CalendarVm_OpeningMessage {
+            get {
+                return ResourceManager.GetString("CalendarVm_OpeningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agenda: all appointments.
+        /// </summary>
+        public static string CalendarVm_PeriodAgendaAll {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodAgendaAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agenda: today.
+        /// </summary>
+        public static string CalendarVm_PeriodAgendaToday {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodAgendaToday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}. {0} event..
+        /// </summary>
+        public static string CalendarVm_PeriodCount_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}. {0} events..
+        /// </summary>
+        public static string CalendarVm_PeriodCount_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Day: {0}.
+        /// </summary>
+        public static string CalendarVm_PeriodDay {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Week of {0} to {1}.
+        /// </summary>
+        public static string CalendarVm_PeriodWeek {
+            get {
+                return ResourceManager.GetString("CalendarVm_PeriodWeek", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refreshing calendar..
+        /// </summary>
+        public static string CalendarVm_Refreshing {
+            get {
+                return ResourceManager.GetString("CalendarVm_Refreshing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeating events from your online calendar can&apos;t be edited yet..
+        /// </summary>
+        public static string CalendarVm_RepeatingCantBeEdited {
+            get {
+                return ResourceManager.GetString("CalendarVm_RepeatingCantBeEdited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, calendar {1}.
+        /// </summary>
+        public static string CalendarVm_RowWithCalendarLabeled {
+            get {
+                return ResourceManager.GetString("CalendarVm_RowWithCalendarLabeled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save to {0}. Saved to Local Calendar instead..
+        /// </summary>
+        public static string CalendarVm_SavedLocally {
+            get {
+                return ResourceManager.GetString("CalendarVm_SavedLocally", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save to {0}. Saved to Local Calendar instead. Nobody was invited..
+        /// </summary>
+        public static string CalendarVm_SavedLocallyNobodyInvited {
+            get {
+                return ResourceManager.GetString("CalendarVm_SavedLocallyNobodyInvited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This event syncs from your online calendar and can&apos;t be deleted here..
+        /// </summary>
+        public static string CalendarVm_SyncedCantBeDeleted {
+            get {
+                return ResourceManager.GetString("CalendarVm_SyncedCantBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This event syncs from your online calendar and can&apos;t be edited here..
+        /// </summary>
+        public static string CalendarVm_SyncedCantBeEdited {
+            get {
+                return ResourceManager.GetString("CalendarVm_SyncedCantBeEdited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This event syncs from your online calendar..
+        /// </summary>
+        public static string CalendarVm_SyncsFromOnline {
+            get {
+                return ResourceManager.GetString("CalendarVm_SyncsFromOnline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today. {0} event..
+        /// </summary>
+        public static string CalendarVm_TodayCount_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_TodayCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today. {0} events..
+        /// </summary>
+        public static string CalendarVm_TodayCount_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_TodayCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar is unavailable in online mode..
+        /// </summary>
+        public static string CalendarVm_Unavailable {
+            get {
+                return ResourceManager.GetString("CalendarVm_Unavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar is unavailable in online mode. It requires the local message cache..
+        /// </summary>
+        public static string CalendarVm_UnavailableNeedsCache {
+            get {
+                return ResourceManager.GetString("CalendarVm_UnavailableNeedsCache", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar updated. {0} event..
+        /// </summary>
+        public static string CalendarVm_Updated_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_Updated_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar updated. {0} events..
+        /// </summary>
+        public static string CalendarVm_Updated_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_Updated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updated on your online calendar. {0}..
+        /// </summary>
+        public static string CalendarVm_UpdatedOnline {
+            get {
+                return ResourceManager.GetString("CalendarVm_UpdatedOnline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update was not sent: {0}.
+        /// </summary>
+        public static string CalendarVm_UpdateNotSent {
+            get {
+                return ResourceManager.GetString("CalendarVm_UpdateNotSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update sent to {0} person..
+        /// </summary>
+        public static string CalendarVm_UpdateSent_One {
+            get {
+                return ResourceManager.GetString("CalendarVm_UpdateSent_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update sent to {0} people..
+        /// </summary>
+        public static string CalendarVm_UpdateSent_Other {
+            get {
+                return ResourceManager.GetString("CalendarVm_UpdateSent_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No address book was found for this account..
+        /// </summary>
+        public static string CardDav_NoAddressBook {
+            get {
+                return ResourceManager.GetString("CardDav_NoAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server did not report an address-book home for this account..
+        /// </summary>
+        public static string CardDav_NoAddressBookHome {
+            get {
+                return ResourceManager.GetString("CardDav_NoAddressBookHome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CardDAV request failed: too many redirects..
+        /// </summary>
+        public static string CardDav_TooManyRedirects {
+            get {
+                return ResourceManager.GetString("CardDav_TooManyRedirects", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server returned an empty message..
+        /// </summary>
+        public static string ClipboardStaging_EmptyMessage {
+            get {
+                return ResourceManager.GetString("ClipboardStaging_EmptyMessage", resourceCulture);
             }
         }
         
@@ -7303,6 +8464,69 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to accepted.
+        /// </summary>
+        public static string EventAttendee_Accepted {
+            get {
+                return ResourceManager.GetString("EventAttendee_Accepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to declined.
+        /// </summary>
+        public static string EventAttendee_Declined {
+            get {
+                return ResourceManager.GetString("EventAttendee_Declined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no reply.
+        /// </summary>
+        public static string EventAttendee_NoReply {
+            get {
+                return ResourceManager.GetString("EventAttendee_NoReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (optional, {1}).
+        /// </summary>
+        public static string EventAttendee_Optional {
+            get {
+                return ResourceManager.GetString("EventAttendee_Optional", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        public static string EventAttendee_Required {
+            get {
+                return ResourceManager.GetString("EventAttendee_Required", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (room, {1}).
+        /// </summary>
+        public static string EventAttendee_Room {
+            get {
+                return ResourceManager.GetString("EventAttendee_Room", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to tentative.
+        /// </summary>
+        public static string EventAttendee_Tentative {
+            get {
+                return ResourceManager.GetString("EventAttendee_Tentative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Accept.
         /// </summary>
         public static string EventCard_Accept {
@@ -9697,6 +10921,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Google sign-in completed but the signed-in address could not be determined..
+        /// </summary>
+        public static string GoogleOAuth_NoAddress {
+            get {
+                return ResourceManager.GetString("GoogleOAuth_NoAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Google credentials stored for {0}. Sign in first..
+        /// </summary>
+        public static string GoogleOAuth_NoCredentials {
+            get {
+                return ResourceManager.GetString("GoogleOAuth_NoCredentials", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Go to Date.
         /// </summary>
         public static string GoToDate_CommandGo {
@@ -9882,6 +11124,15 @@ namespace QuickMail.Resources {
         public static string GrabAddresses_Title {
             get {
                 return ResourceManager.GetString("GrabAddresses_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox &apos;{0}&apos; returned no Inbox — check that access is granted and the address is correct..
+        /// </summary>
+        public static string Graph_SharedNoInbox {
+            get {
+                return ResourceManager.GetString("Graph_SharedNoInbox", resourceCulture);
             }
         }
         
@@ -10210,6 +11461,33 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to no app-specific password saved for {0} — re-enter it in Manage Accounts..
+        /// </summary>
+        public static string ICloudContacts_NoPassword {
+            get {
+                return ResourceManager.GetString("ICloudContacts_NoPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — {1}.
+        /// </summary>
+        public static string Ics_BriefSummary {
+            get {
+                return ResourceManager.GetString("Ics_BriefSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar Event.
+        /// </summary>
+        public static string Ics_UntitledEvent {
+            get {
+                return ResourceManager.GetString("Ics_UntitledEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Alternative text:.
         /// </summary>
         public static string ImageDescription_AltLabel {
@@ -10269,6 +11547,123 @@ namespace QuickMail.Resources {
         public static string ImageDescription_Title {
             get {
                 return ResourceManager.GetString("ImageDescription_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The mail server sent this attachment in a form that could not be read..
+        /// </summary>
+        public static string Imap_AttachmentUnreadable {
+            get {
+                return ResourceManager.GetString("Imap_AttachmentUnreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to create destination folder &apos;{0}&apos;..
+        /// </summary>
+        public static string Imap_DestinationNotCreated {
+            get {
+                return ResourceManager.GetString("Imap_DestinationNotCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mail server keeps every folder inside {0}, so a folder cannot be moved or copied to the top level..
+        /// </summary>
+        public static string Imap_EveryFolderInside {
+            get {
+                return ResourceManager.GetString("Imap_EveryFolderInside", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mail server did not say where the folder is, so it cannot be renamed..
+        /// </summary>
+        public static string Imap_FolderPlaceUnknown {
+            get {
+                return ResourceManager.GetString("Imap_FolderPlaceUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t check this account&apos;s folders, so the folder wasn&apos;t deleted..
+        /// </summary>
+        public static string Imap_FoldersNotChecked {
+            get {
+                return ResourceManager.GetString("Imap_FoldersNotChecked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is the account&apos;s Inbox, so it can&apos;t be deleted..
+        /// </summary>
+        public static string Imap_InboxCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("Imap_InboxCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Drafts folder found for this account..
+        /// </summary>
+        public static string Imap_NoDraftsFolder {
+            get {
+                return ResourceManager.GetString("Imap_NoDraftsFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account has no Trash folder, so the folder&apos;s messages would be deleted permanently..
+        /// </summary>
+        public static string Imap_NoTrashFolderForDelete {
+            get {
+                return ResourceManager.GetString("Imap_NoTrashFolderForDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is one of the account&apos;s standard folders, so it can&apos;t be deleted..
+        /// </summary>
+        public static string Imap_StandardFolderCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("Imap_StandardFolderCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is one of the account&apos;s standard folders, so it can&apos;t be renamed..
+        /// </summary>
+        public static string Imap_StandardFolderCannotBeRenamed {
+            get {
+                return ResourceManager.GetString("Imap_StandardFolderCannotBeRenamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mail server did not say where its top-level folders are, so a folder cannot be moved or copied to the top level..
+        /// </summary>
+        public static string Imap_TopLevelUnknown {
+            get {
+                return ResourceManager.GetString("Imap_TopLevelUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is the account&apos;s Trash folder, so it can&apos;t be deleted..
+        /// </summary>
+        public static string Imap_TrashCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("Imap_TrashCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t check this account for a Trash folder, so the folder wasn&apos;t deleted..
+        /// </summary>
+        public static string Imap_TrashNotChecked {
+            get {
+                return ResourceManager.GetString("Imap_TrashNotChecked", resourceCulture);
             }
         }
         
@@ -10804,6 +12199,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The message is larger than {0} MB; its pictures are not downloaded..
+        /// </summary>
+        public static string InlineImages_TooLarge {
+            get {
+                return ResourceManager.GetString("InlineImages_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Display text:.
         /// </summary>
         public static string InsertLink_DisplayTextLabel {
@@ -10957,6 +12361,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This copy of QuickMail cannot start at sign-in..
+        /// </summary>
+        public static string LaunchAtSignIn_NotSupported {
+            get {
+                return ResourceManager.GetString("LaunchAtSignIn_NotSupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Copy Address.
         /// </summary>
         public static string LinkMenu_CopyAddress {
@@ -11052,6 +12465,78 @@ namespace QuickMail.Resources {
         public static string MailMessage_StatusReplied {
             get {
                 return ResourceManager.GetString("MailMessage_StatusReplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is no longer on the server. It may have been moved or deleted from another device..
+        /// </summary>
+        public static string MailService_MessageGone {
+            get {
+                return ResourceManager.GetString("MailService_MessageGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account cannot take messages from another account..
+        /// </summary>
+        public static string MailService_NoCrossAccount {
+            get {
+                return ResourceManager.GetString("MailService_NoCrossAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account cannot move folders..
+        /// </summary>
+        public static string MailService_NoFolderMove {
+            get {
+                return ResourceManager.GetString("MailService_NoFolderMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account cannot provide the message&apos;s headers..
+        /// </summary>
+        public static string MailService_NoHeaders {
+            get {
+                return ResourceManager.GetString("MailService_NoHeaders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account cannot provide the original message..
+        /// </summary>
+        public static string MailService_NoOriginal {
+            get {
+                return ResourceManager.GetString("MailService_NoOriginal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No password is available for account {0}..
+        /// </summary>
+        public static string MailService_NoPassword {
+            get {
+                return ResourceManager.GetString("MailService_NoPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account is not connected..
+        /// </summary>
+        public static string MailService_NotConnected {
+            get {
+                return ResourceManager.GetString("MailService_NotConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No trash folder found..
+        /// </summary>
+        public static string MailService_NoTrashFolder {
+            get {
+                return ResourceManager.GetString("MailService_NoTrashFolder", resourceCulture);
             }
         }
         
@@ -23773,6 +25258,69 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} {1}.
+        /// </summary>
+        public static string MonthCell_Day {
+            get {
+                return ResourceManager.GetString("MonthCell_Day", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No events..
+        /// </summary>
+        public static string MonthCell_DetailNoEvents {
+            get {
+                return ResourceManager.GetString("MonthCell_DetailNoEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} event.
+        /// </summary>
+        public static string MonthCell_Events_One {
+            get {
+                return ResourceManager.GetString("MonthCell_Events_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} events.
+        /// </summary>
+        public static string MonthCell_Events_Other {
+            get {
+                return ResourceManager.GetString("MonthCell_Events_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}.
+        /// </summary>
+        public static string MonthCell_Name {
+            get {
+                return ResourceManager.GetString("MonthCell_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, today, {1}.
+        /// </summary>
+        public static string MonthCell_NameToday {
+            get {
+                return ResourceManager.GetString("MonthCell_NameToday", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no events.
+        /// </summary>
+        public static string MonthCell_NoEvents {
+            get {
+                return ResourceManager.GetString("MonthCell_NoEvents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Cancel.
         /// </summary>
         public static string NewFolder_Cancel {
@@ -23845,6 +25393,60 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox &apos;{0}&apos; is disconnected — sign in to its parent account..
+        /// </summary>
+        public static string OAuth_SharedDisconnected {
+            get {
+                return ResourceManager.GetString("OAuth_SharedDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shared mailbox &apos;{0}&apos; has no signed-in parent account..
+        /// </summary>
+        public static string OAuth_SharedNoParent {
+            get {
+                return ResourceManager.GetString("OAuth_SharedNoParent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is empty..
+        /// </summary>
+        public static string OpenedMessage_FileEmpty {
+            get {
+                return ResourceManager.GetString("OpenedMessage_FileEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is no longer open..
+        /// </summary>
+        public static string OpenedMessage_NoLongerOpen {
+            get {
+                return ResourceManager.GetString("OpenedMessage_NoLongerOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is not an email message..
+        /// </summary>
+        public static string OpenedMessage_NotAnEmail {
+            get {
+                return ResourceManager.GetString("OpenedMessage_NotAnEmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message is not in a mailbox, so it cannot be changed..
+        /// </summary>
+        public static string OpenedMessage_NotInAMailbox {
+            get {
+                return ResourceManager.GetString("OpenedMessage_NotInAMailbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Waiting for its account to be signed in.
         /// </summary>
         public static string Outbox_AwaitingSignIn {
@@ -23868,6 +25470,15 @@ namespace QuickMail.Resources {
         public static string Outbox_FailedReason {
             get {
                 return ResourceManager.GetString("Outbox_FailedReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Outbox is not available in --online mode: there is no local store to keep the message in..
+        /// </summary>
+        public static string Outbox_OnlineMode {
+            get {
+                return ResourceManager.GetString("Outbox_OnlineMode", resourceCulture);
             }
         }
         
@@ -24147,6 +25758,168 @@ namespace QuickMail.Resources {
         public static string PeopleSentToVm_NoticeOffEmpty {
             get {
                 return ResourceManager.GetString("PeopleSentToVm_NoticeOffEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is one of the four built-in folders of a POP3 account, so it cannot be deleted..
+        /// </summary>
+        public static string Pop3_BuiltInCannotBeDeleted {
+            get {
+                return ResourceManager.GetString("Pop3_BuiltInCannotBeDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is one of the four built-in folders of a POP3 account, so it cannot be moved..
+        /// </summary>
+        public static string Pop3_BuiltInCannotBeMoved {
+            get {
+                return ResourceManager.GetString("Pop3_BuiltInCannotBeMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is one of the four built-in folders of a POP3 account, so it cannot be renamed or moved..
+        /// </summary>
+        public static string Pop3_BuiltInCannotBeRenamed {
+            get {
+                return ResourceManager.GetString("Pop3_BuiltInCannotBeRenamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be copied into itself or into a folder inside it..
+        /// </summary>
+        public static string Pop3_CannotCopyIntoItself {
+            get {
+                return ResourceManager.GetString("Pop3_CannotCopyIntoItself", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be moved into itself or into a folder inside it..
+        /// </summary>
+        public static string Pop3_CannotMoveIntoItself {
+            get {
+                return ResourceManager.GetString("Pop3_CannotMoveIntoItself", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That folder no longer exists on this account..
+        /// </summary>
+        public static string Pop3_FolderGone {
+            get {
+                return ResourceManager.GetString("Pop3_FolderGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name cannot contain control characters..
+        /// </summary>
+        public static string Pop3_FolderNameControl {
+            get {
+                return ResourceManager.GetString("Pop3_FolderNameControl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder name cannot contain a slash (/)..
+        /// </summary>
+        public static string Pop3_FolderNameSlash {
+            get {
+                return ResourceManager.GetString("Pop3_FolderNameSlash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is already a folder named &apos;{0}&apos; there..
+        /// </summary>
+        public static string Pop3_FolderNameTaken {
+            get {
+                return ResourceManager.GetString("Pop3_FolderNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A folder needs a name..
+        /// </summary>
+        public static string Pop3_FolderNeedsName {
+            get {
+                return ResourceManager.GetString("Pop3_FolderNeedsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail is still collecting mail from this account, so it did not connect again yet..
+        /// </summary>
+        public static string Pop3_MaildropBusy {
+            get {
+                return ResourceManager.GetString("Pop3_MaildropBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 account {0} has no password. POP3 accounts authenticate with a password; OAuth is not offered for this backend..
+        /// </summary>
+        public static string Pop3_NoPassword {
+            get {
+                return ResourceManager.GetString("Pop3_NoPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No password is available for POP3 account {0}..
+        /// </summary>
+        public static string Pop3_NoPasswordAvailable {
+            get {
+                return ResourceManager.GetString("Pop3_NoPasswordAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No stored message bytes for POP3 message {0} in {1}, so its attachment cannot be extracted. POP3 cannot re-fetch a single part from the server..
+        /// </summary>
+        public static string Pop3_NoStoredBytes {
+            get {
+                return ResourceManager.GetString("Pop3_NoStoredBytes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 message {0} is not in the local store. POP3 messages are only readable after they have been downloaded by a sync..
+        /// </summary>
+        public static string Pop3_NotInStore {
+            get {
+                return ResourceManager.GetString("Pop3_NotInStore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to POP3 accounts store their mail locally, and --online mode runs without the local store. Restart QuickMail without --online to use this account..
+        /// </summary>
+        public static string Pop3_OnlineMode {
+            get {
+                return ResourceManager.GetString("Pop3_OnlineMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail did not keep the original of this message when it was downloaded, and it is no longer on the server..
+        /// </summary>
+        public static string Pop3_OriginalNotKept {
+            get {
+                return ResourceManager.GetString("Pop3_OriginalNotKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} The server replied: {1}.
+        /// </summary>
+        public static string Pop3_ServerReplied {
+            get {
+                return ResourceManager.GetString("Pop3_ServerReplied", resourceCulture);
             }
         }
         
@@ -25641,6 +27414,123 @@ namespace QuickMail.Resources {
         public static string RecentFolderMenu_OtherFolderName {
             get {
                 return ResourceManager.GetString("RecentFolderMenu_OtherFolderName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Daily.
+        /// </summary>
+        public static string RecurrenceRule_Days_One {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Days_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every {0} days.
+        /// </summary>
+        public static string RecurrenceRule_Days_Other {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Days_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monthly.
+        /// </summary>
+        public static string RecurrenceRule_Months_One {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Months_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every {0} months.
+        /// </summary>
+        public static string RecurrenceRule_Months_Other {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Months_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} on {1}.
+        /// </summary>
+        public static string RecurrenceRule_OnDays {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_OnDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} times.
+        /// </summary>
+        public static string RecurrenceRule_Times_One {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Times_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} times.
+        /// </summary>
+        public static string RecurrenceRule_Times_Other {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Times_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, until {1}.
+        /// </summary>
+        public static string RecurrenceRule_Until {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Until", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Weekly.
+        /// </summary>
+        public static string RecurrenceRule_Weeks_One {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Weeks_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every {0} weeks.
+        /// </summary>
+        public static string RecurrenceRule_Weeks_Other {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Weeks_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yearly.
+        /// </summary>
+        public static string RecurrenceRule_Years_One {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Years_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every {0} years.
+        /// </summary>
+        public static string RecurrenceRule_Years_Other {
+            get {
+                return ResourceManager.GetString("RecurrenceRule_Years_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} at {1}.
+        /// </summary>
+        public static string RegionalDates_DateAtTime {
+            get {
+                return ResourceManager.GetString("RegionalDates_DateAtTime", resourceCulture);
             }
         }
         
@@ -29817,6 +31707,24 @@ namespace QuickMail.Resources {
         public static string ServerRule_UnsupportedWithinSizeRange {
             get {
                 return ResourceManager.GetString("ServerRule_UnsupportedWithinSizeRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as read only works in a client-side rule, so it can&apos;t be saved in a server-side rule. Remove it to save..
+        /// </summary>
+        public static string ServerRules_MarkAsReadClientOnly {
+            get {
+                return ResourceManager.GetString("ServerRules_MarkAsReadClientOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rule &apos;{0}&apos; uses conditions or actions QuickMail can&apos;t represent yet, so it cannot be saved from here without losing them. Edit it in Outlook..
+        /// </summary>
+        public static string ServerRules_NotFullyEditable {
+            get {
+                return ResourceManager.GetString("ServerRules_NotFullyEditable", resourceCulture);
             }
         }
         
@@ -34044,9 +35952,18 @@ namespace QuickMail.Resources {
         /// <summary>
         ///   Looks up a localized string similar to {0} of {1} events have a sound.
         /// </summary>
-        public static string SettingsVm_SchemeSoundCount {
+        public static string SettingsVm_SchemeSoundCount_One {
             get {
-                return ResourceManager.GetString("SettingsVm_SchemeSoundCount", resourceCulture);
+                return ResourceManager.GetString("SettingsVm_SchemeSoundCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} events have a sound.
+        /// </summary>
+        public static string SettingsVm_SchemeSoundCount_Other {
+            get {
+                return ResourceManager.GetString("SettingsVm_SchemeSoundCount_Other", resourceCulture);
             }
         }
         
@@ -34146,6 +36063,15 @@ namespace QuickMail.Resources {
         public static string SettingsVm_SoundNone {
             get {
                 return ResourceManager.GetString("SettingsVm_SoundNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string SettingsVm_SoundRow {
+            get {
+                return ResourceManager.GetString("SettingsVm_SoundRow", resourceCulture);
             }
         }
         
@@ -34281,6 +36207,348 @@ namespace QuickMail.Resources {
         public static string SignIn_IdentityMismatchRetry {
             get {
                 return ResourceManager.GetString("SignIn_IdentityMismatchRetry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete, move, archive or empty trash failed.
+        /// </summary>
+        public static string SoundCatalog_EventActionFailed {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventActionFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address inserted from suggestions.
+        /// </summary>
+        public static string SoundCatalog_EventAddressInserted {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventAddressInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address suggestions appeared.
+        /// </summary>
+        public static string SoundCatalog_EventAddressSuggestions {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventAddressSuggestions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar reminder.
+        /// </summary>
+        public static string SoundCatalog_EventCalendarReminder {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventCalendarReminder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection lost.
+        /// </summary>
+        public static string SoundCatalog_EventConnectionLost {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventConnectionLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection restored.
+        /// </summary>
+        public static string SoundCatalog_EventConnectionRestored {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventConnectionRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reached the end of a list.
+        /// </summary>
+        public static string SoundCatalog_EventListEnd {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventListEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message archived.
+        /// </summary>
+        public static string SoundCatalog_EventMessageArchived {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventMessageArchived", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message deleted.
+        /// </summary>
+        public static string SoundCatalog_EventMessageDeleted {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventMessageDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message moved.
+        /// </summary>
+        public static string SoundCatalog_EventMessageMoved {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventMessageMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message queued.
+        /// </summary>
+        public static string SoundCatalog_EventMessageQueued {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventMessageQueued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message sent.
+        /// </summary>
+        public static string SoundCatalog_EventMessageSent {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventMessageSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New mail.
+        /// </summary>
+        public static string SoundCatalog_EventNewMail {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventNewMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A rule matched.
+        /// </summary>
+        public static string SoundCatalog_EventRuleMatched {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventRuleMatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send failed.
+        /// </summary>
+        public static string SoundCatalog_EventSendFailed {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventSendFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trash emptied.
+        /// </summary>
+        public static string SoundCatalog_EventTrashEmptied {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventTrashEmptied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watched conversation mail.
+        /// </summary>
+        public static string SoundCatalog_EventWatchedMail {
+            get {
+                return ResourceManager.GetString("SoundCatalog_EventWatchedMail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Glass.
+        /// </summary>
+        public static string SoundCatalog_PackGlass {
+            get {
+                return ResourceManager.GetString("SoundCatalog_PackGlass", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Soft bell.
+        /// </summary>
+        public static string SoundCatalog_PackSoftBell {
+            get {
+                return ResourceManager.GetString("SoundCatalog_PackSoftBell", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wood.
+        /// </summary>
+        public static string SoundCatalog_PackWood {
+            get {
+                return ResourceManager.GetString("SoundCatalog_PackWood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Arrived.
+        /// </summary>
+        public static string SoundCatalog_SoundArrived {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundArrived", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attention.
+        /// </summary>
+        public static string SoundCatalog_SoundAttention {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundAttention", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected.
+        /// </summary>
+        public static string SoundCatalog_SoundConnected {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disconnected.
+        /// </summary>
+        public static string SoundCatalog_SoundDisconnected {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundDisconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edge.
+        /// </summary>
+        public static string SoundCatalog_SoundEdge {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundEdge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Emptied.
+        /// </summary>
+        public static string SoundCatalog_SoundEmptied {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundEmptied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string SoundCatalog_SoundError {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string SoundCatalog_SoundFailed {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filed.
+        /// </summary>
+        public static string SoundCatalog_SoundFiled {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundFiled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        public static string SoundCatalog_SoundInPack {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundInPack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inserted.
+        /// </summary>
+        public static string SoundCatalog_SoundInserted {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Matched.
+        /// </summary>
+        public static string SoundCatalog_SoundMatched {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundMatched", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Moved.
+        /// </summary>
+        public static string SoundCatalog_SoundMoved {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundMoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Queued.
+        /// </summary>
+        public static string SoundCatalog_SoundQueued {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundQueued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reminder.
+        /// </summary>
+        public static string SoundCatalog_SoundReminder {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundReminder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removed.
+        /// </summary>
+        public static string SoundCatalog_SoundRemoved {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sent.
+        /// </summary>
+        public static string SoundCatalog_SoundSent {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggest.
+        /// </summary>
+        public static string SoundCatalog_SoundSuggest {
+            get {
+                return ResourceManager.GetString("SoundCatalog_SoundSuggest", resourceCulture);
             }
         }
         
@@ -34582,6 +36850,87 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to another app.
+        /// </summary>
+        public static string SoundSchemeFile_AnotherApp {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_AnotherApp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail sound scheme.
+        /// </summary>
+        public static string SoundSchemeFile_FileType {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_FileType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is a sound scheme for {0}, so {1} can&apos;t use it..
+        /// </summary>
+        public static string SoundSchemeFile_ForAnotherApp {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_ForAnotherApp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported scheme.
+        /// </summary>
+        public static string SoundSchemeFile_ImportedName {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_ImportedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This sound scheme was made by a newer version of {0}. Update {0} and try again..
+        /// </summary>
+        public static string SoundSchemeFile_NewerVersion {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_NewerVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The scheme&apos;s sounds could not be copied into QuickMail. {0}.
+        /// </summary>
+        public static string SoundSchemeFile_NotCopied {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_NotCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be opened. {0}.
+        /// </summary>
+        public static string SoundSchemeFile_NotOpened {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_NotOpened", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This sound scheme is too large to use..
+        /// </summary>
+        public static string SoundSchemeFile_TooLarge {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file could not be read as a sound scheme for {0}..
+        /// </summary>
+        public static string SoundSchemeFile_Unreadable {
+            get {
+                return ResourceManager.GetString("SoundSchemeFile_Unreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Name:.
         /// </summary>
         public static string SoundSchemeName_Name {
@@ -34753,6 +37102,33 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An update is available for the {2} sound scheme. Settings, Sounds, Browse schemes..
+        /// </summary>
+        public static string SoundSchemeUpdate_Notice_One {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Notice_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updates are available for the {1} and {2} sound schemes. Settings, Sounds, Browse schemes..
+        /// </summary>
+        public static string SoundSchemeUpdate_Notice_Other {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_Notice_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        public static string SoundSchemeUpdate_NoticeSeparator {
+            get {
+                return ResourceManager.GetString("SoundSchemeUpdate_NoticeSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Update {0} with the gallery&apos;s newer version?.
         /// </summary>
         public static string SoundSchemeUpdate_Question {
@@ -34848,6 +37224,69 @@ namespace QuickMail.Resources {
         public static string SoundSchemeUpdate_Updated_Other {
             get {
                 return ResourceManager.GetString("SoundSchemeUpdate_Updated_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail can&apos;t keep sound files for this sound scheme..
+        /// </summary>
+        public static string SoundService_NoFolder {
+            get {
+                return ResourceManager.GetString("SoundService_NoFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That file could not be copied into QuickMail&apos;s sounds folder. Check that it can be opened, and try again..
+        /// </summary>
+        public static string SoundService_NotCopied {
+            get {
+                return ResourceManager.GetString("SoundService_NotCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That file could not be played. It may be damaged, or not really a sound file..
+        /// </summary>
+        public static string SoundService_NotPlayable {
+            get {
+                return ResourceManager.GetString("SoundService_NotPlayable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not be removed. It may be open in another program; try again later..
+        /// </summary>
+        public static string SoundService_NotRemoved {
+            get {
+                return ResourceManager.GetString("SoundService_NotRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That file is larger than {0} MB. Choose a shorter sound..
+        /// </summary>
+        public static string SoundService_TooLarge {
+            get {
+                return ResourceManager.GetString("SoundService_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That sound is longer than {0} seconds. Choose a shorter one..
+        /// </summary>
+        public static string SoundService_TooLong {
+            get {
+                return ResourceManager.GetString("SoundService_TooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail can play WAV and MP3 files. Choose one of those..
+        /// </summary>
+        public static string SoundService_WavOrMp3 {
+            get {
+                return ResourceManager.GetString("SoundService_WavOrMp3", resourceCulture);
             }
         }
         
@@ -35433,6 +37872,150 @@ namespace QuickMail.Resources {
         public static string TemplatePickerVm_CountMatching_Other {
             get {
                 return ResourceManager.GetString("TemplatePickerVm_CountMatching_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;base&quot; value &quot;{0}&quot; is not recognized. Use &quot;light&quot; or &quot;dark&quot;..
+        /// </summary>
+        public static string ThemeDefinition_BadBase {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_BadBase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The color &quot;{0}&quot; has the value &quot;{1}&quot;, which is not a hex color. Use #RGB, #RRGGBB, or #AARRGGBB, e.g. &quot;#3D5A80&quot;..
+        /// </summary>
+        public static string ThemeDefinition_BadColor {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_BadColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;{0}&quot; value &quot;{1}&quot; is not a plain font-family name. Use only letters, digits, spaces, and simple punctuation, e.g. &quot;Segoe UI&quot;..
+        /// </summary>
+        public static string ThemeDefinition_BadFontFamily {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_BadFontFamily", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;id&quot; value &quot;{0}&quot; contains an unsupported character. Use only letters, digits, &apos;.&apos;, &apos;_&apos;, or &apos;-&apos;..
+        /// </summary>
+        public static string ThemeDefinition_BadIdCharacter {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_BadIdCharacter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The base theme &quot;{0}&quot; is missing the color &quot;{1}&quot;. Built-in themes must define every token..
+        /// </summary>
+        public static string ThemeDefinition_BaseMissingColor {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_BaseMissingColor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is empty..
+        /// </summary>
+        public static string ThemeDefinition_Empty {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;baseFontSize&quot; value {0} is out of range. Use a size between {1} and {2}..
+        /// </summary>
+        public static string ThemeDefinition_FontSizeOutOfRange {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_FontSizeOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;id&quot; is too long ({0} characters). Keep it under {1}..
+        /// </summary>
+        public static string ThemeDefinition_IdTooLong_One {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_IdTooLong_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;id&quot; is too long ({0} characters). Keep it under {1}..
+        /// </summary>
+        public static string ThemeDefinition_IdTooLong_Other {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_IdTooLong_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;name&quot; contains a control character (such as a line break), which is not allowed..
+        /// </summary>
+        public static string ThemeDefinition_NameControlCharacter {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NameControlCharacter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;name&quot; is too long ({0} characters). Keep it under {1}..
+        /// </summary>
+        public static string ThemeDefinition_NameTooLong_One {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NameTooLong_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &quot;name&quot; is too long ({0} characters). Keep it under {1}..
+        /// </summary>
+        public static string ThemeDefinition_NameTooLong_Other {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NameTooLong_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This theme uses format version {0}, which was created by a newer version of QuickMail. Update QuickMail to use it..
+        /// </summary>
+        public static string ThemeDefinition_NewerFormat {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NewerFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme has no &quot;id&quot;. Every theme needs a short identifier, e.g. &quot;my-theme&quot;..
+        /// </summary>
+        public static string ThemeDefinition_NoId {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NoId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme has no &quot;name&quot;. Give it a display name, e.g. &quot;My Theme&quot;..
+        /// </summary>
+        public static string ThemeDefinition_NoName {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NoName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is not valid JSON: {0}.
+        /// </summary>
+        public static string ThemeDefinition_NotJson {
+            get {
+                return ResourceManager.GetString("ThemeDefinition_NotJson", resourceCulture);
             }
         }
         
@@ -36823,6 +39406,114 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Ember.
+        /// </summary>
+        public static string ThemeService_Ember {
+            get {
+                return ResourceManager.GetString("ThemeService_Ember", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fjord.
+        /// </summary>
+        public static string ThemeService_Fjord {
+            get {
+                return ResourceManager.GetString("ThemeService_Fjord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heather.
+        /// </summary>
+        public static string ThemeService_Heather {
+            get {
+                return ResourceManager.GetString("ThemeService_Heather", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to High Contrast.
+        /// </summary>
+        public static string ThemeService_HighContrast {
+            get {
+                return ResourceManager.GetString("ThemeService_HighContrast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (imported).
+        /// </summary>
+        public static string ThemeService_ImportedName {
+            get {
+                return ResourceManager.GetString("ThemeService_ImportedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file could not be read: {0}.
+        /// </summary>
+        public static string ThemeService_NotRead {
+            get {
+                return ResourceManager.GetString("ThemeService_NotRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Parchment.
+        /// </summary>
+        public static string ThemeService_Parchment {
+            get {
+                return ResourceManager.GetString("ThemeService_Parchment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Parchment Dark.
+        /// </summary>
+        public static string ThemeService_ParchmentDark {
+            get {
+                return ResourceManager.GetString("ThemeService_ParchmentDark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System.
+        /// </summary>
+        public static string ThemeService_System {
+            get {
+                return ResourceManager.GetString("ThemeService_System", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The System theme follows the OS and cannot be exported..
+        /// </summary>
+        public static string ThemeService_SystemNotExported {
+            get {
+                return ResourceManager.GetString("ThemeService_SystemNotExported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System, showing {0}.
+        /// </summary>
+        public static string ThemeService_SystemShowing {
+            get {
+                return ResourceManager.GetString("ThemeService_SystemShowing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The theme file is too large ({0} KB). Theme files must be under {1} KB..
+        /// </summary>
+        public static string ThemeStore_TooLarge {
+            get {
+                return ResourceManager.GetString("ThemeStore_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} new messages.
         /// </summary>
         public static string Toast_NewMessages_One {
@@ -37998,6 +40689,15 @@ namespace QuickMail.Resources {
         public static string WatchedConversationsVm_Stopped {
             get {
                 return ResourceManager.GetString("WatchedConversationsVm_Stopped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures are fetched from public addresses only..
+        /// </summary>
+        public static string WebPictures_PublicOnly {
+            get {
+                return ResourceManager.GetString("WebPictures_PublicOnly", resourceCulture);
             }
         }
         

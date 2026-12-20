@@ -358,7 +358,7 @@ public class TrashFolderQuestionTests
         // refusal comes in the Delete Folder box, and the next try is refused before the question.
         var f = await Fixture.CreateAsync(Work);
         f.Mail.TrashFolders[Work] = new TrashFolderInfo("Deleted", IsNested: false);
-        f.Mail.DeleteFolderRefusal = new InvalidOperationException(ImapMailService.StandardFolderCannotBeDeleted);
+        f.Mail.DeleteFolderRefusal = new StandardFolderRefusedException(ImapMailService.StandardFolderCannotBeDeleted);
         f.Vm.DestructiveConfirmationRequested = (message, title) => { f.Asked.Add((message, title)); return true; };
         var folder = new MailFolderModel { AccountId = Work, FullName = "Clients/Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = false };
         var node = new FolderTreeNode { Folder = folder, Label = "Archive" };

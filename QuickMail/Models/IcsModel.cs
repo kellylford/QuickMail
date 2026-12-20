@@ -97,9 +97,9 @@ public class IcsModel
     {
         get
         {
-            var title = Summary ?? "Calendar Event";
+            var title = Summary ?? Strings.Ics_UntitledEvent;
             if (StartTime.HasValue)
-                return $"{title} — {StartTime.Value.ToLocalTime():f}";
+                return StringsHelper.Format(Strings.Ics_BriefSummary, title, StartTime.Value.ToLocalTime().ToString("f", CultureInfo.CurrentCulture));
             return title;
         }
     }

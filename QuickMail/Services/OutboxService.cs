@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -442,7 +443,7 @@ public sealed class OutboxService : IOutboxService, IDisposable
     private void ThrowIfUnavailable()
     {
         if (!IsAvailable)
-            throw new InvalidOperationException("The Outbox is not available in --online mode: there is no local store to keep the message in.");
+            throw new InvalidOperationException(Strings.Outbox_OnlineMode);
     }
 
     private void RaiseChanged()

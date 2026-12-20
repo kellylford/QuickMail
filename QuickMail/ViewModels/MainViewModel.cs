@@ -11283,7 +11283,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusText = StringsHelper.Format(Strings.MainVm_FolderDeleted, node.Label);
             return true;
         }
-        catch (InvalidOperationException ex) when (ex.Message == ImapMailService.StandardFolderCannotBeDeleted)
+        catch (StandardFolderRefusedException)
         {
             // The server's folder list says this is one of the account's own standard folders,
             // though the one the tree was built from did not (it changed since, #1281). Nothing was

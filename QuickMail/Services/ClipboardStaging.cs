@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -100,7 +101,7 @@ public sealed class ClipboardStaging
                 {
                     await mail.CopyOriginalMessageToAsync(message.AccountId, message.FolderName, message.MessageId, file, ct);
                     if (file.Length == 0)
-                        throw new MessageOriginalUnavailableException("The server returned an empty message.");
+                        throw new MessageOriginalUnavailableException(Strings.ClipboardStaging_EmptyMessage);
                 }
                 paths.Add(path);
             }

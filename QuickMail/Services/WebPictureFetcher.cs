@@ -7,6 +7,7 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -282,7 +283,7 @@ public static class WebPictureFetcher
                 last = ex;
             }
         }
-        throw last ?? new HttpRequestException("Pictures are fetched from public addresses only.");
+        throw last ?? new HttpRequestException(Strings.WebPictures_PublicOnly);
     }
 
     private static Uri? ProxyFor(Uri? uri)

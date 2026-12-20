@@ -1,4 +1,5 @@
 using System;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -8,7 +9,7 @@ namespace QuickMail.Services;
 /// </summary>
 public sealed class TrashFolderNotFoundException : Exception
 {
-    public TrashFolderNotFoundException() : base("No trash folder found.") { }
+    public TrashFolderNotFoundException() : base(Strings.MailService_NoTrashFolder) { }
     public TrashFolderNotFoundException(string message) : base(message) { }
     public TrashFolderNotFoundException(string message, Exception innerException) : base(message, innerException) { }
 }

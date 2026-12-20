@@ -11,6 +11,8 @@ using System.Threading.Tasks;
 using MimeKit;
 using QuickMail.Models;
 using QuickMail.Services.Graph;
+using QuickMail.Resources;
+using QuickMail.Helpers;
 
 namespace QuickMail.Services;
 
@@ -65,9 +67,7 @@ public class GraphMailService : IMailService, IConnectionProbe
             // FAILS the connect (→ disconnected, surfaced) rather than returning an empty mailbox — the
             // well-known folder resolve below swallows per-folder errors, so it can't be the check.
             _ = await _client.GetAsync<GraphMailFolder>(account, "/me/mailFolders/Inbox?$select=id", ct)
-                ?? throw new InvalidOperationException(
-                    $"Shared mailbox '{account.SharedAddress}' returned no Inbox — check that access is " +
-                    "granted and the address is correct.");
+                ?? throw new InvalidOperationException(StringsHelper.Format(Strings.Graph_SharedNoInbox, account.SharedAddress));
         }
         else
         {
@@ -493,8 +493,7 @@ public class GraphMailService : IMailService, IConnectionProbe
         }
         catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            throw new MessageOriginalUnavailableException(
-                "The message is no longer on the server. It may have been moved or deleted from another device.");
+            throw new MessageOriginalUnavailableException(Strings.MailService_MessageGone);
         }
     }
 
@@ -514,8 +513,7 @@ public class GraphMailService : IMailService, IConnectionProbe
         }
         catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            throw new MessageOriginalUnavailableException(
-                "The message is no longer on the server. It may have been moved or deleted from another device.");
+            throw new MessageOriginalUnavailableException(Strings.MailService_MessageGone);
         }
     }
 
@@ -602,7 +600,7 @@ public class GraphMailService : IMailService, IConnectionProbe
         FromEmail = m.From?.EmailAddress?.Address ?? string.Empty,
         To = JoinRecipients(m.ToRecipients),
         Cc = JoinRecipients(m.CcRecipients),
-        Subject = m.Subject ?? "(no subject)",
+        Subject = m.Subject ?? SubjectText.NoSubjectStored,
         Date = m.ReceivedDateTime,
         IsRead          = m.IsRead ?? false,
         Preview         = m.BodyPreview ?? string.Empty,
@@ -632,7 +630,7 @@ public class GraphMailService : IMailService, IConnectionProbe
             To = JoinRecipients(m.ToRecipients),
             Cc = JoinRecipients(m.CcRecipients),
             ReplyTo = JoinRecipients(m.ReplyTo),
-            Subject = m.Subject ?? "(no subject)",
+            Subject = m.Subject ?? SubjectText.NoSubjectStored,
             Date = m.ReceivedDateTime,
             IsRead = m.IsRead ?? false,
             InternetMessageId = m.InternetMessageId ?? string.Empty,

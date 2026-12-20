@@ -73,7 +73,7 @@ public sealed partial class SoundEventRow(SoundEventInfo info, SoundChoice choic
     private SoundChoice _choice = choice;
 
     /// <summary>What the row says: the event and its sound, so arrowing the list reads what's set.</summary>
-    public string AccessibleName => $"{Label}: {Choice.Label}";
+    public string AccessibleName => StringsHelper.Format(Strings.SettingsVm_SoundRow, Label, Choice.Label);
 
     public override string ToString() => AccessibleName;
 }
@@ -168,7 +168,7 @@ public partial class SettingsViewModel
         get
         {
             var withSound = SoundEventRows.Count(r => r.Choice.Stored != SoundRef.None.ToStored());
-            return StringsHelper.Format(Strings.SettingsVm_SchemeSoundCount, withSound, SoundEventRows.Count);
+            return StringsHelper.Count(withSound, Strings.SettingsVm_SchemeSoundCount_One, Strings.SettingsVm_SchemeSoundCount_Other, SoundEventRows.Count);
         }
     }
 
@@ -509,11 +509,14 @@ public partial class SettingsViewModel
     private void ExportScheme()
     {
         if (_sounds is null || SelectedSoundScheme is not { } scheme) return;
-        var safeName = string.Concat(scheme.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        // The file, and the name suggested for it, carry a built-in scheme's English name: the file is
+        // read on other computers, in other languages.
+        var nameInFile = scheme.NameInFiles;
+        var safeName = string.Concat(nameInFile.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         if (PickSchemeExportPathRequested?.Invoke(safeName + SoundSchemeFile.FileExtension) is not { } path) return;
         try
         {
-            var leftOut = SoundSchemeFile.Export(path, scheme.Name, SoundSchemeFile.Portable(scheme.With(events: SchemeValues(scheme))), _sounds,
+            var leftOut = SoundSchemeFile.Export(path, nameInFile, SoundSchemeFile.Portable(scheme.With(events: SchemeValues(scheme))), _sounds,
                 scheme.Id, scheme.Author, scheme.License, scheme.Description);
             ReportScheme(ExportMessage(scheme.Name, Path.GetFileName(path), leftOut));
         }
