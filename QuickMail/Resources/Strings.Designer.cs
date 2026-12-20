@@ -58,6 +58,69 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Close.
+        /// </summary>
+        public static string About_Close {
+            get {
+                return ResourceManager.GetString("About_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string About_CloseName {
+            get {
+                return ResourceManager.GetString("About_CloseName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to MIT License.
+        /// </summary>
+        public static string About_LicenseLink {
+            get {
+                return ResourceManager.GetString("About_LicenseLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to View MIT License on GitHub.
+        /// </summary>
+        public static string About_LicenseLinkName {
+            get {
+                return ResourceManager.GetString("About_LicenseLinkName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail.
+        /// </summary>
+        public static string About_ProductName {
+            get {
+                return ResourceManager.GetString("About_ProductName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About QuickMail.
+        /// </summary>
+        public static string About_Title {
+            get {
+                return ResourceManager.GetString("About_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version {0}.
+        /// </summary>
+        public static string About_Version {
+            get {
+                return ResourceManager.GetString("About_Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter your email address..
         /// </summary>
         public static string AccountEditor_EnterAddress {
@@ -25843,6 +25906,231 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copy Report and Open GitHub.
+        /// </summary>
+        public static string ReportBug_CmdCopyAndOpen {
+            get {
+                return ResourceManager.GetString("ReportBug_CmdCopyAndOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send Report.
+        /// </summary>
+        public static string ReportBug_CmdSend {
+            get {
+                return ResourceManager.GetString("ReportBug_CmdSend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy report and open GitHub.
+        /// </summary>
+        public static string ReportBug_CopyAndOpen {
+            get {
+                return ResourceManager.GetString("ReportBug_CopyAndOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy report and open GitHub.
+        /// </summary>
+        public static string ReportBug_CopyAndOpenName {
+            get {
+                return ResourceManager.GetString("ReportBug_CopyAndOpenName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open issue: {0}.
+        /// </summary>
+        public static string ReportBug_OpenIssue {
+            get {
+                return ResourceManager.GetString("ReportBug_OpenIssue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open issue in browser.
+        /// </summary>
+        public static string ReportBug_OpenIssueName {
+            get {
+                return ResourceManager.GetString("ReportBug_OpenIssueName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Preview — exactly what will be sent:.
+        /// </summary>
+        public static string ReportBug_PreviewLabel {
+            get {
+                return ResourceManager.GetString("ReportBug_PreviewLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Send.
+        /// </summary>
+        public static string ReportBug_Send {
+            get {
+                return ResourceManager.GetString("ReportBug_Send", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send.
+        /// </summary>
+        public static string ReportBug_SendName {
+            get {
+                return ResourceManager.GetString("ReportBug_SendName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Steps to reproduce:.
+        /// </summary>
+        public static string ReportBug_StepsLabel {
+            get {
+                return ResourceManager.GetString("ReportBug_StepsLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Steps to reproduce.
+        /// </summary>
+        public static string ReportBug_StepsName {
+            get {
+                return ResourceManager.GetString("ReportBug_StepsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Summary:.
+        /// </summary>
+        public static string ReportBug_SummaryLabel {
+            get {
+                return ResourceManager.GetString("ReportBug_SummaryLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Summary.
+        /// </summary>
+        public static string ReportBug_SummaryName {
+            get {
+                return ResourceManager.GetString("ReportBug_SummaryName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report a Bug - QuickMail.
+        /// </summary>
+        public static string ReportBug_Title {
+            get {
+                return ResourceManager.GetString("ReportBug_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What you expected:.
+        /// </summary>
+        public static string ReportBug_WhatExpectedLabel {
+            get {
+                return ResourceManager.GetString("ReportBug_WhatExpectedLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What you expected.
+        /// </summary>
+        public static string ReportBug_WhatExpectedName {
+            get {
+                return ResourceManager.GetString("ReportBug_WhatExpectedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What happened:.
+        /// </summary>
+        public static string ReportBug_WhatHappenedLabel {
+            get {
+                return ResourceManager.GetString("ReportBug_WhatHappenedLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What happened.
+        /// </summary>
+        public static string ReportBug_WhatHappenedName {
+            get {
+                return ResourceManager.GetString("ReportBug_WhatHappenedName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string ReportBugVm_Close {
+            get {
+                return ResourceManager.GetString("ReportBugVm_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report copied. Opening GitHub in your browser..
+        /// </summary>
+        public static string ReportBugVm_Copied {
+            get {
+                return ResourceManager.GetString("ReportBugVm_Copied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a summary before sending..
+        /// </summary>
+        public static string ReportBugVm_EnterSummary {
+            get {
+                return ResourceManager.GetString("ReportBugVm_EnterSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reports are filed as public issues on GitHub that anyone can read, whether you send one here or submit it on GitHub yourself. Don&apos;t include email addresses, names or message content..
+        /// </summary>
+        public static string ReportBugVm_PublicNotice {
+            get {
+                return ResourceManager.GetString("ReportBugVm_PublicNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not send the report automatically. Your report is ready to copy..
+        /// </summary>
+        public static string ReportBugVm_SendFailed {
+            get {
+                return ResourceManager.GetString("ReportBugVm_SendFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sending report….
+        /// </summary>
+        public static string ReportBugVm_Sending {
+            get {
+                return ResourceManager.GetString("ReportBugVm_Sending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report sent. Issue created: {0}..
+        /// </summary>
+        public static string ReportBugVm_Sent {
+            get {
+                return ResourceManager.GetString("ReportBugVm_Sent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to About this field.
         /// </summary>
         public static string RowFields_AboutFieldName {
@@ -37179,6 +37467,204 @@ namespace QuickMail.Resources {
         public static string ThemeStore_TooLarge {
             get {
                 return ResourceManager.GetString("ThemeStore_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keyboard tutorial.
+        /// </summary>
+        public static string Tutorial_CardName {
+            get {
+                return ResourceManager.GetString("Tutorial_CardName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press a key....
+        /// </summary>
+        public static string Tutorial_InstructionFallback {
+            get {
+                return ResourceManager.GetString("Tutorial_InstructionFallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Escape to skip the tutorial at any time..
+        /// </summary>
+        public static string Tutorial_SkipHint {
+            get {
+                return ResourceManager.GetString("Tutorial_SkipHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} Press Escape to skip..
+        /// </summary>
+        public static string Tutorial_StepAnnouncement {
+            get {
+                return ResourceManager.GetString("Tutorial_StepAnnouncement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Step {1} of {0}.
+        /// </summary>
+        public static string Tutorial_StepCounter_One {
+            get {
+                return ResourceManager.GetString("Tutorial_StepCounter_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Step {1} of {0}.
+        /// </summary>
+        public static string Tutorial_StepCounter_Other {
+            get {
+                return ResourceManager.GetString("Tutorial_StepCounter_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Ctrl+Shift+P to open the Command Palette..
+        /// </summary>
+        public static string TutorialVm_PressCommandPalette {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressCommandPalette", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Ctrl+1 to focus the account list..
+        /// </summary>
+        public static string TutorialVm_PressCtrl1 {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressCtrl1", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Ctrl+2 to focus the folder tree..
+        /// </summary>
+        public static string TutorialVm_PressCtrl2 {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressCtrl2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Ctrl+3 to focus the message list..
+        /// </summary>
+        public static string TutorialVm_PressCtrl3 {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressCtrl3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press Escape to close the reading pane or dismiss dialogs..
+        /// </summary>
+        public static string TutorialVm_PressEscape {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressEscape", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Press F6 to cycle focus through all panes..
+        /// </summary>
+        public static string TutorialVm_PressF6 {
+            get {
+                return ResourceManager.GetString("TutorialVm_PressF6", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E_xit.
+        /// </summary>
+        public static string Update_Exit {
+            get {
+                return ResourceManager.GetString("Update_Exit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exit.
+        /// </summary>
+        public static string Update_ExitName {
+            get {
+                return ResourceManager.GetString("Update_ExitName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version {0} of QuickMail is available and will be installed automatically the next time QuickMail starts..
+        /// </summary>
+        public static string Update_Message {
+            get {
+                return ResourceManager.GetString("Update_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Restart to Update.
+        /// </summary>
+        public static string Update_RestartToUpdate {
+            get {
+                return ResourceManager.GetString("Update_RestartToUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restart to update.
+        /// </summary>
+        public static string Update_RestartToUpdateName {
+            get {
+                return ResourceManager.GetString("Update_RestartToUpdateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See what&apos;s new.
+        /// </summary>
+        public static string Update_SeeWhatsNew {
+            get {
+                return ResourceManager.GetString("Update_SeeWhatsNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See what&apos;s new.
+        /// </summary>
+        public static string Update_SeeWhatsNewName {
+            get {
+                return ResourceManager.GetString("Update_SeeWhatsNewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail Update.
+        /// </summary>
+        public static string Update_Title {
+            get {
+                return ResourceManager.GetString("Update_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail was updated to version {0}..
+        /// </summary>
+        public static string UpdateInstalled_Message {
+            get {
+                return ResourceManager.GetString("UpdateInstalled_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to QuickMail Update Installed.
+        /// </summary>
+        public static string UpdateInstalled_Title {
+            get {
+                return ResourceManager.GetString("UpdateInstalled_Title", resourceCulture);
             }
         }
         

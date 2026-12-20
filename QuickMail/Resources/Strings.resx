@@ -46,7 +46,7 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button. Also the Report a Bug window's Cancel button before a report is sent (ReportBugVm_Close after).</comment>
   </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
@@ -8001,7 +8001,7 @@
   </data>
   <data name="Compose_CmdCancel" xml:space="preserve">
     <value>Cancel / Close</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.cancel.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the compose window command compose.cancel. Also used by the Report a Bug window, for its command reportbug.cancel.</comment>
   </data>
   <data name="Compose_CmdFocusBody" xml:space="preserve">
     <value>Focus Message Body</value>
@@ -16987,5 +16987,221 @@
   <data name="ICloudContacts_NoPassword" xml:space="preserve">
     <value>no app-specific password saved for {0} — re-enter it in Manage Accounts.</value>
     <comment>Contacts: why iCloud contacts could not be read. {0} is the account's address. Starts in lowercase in English because it follows the name of what failed. Manage Accounts is the name of the window.</comment>
+  </data>
+  <data name="About_Title" xml:space="preserve">
+    <value>About QuickMail</value>
+    <comment>About window: window title.</comment>
+  </data>
+  <data name="About_ProductName" xml:space="preserve">
+    <value>QuickMail</value>
+    <comment>About window: the product name, shown as the heading. Do not translate.</comment>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version {0}</value>
+    <comment>About window: the line under the heading. {0} is the version number, such as 0.8.84.</comment>
+  </data>
+  <data name="About_LicenseLink" xml:space="preserve">
+    <value>MIT License</value>
+    <comment>About window: a link to the license on GitHub. The name of the license QuickMail is released under; translate it as your language names the MIT License.</comment>
+  </data>
+  <data name="About_LicenseLinkName" xml:space="preserve">
+    <value>View MIT License on GitHub</value>
+    <comment>About window: the license link's screen reader name. The visible text is About_LicenseLink; this also says where the link goes.</comment>
+  </data>
+  <data name="About_Close" xml:space="preserve">
+    <value>_Close</value>
+    <comment>About window: button. The underscore marks the access key; it is the window's only one (the license link has none).</comment>
+  </data>
+  <data name="About_CloseName" xml:space="preserve">
+    <value>Close</value>
+    <comment>About window: the Close button's screen reader name. Use the same words as About_Close.</comment>
+  </data>
+  <data name="Update_Title" xml:space="preserve">
+    <value>QuickMail Update</value>
+    <comment>Update window (shown from the Help menu when an update is ready to install): window title.</comment>
+  </data>
+  <data name="Update_Message" xml:space="preserve">
+    <value>Version {0} of QuickMail is available and will be installed automatically the next time QuickMail starts.</value>
+    <comment>Update window: the message. {0} is the new version number, such as 0.8.84.</comment>
+  </data>
+  <data name="Update_RestartToUpdate" xml:space="preserve">
+    <value>_Restart to Update</value>
+    <comment>Update window: button that restarts QuickMail to install the update. The underscore marks the access key, which must be unique among these: Restart to Update, Exit.</comment>
+  </data>
+  <data name="Update_RestartToUpdateName" xml:space="preserve">
+    <value>Restart to update</value>
+    <comment>Update window: the Restart to Update button's screen reader name. Use the same words as Update_RestartToUpdate.</comment>
+  </data>
+  <data name="Update_Exit" xml:space="preserve">
+    <value>E_xit</value>
+    <comment>Update window and Update Installed window: button that closes the window. The underscore marks the access key, which must be unique among these: Restart to Update, Exit.</comment>
+  </data>
+  <data name="Update_ExitName" xml:space="preserve">
+    <value>Exit</value>
+    <comment>Update window and Update Installed window: the Exit button's screen reader name. Use the same words as Update_Exit.</comment>
+  </data>
+  <data name="Update_SeeWhatsNew" xml:space="preserve">
+    <value>See what's new</value>
+    <comment>Update window and Update Installed window: a link to the release notes on GitHub.</comment>
+  </data>
+  <data name="Update_SeeWhatsNewName" xml:space="preserve">
+    <value>See what's new</value>
+    <comment>Update window and Update Installed window: the link's screen reader name. Use the same words as Update_SeeWhatsNew.</comment>
+  </data>
+  <data name="UpdateInstalled_Title" xml:space="preserve">
+    <value>QuickMail Update Installed</value>
+    <comment>Update Installed window (shown once after QuickMail was updated): window title.</comment>
+  </data>
+  <data name="UpdateInstalled_Message" xml:space="preserve">
+    <value>QuickMail was updated to version {0}.</value>
+    <comment>Update Installed window: the message. {0} is the version number, such as 0.8.84.</comment>
+  </data>
+  <data name="Tutorial_CardName" xml:space="preserve">
+    <value>Keyboard tutorial</value>
+    <comment>Keyboard tutorial (Help menu): the screen reader name of the instruction card, used only when no step is showing.</comment>
+  </data>
+  <data name="Tutorial_StepCounter_One" xml:space="preserve">
+    <value>Step {1} of {0}</value>
+    <comment>Keyboard tutorial: the counter above the instruction. {0} is how many steps there are (1); {1} is the step showing.</comment>
+  </data>
+  <data name="Tutorial_StepCounter_Other" xml:space="preserve">
+    <value>Step {1} of {0}</value>
+    <comment>Keyboard tutorial: the counter above the instruction. {0} is how many steps there are; {1} is the step showing.</comment>
+  </data>
+  <data name="Tutorial_InstructionFallback" xml:space="preserve">
+    <value>Press a key...</value>
+    <comment>Keyboard tutorial: the instruction text, used only when no step is showing.</comment>
+  </data>
+  <data name="Tutorial_SkipHint" xml:space="preserve">
+    <value>Press Escape to skip the tutorial at any time.</value>
+    <comment>Keyboard tutorial: the line under the instruction.</comment>
+  </data>
+  <data name="Tutorial_StepAnnouncement" xml:space="preserve">
+    <value>{0} Press Escape to skip.</value>
+    <comment>Keyboard tutorial: spoken when a step shows. {0} is the step's instruction, one of the TutorialVm_Press strings.</comment>
+  </data>
+  <data name="TutorialVm_PressF6" xml:space="preserve">
+    <value>Press F6 to cycle focus through all panes.</value>
+    <comment>Keyboard tutorial: step 1 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated.</comment>
+  </data>
+  <data name="TutorialVm_PressCtrl1" xml:space="preserve">
+    <value>Press Ctrl+1 to focus the account list.</value>
+    <comment>Keyboard tutorial: step 2 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated.</comment>
+  </data>
+  <data name="TutorialVm_PressCtrl2" xml:space="preserve">
+    <value>Press Ctrl+2 to focus the folder tree.</value>
+    <comment>Keyboard tutorial: step 3 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated.</comment>
+  </data>
+  <data name="TutorialVm_PressCtrl3" xml:space="preserve">
+    <value>Press Ctrl+3 to focus the message list.</value>
+    <comment>Keyboard tutorial: step 4 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated.</comment>
+  </data>
+  <data name="TutorialVm_PressCommandPalette" xml:space="preserve">
+    <value>Press Ctrl+Shift+P to open the Command Palette.</value>
+    <comment>Keyboard tutorial: step 5 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated. Use the name the Command Palette has elsewhere.</comment>
+  </data>
+  <data name="TutorialVm_PressEscape" xml:space="preserve">
+    <value>Press Escape to close the reading pane or dismiss dialogs.</value>
+    <comment>Keyboard tutorial: step 6 instruction, shown and spoken. Key names as Windows shows them; keep the keys as written, since keyboard shortcuts are not translated.</comment>
+  </data>
+  <data name="ReportBug_Title" xml:space="preserve">
+    <value>Report a Bug - QuickMail</value>
+    <comment>Report a Bug window: window title, also the window's screen reader name. The report itself is sent in English; only the window is translated.</comment>
+  </data>
+  <data name="ReportBug_SummaryLabel" xml:space="preserve">
+    <value>Summary:</value>
+    <comment>Report a Bug window: the label above the Summary box.</comment>
+  </data>
+  <data name="ReportBug_SummaryName" xml:space="preserve">
+    <value>Summary</value>
+    <comment>Report a Bug window: the Summary box's screen reader name. Use the same words as ReportBug_SummaryLabel.</comment>
+  </data>
+  <data name="ReportBug_WhatHappenedLabel" xml:space="preserve">
+    <value>What happened:</value>
+    <comment>Report a Bug window: the label above the What happened box.</comment>
+  </data>
+  <data name="ReportBug_WhatHappenedName" xml:space="preserve">
+    <value>What happened</value>
+    <comment>Report a Bug window: the What happened box's screen reader name. Use the same words as ReportBug_WhatHappenedLabel.</comment>
+  </data>
+  <data name="ReportBug_WhatExpectedLabel" xml:space="preserve">
+    <value>What you expected:</value>
+    <comment>Report a Bug window: the label above the What you expected box.</comment>
+  </data>
+  <data name="ReportBug_WhatExpectedName" xml:space="preserve">
+    <value>What you expected</value>
+    <comment>Report a Bug window: the What you expected box's screen reader name. Use the same words as ReportBug_WhatExpectedLabel.</comment>
+  </data>
+  <data name="ReportBug_StepsLabel" xml:space="preserve">
+    <value>Steps to reproduce:</value>
+    <comment>Report a Bug window: the label above the Steps to reproduce box.</comment>
+  </data>
+  <data name="ReportBug_StepsName" xml:space="preserve">
+    <value>Steps to reproduce</value>
+    <comment>Report a Bug window: the Steps to reproduce box's screen reader name. Use the same words as ReportBug_StepsLabel.</comment>
+  </data>
+  <data name="ReportBug_PreviewLabel" xml:space="preserve">
+    <value>_Preview — exactly what will be sent:</value>
+    <comment>Report a Bug window: the label of the preview box, also its screen reader name. The preview shows the report as sent, in English. The underscore marks the access key, which must be unique among these: Preview, Send, Copy report and open GitHub.</comment>
+  </data>
+  <data name="ReportBug_OpenIssue" xml:space="preserve">
+    <value>Open issue: {0}</value>
+    <comment>Report a Bug window: meant as the text of the button shown after a report is sent, with {0} the new issue's web address. Not shown yet: the button shows only the address today.</comment>
+  </data>
+  <data name="ReportBug_OpenIssueName" xml:space="preserve">
+    <value>Open issue in browser</value>
+    <comment>Report a Bug window: the screen reader name of the button shown after a report is sent. The visible text is ReportBug_OpenIssue once the button uses ContentStringFormat (#1402); today it is only the issue's web address. This name leaves out the address.</comment>
+  </data>
+  <data name="ReportBug_Send" xml:space="preserve">
+    <value>_Send</value>
+    <comment>Report a Bug window: button. The underscore marks the access key, which must be unique among these: Preview, Send, Copy report and open GitHub.</comment>
+  </data>
+  <data name="ReportBug_SendName" xml:space="preserve">
+    <value>Send</value>
+    <comment>Report a Bug window: the Send button's screen reader name. Use the same words as ReportBug_Send.</comment>
+  </data>
+  <data name="ReportBug_CopyAndOpen" xml:space="preserve">
+    <value>_Copy report and open GitHub</value>
+    <comment>Report a Bug window: button. The underscore marks the access key, which must be unique among these: Preview, Send, Copy report and open GitHub.</comment>
+  </data>
+  <data name="ReportBug_CopyAndOpenName" xml:space="preserve">
+    <value>Copy report and open GitHub</value>
+    <comment>Report a Bug window: the button's screen reader name. Use the same words as ReportBug_CopyAndOpen.</comment>
+  </data>
+  <data name="ReportBug_CmdSend" xml:space="preserve">
+    <value>Send Report</value>
+    <comment>Report a Bug window: Command Palette (Ctrl+Shift+P) title of the command reportbug.send.</comment>
+  </data>
+  <data name="ReportBug_CmdCopyAndOpen" xml:space="preserve">
+    <value>Copy Report and Open GitHub</value>
+    <comment>Report a Bug window: Command Palette (Ctrl+Shift+P) title of the command reportbug.copyAndOpen.</comment>
+  </data>
+  <data name="ReportBugVm_PublicNotice" xml:space="preserve">
+    <value>Reports are filed as public issues on GitHub that anyone can read, whether you send one here or submit it on GitHub yourself. Don't include email addresses, names or message content.</value>
+    <comment>Report a Bug window: the notice at the top, also the help text of the Summary box and the preview.</comment>
+  </data>
+  <data name="ReportBugVm_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Report a Bug window: the Cancel button's text and screen reader name once a report has been sent (Common_Cancel before). No access key: Escape is its key.</comment>
+  </data>
+  <data name="ReportBugVm_EnterSummary" xml:space="preserve">
+    <value>Enter a summary before sending.</value>
+    <comment>Report a Bug window: spoken when Send or Copy report is used with the Summary box empty.</comment>
+  </data>
+  <data name="ReportBugVm_Sending" xml:space="preserve">
+    <value>Sending report…</value>
+    <comment>Report a Bug window: status line and spoken while a report is being sent.</comment>
+  </data>
+  <data name="ReportBugVm_Sent" xml:space="preserve">
+    <value>Report sent. Issue created: {0}.</value>
+    <comment>Report a Bug window: status line and spoken after a report is sent. {0} is the new issue's web address.</comment>
+  </data>
+  <data name="ReportBugVm_SendFailed" xml:space="preserve">
+    <value>Could not send the report automatically. Your report is ready to copy.</value>
+    <comment>Report a Bug window: status line and spoken when sending failed.</comment>
+  </data>
+  <data name="ReportBugVm_Copied" xml:space="preserve">
+    <value>Report copied. Opening GitHub in your browser.</value>
+    <comment>Report a Bug window: status line and spoken after Copy report and open GitHub.</comment>
   </data>
 </root>
