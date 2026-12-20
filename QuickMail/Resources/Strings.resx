@@ -46,7 +46,7 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also the Cancel button of the Add to Address Book, Image Description and Insert Link windows. Also used by the sound scheme name window and the Update Sound Scheme window, where it is also the screen reader name. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
   </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
@@ -1619,7 +1619,7 @@
   </data>
   <data name="MainWindow_CloseThisTabName" xml:space="preserve">
     <value>Close this tab</value>
-    <comment>Main window: screen reader name. Used in: Button.</comment>
+    <comment>Main window: screen reader name. Used in: Button. Also used by the close button on each row of the Open Tabs window.</comment>
   </data>
   <data name="MainWindow_SubjectName" xml:space="preserve">
     <value>Subject</value>
@@ -12421,6 +12421,1450 @@
     <value>Refreshed.</value>
     <comment>Connection Diagnostics: spoken after Refresh.</comment>
   </data>
+  <data name="KeyCapture_Title" xml:space="preserve">
+    <value>Assign Shortcut</value>
+    <comment>Assign Shortcut window (opened from Settings &gt; Keyboard and the View Manager): window title.</comment>
+  </data>
+  <data name="KeyCapture_WindowName" xml:space="preserve">
+    <value>Assign keyboard shortcut dialog</value>
+    <comment>Assign Shortcut window: the screen reader name of the window itself.</comment>
+  </data>
+  <data name="KeyCapture_Listening" xml:space="preserve">
+    <value>Press your desired key combination</value>
+    <comment>Assign Shortcut window: heading while the window waits for a key to be pressed.</comment>
+  </data>
+  <data name="KeyCapture_ListeningHint" xml:space="preserve">
+    <value>(with Ctrl, Shift, or Alt)</value>
+    <comment>Assign Shortcut window: line under KeyCapture_Listening. Ctrl, Shift and Alt are key names; write them as they are printed on keyboards in your language.</comment>
+  </data>
+  <data name="KeyCapture_Waiting" xml:space="preserve">
+    <value>(waiting for input...)</value>
+    <comment>Assign Shortcut window: shown in the box where the pressed keys appear, before any are pressed.</comment>
+  </data>
+  <data name="KeyCapture_CapturedName" xml:space="preserve">
+    <value>Captured key combination</value>
+    <comment>Assign Shortcut window: screen reader name of the box that shows the pressed keys.</comment>
+  </data>
+  <data name="KeyCapture_Captured" xml:space="preserve">
+    <value>Captured shortcut</value>
+    <comment>Assign Shortcut window: heading once a key combination has been pressed.</comment>
+  </data>
+  <data name="KeyCapture_Conflict" xml:space="preserve">
+    <value>⚠ Already assigned to: {0}. Select OK to reassign, Change to pick another, or Cancel to keep the existing binding.</value>
+    <comment>Assign Shortcut window: shown and spoken when the pressed keys already belong to something else. {0} is what has them: one or more command names from Settings &gt; Keyboard (Settings_JoinTitles), or a saved view (ViewManager_ConflictView, as in: view "Today"). Word it so either fits after the colon. OK, Change and Cancel name the buttons KeyCapture_Ok, KeyCapture_Change and KeyCapture_Cancel, without the underscores. Keep the warning sign.</comment>
+  </data>
+  <data name="KeyCapture_GestureAndConflict" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>Assign Shortcut window: spoken when the pressed keys are already taken. {0} is the keys (Ctrl+K); {1} is KeyCapture_Conflict.</comment>
+  </data>
+  <data name="KeyCapture_ListeningAgain" xml:space="preserve">
+    <value>Listening for a new shortcut.</value>
+    <comment>Assign Shortcut window: spoken after Change, when the window waits for keys again.</comment>
+  </data>
+  <data name="KeyCapture_Ok" xml:space="preserve">
+    <value>_OK</value>
+    <comment>Assign Shortcut window: button that accepts the pressed keys. The underscore marks the access key, which must be unique among these: OK, Change, Cancel.</comment>
+  </data>
+  <data name="KeyCapture_OkName" xml:space="preserve">
+    <value>Accept this shortcut</value>
+    <comment>Assign Shortcut window: screen reader name of the OK button. The visible text is KeyCapture_Ok.</comment>
+  </data>
+  <data name="KeyCapture_Change" xml:space="preserve">
+    <value>C_hange</value>
+    <comment>Assign Shortcut window: button that goes back to waiting for other keys. The underscore marks the access key, which must be unique among these: OK, Change, Cancel.</comment>
+  </data>
+  <data name="KeyCapture_ChangeName" xml:space="preserve">
+    <value>Capture a different shortcut</value>
+    <comment>Assign Shortcut window: screen reader name of the Change button. The visible text is KeyCapture_Change.</comment>
+  </data>
+  <data name="KeyCapture_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Assign Shortcut window: button that closes the window without assigning anything. Its screen reader name is this text. The underscore marks the access key, which must be unique among these: OK, Change, Cancel.</comment>
+  </data>
+  <data name="FlagManager_Title" xml:space="preserve">
+    <value>Flag Manager</value>
+    <comment>Flag Manager window: window title.</comment>
+  </data>
+  <data name="FlagManager_BuiltInFlagName" xml:space="preserve">
+    <value>Flagged</value>
+    <comment>The built-in flag's name, shown in the Flag Manager, the Select Flag window, Flag menus and a message's Properties. The flag is stored by its id, never by this name.</comment>
+  </data>
+  <data name="FlagManager_ToolbarName" xml:space="preserve">
+    <value>Flag manager</value>
+    <comment>Flag Manager window: screen reader name of the toolbar.</comment>
+  </data>
+  <data name="FlagManager_AddFlag" xml:space="preserve">
+    <value>Add Flag</value>
+    <comment>Flag Manager window, toolbar: button that adds a flag. Also its screen reader name.</comment>
+  </data>
+  <data name="FlagManager_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Flag Manager window, toolbar: button that deletes the selected flag. Also its screen reader name.</comment>
+  </data>
+  <data name="FlagManager_MoveUp" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>Flag Manager window, toolbar: button that moves the selected flag up the list.</comment>
+  </data>
+  <data name="FlagManager_MoveUpName" xml:space="preserve">
+    <value>Move up</value>
+    <comment>Flag Manager window: screen reader name of Move Up. Use the same words as FlagManager_MoveUp.</comment>
+  </data>
+  <data name="FlagManager_MoveDown" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>Flag Manager window, toolbar: button that moves the selected flag down the list.</comment>
+  </data>
+  <data name="FlagManager_MoveDownName" xml:space="preserve">
+    <value>Move down</value>
+    <comment>Flag Manager window: screen reader name of Move Down. Use the same words as FlagManager_MoveDown.</comment>
+  </data>
+  <data name="FlagManager_SetDefault" xml:space="preserve">
+    <value>Set K Default</value>
+    <comment>Flag Manager window, toolbar: button that makes the selected flag the one the K key applies. K is the key; keep it as K.</comment>
+  </data>
+  <data name="FlagManager_SetDefaultName" xml:space="preserve">
+    <value>Set K default</value>
+    <comment>Flag Manager window: screen reader name of Set K Default. Use the same words as FlagManager_SetDefault.</comment>
+  </data>
+  <data name="FlagManager_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Flag Manager window: button at the bottom that closes the window. Escape closes it too.</comment>
+  </data>
+  <data name="FlagManager_ListName" xml:space="preserve">
+    <value>Flags</value>
+    <comment>Flag Manager window: screen reader name of the list of flags.</comment>
+  </data>
+  <data name="FlagManager_NoSelection" xml:space="preserve">
+    <value>No flag selected.</value>
+    <comment>Flag Manager window: shown beside the list when no flag is selected.</comment>
+  </data>
+  <data name="FlagManager_NameHeading" xml:space="preserve">
+    <value>Name</value>
+    <comment>Flag Manager window: heading over the selected flag's name.</comment>
+  </data>
+  <data name="FlagManager_Rename" xml:space="preserve">
+    <value>Rename</value>
+    <comment>Flag Manager window: button that starts renaming the selected flag. Also its screen reader name.</comment>
+  </data>
+  <data name="FlagManager_FlagNameName" xml:space="preserve">
+    <value>Flag name</value>
+    <comment>Flag Manager window: screen reader name of the box where a flag's new name is typed.</comment>
+  </data>
+  <data name="FlagManager_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Flag Manager window: button that saves the new name. Enter does the same.</comment>
+  </data>
+  <data name="FlagManager_ColorHeading" xml:space="preserve">
+    <value>Color</value>
+    <comment>Flag Manager window: heading over the color choices.</comment>
+  </data>
+  <data name="FlagManager_PresetColorsName" xml:space="preserve">
+    <value>Preset colors</value>
+    <comment>Flag Manager window: screen reader name of the group of twelve color buttons.</comment>
+  </data>
+  <data name="FlagManager_ColorRed" xml:space="preserve">
+    <value>Red</value>
+    <comment>Flag Manager window: screen reader name of a color button (#E53E3E).</comment>
+  </data>
+  <data name="FlagManager_ColorOrange" xml:space="preserve">
+    <value>Orange</value>
+    <comment>Flag Manager window: screen reader name of a color button (#DD6B20).</comment>
+  </data>
+  <data name="FlagManager_ColorAmber" xml:space="preserve">
+    <value>Amber</value>
+    <comment>Flag Manager window: screen reader name of a color button (#C05621), the color of the built-in flag.</comment>
+  </data>
+  <data name="FlagManager_ColorYellow" xml:space="preserve">
+    <value>Yellow</value>
+    <comment>Flag Manager window: screen reader name of a color button (#B7791F).</comment>
+  </data>
+  <data name="FlagManager_ColorGreen" xml:space="preserve">
+    <value>Green</value>
+    <comment>Flag Manager window: screen reader name of a color button (#38A169).</comment>
+  </data>
+  <data name="FlagManager_ColorLime" xml:space="preserve">
+    <value>Lime</value>
+    <comment>Flag Manager window: screen reader name of a color button (#276749, a dark green). Keep it different from FlagManager_ColorGreen.</comment>
+  </data>
+  <data name="FlagManager_ColorTeal" xml:space="preserve">
+    <value>Teal</value>
+    <comment>Flag Manager window: screen reader name of a color button (#319795).</comment>
+  </data>
+  <data name="FlagManager_ColorCyan" xml:space="preserve">
+    <value>Cyan</value>
+    <comment>Flag Manager window: screen reader name of a color button (#0987A0). Keep it different from FlagManager_ColorTeal.</comment>
+  </data>
+  <data name="FlagManager_ColorBlue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>Flag Manager window: screen reader name of a color button (#3182CE).</comment>
+  </data>
+  <data name="FlagManager_ColorIndigo" xml:space="preserve">
+    <value>Indigo</value>
+    <comment>Flag Manager window: screen reader name of a color button (#5A67D8).</comment>
+  </data>
+  <data name="FlagManager_ColorViolet" xml:space="preserve">
+    <value>Violet</value>
+    <comment>Flag Manager window: screen reader name of a color button (#6B46C1).</comment>
+  </data>
+  <data name="FlagManager_ColorPink" xml:space="preserve">
+    <value>Pink</value>
+    <comment>Flag Manager window: screen reader name of a color button (#D53F8C).</comment>
+  </data>
+  <data name="FlagManager_BuiltInColorNote" xml:space="preserve">
+    <value>The built-in flag's color can't be changed.</value>
+    <comment>Flag Manager window: shown under the colors when the built-in flag (MainVm_Flagged) is selected.</comment>
+  </data>
+  <data name="FlagManager_CmdAddFlag" xml:space="preserve">
+    <value>Add Flag</value>
+    <comment>Flag Manager window, command palette (Ctrl+Shift+P): command that adds a flag. Capitalized as a command title.</comment>
+  </data>
+  <data name="FlagManager_CmdDelete" xml:space="preserve">
+    <value>Delete Selected Flag</value>
+    <comment>Flag Manager window, command palette: command name.</comment>
+  </data>
+  <data name="FlagManager_CmdRename" xml:space="preserve">
+    <value>Rename Selected Flag</value>
+    <comment>Flag Manager window, command palette: command name.</comment>
+  </data>
+  <data name="FlagManager_CmdMoveUp" xml:space="preserve">
+    <value>Move Flag Up</value>
+    <comment>Flag Manager window, command palette: command name.</comment>
+  </data>
+  <data name="FlagManager_CmdMoveDown" xml:space="preserve">
+    <value>Move Flag Down</value>
+    <comment>Flag Manager window, command palette: command name.</comment>
+  </data>
+  <data name="FlagManager_CmdSetDefault" xml:space="preserve">
+    <value>Set as K Key Default</value>
+    <comment>Flag Manager window, command palette: command name. K is the key; keep it as K.</comment>
+  </data>
+  <data name="FlagManager_CmdClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Flag Manager window, command palette: command that closes the window.</comment>
+  </data>
+  <data name="FlagManagerVm_DeleteQuestion" xml:space="preserve">
+    <value>Delete the flag "{0}"?</value>
+    <comment>Flag Manager window: question asked before a flag is deleted. {0} is the flag's name, which the user chose.</comment>
+  </data>
+  <data name="FlagManagerVm_DeleteTitle" xml:space="preserve">
+    <value>Delete Flag</value>
+    <comment>Flag Manager window: title of the box that asks FlagManagerVm_DeleteQuestion.</comment>
+  </data>
+  <data name="FlagManagerVm_Deleted" xml:space="preserve">
+    <value>Deleted flag {0}</value>
+    <comment>Flag Manager window: spoken after a flag is deleted. {0} is its name.</comment>
+  </data>
+  <data name="FlagManagerVm_ColorNotSaved" xml:space="preserve">
+    <value>The flag color could not be saved</value>
+    <comment>Flag Manager window: spoken when a new color could not be written to disk.</comment>
+  </data>
+  <data name="FlagManagerVm_NewFlagName" xml:space="preserve">
+    <value>New Flag</value>
+    <comment>Flag Manager window: the name a flag gets when Add Flag makes it, before the user renames it. Saved as the flag's name, which the user can change.</comment>
+  </data>
+  <data name="FlagManagerVm_NewFlagNameNumbered" xml:space="preserve">
+    <value>New Flag {0}</value>
+    <comment>Flag Manager window: the name of a new flag when FlagManagerVm_NewFlagName is taken. {0} is 2, 3 and so on. Use the same words as FlagManagerVm_NewFlagName.</comment>
+  </data>
+  <data name="FlagManagerVm_NameEmpty" xml:space="preserve">
+    <value>Name cannot be empty.</value>
+    <comment>Flag Manager window: shown and read under the name box when a flag is saved with no name.</comment>
+  </data>
+  <data name="FlagManagerVm_NameTooLong_One" xml:space="preserve">
+    <value>Name must be {0} characters or fewer.</value>
+    <comment>Flag Manager window: shown under the name box when the name is too long. {0} is the most characters allowed (1).</comment>
+  </data>
+  <data name="FlagManagerVm_NameTooLong_Other" xml:space="preserve">
+    <value>Name must be {0} characters or fewer.</value>
+    <comment>Flag Manager window: shown under the name box when the name is too long. {0} is the most characters allowed (32).</comment>
+  </data>
+  <data name="FlagManagerVm_NameInUse" xml:space="preserve">
+    <value>"{0}" is already in use.</value>
+    <comment>Flag Manager window: shown under the name box when another flag has the name. {0} is the name typed.</comment>
+  </data>
+  <data name="FlagManagerVm_Renamed" xml:space="preserve">
+    <value>Flag renamed to {0}</value>
+    <comment>Flag Manager window: spoken after a flag is renamed. {0} is the new name.</comment>
+  </data>
+  <data name="FlagManagerVm_DefaultForK" xml:space="preserve">
+    <value>{0} is now the default flag for K</value>
+    <comment>Flag Manager window: spoken after Set K Default. {0} is the flag's name. K is the key; keep it as K.</comment>
+  </data>
+  <data name="FlagPicker_Title" xml:space="preserve">
+    <value>Select Flag</value>
+    <comment>Select Flag window (choose a flag for a message): window title.</comment>
+  </data>
+  <data name="FlagPicker_Prompt" xml:space="preserve">
+    <value>Select flag:</value>
+    <comment>Select Flag window: text over the list of flags.</comment>
+  </data>
+  <data name="FlagPicker_ClearFlag" xml:space="preserve">
+    <value>_Clear Flag</value>
+    <comment>Select Flag window: button that takes the flag off the message. The underscore marks the access key; it is the window's only one, and Escape is Cancel's key.</comment>
+  </data>
+  <data name="FlagPicker_ListName" xml:space="preserve">
+    <value>Flags</value>
+    <comment>Select Flag window: screen reader name of the list of flags.</comment>
+  </data>
+  <data name="FlagPicker_CmdApply" xml:space="preserve">
+    <value>Apply Selected Flag</value>
+    <comment>Select Flag window, command palette (Ctrl+Shift+P): command name.</comment>
+  </data>
+  <data name="FlagPicker_CmdClear" xml:space="preserve">
+    <value>Clear Flag</value>
+    <comment>Select Flag window, command palette: command name. Use the same words as FlagPicker_ClearFlag, without the underscore.</comment>
+  </data>
+  <data name="Properties_FullHeaders" xml:space="preserve">
+    <value>Full _headers</value>
+    <comment>Properties window (a message's properties): button that lists the message's full headers. The underscore marks the access key, which must be unique among these: Full headers, Copy raw headers, Copy all, Close.</comment>
+  </data>
+  <data name="Properties_FullHeadersName" xml:space="preserve">
+    <value>Full headers</value>
+    <comment>Properties window: screen reader name of Full headers. Use the same words as Properties_FullHeaders, without the underscore.</comment>
+  </data>
+  <data name="Properties_CopyRawHeaders" xml:space="preserve">
+    <value>Copy _raw headers</value>
+    <comment>Properties window: button that copies the message's header block as the server holds it. The underscore marks the access key, which must be unique among these: Full headers, Copy raw headers, Copy all, Close.</comment>
+  </data>
+  <data name="Properties_CopyRawHeadersName" xml:space="preserve">
+    <value>Copy raw headers</value>
+    <comment>Properties window: screen reader name of Copy raw headers. Use the same words as Properties_CopyRawHeaders, without the underscore.</comment>
+  </data>
+  <data name="Properties_CopyAll" xml:space="preserve">
+    <value>Copy _all</value>
+    <comment>Properties window: button that copies every property. The underscore marks the access key, which must be unique among these: Full headers, Copy raw headers, Copy all, Close.</comment>
+  </data>
+  <data name="Properties_CopyAllName" xml:space="preserve">
+    <value>Copy all properties</value>
+    <comment>Properties window: screen reader name of Copy all. The visible text is Properties_CopyAll.</comment>
+  </data>
+  <data name="Properties_Close" xml:space="preserve">
+    <value>_Close</value>
+    <comment>Properties window: button that closes the window. The underscore marks the access key, which must be unique among these: Full headers, Copy raw headers, Copy all, Close.</comment>
+  </data>
+  <data name="Properties_CloseName" xml:space="preserve">
+    <value>Close</value>
+    <comment>Properties window: screen reader name of Close. Use the same words as Properties_Close, without the underscore.</comment>
+  </data>
+  <data name="Properties_FieldColumn" xml:space="preserve">
+    <value>Field</value>
+    <comment>Properties window: column header over the property names.</comment>
+  </data>
+  <data name="Properties_ValueColumn" xml:space="preserve">
+    <value>Value</value>
+    <comment>Properties window: column header over the property values.</comment>
+  </data>
+  <data name="Properties_Hint" xml:space="preserve">
+    <value>Press Enter or Ctrl+C to copy the selected row.</value>
+    <comment>Properties window: tip spoken when the window opens. Enter and Ctrl+C are keys; write them as they are printed on keyboards in your language.</comment>
+  </data>
+  <data name="Properties_RowsCopied_One" xml:space="preserve">
+    <value>{0} rows copied</value>
+    <comment>Properties window: spoken after several rows are copied. {0} is the number of rows (1). The English has always said "rows" here; translate it as the singular.</comment>
+  </data>
+  <data name="Properties_RowsCopied_Other" xml:space="preserve">
+    <value>{0} rows copied</value>
+    <comment>Properties window: spoken after several rows are copied. {0} is the number of rows.</comment>
+  </data>
+  <data name="PropertiesVm_Row" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Properties window: one property as it is copied and as a screen reader names its row. {0} is the field (PropertiesVm_Subject); {1} is its value.</comment>
+  </data>
+  <data name="PropertiesVm_Copied" xml:space="preserve">
+    <value>Copied: {0}</value>
+    <comment>Properties window: spoken after a row is copied. {0} is the row as copied (PropertiesVm_Row).</comment>
+  </data>
+  <data name="PropertiesVm_AllCopied" xml:space="preserve">
+    <value>All properties copied</value>
+    <comment>Properties window: spoken after Copy all.</comment>
+  </data>
+  <data name="PropertiesVm_FullHeadersSection" xml:space="preserve">
+    <value>Full headers</value>
+    <comment>Properties window: heading row over the message's full headers in the list. The header names under it are the message's own and are not translated.</comment>
+  </data>
+  <data name="PropertiesVm_LoadingHeaders" xml:space="preserve">
+    <value>Loading full headers…</value>
+    <comment>Properties window: shown while the full headers are fetched from the server.</comment>
+  </data>
+  <data name="PropertiesVm_HeadersLoaded_One" xml:space="preserve">
+    <value>Full headers loaded, {0:N0} header</value>
+    <comment>Properties window: spoken when the full headers are listed. {0} is how many there are (1).</comment>
+  </data>
+  <data name="PropertiesVm_HeadersLoaded_Other" xml:space="preserve">
+    <value>Full headers loaded, {0:N0} headers</value>
+    <comment>Properties window: spoken when the full headers are listed. {0} is how many there are.</comment>
+  </data>
+  <data name="PropertiesVm_HeadersLoadedTruncated_One" xml:space="preserve">
+    <value>Full headers loaded, {0:N0} header, truncated</value>
+    <comment>Properties window: spoken when the full headers are listed and the block was longer than 1 MB. {0} is how many there are (1).</comment>
+  </data>
+  <data name="PropertiesVm_HeadersLoadedTruncated_Other" xml:space="preserve">
+    <value>Full headers loaded, {0:N0} headers, truncated</value>
+    <comment>Properties window: spoken when the full headers are listed and the block was longer than 1 MB. {0} is how many there are.</comment>
+  </data>
+  <data name="PropertiesVm_RawHeadersCopied" xml:space="preserve">
+    <value>Raw headers copied</value>
+    <comment>Properties window: spoken after Copy raw headers.</comment>
+  </data>
+  <data name="PropertiesVm_RawHeadersCopiedTruncated" xml:space="preserve">
+    <value>Raw headers copied, truncated at 1 MB</value>
+    <comment>Properties window: spoken after Copy raw headers when the block was longer than 1 MB and only the first 1 MB was copied.</comment>
+  </data>
+  <data name="PropertiesVm_HeadersUnavailable" xml:space="preserve">
+    <value>Full headers are not available. {0}</value>
+    <comment>Properties window: shown and spoken when the server no longer has the message. {0} is the reason, a sentence from elsewhere in the app.</comment>
+  </data>
+  <data name="PropertiesVm_HeadersFailed" xml:space="preserve">
+    <value>Full headers could not be loaded. Check the connection and try again.</value>
+    <comment>Properties window: shown and spoken when fetching the full headers failed.</comment>
+  </data>
+  <data name="PropertiesVm_MoreHeaders" xml:space="preserve">
+    <value>More headers</value>
+    <comment>Properties window: field name of the row at the end of a very long list of headers.</comment>
+  </data>
+  <data name="PropertiesVm_MoreHeadersValue_One" xml:space="preserve">
+    <value>{0:N0} more header not listed. Copy raw headers copies them all.</value>
+    <comment>Properties window: value of the More headers row. {0} is how many headers were left out (1). "Copy raw headers" names the button Properties_CopyRawHeaders, without the underscore.</comment>
+  </data>
+  <data name="PropertiesVm_MoreHeadersValue_Other" xml:space="preserve">
+    <value>{0:N0} more headers not listed. Copy raw headers copies them all.</value>
+    <comment>Properties window: value of the More headers row. {0} is how many headers were left out. "Copy raw headers" names the button Properties_CopyRawHeaders, without the underscore.</comment>
+  </data>
+  <data name="PropertiesVm_Truncated" xml:space="preserve">
+    <value>Truncated</value>
+    <comment>Properties window: field name of the row that says the headers were cut off.</comment>
+  </data>
+  <data name="PropertiesVm_TruncatedValue" xml:space="preserve">
+    <value>The headers are longer than 1 MB. Only the first 1 MB is listed or copied.</value>
+    <comment>Properties window: value of the Truncated row.</comment>
+  </data>
+  <data name="PropertiesVm_Shortened" xml:space="preserve">
+    <value>{0}… (shortened; Copy raw headers has all of it)</value>
+    <comment>Properties window: a header's value cut short because it is very long. {0} is the start of the value. "Copy raw headers" names the button Properties_CopyRawHeaders, without the underscore.</comment>
+  </data>
+  <data name="PropertiesVm_AccountTitle" xml:space="preserve">
+    <value>Account Properties</value>
+    <comment>Properties window: title when it shows an account.</comment>
+  </data>
+  <data name="PropertiesVm_AttachmentTitle" xml:space="preserve">
+    <value>Attachment Properties</value>
+    <comment>Properties window: title when it shows an attachment.</comment>
+  </data>
+  <data name="PropertiesVm_ContactTitle" xml:space="preserve">
+    <value>Contact Properties</value>
+    <comment>Properties window: title when it shows a contact.</comment>
+  </data>
+  <data name="PropertiesVm_ConversationTitle" xml:space="preserve">
+    <value>Conversation Properties</value>
+    <comment>Properties window: title when it shows a conversation.</comment>
+  </data>
+  <data name="PropertiesVm_FolderTitle" xml:space="preserve">
+    <value>Folder Properties</value>
+    <comment>Properties window: title when it shows a folder.</comment>
+  </data>
+  <data name="PropertiesVm_GroupTitle" xml:space="preserve">
+    <value>Group Properties</value>
+    <comment>Properties window: title when it shows a contact group.</comment>
+  </data>
+  <data name="PropertiesVm_MessageTitle" xml:space="preserve">
+    <value>Message Properties</value>
+    <comment>Properties window: title when it shows a message.</comment>
+  </data>
+  <data name="PropertiesVm_SenderGroupTitle" xml:space="preserve">
+    <value>Sender Group Properties</value>
+    <comment>Properties window: title when it shows a group of messages from one sender.</comment>
+  </data>
+  <data name="PropertiesVm_RecipientGroupTitle" xml:space="preserve">
+    <value>Recipient Group Properties</value>
+    <comment>Properties window: title when it shows a group of messages to one recipient.</comment>
+  </data>
+  <data name="PropertiesVm_SectionIdentity" xml:space="preserve">
+    <value>Identity</value>
+    <comment>Properties window, account: section heading over the name and address.</comment>
+  </data>
+  <data name="PropertiesVm_SectionIncomingPop3" xml:space="preserve">
+    <value>Incoming (POP3)</value>
+    <comment>Properties window, account: section heading. POP3 is a protocol name.</comment>
+  </data>
+  <data name="PropertiesVm_SectionIncomingImap" xml:space="preserve">
+    <value>Incoming (IMAP)</value>
+    <comment>Properties window, account: section heading. IMAP is a protocol name.</comment>
+  </data>
+  <data name="PropertiesVm_SectionIncomingMicrosoft365" xml:space="preserve">
+    <value>Incoming (Microsoft 365)</value>
+    <comment>Properties window, account: section heading. Microsoft 365 is a product name.</comment>
+  </data>
+  <data name="PropertiesVm_SectionOutgoingSmtp" xml:space="preserve">
+    <value>Outgoing (SMTP)</value>
+    <comment>Properties window, account: section heading. SMTP is a protocol name.</comment>
+  </data>
+  <data name="PropertiesVm_SectionOutgoingMicrosoft365" xml:space="preserve">
+    <value>Outgoing (Microsoft 365)</value>
+    <comment>Properties window, account: section heading. Microsoft 365 is a product name.</comment>
+  </data>
+  <data name="PropertiesVm_SectionAuthentication" xml:space="preserve">
+    <value>Authentication</value>
+    <comment>Properties window, account: section heading over how the account signs in.</comment>
+  </data>
+  <data name="PropertiesVm_SectionSync" xml:space="preserve">
+    <value>Sync</value>
+    <comment>Properties window, account: section heading over the local copy of the mail.</comment>
+  </data>
+  <data name="PropertiesVm_SectionFile" xml:space="preserve">
+    <value>File</value>
+    <comment>Properties window, attachment: section heading.</comment>
+  </data>
+  <data name="PropertiesVm_SectionContact" xml:space="preserve">
+    <value>Contact</value>
+    <comment>Properties window, contact: section heading.</comment>
+  </data>
+  <data name="PropertiesVm_SectionConversation" xml:space="preserve">
+    <value>Conversation</value>
+    <comment>Properties window, conversation: section heading.</comment>
+  </data>
+  <data name="PropertiesVm_SectionFolder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>Properties window, folder: section heading.</comment>
+  </data>
+  <data name="PropertiesVm_SectionGroup" xml:space="preserve">
+    <value>Group</value>
+    <comment>Properties window, contact group: section heading over the group's details.</comment>
+  </data>
+  <data name="PropertiesVm_SectionMembers" xml:space="preserve">
+    <value>Members</value>
+    <comment>Properties window, contact group: section heading over the list of members.</comment>
+  </data>
+  <data name="PropertiesVm_SectionHeaders" xml:space="preserve">
+    <value>Headers</value>
+    <comment>Properties window, message: section heading over From, To, Subject and the rest.</comment>
+  </data>
+  <data name="PropertiesVm_SectionStorage" xml:space="preserve">
+    <value>Storage</value>
+    <comment>Properties window, message: section heading over where the message is kept.</comment>
+  </data>
+  <data name="PropertiesVm_SectionContent" xml:space="preserve">
+    <value>Content</value>
+    <comment>Properties window, message: section heading over the body's format and attachments.</comment>
+  </data>
+  <data name="PropertiesVm_SectionSenderGroup" xml:space="preserve">
+    <value>Sender Group</value>
+    <comment>Properties window: section heading for a group of messages from one sender.</comment>
+  </data>
+  <data name="PropertiesVm_SectionRecipientGroup" xml:space="preserve">
+    <value>Recipient Group</value>
+    <comment>Properties window: section heading for a group of messages to one recipient.</comment>
+  </data>
+  <data name="PropertiesVm_DisplayName" xml:space="preserve">
+    <value>Display name</value>
+    <comment>Properties window, account and contact: field name.</comment>
+  </data>
+  <data name="PropertiesVm_EmailAddress" xml:space="preserve">
+    <value>Email address</value>
+    <comment>Properties window, account and contact: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Connection" xml:space="preserve">
+    <value>Connection</value>
+    <comment>Properties window, account: field name; its value is how a Microsoft 365 account connects.</comment>
+  </data>
+  <data name="PropertiesVm_Server" xml:space="preserve">
+    <value>Server</value>
+    <comment>Properties window, account: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Port" xml:space="preserve">
+    <value>Port</value>
+    <comment>Properties window, account: field name; its value is a network port number.</comment>
+  </data>
+  <data name="PropertiesVm_Security" xml:space="preserve">
+    <value>Security</value>
+    <comment>Properties window, account: field name; its value is SSL/TLS or STARTTLS.</comment>
+  </data>
+  <data name="PropertiesVm_Username" xml:space="preserve">
+    <value>Username</value>
+    <comment>Properties window, account: field name; the name the account signs in with.</comment>
+  </data>
+  <data name="PropertiesVm_MailOnServer" xml:space="preserve">
+    <value>Mail on server</value>
+    <comment>Properties window, POP3 account: field name; whether mail stays on the server after it is downloaded.</comment>
+  </data>
+  <data name="PropertiesVm_Authentication" xml:space="preserve">
+    <value>Authentication</value>
+    <comment>Properties window, account: field name; its value is how the account signs in.</comment>
+  </data>
+  <data name="PropertiesVm_LastSynced" xml:space="preserve">
+    <value>Last synced</value>
+    <comment>Properties window, account: field name.</comment>
+  </data>
+  <data name="PropertiesVm_MessagesInCache" xml:space="preserve">
+    <value>Messages in cache</value>
+    <comment>Properties window, account: field name; how many messages are stored on this computer.</comment>
+  </data>
+  <data name="PropertiesVm_OldestCached" xml:space="preserve">
+    <value>Oldest cached</value>
+    <comment>Properties window, account: field name; the date of the oldest message stored on this computer.</comment>
+  </data>
+  <data name="PropertiesVm_SyncWindow" xml:space="preserve">
+    <value>Sync window</value>
+    <comment>Properties window, account: field name; how far back mail is kept on this computer.</comment>
+  </data>
+  <data name="PropertiesVm_FileName" xml:space="preserve">
+    <value>File name</value>
+    <comment>Properties window, attachment: field name.</comment>
+  </data>
+  <data name="PropertiesVm_MimeType" xml:space="preserve">
+    <value>MIME type</value>
+    <comment>Properties window, attachment: field name. MIME is a technical name; keep it.</comment>
+  </data>
+  <data name="PropertiesVm_Size" xml:space="preserve">
+    <value>Size</value>
+    <comment>Properties window, attachment: field name.</comment>
+  </data>
+  <data name="PropertiesVm_LastUsed" xml:space="preserve">
+    <value>Last used</value>
+    <comment>Properties window, contact and contact group: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Groups" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Properties window, contact: field name; the contact groups the contact is in.</comment>
+  </data>
+  <data name="PropertiesVm_Subject" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Properties window, message and conversation: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Messages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Properties window, conversation and sender group: field name; its value is a number of messages.</comment>
+  </data>
+  <data name="PropertiesVm_Unread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Properties window, conversation and sender group: field name; its value is how many messages are unread.</comment>
+  </data>
+  <data name="PropertiesVm_Participants" xml:space="preserve">
+    <value>Participants</value>
+    <comment>Properties window, conversation: field name; who wrote the messages.</comment>
+  </data>
+  <data name="PropertiesVm_Newest" xml:space="preserve">
+    <value>Newest</value>
+    <comment>Properties window, conversation: field name; the date of the newest message.</comment>
+  </data>
+  <data name="PropertiesVm_Oldest" xml:space="preserve">
+    <value>Oldest</value>
+    <comment>Properties window, conversation: field name; the date of the oldest message.</comment>
+  </data>
+  <data name="PropertiesVm_Date" xml:space="preserve">
+    <value>Date</value>
+    <comment>Properties window, message and conversation: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>Properties window, folder: field name.</comment>
+  </data>
+  <data name="PropertiesVm_FullPath" xml:space="preserve">
+    <value>Full path</value>
+    <comment>Properties window, folder: field name; the folder's full name on the server.</comment>
+  </data>
+  <data name="PropertiesVm_Account" xml:space="preserve">
+    <value>Account</value>
+    <comment>Properties window, folder and message: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Type" xml:space="preserve">
+    <value>Type</value>
+    <comment>Properties window, folder: field name.</comment>
+  </data>
+  <data name="PropertiesVm_SpecialUse" xml:space="preserve">
+    <value>Special use</value>
+    <comment>Properties window, folder: field name; whether the folder is the Inbox, Sent, Drafts, Trash or Junk.</comment>
+  </data>
+  <data name="PropertiesVm_TotalMessages" xml:space="preserve">
+    <value>Total messages</value>
+    <comment>Properties window, folder: field name.</comment>
+  </data>
+  <data name="PropertiesVm_UnreadMessages" xml:space="preserve">
+    <value>Unread messages</value>
+    <comment>Properties window, folder: field name.</comment>
+  </data>
+  <data name="PropertiesVm_ExcludedFromAllMail" xml:space="preserve">
+    <value>Excluded from All Mail</value>
+    <comment>Properties window, folder: field name. All Mail is the name of the folder that shows every account's mail; use the same words as it.</comment>
+  </data>
+  <data name="PropertiesVm_GroupName" xml:space="preserve">
+    <value>Group name</value>
+    <comment>Properties window, contact group: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Members" xml:space="preserve">
+    <value>Members</value>
+    <comment>Properties window, contact group: field name; its value is PropertiesVm_MembersValue_One or _Other.</comment>
+  </data>
+  <data name="PropertiesVm_MissingContacts" xml:space="preserve">
+    <value>Missing contacts</value>
+    <comment>Properties window, contact group: field name; members whose contact has been deleted.</comment>
+  </data>
+  <data name="PropertiesVm_From" xml:space="preserve">
+    <value>From</value>
+    <comment>Properties window, message: field name of the sender. A label of this window, not the raw header name, which is listed unchanged under Full headers.</comment>
+  </data>
+  <data name="PropertiesVm_To" xml:space="preserve">
+    <value>To</value>
+    <comment>Properties window, message: field name of the recipients. A label of this window, not the raw header name.</comment>
+  </data>
+  <data name="PropertiesVm_Cc" xml:space="preserve">
+    <value>Cc</value>
+    <comment>Properties window, message: field name of the copy recipients. A label of this window, not the raw header name.</comment>
+  </data>
+  <data name="PropertiesVm_ReplyTo" xml:space="preserve">
+    <value>Reply-To</value>
+    <comment>Properties window, message: field name of the reply address. A label of this window, not the raw header name.</comment>
+  </data>
+  <data name="PropertiesVm_MessageId" xml:space="preserve">
+    <value>Message-ID</value>
+    <comment>Properties window, message: field name of the message's unique id. A technical name; most mail programs keep it as it is.</comment>
+  </data>
+  <data name="PropertiesVm_Folder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>Properties window, message: field name.</comment>
+  </data>
+  <data name="PropertiesVm_ImapUid" xml:space="preserve">
+    <value>IMAP UID</value>
+    <comment>Properties window, message: field name of the message's number on the server. A technical name; keep it.</comment>
+  </data>
+  <data name="PropertiesVm_Flag" xml:space="preserve">
+    <value>Flag</value>
+    <comment>Properties window, message: field name; its value is the flag's name or PropertiesVm_None.</comment>
+  </data>
+  <data name="PropertiesVm_Status" xml:space="preserve">
+    <value>Status</value>
+    <comment>Properties window, message: field name; its value lists Unread, Replied, Forwarded or Read.</comment>
+  </data>
+  <data name="PropertiesVm_Format" xml:space="preserve">
+    <value>Format</value>
+    <comment>Properties window, message: field name of the body's format.</comment>
+  </data>
+  <data name="PropertiesVm_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Properties window, message: field name.</comment>
+  </data>
+  <data name="PropertiesVm_Sender" xml:space="preserve">
+    <value>Sender</value>
+    <comment>Properties window, sender group: field name of who sent the messages.</comment>
+  </data>
+  <data name="PropertiesVm_Senders" xml:space="preserve">
+    <value>Senders</value>
+    <comment>Properties window, sender group: field name when the messages came from more than one address under the same name.</comment>
+  </data>
+  <data name="PropertiesVm_Recipient" xml:space="preserve">
+    <value>Recipient</value>
+    <comment>Properties window, recipient group: field name of who the messages went to.</comment>
+  </data>
+  <data name="PropertiesVm_Latest" xml:space="preserve">
+    <value>Latest</value>
+    <comment>Properties window, sender group: field name; the date of the newest message.</comment>
+  </data>
+  <data name="PropertiesVm_NewestSubject" xml:space="preserve">
+    <value>Newest subject</value>
+    <comment>Properties window, sender group: field name; the subject of the newest message.</comment>
+  </data>
+  <data name="PropertiesVm_None" xml:space="preserve">
+    <value>None</value>
+    <comment>Properties window: a value meaning there is none (no flag, nothing unread, no cached mail).</comment>
+  </data>
+  <data name="PropertiesVm_NoneBracketed" xml:space="preserve">
+    <value>(none)</value>
+    <comment>Properties window: a value that is empty (no subject, no Cc, no special use).</comment>
+  </data>
+  <data name="PropertiesVm_NotLoaded" xml:space="preserve">
+    <value>(not loaded)</value>
+    <comment>Properties window, message: value of Cc, Reply-To and Message-ID when the message's body has not been downloaded yet.</comment>
+  </data>
+  <data name="PropertiesVm_Unnamed" xml:space="preserve">
+    <value>(unnamed)</value>
+    <comment>Properties window, attachment: value of File name when the attachment has none.</comment>
+  </data>
+  <data name="PropertiesVm_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Properties window, attachment: value of Size when it is not known.</comment>
+  </data>
+  <data name="PropertiesVm_Never" xml:space="preserve">
+    <value>Never</value>
+    <comment>Properties window, contact and contact group: value of Last used.</comment>
+  </data>
+  <data name="PropertiesVm_Yes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>Properties window, folder: value of Excluded from All Mail.</comment>
+  </data>
+  <data name="PropertiesVm_No" xml:space="preserve">
+    <value>No</value>
+    <comment>Properties window, folder: value of Excluded from All Mail.</comment>
+  </data>
+  <data name="PropertiesVm_GraphServer" xml:space="preserve">
+    <value>None — Graph uses the Microsoft 365 API</value>
+    <comment>Properties window, Microsoft 365 account: value of Server. Graph and Microsoft 365 are product names.</comment>
+  </data>
+  <data name="PropertiesVm_MailKept" xml:space="preserve">
+    <value>Kept after downloading</value>
+    <comment>Properties window, POP3 account: value of Mail on server.</comment>
+  </data>
+  <data name="PropertiesVm_MailRemoved" xml:space="preserve">
+    <value>Removed once downloaded</value>
+    <comment>Properties window, POP3 account: value of Mail on server.</comment>
+  </data>
+  <data name="PropertiesVm_AuthMicrosoft" xml:space="preserve">
+    <value>OAuth2 (Microsoft 365)</value>
+    <comment>Properties window, account: value of Authentication. OAuth2 and Microsoft 365 are names; keep them.</comment>
+  </data>
+  <data name="PropertiesVm_AuthGoogle" xml:space="preserve">
+    <value>OAuth2 (Google / Gmail)</value>
+    <comment>Properties window, account: value of Authentication. OAuth2, Google and Gmail are names; keep them.</comment>
+  </data>
+  <data name="PropertiesVm_AuthICloud" xml:space="preserve">
+    <value>App-Specific Password (iCloud)</value>
+    <comment>Properties window, account: value of Authentication. Use the words Apple uses for an app-specific password in your language.</comment>
+  </data>
+  <data name="PropertiesVm_AuthPassword" xml:space="preserve">
+    <value>Password (Windows Credential Manager)</value>
+    <comment>Properties window, account: value of Authentication. Use the name Windows gives Credential Manager in your language.</comment>
+  </data>
+  <data name="PropertiesVm_NotYetSynced" xml:space="preserve">
+    <value>Not yet synced</value>
+    <comment>Properties window, account: value of Last synced before the first sync.</comment>
+  </data>
+  <data name="PropertiesVm_SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>Properties window, attachment: a size in bytes. {0} is the number.</comment>
+  </data>
+  <data name="PropertiesVm_SizeKilobytes" xml:space="preserve">
+    <value>{0:F1} KB</value>
+    <comment>Properties window, attachment: a size in kilobytes. {0} is the number.</comment>
+  </data>
+  <data name="PropertiesVm_SizeMegabytes" xml:space="preserve">
+    <value>{0:F1} MB</value>
+    <comment>Properties window, attachment: a size in megabytes. {0} is the number.</comment>
+  </data>
+  <data name="PropertiesVm_NoGroups" xml:space="preserve">
+    <value>Not a member of any groups</value>
+    <comment>Properties window, contact: value of Groups when the contact is in none.</comment>
+  </data>
+  <data name="PropertiesVm_MembersValue_One" xml:space="preserve">
+    <value>{1} of {0}</value>
+    <comment>Properties window, contact group: value of Members. {0} is the number of members (1); {1} is how many of them still have a contact.</comment>
+  </data>
+  <data name="PropertiesVm_MembersValue_Other" xml:space="preserve">
+    <value>{1} of {0}</value>
+    <comment>Properties window, contact group: value of Members. {0} is the number of members; {1} is how many of them still have a contact.</comment>
+  </data>
+  <data name="PropertiesVm_VirtualFolder" xml:space="preserve">
+    <value>Virtual folder</value>
+    <comment>Properties window, folder: value of Type for a folder the app makes up, such as All Mail.</comment>
+  </data>
+  <data name="PropertiesVm_ImapFolder" xml:space="preserve">
+    <value>IMAP folder</value>
+    <comment>Properties window, folder: value of Type for a folder on the server. IMAP is a protocol name.</comment>
+  </data>
+  <data name="PropertiesVm_KindInbox" xml:space="preserve">
+    <value>Inbox</value>
+    <comment>Properties window, folder: value of Special use.</comment>
+  </data>
+  <data name="PropertiesVm_KindSent" xml:space="preserve">
+    <value>Sent</value>
+    <comment>Properties window, folder: value of Special use.</comment>
+  </data>
+  <data name="PropertiesVm_KindDrafts" xml:space="preserve">
+    <value>Drafts</value>
+    <comment>Properties window, folder: value of Special use.</comment>
+  </data>
+  <data name="PropertiesVm_KindTrash" xml:space="preserve">
+    <value>Trash</value>
+    <comment>Properties window, folder: value of Special use.</comment>
+  </data>
+  <data name="PropertiesVm_KindJunk" xml:space="preserve">
+    <value>Junk</value>
+    <comment>Properties window, folder: value of Special use.</comment>
+  </data>
+  <data name="PropertiesVm_FormatHtmlAndText" xml:space="preserve">
+    <value>HTML with plain-text alternative</value>
+    <comment>Properties window, message: value of Format.</comment>
+  </data>
+  <data name="PropertiesVm_FormatHtml" xml:space="preserve">
+    <value>HTML only</value>
+    <comment>Properties window, message: value of Format.</comment>
+  </data>
+  <data name="PropertiesVm_FormatText" xml:space="preserve">
+    <value>Plain text</value>
+    <comment>Properties window, message: value of Format.</comment>
+  </data>
+  <data name="PropertiesVm_AttachmentCount_One" xml:space="preserve">
+    <value>{0} attachment</value>
+    <comment>Properties window, message: value of Attachments. {0} is the number (1).</comment>
+  </data>
+  <data name="PropertiesVm_AttachmentCount_Other" xml:space="preserve">
+    <value>{0} attachments</value>
+    <comment>Properties window, message: value of Attachments. {0} is the number.</comment>
+  </data>
+  <data name="PropertiesVm_StatusUnread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Properties window, message: a word in the value of Status.</comment>
+  </data>
+  <data name="PropertiesVm_StatusReplied" xml:space="preserve">
+    <value>Replied</value>
+    <comment>Properties window, message: a word in the value of Status.</comment>
+  </data>
+  <data name="PropertiesVm_StatusForwarded" xml:space="preserve">
+    <value>Forwarded</value>
+    <comment>Properties window, message: a word in the value of Status.</comment>
+  </data>
+  <data name="PropertiesVm_StatusRead" xml:space="preserve">
+    <value>Read</value>
+    <comment>Properties window, message: value of Status for a read message not replied to or forwarded.</comment>
+  </data>
+  <data name="PropertiesVm_StatusSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Properties window, message: what goes between the words of Status (Unread, Replied). A comma and a space in English.</comment>
+  </data>
+  <data name="RowFields_Title" xml:space="preserve">
+    <value>Message List Fields</value>
+    <comment>Message List Fields window (what each message list row says): window title.</comment>
+  </data>
+  <data name="RowFields_MoveUp" xml:space="preserve">
+    <value>Move _Up</value>
+    <comment>Message List Fields window: button that moves the selected field earlier. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_MoveUpName" xml:space="preserve">
+    <value>Move up</value>
+    <comment>Message List Fields window: screen reader name of Move Up. Use the same words as RowFields_MoveUp, without the underscore.</comment>
+  </data>
+  <data name="RowFields_MoveDown" xml:space="preserve">
+    <value>Move _Down</value>
+    <comment>Message List Fields window: button that moves the selected field later. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_MoveDownName" xml:space="preserve">
+    <value>Move down</value>
+    <comment>Message List Fields window: screen reader name of Move Down. Use the same words as RowFields_MoveDown, without the underscore.</comment>
+  </data>
+  <data name="RowFields_Reset" xml:space="preserve">
+    <value>_Reset to Defaults</value>
+    <comment>Message List Fields window: button that puts the row type's fields back as shipped. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_ResetName" xml:space="preserve">
+    <value>Reset to defaults</value>
+    <comment>Message List Fields window: screen reader name of Reset to Defaults. Use the same words as RowFields_Reset, without the underscore.</comment>
+  </data>
+  <data name="RowFields_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Message List Fields window: button that closes the window, and its screen reader name. Escape closes it too.</comment>
+  </data>
+  <data name="RowFields_SpokenPreview" xml:space="preserve">
+    <value>Spoken preview</value>
+    <comment>Message List Fields window: heading over the box that shows what the row would say, and that box's screen reader name.</comment>
+  </data>
+  <data name="RowFields_RowType" xml:space="preserve">
+    <value>_Row type</value>
+    <comment>Message List Fields window: label of the list of row types (RowFieldsVm_KindMessages and the rest). The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_RowTypeName" xml:space="preserve">
+    <value>Row type</value>
+    <comment>Message List Fields window: screen reader name of the row type list. Use the same words as RowFields_RowType, without the underscore.</comment>
+  </data>
+  <data name="RowFields_Fields" xml:space="preserve">
+    <value>_Fields, in spoken order</value>
+    <comment>Message List Fields window: label of the list of fields, each a check box. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_FieldsName" xml:space="preserve">
+    <value>Fields</value>
+    <comment>Message List Fields window: screen reader name of the list of fields. The visible text is RowFields_Fields; this is its first word.</comment>
+  </data>
+  <data name="RowFields_FieldOptions" xml:space="preserve">
+    <value>Field options</value>
+    <comment>Message List Fields window: heading over the options for the selected field.</comment>
+  </data>
+  <data name="RowFields_WhenToSpeakName" xml:space="preserve">
+    <value>When to speak</value>
+    <comment>Message List Fields window: screen reader name of the group of two choices below.</comment>
+  </data>
+  <data name="RowFields_SpeakWhenTrue" xml:space="preserve">
+    <value>Speak only when true</value>
+    <comment>Message List Fields window: choice for a field that is a yes-or-no state (Unread, Attachments): speak it only when it is so. Also its screen reader name.</comment>
+  </data>
+  <data name="RowFields_SpeakAlways" xml:space="preserve">
+    <value>Always speak</value>
+    <comment>Message List Fields window: choice for a yes-or-no field: say one word when it is so and another when not. Also its screen reader name.</comment>
+  </data>
+  <data name="RowFields_AlwaysSpokenNote" xml:space="preserve">
+    <value>This field is always spoken when it is turned on.</value>
+    <comment>Message List Fields window: shown in place of the two choices for a field that is not a yes-or-no state.</comment>
+  </data>
+  <data name="RowFields_SpokenAs" xml:space="preserve">
+    <value>Spo_ken as</value>
+    <comment>Message List Fields window: label of the box with the word the selected field says. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_SpokenAsName" xml:space="preserve">
+    <value>Spoken as</value>
+    <comment>Message List Fields window: screen reader name of the word box. Use the same words as RowFields_SpokenAs, without the underscore.</comment>
+  </data>
+  <data name="RowFields_LabelWordNote" xml:space="preserve">
+    <value>For this field, the word is its label, said only while Speak field labels is on.</value>
+    <comment>Message List Fields window: shown under the word box for a text field, and spoken when the box is entered while labels are off. "Speak field labels" names RowFields_SpeakFieldLabels, without the underscore.</comment>
+  </data>
+  <data name="RowFields_FalseWord" xml:space="preserve">
+    <value>Wh_en off, spoken as</value>
+    <comment>Message List Fields window: label of the box with the word said when a yes-or-no field is not so. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_FalseWordName" xml:space="preserve">
+    <value>When off, spoken as</value>
+    <comment>Message List Fields window: screen reader name of that box. Use the same words as RowFields_FalseWord, without the underscore.</comment>
+  </data>
+  <data name="RowFields_DefaultWord" xml:space="preserve">
+    <value>Default _word</value>
+    <comment>Message List Fields window: button that puts back the shipped word. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_DefaultWordName" xml:space="preserve">
+    <value>Default word</value>
+    <comment>Message List Fields window: screen reader name of Default word. Use the same words as RowFields_DefaultWord, without the underscore.</comment>
+  </data>
+  <data name="RowFields_EmptyWordNote" xml:space="preserve">
+    <value>An empty box says nothing for that word: a count then says just its number.</value>
+    <comment>Message List Fields window: shown under the word boxes.</comment>
+  </data>
+  <data name="RowFields_AboutFieldName" xml:space="preserve">
+    <value>About this field</value>
+    <comment>Message List Fields window: screen reader name of the read-only box with a note about the selected field.</comment>
+  </data>
+  <data name="RowFields_SpeakFieldLabels" xml:space="preserve">
+    <value>Speak field _labels</value>
+    <comment>Message List Fields window: check box that says each text field's name before its value. The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_SpeakFieldLabelsName" xml:space="preserve">
+    <value>Speak field labels</value>
+    <comment>Message List Fields window: screen reader name of that check box. Use the same words as RowFields_SpeakFieldLabels, without the underscore.</comment>
+  </data>
+  <data name="RowFields_LabelsNote" xml:space="preserve">
+    <value>Applies to all row types. States and counts are never labelled — they already say what they are.</value>
+    <comment>Message List Fields window: shown under Speak field labels.</comment>
+  </data>
+  <data name="RowFields_BetweenFields" xml:space="preserve">
+    <value>_Between fields</value>
+    <comment>Message List Fields window: label of the list of what goes between fields (RowFieldsVm_SeparatorPeriod and the rest). The underscore marks the access key, which must be unique among these: Move Up, Move Down, Reset to Defaults, Row type, Fields, Spoken as, When off, Default word, Speak field labels, Between fields.</comment>
+  </data>
+  <data name="RowFields_BetweenFieldsName" xml:space="preserve">
+    <value>Between fields</value>
+    <comment>Message List Fields window: screen reader name of that list. Use the same words as RowFields_BetweenFields, without the underscore.</comment>
+  </data>
+  <data name="RowFields_SeparatorNote" xml:space="preserve">
+    <value>Applies to all row types. Only Period also ends the row with a period. Punctuation inside a field is never changed.</value>
+    <comment>Message List Fields window: shown under Between fields. The first "Period" names RowFieldsVm_SeparatorPeriod.</comment>
+  </data>
+  <data name="RowFields_ReorderHint" xml:space="preserve">
+    <value>Use Alt+Up and Alt+Down to reorder.</value>
+    <comment>Message List Fields window: tip spoken when the window opens. Alt+Up and Alt+Down are keys; write them as they are printed on keyboards in your language.</comment>
+  </data>
+  <data name="RowFields_CmdMoveUp" xml:space="preserve">
+    <value>Move Field Up</value>
+    <comment>Message List Fields window, command palette (Ctrl+Shift+P): command name.</comment>
+  </data>
+  <data name="RowFields_CmdMoveDown" xml:space="preserve">
+    <value>Move Field Down</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdToggle" xml:space="preserve">
+    <value>Turn Selected Field On or Off</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdReset" xml:space="preserve">
+    <value>Reset This Row Type to Defaults</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdLabels" xml:space="preserve">
+    <value>Toggle Speak Field Labels</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdDefaultWord" xml:space="preserve">
+    <value>Restore Default Word for the Selected Field</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdSeparatorPeriod" xml:space="preserve">
+    <value>Separate Fields with a Period</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdSeparatorComma" xml:space="preserve">
+    <value>Separate Fields with a Comma</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdSeparatorSpace" xml:space="preserve">
+    <value>Separate Fields with a Space</value>
+    <comment>Message List Fields window, command palette: command name.</comment>
+  </data>
+  <data name="RowFields_CmdClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Message List Fields window, command palette: command that closes the window.</comment>
+  </data>
+  <data name="RowFieldsVm_KindMessages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Message List Fields window: a row type in the Row type list: message rows.</comment>
+  </data>
+  <data name="RowFieldsVm_KindConversations" xml:space="preserve">
+    <value>Conversation groups</value>
+    <comment>Message List Fields window: a row type in the Row type list: the heading rows of conversations.</comment>
+  </data>
+  <data name="RowFieldsVm_KindSenderGroups" xml:space="preserve">
+    <value>Sender and recipient groups</value>
+    <comment>Message List Fields window: a row type in the Row type list: the heading rows of the From and To groupings.</comment>
+  </data>
+  <data name="RowFieldsVm_SeparatorPeriod" xml:space="preserve">
+    <value>Period</value>
+    <comment>Message List Fields window: a choice in the Between fields list.</comment>
+  </data>
+  <data name="RowFieldsVm_SeparatorComma" xml:space="preserve">
+    <value>Comma</value>
+    <comment>Message List Fields window: a choice in the Between fields list.</comment>
+  </data>
+  <data name="RowFieldsVm_SeparatorSpace" xml:space="preserve">
+    <value>Space</value>
+    <comment>Message List Fields window: a choice in the Between fields list.</comment>
+  </data>
+  <data name="RowFieldsVm_Silent" xml:space="preserve">
+    <value>No fields turned on — this row would be silent.</value>
+    <comment>Message List Fields window: shown in Spoken preview when every field is off.</comment>
+  </data>
+  <data name="RowFieldsVm_ResetMessages" xml:space="preserve">
+    <value>Messages fields reset to defaults.</value>
+    <comment>Message List Fields window: spoken after Reset to Defaults with Messages chosen. "Messages" names RowFieldsVm_KindMessages.</comment>
+  </data>
+  <data name="RowFieldsVm_ResetConversations" xml:space="preserve">
+    <value>Conversation groups fields reset to defaults.</value>
+    <comment>Message List Fields window: spoken after Reset to Defaults with Conversation groups chosen. Use the same words as RowFieldsVm_KindConversations for the row type.</comment>
+  </data>
+  <data name="RowFieldsVm_ResetSenderGroups" xml:space="preserve">
+    <value>Sender and recipient groups fields reset to defaults.</value>
+    <comment>Message List Fields window: spoken after Reset to Defaults with Sender and recipient groups chosen. Use the same words as RowFieldsVm_KindSenderGroups for the row type.</comment>
+  </data>
+  <data name="RowFieldsVm_MovedUp_One" xml:space="preserve">
+    <value>Moved up. Position {1} of {0}.</value>
+    <comment>Message List Fields window: spoken after Move Up. {1} is the field's new place; {0} is the number of fields (1).</comment>
+  </data>
+  <data name="RowFieldsVm_MovedUp_Other" xml:space="preserve">
+    <value>Moved up. Position {1} of {0}.</value>
+    <comment>Message List Fields window: spoken after Move Up. {1} is the field's new place; {0} is the number of fields.</comment>
+  </data>
+  <data name="RowFieldsVm_MovedDown_One" xml:space="preserve">
+    <value>Moved down. Position {1} of {0}.</value>
+    <comment>Message List Fields window: spoken after Move Down. {1} is the field's new place; {0} is the number of fields (1).</comment>
+  </data>
+  <data name="RowFieldsVm_MovedDown_Other" xml:space="preserve">
+    <value>Moved down. Position {1} of {0}.</value>
+    <comment>Message List Fields window: spoken after Move Down. {1} is the field's new place; {0} is the number of fields.</comment>
+  </data>
+  <data name="RowFieldsVm_MovedUpNotSpoken_One" xml:space="preserve">
+    <value>Moved up. Position {1} of {0}. Not spoken.</value>
+    <comment>Message List Fields window: spoken after Move Up when the field is turned off. {1} is the field's new place; {0} is the number of fields (1).</comment>
+  </data>
+  <data name="RowFieldsVm_MovedUpNotSpoken_Other" xml:space="preserve">
+    <value>Moved up. Position {1} of {0}. Not spoken.</value>
+    <comment>Message List Fields window: spoken after Move Up when the field is turned off. {1} is the field's new place; {0} is the number of fields.</comment>
+  </data>
+  <data name="RowFieldsVm_MovedDownNotSpoken_One" xml:space="preserve">
+    <value>Moved down. Position {1} of {0}. Not spoken.</value>
+    <comment>Message List Fields window: spoken after Move Down when the field is turned off. {1} is the field's new place; {0} is the number of fields (1).</comment>
+  </data>
+  <data name="RowFieldsVm_MovedDownNotSpoken_Other" xml:space="preserve">
+    <value>Moved down. Position {1} of {0}. Not spoken.</value>
+    <comment>Message List Fields window: spoken after Move Down when the field is turned off. {1} is the field's new place; {0} is the number of fields.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteHasUnread" xml:space="preserve">
+    <value>Unread count or Unread of total is also on and already says there is unread mail. Turn this off to hear only the count.</value>
+    <comment>Message List Fields window: note about the Has unread field. Unread count and Unread of total name RowFieldsVm_FieldUnreadCount and RowFieldsVm_FieldUnreadOfTotal; use the same words.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteCountWithHasUnread" xml:space="preserve">
+    <value>Has unread is also on, so a row with unread mail says so twice. Turn Has unread off to use this on its own.</value>
+    <comment>Message List Fields window: note about an unread count field. Has unread names RowFieldsVm_FieldHasUnread; use the same words.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteUnreadCount" xml:space="preserve">
+    <value>Unread of total is also on and says this count too, so it is said twice.</value>
+    <comment>Message List Fields window: note about the Unread count field. Unread of total names RowFieldsVm_FieldUnreadOfTotal; use the same words.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteUnreadOfTotal" xml:space="preserve">
+    <value>Unread count is also on and says this count too, so it is said twice.</value>
+    <comment>Message List Fields window: note about the Unread of total field. Unread count names RowFieldsVm_FieldUnreadCount; use the same words.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteStatusDoubled" xml:space="preserve">
+    <value>Says one word: replied, forwarded, unread, or read. Unread, Replied or Forwarded is also on, so that word is said twice — turn this off to use those instead.</value>
+    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are not translated yet, so keep them as in English. Unread, Replied and Forwarded name the fields RowFieldsVm_FieldUnread and the rest.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteStatusPart" xml:space="preserve">
+    <value>{0} is also on and already says this, so it is said twice. Turn {0} off to use this field on its own.</value>
+    <comment>Message List Fields window: note about the Unread, Replied or Forwarded field. {0} is the field's name RowFieldsVm_FieldStatus.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteTurnOn" xml:space="preserve">
+    <value>Turn this field on to choose when it is spoken.</value>
+    <comment>Message List Fields window: note about a yes-or-no field that is off, saying why the two choices are unavailable.</comment>
+  </data>
+  <data name="RowFieldsVm_NoteStatus" xml:space="preserve">
+    <value>Says one word: replied, forwarded, unread, or read — whichever applies first, so a replied message never says unread. Off by default: Unread, Replied and Forwarded say the same things separately and can each be set to speak only when true.</value>
+    <comment>Message List Fields window: note about the Read status (combined) field. replied, forwarded, unread and read are the words a message row says; they are not translated yet, so keep them as in English. Unread, Replied and Forwarded name the fields; "speak only when true" names RowFields_SpeakWhenTrue.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldFlag" xml:space="preserve">
+    <value>Flag</value>
+    <comment>Message List Fields window: a field in the list: the message's flag.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldStatus" xml:space="preserve">
+    <value>Read status (combined)</value>
+    <comment>Message List Fields window: a field in the list: one word for read, unread, replied or forwarded.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldAttachments" xml:space="preserve">
+    <value>Attachments</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldFrom" xml:space="preserve">
+    <value>From</value>
+    <comment>Message List Fields window: a field in the list: the sender.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldSubject" xml:space="preserve">
+    <value>Subject</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldPreview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>Message List Fields window: a field in the list: the start of the message.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldDate" xml:space="preserve">
+    <value>Date</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldUnread" xml:space="preserve">
+    <value>Unread</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldReplied" xml:space="preserve">
+    <value>Replied</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldForwarded" xml:space="preserve">
+    <value>Forwarded</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldTo" xml:space="preserve">
+    <value>To</value>
+    <comment>Message List Fields window: a field in the list: the recipients.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldFolder" xml:space="preserve">
+    <value>Source folder</value>
+    <comment>Message List Fields window: a field in the list: the folder a message is in, in views that gather several folders.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldMailingList" xml:space="preserve">
+    <value>Mailing list</value>
+    <comment>Message List Fields window: a field in the list: whether the message came from a mailing list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldWatched" xml:space="preserve">
+    <value>Watched</value>
+    <comment>Message List Fields window: a field in the list: whether the message's conversation is watched.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldCount" xml:space="preserve">
+    <value>Message count</value>
+    <comment>Message List Fields window: a field in the list: how many messages a group holds.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldSender" xml:space="preserve">
+    <value>Sender</value>
+    <comment>Message List Fields window: a field in the list.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldHasUnread" xml:space="preserve">
+    <value>Has unread</value>
+    <comment>Message List Fields window: a field in the list: whether a group has unread mail.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldUnreadCount" xml:space="preserve">
+    <value>Unread count</value>
+    <comment>Message List Fields window: a field in the list: how many messages in a group are unread.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldUnreadOfTotal" xml:space="preserve">
+    <value>Unread of total</value>
+    <comment>Message List Fields window: a field in the list: how many of a group's messages are unread, out of all of them.</comment>
+  </data>
+  <data name="RowFieldsVm_FieldNewestSubject" xml:space="preserve">
+    <value>Newest subject</value>
+    <comment>Message List Fields window: a field in the list: the subject of a group's newest message.</comment>
+  </data>
+  <data name="RowFieldsVm_SampleFlag" xml:space="preserve">
+    <value>Follow up</value>
+    <comment>Message List Fields window: a made-up flag name in Spoken preview.</comment>
+  </data>
+  <data name="RowFieldsVm_SampleSender" xml:space="preserve">
+    <value>Chris Lee</value>
+    <comment>Message List Fields window: a made-up person's name in Spoken preview. Use a name common in your language.</comment>
+  </data>
+  <data name="RowFieldsVm_SampleSubject" xml:space="preserve">
+    <value>Budget review</value>
+    <comment>Message List Fields window: a made-up subject in Spoken preview.</comment>
+  </data>
+  <data name="RowFieldsVm_SamplePreview" xml:space="preserve">
+    <value>Lunch tomorrow?</value>
+    <comment>Message List Fields window: the made-up start of a message in Spoken preview.</comment>
+  </data>
+  <data name="RowFieldsVm_SampleTo" xml:space="preserve">
+    <value>Sales Team</value>
+    <comment>Message List Fields window: a made-up recipient in Spoken preview.</comment>
+  </data>
+  <data name="RowFieldsVm_SampleFolder" xml:space="preserve">
+    <value>Work — Archive</value>
+    <comment>Message List Fields window: a made-up account and folder in Spoken preview, as the list shows them: the account, a dash, the folder.</comment>
+  </data>
+  <data name="TabList_Title" xml:space="preserve">
+    <value>Open Tabs</value>
+    <comment>Open Tabs window (the list of message tabs): window title.</comment>
+  </data>
+  <data name="TabList_Heading" xml:space="preserve">
+    <value>Open tabs</value>
+    <comment>Open Tabs window: heading over the list.</comment>
+  </data>
+  <data name="TabList_HeadingCount_One" xml:space="preserve">
+    <value>Open tabs ({0})</value>
+    <comment>Open Tabs window: heading over the list. {0} is the number of tabs open (1). Use the same words as TabList_Heading.</comment>
+  </data>
+  <data name="TabList_HeadingCount_Other" xml:space="preserve">
+    <value>Open tabs ({0})</value>
+    <comment>Open Tabs window: heading over the list. {0} is the number of tabs open. Use the same words as TabList_Heading.</comment>
+  </data>
+  <data name="TabList_ListName" xml:space="preserve">
+    <value>Open tabs. Arrow keys to navigate, Enter to activate, Delete to close, Escape to cancel.</value>
+    <comment>Open Tabs window: screen reader name of the list. The keys are Arrow, Enter, Delete and Escape; write them as they are printed on keyboards in your language.</comment>
+  </data>
+  <data name="WatchedConversations_Title" xml:space="preserve">
+    <value>Watched Conversations</value>
+    <comment>Watched Conversations window: window title.</comment>
+  </data>
+  <data name="WatchedConversations_GoTo" xml:space="preserve">
+    <value>Go to Conversation</value>
+    <comment>Watched Conversations window: button that opens the selected conversation. No underscore: Alt+WatchedConversations_GoToLetter presses it.</comment>
+  </data>
+  <data name="WatchedConversations_GoToName" xml:space="preserve">
+    <value>Go to conversation</value>
+    <comment>Watched Conversations window: screen reader name of Go to Conversation. Use the same words as WatchedConversations_GoTo.</comment>
+  </data>
+  <data name="WatchedConversations_Rename" xml:space="preserve">
+    <value>Rename</value>
+    <comment>Watched Conversations window: button that renames the selected watch, and its screen reader name. No underscore: Alt+WatchedConversations_RenameLetter presses it.</comment>
+  </data>
+  <data name="WatchedConversations_Stop" xml:space="preserve">
+    <value>Stop Watching</value>
+    <comment>Watched Conversations window: button that stops watching the selected conversation. No underscore: Alt+WatchedConversations_StopLetter presses it.</comment>
+  </data>
+  <data name="WatchedConversations_StopName" xml:space="preserve">
+    <value>Stop watching</value>
+    <comment>Watched Conversations window: screen reader name of Stop Watching. Use the same words as WatchedConversations_Stop.</comment>
+  </data>
+  <data name="WatchedConversations_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Watched Conversations window: button that closes the window, and its screen reader name. No underscore: Alt+WatchedConversations_CloseLetter presses it.</comment>
+  </data>
+  <data name="WatchedConversations_GoToLetter" xml:space="preserve">
+    <value>G</value>
+    <comment>Watched Conversations window: the letter that, with Alt, presses Go to Conversation. Usually the first letter of WatchedConversations_GoTo. One letter, A to Z, with no underscore. It must be unique among these: WatchedConversations_GoToLetter, WatchedConversations_RenameLetter, WatchedConversations_StopLetter, WatchedConversations_CloseLetter, and the access key of WatchedConversations_Label.</comment>
+  </data>
+  <data name="WatchedConversations_RenameLetter" xml:space="preserve">
+    <value>R</value>
+    <comment>Watched Conversations window: the letter that, with Alt, presses Rename. Usually the first letter of WatchedConversations_Rename. One letter, A to Z, with no underscore. It must be unique among these: WatchedConversations_GoToLetter, WatchedConversations_RenameLetter, WatchedConversations_StopLetter, WatchedConversations_CloseLetter, and the access key of WatchedConversations_Label.</comment>
+  </data>
+  <data name="WatchedConversations_StopLetter" xml:space="preserve">
+    <value>S</value>
+    <comment>Watched Conversations window: the letter that, with Alt, presses Stop Watching. Usually the first letter of WatchedConversations_Stop. One letter, A to Z, with no underscore. It must be unique among these: WatchedConversations_GoToLetter, WatchedConversations_RenameLetter, WatchedConversations_StopLetter, WatchedConversations_CloseLetter, and the access key of WatchedConversations_Label.</comment>
+  </data>
+  <data name="WatchedConversations_CloseLetter" xml:space="preserve">
+    <value>C</value>
+    <comment>Watched Conversations window: the letter that, with Alt, presses Close. Usually the first letter of WatchedConversations_Close. One letter, A to Z, with no underscore. It must be unique among these: WatchedConversations_GoToLetter, WatchedConversations_RenameLetter, WatchedConversations_StopLetter, WatchedConversations_CloseLetter, and the access key of WatchedConversations_Label.</comment>
+  </data>
+  <data name="WatchedConversations_Label" xml:space="preserve">
+    <value>_Label</value>
+    <comment>Watched Conversations window: label of the box where a watch's new name is typed, shown while renaming. The underscore marks the access key, which must be unique among these: Label, Go to Conversation, Rename, Stop Watching, Close. The four buttons have no underscore; their letters are WatchedConversations_GoToLetter, WatchedConversations_RenameLetter, WatchedConversations_StopLetter and WatchedConversations_CloseLetter.</comment>
+  </data>
+  <data name="WatchedConversations_LabelName" xml:space="preserve">
+    <value>Label</value>
+    <comment>Watched Conversations window: screen reader name of that box. Use the same words as WatchedConversations_Label, without the underscore.</comment>
+  </data>
+  <data name="WatchedConversations_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>Watched Conversations window: button that saves the new name. Enter does the same.</comment>
+  </data>
+  <data name="WatchedConversations_SaveName" xml:space="preserve">
+    <value>Save label</value>
+    <comment>Watched Conversations window: screen reader name of Save. The visible text is WatchedConversations_Save.</comment>
+  </data>
+  <data name="WatchedConversations_CancelName" xml:space="preserve">
+    <value>Cancel rename</value>
+    <comment>Watched Conversations window: screen reader name of the Cancel button under the rename box. The visible text is WatchedConversations_Cancel.</comment>
+  </data>
+  <data name="WatchedConversations_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Watched Conversations window: the Cancel button under the rename box. No access key: Escape is its key. Its own key rather than Common_Cancel because its screen reader name, WatchedConversations_CancelName, is translated with it.</comment>
+  </data>
+  <data name="WatchedConversations_ListName" xml:space="preserve">
+    <value>Watched conversations</value>
+    <comment>Watched Conversations window: screen reader name of the list.</comment>
+  </data>
+  <data name="WatchedConversations_Hint" xml:space="preserve">
+    <value>Renaming changes the label only, not which messages are collected.</value>
+    <comment>Watched Conversations window: tip spoken when the window opens.</comment>
+  </data>
+  <data name="WatchedConversations_CmdGoTo" xml:space="preserve">
+    <value>Go to Conversation</value>
+    <comment>Watched Conversations window, command palette (Ctrl+Shift+P): command name.</comment>
+  </data>
+  <data name="WatchedConversations_CmdRename" xml:space="preserve">
+    <value>Rename Watch</value>
+    <comment>Watched Conversations window, command palette: command name.</comment>
+  </data>
+  <data name="WatchedConversations_CmdStop" xml:space="preserve">
+    <value>Stop Watching</value>
+    <comment>Watched Conversations window, command palette: command name.</comment>
+  </data>
+  <data name="WatchedConversations_CmdClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Watched Conversations window, command palette: command that closes the window.</comment>
+  </data>
+  <data name="WatchedConversationsVm_CountUnavailable" xml:space="preserve">
+    <value>count unavailable</value>
+    <comment>Watched Conversations window: in a row, in place of the number of messages, when it can't be counted. Lowercase: it follows the watch's name after a comma.</comment>
+  </data>
+  <data name="WatchedConversationsVm_MessageCount_One" xml:space="preserve">
+    <value>{0} message</value>
+    <comment>Watched Conversations window: in a row, how many messages the watch has. {0} is the number (1).</comment>
+  </data>
+  <data name="WatchedConversationsVm_MessageCount_Other" xml:space="preserve">
+    <value>{0} messages</value>
+    <comment>Watched Conversations window: in a row, how many messages the watch has. {0} is the number.</comment>
+  </data>
+  <data name="WatchedConversationsVm_Row" xml:space="preserve">
+    <value>{0}, {1}, watched {2}</value>
+    <comment>Watched Conversations window: a row as a screen reader reads it. {0} is the watch's name; {1} is WatchedConversationsVm_MessageCount_One, _Other or _CountUnavailable; {2} is the date it was watched.</comment>
+  </data>
+  <data name="WatchedConversationsVm_RowDetail" xml:space="preserve">
+    <value>{0} · watched {1}</value>
+    <comment>Watched Conversations window: the second line of a row on screen. {0} is WatchedConversationsVm_MessageCount_One, _Other or _CountUnavailable; {1} is the date it was watched. Use the same words as WatchedConversationsVm_Row.</comment>
+  </data>
+  <data name="WatchedConversationsVm_None" xml:space="preserve">
+    <value>No watched conversations. Press Ctrl+Shift+W on a message to watch its conversation.</value>
+    <comment>Watched Conversations window: status line when nothing is watched. Ctrl+Shift+W is the key; write the key names as they are printed on keyboards in your language.</comment>
+  </data>
+  <data name="WatchedConversationsVm_Count_One" xml:space="preserve">
+    <value>{0} watched conversation.</value>
+    <comment>Watched Conversations window: status line. {0} is the number of watched conversations (1).</comment>
+  </data>
+  <data name="WatchedConversationsVm_Count_Other" xml:space="preserve">
+    <value>{0} watched conversations.</value>
+    <comment>Watched Conversations window: status line. {0} is the number of watched conversations.</comment>
+  </data>
+  <data name="WatchedConversationsVm_NoLongerWatched" xml:space="preserve">
+    <value>That conversation is no longer watched.</value>
+    <comment>Watched Conversations window: spoken when the selected watch was stopped elsewhere.</comment>
+  </data>
+  <data name="WatchedConversationsVm_Stopped" xml:space="preserve">
+    <value>Stopped watching: {0}</value>
+    <comment>Watched Conversations window: spoken after Stop Watching. {0} is the watch's name.</comment>
+  </data>
+  <data name="WatchedConversationsVm_LabelEmpty" xml:space="preserve">
+    <value>A label cannot be empty.</value>
+    <comment>Watched Conversations window: shown and spoken when a rename is saved with no name.</comment>
+  </data>
+  <data name="WatchedConversationsVm_Renamed" xml:space="preserve">
+    <value>Renamed to {0}</value>
+    <comment>Watched Conversations window: spoken after a rename. {0} is the new name.</comment>
+  </data>
+  <data name="WatchedConversationsVm_NoCachedMessages" xml:space="preserve">
+    <value>That conversation has no cached messages.</value>
+    <comment>Watched Conversations window: spoken when Go to Conversation has nothing to open.</comment>
+  </data>
   <!-- Export Settings, Import Settings, Settings Imported, Theme Manager and View Manager (#1313). -->
   <data name="ExportSettings_Title" xml:space="preserve">
     <value>Export Settings</value>
@@ -13712,7 +15156,7 @@
   </data>
   <data name="ViewManager_ConflictView" xml:space="preserve">
     <value>view "{0}"</value>
-    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's "Already assigned to: {0}." {0} here is a saved view's name.</comment>
+    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's KeyCapture_Conflict ("Already assigned to: {0}. …"). {0} here is a saved view's name.</comment>
   </data>
   <data name="ViewManagerVm_AccountFolder" xml:space="preserve">
     <value>{0} {1}</value>

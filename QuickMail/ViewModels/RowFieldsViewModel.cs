@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -39,7 +40,7 @@ public sealed partial class RowFieldRow : ObservableObject
     public RowFieldRow(RowFieldDef def, RowFieldSetting setting, Action onChanged)
     {
         Id          = def.Id;
-        DisplayName = def.DisplayName;
+        DisplayName = FieldName(def);
         IsState     = def.IsState;
         HasFalseWord = def.FalseWord is not null;
         IsText      = def.Format == RowFieldFormat.Text;
@@ -144,6 +145,36 @@ public sealed partial class RowFieldRow : ObservableObject
 
     /// <summary>Accessible name for the list row. Checked state is reported by the checkbox itself.</summary>
     public override string ToString() => DisplayName;
+
+    /// <summary>
+    /// The field's name in the UI language, looked up by its stable id (#1313). The catalog's
+    /// English <see cref="RowFieldDef.DisplayName"/> is only the fallback for an id added without
+    /// a string; rowlayout.json stores ids, never names.
+    /// </summary>
+    internal static string FieldName(RowFieldDef def) => def.Id switch
+    {
+        "flag"          => Strings.RowFieldsVm_FieldFlag,
+        "status"        => Strings.RowFieldsVm_FieldStatus,
+        "attachments"   => Strings.RowFieldsVm_FieldAttachments,
+        "from"          => Strings.RowFieldsVm_FieldFrom,
+        "subject"       => Strings.RowFieldsVm_FieldSubject,
+        "preview"       => Strings.RowFieldsVm_FieldPreview,
+        "date"          => Strings.RowFieldsVm_FieldDate,
+        "unread"        => Strings.RowFieldsVm_FieldUnread,
+        "replied"       => Strings.RowFieldsVm_FieldReplied,
+        "forwarded"     => Strings.RowFieldsVm_FieldForwarded,
+        "to"            => Strings.RowFieldsVm_FieldTo,
+        "folder"        => Strings.RowFieldsVm_FieldFolder,
+        "mailinglist"   => Strings.RowFieldsVm_FieldMailingList,
+        "watched"       => Strings.RowFieldsVm_FieldWatched,
+        "count"         => Strings.RowFieldsVm_FieldCount,
+        "sender"        => Strings.RowFieldsVm_FieldSender,
+        "hasunread"     => Strings.RowFieldsVm_FieldHasUnread,
+        "unreadcount"   => Strings.RowFieldsVm_FieldUnreadCount,
+        "unreadoftotal" => Strings.RowFieldsVm_FieldUnreadOfTotal,
+        "newestsubject" => Strings.RowFieldsVm_FieldNewestSubject,
+        _               => def.DisplayName,
+    };
 }
 
 /// <summary>
@@ -200,9 +231,9 @@ public sealed partial class RowFieldsViewModel : ObservableObject
 
     public IReadOnlyList<RowKindOption> RowKinds { get; } =
     [
-        new(RowKind.Message,      "Messages"),
-        new(RowKind.Conversation, "Conversation groups"),
-        new(RowKind.SenderGroup,  "Sender and recipient groups"),
+        new(RowKind.Message,      Strings.RowFieldsVm_KindMessages),
+        new(RowKind.Conversation, Strings.RowFieldsVm_KindConversations),
+        new(RowKind.SenderGroup,  Strings.RowFieldsVm_KindSenderGroups),
     ];
 
     [ObservableProperty]
@@ -268,8 +299,8 @@ public sealed partial class RowFieldsViewModel : ObservableObject
             Announce(LabelWordHint, AnnouncementCategory.Hint);
     }
 
-    internal const string LabelWordHint =
-        "For this field, the word is its label, said only while Speak field labels is on.";
+    /// <summary>The same words the window shows under the box, so what is heard matches what is read.</summary>
+    internal static string LabelWordHint => Strings.RowFields_LabelWordNote;
 
     /// <summary>
     /// Whether the selected field is turned on. Gates the speak-mode radios: <c>RowSpeechBuilder</c>
@@ -329,9 +360,9 @@ public sealed partial class RowFieldsViewModel : ObservableObject
     /// <summary>What can go between fields. Period first: it is the default and what rows always said.</summary>
     public IReadOnlyList<SeparatorOption> Separators { get; } =
     [
-        new(RowFieldSeparator.Period, "Period"),
-        new(RowFieldSeparator.Comma,  "Comma"),
-        new(RowFieldSeparator.Space,  "Space"),
+        new(RowFieldSeparator.Period, Strings.RowFieldsVm_SeparatorPeriod),
+        new(RowFieldSeparator.Comma,  Strings.RowFieldsVm_SeparatorComma),
+        new(RowFieldSeparator.Space,  Strings.RowFieldsVm_SeparatorSpace),
     ];
 
     [ObservableProperty]
@@ -402,8 +433,6 @@ public sealed partial class RowFieldsViewModel : ObservableObject
     // Fields that say the same thing as "status", and therefore double up with it.
     private static readonly string[] StatusParts = ["unread", "replied", "forwarded"];
 
-    private const string StatusName = "Read status (combined)";
-
     // The group-row fields that count unread messages (#800).
     private static readonly string[] UnreadCounts = ["unreadcount", "unreadoftotal"];
 
@@ -420,39 +449,26 @@ public sealed partial class RowFieldsViewModel : ObservableObject
         {
             // Has unread and the two counts (#800) all say a group has unread mail, so any two of
             // them on together say it twice — the same doubling the status notes explain.
-            "hasunread" when field.Enabled && AnyCountOn() =>
-                "Unread count or Unread of total is also on and already says there is unread mail. "
-                + "Turn this off to hear only the count.",
+            "hasunread" when field.Enabled && AnyCountOn() => Strings.RowFieldsVm_NoteHasUnread,
 
             "unreadcount" or "unreadoftotal" when field.Enabled && IsOn("hasunread") =>
-                "Has unread is also on, so a row with unread mail says so twice. "
-                + "Turn Has unread off to use this on its own.",
+                Strings.RowFieldsVm_NoteCountWithHasUnread,
 
-            "unreadcount" when field.Enabled && IsOn("unreadoftotal") =>
-                "Unread of total is also on and says this count too, so it is said twice.",
+            "unreadcount" when field.Enabled && IsOn("unreadoftotal") => Strings.RowFieldsVm_NoteUnreadCount,
 
-            "unreadoftotal" when field.Enabled && IsOn("unreadcount") =>
-                "Unread count is also on and says this count too, so it is said twice.",
+            "unreadoftotal" when field.Enabled && IsOn("unreadcount") => Strings.RowFieldsVm_NoteUnreadOfTotal,
 
             // Both halves on. Only worth saying when this field is itself spoken — an off field
             // cannot double anything, and its own note (below) is the more useful one.
-            "status" when field.Enabled && AnyPartOn() =>
-                "Says one word: replied, forwarded, unread, or read. Unread, Replied or Forwarded "
-                + "is also on, so that word is said twice — turn this off to use those instead.",
+            "status" when field.Enabled && AnyPartOn() => Strings.RowFieldsVm_NoteStatusDoubled,
 
             _ when StatusParts.Contains(field.Id) && field.Enabled && StatusOn() =>
-                $"{StatusName} is also on and already says this, so it is said twice. "
-                + $"Turn {StatusName} off to use this field on its own.",
+                StringsHelper.Format(Strings.RowFieldsVm_NoteStatusPart, Strings.RowFieldsVm_FieldStatus),
 
             // Why the speak-mode radios are greyed out.
-            _ when field.IsState && !field.Enabled =>
-                "Turn this field on to choose when it is spoken.",
+            _ when field.IsState && !field.Enabled => Strings.RowFieldsVm_NoteTurnOn,
 
-            "status" =>
-                "Says one word: replied, forwarded, unread, or read — whichever applies first, so "
-                + "a replied message never says unread. Off by default: Unread, Replied and "
-                + "Forwarded say the same things separately and can each be set to speak only "
-                + "when true.",
+            "status" => Strings.RowFieldsVm_NoteStatus,
 
             _ => string.Empty,
         };
@@ -482,10 +498,17 @@ public sealed partial class RowFieldsViewModel : ObservableObject
 
         // Say when the field being moved is off. Moving a field that is not spoken changes nothing
         // you can hear, and without this the move reads as though it did something.
-        var offNote = field.Enabled ? string.Empty : " Not spoken.";
-        Announce($"Moved {(delta < 0 ? "up" : "down")}. Position {to + 1} of {Fields.Count}.{offNote}",
-                 AnnouncementCategory.Result);
+        Announce(MovedAnnouncement(delta < 0, to + 1, Fields.Count, field.Enabled), AnnouncementCategory.Result);
     }
+
+    /// <summary>What Move Up or Move Down says: one whole sentence for each case, so a translation can word each.</summary>
+    internal static string MovedAnnouncement(bool up, int position, int count, bool spoken) => (up, spoken) switch
+    {
+        (true,  true)  => StringsHelper.Count(count, Strings.RowFieldsVm_MovedUp_One, Strings.RowFieldsVm_MovedUp_Other, position),
+        (false, true)  => StringsHelper.Count(count, Strings.RowFieldsVm_MovedDown_One, Strings.RowFieldsVm_MovedDown_Other, position),
+        (true,  false) => StringsHelper.Count(count, Strings.RowFieldsVm_MovedUpNotSpoken_One, Strings.RowFieldsVm_MovedUpNotSpoken_Other, position),
+        (false, false) => StringsHelper.Count(count, Strings.RowFieldsVm_MovedDownNotSpoken_One, Strings.RowFieldsVm_MovedDownNotSpoken_Other, position),
+    };
 
     [RelayCommand]
     private void ResetDefaults()
@@ -495,8 +518,16 @@ public sealed partial class RowFieldsViewModel : ObservableObject
         LoadFieldsForSelectedKind();
         SaveLayouts();
 
-        Announce($"{SelectedRowKind.Name} fields reset to defaults.", AnnouncementCategory.Result);
+        Announce(ResetAnnouncement(kind), AnnouncementCategory.Result);
     }
+
+    /// <summary>A whole sentence per row type rather than the type's name dropped into one.</summary>
+    internal static string ResetAnnouncement(RowKind kind) => kind switch
+    {
+        RowKind.Conversation => Strings.RowFieldsVm_ResetConversations,
+        RowKind.SenderGroup  => Strings.RowFieldsVm_ResetSenderGroups,
+        _                    => Strings.RowFieldsVm_ResetMessages,
+    };
 
     // ── plumbing ──────────────────────────────────────────────────────────────
 
@@ -565,7 +596,7 @@ public sealed partial class RowFieldsViewModel : ObservableObject
             SelectedSeparator?.Value ?? RowFieldSeparator.Period);
 
         Preview = string.IsNullOrEmpty(text)
-            ? "No fields turned on — this row would be silent."
+            ? Strings.RowFieldsVm_Silent
             : text;
 
         UpdateSelectedFieldNote();
@@ -602,30 +633,31 @@ public sealed partial class RowFieldsViewModel : ObservableObject
     {
         RowKind.Message =>
         [
-            "Follow up",        // flag
-            "unread",           // status
-            true,               // attachments
-            "Chris Lee",        // from
-            "Budget review",    // subject
-            "Lunch tomorrow?",  // preview
-            "2:14P",            // date
-            true,               // unread
-            false,              // replied
-            false,              // forwarded
-            "Sales Team",       // to
-            "Work — Archive",   // folder
-            false,              // mailing list
-            false,              // watched
+            Strings.RowFieldsVm_SampleFlag,     // flag
+            // The status word a real row says (MailMessageSummary.ReadStatusLabel), not yet translated.
+            "unread",                           // status
+            true,                               // attachments
+            Strings.RowFieldsVm_SampleSender,   // from
+            Strings.RowFieldsVm_SampleSubject,  // subject
+            Strings.RowFieldsVm_SamplePreview,  // preview
+            "2:14P",                            // date
+            true,                               // unread
+            false,                              // replied
+            false,                              // forwarded
+            Strings.RowFieldsVm_SampleTo,       // to
+            Strings.RowFieldsVm_SampleFolder,   // folder
+            false,                              // mailing list
+            false,                              // watched
         ],
         RowKind.Conversation =>
         [
-            "Budget review", 3, "Chris Lee", "Follow up", true, "Lunch tomorrow?", "2:14P",
-            2, new UnreadTally(2, 3),
+            Strings.RowFieldsVm_SampleSubject, 3, Strings.RowFieldsVm_SampleSender, Strings.RowFieldsVm_SampleFlag,
+            true, Strings.RowFieldsVm_SamplePreview, "2:14P", 2, new UnreadTally(2, 3),
         ],
         RowKind.SenderGroup =>
         [
-            "Chris Lee", 3, "Follow up", true, "Lunch tomorrow?", "2:14P", "Budget review",
-            2, new UnreadTally(2, 3),
+            Strings.RowFieldsVm_SampleSender, 3, Strings.RowFieldsVm_SampleFlag, true,
+            Strings.RowFieldsVm_SamplePreview, "2:14P", Strings.RowFieldsVm_SampleSubject, 2, new UnreadTally(2, 3),
         ],
         _ => [],
     };
