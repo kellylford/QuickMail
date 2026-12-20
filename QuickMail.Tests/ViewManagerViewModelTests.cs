@@ -304,7 +304,7 @@ public class ViewManagerWindowTests
     [StaTheory]
     [InlineData(true, "Save View")]
     [InlineData(false, "View Manager")]
-    public void TheWindowIsNamedByItsTitle_BeforeItIsShown(bool createMode, string expected)
+    public void TheWindowIsNamedByItsTitleBeforeItIsShown(bool createMode, string expected)
     {
         EnsureApplication();
         var window = new ViewManagerWindow(MakeVm(), createMode);

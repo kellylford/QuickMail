@@ -2952,7 +2952,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             // left focus on the list itself, read as just "Email accounts list" with no account. A
             // native list box puts focus on its selected item, so the account is read right away.
             else if (lb == AccountList && lb.SelectedItem is AccountModel account)
-                FocusAccountRow(account);
+                FocusAccountRow(account, onlyIfStillInList: true);
         }
     }
 
@@ -7208,13 +7208,17 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>
     /// Puts keyboard focus on an account's row. ScrollIntoView first: the list virtualizes, so a row
-    /// out of sight has no container. The AccountList.Focus() fallback lands on the ListBox itself;
-    /// List_GotKeyboardFocus then tries the row again once more after layout.
+    /// out of sight has no container. The AccountList.Focus() fallback lands on the ListBox itself; when
+    /// focus was elsewhere, that raises List_GotKeyboardFocus, which tries the row once more, but when the
+    /// list already had focus it raises nothing and focus stays on the list.
+    /// <paramref name="onlyIfStillInList"/>: for the redirect from List_GotKeyboardFocus (#1354), which
+    /// must not pull focus back if a key typed ahead has already moved it out of the list.
     /// </summary>
-    private void FocusAccountRow(AccountModel account)
+    private void FocusAccountRow(AccountModel account, bool onlyIfStillInList = false)
     {
         Dispatcher.InvokeAsync(() =>
         {
+            if (onlyIfStillInList && !AccountList.IsKeyboardFocusWithin) return;
             AccountList.ScrollIntoView(account);
             AccountList.UpdateLayout();
 

@@ -887,7 +887,7 @@ public class TrashFolderQuestionTests
         Assert.Equal("This will permanently delete 1 message from the Trash of Gmail. This cannot be undone.",
             MainViewModel.EmptyTrashQuestion([("Gmail", 1)]));
         Assert.Equal("This will permanently delete all messages in the Trash of Gmail. This cannot be undone.",
-            MainViewModel.EmptyTrashQuestion([("Gmail", 0)]));
+            MainViewModel.EmptyTrashQuestion([("Gmail", null)]));
     }
 
     [Fact]
@@ -896,9 +896,9 @@ public class TrashFolderQuestionTests
         // From All Inboxes, Empty Trash empties every account's Trash. The question used to say only
         // "10 messages from your trash".
         Assert.Equal(
-            "This will permanently delete the messages in the Trash of all 3 accounts. This cannot be undone.\n\n" +
-            "Gmail: 7 messages\nWork: 1 message\nHome: all messages",
-            MainViewModel.EmptyTrashQuestion([("Gmail", 7), ("Work", 1), ("Home", 0)]));
+            "This will permanently delete the messages in the Trash of all 4 accounts. This cannot be undone.\n\n" +
+            "Gmail: 7 messages\nWork: 1 message\nHome: all messages\nSchool: no messages",
+            MainViewModel.EmptyTrashQuestion([("Gmail", 7), ("Work", 1), ("Home", null), ("School", 0)]));
     }
 
     [Fact]
@@ -928,7 +928,7 @@ public class TrashFolderQuestionTests
         });
 
     [Fact]
-    public async Task EmptyTrashCountsWhatIsOnTheServerNow_NotTheCachedCount()
+    public async Task EmptyTrashCountsWhatIsOnTheServerNowNotTheCachedCount()
     {
         var f = await Fixture.CreateAsync(Work, Home);
         CacheTrashCount(f, Work, 8);
@@ -940,11 +940,36 @@ public class TrashFolderQuestionTests
         await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
 
         var (message, _) = Assert.Single(f.Asked);
-        Assert.Contains("\n\nWork: 7 messages\nHome: all messages", message, StringComparison.Ordinal);
+        // 0 from the server is known: that Trash is empty, not "all messages".
+        Assert.Contains("\n\nWork: 7 messages\nHome: no messages", message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, "The Trash of Work is already empty.")]
+    [InlineData(true, "The Trash of every account is already empty.")]
+    public async Task WhenEveryTrashIsEmptyOnTheServerABoxSaysSoAndNothingIsAsked(bool twoAccounts, string said)
+    {
+        // The issue's "Nested: 1 message" with none left: asking to delete "all messages" from an empty
+        // Trash says there is mail to lose. A cached count is still not taken as empty.
+        var f = twoAccounts ? await Fixture.CreateAsync(Work, Home) : await Fixture.CreateAsync(Work);
+        CacheTrashCount(f, Work, 1);
+        f.Mail.TrashCounts[Work] = 0;
+        if (twoAccounts)
+        {
+            CacheTrashCount(f, Home, 2);
+            f.Mail.TrashCounts[Home] = 0;
+            f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
+        }
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Empty(f.Asked);
+        Assert.Equal([(said, "Empty Trash")], f.Shown);
+        Assert.Empty(f.Mail.EmptiedTrash);
     }
 
     [Fact]
-    public async Task EmptyTrashCountsTheServer_EvenWhileViewingTrash()
+    public async Task EmptyTrashCountsTheServerEvenWhileViewingTrash()
     {
         // In a Trash view the rows on screen were counted, which leaves out mail older than the sync
         // range and anything another client put there since. Emptying takes all of it.
@@ -965,7 +990,7 @@ public class TrashFolderQuestionTests
         var f = await Fixture.CreateAsync(Work, Home);
         CacheTrashCount(f, Work, 8);
         CacheTrashCount(f, Home, 3);
-        f.Mail.TrashCountFails.Add(Work);
+        // Work's server can't be counted: not in TrashCounts.
         f.Mail.TrashCounts[Home] = 2;
         f.Vm.SelectedFolder = MainViewModel.AllInboxesFolder;
 

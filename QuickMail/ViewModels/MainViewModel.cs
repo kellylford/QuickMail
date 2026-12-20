@@ -10070,6 +10070,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return results.Where(r => r.Count is not null).ToDictionary(r => r.Id, r => r.Count!.Value);
     }
 
+    // A count from the cache or the rows on screen: 0 there means not known, not empty.
+    private static int? NonZeroOrUnknown(int n) => n > 0 ? n : null;
+
     private static string NestedTrashNote(IReadOnlyList<(AccountModel Account, TrashLookup? Lookup)> lookups)
     {
         var withTrash = lookups.Where(r => r.Lookup?.AccountHasNoTrash != true).ToList();
@@ -10083,12 +10086,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The Empty Trash question's first part: whose Trash will be emptied, and how many messages in
     /// each. Every account is named, so emptying from All Inboxes says it empties every account's
-    /// Trash. A count of 0 is one not known (the cache counts at connection time), so it reads as
-    /// "all messages" rather than claiming the Trash is empty.
+    /// Trash. A null count is one not known (no server answer, and a cache that counts at connection
+    /// time), so it reads as "all messages" rather than claiming a number. A count of 0 is the server
+    /// saying that Trash is empty (#1325).
     /// </summary>
-    internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int Count)> accounts)
+    internal static string EmptyTrashQuestion(IReadOnlyList<(string Account, int? Count)> accounts)
     {
-        static string Messages(int n) => n > 0 ? $"{n:N0} {(n == 1 ? "message" : "messages")}" : "all messages";
+        static string Messages(int? n) => n switch
+        {
+            > 0 => $"{n.Value:N0} {(n == 1 ? "message" : "messages")}",
+            0 => "no messages",
+            _ => "all messages",
+        };
         if (accounts.Count == 1)
         {
             var (name, count) = accounts[0];
@@ -10234,15 +10243,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var labels = Accounts.GroupBy(a => a.AccountLabel, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var perAccount = listed
-                .Select(a => (labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
+                .Select(a => (Account: labels.Contains(a.AccountLabel) && a.AccountLabel != a.Username ? $"{a.AccountLabel} ({a.Username})" : a.AccountLabel,
                     Count: serverCounts.TryGetValue(a.Id, out var onServer)
                     ? onServer
-                    : viewingTrash
+                    : NonZeroOrUnknown(viewingTrash
                     ? _rawMessages.Count(m => m.AccountId == a.Id)
                     : _cachedFolders.TryGetValue(a.Id, out var folders)
                         ? folders.Where(f => f.Kind == SpecialFolderKind.Trash).Sum(f => f.MessageCount)
-                        : 0))
+                        : 0)))
                 .ToList();
+            // Every Trash the question would name is empty on its server: there is nothing to ask about,
+            // and "all messages" would say there was mail to lose (#1325). Said in a box, as the other
+            // refusals are.
+            if (perAccount.Count > 0 && perAccount.All(p => p.Count == 0))
+            {
+                var empty = perAccount.Count == 1
+                    ? $"The Trash of {perAccount[0].Account} is already empty."
+                    : "The Trash of every account is already empty.";
+                if (InformationRequested is { } say)
+                {
+                    SetStatusSilently(empty);
+                    say(empty, "Empty Trash");
+                }
+                else
+                {
+                    SetStatusAndAnnounce(empty);
+                }
+                return;
+            }
             // Owned, with No the default: the question can come a server round trip after the key
             // press, and what it confirms cannot be undone (#999). With no account that has a Trash
             // there is nothing to ask about: that is said in a box, as the other refusal is, so the key

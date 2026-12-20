@@ -699,7 +699,7 @@ public class SearchBoxIndexTests
     }
 
     [Fact]
-    public async Task ClearingTheSearchReportsTheCount_EvenWithAnIndexQueryOutstanding()
+    public async Task ClearingTheSearchReportsTheCountEvenWithAnIndexQueryOutstanding()
     {
         // Typing then Escape before the index answered: the stale answer must not rebuild the list
         // back to the search's results, and the count is the whole list's.

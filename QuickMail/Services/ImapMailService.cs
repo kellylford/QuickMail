@@ -2930,8 +2930,12 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
     {
         // Throws rather than answering 0 when it can't look: the caller takes 0 as proof the trash is
         // empty, and a dead connection is the usual reason it's asking.
-        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Background, ct);
+        // Foreground: the Empty Trash question waits on this (#1325), and a background lease waits
+        // behind sync. Listed afresh, as EmptyTrashAsync and FindTrashFolderAsync do, so the count is of
+        // the folder that would be emptied, not of one this connection remembered from before a rename.
+        using var lease = await RentClientAsync(accountId, ImapLeasePriority.Foreground, ct);
         var client = lease.Client;
+        ForgetListedSpecialFolders(client);
         var trashFolder = await FindSpecialFolderAsync(client, ct, SpecialFolder.Trash)
             ?? throw new TrashFolderNotFoundException();
 
