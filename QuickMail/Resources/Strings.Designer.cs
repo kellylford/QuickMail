@@ -8050,6 +8050,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Flagged.
+        /// </summary>
+        public static string FlagManager_BuiltInFlagName {
+            get {
+                return ResourceManager.GetString("FlagManager_BuiltInFlagName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Close.
         /// </summary>
         public static string FlagManager_Close {

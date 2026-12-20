@@ -37,7 +37,7 @@ public partial class FlagDefinition : ObservableObject
     public static FlagDefinition CreateBuiltIn() => new()
     {
         Id        = BuiltInFlagId,
-        Name      = Resources.Strings.MainVm_Flagged,
+        Name      = Resources.Strings.FlagManager_BuiltInFlagName,
         ColorHex  = "#C05621",
         SortOrder = 0,
         IsBuiltIn = true,

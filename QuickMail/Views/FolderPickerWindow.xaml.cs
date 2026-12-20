@@ -867,17 +867,17 @@ public partial class FolderPickerWindow : Window
 
         // The letters are Strings beside the button labels, so a translation that renames a button
         // can give it a matching letter.
-        if (key == LetterKey(Strings.FolderPicker_NewFolderLetter) && NewFolderButton.Visibility == Visibility.Visible)
+        if (key == Helpers.AltLetters.KeyFor(Strings.FolderPicker_NewFolderLetter) && NewFolderButton.Visibility == Visibility.Visible)
         {
             e.Handled = true;
             NewFolderButton_Click(NewFolderButton, new RoutedEventArgs());
         }
-        else if (key == LetterKey(Strings.FolderPicker_OpenLetter))
+        else if (key == Helpers.AltLetters.KeyFor(Strings.FolderPicker_OpenLetter))
         {
             e.Handled = true;
             Commit();
         }
-        else if (key == LetterKey(Strings.FolderPicker_CancelLetter))
+        else if (key == Helpers.AltLetters.KeyFor(Strings.FolderPicker_CancelLetter))
         {
             e.Handled = true;
             DialogResult = false;
@@ -1265,15 +1265,6 @@ public partial class FolderPickerWindow : Window
             FolderListBox.SelectedItem = item;
         FocusSelectedFolder();
     }
-
-    /// <summary>
-    /// The key for an Alt shortcut written as one letter in Strings; <see cref="Key.None"/> for
-    /// anything else, which then matches no key press.
-    /// </summary>
-    internal static Key LetterKey(string letter) =>
-        letter.Length == 1 && char.IsAsciiLetter(letter[0])
-            ? Key.A + (char.ToUpperInvariant(letter[0]) - 'A')
-            : Key.None;
 
     private void Say(string text) =>
         AccessibilityHelper.Announce(this, text, category: AnnouncementCategory.Result);

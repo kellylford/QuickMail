@@ -158,13 +158,13 @@ public partial class WatchedConversationsWindow : Window
         // The letters come from Strings, so a translation that renames a button can move its letter.
         if (Keyboard.Modifiers == ModifierKeys.Alt && !_vm.IsRenaming && key != Key.None)
         {
-            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_GoToLetter))
+            if (key == Helpers.AltLetters.KeyFor(Strings.WatchedConversations_GoToLetter))
             { _vm.GoToCommand.Execute(null);         e.Handled = true; return; }
-            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_RenameLetter))
+            if (key == Helpers.AltLetters.KeyFor(Strings.WatchedConversations_RenameLetter))
             { _vm.BeginRenameCommand.Execute(null);  e.Handled = true; return; }
-            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_StopLetter))
+            if (key == Helpers.AltLetters.KeyFor(Strings.WatchedConversations_StopLetter))
             { _vm.StopWatchingCommand.Execute(null); e.Handled = true; return; }
-            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_CloseLetter))
+            if (key == Helpers.AltLetters.KeyFor(Strings.WatchedConversations_CloseLetter))
             { Close();                               e.Handled = true; return; }
         }
 

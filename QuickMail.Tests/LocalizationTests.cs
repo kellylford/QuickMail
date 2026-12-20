@@ -282,7 +282,9 @@ public class LocalizationTests
         {
             var name = (string)data.Attribute("name")!;
             var english = (string)data.Element("value")!;
-            Assert.Equal($"⟦{english}⟧", Strings.ResourceManager.GetString(name, pseudo));
+            // An Alt letter is a key, not text, and stays unwrapped so the shortcut still works.
+            var expected = name.EndsWith("Letter", StringComparison.Ordinal) ? english : $"⟦{english}⟧";
+            Assert.Equal(expected, Strings.ResourceManager.GetString(name, pseudo));
         }
 
         // A placeholder still fills in, and the access key underscore is still there.

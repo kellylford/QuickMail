@@ -4602,7 +4602,7 @@
   </data>
   <data name="MainVm_Flagged" xml:space="preserve">
     <value>Flagged</value>
-    <comment>Spoken after a message is flagged, when the flag has no name of its own. Also the default flag name in the flagged-count message. Also the name of the built-in flag, shown wherever flags are listed (the Flag Manager, the Select Flag window, Flag menus, a message's Properties); the flag is stored by its id, never by this name.</comment>
+    <comment>Spoken after a message is flagged, when the flag has no name of its own. Also the default flag name in the flagged-count message.</comment>
   </data>
   <data name="MainVm_UnflaggedMessages_One" xml:space="preserve">
     <value>Unflagged {0} message</value>
@@ -12489,6 +12489,10 @@
     <value>Flag Manager</value>
     <comment>Flag Manager window: window title.</comment>
   </data>
+  <data name="FlagManager_BuiltInFlagName" xml:space="preserve">
+    <value>Flagged</value>
+    <comment>The built-in flag's name, shown in the Flag Manager, the Select Flag window, Flag menus and a message's Properties. The flag is stored by its id, never by this name.</comment>
+  </data>
   <data name="FlagManager_ToolbarName" xml:space="preserve">
     <value>Flag manager</value>
     <comment>Flag Manager window: screen reader name of the toolbar.</comment>
@@ -15156,7 +15160,7 @@
   </data>
   <data name="ViewManager_ConflictView" xml:space="preserve">
     <value>view "{0}"</value>
-    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's "Already assigned to: {0}." {0} here is a saved view's name.</comment>
+    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's KeyCapture_Conflict ("Already assigned to: {0}. …"). {0} here is a saved view's name.</comment>
   </data>
   <data name="ViewManagerVm_AccountFolder" xml:space="preserve">
     <value>{0} {1}</value>

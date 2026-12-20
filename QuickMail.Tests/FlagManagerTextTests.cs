@@ -77,18 +77,21 @@ public class FlagManagerTextTests
     [Fact]
     public async Task TheBuiltInFlagIsStoredByItsIdentifierNotItsTranslatedName()
     {
-        var (json, loaded) = await InUiCultureAsync(UiLanguage.PseudoLocale, async dir =>
+        // A flag the user made is their data: it goes to disk and comes back exactly as it was.
+        var mine = new FlagDefinition { Name = "Follow_up – Café", ColorHex = "#2B6CB0", SortOrder = 1 };
+        var (json, loaded, user) = await InUiCultureAsync(UiLanguage.PseudoLocale, async dir =>
         {
             var svc = Service(dir);
-            await svc.SaveFlagDefinitionsAsync([FlagDefinition.CreateBuiltIn()]);
+            await svc.SaveFlagDefinitionsAsync([FlagDefinition.CreateBuiltIn(), mine]);
             var text = await File.ReadAllTextAsync(Path.Combine(dir, "flags.json"), TestContext.Current.CancellationToken);
             var defs = await svc.LoadFlagDefinitionsAsync();
-            return (text, defs.Single(d => d.IsBuiltIn).Name);
+            return (text, defs.Single(d => d.IsBuiltIn).Name, defs.Single(d => d.Id == mine.Id));
         });
-        var shown = WindowSourceScan.InUiCulture(UiLanguage.PseudoLocale, () => Strings.MainVm_Flagged);
+        var shown = WindowSourceScan.InUiCulture(UiLanguage.PseudoLocale, () => Strings.FlagManager_BuiltInFlagName);
         Assert.Contains("\"" + FlagDefinition.BuiltInStoredName + "\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain(shown, json, StringComparison.Ordinal);
         Assert.Equal(shown, loaded);
+        Assert.Equal((mine.Name, mine.ColorHex, mine.SortOrder, false), (user.Name, user.ColorHex, user.SortOrder, user.IsBuiltIn));
     }
 
     [Fact]

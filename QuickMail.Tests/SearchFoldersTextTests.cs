@@ -201,16 +201,16 @@ public class SearchFoldersTextTests
     [InlineData("", Key.None)]
     [InlineData("OK", Key.None)]
     public void APickerButtonsLetterIsItsKey(string letter, Key expected) =>
-        Assert.Equal(expected, FolderPickerWindow.LetterKey(letter));
+        Assert.Equal(expected, AltLetters.KeyFor(letter));
 
     [Fact]
     public void ThePickerButtonsKeepTheirEnglishLetters()
     {
         English(() =>
         {
-            Assert.Equal(Key.N, FolderPickerWindow.LetterKey(Strings.FolderPicker_NewFolderLetter));
-            Assert.Equal(Key.O, FolderPickerWindow.LetterKey(Strings.FolderPicker_OpenLetter));
-            Assert.Equal(Key.C, FolderPickerWindow.LetterKey(Strings.FolderPicker_CancelLetter));
+            Assert.Equal(Key.N, AltLetters.KeyFor(Strings.FolderPicker_NewFolderLetter));
+            Assert.Equal(Key.O, AltLetters.KeyFor(Strings.FolderPicker_OpenLetter));
+            Assert.Equal(Key.C, AltLetters.KeyFor(Strings.FolderPicker_CancelLetter));
             return 0;
         });
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.Resources;
@@ -52,12 +53,43 @@ public class WatchedConversationsTextTests
     {
         var keys = WindowSourceScan.InUiCulture("en-US", () => new[]
         {
-            FolderPickerWindow.LetterKey(Strings.WatchedConversations_GoToLetter),
-            FolderPickerWindow.LetterKey(Strings.WatchedConversations_RenameLetter),
-            FolderPickerWindow.LetterKey(Strings.WatchedConversations_StopLetter),
-            FolderPickerWindow.LetterKey(Strings.WatchedConversations_CloseLetter),
+            AltLetters.KeyFor(Strings.WatchedConversations_GoToLetter),
+            AltLetters.KeyFor(Strings.WatchedConversations_RenameLetter),
+            AltLetters.KeyFor(Strings.WatchedConversations_StopLetter),
+            AltLetters.KeyFor(Strings.WatchedConversations_CloseLetter),
         });
         Assert.Equal([System.Windows.Input.Key.G, System.Windows.Input.Key.R, System.Windows.Input.Key.S, System.Windows.Input.Key.C], keys);
+    }
+
+    /// <summary>
+    /// Every Alt letter written in Strings, in every language QuickMail offers and the pseudo-language,
+    /// is one A–Z letter, and no two in the same window share it: anything else matches no key, or
+    /// the wrong button.
+    /// </summary>
+    [Fact]
+    public void EveryLanguagesAltLettersAreSingleDistinctLetters()
+    {
+        var windows = new (string Window, Func<string>[] Letters)[]
+        {
+            ("Watched Conversations",
+            [
+                () => Strings.WatchedConversations_GoToLetter, () => Strings.WatchedConversations_RenameLetter,
+                () => Strings.WatchedConversations_StopLetter, () => Strings.WatchedConversations_CloseLetter,
+            ]),
+            ("Folder Picker",
+            [
+                () => Strings.FolderPicker_NewFolderLetter, () => Strings.FolderPicker_OpenLetter,
+                () => Strings.FolderPicker_CancelLetter,
+            ]),
+        };
+        foreach (var culture in UiLanguage.Available.Append(UiLanguage.PseudoLocale))
+            foreach (var (window, letters) in windows)
+            {
+                var values = WindowSourceScan.InUiCulture(culture, () => letters.Select(l => l()).ToArray());
+                foreach (var value in values)
+                    Assert.True(value.Length == 1 && value[0] is >= 'A' and <= 'Z', $"{culture} {window}: \"{value}\" is not one letter A–Z.");
+                Assert.True(values.Distinct().Count() == values.Length, $"{culture} {window}: letters repeat: {string.Join(", ", values)}");
+            }
     }
 
     [Fact]
