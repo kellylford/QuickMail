@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -122,7 +123,7 @@ public partial class PeopleSentToViewModel : ObservableObject
             People.Clear();
             SelectedPerson = null;
             OnPropertyChanged(nameof(HasPeople));
-            Notice = "Couldn't load the people you've sent to. " + ex.Message;
+            Notice = StringsHelper.Format(Strings.PeopleSentToVm_LoadFailed, ex.Message);
             return;
         }
 
@@ -137,9 +138,9 @@ public partial class PeopleSentToViewModel : ObservableObject
 
     internal static string NoticeFor(bool rememberingOn, int count) => (rememberingOn, count) switch
     {
-        (false, 0) => "Remembering is off, so no one is here. To have QuickMail remember the people you send to, turn on Remember people I send to in Settings, General, Composing.",
-        (false, _) => "Remembering is off, so no one new is added. Turn on Remember people I send to in Settings, General, Composing.",
-        (true, 0)  => "No one yet. People you send to who aren't in your address book appear here.",
+        (false, 0) => Strings.PeopleSentToVm_NoticeOffEmpty,
+        (false, _) => Strings.PeopleSentToVm_NoticeOff,
+        (true, 0)  => Strings.PeopleSentToVm_NoticeEmpty,
         _          => string.Empty,
     };
 
@@ -160,8 +161,8 @@ public partial class PeopleSentToViewModel : ObservableObject
 
     private async Task ForgetCoreAsync(RememberedPerson person)
     {
-        if (!await ConfirmAsync("Forget Person",
-                $"Forget {person.ShownName}? They won't be suggested, and will be remembered again if you send to them."))
+        if (!await ConfirmAsync(Strings.PeopleSentToVm_ForgetPersonTitle,
+                StringsHelper.Format(Strings.PeopleSentToVm_ForgetPersonQuestion, person.ShownName)))
             return;
         bool removed;
         try
@@ -171,11 +172,11 @@ public partial class PeopleSentToViewModel : ObservableObject
         catch (Exception ex)
         {
             LogService.Log("People I've Sent To: could not forget a person", ex);
-            Report($"Couldn't forget {person.ShownName}. {ex.Message}", landed: false);
+            Report(StringsHelper.Format(Strings.PeopleSentToVm_CouldNotForget, person.ShownName, ex.Message), landed: false);
             return;
         }
         var landed = RemoveRow(person);
-        Report(removed ? $"Forgot {person.ShownName}." : $"{person.ShownName} was already forgotten.", landed);
+        Report(StringsHelper.Format(removed ? Strings.PeopleSentToVm_Forgot : Strings.PeopleSentToVm_AlreadyForgotten, person.ShownName), landed);
     }
 
     // ── Save as a contact ────────────────────────────────────────────────────
@@ -203,13 +204,13 @@ public partial class PeopleSentToViewModel : ObservableObject
         catch (Exception ex)
         {
             LogService.Log("People I've Sent To: could not save a contact", ex);
-            Report($"Couldn't add {person.ShownName} to your contacts. {ex.Message}", landed: false);
+            Report(StringsHelper.Format(Strings.PeopleSentToVm_CouldNotAdd, person.ShownName, ex.Message), landed: false);
             return;
         }
         // Still remembered, which does no harm: suggestions offer them as the contact, and this list
         // leaves out anyone in the address book. Should the contact be deleted, they are back here.
         var landed = RemoveRow(person);
-        Report($"Added {person.ShownName} to your contacts.", landed);
+        Report(StringsHelper.Format(Strings.PeopleSentToVm_AddedToContacts, person.ShownName), landed);
         if (ContactsChanged is { } changed) await changed();
     }
 
@@ -231,10 +232,10 @@ public partial class PeopleSentToViewModel : ObservableObject
         catch (Exception ex) { LogService.Log("People I've Sent To: could not count", ex); count = People.Count; }
         if (count == 0)
         {
-            Report("No one is remembered.", landed: false);
+            Report(Strings.PeopleSentToVm_NoOneRemembered, landed: false);
             return;
         }
-        if (!await ConfirmAsync("Forget Everyone", ForgetAllQuestion(People.Count, count)))
+        if (!await ConfirmAsync(Strings.PeopleSentToVm_ForgetEveryoneTitle, ForgetAllQuestion(People.Count, count)))
             return;
         try
         {
@@ -243,14 +244,14 @@ public partial class PeopleSentToViewModel : ObservableObject
         catch (Exception ex)
         {
             LogService.Log("People I've Sent To: could not forget everyone", ex);
-            Report($"Couldn't forget the people you've sent to. {ex.Message}", landed: false);
+            Report(StringsHelper.Format(Strings.PeopleSentToVm_CouldNotForgetAll, ex.Message), landed: false);
             return;
         }
         People.Clear();
         SelectedPerson = null;
         OnPropertyChanged(nameof(HasPeople));
         Notice = NoticeFor(_rememberingOn(), 0);
-        Report(count == 1 ? "Forgot 1 person." : $"Forgot {count} people.", landed: false);
+        Report(StringsHelper.Count(count, Strings.PeopleSentToVm_ForgotPeople_One, Strings.PeopleSentToVm_ForgotPeople_Other), landed: false);
     }
 
     /// <summary>
@@ -260,14 +261,14 @@ public partial class PeopleSentToViewModel : ObservableObject
     /// </summary>
     internal static string ForgetAllQuestion(int listed, int remembered)
     {
-        var people = listed == 1 ? "the 1 person" : $"all {listed} people";
+        var question = listed == 0
+            ? Strings.PeopleSentToVm_ForgetAllEveryone
+            : StringsHelper.Count(listed, Strings.PeopleSentToVm_ForgetAllListed_One, Strings.PeopleSentToVm_ForgetAllListed_Other);
         var also = remembered - listed;
-        var extra = also <= 0 ? string.Empty
-            : also == 1 ? " This also forgets 1 person who is in your address book; they stay in it."
-            : $" This also forgets {also} people who are in your address book; they stay in it.";
-        return listed == 0
-            ? $"Forget everyone QuickMail remembered sending to?{extra} Your address book is not changed."
-            : $"Forget {people} in this list?{extra} Your address book is not changed.";
+        if (also > 0)
+            question = StringsHelper.Format(Strings.MainVm_TwoSentences, question,
+                StringsHelper.Count(also, Strings.PeopleSentToVm_ForgetAllAlso_One, Strings.PeopleSentToVm_ForgetAllAlso_Other));
+        return StringsHelper.Format(Strings.MainVm_TwoSentences, question, Strings.PeopleSentToVm_ForgetAllBookUnchanged);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

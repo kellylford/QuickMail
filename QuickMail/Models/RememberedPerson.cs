@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -41,13 +42,14 @@ public sealed class RememberedPerson
         {
             var hasName = !string.IsNullOrWhiteSpace(DisplayName);
             var when = LastSentText;
-            if (_showFieldLabels)
+            var head = (_showFieldLabels, hasName) switch
             {
-                var head = hasName ? $"Name {DisplayName}, email {EmailAddress}" : $"Email {EmailAddress}";
-                return when.Length == 0 ? head : $"{head}, last sent {when}";
-            }
-            var plain = hasName ? $"{DisplayName}, {EmailAddress}" : EmailAddress;
-            return when.Length == 0 ? plain : $"{plain}, last sent {when}";
+                (true, true)  => StringsHelper.Format(Strings.PeopleSentTo_RowLabeled, DisplayName, EmailAddress),
+                (true, false) => StringsHelper.Format(Strings.PeopleSentTo_RowLabeledNoName, EmailAddress),
+                (false, true) => StringsHelper.Format(Strings.PeopleSentTo_Row, DisplayName, EmailAddress),
+                _             => EmailAddress,
+            };
+            return when.Length == 0 ? head : StringsHelper.Format(Strings.PeopleSentTo_RowLastSent, head, when);
         }
     }
 

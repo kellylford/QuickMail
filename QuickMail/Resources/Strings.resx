@@ -7378,4 +7378,798 @@
     <comment>Settings Imported window: status line when an account could not sign in. {0} is the account's name.</comment>
   </data>
   <!-- /SettingsViewModel -->
+  <!-- AddressBookWindow -->
+  <data name="AddressBook_Title" xml:space="preserve">
+    <value>Address Book</value>
+    <comment>Address book window: window title. Use the words of MainWindow_CmdContactsOpenAddressBook, the command that opens it.</comment>
+  </data>
+  <data name="AddressBook_WindowName" xml:space="preserve">
+    <value>Address Book</value>
+    <comment>Address book window: screen reader name of the window. Use the same words as AddressBook_Title.</comment>
+  </data>
+  <data name="AddressBook_ContactsTab" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Address book window: tab name. Tabs take no access key (Ctrl+Tab moves between them), so add no underscore.</comment>
+  </data>
+  <data name="AddressBook_ContactsTabName" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Address book window: screen reader name of the Contacts tab. The visible text is AddressBook_ContactsTab; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_SearchContactsName" xml:space="preserve">
+    <value>Search contacts</value>
+    <comment>Address book, Contacts tab: screen reader name of the search box above the contact list. It has no visible label.</comment>
+  </data>
+  <data name="AddressBook_FilterButton" xml:space="preserve">
+    <value>_Filter: {0}</value>
+    <comment>Address book, Contacts tab: button that opens the account filter menu. {0} is the filter in effect (AddressBookVm_AllAccounts, AddressBookVm_LocalAddressBook, or an account's name). The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.) Keep the words those of AddressBookVm_FilterName, which is its screen reader name.</comment>
+  </data>
+  <data name="AddressBook_FilterMenuName" xml:space="preserve">
+    <value>Filter addresses</value>
+    <comment>Address book, Contacts tab: screen reader name of the menu of accounts the Filter button opens.</comment>
+  </data>
+  <data name="AddressBook_AddSelectedContactTo" xml:space="preserve">
+    <value>Add selected contact to:</value>
+    <comment>Address book, Contacts tab: text before the To, Cc and Bcc buttons. Shown only when the address book is opened from a message being written. </comment>
+  </data>
+  <data name="AddressBook_To" xml:space="preserve">
+    <value>_To</value>
+    <comment>Address book, Contacts tab: button that adds the selected contact to the To field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_Cc" xml:space="preserve">
+    <value>_Cc</value>
+    <comment>Address book, Contacts tab: button that adds the selected contact to the Cc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_Bcc" xml:space="preserve">
+    <value>_Bcc</value>
+    <comment>Address book, Contacts tab: button that adds the selected contact to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_AddToToName" xml:space="preserve">
+    <value>Add to To field</value>
+    <comment>Address book, Contacts and People I've Sent To tabs: screen reader name of the To button. The visible text is AddressBook_To and AddressBook_SentToTo; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_AddToCcName" xml:space="preserve">
+    <value>Add to Cc field</value>
+    <comment>Address book, Contacts and People I've Sent To tabs: screen reader name of the Cc button. The visible text is AddressBook_Cc and AddressBook_SentToCc; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_AddToBccName" xml:space="preserve">
+    <value>Add to Bcc field</value>
+    <comment>Address book, Contacts and People I've Sent To tabs: screen reader name of the Bcc button. The visible text is AddressBook_Bcc and AddressBook_SentToBcc; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_NameLabel" xml:space="preserve">
+    <value>_Name:</value>
+    <comment>Address book, Contacts tab: label of the contact's name box. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_ContactNameName" xml:space="preserve">
+    <value>Contact name</value>
+    <comment>Address book, Contacts tab: screen reader name of the contact's name box. The visible text is AddressBook_NameLabel; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_EmailLabel" xml:space="preserve">
+    <value>_Email:</value>
+    <comment>Address book, Contacts tab: label of the contact's email address box. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_ContactEmailName" xml:space="preserve">
+    <value>Contact email</value>
+    <comment>Address book, Contacts tab: screen reader name of the contact's email address box. The visible text is AddressBook_EmailLabel; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Add" xml:space="preserve">
+    <value>_Add</value>
+    <comment>Address book, Contacts tab: button that starts a new contact. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_AddContactName" xml:space="preserve">
+    <value>Add contact</value>
+    <comment>Address book, Contacts tab: screen reader name of the Add button. The visible text is AddressBook_Add; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Edit" xml:space="preserve">
+    <value>_Edit</value>
+    <comment>Address book, Contacts tab: button that edits the selected contact. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_EditContactName" xml:space="preserve">
+    <value>Edit contact</value>
+    <comment>Address book, Contacts tab: screen reader name of the Edit button. The visible text is AddressBook_Edit; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Address book, Contacts tab: button that deletes the selected contacts. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_DeleteContactName" xml:space="preserve">
+    <value>Delete selected contact</value>
+    <comment>Address book, Contacts tab: screen reader name of the Delete button. The visible text is AddressBook_Delete; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_SyncNow" xml:space="preserve">
+    <value>Sync _Now</value>
+    <comment>Address book, Contacts tab: button that fetches contacts from the accounts that sync them. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_SyncNowName" xml:space="preserve">
+    <value>Sync contacts now</value>
+    <comment>Address book, Contacts tab: screen reader name of the Sync Now button. The visible text is AddressBook_SyncNow; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Address book, every tab: button that closes the window. No access key: Escape is its key.</comment>
+  </data>
+  <data name="AddressBook_CloseName" xml:space="preserve">
+    <value>Close address book</value>
+    <comment>Address book, every tab: screen reader name of the Close button. The visible text is AddressBook_Close; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Address book, Contacts tab, while a contact is being added or edited: button that saves it. The underscore marks the access key, which must be unique among these: Filter, To, Cc, Bcc, Name, Email, Add, Edit, Delete, Sync Now, Save. (Save shows while a contact is added or edited. In English, Email and Edit share E, and Name and Sync Now share N; pressing the key again moves between them.)</comment>
+  </data>
+  <data name="AddressBook_SaveContactName" xml:space="preserve">
+    <value>Save contact</value>
+    <comment>Address book, Contacts tab: screen reader name of the Save button. The visible text is AddressBook_Save; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Address book, Contacts tab, while a contact is being added or edited: button that stops without saving. No access key: Escape is its key.</comment>
+  </data>
+  <data name="AddressBook_CancelEditName" xml:space="preserve">
+    <value>Cancel edit</value>
+    <comment>Address book, Contacts tab: screen reader name of the Cancel button. The visible text is AddressBook_Cancel; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_ContactListName" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Address book, Contacts tab: screen reader name of the contact list. It has no visible label.</comment>
+  </data>
+  <data name="AddressBook_ContactActionsName" xml:space="preserve">
+    <value>Contact actions</value>
+    <comment>Address book, Contacts tab: screen reader name of the contact list's context menu.</comment>
+  </data>
+  <data name="AddressBook_GroupsTab" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Address book window: tab name. Tabs take no access key (Ctrl+Tab moves between them), so add no underscore.</comment>
+  </data>
+  <data name="AddressBook_GroupsTabName" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Address book window: screen reader name of the Groups tab. The visible text is AddressBook_GroupsTab; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_GroupsHeading" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Address book, Groups tab: heading above the list of groups.</comment>
+  </data>
+  <data name="AddressBook_GroupsListName" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Address book, Groups tab: screen reader name of the list of groups. Use the words of AddressBook_GroupsHeading, the heading above it.</comment>
+  </data>
+  <data name="AddressBook_MembersOf" xml:space="preserve">
+    <value>Members of {0}</value>
+    <comment>Address book, Groups tab: heading above the members list. {0} is the selected group's name.</comment>
+  </data>
+  <data name="AddressBook_InsertAllInto" xml:space="preserve">
+    <value>Insert all into:</value>
+    <comment>Address book, Groups tab: text before the To, Cc and Bcc buttons. Shown only when the address book is opened from a message being written. </comment>
+  </data>
+  <data name="AddressBook_GroupTo" xml:space="preserve">
+    <value>_To</value>
+    <comment>Address book, Groups tab: button that adds every member of the selected group to the To field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_GroupCc" xml:space="preserve">
+    <value>_Cc</value>
+    <comment>Address book, Groups tab: button that adds every member of the selected group to the Cc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_GroupBcc" xml:space="preserve">
+    <value>_Bcc</value>
+    <comment>Address book, Groups tab: button that adds every member of the selected group to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_AddGroupToToName" xml:space="preserve">
+    <value>Add all group members to To</value>
+    <comment>Address book, Groups tab: screen reader name of the To button. The visible text is AddressBook_GroupTo; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_AddGroupToCcName" xml:space="preserve">
+    <value>Add all group members to Cc</value>
+    <comment>Address book, Groups tab: screen reader name of the Cc button. The visible text is AddressBook_GroupCc; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_AddGroupToBccName" xml:space="preserve">
+    <value>Add all group members to Bcc</value>
+    <comment>Address book, Groups tab: screen reader name of the Bcc button. The visible text is AddressBook_GroupBcc; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_GroupMembersName" xml:space="preserve">
+    <value>Group members</value>
+    <comment>Address book, Groups tab: screen reader name of the members list.</comment>
+  </data>
+  <data name="AddressBook_GroupNameLabel" xml:space="preserve">
+    <value>Name:</value>
+    <comment>Address book, Groups tab: label of the box where a new group's name is typed, or a group is renamed. It has no access key; the box is reached from New or Rename.</comment>
+  </data>
+  <data name="AddressBook_GroupNameName" xml:space="preserve">
+    <value>Group name</value>
+    <comment>Address book, Groups tab: screen reader name of the group name box. The visible text is AddressBook_GroupNameLabel; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_NewGroup" xml:space="preserve">
+    <value>_New</value>
+    <comment>Address book, Groups tab: button that creates a group. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_NewGroupName" xml:space="preserve">
+    <value>New group</value>
+    <comment>Address book, Groups tab: screen reader name of the New button. The visible text is AddressBook_NewGroup; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_RenameGroup" xml:space="preserve">
+    <value>_Rename</value>
+    <comment>Address book, Groups tab: button that renames the selected group. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_RenameGroupName" xml:space="preserve">
+    <value>Rename selected group</value>
+    <comment>Address book, Groups tab: screen reader name of the Rename button. The visible text is AddressBook_RenameGroup; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_DeleteGroup" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Address book, Groups tab: button that deletes the selected group. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_DeleteGroupName" xml:space="preserve">
+    <value>Delete selected group</value>
+    <comment>Address book, Groups tab: screen reader name of the Delete button. The visible text is AddressBook_DeleteGroup; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Manage" xml:space="preserve">
+    <value>_Manage…</value>
+    <comment>Address book, Groups tab: button that opens the Group Manager window. The ellipsis means it opens a window. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, New, Rename, Delete, Manage.</comment>
+  </data>
+  <data name="AddressBook_ManageName" xml:space="preserve">
+    <value>Open Group Manager</value>
+    <comment>Address book, Groups tab: screen reader name of the Manage button. The visible text is AddressBook_Manage; keep this a short label. Name the window as GroupManager_Title does.</comment>
+  </data>
+  <data name="AddressBook_SentToTab" xml:space="preserve">
+    <value>People I've Sent To</value>
+    <comment>Address book window: tab name. Tabs take no access key (Ctrl+Tab moves between them), so add no underscore. Use the wording of Settings_ForgetPeopleIVeSentTo, the Settings button that forgets them.</comment>
+  </data>
+  <data name="AddressBook_SentToTabName" xml:space="preserve">
+    <value>People I've Sent To</value>
+    <comment>Address book window: screen reader name of the People I've Sent To tab. The visible text is AddressBook_SentToTab; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_AddSelectedPersonTo" xml:space="preserve">
+    <value>Add selected person to:</value>
+    <comment>Address book, People I've Sent To tab: text before the To, Cc and Bcc buttons. Shown only when the address book is opened from a message being written. </comment>
+  </data>
+  <data name="AddressBook_SentToTo" xml:space="preserve">
+    <value>_To</value>
+    <comment>Address book, People I've Sent To tab: button that adds the selected person to the To field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_SentToCc" xml:space="preserve">
+    <value>_Cc</value>
+    <comment>Address book, People I've Sent To tab: button that adds the selected person to the Cc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_SentToBcc" xml:space="preserve">
+    <value>_Bcc</value>
+    <comment>Address book, People I've Sent To tab: button that adds the selected person to the Bcc field of the message. Shown only when the address book is opened from a message being written. Name the field as the message window does. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_SaveToContacts" xml:space="preserve">
+    <value>_Save to Contacts</value>
+    <comment>Address book, People I've Sent To tab: button that saves the selected person as a contact. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_SaveToContactsName" xml:space="preserve">
+    <value>Save selected person to contacts</value>
+    <comment>Address book, People I've Sent To tab: screen reader name of the Save to Contacts button. The visible text is AddressBook_SaveToContacts; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_Forget" xml:space="preserve">
+    <value>_Forget</value>
+    <comment>Address book, People I've Sent To tab: button that forgets the selected person. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_ForgetName" xml:space="preserve">
+    <value>Forget selected person</value>
+    <comment>Address book, People I've Sent To tab: screen reader name of the Forget button. The visible text is AddressBook_Forget; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_ForgetAll" xml:space="preserve">
+    <value>Forget _All…</value>
+    <comment>Address book, People I've Sent To tab: button that forgets everyone in the list, after asking. The ellipsis means it asks first. The underscore marks the access key, which must be unique among these: To, Cc, Bcc, Save to Contacts, Forget, Forget All.</comment>
+  </data>
+  <data name="AddressBook_ForgetAllName" xml:space="preserve">
+    <value>Forget everyone</value>
+    <comment>Address book, People I've Sent To tab: screen reader name of the Forget All button. The visible text is AddressBook_ForgetAll; keep this a short label.</comment>
+  </data>
+  <data name="AddressBook_SentToListName" xml:space="preserve">
+    <value>People I've sent to</value>
+    <comment>Address book, People I've Sent To tab: screen reader name of the list. Use the wording of AddressBook_SentToTab.</comment>
+  </data>
+  <!-- AddressBookWindow code -->
+  <data name="AddressBook_CmdAddContact" xml:space="preserve">
+    <value>Add Contact</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdEditContact" xml:space="preserve">
+    <value>Edit Contact</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdSaveContact" xml:space="preserve">
+    <value>Save Contact</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdCancelEdit" xml:space="preserve">
+    <value>Cancel Edit</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Stops adding or editing a contact without saving.</comment>
+  </data>
+  <data name="AddressBook_CmdFindMailFrom" xml:space="preserve">
+    <value>Find Mail From Contact</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Searches for mail from the selected contact.</comment>
+  </data>
+  <data name="AddressBook_CmdFindMailTo" xml:space="preserve">
+    <value>Find Mail To Contact</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Searches for mail sent to the selected contact.</comment>
+  </data>
+  <data name="AddressBook_CmdNewGroup" xml:space="preserve">
+    <value>New Group</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdDeleteGroup" xml:space="preserve">
+    <value>Delete Group</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdRenameGroup" xml:space="preserve">
+    <value>Rename Group</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name.</comment>
+  </data>
+  <data name="AddressBook_CmdFocusGroupsPane" xml:space="preserve">
+    <value>Focus Groups Pane</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Moves to the Groups tab's list.</comment>
+  </data>
+  <data name="AddressBook_CmdManageGroups" xml:space="preserve">
+    <value>Manage Groups…</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Opens the Group Manager window; the ellipsis means it opens a window.</comment>
+  </data>
+  <data name="AddressBook_CmdFilterByAccount" xml:space="preserve">
+    <value>Filter Addresses by Account</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Opens the menu of the Filter button.</comment>
+  </data>
+  <data name="AddressBook_CmdShowPeopleSentTo" xml:space="preserve">
+    <value>Show People I've Sent To</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Brings up the People I've Sent To tab; use its name (AddressBook_SentToTab).</comment>
+  </data>
+  <data name="AddressBook_CmdSavePersonToContacts" xml:space="preserve">
+    <value>Save Person to Contacts</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Saves the selected person on the People I've Sent To tab as a contact.</comment>
+  </data>
+  <data name="AddressBook_CmdForgetPerson" xml:space="preserve">
+    <value>Forget Person</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Forgets the selected person on the People I've Sent To tab.</comment>
+  </data>
+  <data name="AddressBook_CmdForgetEveryone" xml:space="preserve">
+    <value>Forget Everyone I've Sent To</value>
+    <comment>Address book command palette and Settings &gt; Keyboard: command name. Forgets everyone on the People I've Sent To tab, after asking.</comment>
+  </data>
+  <data name="AddressBook_FindMailFromMenu" xml:space="preserve">
+    <value>Find mail _from this contact</value>
+    <comment>Address book, contact list's context menu: item. The menu also lists one item per group, with no access key. The underscore marks the access key, which must be unique among these: Find mail from this contact, Find mail to this contact.</comment>
+  </data>
+  <data name="AddressBook_FindMailToMenu" xml:space="preserve">
+    <value>Find mail _to this contact</value>
+    <comment>Address book, contact list's context menu: item. The menu also lists one item per group, with no access key. The underscore marks the access key, which must be unique among these: Find mail from this contact, Find mail to this contact.</comment>
+  </data>
+  <data name="AddressBook_NoGroupsMenu" xml:space="preserve">
+    <value>No groups — create one on the Groups tab</value>
+    <comment>Address book, contact list's context menu: an item that can't be chosen, shown when there are no groups. Name the tab as AddressBook_GroupsTab does.</comment>
+  </data>
+  <data name="AddressBook_AddToGroupMenu" xml:space="preserve">
+    <value>Add to "{0}"</value>
+    <comment>Address book, contact list's context menu: item that adds the selected contact to a group. {0} is the group's name. Use your language's quotation marks.</comment>
+  </data>
+  <data name="AddressBook_ContactsSelected_One" xml:space="preserve">
+    <value>{0} contact selected.</value>
+    <comment>Address book, Contacts tab: announced after Ctrl+A selects every contact. {0} is the number.</comment>
+  </data>
+  <data name="AddressBook_ContactsSelected_Other" xml:space="preserve">
+    <value>{0} contacts selected.</value>
+    <comment>Address book, Contacts tab: announced after Ctrl+A selects every contact. {0} is the number.</comment>
+  </data>
+  <data name="AddressBook_ContactsTabAnnouncement" xml:space="preserve">
+    <value>Contacts tab</value>
+    <comment>Address book: announced when Ctrl+G moves from the Groups tab to the Contacts tab. Name the tab as AddressBook_ContactsTab does.</comment>
+  </data>
+  <data name="AddressBook_GroupsTabAnnouncement" xml:space="preserve">
+    <value>Groups tab</value>
+    <comment>Address book: announced when Ctrl+G moves to the Groups tab. Name the tab as AddressBook_GroupsTab does.</comment>
+  </data>
+  <data name="AddressBook_NewGroupHint" xml:space="preserve">
+    <value>Type a new group name and press Enter. Press Escape to cancel.</value>
+    <comment>Address book, Groups tab: hint announced when the box for a new group's name opens.</comment>
+  </data>
+  <data name="AddressBook_RenameGroupHint" xml:space="preserve">
+    <value>Rename "{0}". Type a new name and press Enter. Press Escape to cancel.</value>
+    <comment>Address book, Groups tab: hint announced when the box for renaming a group opens. {0} is the group's current name. Use your language's quotation marks.</comment>
+  </data>
+  <!-- AddressBookViewModel -->
+  <data name="AddressBookVm_AllAccounts" xml:space="preserve">
+    <value>All accounts</value>
+    <comment>Address book, Contacts tab: the Filter menu's first choice, which shows every contact. Also shown in the Filter button (AddressBook_FilterButton).</comment>
+  </data>
+  <data name="AddressBookVm_LocalAddressBook" xml:space="preserve">
+    <value>Local address book</value>
+    <comment>Address book, Contacts tab: where a contact kept only in QuickMail comes from. Shown in the contact list's account column, read with the contact, and offered in the Filter menu.</comment>
+  </data>
+  <data name="AddressBookVm_SyncedContact" xml:space="preserve">
+    <value>Synced contact</value>
+    <comment>Address book, Contacts tab: the account column for a contact synced from an account QuickMail no longer has a name for.</comment>
+  </data>
+  <data name="AddressBookVm_FilterName" xml:space="preserve">
+    <value>Filter: {0}</value>
+    <comment>Address book, Contacts tab: screen reader name of the Filter button. {0} is the filter in effect. The visible text is AddressBook_FilterButton; keep the words the same, without the access key.</comment>
+  </data>
+  <data name="AddressBookVm_FilterResult_One" xml:space="preserve">
+    <value>{1}, {0} contact</value>
+    <comment>Address book, Contacts tab: announced after a filter is chosen. {1} is the filter's name; {0} is how many contacts it shows.</comment>
+  </data>
+  <data name="AddressBookVm_FilterResult_Other" xml:space="preserve">
+    <value>{1}, {0} contacts</value>
+    <comment>Address book, Contacts tab: announced after a filter is chosen. {1} is the filter's name; {0} is how many contacts it shows.</comment>
+  </data>
+  <data name="AddressBookVm_RowLabeled" xml:space="preserve">
+    <value>Name {0}, email {1}, account {2}</value>
+    <comment>Address book, contact list: what a screen reader reads for a contact when Settings asks for field labels. {0} is the name, {1} the email address, {2} where it comes from (an account's name or AddressBookVm_LocalAddressBook).</comment>
+  </data>
+  <data name="AddressBookVm_RowLabeledNoName" xml:space="preserve">
+    <value>Email {0}, account {1}</value>
+    <comment>Address book, contact list: as AddressBookVm_RowLabeled, for a contact with no name. {0} is the email address, {1} where it comes from.</comment>
+  </data>
+  <data name="AddressBookVm_Row" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+    <comment>Address book, contact list: what a screen reader reads for a contact. {0} is the name, {1} the email address, {2} where it comes from. Change only the separators, if your language uses others.</comment>
+  </data>
+  <data name="AddressBookVm_RowNoName" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Address book, contact list: as AddressBookVm_Row, for a contact with no name. {0} is the email address, {1} where it comes from.</comment>
+  </data>
+  <data name="AddressBookVm_SyncingContacts" xml:space="preserve">
+    <value>Syncing contacts…</value>
+    <comment>Address book, Contacts tab: announced when Sync Now starts.</comment>
+  </data>
+  <data name="AddressBookVm_SyncFailed" xml:space="preserve">
+    <value>Contact sync failed: {0}</value>
+    <comment>Address book, Contacts tab: announced when Sync Now fails. {0} is the error, often in English from the server.</comment>
+  </data>
+  <data name="AddressBookVm_NoSyncAccounts" xml:space="preserve">
+    <value>No accounts are set up to sync contacts.</value>
+    <comment>Address book, Contacts tab: announced when Sync Now finds no account that syncs contacts.</comment>
+  </data>
+  <data name="AddressBookVm_ContactsSynced_One" xml:space="preserve">
+    <value>Contacts synced, {0} total.</value>
+    <comment>Address book, Contacts tab: announced when Sync Now finishes. {0} is how many contacts were fetched.</comment>
+  </data>
+  <data name="AddressBookVm_ContactsSynced_Other" xml:space="preserve">
+    <value>Contacts synced, {0} total.</value>
+    <comment>Address book, Contacts tab: announced when Sync Now finishes. {0} is how many contacts were fetched.</comment>
+  </data>
+  <data name="AddressBookVm_AddContact" xml:space="preserve">
+    <value>Add contact</value>
+    <comment>Address book, Contacts tab: announced when Add starts a new contact.</comment>
+  </data>
+  <data name="AddressBookVm_EditContact" xml:space="preserve">
+    <value>Edit {0}</value>
+    <comment>Address book, Contacts tab: announced when Edit starts. {0} is the contact's name.</comment>
+  </data>
+  <data name="AddressBookVm_EditCancelled" xml:space="preserve">
+    <value>Edit cancelled</value>
+    <comment>Address book, Contacts tab: announced when Cancel stops adding or editing a contact.</comment>
+  </data>
+  <data name="AddressBookVm_EmailRequired" xml:space="preserve">
+    <value>Email address required</value>
+    <comment>Address book, Contacts tab: error shown under the contact's fields when Save is pressed with no email address.</comment>
+  </data>
+  <data name="AddressBookVm_AddedFilterReset" xml:space="preserve">
+    <value>{0} added. Filter reset to all accounts.</value>
+    <comment>Address book, Contacts tab: announced when a new contact is saved while a filter was hiding it, so the filter went back to AddressBookVm_AllAccounts. {0} is the contact's name.</comment>
+  </data>
+  <data name="AddressBookVm_Added" xml:space="preserve">
+    <value>{0} added</value>
+    <comment>Address book, Contacts tab: announced when a new contact is saved. {0} is the contact's name.</comment>
+  </data>
+  <data name="AddressBookVm_EmailInUse" xml:space="preserve">
+    <value>Email address is already used by another contact</value>
+    <comment>Address book, Contacts tab: error shown, and announced, when an edited contact's address belongs to another contact.</comment>
+  </data>
+  <data name="AddressBookVm_Updated" xml:space="preserve">
+    <value>{0} updated</value>
+    <comment>Address book, Contacts tab: announced when an edited contact is saved. {0} is the contact's name.</comment>
+  </data>
+  <data name="AddressBookVm_GroupDeleted" xml:space="preserve">
+    <value>Group '{0}' deleted</value>
+    <comment>Address book, Groups tab: announced after a group is deleted, when there is no other group to move to. {0} is the group's name.</comment>
+  </data>
+  <data name="AddressBookVm_InsertedFromGroup_One" xml:space="preserve">
+    <value>Inserted {0} address from group '{1}'</value>
+    <comment>Address book, Groups tab: announced after To, Cc or Bcc adds a group's members to the message. {0} is the number of addresses; {1} is the group's name.</comment>
+  </data>
+  <data name="AddressBookVm_InsertedFromGroup_Other" xml:space="preserve">
+    <value>Inserted {0} addresses from group '{1}'</value>
+    <comment>Address book, Groups tab: announced after To, Cc or Bcc adds a group's members to the message. {0} is the number of addresses; {1} is the group's name.</comment>
+  </data>
+  <data name="AddressBookVm_SyncedCannotDelete_One" xml:space="preserve">
+    <value>{1} is synced from an account. Synced contacts are read-only and can't be deleted here.</value>
+    <comment>Address book, Contacts tab: shown and announced when Delete is pressed on a synced contact. {1} is its name or address; the number, {0}, is 1 and is left out.</comment>
+  </data>
+  <data name="AddressBookVm_SyncedCannotDelete_Other" xml:space="preserve">
+    <value>All {0} selected contacts are synced from an account. Synced contacts are read-only and can't be deleted here.</value>
+    <comment>Address book, Contacts tab: shown and announced when Delete is pressed on several contacts that are all synced. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_ConfirmDeleteTitle" xml:space="preserve">
+    <value>Confirm Delete</value>
+    <comment>Address book, Contacts tab: title of the box that asks before contacts are deleted.</comment>
+  </data>
+  <data name="AddressBookVm_DeleteContacts_One" xml:space="preserve">
+    <value>Delete {1}?</value>
+    <comment>Address book, Contacts tab: the question before a contact is deleted. {1} is the contact, as "Name &lt;address&gt;"; the number, {0}, is 1 and is left out.</comment>
+  </data>
+  <data name="AddressBookVm_DeleteContacts_Other" xml:space="preserve">
+    <value>Delete {0} contacts?</value>
+    <comment>Address book, Contacts tab: the question before several contacts are deleted. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_DeleteKeepsSynced_One" xml:space="preserve">
+    <value>{0} selected contact is synced from an account and read-only, so it will be kept.</value>
+    <comment>Address book, Contacts tab: added after the delete question (AddressBookVm_DeleteContacts_One or _Other) when some of the selection is synced. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_DeleteKeepsSynced_Other" xml:space="preserve">
+    <value>{0} selected contacts are synced from an account and read-only, so they will be kept.</value>
+    <comment>Address book, Contacts tab: added after the delete question (AddressBookVm_DeleteContacts_One or _Other) when some of the selection is synced. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_SyncedNotDeleted_One" xml:space="preserve">
+    <value>{0} synced contact was not deleted. Synced contacts are read-only.</value>
+    <comment>Address book, Contacts tab: shown under the contact's fields after a delete that left synced contacts in place. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_SyncedNotDeleted_Other" xml:space="preserve">
+    <value>{0} synced contacts were not deleted. Synced contacts are read-only.</value>
+    <comment>Address book, Contacts tab: shown under the contact's fields after a delete that left synced contacts in place. {0} is how many.</comment>
+  </data>
+  <data name="AddressBookVm_GroupMemberCount_One" xml:space="preserve">
+    <value>{1}, {0} member.</value>
+    <comment>Address book, Groups tab: announced when a group with missing members is selected, before AddressBookVm_MissingSkipped_One or _Other. {1} is the group's name; {0} is how many members it has.</comment>
+  </data>
+  <data name="AddressBookVm_GroupMemberCount_Other" xml:space="preserve">
+    <value>{1}, {0} members.</value>
+    <comment>Address book, Groups tab: announced when a group with missing members is selected, before AddressBookVm_MissingSkipped_One or _Other. {1} is the group's name; {0} is how many members it has.</comment>
+  </data>
+  <data name="AddressBookVm_MissingSkipped_One" xml:space="preserve">
+    <value>{0} contact is missing and was skipped.</value>
+    <comment>Address book, Groups tab: follows AddressBookVm_GroupMemberCount_One or _Other. {0} is how many of the group's contacts no longer exist.</comment>
+  </data>
+  <data name="AddressBookVm_MissingSkipped_Other" xml:space="preserve">
+    <value>{0} contacts are missing and were skipped.</value>
+    <comment>Address book, Groups tab: follows AddressBookVm_GroupMemberCount_One or _Other. {0} is how many of the group's contacts no longer exist.</comment>
+  </data>
+  <!-- Contact groups: the address book's Groups tab, the Group Manager, and GroupModel -->
+  <data name="Groups_NameExists" xml:space="preserve">
+    <value>A group named '{0}' already exists. Choose a different name.</value>
+    <comment>Address book Groups tab and Group Manager: announced when a new or renamed group takes a name already in use. {0} is the name.</comment>
+  </data>
+  <data name="Groups_Created" xml:space="preserve">
+    <value>Group '{0}' created</value>
+    <comment>Address book Groups tab and Group Manager: announced when a group is created. {0} is its name.</comment>
+  </data>
+  <data name="Groups_Renamed" xml:space="preserve">
+    <value>Renamed group to '{0}'</value>
+    <comment>Address book Groups tab and Group Manager: announced when a group is renamed. {0} is the new name.</comment>
+  </data>
+  <data name="Groups_ConfirmTitle" xml:space="preserve">
+    <value>Confirm</value>
+    <comment>Address book Groups tab and Group Manager: title of the box that asks before a group is deleted.</comment>
+  </data>
+  <data name="Groups_DeleteEmpty" xml:space="preserve">
+    <value>Delete group '{0}'? It is empty.</value>
+    <comment>Address book Groups tab and Group Manager: the question before an empty group is deleted. {0} is its name.</comment>
+  </data>
+  <data name="Groups_DeleteWithMembers_One" xml:space="preserve">
+    <value>Delete group '{1}'? Its {0} member will not be deleted.</value>
+    <comment>Address book Groups tab and Group Manager: the question before a group is deleted. {1} is its name; {0} is how many members it has. The contacts themselves are kept.</comment>
+  </data>
+  <data name="Groups_DeleteWithMembers_Other" xml:space="preserve">
+    <value>Delete group '{1}'? Its {0} members will not be deleted.</value>
+    <comment>Address book Groups tab and Group Manager: the question before a group is deleted. {1} is its name; {0} is how many members it has. The contacts themselves are kept.</comment>
+  </data>
+  <data name="Groups_AddedMember" xml:space="preserve">
+    <value>Added {0} to {1}</value>
+    <comment>Address book and Group Manager: announced when a contact joins a group. {0} is the contact, as "Name &lt;address&gt;"; {1} is the group's name.</comment>
+  </data>
+  <data name="Groups_RemovedMember" xml:space="preserve">
+    <value>Removed {0} from {1}</value>
+    <comment>Address book and Group Manager: announced when a contact leaves a group. {0} is the contact, as "Name &lt;address&gt;"; {1} is the group's name.</comment>
+  </data>
+  <data name="Groups_NoMembers" xml:space="preserve">
+    <value>no members</value>
+    <comment>Address book and Group Manager, groups list: a group's member count when it has none. Follows the group's name (Groups_Display).</comment>
+  </data>
+  <data name="Groups_MemberCount_One" xml:space="preserve">
+    <value>{0} member</value>
+    <comment>Address book and Group Manager, groups list: a group's member count. Follows the group's name (Groups_Display).</comment>
+  </data>
+  <data name="Groups_MemberCount_Other" xml:space="preserve">
+    <value>{0} members</value>
+    <comment>Address book and Group Manager, groups list: a group's member count. Follows the group's name (Groups_Display).</comment>
+  </data>
+  <data name="Groups_MemberCountMissing_One" xml:space="preserve">
+    <value>{1} ({0} missing)</value>
+    <comment>Address book and Group Manager, groups list: a group's member count with the contacts that no longer exist. {1} is the member count (Groups_NoMembers, or Groups_MemberCount_One or _Other); {0} is how many are missing.</comment>
+  </data>
+  <data name="Groups_MemberCountMissing_Other" xml:space="preserve">
+    <value>{1} ({0} missing)</value>
+    <comment>Address book and Group Manager, groups list: a group's member count with the contacts that no longer exist. {1} is the member count (Groups_NoMembers, or Groups_MemberCount_One or _Other); {0} is how many are missing.</comment>
+  </data>
+  <data name="Groups_Display" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Address book and Group Manager, groups list: a group as shown and read. {0} is its name; {1} its member count. Change only the separator, if your language uses another.</comment>
+  </data>
+  <!-- PeopleSentToViewModel and RememberedPerson -->
+  <data name="PeopleSentTo_RowLabeled" xml:space="preserve">
+    <value>Name {0}, email {1}</value>
+    <comment>Address book, People I've Sent To list: what a screen reader reads for a person when Settings asks for field labels. {0} is the name; {1} the email address.</comment>
+  </data>
+  <data name="PeopleSentTo_RowLabeledNoName" xml:space="preserve">
+    <value>Email {0}</value>
+    <comment>Address book, People I've Sent To list: as PeopleSentTo_RowLabeled, for a person with no name. {0} is the email address.</comment>
+  </data>
+  <data name="PeopleSentTo_Row" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Address book, People I've Sent To list: what a screen reader reads for a person. {0} is the name; {1} the email address. Change only the separator, if your language uses another.</comment>
+  </data>
+  <data name="PeopleSentTo_RowLastSent" xml:space="preserve">
+    <value>{0}, last sent {1}</value>
+    <comment>Address book, People I've Sent To list: a person's row with when they were last sent to. {0} is the row so far (a name and address, or the address alone, with or without field labels); {1} is a date.</comment>
+  </data>
+  <data name="PeopleSentToVm_LoadFailed" xml:space="preserve">
+    <value>Couldn't load the people you've sent to. {0}</value>
+    <comment>Address book, People I've Sent To tab: shown above the list when it could not be read. {0} is the error, which may be in English.</comment>
+  </data>
+  <data name="PeopleSentToVm_NoticeOffEmpty" xml:space="preserve">
+    <value>Remembering is off, so no one is here. To have QuickMail remember the people you send to, turn on Remember people I send to in Settings, General, Composing.</value>
+    <comment>Address book, People I've Sent To tab: shown above an empty list when Settings has remembering off. Name the setting, tab and group as Settings shows them: Settings_RememberPeopleISendTo, Settings_Settings, Settings_General, Settings_Composing (without its underscore).</comment>
+  </data>
+  <data name="PeopleSentToVm_NoticeOff" xml:space="preserve">
+    <value>Remembering is off, so no one new is added. Turn on Remember people I send to in Settings, General, Composing.</value>
+    <comment>Address book, People I've Sent To tab: shown above the list when Settings has remembering off. Name the setting, tab and group as in PeopleSentToVm_NoticeOffEmpty.</comment>
+  </data>
+  <data name="PeopleSentToVm_NoticeEmpty" xml:space="preserve">
+    <value>No one yet. People you send to who aren't in your address book appear here.</value>
+    <comment>Address book, People I've Sent To tab: shown above the list while it is empty.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetPersonTitle" xml:space="preserve">
+    <value>Forget Person</value>
+    <comment>Address book, People I've Sent To tab: title of the box that asks before one person is forgotten. Use the words of AddressBook_CmdForgetPerson.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetPersonQuestion" xml:space="preserve">
+    <value>Forget {0}? They won't be suggested, and will be remembered again if you send to them.</value>
+    <comment>Address book, People I've Sent To tab: the question before one person is forgotten. {0} is their name or address.</comment>
+  </data>
+  <data name="PeopleSentToVm_CouldNotForget" xml:space="preserve">
+    <value>Couldn't forget {0}. {1}</value>
+    <comment>Address book, People I've Sent To tab: shown and announced when forgetting a person failed. {0} is their name or address; {1} is the error, which may be in English.</comment>
+  </data>
+  <data name="PeopleSentToVm_Forgot" xml:space="preserve">
+    <value>Forgot {0}.</value>
+    <comment>Address book, People I've Sent To tab: shown under the buttons after a person is forgotten. {0} is their name or address.</comment>
+  </data>
+  <data name="PeopleSentToVm_AlreadyForgotten" xml:space="preserve">
+    <value>{0} was already forgotten.</value>
+    <comment>Address book, People I've Sent To tab: shown when the person had already been forgotten elsewhere. {0} is their name or address.</comment>
+  </data>
+  <data name="PeopleSentToVm_CouldNotAdd" xml:space="preserve">
+    <value>Couldn't add {0} to your contacts. {1}</value>
+    <comment>Address book, People I've Sent To tab: shown and announced when saving a person as a contact failed. {0} is their name or address; {1} is the error, which may be in English.</comment>
+  </data>
+  <data name="PeopleSentToVm_AddedToContacts" xml:space="preserve">
+    <value>Added {0} to your contacts.</value>
+    <comment>Address book, People I've Sent To tab: shown after Save to Contacts. {0} is the person's name or address.</comment>
+  </data>
+  <data name="PeopleSentToVm_NoOneRemembered" xml:space="preserve">
+    <value>No one is remembered.</value>
+    <comment>Address book, People I've Sent To tab: shown and announced when Forget All finds no one to forget.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetEveryoneTitle" xml:space="preserve">
+    <value>Forget Everyone</value>
+    <comment>Address book, People I've Sent To tab: title of the box that asks before everyone is forgotten.</comment>
+  </data>
+  <data name="PeopleSentToVm_CouldNotForgetAll" xml:space="preserve">
+    <value>Couldn't forget the people you've sent to. {0}</value>
+    <comment>Address book, People I've Sent To tab: shown and announced when Forget All failed. {0} is the error, which may be in English.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgotPeople_One" xml:space="preserve">
+    <value>Forgot {0} person.</value>
+    <comment>Address book, People I've Sent To tab: shown and announced after Forget All. {0} is how many were forgotten.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgotPeople_Other" xml:space="preserve">
+    <value>Forgot {0} people.</value>
+    <comment>Address book, People I've Sent To tab: shown and announced after Forget All. {0} is how many were forgotten.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllEveryone" xml:space="preserve">
+    <value>Forget everyone QuickMail remembered sending to?</value>
+    <comment>Address book, People I've Sent To tab: the Forget All question when the list shows no one (everyone remembered is now a contact). Followed by PeopleSentToVm_ForgetAllAlso_One or _Other, then PeopleSentToVm_ForgetAllBookUnchanged.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllListed_One" xml:space="preserve">
+    <value>Forget the {0} person in this list?</value>
+    <comment>Address book, People I've Sent To tab: the Forget All question. {0} is how many people the list shows. Followed by PeopleSentToVm_ForgetAllAlso_One or _Other when there are more, then PeopleSentToVm_ForgetAllBookUnchanged.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllListed_Other" xml:space="preserve">
+    <value>Forget all {0} people in this list?</value>
+    <comment>Address book, People I've Sent To tab: the Forget All question. {0} is how many people the list shows. Followed by PeopleSentToVm_ForgetAllAlso_One or _Other when there are more, then PeopleSentToVm_ForgetAllBookUnchanged.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllAlso_One" xml:space="preserve">
+    <value>This also forgets {0} person who is in your address book; they stay in it.</value>
+    <comment>Address book, People I've Sent To tab: part of the Forget All question. {0} is how many remembered people are now contacts, and so not in the list. They stay in the address book.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllAlso_Other" xml:space="preserve">
+    <value>This also forgets {0} people who are in your address book; they stay in it.</value>
+    <comment>Address book, People I've Sent To tab: part of the Forget All question. {0} is how many remembered people are now contacts, and so not in the list. They stay in the address book.</comment>
+  </data>
+  <data name="PeopleSentToVm_ForgetAllBookUnchanged" xml:space="preserve">
+    <value>Your address book is not changed.</value>
+    <comment>Address book, People I've Sent To tab: the last sentence of the Forget All question.</comment>
+  </data>
+  <!-- GroupManagerWindow -->
+  <data name="GroupManager_Title" xml:space="preserve">
+    <value>Group Manager</value>
+    <comment>Group Manager window: window title.</comment>
+  </data>
+  <data name="GroupManager_WindowName" xml:space="preserve">
+    <value>Group Manager</value>
+    <comment>Group Manager window: screen reader name of the window. Use the same words as GroupManager_Title.</comment>
+  </data>
+  <data name="GroupManager_GroupsHeading" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Group Manager window: heading above the list of groups.</comment>
+  </data>
+  <data name="GroupManager_GroupsListName" xml:space="preserve">
+    <value>Groups</value>
+    <comment>Group Manager window: screen reader name of the list of groups. Use the words of GroupManager_GroupsHeading, the heading above it.</comment>
+  </data>
+  <data name="GroupManager_NewGroupNameBoxName" xml:space="preserve">
+    <value>New group name</value>
+    <comment>Group Manager window: screen reader name of the box under the groups list where a new group's name is typed. It has no visible label.</comment>
+  </data>
+  <data name="GroupManager_NewGroup" xml:space="preserve">
+    <value>_New group</value>
+    <comment>Group Manager window: button that creates a group with the name typed above it. The underscore marks the access key, which must be unique among these: New group, Rename, Delete.</comment>
+  </data>
+  <data name="GroupManager_NewGroupName" xml:space="preserve">
+    <value>New group</value>
+    <comment>Group Manager window: screen reader name of the New group button. The visible text is GroupManager_NewGroup; keep this a short label.</comment>
+  </data>
+  <data name="GroupManager_MembersOf" xml:space="preserve">
+    <value>Members of {0}</value>
+    <comment>Group Manager window: heading above the members list. {0} is the selected group's name.</comment>
+  </data>
+  <data name="GroupManager_MembersListName" xml:space="preserve">
+    <value>Group members</value>
+    <comment>Group Manager window: screen reader name of the members list.</comment>
+  </data>
+  <data name="GroupManager_NameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>Group Manager window: column heading in the members and contacts lists.</comment>
+  </data>
+  <data name="GroupManager_EmailColumn" xml:space="preserve">
+    <value>Email</value>
+    <comment>Group Manager window: column heading in the members and contacts lists.</comment>
+  </data>
+  <data name="GroupManager_AddMembers" xml:space="preserve">
+    <value>Add members</value>
+    <comment>Group Manager window: heading above the search box and list of contacts that can be added to the group.</comment>
+  </data>
+  <data name="GroupManager_SearchToAddName" xml:space="preserve">
+    <value>Search contacts to add</value>
+    <comment>Group Manager window: screen reader name of the search box under Add members. It has no visible label.</comment>
+  </data>
+  <data name="GroupManager_CandidatesName" xml:space="preserve">
+    <value>Contact candidates</value>
+    <comment>Group Manager window: screen reader name of the list of contacts that can be added; Enter adds or removes one.</comment>
+  </data>
+  <data name="GroupManager_Rename" xml:space="preserve">
+    <value>_Rename</value>
+    <comment>Group Manager window: button that renames the selected group to the name typed in the box. The underscore marks the access key, which must be unique among these: New group, Rename, Delete.</comment>
+  </data>
+  <data name="GroupManager_RenameName" xml:space="preserve">
+    <value>Rename group</value>
+    <comment>Group Manager window: screen reader name of the Rename button. The visible text is GroupManager_Rename; keep this a short label.</comment>
+  </data>
+  <data name="GroupManager_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Group Manager window: button that deletes the selected group. The underscore marks the access key, which must be unique among these: New group, Rename, Delete.</comment>
+  </data>
+  <data name="GroupManager_DeleteName" xml:space="preserve">
+    <value>Delete group</value>
+    <comment>Group Manager window: screen reader name of the Delete button. The visible text is GroupManager_Delete; keep this a short label.</comment>
+  </data>
+  <data name="GroupManager_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Group Manager window: button that closes the window. No access key: Escape is its key.</comment>
+  </data>
+  <data name="GroupManager_CloseName" xml:space="preserve">
+    <value>Close group manager</value>
+    <comment>Group Manager window: screen reader name of the Close button. The visible text is GroupManager_Close; keep this a short label. Name the window as GroupManager_Title does.</comment>
+  </data>
+  <data name="GroupManagerVm_GroupDeleted" xml:space="preserve">
+    <value>Group deleted</value>
+    <comment>Group Manager window: announced after a group is deleted.</comment>
+  </data>
 </root>

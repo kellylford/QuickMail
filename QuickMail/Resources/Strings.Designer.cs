@@ -1030,6 +1030,1221 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Add.
+        /// </summary>
+        public static string AddressBook_Add {
+            get {
+                return ResourceManager.GetString("AddressBook_Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add contact.
+        /// </summary>
+        public static string AddressBook_AddContactName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddContactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add all group members to Bcc.
+        /// </summary>
+        public static string AddressBook_AddGroupToBccName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddGroupToBccName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add all group members to Cc.
+        /// </summary>
+        public static string AddressBook_AddGroupToCcName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddGroupToCcName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add all group members to To.
+        /// </summary>
+        public static string AddressBook_AddGroupToToName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddGroupToToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add selected contact to:.
+        /// </summary>
+        public static string AddressBook_AddSelectedContactTo {
+            get {
+                return ResourceManager.GetString("AddressBook_AddSelectedContactTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add selected person to:.
+        /// </summary>
+        public static string AddressBook_AddSelectedPersonTo {
+            get {
+                return ResourceManager.GetString("AddressBook_AddSelectedPersonTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to Bcc field.
+        /// </summary>
+        public static string AddressBook_AddToBccName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddToBccName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to Cc field.
+        /// </summary>
+        public static string AddressBook_AddToCcName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddToCcName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to &quot;{0}&quot;.
+        /// </summary>
+        public static string AddressBook_AddToGroupMenu {
+            get {
+                return ResourceManager.GetString("AddressBook_AddToGroupMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to To field.
+        /// </summary>
+        public static string AddressBook_AddToToName {
+            get {
+                return ResourceManager.GetString("AddressBook_AddToToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Bcc.
+        /// </summary>
+        public static string AddressBook_Bcc {
+            get {
+                return ResourceManager.GetString("AddressBook_Bcc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string AddressBook_Cancel {
+            get {
+                return ResourceManager.GetString("AddressBook_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel edit.
+        /// </summary>
+        public static string AddressBook_CancelEditName {
+            get {
+                return ResourceManager.GetString("AddressBook_CancelEditName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cc.
+        /// </summary>
+        public static string AddressBook_Cc {
+            get {
+                return ResourceManager.GetString("AddressBook_Cc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string AddressBook_Close {
+            get {
+                return ResourceManager.GetString("AddressBook_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close address book.
+        /// </summary>
+        public static string AddressBook_CloseName {
+            get {
+                return ResourceManager.GetString("AddressBook_CloseName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Contact.
+        /// </summary>
+        public static string AddressBook_CmdAddContact {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdAddContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel Edit.
+        /// </summary>
+        public static string AddressBook_CmdCancelEdit {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdCancelEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete Group.
+        /// </summary>
+        public static string AddressBook_CmdDeleteGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdDeleteGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit Contact.
+        /// </summary>
+        public static string AddressBook_CmdEditContact {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdEditContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter Addresses by Account.
+        /// </summary>
+        public static string AddressBook_CmdFilterByAccount {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdFilterByAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find Mail From Contact.
+        /// </summary>
+        public static string AddressBook_CmdFindMailFrom {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdFindMailFrom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find Mail To Contact.
+        /// </summary>
+        public static string AddressBook_CmdFindMailTo {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdFindMailTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Groups Pane.
+        /// </summary>
+        public static string AddressBook_CmdFocusGroupsPane {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdFocusGroupsPane", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget Everyone I&apos;ve Sent To.
+        /// </summary>
+        public static string AddressBook_CmdForgetEveryone {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdForgetEveryone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget Person.
+        /// </summary>
+        public static string AddressBook_CmdForgetPerson {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdForgetPerson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Groups….
+        /// </summary>
+        public static string AddressBook_CmdManageGroups {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdManageGroups", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Group.
+        /// </summary>
+        public static string AddressBook_CmdNewGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdNewGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename Group.
+        /// </summary>
+        public static string AddressBook_CmdRenameGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdRenameGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Contact.
+        /// </summary>
+        public static string AddressBook_CmdSaveContact {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdSaveContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Person to Contacts.
+        /// </summary>
+        public static string AddressBook_CmdSavePersonToContacts {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdSavePersonToContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show People I&apos;ve Sent To.
+        /// </summary>
+        public static string AddressBook_CmdShowPeopleSentTo {
+            get {
+                return ResourceManager.GetString("AddressBook_CmdShowPeopleSentTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact actions.
+        /// </summary>
+        public static string AddressBook_ContactActionsName {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactActionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact email.
+        /// </summary>
+        public static string AddressBook_ContactEmailName {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactEmailName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts.
+        /// </summary>
+        public static string AddressBook_ContactListName {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact name.
+        /// </summary>
+        public static string AddressBook_ContactNameName {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contact selected..
+        /// </summary>
+        public static string AddressBook_ContactsSelected_One {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactsSelected_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contacts selected..
+        /// </summary>
+        public static string AddressBook_ContactsSelected_Other {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactsSelected_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts.
+        /// </summary>
+        public static string AddressBook_ContactsTab {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactsTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts tab.
+        /// </summary>
+        public static string AddressBook_ContactsTabAnnouncement {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactsTabAnnouncement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts.
+        /// </summary>
+        public static string AddressBook_ContactsTabName {
+            get {
+                return ResourceManager.GetString("AddressBook_ContactsTabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string AddressBook_Delete {
+            get {
+                return ResourceManager.GetString("AddressBook_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete selected contact.
+        /// </summary>
+        public static string AddressBook_DeleteContactName {
+            get {
+                return ResourceManager.GetString("AddressBook_DeleteContactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string AddressBook_DeleteGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_DeleteGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete selected group.
+        /// </summary>
+        public static string AddressBook_DeleteGroupName {
+            get {
+                return ResourceManager.GetString("AddressBook_DeleteGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Edit.
+        /// </summary>
+        public static string AddressBook_Edit {
+            get {
+                return ResourceManager.GetString("AddressBook_Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit contact.
+        /// </summary>
+        public static string AddressBook_EditContactName {
+            get {
+                return ResourceManager.GetString("AddressBook_EditContactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Email:.
+        /// </summary>
+        public static string AddressBook_EmailLabel {
+            get {
+                return ResourceManager.GetString("AddressBook_EmailLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Filter: {0}.
+        /// </summary>
+        public static string AddressBook_FilterButton {
+            get {
+                return ResourceManager.GetString("AddressBook_FilterButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter addresses.
+        /// </summary>
+        public static string AddressBook_FilterMenuName {
+            get {
+                return ResourceManager.GetString("AddressBook_FilterMenuName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find mail _from this contact.
+        /// </summary>
+        public static string AddressBook_FindMailFromMenu {
+            get {
+                return ResourceManager.GetString("AddressBook_FindMailFromMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find mail _to this contact.
+        /// </summary>
+        public static string AddressBook_FindMailToMenu {
+            get {
+                return ResourceManager.GetString("AddressBook_FindMailToMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Forget.
+        /// </summary>
+        public static string AddressBook_Forget {
+            get {
+                return ResourceManager.GetString("AddressBook_Forget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget _All….
+        /// </summary>
+        public static string AddressBook_ForgetAll {
+            get {
+                return ResourceManager.GetString("AddressBook_ForgetAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget everyone.
+        /// </summary>
+        public static string AddressBook_ForgetAllName {
+            get {
+                return ResourceManager.GetString("AddressBook_ForgetAllName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget selected person.
+        /// </summary>
+        public static string AddressBook_ForgetName {
+            get {
+                return ResourceManager.GetString("AddressBook_ForgetName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Bcc.
+        /// </summary>
+        public static string AddressBook_GroupBcc {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupBcc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cc.
+        /// </summary>
+        public static string AddressBook_GroupCc {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupCc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group members.
+        /// </summary>
+        public static string AddressBook_GroupMembersName {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupMembersName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name:.
+        /// </summary>
+        public static string AddressBook_GroupNameLabel {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupNameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group name.
+        /// </summary>
+        public static string AddressBook_GroupNameName {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupNameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string AddressBook_GroupsHeading {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string AddressBook_GroupsListName {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupsListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string AddressBook_GroupsTab {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupsTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups tab.
+        /// </summary>
+        public static string AddressBook_GroupsTabAnnouncement {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupsTabAnnouncement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string AddressBook_GroupsTabName {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupsTabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _To.
+        /// </summary>
+        public static string AddressBook_GroupTo {
+            get {
+                return ResourceManager.GetString("AddressBook_GroupTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert all into:.
+        /// </summary>
+        public static string AddressBook_InsertAllInto {
+            get {
+                return ResourceManager.GetString("AddressBook_InsertAllInto", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Manage….
+        /// </summary>
+        public static string AddressBook_Manage {
+            get {
+                return ResourceManager.GetString("AddressBook_Manage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Group Manager.
+        /// </summary>
+        public static string AddressBook_ManageName {
+            get {
+                return ResourceManager.GetString("AddressBook_ManageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Members of {0}.
+        /// </summary>
+        public static string AddressBook_MembersOf {
+            get {
+                return ResourceManager.GetString("AddressBook_MembersOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Name:.
+        /// </summary>
+        public static string AddressBook_NameLabel {
+            get {
+                return ResourceManager.GetString("AddressBook_NameLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New.
+        /// </summary>
+        public static string AddressBook_NewGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_NewGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type a new group name and press Enter. Press Escape to cancel..
+        /// </summary>
+        public static string AddressBook_NewGroupHint {
+            get {
+                return ResourceManager.GetString("AddressBook_NewGroupHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New group.
+        /// </summary>
+        public static string AddressBook_NewGroupName {
+            get {
+                return ResourceManager.GetString("AddressBook_NewGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No groups — create one on the Groups tab.
+        /// </summary>
+        public static string AddressBook_NoGroupsMenu {
+            get {
+                return ResourceManager.GetString("AddressBook_NoGroupsMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rename.
+        /// </summary>
+        public static string AddressBook_RenameGroup {
+            get {
+                return ResourceManager.GetString("AddressBook_RenameGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename &quot;{0}&quot;. Type a new name and press Enter. Press Escape to cancel..
+        /// </summary>
+        public static string AddressBook_RenameGroupHint {
+            get {
+                return ResourceManager.GetString("AddressBook_RenameGroupHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename selected group.
+        /// </summary>
+        public static string AddressBook_RenameGroupName {
+            get {
+                return ResourceManager.GetString("AddressBook_RenameGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string AddressBook_Save {
+            get {
+                return ResourceManager.GetString("AddressBook_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save contact.
+        /// </summary>
+        public static string AddressBook_SaveContactName {
+            get {
+                return ResourceManager.GetString("AddressBook_SaveContactName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save to Contacts.
+        /// </summary>
+        public static string AddressBook_SaveToContacts {
+            get {
+                return ResourceManager.GetString("AddressBook_SaveToContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save selected person to contacts.
+        /// </summary>
+        public static string AddressBook_SaveToContactsName {
+            get {
+                return ResourceManager.GetString("AddressBook_SaveToContactsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search contacts.
+        /// </summary>
+        public static string AddressBook_SearchContactsName {
+            get {
+                return ResourceManager.GetString("AddressBook_SearchContactsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Bcc.
+        /// </summary>
+        public static string AddressBook_SentToBcc {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToBcc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cc.
+        /// </summary>
+        public static string AddressBook_SentToCc {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToCc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to People I&apos;ve sent to.
+        /// </summary>
+        public static string AddressBook_SentToListName {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to People I&apos;ve Sent To.
+        /// </summary>
+        public static string AddressBook_SentToTab {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to People I&apos;ve Sent To.
+        /// </summary>
+        public static string AddressBook_SentToTabName {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToTabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _To.
+        /// </summary>
+        public static string AddressBook_SentToTo {
+            get {
+                return ResourceManager.GetString("AddressBook_SentToTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync _Now.
+        /// </summary>
+        public static string AddressBook_SyncNow {
+            get {
+                return ResourceManager.GetString("AddressBook_SyncNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sync contacts now.
+        /// </summary>
+        public static string AddressBook_SyncNowName {
+            get {
+                return ResourceManager.GetString("AddressBook_SyncNowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address Book.
+        /// </summary>
+        public static string AddressBook_Title {
+            get {
+                return ResourceManager.GetString("AddressBook_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _To.
+        /// </summary>
+        public static string AddressBook_To {
+            get {
+                return ResourceManager.GetString("AddressBook_To", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address Book.
+        /// </summary>
+        public static string AddressBook_WindowName {
+            get {
+                return ResourceManager.GetString("AddressBook_WindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add contact.
+        /// </summary>
+        public static string AddressBookVm_AddContact {
+            get {
+                return ResourceManager.GetString("AddressBookVm_AddContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} added.
+        /// </summary>
+        public static string AddressBookVm_Added {
+            get {
+                return ResourceManager.GetString("AddressBookVm_Added", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} added. Filter reset to all accounts..
+        /// </summary>
+        public static string AddressBookVm_AddedFilterReset {
+            get {
+                return ResourceManager.GetString("AddressBookVm_AddedFilterReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All accounts.
+        /// </summary>
+        public static string AddressBookVm_AllAccounts {
+            get {
+                return ResourceManager.GetString("AddressBookVm_AllAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm Delete.
+        /// </summary>
+        public static string AddressBookVm_ConfirmDeleteTitle {
+            get {
+                return ResourceManager.GetString("AddressBookVm_ConfirmDeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts synced, {0} total..
+        /// </summary>
+        public static string AddressBookVm_ContactsSynced_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_ContactsSynced_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contacts synced, {0} total..
+        /// </summary>
+        public static string AddressBookVm_ContactsSynced_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_ContactsSynced_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete {1}?.
+        /// </summary>
+        public static string AddressBookVm_DeleteContacts_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_DeleteContacts_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete {0} contacts?.
+        /// </summary>
+        public static string AddressBookVm_DeleteContacts_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_DeleteContacts_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} selected contact is synced from an account and read-only, so it will be kept..
+        /// </summary>
+        public static string AddressBookVm_DeleteKeepsSynced_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_DeleteKeepsSynced_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} selected contacts are synced from an account and read-only, so they will be kept..
+        /// </summary>
+        public static string AddressBookVm_DeleteKeepsSynced_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_DeleteKeepsSynced_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit cancelled.
+        /// </summary>
+        public static string AddressBookVm_EditCancelled {
+            get {
+                return ResourceManager.GetString("AddressBookVm_EditCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit {0}.
+        /// </summary>
+        public static string AddressBookVm_EditContact {
+            get {
+                return ResourceManager.GetString("AddressBookVm_EditContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email address is already used by another contact.
+        /// </summary>
+        public static string AddressBookVm_EmailInUse {
+            get {
+                return ResourceManager.GetString("AddressBookVm_EmailInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email address required.
+        /// </summary>
+        public static string AddressBookVm_EmailRequired {
+            get {
+                return ResourceManager.GetString("AddressBookVm_EmailRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Filter: {0}.
+        /// </summary>
+        public static string AddressBookVm_FilterName {
+            get {
+                return ResourceManager.GetString("AddressBookVm_FilterName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} contact.
+        /// </summary>
+        public static string AddressBookVm_FilterResult_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_FilterResult_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} contacts.
+        /// </summary>
+        public static string AddressBookVm_FilterResult_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_FilterResult_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group &apos;{0}&apos; deleted.
+        /// </summary>
+        public static string AddressBookVm_GroupDeleted {
+            get {
+                return ResourceManager.GetString("AddressBookVm_GroupDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} member..
+        /// </summary>
+        public static string AddressBookVm_GroupMemberCount_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_GroupMemberCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, {0} members..
+        /// </summary>
+        public static string AddressBookVm_GroupMemberCount_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_GroupMemberCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inserted {0} address from group &apos;{1}&apos;.
+        /// </summary>
+        public static string AddressBookVm_InsertedFromGroup_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_InsertedFromGroup_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inserted {0} addresses from group &apos;{1}&apos;.
+        /// </summary>
+        public static string AddressBookVm_InsertedFromGroup_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_InsertedFromGroup_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local address book.
+        /// </summary>
+        public static string AddressBookVm_LocalAddressBook {
+            get {
+                return ResourceManager.GetString("AddressBookVm_LocalAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contact is missing and was skipped..
+        /// </summary>
+        public static string AddressBookVm_MissingSkipped_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_MissingSkipped_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} contacts are missing and were skipped..
+        /// </summary>
+        public static string AddressBookVm_MissingSkipped_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_MissingSkipped_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No accounts are set up to sync contacts..
+        /// </summary>
+        public static string AddressBookVm_NoSyncAccounts {
+            get {
+                return ResourceManager.GetString("AddressBookVm_NoSyncAccounts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}, {2}.
+        /// </summary>
+        public static string AddressBookVm_Row {
+            get {
+                return ResourceManager.GetString("AddressBookVm_Row", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name {0}, email {1}, account {2}.
+        /// </summary>
+        public static string AddressBookVm_RowLabeled {
+            get {
+                return ResourceManager.GetString("AddressBookVm_RowLabeled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email {0}, account {1}.
+        /// </summary>
+        public static string AddressBookVm_RowLabeledNoName {
+            get {
+                return ResourceManager.GetString("AddressBookVm_RowLabeledNoName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}.
+        /// </summary>
+        public static string AddressBookVm_RowNoName {
+            get {
+                return ResourceManager.GetString("AddressBookVm_RowNoName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} is synced from an account. Synced contacts are read-only and can&apos;t be deleted here..
+        /// </summary>
+        public static string AddressBookVm_SyncedCannotDelete_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncedCannotDelete_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All {0} selected contacts are synced from an account. Synced contacts are read-only and can&apos;t be deleted here..
+        /// </summary>
+        public static string AddressBookVm_SyncedCannotDelete_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncedCannotDelete_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Synced contact.
+        /// </summary>
+        public static string AddressBookVm_SyncedContact {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncedContact", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} synced contact was not deleted. Synced contacts are read-only..
+        /// </summary>
+        public static string AddressBookVm_SyncedNotDeleted_One {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncedNotDeleted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} synced contacts were not deleted. Synced contacts are read-only..
+        /// </summary>
+        public static string AddressBookVm_SyncedNotDeleted_Other {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncedNotDeleted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact sync failed: {0}.
+        /// </summary>
+        public static string AddressBookVm_SyncFailed {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Syncing contacts….
+        /// </summary>
+        public static string AddressBookVm_SyncingContacts {
+            get {
+                return ResourceManager.GetString("AddressBookVm_SyncingContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} updated.
+        /// </summary>
+        public static string AddressBookVm_Updated {
+            get {
+                return ResourceManager.GetString("AddressBookVm_Updated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Commands_CategoryAccount {
@@ -1152,6 +2367,330 @@ namespace QuickMail.Resources {
         public static string Common_Cancel {
             get {
                 return ResourceManager.GetString("Common_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add members.
+        /// </summary>
+        public static string GroupManager_AddMembers {
+            get {
+                return ResourceManager.GetString("GroupManager_AddMembers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Contact candidates.
+        /// </summary>
+        public static string GroupManager_CandidatesName {
+            get {
+                return ResourceManager.GetString("GroupManager_CandidatesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string GroupManager_Close {
+            get {
+                return ResourceManager.GetString("GroupManager_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close group manager.
+        /// </summary>
+        public static string GroupManager_CloseName {
+            get {
+                return ResourceManager.GetString("GroupManager_CloseName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string GroupManager_Delete {
+            get {
+                return ResourceManager.GetString("GroupManager_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete group.
+        /// </summary>
+        public static string GroupManager_DeleteName {
+            get {
+                return ResourceManager.GetString("GroupManager_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email.
+        /// </summary>
+        public static string GroupManager_EmailColumn {
+            get {
+                return ResourceManager.GetString("GroupManager_EmailColumn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string GroupManager_GroupsHeading {
+            get {
+                return ResourceManager.GetString("GroupManager_GroupsHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Groups.
+        /// </summary>
+        public static string GroupManager_GroupsListName {
+            get {
+                return ResourceManager.GetString("GroupManager_GroupsListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group members.
+        /// </summary>
+        public static string GroupManager_MembersListName {
+            get {
+                return ResourceManager.GetString("GroupManager_MembersListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Members of {0}.
+        /// </summary>
+        public static string GroupManager_MembersOf {
+            get {
+                return ResourceManager.GetString("GroupManager_MembersOf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name.
+        /// </summary>
+        public static string GroupManager_NameColumn {
+            get {
+                return ResourceManager.GetString("GroupManager_NameColumn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New group.
+        /// </summary>
+        public static string GroupManager_NewGroup {
+            get {
+                return ResourceManager.GetString("GroupManager_NewGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New group.
+        /// </summary>
+        public static string GroupManager_NewGroupName {
+            get {
+                return ResourceManager.GetString("GroupManager_NewGroupName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New group name.
+        /// </summary>
+        public static string GroupManager_NewGroupNameBoxName {
+            get {
+                return ResourceManager.GetString("GroupManager_NewGroupNameBoxName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rename.
+        /// </summary>
+        public static string GroupManager_Rename {
+            get {
+                return ResourceManager.GetString("GroupManager_Rename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename group.
+        /// </summary>
+        public static string GroupManager_RenameName {
+            get {
+                return ResourceManager.GetString("GroupManager_RenameName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search contacts to add.
+        /// </summary>
+        public static string GroupManager_SearchToAddName {
+            get {
+                return ResourceManager.GetString("GroupManager_SearchToAddName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group Manager.
+        /// </summary>
+        public static string GroupManager_Title {
+            get {
+                return ResourceManager.GetString("GroupManager_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group Manager.
+        /// </summary>
+        public static string GroupManager_WindowName {
+            get {
+                return ResourceManager.GetString("GroupManager_WindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group deleted.
+        /// </summary>
+        public static string GroupManagerVm_GroupDeleted {
+            get {
+                return ResourceManager.GetString("GroupManagerVm_GroupDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added {0} to {1}.
+        /// </summary>
+        public static string Groups_AddedMember {
+            get {
+                return ResourceManager.GetString("Groups_AddedMember", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm.
+        /// </summary>
+        public static string Groups_ConfirmTitle {
+            get {
+                return ResourceManager.GetString("Groups_ConfirmTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Group &apos;{0}&apos; created.
+        /// </summary>
+        public static string Groups_Created {
+            get {
+                return ResourceManager.GetString("Groups_Created", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete group &apos;{0}&apos;? It is empty..
+        /// </summary>
+        public static string Groups_DeleteEmpty {
+            get {
+                return ResourceManager.GetString("Groups_DeleteEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete group &apos;{1}&apos;? Its {0} member will not be deleted..
+        /// </summary>
+        public static string Groups_DeleteWithMembers_One {
+            get {
+                return ResourceManager.GetString("Groups_DeleteWithMembers_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete group &apos;{1}&apos;? Its {0} members will not be deleted..
+        /// </summary>
+        public static string Groups_DeleteWithMembers_Other {
+            get {
+                return ResourceManager.GetString("Groups_DeleteWithMembers_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}.
+        /// </summary>
+        public static string Groups_Display {
+            get {
+                return ResourceManager.GetString("Groups_Display", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} member.
+        /// </summary>
+        public static string Groups_MemberCount_One {
+            get {
+                return ResourceManager.GetString("Groups_MemberCount_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} members.
+        /// </summary>
+        public static string Groups_MemberCount_Other {
+            get {
+                return ResourceManager.GetString("Groups_MemberCount_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} ({0} missing).
+        /// </summary>
+        public static string Groups_MemberCountMissing_One {
+            get {
+                return ResourceManager.GetString("Groups_MemberCountMissing_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1} ({0} missing).
+        /// </summary>
+        public static string Groups_MemberCountMissing_Other {
+            get {
+                return ResourceManager.GetString("Groups_MemberCountMissing_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A group named &apos;{0}&apos; already exists. Choose a different name..
+        /// </summary>
+        public static string Groups_NameExists {
+            get {
+                return ResourceManager.GetString("Groups_NameExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no members.
+        /// </summary>
+        public static string Groups_NoMembers {
+            get {
+                return ResourceManager.GetString("Groups_NoMembers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removed {0} from {1}.
+        /// </summary>
+        public static string Groups_RemovedMember {
+            get {
+                return ResourceManager.GetString("Groups_RemovedMember", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Renamed group to &apos;{0}&apos;.
+        /// </summary>
+        public static string Groups_Renamed {
+            get {
+                return ResourceManager.GetString("Groups_Renamed", resourceCulture);
             }
         }
         
@@ -12474,6 +14013,240 @@ namespace QuickMail.Resources {
         public static string MainWindow_ZA {
             get {
                 return ResourceManager.GetString("MainWindow_ZA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}.
+        /// </summary>
+        public static string PeopleSentTo_Row {
+            get {
+                return ResourceManager.GetString("PeopleSentTo_Row", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name {0}, email {1}.
+        /// </summary>
+        public static string PeopleSentTo_RowLabeled {
+            get {
+                return ResourceManager.GetString("PeopleSentTo_RowLabeled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email {0}.
+        /// </summary>
+        public static string PeopleSentTo_RowLabeledNoName {
+            get {
+                return ResourceManager.GetString("PeopleSentTo_RowLabeledNoName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, last sent {1}.
+        /// </summary>
+        public static string PeopleSentTo_RowLastSent {
+            get {
+                return ResourceManager.GetString("PeopleSentTo_RowLastSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added {0} to your contacts..
+        /// </summary>
+        public static string PeopleSentToVm_AddedToContacts {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_AddedToContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was already forgotten..
+        /// </summary>
+        public static string PeopleSentToVm_AlreadyForgotten {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_AlreadyForgotten", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t add {0} to your contacts. {1}.
+        /// </summary>
+        public static string PeopleSentToVm_CouldNotAdd {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_CouldNotAdd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t forget {0}. {1}.
+        /// </summary>
+        public static string PeopleSentToVm_CouldNotForget {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_CouldNotForget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t forget the people you&apos;ve sent to. {0}.
+        /// </summary>
+        public static string PeopleSentToVm_CouldNotForgetAll {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_CouldNotForgetAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This also forgets {0} person who is in your address book; they stay in it..
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllAlso_One {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllAlso_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This also forgets {0} people who are in your address book; they stay in it..
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllAlso_Other {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllAlso_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your address book is not changed..
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllBookUnchanged {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllBookUnchanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget everyone QuickMail remembered sending to?.
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllEveryone {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllEveryone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget the {0} person in this list?.
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllListed_One {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllListed_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget all {0} people in this list?.
+        /// </summary>
+        public static string PeopleSentToVm_ForgetAllListed_Other {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetAllListed_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget Everyone.
+        /// </summary>
+        public static string PeopleSentToVm_ForgetEveryoneTitle {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetEveryoneTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget {0}? They won&apos;t be suggested, and will be remembered again if you send to them..
+        /// </summary>
+        public static string PeopleSentToVm_ForgetPersonQuestion {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetPersonQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget Person.
+        /// </summary>
+        public static string PeopleSentToVm_ForgetPersonTitle {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgetPersonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forgot {0}..
+        /// </summary>
+        public static string PeopleSentToVm_Forgot {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_Forgot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forgot {0} person..
+        /// </summary>
+        public static string PeopleSentToVm_ForgotPeople_One {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgotPeople_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forgot {0} people..
+        /// </summary>
+        public static string PeopleSentToVm_ForgotPeople_Other {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_ForgotPeople_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t load the people you&apos;ve sent to. {0}.
+        /// </summary>
+        public static string PeopleSentToVm_LoadFailed {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_LoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No one is remembered..
+        /// </summary>
+        public static string PeopleSentToVm_NoOneRemembered {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_NoOneRemembered", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No one yet. People you send to who aren&apos;t in your address book appear here..
+        /// </summary>
+        public static string PeopleSentToVm_NoticeEmpty {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_NoticeEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remembering is off, so no one new is added. Turn on Remember people I send to in Settings, General, Composing..
+        /// </summary>
+        public static string PeopleSentToVm_NoticeOff {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_NoticeOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remembering is off, so no one is here. To have QuickMail remember the people you send to, turn on Remember people I send to in Settings, General, Composing..
+        /// </summary>
+        public static string PeopleSentToVm_NoticeOffEmpty {
+            get {
+                return ResourceManager.GetString("PeopleSentToVm_NoticeOffEmpty", resourceCulture);
             }
         }
         
