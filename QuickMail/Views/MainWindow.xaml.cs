@@ -1864,7 +1864,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "mail.print", category: "Mail", title: "Print…",
             execute: async () => await PrintSelectedMessageAsync(),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control,
-            isAvailable: CanPrint));
+            isAvailable: () => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget()));
 
         // ── Calendar list commands (T/Enter while the calendar list has focus) ──
         // F5 is not registered separately here: MainViewModel.RefreshAsync (mail.refresh)
@@ -3486,9 +3486,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private bool CanActOnSelectionOutsideCalendar() => _vm.CanActOnSelection() && !CalendarHasFocus;
 
     /// <summary>Print is one message: a group header's newest, or a selection of one.</summary>
-    private bool HasOnePrintTarget() => SelectedGroupTarget() is not null || GetSelectedMessages().Count <= 1;
-
-    private bool CanPrint() => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget();
+    private bool HasOnePrintTarget() =>
+        SelectedGroupTarget() is not null || GetSelectedMessages().Count <= 1;
 
     /// <summary>Recomputes what the menus' Print item shows as available, as a menu opens.</summary>
     private void RefreshPrintTarget() => _vm.HasPrintTarget = _vm.HasMessageTarget && HasOnePrintTarget();

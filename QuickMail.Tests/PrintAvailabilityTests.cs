@@ -24,8 +24,7 @@ public class PrintAvailabilityTests
     public void ThePaletteOffersPrintOnlyForOneMessage()
     {
         var source = AppSource("Views", "MainWindow.xaml.cs");
-        Assert.Contains("private bool CanPrint() => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget();", source, StringComparison.Ordinal);
-        Assert.Contains("isAvailable: CanPrint));", source, StringComparison.Ordinal);
+        Assert.Contains("isAvailable: () => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget()));", source, StringComparison.Ordinal);
         Assert.Contains("SelectedGroupTarget() is not null || GetSelectedMessages().Count <= 1", source, StringComparison.Ordinal);
     }
 
