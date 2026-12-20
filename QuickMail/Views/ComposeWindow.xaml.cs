@@ -676,6 +676,18 @@ public partial class ComposeWindow : Window
             return;
         }
 
+        // F6 / Shift+F6: move between the header fields, the formatting toolbar, the body and the
+        // bottom row (#1304). A focus-only navigation key, hardcoded like the main window's. Both
+        // bodies are WPF text boxes, so the key reaches this preview handler from inside them and
+        // needs no relay. An open menu keeps the key.
+        if (e.Key == Key.F6 && Keyboard.FocusedElement is not MenuItem
+            && (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            CycleFocusStop(forward: Keyboard.Modifiers == ModifierKeys.None);
+            e.Handled = true;
+            return;
+        }
+
         // Ctrl+Enter: send the message (secondary shortcut alongside Alt+S)
         if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -1891,6 +1903,107 @@ public partial class ComposeWindow : Window
             BodyBox.Focus();
     }
 
+    // ── F6 focus cycle (#1304) ───────────────────────────────────────────────
+
+    /// <summary>
+    /// Moves focus to the next F6 stop (the previous one with <paramref name="forward"/> false),
+    /// skipping the formatting toolbar outside HTML mode and any stop that cannot take focus.
+    /// </summary>
+    internal void CycleFocusStop(bool forward)
+    {
+        var current = CurrentFocusStop();
+        var toolbarShown = FormattingToolbarTray.IsVisible;
+        var stop = current;
+        // At most one try per stop: a stop with nothing focusable is passed over, not landed on.
+        for (var i = 0; i < 4; i++)
+        {
+            var next = ComposeFocusCycle.Next(stop, forward, toolbarShown);
+            if (next == current || FocusStop(next)) return;
+            stop = next;
+        }
+    }
+
+    /// <summary>The F6 stop holding focus, or null when focus is in none of them (a menu, say).</summary>
+    internal ComposeFocusStop? CurrentFocusStop()
+    {
+        // Keyboard focus, which the window always has when F6 is pressed (focus in one of its popups
+        // counts). The window's own record of its focused element is read only when it has none,
+        // which happens in the tests that drive a window that is not active.
+        var focused = (IsKeyboardFocusWithin ? Keyboard.FocusedElement : FocusManager.GetFocusedElement(this))
+            as DependencyObject;
+        return FocusStopOf(focused);
+    }
+
+    /// <summary>The F6 stop <paramref name="focused"/> belongs to, or null for none.</summary>
+    internal ComposeFocusStop? FocusStopOf(DependencyObject? focused)
+    {
+        // An open drop-down's items live in a popup, outside the box's visual tree.
+        if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is { } box)
+            focused = box;
+        if (focused is not Visual visual) return null;
+
+        bool In(Visual container) => ReferenceEquals(container, visual) || container.IsAncestorOf(visual);
+
+        // The toolbar is its own focus scope, which also takes in the items moved to its overflow
+        // popup when the window is narrow, outside the tray's visual tree.
+        if (In(FormattingToolbarTray) || ReferenceEquals(FocusManager.GetFocusScope(focused), FormattingToolbar))
+            return ComposeFocusStop.Toolbar;
+        if (In(BodyBox) || In(RichBodyBox)) return ComposeFocusStop.Body;
+        if (In(BottomRow)) return ComposeFocusStop.Buttons;
+        // The address suggestions open in a popup, outside the form's visual tree.
+        if (In(FormGrid) || In(SuggestionList)) return ComposeFocusStop.Header;
+        return null;
+    }
+
+    /// <summary>Puts focus on <paramref name="stop"/>; false when nothing there could take it.</summary>
+    private bool FocusStop(ComposeFocusStop stop)
+    {
+        // Whether Focus() moved keyboard focus is not the test: in a window that is not active it
+        // moves only logical focus and returns false. A visible, enabled, focusable target is.
+        var target = FocusTarget(stop);
+        if (target == null) return false;
+        if (ReferenceEquals(target, ToBox)) ToBox.FocusInput();
+        else target.Focus();
+        return true;
+    }
+
+    private UIElement? FocusTarget(ComposeFocusStop stop)
+    {
+        static bool Usable(UIElement e) => e.IsVisible && e.IsEnabled && e.Focusable;
+
+        switch (stop)
+        {
+            case ComposeFocusStop.Header:
+                // The first field in Tab order: From, or To when From can't take focus. The address
+                // box itself is not focusable; FocusInput puts focus in its text field.
+                return Usable(FromCombo) ? FromCombo : ToBox.IsVisible ? ToBox : null;
+
+            case ComposeFocusStop.Toolbar:
+                if (!FormattingToolbarTray.IsVisible) return null;
+                // The item last used on the toolbar (the toolbar's focus scope remembers it), or its
+                // first. F6 out of the open Paragraph style list leaves the scope remembering that
+                // list's item, in a popup that is closed now: go back to its box. (After Enter in the
+                // list the scope remembers the box itself.) Measured with real keys in
+                // RealKeysBackToTheToolbarAfterTheStyleListLandOnTheBox.
+                var last = FocusManager.GetFocusedElement(FormattingToolbar) as DependencyObject;
+                if (last is ComboBoxItem listItem && ItemsControl.ItemsControlFromItemContainer(listItem) is ComboBox box)
+                    last = box;
+                if (last is UIElement remembered && Usable(remembered))
+                    return remembered;
+                return FormattingToolbar.Items.OfType<Control>().FirstOrDefault(Usable);
+
+            case ComposeFocusStop.Body:
+                UIElement editor = _vm.CurrentMode == ComposeMode.Html ? RichBodyBox : BodyBox;
+                return editor;
+
+            case ComposeFocusStop.Buttons:
+                // The first in Tab order: Send, then the other buttons, then the Compose mode box.
+                return (UIElement?)BottomButtons.Children.OfType<Button>().FirstOrDefault(Usable)
+                       ?? (Usable(ModeSelector) ? ModeSelector : null);
+        }
+        return null;
+    }
+
     /// <summary>Reacts to a mode change: swaps editors, toolbar, fonts, and announces.</summary>
     private void ApplyComposeMode()
     {
@@ -2457,23 +2570,35 @@ public partial class ComposeWindow : Window
     // then the user is back in the text, as with the toolbar buttons. Escape in the
     // open list, or leaving the box, puts it back to the style at the caret.
 
+    // The arrow rule for every toolbar item is ComposeToolbarArrow.Decide (Helpers/).
+    private void FormattingToolbar_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // The toolbar item the key was sent to. An open list's items are in a popup: map one to its box.
+        var focused = e.OriginalSource as DependencyObject;
+        if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is ComboBox owner)
+            focused = owner;
+        if (focused is not UIElement element || !ReferenceEquals(FocusManager.GetFocusScope(element), FormattingToolbar))
+            return;
+        var combo = element as ComboBox;
+
+        switch (ComposeToolbarArrow.Decide(e.Key, Keyboard.Modifiers, combo != null, combo?.IsDropDownOpen == true))
+        {
+            case ToolbarArrowAction.MoveLeft:
+            case ToolbarArrowAction.MoveRight:
+                var moved = element.MoveFocus(new TraversalRequest(
+                    e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+                // When nothing moved, a button gets the key back for WPF's own handling. The box
+                // keeps it taken, so a Left or Right still can't change its style.
+                e.Handled = moved || combo != null;
+                return;
+            case ToolbarArrowAction.Ignore:
+                e.Handled = true;
+                return;
+        }
+    }
+
     private void ParagraphStyleCombo_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Left and Right on the closed box move along the toolbar, as they do from every button
-        // and as in a native toolbar with a combo box; Up, Down and Alt+Down still choose a style
-        // or open the list. A closed ComboBox would otherwise take them as selection changes and
-        // the buttons after it could not be reached with the arrows. In the open list they are
-        // left to the ComboBox.
-        if (!ParagraphStyleCombo.IsDropDownOpen
-            && (e.Key == Key.Left || e.Key == Key.Right)
-            && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            ParagraphStyleCombo.MoveFocus(new TraversalRequest(
-                e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
-            return;
-        }
-
         if (e.Key == Key.Escape && ParagraphStyleCombo.IsDropDownOpen)
             _paragraphStyleCancelled = true;
         else if (e.Key == Key.Return && !ParagraphStyleCombo.IsDropDownOpen && Keyboard.Modifiers == ModifierKeys.None)
