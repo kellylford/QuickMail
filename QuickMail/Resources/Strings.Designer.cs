@@ -2371,6 +2371,2796 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _Add Attachments….
+        /// </summary>
+        public static string Compose_AddAttachmentsMenu {
+            get {
+                return ResourceManager.GetString("Compose_AddAttachmentsMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Attachments.
+        /// </summary>
+        public static string Compose_AddAttachmentsTitle {
+            get {
+                return ResourceManager.GetString("Compose_AddAttachmentsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Added {0} to address book..
+        /// </summary>
+        public static string Compose_AddedToAddressBook {
+            get {
+                return ResourceManager.GetString("Compose_AddedToAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Files….
+        /// </summary>
+        public static string Compose_AddFilesButton {
+            get {
+                return ResourceManager.GetString("Compose_AddFilesButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Address Book….
+        /// </summary>
+        public static string Compose_AddressBookMenu {
+            get {
+                return ResourceManager.GetString("Compose_AddressBookMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} addresses.
+        /// </summary>
+        public static string Compose_AddressCount {
+            get {
+                return ResourceManager.GetString("Compose_AddressCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All valid..
+        /// </summary>
+        public static string Compose_AddressesAllValid {
+            get {
+                return ResourceManager.GetString("Compose_AddressesAllValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} address checked..
+        /// </summary>
+        public static string Compose_AddressesChecked_One {
+            get {
+                return ResourceManager.GetString("Compose_AddressesChecked_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} addresses checked..
+        /// </summary>
+        public static string Compose_AddressesChecked_Other {
+            get {
+                return ResourceManager.GetString("Compose_AddressesChecked_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} resolved from contacts..
+        /// </summary>
+        public static string Compose_AddressesResolved {
+            get {
+                return ResourceManager.GetString("Compose_AddressesResolved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} unrecognized..
+        /// </summary>
+        public static string Compose_AddressesUnrecognized {
+            get {
+                return ResourceManager.GetString("Compose_AddressesUnrecognized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All files.
+        /// </summary>
+        public static string Compose_AllFilesType {
+            get {
+                return ResourceManager.GetString("Compose_AllFilesType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is already in your address book..
+        /// </summary>
+        public static string Compose_AlreadyInAddressBook {
+            get {
+                return ResourceManager.GetString("Compose_AlreadyInAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Announce Formatting.
+        /// </summary>
+        public static string Compose_AnnounceFormattingMenu {
+            get {
+                return ResourceManager.GetString("Compose_AnnounceFormattingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attachments.
+        /// </summary>
+        public static string Compose_AttachmentsName {
+            get {
+                return ResourceManager.GetString("Compose_AttachmentsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures can go in the message body only in Markdown or HTML mode. Attach the picture as a file instead?.
+        /// </summary>
+        public static string Compose_AttachPictureInstead {
+            get {
+                return ResourceManager.GetString("Compose_AttachPictureInstead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bcc.
+        /// </summary>
+        public static string Compose_BccField {
+            get {
+                return ResourceManager.GetString("Compose_BccField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bcc:.
+        /// </summary>
+        public static string Compose_BccLabel {
+            get {
+                return ResourceManager.GetString("Compose_BccLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message body.
+        /// </summary>
+        public static string Compose_BodyName {
+            get {
+                return ResourceManager.GetString("Compose_BodyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to B.
+        /// </summary>
+        public static string Compose_BoldButton {
+            get {
+                return ResourceManager.GetString("Compose_BoldButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Bold.
+        /// </summary>
+        public static string Compose_BoldMenu {
+            get {
+                return ResourceManager.GetString("Compose_BoldMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold.
+        /// </summary>
+        public static string Compose_BoldName {
+            get {
+                return ResourceManager.GetString("Compose_BoldName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold.
+        /// </summary>
+        public static string Compose_BoldTip {
+            get {
+                return ResourceManager.GetString("Compose_BoldTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to • List.
+        /// </summary>
+        public static string Compose_BulletListButton {
+            get {
+                return ResourceManager.GetString("Compose_BulletListButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bu_llet List.
+        /// </summary>
+        public static string Compose_BulletListMenu {
+            get {
+                return ResourceManager.GetString("Compose_BulletListMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet list.
+        /// </summary>
+        public static string Compose_BulletListName {
+            get {
+                return ResourceManager.GetString("Compose_BulletListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet List.
+        /// </summary>
+        public static string Compose_BulletListTip {
+            get {
+                return ResourceManager.GetString("Compose_BulletListTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Cancel.
+        /// </summary>
+        public static string Compose_CancelButton {
+            get {
+                return ResourceManager.GetString("Compose_CancelButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cc.
+        /// </summary>
+        public static string Compose_CcField {
+            get {
+                return ResourceManager.GetString("Compose_CcField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cc:.
+        /// </summary>
+        public static string Compose_CcLabel {
+            get {
+                return ResourceManager.GetString("Compose_CcLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chec_k Addresses.
+        /// </summary>
+        public static string Compose_CheckAddressesMenu {
+            get {
+                return ResourceManager.GetString("Compose_CheckAddressesMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check _Spelling….
+        /// </summary>
+        public static string Compose_CheckSpellingMenu {
+            get {
+                return ResourceManager.GetString("Compose_CheckSpellingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear.
+        /// </summary>
+        public static string Compose_ClearButton {
+            get {
+                return ResourceManager.GetString("Compose_ClearButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Clear Formatting.
+        /// </summary>
+        public static string Compose_ClearFormattingMenu {
+            get {
+                return ResourceManager.GetString("Compose_ClearFormattingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Formatting.
+        /// </summary>
+        public static string Compose_ClearTip {
+            get {
+                return ResourceManager.GetString("Compose_ClearTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Close.
+        /// </summary>
+        public static string Compose_CloseMenu {
+            get {
+                return ResourceManager.GetString("Compose_CloseMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add Attachments….
+        /// </summary>
+        public static string Compose_CmdAddAttachments {
+            get {
+                return ResourceManager.GetString("Compose_CmdAddAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address Book.
+        /// </summary>
+        public static string Compose_CmdAddressBook {
+            get {
+                return ResourceManager.GetString("Compose_CmdAddressBook", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce Last Auto-Save.
+        /// </summary>
+        public static string Compose_CmdAnnounceAutoSave {
+            get {
+                return ResourceManager.GetString("Compose_CmdAnnounceAutoSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold.
+        /// </summary>
+        public static string Compose_CmdBold {
+            get {
+                return ResourceManager.GetString("Compose_CmdBold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet List.
+        /// </summary>
+        public static string Compose_CmdBulletList {
+            get {
+                return ResourceManager.GetString("Compose_CmdBulletList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel / Close.
+        /// </summary>
+        public static string Compose_CmdCancel {
+            get {
+                return ResourceManager.GetString("Compose_CmdCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check Addresses.
+        /// </summary>
+        public static string Compose_CmdCheckAddresses {
+            get {
+                return ResourceManager.GetString("Compose_CmdCheckAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check Spelling….
+        /// </summary>
+        public static string Compose_CmdCheckSpelling {
+            get {
+                return ResourceManager.GetString("Compose_CmdCheckSpelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Formatting.
+        /// </summary>
+        public static string Compose_CmdClearFormatting {
+            get {
+                return ResourceManager.GetString("Compose_CmdClearFormatting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Attachment List.
+        /// </summary>
+        public static string Compose_CmdFocusAttachments {
+            get {
+                return ResourceManager.GetString("Compose_CmdFocusAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Focus Message Body.
+        /// </summary>
+        public static string Compose_CmdFocusBody {
+            get {
+                return ResourceManager.GetString("Compose_CmdFocusBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading {0}.
+        /// </summary>
+        public static string Compose_CmdHeading {
+            get {
+                return ResourceManager.GetString("Compose_CmdHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch to HTML Mode.
+        /// </summary>
+        public static string Compose_CmdHtml {
+            get {
+                return ResourceManager.GetString("Compose_CmdHtml", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image Properties….
+        /// </summary>
+        public static string Compose_CmdImageProperties {
+            get {
+                return ResourceManager.GetString("Compose_CmdImageProperties", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Image….
+        /// </summary>
+        public static string Compose_CmdInsertImage {
+            get {
+                return ResourceManager.GetString("Compose_CmdInsertImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Link….
+        /// </summary>
+        public static string Compose_CmdInsertLink {
+            get {
+                return ResourceManager.GetString("Compose_CmdInsertLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Link from the Message Body.
+        /// </summary>
+        public static string Compose_CmdInsertLinkFromBody {
+            get {
+                return ResourceManager.GetString("Compose_CmdInsertLinkFromBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Template….
+        /// </summary>
+        public static string Compose_CmdInsertTemplate {
+            get {
+                return ResourceManager.GetString("Compose_CmdInsertTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic.
+        /// </summary>
+        public static string Compose_CmdItalic {
+            get {
+                return ResourceManager.GetString("Compose_CmdItalic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch to Markdown Mode.
+        /// </summary>
+        public static string Compose_CmdMarkdown {
+            get {
+                return ResourceManager.GetString("Compose_CmdMarkdown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Misspelling.
+        /// </summary>
+        public static string Compose_CmdNextMisspelling {
+            get {
+                return ResourceManager.GetString("Compose_CmdNextMisspelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Normal Text.
+        /// </summary>
+        public static string Compose_CmdNormalText {
+            get {
+                return ResourceManager.GetString("Compose_CmdNormalText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered List.
+        /// </summary>
+        public static string Compose_CmdNumberedList {
+            get {
+                return ResourceManager.GetString("Compose_CmdNumberedList", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Preview.
+        /// </summary>
+        public static string Compose_CmdOpenPreview {
+            get {
+                return ResourceManager.GetString("Compose_CmdOpenPreview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch to Plain Text Mode.
+        /// </summary>
+        public static string Compose_CmdPlainText {
+            get {
+                return ResourceManager.GetString("Compose_CmdPlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Misspelling.
+        /// </summary>
+        public static string Compose_CmdPreviousMisspelling {
+            get {
+                return ResourceManager.GetString("Compose_CmdPreviousMisspelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Announce Formatting State.
+        /// </summary>
+        public static string Compose_CmdQueryFormatting {
+            get {
+                return ResourceManager.GetString("Compose_CmdQueryFormatting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote.
+        /// </summary>
+        public static string Compose_CmdQuote {
+            get {
+                return ResourceManager.GetString("Compose_CmdQuote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat Spelling Announcement.
+        /// </summary>
+        public static string Compose_CmdRepeatSpelling {
+            get {
+                return ResourceManager.GetString("Compose_CmdRepeatSpelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save as Template.
+        /// </summary>
+        public static string Compose_CmdSaveAsTemplate {
+            get {
+                return ResourceManager.GetString("Compose_CmdSaveAsTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Draft.
+        /// </summary>
+        public static string Compose_CmdSaveDraft {
+            get {
+                return ResourceManager.GetString("Compose_CmdSaveDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send Message.
+        /// </summary>
+        public static string Compose_CmdSend {
+            get {
+                return ResourceManager.GetString("Compose_CmdSend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Formatting….
+        /// </summary>
+        public static string Compose_CmdShowFormatting {
+            get {
+                return ResourceManager.GetString("Compose_CmdShowFormatting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Strikethrough.
+        /// </summary>
+        public static string Compose_CmdStrikethrough {
+            get {
+                return ResourceManager.GetString("Compose_CmdStrikethrough", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Spelling Announcements.
+        /// </summary>
+        public static string Compose_CmdToggleSpelling {
+            get {
+                return ResourceManager.GetString("Compose_CmdToggleSpelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline.
+        /// </summary>
+        public static string Compose_CmdUnderline {
+            get {
+                return ResourceManager.GetString("Compose_CmdUnderline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Command _Palette….
+        /// </summary>
+        public static string Compose_CommandPaletteMenu {
+            get {
+                return ResourceManager.GetString("Compose_CommandPaletteMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Copy.
+        /// </summary>
+        public static string Compose_CopyMenu {
+            get {
+                return ResourceManager.GetString("Compose_CopyMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not read {0}..
+        /// </summary>
+        public static string Compose_CouldNotRead {
+            get {
+                return ResourceManager.GetString("Compose_CouldNotRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not shrink {0}. It was not inserted.
+        /// </summary>
+        public static string Compose_CouldNotShrink {
+            get {
+                return ResourceManager.GetString("Compose_CouldNotShrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+A.
+        /// </summary>
+        public static string Compose_CtrlAKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlAKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+C.
+        /// </summary>
+        public static string Compose_CtrlCKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlCKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+P.
+        /// </summary>
+        public static string Compose_CtrlShiftPKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlShiftPKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+V.
+        /// </summary>
+        public static string Compose_CtrlVKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlVKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+X.
+        /// </summary>
+        public static string Compose_CtrlXKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlXKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Y.
+        /// </summary>
+        public static string Compose_CtrlYKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlYKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Z.
+        /// </summary>
+        public static string Compose_CtrlZKeys {
+            get {
+                return ResourceManager.GetString("Compose_CtrlZKeys", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cu_t.
+        /// </summary>
+        public static string Compose_CutMenu {
+            get {
+                return ResourceManager.GetString("Compose_CutMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decorative image inserted.
+        /// </summary>
+        public static string Compose_DecorativeImageInserted {
+            get {
+                return ResourceManager.GetString("Compose_DecorativeImageInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Description changed.
+        /// </summary>
+        public static string Compose_DescriptionChanged {
+            get {
+                return ResourceManager.GetString("Compose_DescriptionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Edit.
+        /// </summary>
+        public static string Compose_EditMenu {
+            get {
+                return ResourceManager.GetString("Compose_EditMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _File.
+        /// </summary>
+        public static string Compose_FileMenu {
+            get {
+                return ResourceManager.GetString("Compose_FileMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} file attached.
+        /// </summary>
+        public static string Compose_FilesAttached_One {
+            get {
+                return ResourceManager.GetString("Compose_FilesAttached_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} files attached.
+        /// </summary>
+        public static string Compose_FilesAttached_Other {
+            get {
+                return ResourceManager.GetString("Compose_FilesAttached_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to F_ormat.
+        /// </summary>
+        public static string Compose_FormatMenu {
+            get {
+                return ResourceManager.GetString("Compose_FormatMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting commands require Markdown or HTML mode..
+        /// </summary>
+        public static string Compose_FormattingNeedsRichMode {
+            get {
+                return ResourceManager.GetString("Compose_FormattingNeedsRichMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting.
+        /// </summary>
+        public static string Compose_FormattingToolbarName {
+            get {
+                return ResourceManager.GetString("Compose_FormattingToolbarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} used as From address.
+        /// </summary>
+        public static string Compose_FromAccountUsed {
+            get {
+                return ResourceManager.GetString("Compose_FromAccountUsed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose which account to send from.
+        /// </summary>
+        public static string Compose_FromHelp {
+            get {
+                return ResourceManager.GetString("Compose_FromHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fro_m:.
+        /// </summary>
+        public static string Compose_FromLabel {
+            get {
+                return ResourceManager.GetString("Compose_FromLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From account.
+        /// </summary>
+        public static string Compose_FromName {
+            get {
+                return ResourceManager.GetString("Compose_FromName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _1.
+        /// </summary>
+        public static string Compose_Heading1Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading1Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _2.
+        /// </summary>
+        public static string Compose_Heading2Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading2Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _3.
+        /// </summary>
+        public static string Compose_Heading3Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading3Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _4.
+        /// </summary>
+        public static string Compose_Heading4Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading4Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _5.
+        /// </summary>
+        public static string Compose_Heading5Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading5Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading _6.
+        /// </summary>
+        public static string Compose_Heading6Menu {
+            get {
+                return ResourceManager.GetString("Compose_Heading6Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _HTML.
+        /// </summary>
+        public static string Compose_HtmlMenu {
+            get {
+                return ResourceManager.GetString("Compose_HtmlMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image.
+        /// </summary>
+        public static string Compose_ImageButton {
+            get {
+                return ResourceManager.GetString("Compose_ImageButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is too large to put in a message..
+        /// </summary>
+        public static string Compose_ImageFileTooLarge {
+            get {
+                return ResourceManager.GetString("Compose_ImageFileTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That image is no longer in the message.
+        /// </summary>
+        public static string Compose_ImageGone {
+            get {
+                return ResourceManager.GetString("Compose_ImageGone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image inserted.
+        /// </summary>
+        public static string Compose_ImageInserted {
+            get {
+                return ResourceManager.GetString("Compose_ImageInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Image….
+        /// </summary>
+        public static string Compose_ImageMenu {
+            get {
+                return ResourceManager.GetString("Compose_ImageMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image _Properties….
+        /// </summary>
+        public static string Compose_ImagePropertiesMenu {
+            get {
+                return ResourceManager.GetString("Compose_ImagePropertiesMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image removed.
+        /// </summary>
+        public static string Compose_ImageRemoved {
+            get {
+                return ResourceManager.GetString("Compose_ImageRemoved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Image.
+        /// </summary>
+        public static string Compose_ImageTip {
+            get {
+                return ResourceManager.GetString("Compose_ImageTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} has too many pixels to put in a message..
+        /// </summary>
+        public static string Compose_ImageTooManyPixels {
+            get {
+                return ResourceManager.GetString("Compose_ImageTooManyPixels", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Image.
+        /// </summary>
+        public static string Compose_InsertImageTitle {
+            get {
+                return ResourceManager.GetString("Compose_InsertImageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Insert.
+        /// </summary>
+        public static string Compose_InsertMenu {
+            get {
+                return ResourceManager.GetString("Compose_InsertMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Template….
+        /// </summary>
+        public static string Compose_InsertTemplateButton {
+            get {
+                return ResourceManager.GetString("Compose_InsertTemplateButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Insert Template….
+        /// </summary>
+        public static string Compose_InsertTemplateMenu {
+            get {
+                return ResourceManager.GetString("Compose_InsertTemplateMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to I.
+        /// </summary>
+        public static string Compose_ItalicButton {
+            get {
+                return ResourceManager.GetString("Compose_ItalicButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Italic.
+        /// </summary>
+        public static string Compose_ItalicMenu {
+            get {
+                return ResourceManager.GetString("Compose_ItalicMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic.
+        /// </summary>
+        public static string Compose_ItalicName {
+            get {
+                return ResourceManager.GetString("Compose_ItalicName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic.
+        /// </summary>
+        public static string Compose_ItalicTip {
+            get {
+                return ResourceManager.GetString("Compose_ItalicTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link.
+        /// </summary>
+        public static string Compose_LinkButton {
+            get {
+                return ResourceManager.GetString("Compose_LinkButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Link….
+        /// </summary>
+        public static string Compose_LinkMenu {
+            get {
+                return ResourceManager.GetString("Compose_LinkMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insert Link.
+        /// </summary>
+        public static string Compose_LinkTip {
+            get {
+                return ResourceManager.GetString("Compose_LinkTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Markdown.
+        /// </summary>
+        public static string Compose_MarkdownMenu {
+            get {
+                return ResourceManager.GetString("Compose_MarkdownMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Marked as decorative.
+        /// </summary>
+        public static string Compose_MarkedDecorative {
+            get {
+                return ResourceManager.GetString("Compose_MarkedDecorative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Misspelling: {0}..
+        /// </summary>
+        public static string Compose_Misspelling {
+            get {
+                return ResourceManager.GetString("Compose_Misspelling", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Misspelling: {0}. {1}..
+        /// </summary>
+        public static string Compose_MisspellingWithSuggestions {
+            get {
+                return ResourceManager.GetString("Compose_MisspellingWithSuggestions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to HTML.
+        /// </summary>
+        public static string Compose_ModeHtml {
+            get {
+                return ResourceManager.GetString("Compose_ModeHtml", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Markdown.
+        /// </summary>
+        public static string Compose_ModeMarkdown {
+            get {
+                return ResourceManager.GetString("Compose_ModeMarkdown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Plain Text.
+        /// </summary>
+        public static string Compose_ModePlainText {
+            get {
+                return ResourceManager.GetString("Compose_ModePlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compose mode.
+        /// </summary>
+        public static string Compose_ModeSelectorName {
+            get {
+                return ResourceManager.GetString("Compose_ModeSelectorName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Next Misspelling.
+        /// </summary>
+        public static string Compose_NextMisspellingMenu {
+            get {
+                return ResourceManager.GetString("Compose_NextMisspellingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No addresses to check..
+        /// </summary>
+        public static string Compose_NoAddressesToCheck {
+            get {
+                return ResourceManager.GetString("Compose_NoAddressesToCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No attachments..
+        /// </summary>
+        public static string Compose_NoAttachments {
+            get {
+                return ResourceManager.GetString("Compose_NoAttachments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No image at the cursor.
+        /// </summary>
+        public static string Compose_NoImageAtCursor {
+            get {
+                return ResourceManager.GetString("Compose_NoImageAtCursor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No misspelling at the cursor..
+        /// </summary>
+        public static string Compose_NoMisspellingAtCursor {
+            get {
+                return ResourceManager.GetString("Compose_NoMisspellingAtCursor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No misspellings found..
+        /// </summary>
+        public static string Compose_NoMisspellingsFound {
+            get {
+                return ResourceManager.GetString("Compose_NoMisspellingsFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Normal Text.
+        /// </summary>
+        public static string Compose_NormalTextMenu {
+            get {
+                return ResourceManager.GetString("Compose_NormalTextMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not a picture QuickMail can read..
+        /// </summary>
+        public static string Compose_NotAPicture {
+            get {
+                return ResourceManager.GetString("Compose_NotAPicture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not auto-saved yet..
+        /// </summary>
+        public static string Compose_NotAutoSavedYet {
+            get {
+                return ResourceManager.GetString("Compose_NotAutoSavedYet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing replaced, the text has changed..
+        /// </summary>
+        public static string Compose_NothingReplaced {
+            get {
+                return ResourceManager.GetString("Compose_NothingReplaced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1. List.
+        /// </summary>
+        public static string Compose_NumberedListButton {
+            get {
+                return ResourceManager.GetString("Compose_NumberedListButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Numbered List.
+        /// </summary>
+        public static string Compose_NumberedListMenu {
+            get {
+                return ResourceManager.GetString("Compose_NumberedListMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered list.
+        /// </summary>
+        public static string Compose_NumberedListName {
+            get {
+                return ResourceManager.GetString("Compose_NumberedListName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered List.
+        /// </summary>
+        public static string Compose_NumberedListTip {
+            get {
+                return ResourceManager.GetString("Compose_NumberedListTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Open.
+        /// </summary>
+        public static string Compose_OpenAttachmentMenu {
+            get {
+                return ResourceManager.GetString("Compose_OpenAttachmentMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Paragraph Style.
+        /// </summary>
+        public static string Compose_ParagraphStyleMenu {
+            get {
+                return ResourceManager.GetString("Compose_ParagraphStyleMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paragraph style.
+        /// </summary>
+        public static string Compose_ParagraphStyleName {
+            get {
+                return ResourceManager.GetString("Compose_ParagraphStyleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paragraph style (Ctrl+Alt+0 to 6, Ctrl+Shift+9).
+        /// </summary>
+        public static string Compose_ParagraphStyleTip {
+            get {
+                return ResourceManager.GetString("Compose_ParagraphStyleTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pasted picture.
+        /// </summary>
+        public static string Compose_PastedPicture {
+            get {
+                return ResourceManager.GetString("Compose_PastedPicture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Paste.
+        /// </summary>
+        public static string Compose_PasteMenu {
+            get {
+                return ResourceManager.GetString("Compose_PasteMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Picture.
+        /// </summary>
+        public static string Compose_Picture {
+            get {
+                return ResourceManager.GetString("Compose_Picture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures cannot be copied or cut yet. To move a picture, remove it and insert it again.
+        /// </summary>
+        public static string Compose_PicturesCannotBeCopied {
+            get {
+                return ResourceManager.GetString("Compose_PicturesCannotBeCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures.
+        /// </summary>
+        public static string Compose_PicturesFileType {
+            get {
+                return ResourceManager.GetString("Compose_PicturesFileType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Picture, {0} by {1} pixels.
+        /// </summary>
+        public static string Compose_PictureSize {
+            get {
+                return ResourceManager.GetString("Compose_PictureSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1} by {2} pixels.
+        /// </summary>
+        public static string Compose_PictureSizeFor {
+            get {
+                return ResourceManager.GetString("Compose_PictureSizeFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Plain Text.
+        /// </summary>
+        public static string Compose_PlainTextMenu {
+            get {
+                return ResourceManager.GetString("Compose_PlainTextMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pre_view.
+        /// </summary>
+        public static string Compose_PreviewMenu {
+            get {
+                return ResourceManager.GetString("Compose_PreviewMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open preview.
+        /// </summary>
+        public static string Compose_PreviewName {
+            get {
+                return ResourceManager.GetString("Compose_PreviewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pre_vious Misspelling.
+        /// </summary>
+        public static string Compose_PreviousMisspellingMenu {
+            get {
+                return ResourceManager.GetString("Compose_PreviousMisspellingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Quote.
+        /// </summary>
+        public static string Compose_QuoteMenu {
+            get {
+                return ResourceManager.GetString("Compose_QuoteMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Redo.
+        /// </summary>
+        public static string Compose_RedoMenu {
+            get {
+                return ResourceManager.GetString("Compose_RedoMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Remove.
+        /// </summary>
+        public static string Compose_RemoveAttachmentMenu {
+            get {
+                return ResourceManager.GetString("Compose_RemoveAttachmentMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replaced with {0}..
+        /// </summary>
+        public static string Compose_ReplacedWith {
+            get {
+                return ResourceManager.GetString("Compose_ReplacedWith", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save as Template.
+        /// </summary>
+        public static string Compose_SaveAsTemplateButton {
+            get {
+                return ResourceManager.GetString("Compose_SaveAsTemplateButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save as _Template.
+        /// </summary>
+        public static string Compose_SaveAsTemplateMenu {
+            get {
+                return ResourceManager.GetString("Compose_SaveAsTemplateMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Draft.
+        /// </summary>
+        public static string Compose_SaveDraftButton {
+            get {
+                return ResourceManager.GetString("Compose_SaveDraftButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _Draft.
+        /// </summary>
+        public static string Compose_SaveDraftMenu {
+            get {
+                return ResourceManager.GetString("Compose_SaveDraftMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you want to save this message as a draft before closing?.
+        /// </summary>
+        public static string Compose_SaveDraftQuestion {
+            get {
+                return ResourceManager.GetString("Compose_SaveDraftQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save Draft?.
+        /// </summary>
+        public static string Compose_SaveDraftQuestionTitle {
+            get {
+                return ResourceManager.GetString("Compose_SaveDraftQuestionTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select _All.
+        /// </summary>
+        public static string Compose_SelectAllMenu {
+            get {
+                return ResourceManager.GetString("Compose_SelectAllMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send.
+        /// </summary>
+        public static string Compose_SendButton {
+            get {
+                return ResourceManager.GetString("Compose_SendButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Send.
+        /// </summary>
+        public static string Compose_SendMenu {
+            get {
+                return ResourceManager.GetString("Compose_SendMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send status.
+        /// </summary>
+        public static string Compose_SendStatusName {
+            get {
+                return ResourceManager.GetString("Compose_SendStatusName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sho_w Formatting….
+        /// </summary>
+        public static string Compose_ShowFormattingMenu {
+            get {
+                return ResourceManager.GetString("Compose_ShowFormattingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spell checking is off for this message. Press Ctrl+F7 to check spelling..
+        /// </summary>
+        public static string Compose_SpellCheckingOff {
+            get {
+                return ResourceManager.GetString("Compose_SpellCheckingOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling announcements while navigating off..
+        /// </summary>
+        public static string Compose_SpellingAnnouncementsOff {
+            get {
+                return ResourceManager.GetString("Compose_SpellingAnnouncementsOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling announcements while navigating on..
+        /// </summary>
+        public static string Compose_SpellingAnnouncementsOn {
+            get {
+                return ResourceManager.GetString("Compose_SpellingAnnouncementsOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling.
+        /// </summary>
+        public static string Compose_SpellingTitle {
+            get {
+                return ResourceManager.GetString("Compose_SpellingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S.
+        /// </summary>
+        public static string Compose_StrikethroughButton {
+            get {
+                return ResourceManager.GetString("Compose_StrikethroughButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Strikethrough.
+        /// </summary>
+        public static string Compose_StrikethroughMenu {
+            get {
+                return ResourceManager.GetString("Compose_StrikethroughMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Strikethrough.
+        /// </summary>
+        public static string Compose_StrikethroughName {
+            get {
+                return ResourceManager.GetString("Compose_StrikethroughName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Strikethrough.
+        /// </summary>
+        public static string Compose_StrikethroughTip {
+            get {
+                return ResourceManager.GetString("Compose_StrikethroughTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 1.
+        /// </summary>
+        public static string Compose_StyleHeading1 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading1", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 2.
+        /// </summary>
+        public static string Compose_StyleHeading2 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 3.
+        /// </summary>
+        public static string Compose_StyleHeading3 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading3", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 4.
+        /// </summary>
+        public static string Compose_StyleHeading4 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading4", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 5.
+        /// </summary>
+        public static string Compose_StyleHeading5 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading5", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading 6.
+        /// </summary>
+        public static string Compose_StyleHeading6 {
+            get {
+                return ResourceManager.GetString("Compose_StyleHeading6", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to S_ubject:.
+        /// </summary>
+        public static string Compose_SubjectLabel {
+            get {
+                return ResourceManager.GetString("Compose_SubjectLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Subject.
+        /// </summary>
+        public static string Compose_SubjectName {
+            get {
+                return ResourceManager.GetString("Compose_SubjectName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address suggestions.
+        /// </summary>
+        public static string Compose_SuggestionsName {
+            get {
+                return ResourceManager.GetString("Compose_SuggestionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switched to HTML mode..
+        /// </summary>
+        public static string Compose_SwitchedToHtml {
+            get {
+                return ResourceManager.GetString("Compose_SwitchedToHtml", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switched to Markdown mode..
+        /// </summary>
+        public static string Compose_SwitchedToMarkdown {
+            get {
+                return ResourceManager.GetString("Compose_SwitchedToMarkdown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switched to Plain Text mode..
+        /// </summary>
+        public static string Compose_SwitchedToPlainText {
+            get {
+                return ResourceManager.GetString("Compose_SwitchedToPlainText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string Compose_ToField {
+            get {
+                return ResourceManager.GetString("Compose_ToField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Toggle Spelling Announcements.
+        /// </summary>
+        public static string Compose_ToggleSpellingMenu {
+            get {
+                return ResourceManager.GetString("Compose_ToggleSpellingMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type an address and press comma, semicolon, or Tab to add it. Arrow keys navigate between addresses. Delete removes the focused address..
+        /// </summary>
+        public static string Compose_ToHelp {
+            get {
+                return ResourceManager.GetString("Compose_ToHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To:.
+        /// </summary>
+        public static string Compose_ToLabel {
+            get {
+                return ResourceManager.GetString("Compose_ToLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Tools.
+        /// </summary>
+        public static string Compose_ToolsMenu {
+            get {
+                return ResourceManager.GetString("Compose_ToolsMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to U.
+        /// </summary>
+        public static string Compose_UnderlineButton {
+            get {
+                return ResourceManager.GetString("Compose_UnderlineButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Underline.
+        /// </summary>
+        public static string Compose_UnderlineMenu {
+            get {
+                return ResourceManager.GetString("Compose_UnderlineMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline.
+        /// </summary>
+        public static string Compose_UnderlineName {
+            get {
+                return ResourceManager.GetString("Compose_UnderlineName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline.
+        /// </summary>
+        public static string Compose_UnderlineTip {
+            get {
+                return ResourceManager.GetString("Compose_UnderlineTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Undo.
+        /// </summary>
+        public static string Compose_UndoMenu {
+            get {
+                return ResourceManager.GetString("Compose_UndoMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _View.
+        /// </summary>
+        public static string Compose_ViewMenu {
+            get {
+                return ResourceManager.GetString("Compose_ViewMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to Address _Book.
+        /// </summary>
+        public static string ComposeAddress_AddToAddressBookMenu {
+            get {
+                return ResourceManager.GetString("ComposeAddress_AddToAddressBookMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy _Address.
+        /// </summary>
+        public static string ComposeAddress_CopyMenu {
+            get {
+                return ResourceManager.GetString("ComposeAddress_CopyMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn&apos;t add the members of group &apos;{0}&apos;..
+        /// </summary>
+        public static string ComposeAddress_CouldNotAddGroup {
+            get {
+                return ResourceManager.GetString("ComposeAddress_CouldNotAddGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} address from group &apos;{1}&apos; added in {2} field.
+        /// </summary>
+        public static string ComposeAddress_GroupInserted_One {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupInserted_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} addresses from group &apos;{1}&apos; added in {2} field.
+        /// </summary>
+        public static string ComposeAddress_GroupInserted_Other {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupInserted_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} member — group.
+        /// </summary>
+        public static string ComposeAddress_GroupMembers_One {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupMembers_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} members — group.
+        /// </summary>
+        public static string ComposeAddress_GroupMembers_Other {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupMembers_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, group, {0} member.
+        /// </summary>
+        public static string ComposeAddress_GroupName_One {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupName_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {1}, group, {0} members.
+        /// </summary>
+        public static string ComposeAddress_GroupName_Other {
+            get {
+                return ResourceManager.GetString("ComposeAddress_GroupName_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} added in {1} field.
+        /// </summary>
+        public static string ComposeAddress_Inserted {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Inserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Remove.
+        /// </summary>
+        public static string ComposeAddress_RemoveMenu {
+            get {
+                return ResourceManager.GetString("ComposeAddress_RemoveMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} address selected..
+        /// </summary>
+        public static string ComposeAddress_Selected_One {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Selected_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} addresses selected..
+        /// </summary>
+        public static string ComposeAddress_Selected_Other {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Selected_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} — sent to before.
+        /// </summary>
+        public static string ComposeAddress_SentToBefore {
+            get {
+                return ResourceManager.GetString("ComposeAddress_SentToBefore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} suggestion.
+        /// </summary>
+        public static string ComposeAddress_Suggestions_One {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Suggestions_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} suggestions.
+        /// </summary>
+        public static string ComposeAddress_Suggestions_Other {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Suggestions_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unrecognized: {0}.
+        /// </summary>
+        public static string ComposeAddress_Unrecognized {
+            get {
+                return ResourceManager.GetString("ComposeAddress_Unrecognized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold mixed.
+        /// </summary>
+        public static string ComposeFormat_BoldMixed {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BoldMixed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold off.
+        /// </summary>
+        public static string ComposeFormat_BoldOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BoldOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bold on.
+        /// </summary>
+        public static string ComposeFormat_BoldOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BoldOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet list item.
+        /// </summary>
+        public static string ComposeFormat_BulletListItem {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BulletListItem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet list off.
+        /// </summary>
+        public static string ComposeFormat_BulletListOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BulletListOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bullet list on.
+        /// </summary>
+        public static string ComposeFormat_BulletListOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_BulletListOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code block.
+        /// </summary>
+        public static string ComposeFormat_CodeBlock {
+            get {
+                return ResourceManager.GetString("ComposeFormat_CodeBlock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code off.
+        /// </summary>
+        public static string ComposeFormat_CodeOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_CodeOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code on.
+        /// </summary>
+        public static string ComposeFormat_CodeOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_CodeOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting cleared.
+        /// </summary>
+        public static string ComposeFormat_FormattingCleared {
+            get {
+                return ResourceManager.GetString("ComposeFormat_FormattingCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Heading {0}.
+        /// </summary>
+        public static string ComposeFormat_Heading {
+            get {
+                return ResourceManager.GetString("ComposeFormat_Heading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image, {0}.
+        /// </summary>
+        public static string ComposeFormat_ImageWithAlt {
+            get {
+                return ResourceManager.GetString("ComposeFormat_ImageWithAlt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, quote.
+        /// </summary>
+        public static string ComposeFormat_InQuote {
+            get {
+                return ResourceManager.GetString("ComposeFormat_InQuote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, quote level {1}.
+        /// </summary>
+        public static string ComposeFormat_InQuoteLevel {
+            get {
+                return ResourceManager.GetString("ComposeFormat_InQuoteLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic mixed.
+        /// </summary>
+        public static string ComposeFormat_ItalicMixed {
+            get {
+                return ResourceManager.GetString("ComposeFormat_ItalicMixed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic off.
+        /// </summary>
+        public static string ComposeFormat_ItalicOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_ItalicOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Italic on.
+        /// </summary>
+        public static string ComposeFormat_ItalicOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_ItalicOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link.
+        /// </summary>
+        public static string ComposeFormat_Link {
+            get {
+                return ResourceManager.GetString("ComposeFormat_Link", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link, {0}.
+        /// </summary>
+        public static string ComposeFormat_LinkAddress {
+            get {
+                return ResourceManager.GetString("ComposeFormat_LinkAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link inserted.
+        /// </summary>
+        public static string ComposeFormat_LinkInserted {
+            get {
+                return ResourceManager.GetString("ComposeFormat_LinkInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, level {1}.
+        /// </summary>
+        public static string ComposeFormat_ListItemLevel {
+            get {
+                return ResourceManager.GetString("ComposeFormat_ListItemLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Normal text.
+        /// </summary>
+        public static string ComposeFormat_NormalText {
+            get {
+                return ResourceManager.GetString("ComposeFormat_NormalText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered list item.
+        /// </summary>
+        public static string ComposeFormat_NumberedListItem {
+            get {
+                return ResourceManager.GetString("ComposeFormat_NumberedListItem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered list off.
+        /// </summary>
+        public static string ComposeFormat_NumberedListOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_NumberedListOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Numbered list on.
+        /// </summary>
+        public static string ComposeFormat_NumberedListOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_NumberedListOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote.
+        /// </summary>
+        public static string ComposeFormat_Quote {
+            get {
+                return ResourceManager.GetString("ComposeFormat_Quote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote cannot be changed here.
+        /// </summary>
+        public static string ComposeFormat_QuoteCannotChange {
+            get {
+                return ResourceManager.GetString("ComposeFormat_QuoteCannotChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote, level {0}.
+        /// </summary>
+        public static string ComposeFormat_QuoteLevel {
+            get {
+                return ResourceManager.GetString("ComposeFormat_QuoteLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote off.
+        /// </summary>
+        public static string ComposeFormat_QuoteOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_QuoteOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote on.
+        /// </summary>
+        public static string ComposeFormat_QuoteOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_QuoteOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote on, level {0}.
+        /// </summary>
+        public static string ComposeFormat_QuoteOnLevel {
+            get {
+                return ResourceManager.GetString("ComposeFormat_QuoteOnLevel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Strikethrough off.
+        /// </summary>
+        public static string ComposeFormat_StrikethroughOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_StrikethroughOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Strikethrough on.
+        /// </summary>
+        public static string ComposeFormat_StrikethroughOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_StrikethroughOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline is not available in Markdown. Use HTML mode for underline..
+        /// </summary>
+        public static string ComposeFormat_UnderlineNotInMarkdown {
+            get {
+                return ResourceManager.GetString("ComposeFormat_UnderlineNotInMarkdown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline off.
+        /// </summary>
+        public static string ComposeFormat_UnderlineOff {
+            get {
+                return ResourceManager.GetString("ComposeFormat_UnderlineOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Underline on.
+        /// </summary>
+        public static string ComposeFormat_UnderlineOn {
+            get {
+                return ResourceManager.GetString("ComposeFormat_UnderlineOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decorative image.
+        /// </summary>
+        public static string ComposeImage_Decorative {
+            get {
+                return ResourceManager.GetString("ComposeImage_Decorative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image with no description.
+        /// </summary>
+        public static string ComposeImage_NoDescription {
+            get {
+                return ResourceManager.GetString("ComposeImage_NoDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} file, {1} of 25 MB limit.
+        /// </summary>
+        public static string ComposeVm_AttachmentSummary_One {
+            get {
+                return ResourceManager.GetString("ComposeVm_AttachmentSummary_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} files, {1} of 25 MB limit.
+        /// </summary>
+        public static string ComposeVm_AttachmentSummary_Other {
+            get {
+                return ResourceManager.GetString("ComposeVm_AttachmentSummary_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-saved {0:t}.
+        /// </summary>
+        public static string ComposeVm_AutoSaved {
+            get {
+                return ResourceManager.GetString("ComposeVm_AutoSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-save failed. Your draft is not saved to the server..
+        /// </summary>
+        public static string ComposeVm_AutoSaveFailed {
+            get {
+                return ResourceManager.GetString("ComposeVm_AutoSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-save failed.
+        /// </summary>
+        public static string ComposeVm_AutoSaveFailedShort {
+            get {
+                return ResourceManager.GetString("ComposeVm_AutoSaveFailedShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-save is keeping your draft on this computer until you&apos;re online..
+        /// </summary>
+        public static string ComposeVm_AutoSaveKeepingLocally {
+            get {
+                return ResourceManager.GetString("ComposeVm_AutoSaveKeepingLocally", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send this message now? If the account is offline, it will be queued to send when connected..
+        /// </summary>
+        public static string ComposeVm_ConfirmSendQuestion {
+            get {
+                return ResourceManager.GetString("ComposeVm_ConfirmSendQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm Send.
+        /// </summary>
+        public static string ComposeVm_ConfirmSendTitle {
+            get {
+                return ResourceManager.GetString("ComposeVm_ConfirmSendTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draft saved..
+        /// </summary>
+        public static string ComposeVm_DraftSaved {
+            get {
+                return ResourceManager.GetString("ComposeVm_DraftSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draft saved on this computer. It will upload when you&apos;re online..
+        /// </summary>
+        public static string ComposeVm_DraftSavedLocally {
+            get {
+                return ResourceManager.GetString("ComposeVm_DraftSavedLocally", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving the draft did not finish within {0:0} seconds..
+        /// </summary>
+        public static string ComposeVm_DraftSaveTimedOut {
+            get {
+                return ResourceManager.GetString("ComposeVm_DraftSaveTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please enter at least one recipient..
+        /// </summary>
+        public static string ComposeVm_EnterRecipient {
+            get {
+                return ResourceManager.GetString("ComposeVm_EnterRecipient", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is an executable file type. Opening it could be dangerous. Continue?.
+        /// </summary>
+        public static string ComposeVm_ExecutableWarning {
+            get {
+                return ResourceManager.GetString("ComposeVm_ExecutableWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting will be lost when switching to Plain Text, and {0} picture will be removed from the message. Continue?.
+        /// </summary>
+        public static string ComposeVm_FormattingAndPicturesLost_One {
+            get {
+                return ResourceManager.GetString("ComposeVm_FormattingAndPicturesLost_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting will be lost when switching to Plain Text, and {0} pictures will be removed from the message. Continue?.
+        /// </summary>
+        public static string ComposeVm_FormattingAndPicturesLost_Other {
+            get {
+                return ResourceManager.GetString("ComposeVm_FormattingAndPicturesLost_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Formatting will be lost when switching to Plain Text. Continue?.
+        /// </summary>
+        public static string ComposeVm_FormattingLost {
+            get {
+                return ResourceManager.GetString("ComposeVm_FormattingLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; is not a valid email address, so this message has no valid sender. Fix the email address for this account in Manage Accounts..
+        /// </summary>
+        public static string ComposeVm_InvalidSender {
+            get {
+                return ResourceManager.GetString("ComposeVm_InvalidSender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kept on this computer {0:t}.
+        /// </summary>
+        public static string ComposeVm_KeptLocally {
+            get {
+                return ResourceManager.GetString("ComposeVm_KeptLocally", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draft.
+        /// </summary>
+        public static string ComposeVm_KindDraft {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit Template.
+        /// </summary>
+        public static string ComposeVm_KindEditTemplate {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindEditTemplate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string ComposeVm_KindForward {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindForward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message.
+        /// </summary>
+        public static string ComposeVm_KindNewMessage {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindNewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string ComposeVm_KindReply {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindReply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string ComposeVm_KindReplyAll {
+            get {
+                return ResourceManager.GetString("ComposeVm_KindReplyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message is now over 10 MB. Some mail servers refuse messages that large..
+        /// </summary>
+        public static string ComposeVm_LargeMessage {
+            get {
+                return ResourceManager.GetString("ComposeVm_LargeMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message sent..
+        /// </summary>
+        public static string ComposeVm_MessageSent {
+            get {
+                return ResourceManager.GetString("ComposeVm_MessageSent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mode: {0}.
+        /// </summary>
+        public static string ComposeVm_ModeDisplay {
+            get {
+                return ResourceManager.GetString("ComposeVm_ModeDisplay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Drafts folder found on this account..
+        /// </summary>
+        public static string ComposeVm_NoDraftsFolder {
+            get {
+                return ResourceManager.GetString("ComposeVm_NoDraftsFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No password stored for this account..
+        /// </summary>
+        public static string ComposeVm_NoPassword {
+            get {
+                return ResourceManager.GetString("ComposeVm_NoPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing to save — body is empty..
+        /// </summary>
+        public static string ComposeVm_NothingToSave {
+            get {
+                return ResourceManager.GetString("ComposeVm_NothingToSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message queued. It will be sent when you&apos;re online..
+        /// </summary>
+        public static string ComposeVm_Queued {
+            get {
+                return ResourceManager.GetString("ComposeVm_Queued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message queued. It will be sent when {0} is connected again..
+        /// </summary>
+        public static string ComposeVm_QueuedUntilConnected {
+            get {
+                return ResourceManager.GetString("ComposeVm_QueuedUntilConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save draft failed: {0}.
+        /// </summary>
+        public static string ComposeVm_SaveDraftFailed {
+            get {
+                return ResourceManager.GetString("ComposeVm_SaveDraftFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving draft….
+        /// </summary>
+        public static string ComposeVm_SavingDraft {
+            get {
+                return ResourceManager.GetString("ComposeVm_SavingDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Security Warning.
+        /// </summary>
+        public static string ComposeVm_SecurityWarningTitle {
+            get {
+                return ResourceManager.GetString("ComposeVm_SecurityWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please select a sender account..
+        /// </summary>
+        public static string ComposeVm_SelectSender {
+            get {
+                return ResourceManager.GetString("ComposeVm_SelectSender", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send failed: {0}.
+        /// </summary>
+        public static string ComposeVm_SendFailed {
+            get {
+                return ResourceManager.GetString("ComposeVm_SendFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sending….
+        /// </summary>
+        public static string ComposeVm_Sending {
+            get {
+                return ResourceManager.GetString("ComposeVm_Sending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send timed out after 30 seconds. Try again..
+        /// </summary>
+        public static string ComposeVm_SendTimedOut {
+            get {
+                return ResourceManager.GetString("ComposeVm_SendTimedOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:F0} KB.
+        /// </summary>
+        public static string ComposeVm_SizeKilobytes {
+            get {
+                return ResourceManager.GetString("ComposeVm_SizeKilobytes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:F1} MB.
+        /// </summary>
+        public static string ComposeVm_SizeMegabytes {
+            get {
+                return ResourceManager.GetString("ComposeVm_SizeMegabytes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Still saving the draft. Try sending again in a moment..
+        /// </summary>
+        public static string ComposeVm_StillSaving {
+            get {
+                return ResourceManager.GetString("ComposeVm_StillSaving", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch to Plain Text.
+        /// </summary>
+        public static string ComposeVm_SwitchToPlainTextTitle {
+            get {
+                return ResourceManager.GetString("ComposeVm_SwitchToPlainTextTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Template &apos;{0}&apos; inserted..
+        /// </summary>
+        public static string ComposeVm_TemplateInserted {
+            get {
+                return ResourceManager.GetString("ComposeVm_TemplateInserted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Template saved as &apos;{0}&apos;..
+        /// </summary>
+        public static string ComposeVm_TemplateSaved {
+            get {
+                return ResourceManager.GetString("ComposeVm_TemplateSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Total attachment size exceeds 25 MB. Please remove some attachments..
+        /// </summary>
+        public static string ComposeVm_TooLarge {
+            get {
+                return ResourceManager.GetString("ComposeVm_TooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Untitled.
+        /// </summary>
+        public static string ComposeVm_Untitled {
+            get {
+                return ResourceManager.GetString("ComposeVm_Untitled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} - {1} - QuickMail.
+        /// </summary>
+        public static string ComposeVm_WindowTitle {
+            get {
+                return ResourceManager.GetString("ComposeVm_WindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Accept.
         /// </summary>
         public static string EventCard_Accept {

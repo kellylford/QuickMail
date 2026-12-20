@@ -42,8 +42,7 @@ public class ShortcutExposureTests
         // WPF's own editing commands on the compose Edit menu; WPF draws these keys itself.
         ["Ctrl+Z"] = "Undo", ["Ctrl+Y"] = "Redo", ["Ctrl+X"] = "Cut",
         ["Ctrl+C"] = "Copy", ["Ctrl+V"] = "Paste", ["Ctrl+A"] = "Select All",
-        // The compose From and Subject boxes: their labels' access keys.
-        ["Alt+M"] = "From label", ["Alt+U"] = "Subject label",
+        // The compose From and Subject boxes' keys are set in code from their labels' access keys (#1313).
     };
 
     /// <summary>Tooltips allowed to spell out a key because no single command owns it.</summary>
