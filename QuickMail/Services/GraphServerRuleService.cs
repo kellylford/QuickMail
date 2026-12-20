@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services.Graph;
 
 namespace QuickMail.Services;
@@ -26,9 +27,8 @@ public sealed class GraphServerRuleService : IServerRuleService
 {
     private const string RulesPath = "/me/mailFolders/inbox/messageRules";
 
-    private const string ConsentMessage =
-        "QuickMail can't manage server rules because your organization hasn't granted it permission. " +
-        "Ask your administrator to grant it, then sign in again.";
+    // Shown on the Rules Manager's status line, so it is read in the UI language when thrown.
+    private static string ConsentMessage => Strings.ServerRule_ConsentRequired;
 
     private readonly IAccountService _accounts;
     private readonly GraphClient _client;
@@ -54,7 +54,7 @@ public sealed class GraphServerRuleService : IServerRuleService
         // gap in the supported subset can be identified. Field NAMES only — not the raw predicate
         // values, which would put mail subjects/addresses in the log.
         foreach (var r in rules.Where(x => !x.IsFullyEditable))
-            LogService.Debug($"ServerRules: not-editable '{r.DisplayName}' unsupported=[{string.Join(", ", r.UnsupportedFields)}]");
+            LogService.Debug($"ServerRules: not-editable '{r.DisplayName}' unsupported=[{string.Join(", ", r.UnsupportedGraphNames)}]");
         var disabled = rules.Where(r => !r.IsEnabled).Select(r => r.DisplayName).ToList();
         if (disabled.Count > 0)
             LogService.Debug($"ServerRules: disabled rules: {string.Join("; ", disabled)}");
