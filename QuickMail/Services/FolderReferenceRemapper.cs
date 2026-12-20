@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Services;
 
@@ -38,19 +39,35 @@ public static class FolderReferenceRemapper
         public bool AnythingChanged =>
             RemappedRules.Count > 0 || DisabledRules.Count > 0 || AffectedViews.Count > 0 || StartupFolderChanged;
 
+        /// <summary>
+        /// What changed, in English for quickmail.log, which is read with bug reports whatever the UI
+        /// language: counts, the startup folder, and the names of rules turned off. Empty when nothing changed.
+        /// </summary>
+        public string LogText()
+        {
+            if (!AnythingChanged) return string.Empty;
+            var text = $"rules remapped: {RemappedRules.Count}, views updated: {AffectedViews.Count}, startup folder changed: {(StartupFolderChanged ? "yes" : "no")}";
+            return DisabledRules.Count > 0 ? text + $", rules turned off: {string.Join(", ", DisabledRules)}" : text;
+        }
+
         /// <summary>A one-line human/screen-reader summary, or empty when nothing changed. The
         /// disabled-rules part is actionable — it names the rules the user must reset a folder on.</summary>
         public string Summary()
         {
             if (!AnythingChanged) return string.Empty;
             var parts = new List<string>();
-            if (RemappedRules.Count > 0) parts.Add($"{RemappedRules.Count} rule{(RemappedRules.Count == 1 ? "" : "s")} updated");
-            if (AffectedViews.Count > 0) parts.Add($"{AffectedViews.Count} view{(AffectedViews.Count == 1 ? "" : "s")} updated");
-            if (StartupFolderChanged) parts.Add("startup folder updated");
-            var s = string.Join(", ", parts);
+            if (RemappedRules.Count > 0)
+                parts.Add(StringsHelper.Count(RemappedRules.Count, Strings.FolderRemap_RulesUpdated_One, Strings.FolderRemap_RulesUpdated_Other));
+            if (AffectedViews.Count > 0)
+                parts.Add(StringsHelper.Count(AffectedViews.Count, Strings.FolderRemap_ViewsUpdated_One, Strings.FolderRemap_ViewsUpdated_Other));
+            if (StartupFolderChanged) parts.Add(Strings.FolderRemap_StartupFolderUpdated);
+            var s = string.Join(Strings.FolderRemap_Separator, parts);
             if (DisabledRules.Count > 0)
-                s += (s.Length > 0 ? ". " : "") +
-                     $"Turned off {(DisabledRules.Count == 1 ? "rule" : "rules")} whose folder could not be matched — set a folder to re-enable: {string.Join(", ", DisabledRules)}";
+            {
+                var turnedOff = StringsHelper.Count(DisabledRules.Count, Strings.FolderRemap_TurnedOff_One, Strings.FolderRemap_TurnedOff_Other,
+                                                    string.Join(Strings.FolderRemap_Separator, DisabledRules));
+                s = s.Length > 0 ? StringsHelper.Format(Strings.FolderRemap_TwoSentences, s, turnedOff) : turnedOff;
+            }
             return s;
         }
     }

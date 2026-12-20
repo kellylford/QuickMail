@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 using QuickMail.Views;
@@ -265,33 +266,9 @@ public partial class App : Application
         // --help / -h / /? — show usage and exit before anything else.
         if (IsHelpRequest(e.Args))
         {
+            // Before UiLanguage.Apply: worded through its gate, and shown at once.
             SafeModal.MessageBox(
-                "Usage: QuickMail.exe [options] [file.eml]\n\n" +
-                "  file.eml              Open this email file in its own window. If QuickMail\n" +
-                "                        is already running, it opens there. A file marked\n" +
-                "                        X-Unsent: 1 opens as a new message to edit and send.\n\n" +
-                "Options:\n" +
-                "  --profileDir <path>   Store all data in <path> instead of the default\n" +
-                "                        %AppData%\\QuickMail directory. The directory is\n" +
-                "                        created if it does not already exist.\n\n" +
-                "  --online              Run in fully online mode: fetch everything live from\n" +
-                "                        IMAP on every folder selection. Nothing is read from\n" +
-                "                        or written to the local SQLite cache.\n\n" +
-                "  --soundGallery <path> Browse sound schemes in <path> (a folder or https URL)\n" +
-                "                        instead of the published gallery. It must be signed\n" +
-                "                        with the gallery's key.\n\n" +
-                "  --updateFeed <path>   Check for updates in <path> (a folder or URL of\n" +
-                "                        Velopack packages) instead of GitHub Releases.\n" +
-                "                        For testing update delivery.\n\n" +
-                "  --pseudoLocale        Show and speak every translatable string in brackets,\n" +
-                "                        to find text that is still hard-coded in English.\n" +
-                "                        Findings go to l10n-english.log in the profile. Use a\n" +
-                "                        test profile, and don't send real mail.\n\n" +
-                "  --startup             Passed by Windows when it starts QuickMail as you\n" +
-                "                        sign in (Settings > Startup). Starts minimized if\n" +
-                "                        that option is on.\n\n" +
-                "  --help                Show this message and exit.\n\n" +
-                "  /debug                Write verbose debug output to quickmail.log.",
+                UiLanguage.BeforeApply(UsageText),
                 "QuickMail",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -977,6 +954,67 @@ public partial class App : Application
         return null;
     }
 
+    /// <summary>
+    /// What --help shows. Each description is one string in Strings.resx, wrapped here to the column the
+    /// option names leave, so a translation needs no line breaks of its own. The option names and the
+    /// file name are typed as they are on the command line, in every language.
+    /// </summary>
+    internal static string UsageText()
+    {
+        (string Name, string Text)[] options =
+        [
+            ("--profileDir <path>", Strings.App_HelpProfileDir),
+            ("--online", Strings.App_HelpOnline),
+            ("--soundGallery <path>", Strings.App_HelpSoundGallery),
+            ("--updateFeed <path>", Strings.App_HelpUpdateFeed),
+            ("--pseudoLocale", Strings.App_HelpPseudoLocale),
+            ("--startup", Strings.App_HelpStartup),
+            ("--help", Strings.App_HelpHelp),
+            ("/debug", Strings.App_HelpDebug),
+        ];
+        return Strings.App_HelpUsage + "\n\n" +
+               HelpEntry("file.eml", Strings.App_HelpFile) + "\n\n" +
+               Strings.App_HelpOptions + "\n" +
+               string.Join("\n\n", options.Select(o => HelpEntry(o.Name, o.Text)));
+    }
+
+    private const int HelpTextColumn = 24, HelpLineWidth = 78;
+
+    /// <summary>
+    /// One entry of <see cref="UsageText"/>: the name indented by two, then the text from
+    /// <see cref="HelpTextColumn"/>, its words wrapped to lines of at most <see cref="HelpLineWidth"/>
+    /// characters. A word longer than a line has one to itself.
+    /// </summary>
+    internal static string HelpEntry(string name, string text)
+    {
+        var indent = new string(' ', HelpTextColumn);
+        var head = "  " + name;
+        var lines = new List<string>();
+        string line;
+        if (head.Length < HelpTextColumn)
+            line = head.PadRight(HelpTextColumn);
+        else
+        {
+            // A name too long for its column has a line of its own.
+            lines.Add(head);
+            line = indent;
+        }
+        var atStart = true;
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!atStart && line.Length + 1 + word.Length > HelpLineWidth)
+            {
+                lines.Add(line);
+                line = indent;
+                atStart = true;
+            }
+            line += atStart ? word : " " + word;
+            atStart = false;
+        }
+        lines.Add(line);
+        return string.Join("\n", lines);
+    }
+
     private static bool IsHelpRequest(string[] args)
     {
         var helpFlags = new[] { "--help", "-help", "-h", "/?" };
@@ -1012,21 +1050,28 @@ public partial class App : Application
         if (rawDir is null)
             return ProfileContext.Default();
 
-        var profile = ProfileContext.TryCreate(rawDir, out var error);
-        if (profile is null)
-            ShowProfileError(rawDir, error!);
-
-        return profile;
+        // Before UiLanguage.Apply: the reason is worded through its gate, and shown at once.
+        return UiLanguage.BeforeApply(() =>
+        {
+            var profile = ProfileContext.TryCreate(rawDir, out var error);
+            if (profile is null)
+                ShowProfileError(rawDir, error!);
+            return profile;
+        });
     }
 
     private static void ShowProfileError(string dir, string reason)
     {
         SafeModal.MessageBox(
-            $"Cannot use profile directory:\n  {dir}\n\n{reason}\n\nCheck the --profileDir argument and try again.",
-            "QuickMail — Invalid Profile Directory",
+            ProfileErrorText(dir, reason),
+            Strings.App_ProfileDirCaption,
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }
+
+    /// <summary>The box a --profileDir that can't be used shows: the folder, why, and what to do.</summary>
+    internal static string ProfileErrorText(string dir, string reason) =>
+        Strings.App_ProfileDirCannotUse + "\n  " + dir + "\n\n" + reason + "\n\n" + Strings.App_ProfileDirCheck;
 
     private static void OnDispatcherUnhandledException(
         object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
@@ -1053,14 +1098,27 @@ public partial class App : Application
         // PC is restarted. Say what happened and go.
         if (!_mainWindowShown)
         {
+            // The innermost error: the outer one is usually XAML's "Provide value on … threw an
+            // exception", which says nothing about what was missing.
+            var cause = $"{e.Exception.GetBaseException().GetType().Name}: {e.Exception.GetBaseException().Message}";
+            string text;
+            try
+            {
+                // This can come before UiLanguage.Apply: worded through its gate.
+                text = UiLanguage.BeforeApply(() =>
+                    Strings.App_CouldNotStart + Environment.NewLine + Environment.NewLine + cause + Environment.NewLine + Environment.NewLine +
+                    Strings.FailureReport_DetailsInFile + Environment.NewLine + LogService.LogFilePath);
+            }
+            catch
+            {
+                // The resources may be what failed to load. A box in English beats no box.
+                text = "QuickMail could not start." + Environment.NewLine + Environment.NewLine + cause + Environment.NewLine + Environment.NewLine +
+                       "The details are in this file:" + Environment.NewLine + LogService.LogFilePath;
+            }
             try
             {
                 SafeModal.MessageBox(
-                    "QuickMail could not start." + Environment.NewLine + Environment.NewLine +
-                    // The innermost error: the outer one is usually XAML's "Provide value on … threw
-                    // an exception", which says nothing about what was missing.
-                    $"{e.Exception.GetBaseException().GetType().Name}: {e.Exception.GetBaseException().Message}" + Environment.NewLine + Environment.NewLine +
-                    "The details are in this file:" + Environment.NewLine + LogService.LogFilePath,
+                    text,
                     "QuickMail",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -1074,10 +1132,13 @@ public partial class App : Application
         // Keep the process alive so the user isn't left staring at a vanished window.
         // The log captures the cause; the next user action will either succeed or
         // fault again, by which point we want it diagnosed rather than swallowed.
+        string unexpected;
+        try { unexpected = Strings.App_UnexpectedError; }
+        catch { unexpected = "An unexpected error occurred and was logged."; }   // the resources may be what failed
         try
         {
             SafeModal.MessageBox(
-                $"An unexpected error occurred and was logged.\n\n{e.Exception.GetType().Name}: {e.Exception.Message}",
+                unexpected + $"\n\n{e.Exception.GetType().Name}: {e.Exception.Message}",
                 "QuickMail",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -1110,7 +1171,7 @@ public partial class App : Application
             try
             {
                 var answer = SafeModal.MessageBox(
-                    WebView2Runtime.MissingMessage,
+                    UiLanguage.BeforeApply(() => WebView2Runtime.MissingMessage),
                     "QuickMail",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Error);

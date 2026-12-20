@@ -1131,8 +1131,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
         Dispatcher.InvokeAsync(() =>
         {
             if (!BodyKeyRelay.CanRun(this)) return;
-            WindowOpenGuard.Run("command palette", OpenCommandPalette,
-                (ex, _) => FailureReport.Show(FailureReport.WindowFailed("command palette"), ex, this));
+            WindowOpenGuard.Run(FailureReport.LogName(ReportedWindow.CommandPalette), OpenCommandPalette,
+                (ex, _) => FailureReport.Show(FailureReport.WindowFailed(ReportedWindow.CommandPalette), ex, this));
         }, DispatcherPriority.Input);
 
     Action? IParksMessageBodyFocus.MoveFocusOutOfMessageBody() => MoveFocusOutOfMessageBody();
