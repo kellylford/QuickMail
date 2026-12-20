@@ -894,6 +894,11 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 FocusMessageBodyHost();
                 _f6FocusStop = 2; // body is now focused
                 AccessibilityHelper.Announce(this, focusLabel, interrupt: true, category: AnnouncementCategory.Result);
+                if (!_firstOpenSettled)
+                {
+                    _firstOpenSettled = true;
+                    _ = SettleFirstOpenAsync();
+                }
             }, DispatcherPriority.Input);
         }
         finally
@@ -901,6 +906,26 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             _openFocus.End(version);
         }
     }
+
+    /// <summary>Set once the window's first message has had its settle step (<see cref="SettleFirstOpenAsync"/>).</summary>
+    private bool _firstOpenSettled;
+
+    /// <summary>
+    /// PROTOTYPE (#1353): the first message in a new window is the one NVDA was measured to read nothing
+    /// in, even with the page's UI Automation tree complete before focus went in. A moment after focus
+    /// arrives, while it is still in the body and the user has not moved, move it out and back in the
+    /// way SafeModal does, which NVDA was measured to follow. Once per window.
+    /// </summary>
+    private async Task SettleFirstOpenAsync()
+    {
+        var ticket = _focus.Capture();
+        await Task.Delay(FirstOpenSettle);
+        if (!IsActive || !_focus.IsCurrent(ticket)) return;
+        if (!(_bodyHasFocus || MessageBody.IsKeyboardFocusWithin)) return;
+        _focus.ReenterBody("first open");
+    }
+
+    private static readonly TimeSpan FirstOpenSettle = TimeSpan.FromMilliseconds(600);
 
     /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
     private readonly MessageOpenFocusGate _openFocus = new();
