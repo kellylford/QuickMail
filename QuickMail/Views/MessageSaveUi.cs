@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using Microsoft.Web.WebView2.Core;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 using QuickMail.ViewModels;
 
@@ -62,7 +63,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title            = "Save As",
+            Title            = Strings.MessageSaveUi_SaveAsTitle,
             FileName         = suggestedFileName,
             Filter           = Filter,
             FilterIndex      = FilterIndexOf(format),
@@ -95,8 +96,8 @@ internal sealed class MessageSaveUi : IMessageSaveUi
         // The file name box says what will happen instead of offering a name that would be ignored.
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title            = $"Save {count} Messages",
-            FileName         = "Each message is saved under its own name",
+            Title            = StringsHelper.Count(count, Strings.MessageSaveUi_SaveManyTitle_One, Strings.MessageSaveUi_SaveManyTitle_Other),
+            FileName         = Strings.MessageSaveUi_EachUnderOwnName,
             Filter           = Filter,
             FilterIndex      = FilterIndexOf(format),
             AddExtension     = false,
@@ -112,10 +113,8 @@ internal sealed class MessageSaveUi : IMessageSaveUi
 
     public ExistingSaveChoice AskAboutExisting(int existing, int total, string folderName)
     {
-        var text = $"{existing} of these {total} messages are already saved in {folderName}.\n\n" +
-                   "Replace the saved copies?\n\n" +
-                   "Yes replaces them. No keeps both, saving new copies beside them. Cancel saves nothing.";
-        return SafeModal.MessageBox(_owner, text, "Save", MessageBoxButton.YesNoCancel,
+        var text = AlreadySavedText(existing, total, folderName);
+        return SafeModal.MessageBox(_owner, text, Strings.MessageSaveUi_Caption, MessageBoxButton.YesNoCancel,
                                     MessageBoxImage.Question, MessageBoxResult.Cancel) switch
         {
             MessageBoxResult.Yes => ExistingSaveChoice.Replace,
@@ -124,8 +123,15 @@ internal sealed class MessageSaveUi : IMessageSaveUi
         };
     }
 
+    /// <summary>The question asked before saving over copies already in the folder: three paragraphs.</summary>
+    internal static string AlreadySavedText(int existing, int total, string folderName) =>
+        string.Join("\n\n",
+            StringsHelper.Count(existing, Strings.MessageSaveUi_AlreadySaved_One, Strings.MessageSaveUi_AlreadySaved_Other, total, folderName),
+            Strings.MessageSaveUi_ReplaceQuestion,
+            Strings.MessageSaveUi_ReplaceChoices);
+
     public bool ConfirmTryAnotherFormat(string explanation) =>
-        SafeModal.MessageBox(_owner, explanation, "Save", MessageBoxButton.YesNo, MessageBoxImage.Information)
+        SafeModal.MessageBox(_owner, explanation, Strings.MessageSaveUi_Caption, MessageBoxButton.YesNo, MessageBoxImage.Information)
         == MessageBoxResult.Yes;
 
     /// <summary>The longest the engine may take to produce a PDF or accept a print job.</summary>
@@ -142,10 +148,10 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             var result = await Bounded(core.CallDevToolsProtocolMethodAsync("Page.printToPDF",
                 "{\"generateTaggedPDF\":true,\"generateDocumentOutline\":true," +
                 "\"printBackground\":false,\"displayHeaderFooter\":false,\"preferCSSPageSize\":true}"),
-                "The PDF took too long to make.", ct);
+                Strings.MessageSaveUi_PdfTimedOut, ct);
             using var json = System.Text.Json.JsonDocument.Parse(result);
             var data = json.RootElement.GetProperty("data").GetString()
-                ?? throw new IOException("The PDF could not be made.");
+                ?? throw new IOException(Strings.MessageSaveUi_PdfFailed);
             return Convert.FromBase64String(data);
         }, ct);
     }
@@ -185,12 +191,12 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             if (dialog.PageRangeSelection == PageRangeSelection.UserPages)
                 settings.PageRanges = $"{dialog.PageRange.PageFrom}-{dialog.PageRange.PageTo}";
 
-            var status = await Bounded(core.PrintAsync(settings), "The printer took too long to respond.", ct);
+            var status = await Bounded(core.PrintAsync(settings), Strings.MessageSaveUi_PrinterTimedOut, ct);
             return status switch
             {
                 CoreWebView2PrintStatus.Succeeded          => true,
-                CoreWebView2PrintStatus.PrinterUnavailable => throw new IOException("The printer is not available."),
-                _                                          => throw new IOException("The printer reported an error."),
+                CoreWebView2PrintStatus.PrinterUnavailable => throw new IOException(Strings.MessageSaveUi_PrinterUnavailable),
+                _                                          => throw new IOException(Strings.MessageSaveUi_PrinterError),
             };
         }, ct);
     }
@@ -247,7 +253,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
             core.NavigationCompleted += (_, e) =>
             {
                 if (e.IsSuccess) loaded.TrySetResult(true);
-                else loaded.TrySetException(new IOException($"The page could not be laid out ({e.WebErrorStatus})."));
+                else loaded.TrySetException(new IOException(StringsHelper.Format(Strings.MessageSaveUi_LayoutFailed, e.WebErrorStatus)));
             };
 
             if (html.Length <= MaxNavigateToStringChars)
@@ -261,7 +267,7 @@ internal sealed class MessageSaveUi : IMessageSaveUi
                 core.Navigate(new Uri(tempFile).AbsoluteUri);
             }
 
-            await Bounded(loaded.Task, "The page took too long to lay out.", ct);
+            await Bounded(loaded.Task, Strings.MessageSaveUi_LayoutTimedOut, ct);
 
             return await action(core, env);
         }

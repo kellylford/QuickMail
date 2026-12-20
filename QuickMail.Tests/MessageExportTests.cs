@@ -240,7 +240,7 @@ public class MessageExportTests
             "<head><meta http-equiv=\"Content-Security-Policy\" content=\"script-src *\"></head>" +
             "<style>header{display:none}</style>";
         var html = MessageExport.BuildHtmlDocument(Detail(html: hostile), Context);
-        var body = html[html.IndexOf("<main>", StringComparison.Ordinal)..];
+        var body = html[html.IndexOf("<main lang=\"en\">", StringComparison.Ordinal)..];
 
         Assert.DoesNotContain("<script", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("onclick", body, StringComparison.OrdinalIgnoreCase);
@@ -261,7 +261,7 @@ public class MessageExportTests
     {
         var html = MessageExport.BuildHtmlDocument(
             Detail(subject: "<script>alert(1)</script>", from: "\"<img src=x onerror=alert(1)>\" <a@example.com>"), Context);
-        var header = html[..html.IndexOf("<main>", StringComparison.Ordinal)];
+        var header = html[..html.IndexOf("<main lang=\"en\">", StringComparison.Ordinal)];
         Assert.DoesNotContain("<script>", header);
         Assert.DoesNotContain("<img", header);
         Assert.Contains("&lt;script&gt;", header);
@@ -272,7 +272,7 @@ public class MessageExportTests
     {
         var html = MessageExport.BuildHtmlDocument(Detail(html: "<p>x</p>"), Context);
         Assert.Contains("main{contain:paint;", html);
-        Assert.True(html.IndexOf("<header>", StringComparison.Ordinal) < html.IndexOf("<main>", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("<header>", StringComparison.Ordinal) < html.IndexOf("<main lang=\"en\">", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -334,10 +334,10 @@ public partial class AccountModel : ObservableObject
     {
         get
         {
-            if (!IsConnected) return "Disconnected";
+            if (!IsConnected) return Strings.Account_StatusDisconnected;
             return TotalUnread > 0
-                ? $"Connected — {TotalUnread:N0} unread"
-                : "Connected";
+                ? StringsHelper.Count(TotalUnread, Strings.Account_StatusConnectedUnread_One, Strings.Account_StatusConnectedUnread_Other)
+                : Strings.Account_StatusConnected;
         }
     }
 
@@ -354,11 +354,13 @@ public partial class AccountModel : ObservableObject
     {
         get
         {
-            var shared = IsShared ? ", shared mailbox" : "";
-            if (!IsConnected) return $"{AccountLabel}{shared}, disconnected";
-            return TotalUnread > 0
-                ? $"{AccountLabel}{shared}, connected, {TotalUnread} unread"
-                : $"{AccountLabel}{shared}, connected";
+            if (!IsConnected)
+                return StringsHelper.Format(IsShared ? Strings.Account_NameSharedDisconnected : Strings.Account_NameDisconnected, AccountLabel);
+            if (TotalUnread > 0)
+                return IsShared
+                    ? StringsHelper.Count(TotalUnread, Strings.Account_NameSharedConnectedUnread_One, Strings.Account_NameSharedConnectedUnread_Other, AccountLabel)
+                    : StringsHelper.Count(TotalUnread, Strings.Account_NameConnectedUnread_One, Strings.Account_NameConnectedUnread_Other, AccountLabel);
+            return StringsHelper.Format(IsShared ? Strings.Account_NameSharedConnected : Strings.Account_NameConnected, AccountLabel);
         }
     }
 

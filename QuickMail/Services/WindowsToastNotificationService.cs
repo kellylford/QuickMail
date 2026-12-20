@@ -98,7 +98,7 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
             }
             else
             {
-                builder.AddText($"{newMessages.Count} new messages")
+                builder.AddText(Resources.StringsHelper.Count(newMessages.Count, Resources.Strings.Toast_NewMessages_One, Resources.Strings.Toast_NewMessages_Other))
                        .AddText(accountLabel);
             }
 
@@ -141,14 +141,14 @@ public sealed class WindowsToastNotificationService : INotificationService, IDis
                 var display = SenderDisplayName(m.From);
                 var sender  = string.IsNullOrWhiteSpace(display) ? accountLabel : display;
                 builder.AddArgument("messageId", m.MessageId)
-                       .AddText($"Watched: {conversation}")
+                       .AddText(Resources.StringsHelper.Format(Resources.Strings.Toast_Watched, conversation))
                        .AddText(sender);
                 if (!string.IsNullOrWhiteSpace(m.Preview))
                     builder.AddText(m.Preview);
             }
             else
             {
-                builder.AddText($"{newMessages.Count} new in watched conversations")
+                builder.AddText(Resources.StringsHelper.Count(newMessages.Count, Resources.Strings.Toast_NewWatched_One, Resources.Strings.Toast_NewWatched_Other))
                        .AddText(accountLabel);
             }
 

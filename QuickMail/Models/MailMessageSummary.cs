@@ -1,8 +1,10 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using QuickMail.Helpers;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -14,9 +16,9 @@ public partial class MailMessageSummary : ObservableObject
     // rarely be heard: better a sender and subject than nothing.
     public override string ToString()
     {
-        var text = string.Join(". ", new[] { IsUnread ? "unread" : null, From, Subject }
+        var text = string.Join(". ", new[] { IsUnread ? Strings.RowField_WordUnread : null, From, Subject }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
-        return text.Length > 0 ? text : "Message";
+        return text.Length > 0 ? text : Strings.MailMessage_Fallback;
     }
 
     public string MessageId { get; set; } = string.Empty;
@@ -93,8 +95,23 @@ public partial class MailMessageSummary : ObservableObject
     /// </summary>
     public string Cc { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The subject as stored: what the backend reported, which is <see cref="SubjectText.NoSubjectStored"/>
+    /// for a message with none. Sorting, searching, grouping and the cache use this; the list shows
+    /// and speaks <see cref="SubjectDisplay"/>.
+    /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SubjectDisplay))]
     private string _subject = string.Empty;
+
+    /// <summary>
+    /// The subject as the message list shows and speaks it: the stand-in a backend stores for a
+    /// message with no subject reads "(no subject)" in the UI language, so a row is never part
+    /// English. A blank subject stays blank, as it always has.
+    /// Display only: never stored, sorted or searched on.
+    /// </summary>
+    [JsonIgnore]
+    public string SubjectDisplay => Subject == SubjectText.NoSubjectStored ? SubjectText.Shown(Subject) : Subject;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DateDisplay))]
@@ -237,9 +254,9 @@ public partial class MailMessageSummary : ObservableObject
         get
         {
             if (IsFlagged)   return FlagLabel;
-            if (IsReplied)   return "Replied";
-            if (IsForwarded) return "Fwd";
-            if (!IsRead)     return "New";
+            if (IsReplied)   return Strings.MailMessage_StatusReplied;
+            if (IsForwarded) return Strings.MailMessage_StatusForwarded;
+            if (!IsRead)     return Strings.MailMessage_StatusNew;
             return string.Empty;
         }
     }
@@ -253,10 +270,11 @@ public partial class MailMessageSummary : ObservableObject
     {
         get
         {
-            if (IsReplied)   return "replied";
-            if (IsForwarded) return "forwarded";
-            if (!IsRead)     return "unread";
-            return "read";
+            // The same words the replied, forwarded and unread fields say, so a row reads one way.
+            if (IsReplied)   return Strings.RowField_WordReplied;
+            if (IsForwarded) return Strings.RowField_WordForwarded;
+            if (!IsRead)     return Strings.RowField_WordUnread;
+            return Strings.RowField_WordRead;
         }
     }
 

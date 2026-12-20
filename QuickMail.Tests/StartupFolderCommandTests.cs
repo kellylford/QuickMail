@@ -70,7 +70,8 @@ public class StartupFolderCommandTests
         var cfg = config.Load();
         Assert.Equal("AllInboxes", cfg.StartupFolder);
         Assert.Equal(string.Empty, cfg.StartupFolderAccount);
-        Assert.Equal("All Inboxes", cfg.StartupFolderLabel);
+        // Its name is worded when shown (StartupFolderMigration.ShownLabel), never stored.
+        Assert.Equal(string.Empty, cfg.StartupFolderLabel);
     }
 
     [Theory]

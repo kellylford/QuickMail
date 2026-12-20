@@ -334,7 +334,7 @@ public sealed class MessageSaverTests : IDisposable
         Assert.EndsWith(".eml", suggested);
         Assert.Equal(MessageSaveFormat.Eml, format);          // starts on the default format
         Assert.True(File.Exists(chosen));
-        Assert.Contains("<main>", File.ReadAllText(chosen));
+        Assert.Contains("<main lang=\"en\">", File.ReadAllText(chosen));
         Assert.Equal(_dir, config.Load().LastSaveAsFolder);   // the next Save As starts here
         Assert.Equal("eml", config.Load().SaveMessageFormat); // Save As does not change the default
     }
@@ -520,7 +520,7 @@ public sealed class MessageSaverTests : IDisposable
 
         var outcome = await saver.PrintAsync(Summary(), ui, TestContext.Current.CancellationToken);
 
-        Assert.Contains("<main>", ui.PrintedHtml);
+        Assert.Contains("<main lang=\"en\">", ui.PrintedHtml);
         Assert.Equal("Sent Shipped to the printer.", outcome.Text);
         Assert.Equal(0, mail.GetDetailCalls);
     }

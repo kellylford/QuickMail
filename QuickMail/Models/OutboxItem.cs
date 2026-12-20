@@ -1,4 +1,5 @@
 using System;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -58,17 +59,21 @@ public sealed class OutboxItem
     /// </summary>
     public const string AwaitingSignInReason = "Waiting for its account to be signed in";
 
-    /// <summary>What the Outbox folder shows for this row's state.</summary>
+    /// <summary>
+    /// What the Outbox folder shows for this row's state, in the UI language. <see cref="AwaitingSignInReason"/>
+    /// is stored English, a marker compared here, and worded only when shown.
+    /// </summary>
     public string StateDisplay => (Kind, State) switch
     {
-        (_, OutboxState.Failed)             => string.IsNullOrWhiteSpace(LastError) ? "Failed" : $"Failed: {LastError}",
-        (_, OutboxState.Pending) when LastError == AwaitingSignInReason => AwaitingSignInReason,
-        (OutboxKind.Send, OutboxState.Sending)  => "Sending…",
-        (OutboxKind.Draft, OutboxState.Sending) => "Uploading draft…",
-        (OutboxKind.Send, _)                => "Waiting to send",
-        (OutboxKind.Draft, _)               => "Waiting to upload draft",
-        _                                   => "Waiting",
+        (_, OutboxState.Pending) when LastError == AwaitingSignInReason => Strings.Outbox_AwaitingSignIn,
+        (_, OutboxState.Failed) when LastError == AwaitingSignInReason  => StringsHelper.Format(Strings.Outbox_FailedReason, Strings.Outbox_AwaitingSignIn),
+        (_, OutboxState.Failed)             => string.IsNullOrWhiteSpace(LastError) ? Strings.Outbox_Failed : StringsHelper.Format(Strings.Outbox_FailedReason, LastError),
+        (OutboxKind.Send, OutboxState.Sending)  => Strings.Outbox_Sending,
+        (OutboxKind.Draft, OutboxState.Sending) => Strings.Outbox_UploadingDraft,
+        (OutboxKind.Send, _)                => Strings.Outbox_WaitingToSend,
+        (OutboxKind.Draft, _)               => Strings.Outbox_WaitingToUploadDraft,
+        _                                   => Strings.Outbox_Waiting,
     };
 
-    public override string ToString() => $"{StateDisplay}: {Subject}";
+    public override string ToString() => StringsHelper.Format(Strings.MainVmParts_OutboxRowSubject, StateDisplay, Subject);
 }
