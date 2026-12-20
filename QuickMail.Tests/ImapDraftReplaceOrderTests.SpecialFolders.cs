@@ -654,6 +654,22 @@ public partial class ImapDraftReplaceOrderTests
     }
 
     [Fact]
+    public async Task WhenTheTrashCannotBeCountedTheLookupStillComesBack()
+    {
+        // The question still names the folder and leaves out an account with none; it falls back on
+        // the cached count for this one.
+        var (server, service, account) = await ConnectedAsync(specialUse: false,
+            ["(\\HasNoChildren \\Trash) Deleted", "(\\HasNoChildren) Projects"]);
+        using var _s = server; using var _v = service;
+        server.RefuseExamine = true;
+
+        var (lookup, count) = await service.FindTrashFolderAndCountAsync(account.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Deleted", lookup.Folder?.FullName);
+        Assert.Null(count);
+    }
+
+    [Fact]
     public async Task DeleteFolderWithNoTrashDeletesItsMessagesWithIt()
     {
         // What the no-Trash question says (#1263): the folder's mail is flagged deleted, not moved,

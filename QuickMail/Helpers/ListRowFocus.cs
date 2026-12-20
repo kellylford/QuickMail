@@ -15,9 +15,10 @@ namespace QuickMail.Helpers;
 /// Focus on the list itself is read as just the list's name, with no row, and the arrow keys can
 /// leave the list instead of moving in it. <see cref="FocusSelectedRowOnEntryProperty"/> catches
 /// focus that lands on the list (Tab, a click on its empty part, a <c>Focus()</c> call) and moves
-/// it to the selected row. Keys that go to a list on purpose (Ctrl+1, F6) use
-/// <see cref="FocusSelectedRow"/>, which goes to the row first, so the list itself is never
-/// reported as focused on the way.
+/// it to the selected row. The pane keys for the account and message lists (Ctrl+1, Ctrl+3,
+/// Ctrl+Alt+1, Ctrl+Alt+3, F6) use <see cref="FocusSelectedRow"/>, which goes to the row first, so
+/// the list itself is not reported as focused on the way. Shift+F10's focus repair still focuses the
+/// list itself, as it needs an element at once, and this then moves on to the row.
 /// </para>
 /// </summary>
 internal static class ListRowFocus
@@ -70,7 +71,12 @@ internal static class ListRowFocus
     {
         if (list.Items.Count == 0) { list.Focus(); return; }
         if (list.SelectedIndex < 0) list.SelectedIndex = 0;
-        if (list.SelectedItem is { } item) FocusRow(list, item);
+        if (list.SelectedItem is not { } item) return;
+        // If the row has to wait for the list to make it, it is still wanted only while focus is where
+        // it was or in the list: a key pressed meanwhile (Ctrl+1 then Ctrl+2) has the last word.
+        var from = Keyboard.FocusedElement;
+        FocusRow(list, item, stillWanted: () =>
+            ReferenceEquals(Keyboard.FocusedElement, from) || list.IsKeyboardFocusWithin);
     }
 
     /// <summary>Puts focus on the row at <paramref name="index"/>; the list itself if there is none.</summary>

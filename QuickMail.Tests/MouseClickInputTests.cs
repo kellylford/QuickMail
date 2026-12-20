@@ -428,6 +428,52 @@ public class MouseClickInputTests
         });
     }
 
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlOneThenCtrlTwoAtOnceEndsInTheFolderTree()
+    {
+        // The row focus for Ctrl+1 can wait on the list making its rows; once Ctrl+2 has moved focus
+        // on, it must not pull focus back to the account (#1365 review).
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+1 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_1);
+            OsInput.PressCtrlKey(OsInput.VK_2);
+
+            app.WaitUntil(() => app.FocusedTreeItemLabel == app.Inbox.Label,
+                          "Ctrl+2 did not put focus on Inbox; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.Null(app.FocusedAccount);
+            Assert.Equal(app.Inbox.Label, app.FocusedTreeItemLabel);
+        });
+    }
+
+    [StaFact(Skip = InputTests.SkipReason,
+             SkipUnless = nameof(InputTests.Enabled), SkipType = typeof(InputTests))]
+    public void CtrlThreePutsFocusOnTheSelectedMessage()
+    {
+        // The same as Ctrl+1 for the message list: focus goes to the selected row, not the list.
+        Run(app =>
+        {
+            app.ClickFolderLabel(app.Inbox);
+            app.WaitUntil(() => app.SelectedFolderIs(app.Inbox), "the first click did not open Inbox");
+            app.Settle();
+            Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
+
+            OsInput.PressCtrlKey(OsInput.VK_3);
+
+            app.WaitUntil(() => app.FocusedMessage is not null,
+                          "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription);
+            app.Settle();
+            Assert.NotNull(app.FocusedMessage);
+            Assert.True(app.SelectedMessageIs(app.FocusedMessage!), "focus is on a message that is not the selected one.");
+        });
+    }
+
     // -- The message list -----------------------------------------------------
 
     [StaFact(Skip = InputTests.MouseSkipReason,

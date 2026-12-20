@@ -145,6 +145,9 @@ public partial class ImapDraftReplaceOrderTests
         /// <summary>The UIDs a UID SEARCH answers with, space-separated; none when null.</summary>
         public string? SearchUids { get; set; }
 
+        /// <summary>Answer EXAMINE with NO, as for a folder that can't be opened just now.</summary>
+        public bool RefuseExamine { get; set; }
+
         /// <summary>Answer a LIST of every folder with NO, as a server under strain might.</summary>
         public bool RefuseFullList { get; set; }
 
@@ -250,6 +253,9 @@ public partial class ImapDraftReplaceOrderTests
                             break;
                         case "UID" when RefuseCopy && command.StartsWith("UID COPY", StringComparison.Ordinal):
                             await Send($"{tag} NO [TRYCREATE] no such mailbox");
+                            break;
+                        case "EXAMINE" when RefuseExamine:
+                            await Send($"{tag} NO can't open that now");
                             break;
                         case "SELECT":
                         case "EXAMINE":

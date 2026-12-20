@@ -1531,7 +1531,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 if (_vm.IsConversationsView)      ConversationTree.Focus();
                 else if (_vm.IsFromView)           SenderGroupTree.Focus();
                 else if (_vm.IsToView)             ToGroupTree.Focus();
-                else                               MessageList.Focus();
+                else                               ListRowFocus.FocusSelectedRow(MessageList);
             },
             defaultKey: Key.D3, defaultModifiers: ModifierKeys.Control | ModifierKeys.Alt));
 
@@ -2617,7 +2617,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     if (_vm.IsConversationsView) ConversationTree.Focus();
                     else if (_vm.IsFromView)      SenderGroupTree.Focus();
                     else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           MessageList.Focus();
+                    else                           ListRowFocus.FocusSelectedRow(MessageList);
                     e.Handled = true; return;
 
                 case Key.D4: if (_vm.ShowTabStrip) { _vm.ActivateTabByIndex(4); e.Handled = true; return; } break;
@@ -2642,7 +2642,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     if (_vm.IsConversationsView) ConversationTree.Focus();
                     else if (_vm.IsFromView)      SenderGroupTree.Focus();
                     else if (_vm.IsToView)         ToGroupTree.Focus();
-                    else                           MessageList.Focus();
+                    else                           ListRowFocus.FocusSelectedRow(MessageList);
                     e.Handled = true; return;
             }
         }
@@ -9443,7 +9443,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Unowned, so the window is read with its own title: an owned window was read as the main
         // window's ("All Inboxes - QuickMail") by NVDA+T (#1307). Still modal: ShowDialog disables every
         // other window on this thread, and gives activation back to this one when it closes. Being
-        // unowned, it follows this window's minimizing itself, and is closed with it.
+        // unowned, it does by hand what an owner would: Windows no longer sends this window's activation
+        // (Alt+Tab or the taskbar to it, disabled under the dialog) on to the dialog, so that is done
+        // here; it follows this window's minimizing; and it is closed with it.
         var dialog = new ViewManagerWindow(vmVm, createMode);
         void FollowMainWindowState(object? s, EventArgs e)
         {
@@ -9457,8 +9459,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 dialog.Activate();
             }
         }
+        void SendActivationToDialog(object? s, EventArgs e) =>
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (ReferenceEquals(_viewManagerWindow, dialog) && dialog.IsVisible
+                    && dialog.WindowState != WindowState.Minimized)
+                    dialog.Activate();
+            }, DispatcherPriority.Input);
         _viewManagerWindow = dialog;
         StateChanged += FollowMainWindowState;
+        Activated += SendActivationToDialog;
         try
         {
             SafeModal.ShowDialog(dialog);
@@ -9466,8 +9476,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         finally
         {
             StateChanged -= FollowMainWindowState;
+            Activated -= SendActivationToDialog;
             _viewManagerWindow = null;
         }
+        // This window closed under the dialog (Windows signing out): nothing is left to update.
+        if (_closedForGood) return;
 
         // Sync the main VM after the dialog is fully closed.  This is the ONLY safe
         // point to do UI-touching work (menu rebuild, folder-tree sync).

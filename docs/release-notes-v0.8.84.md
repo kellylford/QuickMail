@@ -7,7 +7,7 @@
 - Press Escape in the search box, and "Search cleared" gives the number of messages in the whole folder, not the number the search had found. (#1326)
 - The Save View window is read with its title, "Save View", not "View Manager". (#1307)
 - The Empty Trash question gives each account's count as the server has it now, so it is right just after you delete messages from Trash. When every Trash is already empty, it says so instead of asking. (#1325)
-- A search's count, and the count after Escape clears the search, are spoken once. The status bar's count is no longer read after them. (#1326)
+- A search's count, and the count after Escape clears the search, are spoken once. The status bar's count is no longer read after them. A search's count is a result, so it follows the setting for result announcements. (#1326)
 - Results such as "7 messages deleted from trash." are spoken once, not twice.
 - After a folder loads, one message is reported as "1 message loaded.", not "1 messages loaded."
 - The Save View and View Manager windows are separate windows now, so the screen reader command that reads the window title gives their own titles, not the main window's. They appear in the taskbar and in Alt+Tab while open. (#1307)

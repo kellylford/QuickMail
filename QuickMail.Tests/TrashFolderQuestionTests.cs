@@ -983,6 +983,7 @@ public class TrashFolderQuestionTests
         // the box said the Trash was empty and left the rows on show (#1325 review).
         var f = await Fixture.CreateAsync(Work);
         CacheTrashCount(f, Work, 2);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
         f.Mail.TrashCounts[Work] = 0;
         var trash = f.Vm.CachedFolders[Work].Single(x => x.Kind == SpecialFolderKind.Trash);
         await f.Vm.SelectFolderCommand.ExecuteAsync(trash);
@@ -1004,6 +1005,39 @@ public class TrashFolderQuestionTests
         Assert.Empty(f.Vm.Messages);
         Assert.Empty(f.Vm.LoadedMessages);
         Assert.Empty(f.Mail.EmptiedTrash);
+    }
+
+    [Fact]
+    public async Task RowsInAnotherFolderThatLooksLikeTrashStay()
+    {
+        // The server counted the tagged "Trash"; "Deleted Items" beside it is Trash by its name only,
+        // and the count says nothing about it (#1365 review).
+        var f = await Fixture.CreateAsync(Work);
+        CacheTrashCount(f, Work, 0);
+        var deletedItems = new MailFolderModel
+        {
+            AccountId = Work, FullName = "Deleted Items", DisplayName = "Deleted Items", Kind = SpecialFolderKind.Trash,
+        };
+        f.Vm.CachedFolders[Work].Add(deletedItems);
+        f.Mail.TrashFolders[Work] = new TrashFolderInfo("Trash", IsNested: false);
+        f.Mail.TrashCounts[Work] = 0;
+        await f.Vm.SelectFolderCommand.ExecuteAsync(deletedItems);
+        MailMessageSummary[] rows =
+        [
+            new() { MessageId = "1", AccountId = Work, FolderName = "Deleted Items", Subject = "Still here 1" },
+            new() { MessageId = "2", AccountId = Work, FolderName = "Deleted Items", Subject = "Still here 2" },
+        ];
+        f.Vm.Messages.Clear();
+        foreach (var m in rows) f.Vm.Messages.Add(m);
+        typeof(MainViewModel)
+            .GetField("_rawMessages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(f.Vm, rows.ToList());
+
+        await f.Vm.EmptyTrashCommand.ExecuteAsync(null);
+
+        Assert.Equal([("The Trash of Work is already empty.", "Empty Trash")], f.Shown);
+        Assert.Equal(2, f.Vm.Messages.Count);
+        Assert.Equal(2, f.Vm.LoadedMessages.Count);
     }
 
     [Fact]

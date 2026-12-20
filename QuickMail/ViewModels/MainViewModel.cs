@@ -1580,7 +1580,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void SetStatusSilently(string text) => SetStatus(text, AnnouncementCategory.Silent);
 
     /// <summary>
-    /// Puts an action's result in the status bar and says it once, at once, as a Result. Not through
+    /// Puts an action's result in the status bar and says it once, at once, in <paramref name="category"/>
+    /// (a Result unless said otherwise). Not through
     /// <see cref="SetStatus"/>: that speaks by way of StatusText's change, which is debounced (a sync
     /// status arriving in the gap replaces the result) and raises nothing when the same text is set
     /// again, so a second "already in Archive" was silent. Not as <c>StatusText = …</c> plus
@@ -10283,12 +10284,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (perAccount.Count > 0 && perAccount.All(p => p.Count == 0))
             {
                 var empty = TrashAlreadyEmptyText(perAccount.Select(p => p.Account).ToList());
-                // Rows still on show in a Trash view are ones the server no longer has (deleted for good
-                // elsewhere, or before a sync): take them out, as emptying would have.
+                // Rows still on show from the Trash the server counted are ones it no longer has (deleted
+                // for good elsewhere, or before a sync): take them out, as emptying would have. Only from
+                // that folder: an account can have other folders that look like Trash ("Deleted Items"
+                // beside a tagged "Trash"), which the count says nothing about.
                 if (viewingTrash && SelectedFolder?.FullName == questionAsked?.FullName
                     && SelectedFolder?.AccountId == questionAsked?.AccountId)
                 {
-                    RemoveEmptiedTrashFromList(listed);
+                    var countedFolder = surveys
+                        .Where(r => r.Lookup?.Folder is not null)
+                        .ToDictionary(r => r.Account.Id, r => r.Lookup!.Folder!.FullName);
+                    RemoveEmptiedTrashFromList(listed, countedFolder);
                 }
                 if (InformationRequested is { } say)
                 {
@@ -10417,14 +10423,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Takes the emptied accounts' messages out of the list on show, which is a trash view.</summary>
-    private void RemoveEmptiedTrashFromList(List<AccountModel> emptied)
+    private void RemoveEmptiedTrashFromList(List<AccountModel> emptied, Dictionary<Guid, string>? onlyFromFolder = null)
     {
         var gone = emptied.Select(a => a.Id).ToHashSet();
-        bool IsGone(MailMessageSummary? m) => m is not null && gone.Contains(m.AccountId);
+        // With onlyFromFolder, an account's rows go only from the folder named for it, and not at all
+        // when none is named.
+        bool IsGone(MailMessageSummary? m) => m is not null && gone.Contains(m.AccountId)
+            && (onlyFromFolder is null
+                || (onlyFromFolder.TryGetValue(m.AccountId, out var folder) && folder == m.FolderName));
 
         // What's open and what's selected can differ, since arrowing doesn't change what's open, so
         // what's open decides. An account that wasn't emptied still has its messages.
-        if (MessageDetail is { } open ? gone.Contains(open.AccountId) : IsGone(SelectedMessage))
+        if (MessageDetail is { } open ? IsGone(open) : IsGone(SelectedMessage))
         {
             MessageDetail = null;
             IsMessageOpen = false;
