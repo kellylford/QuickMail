@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.ViewModels;
@@ -45,22 +46,30 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
 
     public int ChangedCount { get; private set; }
 
-    /// <summary>Display name of the source owning the current word ("body", "subject").</summary>
-    public string CurrentSourceName => _currentSource?.DisplayName ?? string.Empty;
+    /// <summary>The part of the message holding the current word; null once the scan is done.</summary>
+    public SpellCheckRegion? CurrentRegion => _currentSource?.Region;
 
     /// <summary>
-    /// Display name of the source that presented the most recent error. Unlike
-    /// <see cref="CurrentSourceName"/> this survives completion (when
+    /// The part of the message that presented the most recent error. Unlike
+    /// <see cref="CurrentRegion"/> this survives completion (when
     /// <c>_currentSource</c> is already null), so the View can return focus to
-    /// the editor the user last worked in.
+    /// the editor the user last worked in. Null when no error was presented.
     /// </summary>
-    public string LastPresentedSourceName { get; private set; } = string.Empty;
+    public SpellCheckRegion? LastPresentedRegion { get; private set; }
 
     /// <summary>
-    /// Raised when the scan moves into a new source, with its display name
-    /// ("subject"). The View announces the transition (Status category).
+    /// Raised when the scan moves into a new source, with the part of the
+    /// message it covers. The View announces the transition (Status category)
+    /// with <see cref="CheckingAnnouncement"/>.
     /// </summary>
-    public event Action<string>? CheckingSourceChanged;
+    public event Action<SpellCheckRegion>? CheckingSourceChanged;
+
+    /// <summary>The announcement made when the scan moves into <paramref name="region"/>.</summary>
+    public static string CheckingAnnouncement(SpellCheckRegion region) => region switch
+    {
+        SpellCheckRegion.Subject => Strings.SpellCheckVm_CheckingSubject,
+        _ => Strings.SpellCheckVm_CheckingBody,
+    };
 
     public SpellCheckDialogViewModel(IReadOnlyList<ISpellCheckSource> sources,
         ICustomDictionaryService? dictionary)
@@ -96,7 +105,7 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
                     return false;
                 }
                 _currentSource = _sources[_sourceIndex];
-                CheckingSourceChanged?.Invoke(_currentSource.DisplayName);
+                CheckingSourceChanged?.Invoke(_currentSource.Region);
                 continue;
             }
 
@@ -120,7 +129,7 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
     private void Present(SpellingErrorInfo error)
     {
         PresentedAnyError = true;
-        LastPresentedSourceName = _currentSource?.DisplayName ?? string.Empty;
+        LastPresentedRegion = _currentSource?.Region;
         CurrentWord = error.Word;
 
         Suggestions.Clear();
@@ -184,25 +193,23 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
 
     /// <summary>The announcement made when an error is presented.</summary>
     public string BuildErrorAnnouncement() => HasSuggestions
-        ? $"Not in dictionary: {CurrentWord}."
-        : $"Not in dictionary: {CurrentWord}. No suggestions.";
+        ? StringsHelper.Format(Strings.SpellCheckVm_NotInDictionary, CurrentWord)
+        : StringsHelper.Format(Strings.SpellCheckVm_NotInDictionaryNoSuggestions, CurrentWord);
 
     /// <summary>Message shown in the completion confirmation.</summary>
     public string CompletionText => ChangedCount switch
     {
-        0 when !PresentedAnyError => "The spelling check is complete. No misspellings were found.",
-        0 => "The spelling check is complete. No changes were made.",
-        1 => "The spelling check is complete. 1 word changed.",
-        _ => $"The spelling check is complete. {ChangedCount} words changed.",
+        0 when !PresentedAnyError => Strings.SpellCheckVm_CompleteNoneFound,
+        0 => Strings.SpellCheckVm_CompleteNoChanges,
+        _ => StringsHelper.Count(ChangedCount, Strings.SpellCheckVm_CompleteChanged_One, Strings.SpellCheckVm_CompleteChanged_Other),
     };
 
     /// <summary>Announcement matching <see cref="CompletionText"/>.</summary>
     public string CompletionAnnouncement => ChangedCount switch
     {
-        0 when !PresentedAnyError => "Spelling check complete. No misspellings found.",
-        0 => "Spelling check complete. No changes made.",
-        1 => "Spelling check complete. 1 word changed.",
-        _ => $"Spelling check complete. {ChangedCount} words changed.",
+        0 when !PresentedAnyError => Strings.SpellCheckVm_CompleteNoneFoundAnnouncement,
+        0 => Strings.SpellCheckVm_CompleteNoChangesAnnouncement,
+        _ => StringsHelper.Count(ChangedCount, Strings.SpellCheckVm_CompleteChangedAnnouncement_One, Strings.SpellCheckVm_CompleteChangedAnnouncement_Other),
     };
 
     /// <summary>
@@ -212,8 +219,7 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
     /// </summary>
     public string CancelAnnouncement => ChangedCount switch
     {
-        0 => "Spelling check canceled.",
-        1 => "Spelling check canceled. 1 change kept.",
-        _ => $"Spelling check canceled. {ChangedCount} changes kept.",
+        0 => Strings.SpellCheckVm_Canceled,
+        _ => StringsHelper.Count(ChangedCount, Strings.SpellCheckVm_CanceledKept_One, Strings.SpellCheckVm_CanceledKept_Other),
     };
 }

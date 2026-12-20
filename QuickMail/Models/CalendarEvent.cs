@@ -312,7 +312,8 @@ public partial class CalendarEvent : ObservableObject
     /// <summary>
     /// Column text for the "Calendar" grid column — which calendar this appointment belongs to,
     /// as "AccountLabel: CalendarName" (e.g. "Apple: Family"), the account label alone for events
-    /// with no specific calendar (invites), or "Local" for locally-authored appointments. Stamped by
+    /// with no specific calendar (invites), or "Local" for locally-authored appointments, in the UI
+    /// language (Calendar_Source* in Strings.resx). Stamped by
     /// <see cref="ViewModels.CalendarViewModel"/>, which has the account labels; empty otherwise.
     /// </summary>
     private string _calendarSourceLabel = string.Empty;

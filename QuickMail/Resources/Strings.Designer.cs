@@ -2704,6 +2704,33 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account.
+        /// </summary>
+        public static string Calendar_SourceAccount {
+            get {
+                return ResourceManager.GetString("Calendar_SourceAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string Calendar_SourceAccountAndCalendar {
+            get {
+                return ResourceManager.GetString("Calendar_SourceAccountAndCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local.
+        /// </summary>
+        public static string Calendar_SourceLocal {
+            get {
+                return ResourceManager.GetString("Calendar_SourceLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} command.
         /// </summary>
         public static string CommandPalette_CommandCount_One {
@@ -5845,6 +5872,708 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to _All day.
+        /// </summary>
+        public static string EventEditor_AllDay {
+            get {
+                return ResourceManager.GetString("EventEditor_AllDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All day.
+        /// </summary>
+        public static string EventEditor_AllDayName {
+            get {
+                return ResourceManager.GetString("EventEditor_AllDayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to at.
+        /// </summary>
+        public static string EventEditor_At {
+            get {
+                return ResourceManager.GetString("EventEditor_At", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar:.
+        /// </summary>
+        public static string EventEditor_CalendarLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_CalendarLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Calendar.
+        /// </summary>
+        public static string EventEditor_CalendarName {
+            get {
+                return ResourceManager.GetString("EventEditor_CalendarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change:.
+        /// </summary>
+        public static string EventEditor_ChangeLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_ChangeLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save appointment.
+        /// </summary>
+        public static string EventEditor_CommandSave {
+            get {
+                return ResourceManager.GetString("EventEditor_CommandSave", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (default calendar).
+        /// </summary>
+        public static string EventEditor_DefaultCalendarTarget {
+            get {
+                return ResourceManager.GetString("EventEditor_DefaultCalendarTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to End date.
+        /// </summary>
+        public static string EventEditor_EndDateName {
+            get {
+                return ResourceManager.GetString("EventEditor_EndDateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ends:.
+        /// </summary>
+        public static string EventEditor_EndsLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_EndsLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to End time.
+        /// </summary>
+        public static string EventEditor_EndTimeName {
+            get {
+                return ResourceManager.GetString("EventEditor_EndTimeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string EventEditor_ErrorName {
+            get {
+                return ResourceManager.GetString("EventEditor_ErrorName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to every.
+        /// </summary>
+        public static string EventEditor_Every {
+            get {
+                return ResourceManager.GetString("EventEditor_Every", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fri.
+        /// </summary>
+        public static string EventEditor_Fri {
+            get {
+                return ResourceManager.GetString("EventEditor_Fri", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friday.
+        /// </summary>
+        public static string EventEditor_FridayName {
+            get {
+                return ResourceManager.GetString("EventEditor_FridayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tab through the fields. In a date or time field, use the up and down arrows to change the value, or type one. Press Control plus Enter to save, Escape to cancel..
+        /// </summary>
+        public static string EventEditor_Hint {
+            get {
+                return ResourceManager.GetString("EventEditor_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is a repeating event. Choose what to change: this event only, or all events in the series. Tab through the fields. In a date or time field, use the up and down arrows to change the value, or type one. Press Control plus Enter to save, Escape to cancel..
+        /// </summary>
+        public static string EventEditor_HintRecurring {
+            get {
+                return ResourceManager.GetString("EventEditor_HintRecurring", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Invite:.
+        /// </summary>
+        public static string EventEditor_InviteLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_InviteLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invite.
+        /// </summary>
+        public static string EventEditor_InviteName {
+            get {
+                return ResourceManager.GetString("EventEditor_InviteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location:.
+        /// </summary>
+        public static string EventEditor_LocationLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_LocationLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location.
+        /// </summary>
+        public static string EventEditor_LocationName {
+            get {
+                return ResourceManager.GetString("EventEditor_LocationName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mon.
+        /// </summary>
+        public static string EventEditor_Mon {
+            get {
+                return ResourceManager.GetString("EventEditor_Mon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monday.
+        /// </summary>
+        public static string EventEditor_MondayName {
+            get {
+                return ResourceManager.GetString("EventEditor_MondayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notes:.
+        /// </summary>
+        public static string EventEditor_NotesLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_NotesLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Notes.
+        /// </summary>
+        public static string EventEditor_NotesName {
+            get {
+                return ResourceManager.GetString("EventEditor_NotesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On days:.
+        /// </summary>
+        public static string EventEditor_OnDaysLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_OnDaysLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Daily.
+        /// </summary>
+        public static string EventEditor_RepeatDaily {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatDaily", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat interval.
+        /// </summary>
+        public static string EventEditor_RepeatIntervalName {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatIntervalName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat:.
+        /// </summary>
+        public static string EventEditor_RepeatLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Monthly.
+        /// </summary>
+        public static string EventEditor_RepeatMonthly {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatMonthly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat.
+        /// </summary>
+        public static string EventEditor_RepeatName {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Does not repeat.
+        /// </summary>
+        public static string EventEditor_RepeatNone {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat until date.
+        /// </summary>
+        public static string EventEditor_RepeatUntilName {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatUntilName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Weekly.
+        /// </summary>
+        public static string EventEditor_RepeatWeekly {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatWeekly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yearly.
+        /// </summary>
+        public static string EventEditor_RepeatYearly {
+            get {
+                return ResourceManager.GetString("EventEditor_RepeatYearly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sat.
+        /// </summary>
+        public static string EventEditor_Sat {
+            get {
+                return ResourceManager.GetString("EventEditor_Sat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saturday.
+        /// </summary>
+        public static string EventEditor_SaturdayName {
+            get {
+                return ResourceManager.GetString("EventEditor_SaturdayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string EventEditor_Save {
+            get {
+                return ResourceManager.GetString("EventEditor_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save appointment.
+        /// </summary>
+        public static string EventEditor_SaveName {
+            get {
+                return ResourceManager.GetString("EventEditor_SaveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start date.
+        /// </summary>
+        public static string EventEditor_StartDateName {
+            get {
+                return ResourceManager.GetString("EventEditor_StartDateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Starts:.
+        /// </summary>
+        public static string EventEditor_StartsLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_StartsLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start time.
+        /// </summary>
+        public static string EventEditor_StartTimeName {
+            get {
+                return ResourceManager.GetString("EventEditor_StartTimeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Address suggestions.
+        /// </summary>
+        public static string EventEditor_SuggestionsName {
+            get {
+                return ResourceManager.GetString("EventEditor_SuggestionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sun.
+        /// </summary>
+        public static string EventEditor_Sun {
+            get {
+                return ResourceManager.GetString("EventEditor_Sun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sunday.
+        /// </summary>
+        public static string EventEditor_SundayName {
+            get {
+                return ResourceManager.GetString("EventEditor_SundayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This event only.
+        /// </summary>
+        public static string EventEditor_ThisEventOnly {
+            get {
+                return ResourceManager.GetString("EventEditor_ThisEventOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thu.
+        /// </summary>
+        public static string EventEditor_Thu {
+            get {
+                return ResourceManager.GetString("EventEditor_Thu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thursday.
+        /// </summary>
+        public static string EventEditor_ThursdayName {
+            get {
+                return ResourceManager.GetString("EventEditor_ThursdayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Title:.
+        /// </summary>
+        public static string EventEditor_TitleLabel {
+            get {
+                return ResourceManager.GetString("EventEditor_TitleLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Title.
+        /// </summary>
+        public static string EventEditor_TitleName {
+            get {
+                return ResourceManager.GetString("EventEditor_TitleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tue.
+        /// </summary>
+        public static string EventEditor_Tue {
+            get {
+                return ResourceManager.GetString("EventEditor_Tue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tuesday.
+        /// </summary>
+        public static string EventEditor_TuesdayName {
+            get {
+                return ResourceManager.GetString("EventEditor_TuesdayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to until.
+        /// </summary>
+        public static string EventEditor_Until {
+            get {
+                return ResourceManager.GetString("EventEditor_Until", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wed.
+        /// </summary>
+        public static string EventEditor_Wed {
+            get {
+                return ResourceManager.GetString("EventEditor_Wed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wednesday.
+        /// </summary>
+        public static string EventEditor_WednesdayName {
+            get {
+                return ResourceManager.GetString("EventEditor_WednesdayName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All events in the series.
+        /// </summary>
+        public static string EventEditor_WholeSeries {
+            get {
+                return ResourceManager.GetString("EventEditor_WholeSeries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The end date is before the start date..
+        /// </summary>
+        public static string EventEditorVm_EndDateBeforeStart {
+            get {
+                return ResourceManager.GetString("EventEditorVm_EndDateBeforeStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The end time is before the start time..
+        /// </summary>
+        public static string EventEditorVm_EndTimeBeforeStart {
+            get {
+                return ResourceManager.GetString("EventEditorVm_EndTimeBeforeStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeat interval must be at least 1..
+        /// </summary>
+        public static string EventEditorVm_IntervalTooSmall {
+            get {
+                return ResourceManager.GetString("EventEditorVm_IntervalTooSmall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email addresses of the people to invite, separated by semicolons..
+        /// </summary>
+        public static string EventEditorVm_InviteHelp {
+            get {
+                return ResourceManager.GetString("EventEditorVm_InviteHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The people invited by the organizer. Only the organizer can change who is invited..
+        /// </summary>
+        public static string EventEditorVm_InviteHelpReadOnly {
+            get {
+                return ResourceManager.GetString("EventEditorVm_InviteHelpReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To invite people, save the appointment to an online calendar (iCloud, Google or Microsoft), not Local Calendar..
+        /// </summary>
+        public static string EventEditorVm_InviteNeedsOnlineCalendar {
+            get {
+                return ResourceManager.GetString("EventEditorVm_InviteNeedsOnlineCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the whole meeting can have people invited. Remove the people from Invite, or change all events in the series..
+        /// </summary>
+        public static string EventEditorVm_InviteWholeSeriesOnly {
+            get {
+                return ResourceManager.GetString("EventEditorVm_InviteWholeSeriesOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local Calendar (this computer).
+        /// </summary>
+        public static string EventEditorVm_LocalCalendarTarget {
+            get {
+                return ResourceManager.GetString("EventEditorVm_LocalCalendarTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not an email address. Separate addresses with semicolons..
+        /// </summary>
+        public static string EventEditorVm_NotAnAddress {
+            get {
+                return ResourceManager.GetString("EventEditorVm_NotAnAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The repeat end date is before the start date..
+        /// </summary>
+        public static string EventEditorVm_RepeatEndBeforeStart {
+            get {
+                return ResourceManager.GetString("EventEditorVm_RepeatEndBeforeStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repeating appointments can only be saved to Local Calendar for now..
+        /// </summary>
+        public static string EventEditorVm_RepeatingLocalOnly {
+            get {
+                return ResourceManager.GetString("EventEditorVm_RepeatingLocalOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit appointment.
+        /// </summary>
+        public static string EventEditorVm_TitleEdit {
+            get {
+                return ResourceManager.GetString("EventEditorVm_TitleEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New appointment.
+        /// </summary>
+        public static string EventEditorVm_TitleNew {
+            get {
+                return ResourceManager.GetString("EventEditorVm_TitleNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Title is required..
+        /// </summary>
+        public static string EventEditorVm_TitleRequired {
+            get {
+                return ResourceManager.GetString("EventEditorVm_TitleRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to days.
+        /// </summary>
+        public static string EventEditorVm_UnitDays_One {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitDays_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to days.
+        /// </summary>
+        public static string EventEditorVm_UnitDays_Other {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitDays_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to months.
+        /// </summary>
+        public static string EventEditorVm_UnitMonths_One {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitMonths_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to months.
+        /// </summary>
+        public static string EventEditorVm_UnitMonths_Other {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitMonths_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to weeks.
+        /// </summary>
+        public static string EventEditorVm_UnitWeeks_One {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitWeeks_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to weeks.
+        /// </summary>
+        public static string EventEditorVm_UnitWeeks_Other {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitWeeks_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to years.
+        /// </summary>
+        public static string EventEditorVm_UnitYears_One {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitYears_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to years.
+        /// </summary>
+        public static string EventEditorVm_UnitYears_Other {
+            get {
+                return ResourceManager.GetString("EventEditorVm_UnitYears_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Top level of the account.
         /// </summary>
         public static string FolderPicker_AccountRootHelp {
@@ -6012,6 +6741,78 @@ namespace QuickMail.Resources {
         public static string FolderPicker_Title {
             get {
                 return ResourceManager.GetString("FolderPicker_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to Date.
+        /// </summary>
+        public static string GoToDate_CommandGo {
+            get {
+                return ResourceManager.GetString("GoToDate_CommandGo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date:.
+        /// </summary>
+        public static string GoToDate_DateLabel {
+            get {
+                return ResourceManager.GetString("GoToDate_DateLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date.
+        /// </summary>
+        public static string GoToDate_DateName {
+            get {
+                return ResourceManager.GetString("GoToDate_DateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Go.
+        /// </summary>
+        public static string GoToDate_Go {
+            get {
+                return ResourceManager.GetString("GoToDate_Go", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to date.
+        /// </summary>
+        public static string GoToDate_GoName {
+            get {
+                return ResourceManager.GetString("GoToDate_GoName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type a date or use the arrow keys to change it, then press Go. Press Escape to cancel..
+        /// </summary>
+        public static string GoToDate_Hint {
+            get {
+                return ResourceManager.GetString("GoToDate_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Go to date.
+        /// </summary>
+        public static string GoToDate_Title {
+            get {
+                return ResourceManager.GetString("GoToDate_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a date first..
+        /// </summary>
+        public static string GoToDateVm_ChooseDate {
+            get {
+                return ResourceManager.GetString("GoToDateVm_ChooseDate", resourceCulture);
             }
         }
         
@@ -22770,6 +23571,330 @@ namespace QuickMail.Resources {
         public static string SignIn_IdentityMismatchRetry {
             get {
                 return ResourceManager.GetString("SignIn_IdentityMismatchRetry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Add to Dictionary.
+        /// </summary>
+        public static string SpellCheck_AddToDictionary {
+            get {
+                return ResourceManager.GetString("SpellCheck_AddToDictionary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Change.
+        /// </summary>
+        public static string SpellCheck_Change {
+            get {
+                return ResourceManager.GetString("SpellCheck_Change", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change Al_l.
+        /// </summary>
+        public static string SpellCheck_ChangeAll {
+            get {
+                return ResourceManager.GetString("SpellCheck_ChangeAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change _to:.
+        /// </summary>
+        public static string SpellCheck_ChangeToLabel {
+            get {
+                return ResourceManager.GetString("SpellCheck_ChangeToLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change to.
+        /// </summary>
+        public static string SpellCheck_ChangeToName {
+            get {
+                return ResourceManager.GetString("SpellCheck_ChangeToName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cl_ose.
+        /// </summary>
+        public static string SpellCheck_Close {
+            get {
+                return ResourceManager.GetString("SpellCheck_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add to Dictionary.
+        /// </summary>
+        public static string SpellCheck_CommandAddToDictionary {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandAddToDictionary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change.
+        /// </summary>
+        public static string SpellCheck_CommandChange {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change All.
+        /// </summary>
+        public static string SpellCheck_CommandChangeAll {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandChangeAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string SpellCheck_CommandClose {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ignore.
+        /// </summary>
+        public static string SpellCheck_CommandIgnore {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandIgnore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ignore All.
+        /// </summary>
+        public static string SpellCheck_CommandIgnoreAll {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandIgnoreAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read in Context.
+        /// </summary>
+        public static string SpellCheck_CommandReadInContext {
+            get {
+                return ResourceManager.GetString("SpellCheck_CommandReadInContext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Ignore.
+        /// </summary>
+        public static string SpellCheck_Ignore {
+            get {
+                return ResourceManager.GetString("SpellCheck_Ignore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to I_gnore All.
+        /// </summary>
+        public static string SpellCheck_IgnoreAll {
+            get {
+                return ResourceManager.GetString("SpellCheck_IgnoreAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Not in dictionary:.
+        /// </summary>
+        public static string SpellCheck_NotInDictionaryLabel {
+            get {
+                return ResourceManager.GetString("SpellCheck_NotInDictionaryLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not in dictionary.
+        /// </summary>
+        public static string SpellCheck_NotInDictionaryName {
+            get {
+                return ResourceManager.GetString("SpellCheck_NotInDictionaryName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Read in Context.
+        /// </summary>
+        public static string SpellCheck_ReadInContext {
+            get {
+                return ResourceManager.GetString("SpellCheck_ReadInContext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Suggestions:.
+        /// </summary>
+        public static string SpellCheck_SuggestionsLabel {
+            get {
+                return ResourceManager.GetString("SpellCheck_SuggestionsLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Suggestions.
+        /// </summary>
+        public static string SpellCheck_SuggestionsName {
+            get {
+                return ResourceManager.GetString("SpellCheck_SuggestionsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling.
+        /// </summary>
+        public static string SpellCheck_Title {
+            get {
+                return ResourceManager.GetString("SpellCheck_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check canceled..
+        /// </summary>
+        public static string SpellCheckVm_Canceled {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_Canceled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check canceled. {0} change kept..
+        /// </summary>
+        public static string SpellCheckVm_CanceledKept_One {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CanceledKept_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check canceled. {0} changes kept..
+        /// </summary>
+        public static string SpellCheckVm_CanceledKept_Other {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CanceledKept_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking body..
+        /// </summary>
+        public static string SpellCheckVm_CheckingBody {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CheckingBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking subject..
+        /// </summary>
+        public static string SpellCheckVm_CheckingSubject {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CheckingSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The spelling check is complete. {0} word changed..
+        /// </summary>
+        public static string SpellCheckVm_CompleteChanged_One {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteChanged_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The spelling check is complete. {0} words changed..
+        /// </summary>
+        public static string SpellCheckVm_CompleteChanged_Other {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteChanged_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check complete. {0} word changed..
+        /// </summary>
+        public static string SpellCheckVm_CompleteChangedAnnouncement_One {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteChangedAnnouncement_One", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check complete. {0} words changed..
+        /// </summary>
+        public static string SpellCheckVm_CompleteChangedAnnouncement_Other {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteChangedAnnouncement_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The spelling check is complete. No changes were made..
+        /// </summary>
+        public static string SpellCheckVm_CompleteNoChanges {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteNoChanges", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check complete. No changes made..
+        /// </summary>
+        public static string SpellCheckVm_CompleteNoChangesAnnouncement {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteNoChangesAnnouncement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The spelling check is complete. No misspellings were found..
+        /// </summary>
+        public static string SpellCheckVm_CompleteNoneFound {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteNoneFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Spelling check complete. No misspellings found..
+        /// </summary>
+        public static string SpellCheckVm_CompleteNoneFoundAnnouncement {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_CompleteNoneFoundAnnouncement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not in dictionary: {0}..
+        /// </summary>
+        public static string SpellCheckVm_NotInDictionary {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_NotInDictionary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not in dictionary: {0}. No suggestions..
+        /// </summary>
+        public static string SpellCheckVm_NotInDictionaryNoSuggestions {
+            get {
+                return ResourceManager.GetString("SpellCheckVm_NotInDictionaryNoSuggestions", resourceCulture);
             }
         }
         

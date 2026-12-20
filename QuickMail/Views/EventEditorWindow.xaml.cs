@@ -42,7 +42,7 @@ public partial class EventEditorWindow : Window
         {
             _suggestions = new AddressSuggestionController(this, contactService, InviteSuggestionPopup, InviteSuggestionList,
                 recipientHistory, configService is null ? null : () => SuggestionSources.From(configService.Load()), sounds);
-            _suggestions.Attach(new TextBoxAddressEntry(InviteBox, "Invite"));
+            _suggestions.Attach(new TextBoxAddressEntry(InviteBox, Strings.EventEditor_InviteName));
         }
         Closed += (_, _) => _suggestions?.Dispose();
 
@@ -58,25 +58,26 @@ public partial class EventEditorWindow : Window
         {
             TitleBox.Focus();
             TitleBox.SelectAll();
-            AccessibilityHelper.Announce(this,
-                (vm.IsRecurringEdit
-                    ? "This is a repeating event. Choose what to change: this event only, or all events " +
-                      "in the series. "
-                    : string.Empty) +
-                "Tab through the fields. In a date or time field, use the up and down arrows to change " +
-                "the value, or type one. Press Control plus Enter to save, Escape to cancel.",
+            AccessibilityHelper.Announce(this, OpeningHint(vm.IsRecurringEdit),
                 category: AnnouncementCategory.Hint);
         };
     }
 
+    /// <summary>
+    /// The tip announced on opening. Two whole strings rather than a prefix joined to the common
+    /// part, so a translation can word the repeating-event version as one passage.
+    /// </summary>
+    internal static string OpeningHint(bool recurringEdit) =>
+        recurringEdit ? Strings.EventEditor_HintRecurring : Strings.EventEditor_Hint;
+
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "editor.save", category: Strings.Commands_CategoryCalendar, title: "Save appointment",
+            id: "editor.save", category: Strings.Commands_CategoryCalendar, title: Strings.EventEditor_CommandSave,
             execute: () => _vm.SaveCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: "Cancel",
+            id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

@@ -493,13 +493,16 @@ public class LocalizationTests
         "Views/AdvancedSearchWindow.xaml",
         "Views/CommandPaletteWindow.xaml",
         "Views/ComposeWindow.xaml",
+        "Views/EventEditorWindow.xaml",
         "Views/FolderPickerWindow.xaml",
+        "Views/GoToDateWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/MessageWindow.xaml",
         "Views/NewFolderDialog.xaml",
         "Views/RenameFolderWindow.xaml",
         "Views/SettingsDialog.xaml",
+        "Views/SpellCheckDialog.xaml",
         "Styles/ThemedControls.xaml",
     ];
 
