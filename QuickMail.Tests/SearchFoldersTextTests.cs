@@ -63,10 +63,35 @@ public class SearchFoldersTextTests
     [Fact]
     public void TheDropDownChoicesReadAsBefore()
     {
-        Assert.Equal(["Read or unread", "Unread", "Read"], AdvancedSearchViewModel.ReadChoices.Select(c => c.Label));
-        Assert.Equal(["Flagged or not", "Flagged", "Not flagged"], AdvancedSearchViewModel.FlagChoices.Select(c => c.Label));
+        var vm = English(() => new AdvancedSearchViewModel([], "Inbox"));
+        Assert.Equal(["Read or unread", "Unread", "Read"], vm.ReadOptions.Select(c => c.Label));
+        Assert.Equal(["Flagged or not", "Flagged", "Not flagged"], vm.FlagOptions.Select(c => c.Label));
         // Matched by value, so a translated label still selects the right choice when a search reopens.
-        Assert.Equal([null, false, true], AdvancedSearchViewModel.ReadChoices.Select(c => c.Value));
+        Assert.Equal([null, false, true], vm.ReadOptions.Select(c => c.Value));
+    }
+
+    // The drop-downs find their selection among their items by reference, so the selected state must
+    // be one of the very items they list, not an equal copy: after opening, reopening and Clear.
+    [Fact]
+    public void TheSelectedChoicesAreItemsOfTheirOwnLists()
+    {
+        static void AssertListed(AdvancedSearchViewModel vm, bool? read, bool? flagged)
+        {
+            Assert.Contains(vm.ReadOptions, o => ReferenceEquals(o, vm.ReadState));
+            Assert.Contains(vm.FlagOptions, o => ReferenceEquals(o, vm.FlagState));
+            Assert.Equal(read, vm.ReadState.Value);
+            Assert.Equal(flagged, vm.FlagState.Value);
+        }
+
+        AssertListed(new AdvancedSearchViewModel([], "Inbox"), null, null);
+
+        // Reopened from an earlier search, which runs Load.
+        var previous = new AdvancedSearchRequest("budget is:unread is:unflagged", InCurrentFolder: true, []);
+        var reopened = new AdvancedSearchViewModel([], "Inbox", previous);
+        AssertListed(reopened, false, false);
+
+        reopened.ClearCommand.Execute(null);
+        AssertListed(reopened, null, null);
     }
 
     [Fact]

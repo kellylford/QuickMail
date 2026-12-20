@@ -111,14 +111,14 @@
 
                     <Label Grid.Row="8" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_ReadState}" Target="{Binding ElementName=ReadCombo}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="8" Grid.Column="1" x:Name="ReadCombo" Margin="0,2"
-                              ItemsSource="{x:Static vm:AdvancedSearchViewModel.ReadChoices}"
+                              ItemsSource="{Binding ReadOptions}"
                               SelectedItem="{Binding ReadState}"
                               DisplayMemberPath="Label"
                               AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_ReadStateName}"/>
 
                     <Label Grid.Row="9" Grid.Column="0" Content="{x:Static res:Strings.AdvancedSearch_Flag}" Target="{Binding ElementName=FlagCombo}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="9" Grid.Column="1" x:Name="FlagCombo" Margin="0,2"
-                              ItemsSource="{x:Static vm:AdvancedSearchViewModel.FlagChoices}"
+                              ItemsSource="{Binding FlagOptions}"
                               SelectedItem="{Binding FlagState}"
                               DisplayMemberPath="Label"
                               AutomationProperties.Name="{x:Static res:Strings.AdvancedSearch_FlagName}"/>

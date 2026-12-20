@@ -46,7 +46,7 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter.</comment>
   </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
@@ -8796,7 +8796,7 @@
   </data>
   <data name="AdvancedSearchVm_ThisFolderNamed" xml:space="preserve">
     <value>This folder ({0})</value>
-    <comment>Advanced Search window, Look in group: option that searches the folder on screen. {0} is its name. No access key: an underscore in this text would be shown and read as an underscore.</comment>
+    <comment>Advanced Search window, Look in group: option that searches the folder on screen. {0} is its name. No access key; {0} may contain underscores, which the code doubles.</comment>
   </data>
   <data name="AdvancedSearchVm_ThisFolder" xml:space="preserve">
     <value>This folder</value>

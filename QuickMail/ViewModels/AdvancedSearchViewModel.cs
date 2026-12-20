@@ -56,17 +56,20 @@ public sealed record AdvancedSearchChoice(string Label, bool? Value)
 /// </summary>
 public sealed partial class AdvancedSearchViewModel : ObservableObject
 {
-    // Built on each read, so the labels are in the UI language of the moment rather than whichever
-    // was current when the class was first touched. A choice is a record, so a fresh list's items
-    // still equal the selected one, and choices are looked up by Value, never by Label.
-    public static IReadOnlyList<AdvancedSearchChoice> ReadChoices =>
+    /// <summary>
+    /// The Read state drop-down's choices. One list per window, filled once in the UI language of the
+    /// moment, and <see cref="ReadState"/> is always one of these very items: the drop-down then finds
+    /// the selection by reference, not by a record's value equality. Looked up by Value, never by Label.
+    /// </summary>
+    public IReadOnlyList<AdvancedSearchChoice> ReadOptions { get; } =
     [
         new(Strings.AdvancedSearchVm_ReadOrUnread, null),
         new(Strings.AdvancedSearchVm_Unread, false),
         new(Strings.AdvancedSearchVm_Read, true),
     ];
 
-    public static IReadOnlyList<AdvancedSearchChoice> FlagChoices =>
+    /// <summary>The Flag drop-down's choices, held as <see cref="ReadOptions"/> is.</summary>
+    public IReadOnlyList<AdvancedSearchChoice> FlagOptions { get; } =
     [
         new(Strings.AdvancedSearchVm_FlaggedOrNot, null),
         new(Strings.AdvancedSearchVm_Flagged, true),
@@ -86,8 +89,8 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
         foreach (var (id, name) in accounts)
             Accounts.Add(new AdvancedSearchAccount(id, name, chosen == null || chosen.Contains(id)));
 
-        _readState = ReadChoices[0];
-        _flagState = FlagChoices[0];
+        _readState = ReadOptions[0];
+        _flagState = FlagOptions[0];
         // Opened from the message list, the question is usually about this folder; opened to refine a
         // Search Results folder, it is about the accounts that search covered.
         _searchInCurrentFolder = CanSearchCurrentFolder && previous == null;
@@ -102,9 +105,9 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
     public bool CanSearchCurrentFolder { get; }
 
     /// <summary>
-    /// The "this folder" choice's text, naming the folder. No access key: one written into the text is read
-    /// out as the underscore it is (and shown as one) when the text is a binding rather than literal markup.
-    /// Underscores in the folder name are doubled so they show as themselves.
+    /// The "this folder" choice's text, naming the folder. No access key; the folder name may contain
+    /// underscores, which are doubled here so the radio button shows them as themselves rather than
+    /// taking one as an access key.
     /// </summary>
     public string CurrentFolderChoiceLabel => CanSearchCurrentFolder
         ? StringsHelper.Format(Strings.AdvancedSearchVm_ThisFolderNamed, CurrentFolderName.Replace("_", "__", StringComparison.Ordinal))
@@ -202,8 +205,8 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
         Body = FieldText(byField, SearchField.Body);
         Attachment = FieldText(byField, SearchField.Attachment);
         HasAttachments = query.HasAttachment == true;
-        ReadState = ReadChoices.First(c => c.Value == query.IsRead);
-        FlagState = FlagChoices.First(c => c.Value == query.IsFlagged);
+        ReadState = ReadOptions.First(c => c.Value == query.IsRead);
+        FlagState = FlagOptions.First(c => c.Value == query.IsFlagged);
         ReceivedFrom = query.After;
         ReceivedTo = query.Before?.AddDays(-1);
         SearchInCurrentFolder = inCurrentFolder;
@@ -244,8 +247,8 @@ public sealed partial class AdvancedSearchViewModel : ObservableObject
     {
         Words = From = To = Cc = Subject = Body = Attachment = string.Empty;
         HasAttachments = false;
-        ReadState = ReadChoices[0];
-        FlagState = FlagChoices[0];
+        ReadState = ReadOptions[0];
+        FlagState = FlagOptions[0];
         ReceivedFrom = ReceivedTo = null;
         Problem = string.Empty;
     }
