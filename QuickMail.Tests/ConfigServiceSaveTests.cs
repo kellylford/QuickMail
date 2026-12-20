@@ -9,7 +9,9 @@ namespace QuickMail.Tests;
 // ConfigService.Save applies the saved announcement switches to AccessibilityHelper, which holds them
 // process-wide. A test here that saves one turned off silences that category for every test running
 // at the same moment, so the speech tests in WpfTests heard nothing at random. Sharing their
-// collection keeps this class from running alongside them.
+// collection keeps this class from running alongside them, which holds only while every test that
+// listens through AccessibilityHelper.AnnouncementObserver is in WpfTests too. AnnouncementSwitchGuard
+// fails any test that leaves a switch off.
 [Collection("WpfTests")]
 public class ConfigServiceSaveTests
 {
