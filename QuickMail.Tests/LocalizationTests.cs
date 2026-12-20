@@ -489,7 +489,9 @@ public class LocalizationTests
     [
         "Controls/TokenizedAddressBox.xaml",
         "Views/AddAccountDialog.xaml",
+        "Views/AddressBookWindow.xaml",
         "Views/ComposeWindow.xaml",
+        "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/SettingsDialog.xaml",
         "Styles/ThemedControls.xaml",
