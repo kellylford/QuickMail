@@ -489,10 +489,13 @@ public class LocalizationTests
     [
         "Views/AddAccountDialog.xaml",
         "Views/AddressBookWindow.xaml",
+        "Views/EventEditorWindow.xaml",
+        "Views/GoToDateWindow.xaml",
         "Views/GroupManagerWindow.xaml",
         "Views/MainWindow.xaml",
         "Views/MessageWindow.xaml",
         "Views/SettingsDialog.xaml",
+        "Views/SpellCheckDialog.xaml",
         "Styles/ThemedControls.xaml",
     ];
 

@@ -23,12 +23,14 @@ public class SpellCheckDialogViewModelTests
         private int _index = -1;
 
         public string DisplayName { get; }
+        public SpellCheckRegion Region { get; }
         public List<(string Word, string Replacement)> Replacements { get; } = [];
         public int SelectCalls { get; private set; }
 
         public ScriptedSource(string displayName, params SpellingErrorInfo[] errors)
         {
             DisplayName = displayName;
+            Region = displayName == "subject" ? SpellCheckRegion.Subject : SpellCheckRegion.Body;
             _errors = errors.ToList();
         }
 
@@ -221,11 +223,11 @@ public class SpellCheckDialogViewModelTests
         var vm = MakeVm(body, subject);
         vm.MoveNext();
 
-        var transitions = new List<string>();
+        var transitions = new List<SpellCheckRegion>();
         vm.CheckingSourceChanged += transitions.Add;
 
         Assert.True(vm.Change());   // exhausts body, moves into subject
-        Assert.Equal(["subject"], transitions);
+        Assert.Equal([SpellCheckRegion.Subject], transitions);
         Assert.Equal("Shiping", vm.CurrentWord);
         Assert.Equal("subject", vm.CurrentSourceName);
 

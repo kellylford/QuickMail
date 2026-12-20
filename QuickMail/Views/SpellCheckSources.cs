@@ -267,6 +267,20 @@ internal static class SpellScan
 }
 
 /// <summary>
+/// The identifiers the compose window gives its spelling sources. The region is read from the
+/// identifier here, once, so the Spelling window chooses its sentence by value and never shows or
+/// translates an identifier.
+/// </summary>
+internal static class SpellSourceIds
+{
+    public const string Body = "body";
+    public const string Subject = "subject";
+
+    public static SpellCheckRegion RegionOf(string id) =>
+        string.Equals(id, Subject, StringComparison.Ordinal) ? SpellCheckRegion.Subject : SpellCheckRegion.Body;
+}
+
+/// <summary>
 /// Check Spelling session source over a plain <see cref="TextBox"/>
 /// (Plain Text / Markdown body, and the subject line).
 /// Scan order: caret → end of text, wrap → the start position, then exhausted.
@@ -283,6 +297,7 @@ internal sealed class TextBoxSpellSource : ISpellCheckSource
     private int _currentWordEnd = -1;
 
     public string DisplayName { get; }
+    public SpellCheckRegion Region { get; }
 
     /// <param name="scanEndExclusive">
     /// Optional exclusive upper bound: the scan ignores errors at or beyond this index, used to keep
@@ -292,6 +307,7 @@ internal sealed class TextBoxSpellSource : ISpellCheckSource
     {
         _box = box;
         DisplayName = displayName;
+        Region = SpellSourceIds.RegionOf(displayName);
         _scanEnd = scanEndExclusive ?? int.MaxValue;
     }
 
@@ -436,6 +452,7 @@ internal sealed class RichTextBoxSpellSource : ISpellCheckSource
     private const int MaxAddressSkips = 10_000;
 
     public string DisplayName { get; }
+    public SpellCheckRegion Region { get; }
 
     /// <param name="scanEnd">
     /// Optional stop position: errors at or beyond it are ignored, keeping the body scan out of the
@@ -445,6 +462,7 @@ internal sealed class RichTextBoxSpellSource : ISpellCheckSource
     {
         _box = box;
         DisplayName = displayName;
+        Region = SpellSourceIds.RegionOf(displayName);
         _scanEnd = scanEnd;
     }
 

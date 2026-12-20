@@ -523,7 +523,7 @@ public partial class CalendarViewModel : ObservableObject
             // no calendar. A CalDAV PUT needs a collection URL, so iCloud cannot, and offers
             // nothing until its collections are discovered — exactly as before.
             if (!IsICloudAccount(a))
-                accountTargets.Add(new CalendarSaveTarget($"{a.AccountLabel} (default calendar)", a.Id));
+                accountTargets.Add(new CalendarSaveTarget(Resources.StringsHelper.Format(Resources.Strings.EventEditor_DefaultCalendarTarget, a.AccountLabel), a.Id));
 
             foreach (var cal in calendars.Where(c => c.CanWrite))
                 accountTargets.Add(new CalendarSaveTarget(

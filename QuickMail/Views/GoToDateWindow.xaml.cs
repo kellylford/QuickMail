@@ -34,9 +34,7 @@ public partial class GoToDateWindow : Window
         Loaded += (_, _) =>
         {
             DateField.Focus();
-            AccessibilityHelper.Announce(this,
-                "Type a date or use the arrow keys to change it, then press Go. " +
-                "Press Escape to cancel.",
+            AccessibilityHelper.Announce(this, Strings.GoToDate_Hint,
                 category: AnnouncementCategory.Hint);
         };
     }
@@ -44,11 +42,11 @@ public partial class GoToDateWindow : Window
     private void RegisterPaletteCommands()
     {
         _registry.Register(new CommandDefinition(
-            id: "gotodate.confirm", category: Strings.Commands_CategoryCalendar, title: "Go to Date",
+            id: "gotodate.confirm", category: Strings.Commands_CategoryCalendar, title: Strings.GoToDate_CommandGo,
             execute: () => _vm.ConfirmCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: "Cancel",
+            id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.GoToDate_CommandCancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

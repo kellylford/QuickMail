@@ -8553,4 +8553,504 @@
     <value>Group deleted</value>
     <comment>Group Manager window: announced after a group is deleted.</comment>
   </data>
+  <data name="EventEditor_CalendarLabel" xml:space="preserve">
+    <value>Calendar:</value>
+    <comment>Appointment editor: label before the calendar the appointment is saved to (a list for a new appointment, read-only text when editing).</comment>
+  </data>
+  <data name="EventEditor_CalendarName" xml:space="preserve">
+    <value>Calendar</value>
+    <comment>Appointment editor: screen reader name of the calendar list or read-only calendar field. Use the same words as EventEditor_CalendarLabel, without the colon.</comment>
+  </data>
+  <data name="EventEditor_ChangeLabel" xml:space="preserve">
+    <value>Change:</value>
+    <comment>Appointment editor: label before the two choices shown when editing one occurrence of a repeating appointment ("This event only", "All events in the series").</comment>
+  </data>
+  <data name="EventEditor_ThisEventOnly" xml:space="preserve">
+    <value>This event only</value>
+    <comment>Appointment editor: radio button, after "Change:", that applies the edit to this one occurrence of a repeating appointment. Also its screen reader name.</comment>
+  </data>
+  <data name="EventEditor_WholeSeries" xml:space="preserve">
+    <value>All events in the series</value>
+    <comment>Appointment editor: radio button, after "Change:", that applies the edit to every occurrence of a repeating appointment. Also its screen reader name.</comment>
+  </data>
+  <data name="EventEditor_TitleLabel" xml:space="preserve">
+    <value>Title:</value>
+    <comment>Appointment editor: label before the appointment's title box.</comment>
+  </data>
+  <data name="EventEditor_TitleName" xml:space="preserve">
+    <value>Title</value>
+    <comment>Appointment editor: screen reader name of the title box. Use the same words as EventEditor_TitleLabel, without the colon.</comment>
+  </data>
+  <data name="EventEditor_AllDay" xml:space="preserve">
+    <value>_All day</value>
+    <comment>Appointment editor: check box that makes the appointment last whole days. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+  </data>
+  <data name="EventEditor_AllDayName" xml:space="preserve">
+    <value>All day</value>
+    <comment>Appointment editor: screen reader name of the All day check box. The visible text is EventEditor_AllDay; the same words without the underscore.</comment>
+  </data>
+  <data name="EventEditor_StartsLabel" xml:space="preserve">
+    <value>Starts:</value>
+    <comment>Appointment editor: label before the start date field. The line reads "Starts: [date] at [time]".</comment>
+  </data>
+  <data name="EventEditor_StartDateName" xml:space="preserve">
+    <value>Start date</value>
+    <comment>Appointment editor: screen reader name of the start date field.</comment>
+  </data>
+  <data name="EventEditor_StartTimeName" xml:space="preserve">
+    <value>Start time</value>
+    <comment>Appointment editor: screen reader name of the start time field.</comment>
+  </data>
+  <data name="EventEditor_At" xml:space="preserve">
+    <value>at</value>
+    <comment>Appointment editor: the word between the date field and the time field, on both the Starts and the Ends line: "Starts: [date] at [time]".</comment>
+  </data>
+  <data name="EventEditor_EndsLabel" xml:space="preserve">
+    <value>Ends:</value>
+    <comment>Appointment editor: label before the end date field. The line reads "Ends: [date] at [time]".</comment>
+  </data>
+  <data name="EventEditor_EndDateName" xml:space="preserve">
+    <value>End date</value>
+    <comment>Appointment editor: screen reader name of the end date field.</comment>
+  </data>
+  <data name="EventEditor_EndTimeName" xml:space="preserve">
+    <value>End time</value>
+    <comment>Appointment editor: screen reader name of the end time field.</comment>
+  </data>
+  <data name="EventEditor_LocationLabel" xml:space="preserve">
+    <value>Location:</value>
+    <comment>Appointment editor: label before the location box.</comment>
+  </data>
+  <data name="EventEditor_LocationName" xml:space="preserve">
+    <value>Location</value>
+    <comment>Appointment editor: screen reader name of the location box. Use the same words as EventEditor_LocationLabel, without the colon.</comment>
+  </data>
+  <data name="EventEditor_InviteLabel" xml:space="preserve">
+    <value>_Invite:</value>
+    <comment>Appointment editor: label before the box of email addresses to invite. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+  </data>
+  <data name="EventEditor_InviteName" xml:space="preserve">
+    <value>Invite</value>
+    <comment>Appointment editor: screen reader name of the Invite box, and the field name in the announcement made when an address suggestion is put into it ("… added in Invite field"). Use the same words as EventEditor_InviteLabel, without the underscore or the colon.</comment>
+  </data>
+  <data name="EventEditor_SuggestionsName" xml:space="preserve">
+    <value>Address suggestions</value>
+    <comment>Appointment editor: screen reader name of the list of address book suggestions that opens under the Invite box while typing.</comment>
+  </data>
+  <data name="EventEditor_RepeatLabel" xml:space="preserve">
+    <value>Repeat:</value>
+    <comment>Appointment editor: label before the list of how often the appointment repeats.</comment>
+  </data>
+  <data name="EventEditor_RepeatName" xml:space="preserve">
+    <value>Repeat</value>
+    <comment>Appointment editor: screen reader name of the Repeat list. Use the same words as EventEditor_RepeatLabel, without the colon.</comment>
+  </data>
+  <data name="EventEditor_RepeatNone" xml:space="preserve">
+    <value>Does not repeat</value>
+    <comment>Appointment editor: Repeat list item, the appointment happens once.</comment>
+  </data>
+  <data name="EventEditor_RepeatDaily" xml:space="preserve">
+    <value>Daily</value>
+    <comment>Appointment editor: Repeat list item.</comment>
+  </data>
+  <data name="EventEditor_RepeatWeekly" xml:space="preserve">
+    <value>Weekly</value>
+    <comment>Appointment editor: Repeat list item.</comment>
+  </data>
+  <data name="EventEditor_RepeatMonthly" xml:space="preserve">
+    <value>Monthly</value>
+    <comment>Appointment editor: Repeat list item.</comment>
+  </data>
+  <data name="EventEditor_RepeatYearly" xml:space="preserve">
+    <value>Yearly</value>
+    <comment>Appointment editor: Repeat list item.</comment>
+  </data>
+  <data name="EventEditor_Every" xml:space="preserve">
+    <value>every</value>
+    <comment>Appointment editor: word after the Repeat list. The line reads "every [number] days until [date]", made of separate controls; "days" is EventEditorVm_UnitDays.</comment>
+  </data>
+  <data name="EventEditor_RepeatIntervalName" xml:space="preserve">
+    <value>Repeat interval</value>
+    <comment>Appointment editor: screen reader name of the number field in "every [number] days".</comment>
+  </data>
+  <data name="EventEditor_Until" xml:space="preserve">
+    <value>until</value>
+    <comment>Appointment editor: word before the date the repeating ends. The line reads "every [number] days until [date]"; a blank date repeats forever.</comment>
+  </data>
+  <data name="EventEditor_RepeatUntilName" xml:space="preserve">
+    <value>Repeat until date</value>
+    <comment>Appointment editor: screen reader name of the date field in "until [date]".</comment>
+  </data>
+  <data name="EventEditor_OnDaysLabel" xml:space="preserve">
+    <value>On days:</value>
+    <comment>Appointment editor: label before the seven day-of-the-week check boxes, shown when Repeat is Weekly.</comment>
+  </data>
+  <data name="EventEditor_Sun" xml:space="preserve">
+    <value>Sun</value>
+    <comment>Appointment editor: weekly repeat check box, short for Sunday.</comment>
+  </data>
+  <data name="EventEditor_SundayName" xml:space="preserve">
+    <value>Sunday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Sun, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Mon" xml:space="preserve">
+    <value>Mon</value>
+    <comment>Appointment editor: weekly repeat check box, short for Monday.</comment>
+  </data>
+  <data name="EventEditor_MondayName" xml:space="preserve">
+    <value>Monday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Mon, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Tue" xml:space="preserve">
+    <value>Tue</value>
+    <comment>Appointment editor: weekly repeat check box, short for Tuesday.</comment>
+  </data>
+  <data name="EventEditor_TuesdayName" xml:space="preserve">
+    <value>Tuesday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Tue, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Wed" xml:space="preserve">
+    <value>Wed</value>
+    <comment>Appointment editor: weekly repeat check box, short for Wednesday.</comment>
+  </data>
+  <data name="EventEditor_WednesdayName" xml:space="preserve">
+    <value>Wednesday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Wed, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Thu" xml:space="preserve">
+    <value>Thu</value>
+    <comment>Appointment editor: weekly repeat check box, short for Thursday.</comment>
+  </data>
+  <data name="EventEditor_ThursdayName" xml:space="preserve">
+    <value>Thursday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Thu, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Fri" xml:space="preserve">
+    <value>Fri</value>
+    <comment>Appointment editor: weekly repeat check box, short for Friday.</comment>
+  </data>
+  <data name="EventEditor_FridayName" xml:space="preserve">
+    <value>Friday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Fri, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_Sat" xml:space="preserve">
+    <value>Sat</value>
+    <comment>Appointment editor: weekly repeat check box, short for Saturday.</comment>
+  </data>
+  <data name="EventEditor_SaturdayName" xml:space="preserve">
+    <value>Saturday</value>
+    <comment>Appointment editor: screen reader name of the weekly repeat check box. The visible text is EventEditor_Sat, the short form of this day.</comment>
+  </data>
+  <data name="EventEditor_NotesLabel" xml:space="preserve">
+    <value>Notes:</value>
+    <comment>Appointment editor: label above the notes box.</comment>
+  </data>
+  <data name="EventEditor_NotesName" xml:space="preserve">
+    <value>Notes</value>
+    <comment>Appointment editor: screen reader name of the notes box. Use the same words as EventEditor_NotesLabel, without the colon.</comment>
+  </data>
+  <data name="EventEditor_ErrorName" xml:space="preserve">
+    <value>Error</value>
+    <comment>Appointment editor: screen reader name of the read-only line that says why a save was refused. Its text is one of the EventEditorVm_ messages.</comment>
+  </data>
+  <data name="EventEditor_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Appointment editor: button that saves the appointment. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+  </data>
+  <data name="EventEditor_SaveName" xml:space="preserve">
+    <value>Save appointment</value>
+    <comment>Appointment editor: screen reader name of the Save button. The visible text is EventEditor_Save; keep this a short label.</comment>
+  </data>
+  <data name="EventEditor_CommandSave" xml:space="preserve">
+    <value>Save appointment</value>
+    <comment>Appointment editor, command palette (Ctrl+Shift+P): command that saves the appointment. Use the same words as EventEditor_SaveName.</comment>
+  </data>
+  <data name="EventEditor_CommandCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Appointment editor, command palette (Ctrl+Shift+P): command that closes the editor without saving. Use the same word as Common_Cancel.</comment>
+  </data>
+  <data name="EventEditor_Hint" xml:space="preserve">
+    <value>Tab through the fields. In a date or time field, use the up and down arrows to change the value, or type one. Press Control plus Enter to save, Escape to cancel.</value>
+    <comment>Appointment editor: tip announced to screen readers when the editor opens. "Control plus Enter" names the Ctrl+Enter key.</comment>
+  </data>
+  <data name="EventEditor_HintRecurring" xml:space="preserve">
+    <value>This is a repeating event. Choose what to change: this event only, or all events in the series. Tab through the fields. In a date or time field, use the up and down arrows to change the value, or type one. Press Control plus Enter to save, Escape to cancel.</value>
+    <comment>Appointment editor: tip announced to screen readers when the editor opens on one occurrence of a repeating appointment. The same as EventEditor_Hint with a first part added; "this event only" and "all events in the series" name EventEditor_ThisEventOnly and EventEditor_WholeSeries.</comment>
+  </data>
+  <data name="EventEditor_DefaultCalendarTarget" xml:space="preserve">
+    <value>{0} (default calendar)</value>
+    <comment>Appointment editor: Calendar list item meaning "wherever this account normally files appointments". {0} is the account's name, such as "Work".</comment>
+  </data>
+  <data name="EventEditorVm_TitleNew" xml:space="preserve">
+    <value>New appointment</value>
+    <comment>Appointment editor: window title when creating an appointment.</comment>
+  </data>
+  <data name="EventEditorVm_TitleEdit" xml:space="preserve">
+    <value>Edit appointment</value>
+    <comment>Appointment editor: window title when changing an existing appointment.</comment>
+  </data>
+  <data name="EventEditorVm_LocalCalendarTarget" xml:space="preserve">
+    <value>Local Calendar (this computer)</value>
+    <comment>Appointment editor: first Calendar list item, the calendar kept on this computer only. The error messages call it "Local Calendar".</comment>
+  </data>
+  <data name="EventEditorVm_LocalCalendar" xml:space="preserve">
+    <value>Local</value>
+    <comment>Appointment editor: the read-only Calendar field when editing an appointment kept on this computer. Use the same word the calendar list uses for these appointments.</comment>
+  </data>
+  <data name="EventEditorVm_InviteHelp" xml:space="preserve">
+    <value>Email addresses of the people to invite, separated by semicolons.</value>
+    <comment>Appointment editor: help text screen readers give for the Invite box.</comment>
+  </data>
+  <data name="EventEditorVm_InviteHelpReadOnly" xml:space="preserve">
+    <value>The people invited by the organizer. Only the organizer can change who is invited.</value>
+    <comment>Appointment editor: help text screen readers give for the Invite box on a meeting someone else organized, where it is read-only.</comment>
+  </data>
+  <data name="EventEditorVm_UnitDays_One" xml:space="preserve">
+    <value>days</value>
+    <comment>Appointment editor: the unit after the number in "every [number] days", when the number is 1. English says "days" here too; use the word that reads right after the number.</comment>
+  </data>
+  <data name="EventEditorVm_UnitDays_Other" xml:space="preserve">
+    <value>days</value>
+    <comment>Appointment editor: the unit after the number in "every [number] days", for other numbers.</comment>
+  </data>
+  <data name="EventEditorVm_UnitWeeks_One" xml:space="preserve">
+    <value>weeks</value>
+    <comment>Appointment editor: the unit after the number in "every [number] weeks", when the number is 1. English says "weeks" here too; use the word that reads right after the number.</comment>
+  </data>
+  <data name="EventEditorVm_UnitWeeks_Other" xml:space="preserve">
+    <value>weeks</value>
+    <comment>Appointment editor: the unit after the number in "every [number] weeks", for other numbers.</comment>
+  </data>
+  <data name="EventEditorVm_UnitMonths_One" xml:space="preserve">
+    <value>months</value>
+    <comment>Appointment editor: the unit after the number in "every [number] months", when the number is 1. English says "months" here too; use the word that reads right after the number.</comment>
+  </data>
+  <data name="EventEditorVm_UnitMonths_Other" xml:space="preserve">
+    <value>months</value>
+    <comment>Appointment editor: the unit after the number in "every [number] months", for other numbers.</comment>
+  </data>
+  <data name="EventEditorVm_UnitYears_One" xml:space="preserve">
+    <value>years</value>
+    <comment>Appointment editor: the unit after the number in "every [number] years", when the number is 1. English says "years" here too; use the word that reads right after the number.</comment>
+  </data>
+  <data name="EventEditorVm_UnitYears_Other" xml:space="preserve">
+    <value>years</value>
+    <comment>Appointment editor: the unit after the number in "every [number] years", for other numbers.</comment>
+  </data>
+  <data name="EventEditorVm_TitleRequired" xml:space="preserve">
+    <value>Title is required.</value>
+    <comment>Appointment editor: error shown and announced when Save is pressed with an empty title.</comment>
+  </data>
+  <data name="EventEditorVm_EndDateBeforeStart" xml:space="preserve">
+    <value>The end date is before the start date.</value>
+    <comment>Appointment editor: error when an all-day appointment ends before it starts.</comment>
+  </data>
+  <data name="EventEditorVm_EndTimeBeforeStart" xml:space="preserve">
+    <value>The end time is before the start time.</value>
+    <comment>Appointment editor: error when an appointment ends before it starts.</comment>
+  </data>
+  <data name="EventEditorVm_IntervalTooSmall" xml:space="preserve">
+    <value>Repeat interval must be at least 1.</value>
+    <comment>Appointment editor: error when the number in "every [number] days" is less than 1.</comment>
+  </data>
+  <data name="EventEditorVm_RepeatEndBeforeStart" xml:space="preserve">
+    <value>The repeat end date is before the start date.</value>
+    <comment>Appointment editor: error when the "until" date of a repeating appointment is before its start.</comment>
+  </data>
+  <data name="EventEditorVm_RepeatingLocalOnly" xml:space="preserve">
+    <value>Repeating appointments can only be saved to Local Calendar for now.</value>
+    <comment>Appointment editor: error when a repeating appointment is saved to an online calendar. "Local Calendar" names EventEditorVm_LocalCalendarTarget.</comment>
+  </data>
+  <data name="EventEditorVm_NotAnAddress" xml:space="preserve">
+    <value>{0} is not an email address. Separate addresses with semicolons.</value>
+    <comment>Appointment editor: error when an entry in the Invite box is not an email address. {0} is that entry as typed.</comment>
+  </data>
+  <data name="EventEditorVm_InviteWholeSeriesOnly" xml:space="preserve">
+    <value>Only the whole meeting can have people invited. Remove the people from Invite, or change all events in the series.</value>
+    <comment>Appointment editor: error when people are invited while editing one occurrence of a repeating appointment. "Invite" names EventEditor_InviteName; "all events in the series" names EventEditor_WholeSeries.</comment>
+  </data>
+  <data name="EventEditorVm_InviteNeedsOnlineCalendar" xml:space="preserve">
+    <value>To invite people, save the appointment to an online calendar (iCloud, Google or Microsoft), not Local Calendar.</value>
+    <comment>Appointment editor: error when people are invited to an appointment saved on this computer only. iCloud, Google and Microsoft are product names. "Local Calendar" names EventEditorVm_LocalCalendarTarget.</comment>
+  </data>
+  <data name="GoToDate_Title" xml:space="preserve">
+    <value>Go to date</value>
+    <comment>Go to date window (calendar): window title.</comment>
+  </data>
+  <data name="GoToDate_DateLabel" xml:space="preserve">
+    <value>Date:</value>
+    <comment>Go to date window: label before the date field.</comment>
+  </data>
+  <data name="GoToDate_DateName" xml:space="preserve">
+    <value>Date</value>
+    <comment>Go to date window: screen reader name of the date field. Use the same words as GoToDate_DateLabel, without the colon.</comment>
+  </data>
+  <data name="GoToDate_Go" xml:space="preserve">
+    <value>_Go</value>
+    <comment>Go to date window: button that moves the calendar to the date. The underscore marks the access key; it is the window's only one.</comment>
+  </data>
+  <data name="GoToDate_GoName" xml:space="preserve">
+    <value>Go to date</value>
+    <comment>Go to date window: screen reader name of the Go button. The visible text is GoToDate_Go; keep this a short label.</comment>
+  </data>
+  <data name="GoToDate_CommandGo" xml:space="preserve">
+    <value>Go to Date</value>
+    <comment>Go to date window, command palette (Ctrl+Shift+P): command that moves the calendar to the date. Capitalized as a command title.</comment>
+  </data>
+  <data name="GoToDate_CommandCancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Go to date window, command palette (Ctrl+Shift+P): command that closes the window. Use the same word as Common_Cancel.</comment>
+  </data>
+  <data name="GoToDate_Hint" xml:space="preserve">
+    <value>Type a date or use the arrow keys to change it, then press Go. Press Escape to cancel.</value>
+    <comment>Go to date window: tip announced to screen readers when it opens. "Go" names GoToDate_Go, without the underscore.</comment>
+  </data>
+  <data name="GoToDateVm_ChooseDate" xml:space="preserve">
+    <value>Choose a date first.</value>
+    <comment>Go to date window: announced when Go is pressed with the date field empty.</comment>
+  </data>
+  <data name="SpellCheck_Title" xml:space="preserve">
+    <value>Spelling</value>
+    <comment>Spelling window (opened from a new message): window title.</comment>
+  </data>
+  <data name="SpellCheck_NotInDictionaryLabel" xml:space="preserve">
+    <value>_Not in dictionary:</value>
+    <comment>Spelling window: label above the line that holds the misspelled word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_NotInDictionaryName" xml:space="preserve">
+    <value>Not in dictionary</value>
+    <comment>Spelling window: screen reader name of the line that holds the misspelled word. Use the same words as SpellCheck_NotInDictionaryLabel, without the underscore or the colon.</comment>
+  </data>
+  <data name="SpellCheck_ChangeToLabel" xml:space="preserve">
+    <value>Change _to:</value>
+    <comment>Spelling window: label above the box with the replacement word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_ChangeToName" xml:space="preserve">
+    <value>Change to</value>
+    <comment>Spelling window: screen reader name of the replacement box. Use the same words as SpellCheck_ChangeToLabel, without the underscore or the colon.</comment>
+  </data>
+  <data name="SpellCheck_SuggestionsLabel" xml:space="preserve">
+    <value>_Suggestions:</value>
+    <comment>Spelling window: label above the list of suggested spellings. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_SuggestionsName" xml:space="preserve">
+    <value>Suggestions</value>
+    <comment>Spelling window: screen reader name of the suggestions list. Use the same words as SpellCheck_SuggestionsLabel, without the underscore or the colon.</comment>
+  </data>
+  <data name="SpellCheck_Change" xml:space="preserve">
+    <value>_Change</value>
+    <comment>Spelling window: button that replaces the word with the Change to text. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_ChangeAll" xml:space="preserve">
+    <value>Change Al_l</value>
+    <comment>Spelling window: button that replaces this word everywhere in the message. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_Ignore" xml:space="preserve">
+    <value>_Ignore</value>
+    <comment>Spelling window: button that skips this occurrence of the word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_IgnoreAll" xml:space="preserve">
+    <value>I_gnore All</value>
+    <comment>Spelling window: button that skips the word for the rest of the check. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_AddToDictionary" xml:space="preserve">
+    <value>_Add to Dictionary</value>
+    <comment>Spelling window: button that adds the word to the user's dictionary. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_ReadInContext" xml:space="preserve">
+    <value>_Read in Context</value>
+    <comment>Spelling window: button that reads the line holding the word aloud. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_Close" xml:space="preserve">
+    <value>Cl_ose</value>
+    <comment>Spelling window: button that ends the check. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+  </data>
+  <data name="SpellCheck_CommandChange" xml:space="preserve">
+    <value>Change</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_Change, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandChangeAll" xml:space="preserve">
+    <value>Change All</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_ChangeAll, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandIgnore" xml:space="preserve">
+    <value>Ignore</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_Ignore, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandIgnoreAll" xml:space="preserve">
+    <value>Ignore All</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_IgnoreAll, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandAddToDictionary" xml:space="preserve">
+    <value>Add to Dictionary</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_AddToDictionary, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandReadInContext" xml:space="preserve">
+    <value>Read in Context</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_ReadInContext, without the underscore.</comment>
+  </data>
+  <data name="SpellCheck_CommandClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Spelling window, command palette (Ctrl+Shift+P): command title. The same words as SpellCheck_Close, without the underscore.</comment>
+  </data>
+  <data name="SpellCheckVm_CheckingBody" xml:space="preserve">
+    <value>Checking body.</value>
+    <comment>Spelling window: announced when the check moves into the message body.</comment>
+  </data>
+  <data name="SpellCheckVm_CheckingSubject" xml:space="preserve">
+    <value>Checking subject.</value>
+    <comment>Spelling window: announced when the check moves from the message body into the subject line.</comment>
+  </data>
+  <data name="SpellCheckVm_NotInDictionary" xml:space="preserve">
+    <value>Not in dictionary: {0}.</value>
+    <comment>Spelling window: announced for each misspelled word. {0} is the word. Start it with the same words as SpellCheck_NotInDictionaryName.</comment>
+  </data>
+  <data name="SpellCheckVm_NotInDictionaryNoSuggestions" xml:space="preserve">
+    <value>Not in dictionary: {0}. No suggestions.</value>
+    <comment>Spelling window: announced for a misspelled word that has no suggested spellings. {0} is the word.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteNoneFound" xml:space="preserve">
+    <value>The spelling check is complete. No misspellings were found.</value>
+    <comment>Spelling: message box shown when the check ends and found nothing.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteNoChanges" xml:space="preserve">
+    <value>The spelling check is complete. No changes were made.</value>
+    <comment>Spelling: message box shown when the check ends with words found but none changed.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteChanged_One" xml:space="preserve">
+    <value>The spelling check is complete. {0} word changed.</value>
+    <comment>Spelling: message box shown when the check ends. {0} is the number of words changed, here 1.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteChanged_Other" xml:space="preserve">
+    <value>The spelling check is complete. {0} words changed.</value>
+    <comment>Spelling: message box shown when the check ends. {0} is the number of words changed.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteNoneFoundAnnouncement" xml:space="preserve">
+    <value>Spelling check complete. No misspellings found.</value>
+    <comment>Spelling: announced when the check ends and found nothing. A shorter form of SpellCheckVm_CompleteNoneFound.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteNoChangesAnnouncement" xml:space="preserve">
+    <value>Spelling check complete. No changes made.</value>
+    <comment>Spelling: announced when the check ends with words found but none changed. A shorter form of SpellCheckVm_CompleteNoChanges.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteChangedAnnouncement_One" xml:space="preserve">
+    <value>Spelling check complete. {0} word changed.</value>
+    <comment>Spelling: announced when the check ends. {0} is the number of words changed, here 1.</comment>
+  </data>
+  <data name="SpellCheckVm_CompleteChangedAnnouncement_Other" xml:space="preserve">
+    <value>Spelling check complete. {0} words changed.</value>
+    <comment>Spelling: announced when the check ends. {0} is the number of words changed.</comment>
+  </data>
+  <data name="SpellCheckVm_Canceled" xml:space="preserve">
+    <value>Spelling check canceled.</value>
+    <comment>Spelling: announced when the Spelling window is closed before the check ends, with nothing changed.</comment>
+  </data>
+  <data name="SpellCheckVm_CanceledKept_One" xml:space="preserve">
+    <value>Spelling check canceled. {0} change kept.</value>
+    <comment>Spelling: announced when the Spelling window is closed before the check ends. {0} is the number of corrections already made, which stay in the message; here 1.</comment>
+  </data>
+  <data name="SpellCheckVm_CanceledKept_Other" xml:space="preserve">
+    <value>Spelling check canceled. {0} changes kept.</value>
+    <comment>Spelling: announced when the Spelling window is closed before the check ends. {0} is the number of corrections already made, which stay in the message.</comment>
+  </data>
 </root>
