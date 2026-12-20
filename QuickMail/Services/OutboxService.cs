@@ -350,7 +350,30 @@ public sealed class OutboxService : IOutboxService, IDisposable
         compose.DraftMessageId  = item.ReplaceDraftId;
         compose.DraftFolderName = folder;
         await _mail.AppendDraftAsync(item.AccountId, compose, item.ReplaceDraftId, cts.Token);
+
+        // Older copies the replaced one did not cover (#1349), removed as replacing a draft removes
+        // it. After the append, so a failure leaves a duplicate, never no draft; and best effort, so
+        // it cannot fail a row whose draft is already up.
+        var older = SupersededIds(item, compose);
+        if (older.Count == 0) return;
+        try
+        {
+            using var delCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            delCts.CancelAfter(TrashTimeout);
+            await _mail.PermanentlyDeleteBatchAsync(item.AccountId, folder, older, delCts.Token);
+        }
+        catch (Exception ex)
+        {
+            LogService.Log($"Outbox: {item.Id} uploaded, but removing its older draft copies failed", ex);
+        }
     }
+
+    /// <summary>The superseded copies a row carries, without its own replace target.</summary>
+    private static List<string> SupersededIds(OutboxItem item, ComposeModel compose) =>
+        compose.SupersededDraftIds
+            .Where(id => !string.IsNullOrEmpty(id) && !string.Equals(id, item.ReplaceDraftId, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
     private async Task SendAsync(OutboxItem item, ComposeModel compose, CancellationToken token)
     {
@@ -383,13 +406,17 @@ public sealed class OutboxService : IOutboxService, IDisposable
             LogService.Log($"Outbox: {item.Id} sent, but appending to Sent failed", ex);
         }
 
-        if (!string.IsNullOrEmpty(item.ReplaceDraftId) && !string.IsNullOrEmpty(item.DraftFolderName))
+        if (string.IsNullOrEmpty(item.DraftFolderName)) return;
+        // Every server copy of the draft (#1349): the one the row replaces and any older ones beside it.
+        var drafts = SupersededIds(item, compose);
+        if (!string.IsNullOrEmpty(item.ReplaceDraftId)) drafts.Insert(0, item.ReplaceDraftId);
+        foreach (var draftId in drafts)
         {
             try
             {
                 using var delCts = CancellationTokenSource.CreateLinkedTokenSource(token);
                 delCts.CancelAfter(TrashTimeout);
-                await _mail.MoveToTrashAsync(account.Id, item.DraftFolderName, item.ReplaceDraftId, delCts.Token);
+                await _mail.MoveToTrashAsync(account.Id, item.DraftFolderName, draftId, delCts.Token);
             }
             catch (Exception ex)
             {

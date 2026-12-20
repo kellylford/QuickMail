@@ -560,7 +560,10 @@ public partial class ComposeWindow : Window
     /// <summary>Raised when a close was asked for and the window stays open: Cancel, or a save that failed.</summary>
     internal event Action? CloseAbandoned;
 
-    /// <summary>What closing has left running: removing a discarded auto-saved copy, and the like (#1349).</summary>
+    /// <summary>
+    /// Completes when the draft clean-up this window's close started has finished (#1349): see
+    /// <see cref="ComposeViewModel.PendingCloseWork"/>. Each read waits for what is running then.
+    /// </summary>
     internal Task PendingCloseWork => _vm.PendingCloseWork;
 
     /// <summary>
@@ -581,7 +584,12 @@ public partial class ComposeWindow : Window
         try
         {
             // With several messages open, the question is asked over the one it is about.
-            if (IsVisible && WindowState != WindowState.Minimized) Activate();
+            // A minimized one is restored first, so the question is not asked over nothing.
+            if (IsVisible)
+            {
+                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                Activate();
+            }
             Close();
         }
         catch (InvalidOperationException ex)
@@ -651,6 +659,7 @@ public partial class ComposeWindow : Window
             if (decision == null)
             {
                 _closeDecisionPending = false;
+                _vm.ResumeAutoSave();
                 CloseAbandoned?.Invoke();
                 return; // cancelled — keep window open
             }
@@ -676,6 +685,7 @@ public partial class ComposeWindow : Window
             // the status text missed "No Drafts folder found" and discarded the message (#637).
             if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
             {
+                _vm.ResumeAutoSave();
                 CloseAbandoned?.Invoke();
                 return;
             }
@@ -684,6 +694,7 @@ public partial class ComposeWindow : Window
         catch
         {
             _closeDecisionPending = false;
+            _vm.ResumeAutoSave();
             CloseAbandoned?.Invoke();
             throw;
         }

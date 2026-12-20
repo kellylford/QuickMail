@@ -826,6 +826,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             HideToTray(cfg);
             return;
         }
+        // A real close with messages open, or still being cleaned up, goes the way File, Exit does
+        // (#1323, #1349): each is asked about in turn, and the app waits for their saves and clean-up
+        // before it ends. Closing them from OnClosed instead let the process end under that work.
+        if (!_explicitExit && (_exitInProgress || HasComposeWorkForExit()))
+        {
+            e.Cancel = true;
+            RequestExit();
+            return;
+        }
         base.OnClosing(e);
     }
 
@@ -891,25 +900,45 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// <summary>How long exit waits for closed compose windows' draft clean-up (#1349).</summary>
     private static readonly TimeSpan ComposeCloseWorkWait = TimeSpan.FromSeconds(20);
 
-    /// <summary>Clean-up still running from compose windows already closed: see <see cref="ComposeWindow.PendingCloseWork"/>.</summary>
-    private readonly List<Task> _composeCloseWork = new();
+    /// <summary>Compose windows closed with clean-up still running: see <see cref="ComposeWindow.PendingCloseWork"/>.</summary>
+    private readonly List<ComposeWindow> _closingComposeWindows = new();
+
+    /// <summary>True while a compose window is open, or a closed one is still cleaning up.</summary>
+    private bool HasComposeWorkForExit()
+    {
+        _closingComposeWindows.RemoveAll(w => w.PendingCloseWork.IsCompleted);
+        return _openComposeWindows.Count > 0 || _closingComposeWindows.Count > 0;
+    }
 
     /// <summary>
     /// Closes each open compose window, waiting for each to close or be kept open, then waits
-    /// (bounded) for the server clean-up closed ones started. False when one was kept open.
+    /// (bounded) for the server clean-up closed ones started. Goes round again for any opened in
+    /// the meantime. False when one was kept open.
     /// </summary>
     private async Task<bool> CloseComposeWindowsForExitAsync()
     {
-        foreach (var window in _openComposeWindows.ToList())
+        var deadline = DateTime.UtcNow + ComposeCloseWorkWait;
+        // A few rounds at most: one that closed nothing must not spin the UI thread.
+        for (var round = 0; round < 5 && HasComposeWorkForExit(); round++)
         {
-            if (!await window.CloseForExitAsync())
-                return false;
-        }
-        _composeCloseWork.RemoveAll(t => t.IsCompleted);
-        if (_composeCloseWork.Count > 0)
-        {
-            try { await Task.WhenAll(_composeCloseWork).WaitAsync(ComposeCloseWorkWait); }
-            catch (TimeoutException) { LogService.Log("Exit: draft clean-up after closing a message did not finish in time"); }
+            foreach (var window in _openComposeWindows.ToList())
+            {
+                if (!await window.CloseForExitAsync())
+                    return false;
+            }
+            var left = deadline - DateTime.UtcNow;
+            if (_closingComposeWindows.Count == 0) continue;
+            if (left <= TimeSpan.Zero)
+            {
+                LogService.Log("Exit: draft clean-up after closing a message did not finish in time");
+                break;
+            }
+            try { await Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork)).WaitAsync(left); }
+            catch (TimeoutException)
+            {
+                LogService.Log("Exit: draft clean-up after closing a message did not finish in time");
+                break;
+            }
         }
         return true;
     }
@@ -929,7 +958,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         window.Closed += (_, _) =>
         {
             _openComposeWindows.Remove(window);
-            if (!window.PendingCloseWork.IsCompleted) _composeCloseWork.Add(window.PendingCloseWork);
+            if (!window.PendingCloseWork.IsCompleted) _closingComposeWindows.Add(window);
         };
     }
 

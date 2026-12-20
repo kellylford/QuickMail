@@ -350,4 +350,159 @@ public class DraftDiscardOnCloseTests
         Assert.Contains("row-1", outbox.Removed);
         Assert.Single(server.Drafts);
     }
+
+    // ── Every server copy reaches the Outbox (#1349) ───────────────────────────
+
+    private static System.Net.Sockets.SocketException Unreachable() =>
+        new((int)System.Net.Sockets.SocketError.HostUnreachable);
+
+    [Fact]
+    public async Task ADraftKeptOfflineAfterAnAutoSaveCarriesTheOlderServerCopy()
+    {
+        var server = new DraftsServer("orig");
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox, OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        var auto = server.Drafts.Single(d => d != "orig");
+
+        server.AppendFailure = Unreachable();
+        vm.Body = "edited offline";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+        var row = Assert.Single(outbox.Composes).Value;
+        Assert.Equal(auto, row.DraftMessageId);
+        Assert.Equal(["orig"], row.SupersededDraftIds);
+    }
+
+    [Fact]
+    public async Task AMessageSentAfterAnAutoSaveNamesEveryServerCopy()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        var auto = server.Drafts.Single(d => d != "orig");
+
+        // What a queued send stores: the Outbox trashes both copies once it goes out.
+        var queued = vm.BuildComposeModel(Account.Id, forSending: true);
+
+        Assert.Equal(auto, queued.DraftMessageId);
+        Assert.Equal(["orig"], queued.SupersededDraftIds);
+    }
+
+    [Fact]
+    public async Task AnExplicitSaveRemovesTheCopiesAnOutboxRowCarriedIn()
+    {
+        var server = new DraftsServer("orig", "auto-1");
+        var outbox = new StubOutboxService();
+        var seed = OpenedOutboxDraft("row-1");
+        seed.DraftMessageId = "auto-1";
+        seed.DraftFolderName = "Drafts";
+        seed.SupersededDraftIds = ["orig"];
+        var vm = NewVm(server, outbox, seed);
+        vm.Body = "back online";
+
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+
+        var only = Assert.Single(server.Drafts);
+        Assert.NotEqual("orig", only);
+        Assert.Contains("row-1", outbox.Removed);
+    }
+
+    // ── An auto-save landing after a clean close ───────────────────────────────
+
+    private static ComposeViewModel QuickToAbandon(ComposeViewModel vm)
+    {
+        vm.DraftSaveTimeout = TimeSpan.FromMilliseconds(100);
+        vm.DraftSaveAbandonGrace = TimeSpan.FromMilliseconds(100);
+        return vm;
+    }
+
+    [Fact]
+    public async Task ALateAutoSaveOlderThanTheDraftKeptOfflineIsRemovedAfterACleanClose()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new DraftsServer { AppendGate = gate };
+        var outbox = new StubOutboxService();
+        var vm = QuickToAbandon(NewVm(server, outbox));
+        vm.Subject = "first words";
+        await vm.AutoSaveAsync();   // hangs, is abandoned, and is kept on this computer
+        var row = Assert.Single(outbox.Items).Id;
+
+        server.AppendGate = null;
+        server.AppendFailure = Unreachable();
+        vm.Subject = "newer words";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+        Assert.False(vm.IsDirty);
+
+        vm.KeepAutoSavedCopy();   // the window closes with nothing unsaved
+        server.AppendFailure = null;
+        gate.SetResult();         // the first auto-save lands, holding the older words
+        await vm.AbandonedDraftSave;
+        await vm.PendingCloseWork;
+
+        Assert.Empty(server.Drafts);
+        Assert.DoesNotContain(row, outbox.Removed);
+        Assert.Equal("newer words", outbox.Composes[row].Subject);
+    }
+
+    [Fact]
+    public async Task ALateAutoSaveAsNewAsTheDraftKeptOfflineReplacesItAfterACleanClose()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new DraftsServer { AppendGate = gate };
+        var outbox = new StubOutboxService();
+        var vm = QuickToAbandon(NewVm(server, outbox));
+        vm.Subject = "the words";
+        await vm.AutoSaveAsync();   // hangs, is abandoned, and is kept on this computer
+        var row = Assert.Single(outbox.Items).Id;
+
+        vm.KeepAutoSavedCopy();
+        gate.SetResult();
+        await vm.AbandonedDraftSave;
+        await vm.PendingCloseWork;
+
+        var only = Assert.Single(server.Drafts);
+        Assert.Equal("the words", server.Subjects[only]);
+        Assert.Contains(row, outbox.Removed);
+    }
+
+    [Fact]
+    public async Task PendingCloseWorkWaitsForAnAutoSaveStillRunningAtNo()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new DraftsServer { AppendGate = gate };
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        var saving = vm.AutoSaveAsync();
+
+        vm.DiscardAutoSavedCopy();
+        var cleanUp = vm.PendingCloseWork;
+        Assert.False(cleanUp.IsCompleted);   // the save it cancelled has not unwound yet
+
+        gate.SetResult();
+        await saving;
+        await cleanUp;
+
+        Assert.Empty(server.Drafts);
+    }
+
+    // ── Cancel at "Save Draft?" ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AutoSaveWorksAgainAfterACloseIsCancelled()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.CancelAutoSave();   // closing cancels auto-save before asking
+        vm.ResumeAutoSave();   // Cancel at the question
+
+        vm.Subject = "still writing";
+        await vm.AutoSaveAsync();
+
+        Assert.Single(server.Drafts);
+    }
 }

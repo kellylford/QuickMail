@@ -1397,7 +1397,7 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 | `Ctrl+Shift+R` | Reply All |
 | `Ctrl+Shift+F` | Forward |
 
-**Ctrl+N** also works in a message window and in a new message window, and is on their **File** menu. The new message comes from your default account. With no default account, it comes from the account of the message you are reading or writing.
+**Ctrl+N** also works in a message window and in any message you are writing, including a reply or forward, and is on their **File** menu. The new message comes from your default account. With no default account, it comes from the account of the message you are reading or writing.
 
 ### Compose Panes
 
@@ -1619,7 +1619,7 @@ Closing a message that has unsaved changes asks whether to save it as a draft: *
 
 **No** also removes the copy auto-save made, so nothing is left in Drafts. A draft you saved yourself, or opened from Drafts, stays as it was when you last saved it.
 
-**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message.
+**File, Exit** with messages still open asks about each one in turn. **Yes** saves it and the exit goes on, **No** discards it, and **Cancel** stops the exit and leaves you in that message. If **Yes** cannot save the message, the exit stops and the message stays open. Closing the main window with messages open, when QuickMail is not set to close to the notification area, works the same way.
 
 ### Auto-Save Drafts
 
