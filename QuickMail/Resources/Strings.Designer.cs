@@ -1156,6 +1156,159 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Accept.
+        /// </summary>
+        public static string EventCard_Accept {
+            get {
+                return ResourceManager.GetString("EventCard_Accept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept invitation.
+        /// </summary>
+        public static string EventCard_AcceptName {
+            get {
+                return ResourceManager.GetString("EventCard_AcceptName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This event has been cancelled by the organizer..
+        /// </summary>
+        public static string EventCard_Cancelled {
+            get {
+                return ResourceManager.GetString("EventCard_Cancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline.
+        /// </summary>
+        public static string EventCard_Decline {
+            get {
+                return ResourceManager.GetString("EventCard_Decline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline invitation.
+        /// </summary>
+        public static string EventCard_DeclineName {
+            get {
+                return ResourceManager.GetString("EventCard_DeclineName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Event:.
+        /// </summary>
+        public static string EventCard_Event {
+            get {
+                return ResourceManager.GetString("EventCard_Event", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location:.
+        /// </summary>
+        public static string EventCard_Location {
+            get {
+                return ResourceManager.GetString("EventCard_Location", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Organizer:.
+        /// </summary>
+        public static string EventCard_Organizer {
+            get {
+                return ResourceManager.GetString("EventCard_Organizer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Event: {0}.
+        /// </summary>
+        public static string EventCard_SummaryEvent {
+            get {
+                return ResourceManager.GetString("EventCard_SummaryEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location: {0}.
+        /// </summary>
+        public static string EventCard_SummaryLocation {
+            get {
+                return ResourceManager.GetString("EventCard_SummaryLocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Organizer: {0}.
+        /// </summary>
+        public static string EventCard_SummaryOrganizer {
+            get {
+                return ResourceManager.GetString("EventCard_SummaryOrganizer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0}.
+        /// </summary>
+        public static string EventCard_SummaryWhen {
+            get {
+                return ResourceManager.GetString("EventCard_SummaryWhen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When: {0} - {1}.
+        /// </summary>
+        public static string EventCard_SummaryWhenUntil {
+            get {
+                return ResourceManager.GetString("EventCard_SummaryWhenUntil", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentative.
+        /// </summary>
+        public static string EventCard_Tentative {
+            get {
+                return ResourceManager.GetString("EventCard_Tentative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tentatively accept invitation.
+        /// </summary>
+        public static string EventCard_TentativeName {
+            get {
+                return ResourceManager.GetString("EventCard_TentativeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Event Invitation.
+        /// </summary>
+        public static string EventCard_Title {
+            get {
+                return ResourceManager.GetString("EventCard_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When:.
+        /// </summary>
+        public static string EventCard_When {
+            get {
+                return ResourceManager.GetString("EventCard_When", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All Mail — {0}.
         /// </summary>
         public static string MainVm_AccountAllMail {
@@ -12474,6 +12627,699 @@ namespace QuickMail.Resources {
         public static string MainWindow_ZA {
             get {
                 return ResourceManager.GetString("MainWindow_ZA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message body.
+        /// </summary>
+        public static string MessageBody_FocusLabel {
+            get {
+                return ResourceManager.GetString("MessageBody_FocusLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message body. {0}.
+        /// </summary>
+        public static string MessageBody_FocusLabelWithSubject {
+            get {
+                return ResourceManager.GetString("MessageBody_FocusLabelWithSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load pictures.
+        /// </summary>
+        public static string MessageBody_LoadPictures {
+            get {
+                return ResourceManager.GetString("MessageBody_LoadPictures", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message has no plain-text version; showing text extracted from the HTML..
+        /// </summary>
+        public static string MessageBody_NoPlainTextNote {
+            get {
+                return ResourceManager.GetString("MessageBody_NoPlainTextNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This message uses complex HTML, so QuickMail is showing a simplified body..
+        /// </summary>
+        public static string MessageBody_SimplifiedNote {
+            get {
+                return ResourceManager.GetString("MessageBody_SimplifiedNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Message truncated for display.].
+        /// </summary>
+        public static string MessageBody_Truncated {
+            get {
+                return ResourceManager.GetString("MessageBody_Truncated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pictures from the web are not shown..
+        /// </summary>
+        public static string MessageBody_WebPicturesNotShown {
+            get {
+                return ResourceManager.GetString("MessageBody_WebPicturesNotShown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close _Window.
+        /// </summary>
+        public static string MessageWindow_CloseWindow {
+            get {
+                return ResourceManager.GetString("MessageWindow_CloseWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string MessageWindow_CloseWindowName {
+            get {
+                return ResourceManager.GetString("MessageWindow_CloseWindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close Window.
+        /// </summary>
+        public static string MessageWindow_CmdCloseWindow {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdCloseWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy every attachment of this message, to paste into Explorer or a message.
+        /// </summary>
+        public static string MessageWindow_CmdCopyAllAttachmentsDesc {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdCopyAllAttachmentsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Main Window.
+        /// </summary>
+        public static string MessageWindow_CmdMoveToMainWindow {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdMoveToMainWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Message.
+        /// </summary>
+        public static string MessageWindow_CmdNextMessage {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdNextMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Message.
+        /// </summary>
+        public static string MessageWindow_CmdPreviousMessage {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdPreviousMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose where to save this message, and in which format.
+        /// </summary>
+        public static string MessageWindow_CmdSaveAsDesc {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdSaveAsDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save this message in your default format and folder, without asking.
+        /// </summary>
+        public static string MessageWindow_CmdSaveDesc {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdSaveDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Watch or unwatch this message&apos;s conversation.
+        /// </summary>
+        public static string MessageWindow_CmdWatchConversationDesc {
+            get {
+                return ResourceManager.GetString("MessageWindow_CmdWatchConversationDesc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Crea_te Rule from Message….
+        /// </summary>
+        public static string MessageWindow_CreateRule {
+            get {
+                return ResourceManager.GetString("MessageWindow_CreateRule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Create Rule from Message.
+        /// </summary>
+        public static string MessageWindow_CreateRuleName {
+            get {
+                return ResourceManager.GetString("MessageWindow_CreateRuleName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Delete.
+        /// </summary>
+        public static string MessageWindow_Delete {
+            get {
+                return ResourceManager.GetString("MessageWindow_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MessageWindow_DeleteButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_DeleteButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MessageWindow_DeleteButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_DeleteButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MessageWindow_DeleteButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_DeleteButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string MessageWindow_DeleteName {
+            get {
+                return ResourceManager.GetString("MessageWindow_DeleteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Edit as New Message.
+        /// </summary>
+        public static string MessageWindow_EditAsNew {
+            get {
+                return ResourceManager.GetString("MessageWindow_EditAsNew", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit as New Message.
+        /// </summary>
+        public static string MessageWindow_EditAsNewName {
+            get {
+                return ResourceManager.GetString("MessageWindow_EditAsNewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _File.
+        /// </summary>
+        public static string MessageWindow_File {
+            get {
+                return ResourceManager.GetString("MessageWindow_File", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Forward.
+        /// </summary>
+        public static string MessageWindow_Forward {
+            get {
+                return ResourceManager.GetString("MessageWindow_Forward", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MessageWindow_ForwardButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_ForwardButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MessageWindow_ForwardButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ForwardButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MessageWindow_ForwardButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_ForwardButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forward.
+        /// </summary>
+        public static string MessageWindow_ForwardName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ForwardName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Grab Addresses from Message.
+        /// </summary>
+        public static string MessageWindow_GrabAddresses {
+            get {
+                return ResourceManager.GetString("MessageWindow_GrabAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grab Addresses from Message.
+        /// </summary>
+        public static string MessageWindow_GrabAddressesName {
+            get {
+                return ResourceManager.GetString("MessageWindow_GrabAddressesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading….
+        /// </summary>
+        public static string MessageWindow_Loading {
+            get {
+                return ResourceManager.GetString("MessageWindow_Loading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Mark as Read.
+        /// </summary>
+        public static string MessageWindow_MarkAsRead {
+            get {
+                return ResourceManager.GetString("MessageWindow_MarkAsRead", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as Read.
+        /// </summary>
+        public static string MessageWindow_MarkAsReadName {
+            get {
+                return ResourceManager.GetString("MessageWindow_MarkAsReadName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Message.
+        /// </summary>
+        public static string MessageWindow_Message {
+            get {
+                return ResourceManager.GetString("MessageWindow_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Arc_hive.
+        /// </summary>
+        public static string MessageWindow_MoveToArchive {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToArchive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Archive.
+        /// </summary>
+        public static string MessageWindow_MoveToArchiveName {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToArchiveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to _Main Window.
+        /// </summary>
+        public static string MessageWindow_MoveToMainWindow {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToMainWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Main Window.
+        /// </summary>
+        public static string MessageWindow_MoveToMainWindowButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToMainWindowButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move this message to the main window as a tab.
+        /// </summary>
+        public static string MessageWindow_MoveToMainWindowButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToMainWindowButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to Main Window.
+        /// </summary>
+        public static string MessageWindow_MoveToMainWindowName {
+            get {
+                return ResourceManager.GetString("MessageWindow_MoveToMainWindowName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Navigate.
+        /// </summary>
+        public static string MessageWindow_Navigate {
+            get {
+                return ResourceManager.GetString("MessageWindow_Navigate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next ▶.
+        /// </summary>
+        public static string MessageWindow_NextButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_NextButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next message.
+        /// </summary>
+        public static string MessageWindow_NextButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_NextButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next message.
+        /// </summary>
+        public static string MessageWindow_NextButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_NextButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Next Message.
+        /// </summary>
+        public static string MessageWindow_NextMessage {
+            get {
+                return ResourceManager.GetString("MessageWindow_NextMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next Message.
+        /// </summary>
+        public static string MessageWindow_NextMessageName {
+            get {
+                return ResourceManager.GetString("MessageWindow_NextMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ◀ Previous.
+        /// </summary>
+        public static string MessageWindow_PreviousButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_PreviousButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous message.
+        /// </summary>
+        public static string MessageWindow_PreviousButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_PreviousButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous message.
+        /// </summary>
+        public static string MessageWindow_PreviousButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_PreviousButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Previous Message.
+        /// </summary>
+        public static string MessageWindow_PreviousMessage {
+            get {
+                return ResourceManager.GetString("MessageWindow_PreviousMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous Message.
+        /// </summary>
+        public static string MessageWindow_PreviousMessageName {
+            get {
+                return ResourceManager.GetString("MessageWindow_PreviousMessageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Print….
+        /// </summary>
+        public static string MessageWindow_Print {
+            get {
+                return ResourceManager.GetString("MessageWindow_Print", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Print.
+        /// </summary>
+        public static string MessageWindow_PrintName {
+            get {
+                return ResourceManager.GetString("MessageWindow_PrintName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Reply.
+        /// </summary>
+        public static string MessageWindow_Reply {
+            get {
+                return ResourceManager.GetString("MessageWindow_Reply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply _All.
+        /// </summary>
+        public static string MessageWindow_ReplyAll {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MessageWindow_ReplyAllButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyAllButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MessageWindow_ReplyAllButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyAllButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MessageWindow_ReplyAllButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyAllButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply All.
+        /// </summary>
+        public static string MessageWindow_ReplyAllName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyAllName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MessageWindow_ReplyButton {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MessageWindow_ReplyButtonName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyButtonName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MessageWindow_ReplyButtonTip {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyButtonTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reply.
+        /// </summary>
+        public static string MessageWindow_ReplyName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ReplyName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Rules….
+        /// </summary>
+        public static string MessageWindow_Rules {
+            get {
+                return ResourceManager.GetString("MessageWindow_Rules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manage Rules.
+        /// </summary>
+        public static string MessageWindow_RulesName {
+            get {
+                return ResourceManager.GetString("MessageWindow_RulesName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Save.
+        /// </summary>
+        public static string MessageWindow_Save {
+            get {
+                return ResourceManager.GetString("MessageWindow_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save _As….
+        /// </summary>
+        public static string MessageWindow_SaveAs {
+            get {
+                return ResourceManager.GetString("MessageWindow_SaveAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save As.
+        /// </summary>
+        public static string MessageWindow_SaveAsName {
+            get {
+                return ResourceManager.GetString("MessageWindow_SaveAsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string MessageWindow_SaveName {
+            get {
+                return ResourceManager.GetString("MessageWindow_SaveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status.
+        /// </summary>
+        public static string MessageWindow_StatusName {
+            get {
+                return ResourceManager.GetString("MessageWindow_StatusName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message.
+        /// </summary>
+        public static string MessageWindow_ToolbarName {
+            get {
+                return ResourceManager.GetString("MessageWindow_ToolbarName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _Tools.
+        /// </summary>
+        public static string MessageWindow_Tools {
+            get {
+                return ResourceManager.GetString("MessageWindow_Tools", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Message {0} of {1}.
+        /// </summary>
+        public static string MessageWindowVm_Position {
+            get {
+                return ResourceManager.GetString("MessageWindowVm_Position", resourceCulture);
             }
         }
         

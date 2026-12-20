@@ -7378,4 +7378,385 @@
     <comment>Settings Imported window: status line when an account could not sign in. {0} is the account's name.</comment>
   </data>
   <!-- /SettingsViewModel -->
+  <!-- MessageWindow (#1313): the window a message opens in on its own, its view model, and the message
+       body and invitation card it shares with the reading pane. The header fields, the attachment
+       menu, the command titles and the announcements it shares with the main window use the main
+       window's keys. -->
+  <data name="MessageWindow_File" xml:space="preserve">
+    <value>_File</value>
+    <comment>Message window, menu bar: menu. The underscore marks the access key, which must be unique among these: File, Message, Navigate, Tools.</comment>
+  </data>
+  <data name="MessageWindow_Message" xml:space="preserve">
+    <value>_Message</value>
+    <comment>Message window, menu bar: menu. The underscore marks the access key, which must be unique among these: File, Message, Navigate, Tools.</comment>
+  </data>
+  <data name="MessageWindow_Navigate" xml:space="preserve">
+    <value>_Navigate</value>
+    <comment>Message window, menu bar: menu. The underscore marks the access key, which must be unique among these: File, Message, Navigate, Tools.</comment>
+  </data>
+  <data name="MessageWindow_Tools" xml:space="preserve">
+    <value>_Tools</value>
+    <comment>Message window, menu bar: menu. The underscore marks the access key, which must be unique among these: File, Message, Navigate, Tools.</comment>
+  </data>
+  <data name="MessageWindow_Save" xml:space="preserve">
+    <value>_Save</value>
+    <comment>Message window, File menu: saves the message without asking where. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+  </data>
+  <data name="MessageWindow_SaveName" xml:space="preserve">
+    <value>Save</value>
+    <comment>Message window, File menu: screen reader name of Save. Use the same words as MessageWindow_Save, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_SaveAs" xml:space="preserve">
+    <value>Save _As…</value>
+    <comment>Message window, File menu: saves the message, asking where and in which format. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+  </data>
+  <data name="MessageWindow_SaveAsName" xml:space="preserve">
+    <value>Save As</value>
+    <comment>Message window, File menu: screen reader name of Save As. Use the same words as MessageWindow_SaveAs, without the underscore and the ellipsis.</comment>
+  </data>
+  <data name="MessageWindow_Print" xml:space="preserve">
+    <value>_Print…</value>
+    <comment>Message window, File menu. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+  </data>
+  <data name="MessageWindow_PrintName" xml:space="preserve">
+    <value>Print</value>
+    <comment>Message window, File menu: screen reader name of Print. Use the same words as MessageWindow_Print, without the underscore and the ellipsis.</comment>
+  </data>
+  <data name="MessageWindow_CloseWindow" xml:space="preserve">
+    <value>Close _Window</value>
+    <comment>Message window, File menu: closes this window. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+  </data>
+  <data name="MessageWindow_CloseWindowName" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Message window, File menu: screen reader name of Close Window. Use the same words as MessageWindow_CloseWindow, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_Reply" xml:space="preserve">
+    <value>_Reply</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_ReplyName" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Message window, Message menu: screen reader name of Reply. Use the same words as MessageWindow_Reply, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_ReplyAll" xml:space="preserve">
+    <value>Reply _All</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_ReplyAllName" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Message window, Message menu: screen reader name of Reply All. Use the same words as MessageWindow_ReplyAll, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_Forward" xml:space="preserve">
+    <value>_Forward</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_ForwardName" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Message window, Message menu: screen reader name of Forward. Use the same words as MessageWindow_Forward, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_EditAsNew" xml:space="preserve">
+    <value>_Edit as New Message</value>
+    <comment>Message window, Message menu: starts a new message holding a copy of this one. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_EditAsNewName" xml:space="preserve">
+    <value>Edit as New Message</value>
+    <comment>Message window, Message menu: screen reader name of Edit as New Message. Use the same words as MessageWindow_EditAsNew, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_DeleteName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Message window, Message menu: screen reader name of Delete. Use the same words as MessageWindow_Delete, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_MoveToArchive" xml:space="preserve">
+    <value>Move to Arc_hive</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_MoveToArchiveName" xml:space="preserve">
+    <value>Move to Archive</value>
+    <comment>Message window, Message menu: screen reader name of Move to Archive. Use the same words as MessageWindow_MoveToArchive, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_MarkAsRead" xml:space="preserve">
+    <value>_Mark as Read</value>
+    <comment>Message window, Message menu. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_MarkAsReadName" xml:space="preserve">
+    <value>Mark as Read</value>
+    <comment>Message window, Message menu: screen reader name of Mark as Read. Use the same words as MessageWindow_MarkAsRead, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_GrabAddresses" xml:space="preserve">
+    <value>_Grab Addresses from Message</value>
+    <comment>Message window, Message menu: offers this message's addresses for the address book. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_GrabAddressesName" xml:space="preserve">
+    <value>Grab Addresses from Message</value>
+    <comment>Message window, Message menu: screen reader name of Grab Addresses from Message. Use the same words as MessageWindow_GrabAddresses, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_CreateRule" xml:space="preserve">
+    <value>Crea_te Rule from Message…</value>
+    <comment>Message window, Message menu: opens a new rule filled in from this message. The underscore marks the access key, which must be unique among these: Reply, Reply All, Forward, Edit as New Message, Delete, Move to Archive, Mark as Read, Grab Addresses from Message, Create Rule from Message.</comment>
+  </data>
+  <data name="MessageWindow_CreateRuleName" xml:space="preserve">
+    <value>Create Rule from Message</value>
+    <comment>Message window, Message menu: screen reader name of Create Rule from Message. Use the same words as MessageWindow_CreateRule, without the underscore and the ellipsis.</comment>
+  </data>
+  <data name="MessageWindow_PreviousMessage" xml:space="preserve">
+    <value>_Previous Message</value>
+    <comment>Message window, Navigate menu: shows the message before this one in the list it was opened from. The underscore marks the access key, which must be unique among these: Previous Message, Next Message, Move to Main Window.</comment>
+  </data>
+  <data name="MessageWindow_PreviousMessageName" xml:space="preserve">
+    <value>Previous Message</value>
+    <comment>Message window, Navigate menu: screen reader name of Previous Message. Use the same words as MessageWindow_PreviousMessage, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_NextMessage" xml:space="preserve">
+    <value>_Next Message</value>
+    <comment>Message window, Navigate menu: shows the message after this one in the list it was opened from. The underscore marks the access key, which must be unique among these: Previous Message, Next Message, Move to Main Window.</comment>
+  </data>
+  <data name="MessageWindow_NextMessageName" xml:space="preserve">
+    <value>Next Message</value>
+    <comment>Message window, Navigate menu: screen reader name of Next Message. Use the same words as MessageWindow_NextMessage, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindow" xml:space="preserve">
+    <value>Move to _Main Window</value>
+    <comment>Message window, Navigate menu: closes this window and opens the message in a tab of the main window. The underscore marks the access key, which must be unique among these: Previous Message, Next Message, Move to Main Window.</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindowName" xml:space="preserve">
+    <value>Move to Main Window</value>
+    <comment>Message window, Navigate menu: screen reader name of Move to Main Window. Use the same words as MessageWindow_MoveToMainWindow, without the underscore.</comment>
+  </data>
+  <data name="MessageWindow_Rules" xml:space="preserve">
+    <value>_Rules…</value>
+    <comment>Message window, Tools menu: opens the Rules Manager. The only item on the menu. The underscore marks the access key.</comment>
+  </data>
+  <data name="MessageWindow_RulesName" xml:space="preserve">
+    <value>Manage Rules</value>
+    <comment>Message window, Tools menu: screen reader name of Rules. The visible text is MessageWindow_Rules; the name says what the item does, so translate the two together.</comment>
+  </data>
+  <data name="MessageWindow_ToolbarName" xml:space="preserve">
+    <value>Message</value>
+    <comment>Message window: screen reader name of the toolbar.</comment>
+  </data>
+  <data name="MessageWindow_PreviousButton" xml:space="preserve">
+    <value>◀ Previous</value>
+    <comment>Message window, toolbar: button that shows the previous message. The arrow is drawn; keep it before the word.</comment>
+  </data>
+  <data name="MessageWindow_PreviousButtonTip" xml:space="preserve">
+    <value>Previous message</value>
+    <comment>Message window, toolbar: tooltip of the Previous button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_PreviousButtonName" xml:space="preserve">
+    <value>Previous message</value>
+    <comment>Message window, toolbar: screen reader name of the Previous button. The visible text is MessageWindow_PreviousButton; the name leaves out the arrow and says what comes before, so translate the two together.</comment>
+  </data>
+  <data name="MessageWindow_NextButton" xml:space="preserve">
+    <value>Next ▶</value>
+    <comment>Message window, toolbar: button that shows the next message. The arrow is drawn; keep it after the word.</comment>
+  </data>
+  <data name="MessageWindow_NextButtonTip" xml:space="preserve">
+    <value>Next message</value>
+    <comment>Message window, toolbar: tooltip of the Next button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_NextButtonName" xml:space="preserve">
+    <value>Next message</value>
+    <comment>Message window, toolbar: screen reader name of the Next button. The visible text is MessageWindow_NextButton; the name leaves out the arrow and says what comes next, so translate the two together.</comment>
+  </data>
+  <data name="MessageWindow_ReplyButton" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Message window, toolbar: button.</comment>
+  </data>
+  <data name="MessageWindow_ReplyButtonTip" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Message window, toolbar: tooltip of the Reply button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_ReplyButtonName" xml:space="preserve">
+    <value>Reply</value>
+    <comment>Message window, toolbar: screen reader name of the Reply button. Use the same words as MessageWindow_ReplyButton.</comment>
+  </data>
+  <data name="MessageWindow_ReplyAllButton" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Message window, toolbar: button.</comment>
+  </data>
+  <data name="MessageWindow_ReplyAllButtonTip" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Message window, toolbar: tooltip of the Reply All button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_ReplyAllButtonName" xml:space="preserve">
+    <value>Reply All</value>
+    <comment>Message window, toolbar: screen reader name of the Reply All button. Use the same words as MessageWindow_ReplyAllButton.</comment>
+  </data>
+  <data name="MessageWindow_ForwardButton" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Message window, toolbar: button.</comment>
+  </data>
+  <data name="MessageWindow_ForwardButtonTip" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Message window, toolbar: tooltip of the Forward button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_ForwardButtonName" xml:space="preserve">
+    <value>Forward</value>
+    <comment>Message window, toolbar: screen reader name of the Forward button. Use the same words as MessageWindow_ForwardButton.</comment>
+  </data>
+  <data name="MessageWindow_DeleteButton" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Message window, toolbar: button.</comment>
+  </data>
+  <data name="MessageWindow_DeleteButtonTip" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Message window, toolbar: tooltip of the Delete button. The keyboard shortcut is added after it.</comment>
+  </data>
+  <data name="MessageWindow_DeleteButtonName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Message window, toolbar: screen reader name of the Delete button. Use the same words as MessageWindow_DeleteButton.</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindowButton" xml:space="preserve">
+    <value>Move to Main Window</value>
+    <comment>Message window, toolbar: button that closes this window and opens the message in a tab of the main window.</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindowButtonName" xml:space="preserve">
+    <value>Move this message to the main window as a tab</value>
+    <comment>Message window, toolbar: screen reader name of the Move to Main Window button. The visible text is MessageWindow_MoveToMainWindowButton; translate the two together.</comment>
+  </data>
+  <data name="MessageWindow_StatusName" xml:space="preserve">
+    <value>Status</value>
+    <comment>Message window: screen reader name of the status bar.</comment>
+  </data>
+  <data name="MessageWindow_Loading" xml:space="preserve">
+    <value>Loading…</value>
+    <comment>Message window: shown over the message body while the message loads.</comment>
+  </data>
+  <data name="MessageWindow_CmdPreviousMessage" xml:space="preserve">
+    <value>Previous Message</value>
+    <comment>Message window, command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MessageWindow_CmdNextMessage" xml:space="preserve">
+    <value>Next Message</value>
+    <comment>Message window, command palette and keyboard settings: command name.</comment>
+  </data>
+  <data name="MessageWindow_CmdMoveToMainWindow" xml:space="preserve">
+    <value>Move to Main Window</value>
+    <comment>Message window, command palette: command name. Closes this window and opens the message in a tab of the main window.</comment>
+  </data>
+  <data name="MessageWindow_CmdCloseWindow" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Message window, command palette: command name.</comment>
+  </data>
+  <data name="MessageWindow_CmdCopyAllAttachmentsDesc" xml:space="preserve">
+    <value>Copy every attachment of this message, to paste into Explorer or a message</value>
+    <comment>Message window, command palette: description of Copy All Attachments.</comment>
+  </data>
+  <data name="MessageWindow_CmdSaveDesc" xml:space="preserve">
+    <value>Save this message in your default format and folder, without asking</value>
+    <comment>Message window, command palette: description of Save.</comment>
+  </data>
+  <data name="MessageWindow_CmdSaveAsDesc" xml:space="preserve">
+    <value>Choose where to save this message, and in which format</value>
+    <comment>Message window, command palette: description of Save As.</comment>
+  </data>
+  <data name="MessageWindow_CmdWatchConversationDesc" xml:space="preserve">
+    <value>Watch or unwatch this message's conversation</value>
+    <comment>Message window, command palette: description of Watch Conversation.</comment>
+  </data>
+  <data name="MessageWindowVm_Position" xml:space="preserve">
+    <value>Message {0} of {1}</value>
+    <comment>Message window, status bar: where the open message is in the list it was opened from. {0} is its position, {1} the number of messages.</comment>
+  </data>
+  <data name="MessageBody_FocusLabel" xml:space="preserve">
+    <value>Message body</value>
+    <comment>Reading pane and message window: spoken when an opened message with no subject is ready to read.</comment>
+  </data>
+  <data name="MessageBody_FocusLabelWithSubject" xml:space="preserve">
+    <value>Message body. {0}</value>
+    <comment>Reading pane and message window: spoken when an opened message is ready to read. {0} is its subject. Use the same words for "Message body" as MessageBody_FocusLabel.</comment>
+  </data>
+  <data name="MessageBody_NoPlainTextNote" xml:space="preserve">
+    <value>This message has no plain-text version; showing text extracted from the HTML.</value>
+    <comment>Reading pane and message window: note above a message in plain text view when the sender sent only HTML.</comment>
+  </data>
+  <data name="MessageBody_SimplifiedNote" xml:space="preserve">
+    <value>This message uses complex HTML, so QuickMail is showing a simplified body.</value>
+    <comment>Reading pane and message window: note above a message too large or complex to show as the sender laid it out.</comment>
+  </data>
+  <data name="MessageBody_WebPicturesNotShown" xml:space="preserve">
+    <value>Pictures from the web are not shown.</value>
+    <comment>Reading pane and message window: note above a message whose pictures from the web are blocked. MessageBody_LoadPictures follows it as a link.</comment>
+  </data>
+  <data name="MessageBody_LoadPictures" xml:space="preserve">
+    <value>Load pictures</value>
+    <comment>Reading pane and message window: link after MessageBody_WebPicturesNotShown that shows the blocked pictures.</comment>
+  </data>
+  <data name="MessageBody_Truncated" xml:space="preserve">
+    <value>[Message truncated for display.]</value>
+    <comment>Reading pane and message window: shown at the end of a very long message cut short in the simplified view.</comment>
+  </data>
+  <data name="EventCard_Title" xml:space="preserve">
+    <value>Event Invitation</value>
+    <comment>Reading pane and message window: heading of the card shown above a meeting invitation.</comment>
+  </data>
+  <data name="EventCard_Cancelled" xml:space="preserve">
+    <value>This event has been cancelled by the organizer.</value>
+    <comment>Invitation card: shown when the invitation cancels the meeting.</comment>
+  </data>
+  <data name="EventCard_Event" xml:space="preserve">
+    <value>Event:</value>
+    <comment>Invitation card: label before the meeting's title.</comment>
+  </data>
+  <data name="EventCard_Organizer" xml:space="preserve">
+    <value>Organizer:</value>
+    <comment>Invitation card: label before the organizer's name or address.</comment>
+  </data>
+  <data name="EventCard_When" xml:space="preserve">
+    <value>When:</value>
+    <comment>Invitation card: label before the meeting's date and time.</comment>
+  </data>
+  <data name="EventCard_Location" xml:space="preserve">
+    <value>Location:</value>
+    <comment>Invitation card: label before the meeting's place.</comment>
+  </data>
+  <data name="EventCard_Accept" xml:space="preserve">
+    <value>Accept</value>
+    <comment>Invitation card: button that accepts the meeting.</comment>
+  </data>
+  <data name="EventCard_AcceptName" xml:space="preserve">
+    <value>Accept invitation</value>
+    <comment>Invitation card: screen reader name of the Accept button. The visible text is EventCard_Accept; begin with the same word.</comment>
+  </data>
+  <data name="EventCard_Tentative" xml:space="preserve">
+    <value>Tentative</value>
+    <comment>Invitation card: button that tentatively accepts the meeting.</comment>
+  </data>
+  <data name="EventCard_TentativeName" xml:space="preserve">
+    <value>Tentatively accept invitation</value>
+    <comment>Invitation card: screen reader name of the Tentative button. The visible text is EventCard_Tentative; translate the two together.</comment>
+  </data>
+  <data name="EventCard_Decline" xml:space="preserve">
+    <value>Decline</value>
+    <comment>Invitation card: button that declines the meeting.</comment>
+  </data>
+  <data name="EventCard_DeclineName" xml:space="preserve">
+    <value>Decline invitation</value>
+    <comment>Invitation card: screen reader name of the Decline button. The visible text is EventCard_Decline; begin with the same word.</comment>
+  </data>
+  <data name="EventCard_SummaryEvent" xml:space="preserve">
+    <value>Event: {0}</value>
+    <comment>Invitation card: a line of the card's screen reader name. {0} is the meeting's title. Use the same words as EventCard_Event.</comment>
+  </data>
+  <data name="EventCard_SummaryOrganizer" xml:space="preserve">
+    <value>Organizer: {0}</value>
+    <comment>Invitation card: a line of the card's screen reader name. {0} is the organizer's name or address. Use the same words as EventCard_Organizer.</comment>
+  </data>
+  <data name="EventCard_SummaryWhen" xml:space="preserve">
+    <value>When: {0}</value>
+    <comment>Invitation card: a line of the card's screen reader name, for a meeting with no end time. {0} is the start date and time. Use the same words as EventCard_When.</comment>
+  </data>
+  <data name="EventCard_SummaryWhenUntil" xml:space="preserve">
+    <value>When: {0} - {1}</value>
+    <comment>Invitation card: a line of the card's screen reader name. {0} is the start date and time, {1} the end time. Use the same words as EventCard_When.</comment>
+  </data>
+  <data name="EventCard_SummaryLocation" xml:space="preserve">
+    <value>Location: {0}</value>
+    <comment>Invitation card: a line of the card's screen reader name. {0} is the meeting's place. Use the same words as EventCard_Location.</comment>
+  </data>
+  <!-- /MessageWindow -->
 </root>

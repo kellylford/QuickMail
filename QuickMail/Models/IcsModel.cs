@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using QuickMail.Resources;
 
 namespace QuickMail.Models;
 
@@ -63,20 +65,22 @@ public class IcsModel
         {
             var sb = new StringBuilder();
             if (!string.IsNullOrWhiteSpace(Summary))
-                sb.AppendLine($"Event: {Summary}");
+                sb.AppendLine(StringsHelper.Format(Strings.EventCard_SummaryEvent, Summary));
             if (!string.IsNullOrWhiteSpace(OrganizerName))
-                sb.AppendLine($"Organizer: {OrganizerName}");
+                sb.AppendLine(StringsHelper.Format(Strings.EventCard_SummaryOrganizer, OrganizerName));
             else if (!string.IsNullOrWhiteSpace(Organizer))
-                sb.AppendLine($"Organizer: {Organizer}");
+                sb.AppendLine(StringsHelper.Format(Strings.EventCard_SummaryOrganizer, Organizer));
             if (StartTime.HasValue)
             {
-                sb.Append($"When: {StartTime.Value.ToLocalTime():f}");
-                if (EndTime.HasValue)
-                    sb.Append($" - {EndTime.Value.ToLocalTime():t}");
-                sb.AppendLine();
+                // The formats stay here, so a translation can't drop the date from the time.
+                var start = StartTime.Value.ToLocalTime().ToString("f", CultureInfo.CurrentCulture);
+                sb.AppendLine(EndTime.HasValue
+                    ? StringsHelper.Format(Strings.EventCard_SummaryWhenUntil, start,
+                          EndTime.Value.ToLocalTime().ToString("t", CultureInfo.CurrentCulture))
+                    : StringsHelper.Format(Strings.EventCard_SummaryWhen, start));
             }
             if (!string.IsNullOrWhiteSpace(Location))
-                sb.AppendLine($"Location: {Location}");
+                sb.AppendLine(StringsHelper.Format(Strings.EventCard_SummaryLocation, Location));
             if (!string.IsNullOrWhiteSpace(Description))
             {
                 sb.AppendLine();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text.RegularExpressions;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Helpers;
@@ -266,7 +267,7 @@ public static class MessageBodyHtmlBuilder
             var hasPlain = !string.IsNullOrWhiteSpace(detail.PlainTextBody);
             var plainText = hasPlain ? detail.PlainTextBody : HtmlToText(htmlBody);
             var plainNote = !hasPlain && !string.IsNullOrWhiteSpace(htmlBody)
-                ? "This message has no plain-text version; showing text extracted from the HTML."
+                ? Strings.MessageBody_NoPlainTextNote
                 : null;
             return BuildPlainTextHtmlDocument(detail.Subject, plainText, plainNote, themeCss);
         }
@@ -286,7 +287,7 @@ public static class MessageBodyHtmlBuilder
             : HtmlToText(htmlBody);
 
         var note = !string.IsNullOrWhiteSpace(htmlBody)
-            ? "This message uses complex HTML, so QuickMail is showing a simplified body."
+            ? Strings.MessageBody_SimplifiedNote
             : null;
         return BuildPlainTextHtmlDocument(detail.Subject, text, note, themeCss);
     }
@@ -376,17 +377,18 @@ public static class MessageBodyHtmlBuilder
     public const int MaxWebPictures = 100;
 
     /// <summary>The words a picture from the web is left out with, before the link that loads them.</summary>
-    public const string WebPicturesNoticeText = "Pictures from the web are not shown.";
+    public static string WebPicturesNoticeText => Strings.MessageBody_WebPicturesNotShown;
 
     /// <summary>The <c>quickmail:</c> action the notice's link carries.</summary>
     public const string LoadPicturesAction = "load-pictures";
 
     // No sender styling survives the passes (style blocks and style attributes are both removed),
     // so nothing in the message can hide this notice, restyle its link, or lay it over other text.
+    // The words are encoded because they come from a translation, which may hold a quote or "&".
     private static string WebPicturesNotice =>
         "<p class=\"qm-pictures-note\" style=\"margin:0 0 8px;padding:4px 8px;" +
-        "border-left:3px solid var(--qm-border, #777);\">" + WebPicturesNoticeText + " <a href=\"" +
-        QuickMailLinks.Build(LoadPicturesAction) + "\">Load pictures</a></p>";
+        "border-left:3px solid var(--qm-border, #777);\">" + WebUtility.HtmlEncode(WebPicturesNoticeText) + " <a href=\"" +
+        QuickMailLinks.Build(LoadPicturesAction) + "\">" + WebUtility.HtmlEncode(Strings.MessageBody_LoadPictures) + "</a></p>";
 
     private sealed record SetAsidePicture(string Src, bool Web, string? Alt, int? Width, int? Height);
 
@@ -1049,7 +1051,7 @@ public static class MessageBodyHtmlBuilder
     public static string Truncate(string value, int maxChars)
     {
         if (value.Length <= maxChars) return value;
-        return value[..maxChars] + "\n\n[Message truncated for display.]";
+        return value[..maxChars] + "\n\n" + Strings.MessageBody_Truncated;
     }
 
     public static int CountOccurrences(

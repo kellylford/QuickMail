@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -124,7 +125,7 @@ public sealed partial class MessageWindowViewModel : ObservableObject
             if (SelectedMessage == null || MessageList.Count == 0) return string.Empty;
             var idx = MessageList.IndexOf(SelectedMessage);
             if (idx < 0) return string.Empty;
-            return $"Message {idx + 1} of {MessageList.Count}";
+            return StringsHelper.Format(Strings.MessageWindowVm_Position, idx + 1, MessageList.Count);
         }
     }
 
