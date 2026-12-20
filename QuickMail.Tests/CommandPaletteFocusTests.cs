@@ -57,12 +57,41 @@ public class CommandPaletteFocusTests
         finally { window.Close(); }
     }
 
+    [StaFact]
+    public void AModelessPaletteDeactivatedWhileClosingDoesNotCloseItAgain()
+    {
+        // Alt+F4 in a message window's palette: the window deactivates while it is closing, and the
+        // modeless palette's Deactivated handler used to call Close again, which WPF refuses with
+        // InvalidOperationException. Raised here from Closing, as the real close does.
+        var window = new CommandPaletteWindow(NewRegistry())
+        {
+            WindowStyle = WindowStyle.None, ShowInTaskbar = false,
+        };
+        window.ShowModeless();
+        Drain();
+
+        var onDeactivated = typeof(CommandPaletteWindow).GetMethod("OnDeactivated",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(onDeactivated);
+
+        Exception? thrown = null;
+        window.Closing += (_, _) =>
+        {
+            try { onDeactivated!.Invoke(window, [window, EventArgs.Empty]); }
+            catch (System.Reflection.TargetInvocationException ex) { thrown = ex.InnerException; }
+        };
+
+        window.Close();
+        Drain();
+
+        Assert.Null(thrown);
+        Assert.False(window.CommandChosen);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private static (CommandPaletteWindow window, TextBox box, ListBox list) OpenActivated()
+    private static CommandRegistry NewRegistry()
     {
-        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
-
         var registry = new CommandRegistry();
         foreach (var (id, category, title) in new[]
                  {
@@ -74,9 +103,15 @@ public class CommandPaletteFocusTests
         {
             registry.Register(new CommandDefinition(id, category, title, execute: () => { }));
         }
+        return registry;
+    }
+
+    private static (CommandPaletteWindow window, TextBox box, ListBox list) OpenActivated()
+    {
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
 
         // Activated, and nothing here touches focus: that is the whole point.
-        var window = new CommandPaletteWindow(registry)
+        var window = new CommandPaletteWindow(NewRegistry())
         {
             WindowStyle = WindowStyle.None, ShowInTaskbar = false,
         };

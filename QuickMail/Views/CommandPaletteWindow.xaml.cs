@@ -141,6 +141,21 @@ public partial class CommandPaletteWindow : Window
     /// windows when the owner shuts down — and a pending tick would then run against a closed
     /// window, since the timer holds it alive.
     /// </summary>
+    /// <summary>
+    /// A close that did not come through <see cref="Dismiss"/> (Alt+F4, the owner shutting down)
+    /// deactivates the window while it is closing. Without this the modeless palette's
+    /// Deactivated handler then called Close a second time, and WPF threw "Cannot ... Close ...
+    /// while a Window is closing", reported as an unexpected error.
+    /// </summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        // Set before the Closing handlers run, since anything they do can deactivate the window.
+        var wasDismissed = _dismissed;
+        _dismissed = true;
+        base.OnClosing(e);
+        if (e.Cancel) _dismissed = wasDismissed;
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _dismissed = true;
