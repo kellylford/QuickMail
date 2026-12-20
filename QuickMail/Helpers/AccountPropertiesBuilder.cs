@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using QuickMail.Models;
+using QuickMail.Resources;
 using QuickMail.Services;
 
 namespace QuickMail.Helpers;
@@ -16,17 +17,18 @@ public static class AccountPropertiesBuilder
     {
         var identity = new List<PropertyItem>
         {
-            new("Display name",   account.AccountLabel),
-            new("Email address",  account.Username),
+            new(Strings.PropertiesVm_DisplayName,  account.AccountLabel),
+            new(Strings.PropertiesVm_EmailAddress, account.Username),
         };
 
         // Graph has no host, port or security of its own, and describes its incoming and outgoing
         // legs identically — so the rows are built once rather than written out on both sides.
+        // "Microsoft Graph", "SSL/TLS" and "STARTTLS" below are product and protocol names, kept as they are.
         List<PropertyItem> GraphLeg() =>
         [
-            new("Connection", "Microsoft Graph"),
-            new("Server",     "None — Graph uses the Microsoft 365 API"),
-            new("Username",   account.Username),
+            new(Strings.PropertiesVm_Connection, "Microsoft Graph"),
+            new(Strings.PropertiesVm_Server,     Strings.PropertiesVm_GraphServer),
+            new(Strings.PropertiesVm_Username,   account.Username),
         ];
 
         // Incoming: whichever protocol this account actually receives over. Reading the IMAP fields
@@ -34,65 +36,65 @@ public static class AccountPropertiesBuilder
         // showed a blank server on port 993, which is not a description of anything (#128).
         var (incomingHeader, incoming) = account.BackendKind switch
         {
-            BackendKind.Pop3Smtp => ("Incoming (POP3)", new List<PropertyItem>
+            BackendKind.Pop3Smtp => (Strings.PropertiesVm_SectionIncomingPop3, new List<PropertyItem>
             {
-                new("Server",   account.Pop3Host),
-                new("Port",     account.Pop3Port.ToString()),
-                new("Security", account.Pop3UseSsl ? "SSL/TLS" : "STARTTLS"),
-                new("Username", account.AuthUsername),
+                new(Strings.PropertiesVm_Server,   account.Pop3Host),
+                new(Strings.PropertiesVm_Port,     account.Pop3Port.ToString()),
+                new(Strings.PropertiesVm_Security, account.Pop3UseSsl ? "SSL/TLS" : "STARTTLS"),
+                new(Strings.PropertiesVm_Username, account.AuthUsername),
                 // The setting with consequences: cleared, this computer holds the only copy.
-                new("Mail on server", account.Pop3LeaveMailOnServer
-                    ? "Kept after downloading"
-                    : "Removed once downloaded"),
+                new(Strings.PropertiesVm_MailOnServer, account.Pop3LeaveMailOnServer
+                    ? Strings.PropertiesVm_MailKept
+                    : Strings.PropertiesVm_MailRemoved),
             }),
 
-            BackendKind.MicrosoftGraph => ("Incoming (Microsoft 365)", GraphLeg()),
+            BackendKind.MicrosoftGraph => (Strings.PropertiesVm_SectionIncomingMicrosoft365, GraphLeg()),
 
-            _ => ("Incoming (IMAP)", new List<PropertyItem>
+            _ => (Strings.PropertiesVm_SectionIncomingImap, new List<PropertyItem>
             {
-                new("Server",   account.ImapHost),
-                new("Port",     account.ImapPort.ToString()),
-                new("Security", account.ImapUseSsl ? "SSL/TLS" : "STARTTLS"),
+                new(Strings.PropertiesVm_Server,   account.ImapHost),
+                new(Strings.PropertiesVm_Port,     account.ImapPort.ToString()),
+                new(Strings.PropertiesVm_Security, account.ImapUseSsl ? "SSL/TLS" : "STARTTLS"),
                 // AuthUsername, not Username: these two rows describe how the account CONNECTS, so on
                 // an account with a separate login name they must show the name actually sent (#396).
-                new("Username", account.AuthUsername),
+                new(Strings.PropertiesVm_Username, account.AuthUsername),
             }),
         };
 
         // Outgoing: POP3 accounts send over SMTP exactly like IMAP ones, so only Graph differs.
         var (outgoingHeader, outgoing) = account.BackendKind == BackendKind.MicrosoftGraph
-            ? ("Outgoing (Microsoft 365)", GraphLeg())
-            : ("Outgoing (SMTP)", new List<PropertyItem>
+            ? (Strings.PropertiesVm_SectionOutgoingMicrosoft365, GraphLeg())
+            : (Strings.PropertiesVm_SectionOutgoingSmtp, new List<PropertyItem>
             {
-                new("Server",   account.SmtpHost),
-                new("Port",     account.SmtpPort.ToString()),
-                new("Security", account.SmtpUseSsl ? "SSL/TLS" : "STARTTLS"),
-                new("Username", account.AuthUsername),
+                new(Strings.PropertiesVm_Server,   account.SmtpHost),
+                new(Strings.PropertiesVm_Port,     account.SmtpPort.ToString()),
+                new(Strings.PropertiesVm_Security, account.SmtpUseSsl ? "SSL/TLS" : "STARTTLS"),
+                new(Strings.PropertiesVm_Username, account.AuthUsername),
             });
 
         var auth = new List<PropertyItem>
         {
-            new("Authentication",
+            new(Strings.PropertiesVm_Authentication,
                 account.AuthType switch
                 {
-                    AuthType.OAuth2Microsoft => "OAuth2 (Microsoft 365)",
-                    AuthType.OAuth2Google    => "OAuth2 (Google / Gmail)",
+                    AuthType.OAuth2Microsoft => Strings.PropertiesVm_AuthMicrosoft,
+                    AuthType.OAuth2Google    => Strings.PropertiesVm_AuthGoogle,
                     _ when ProviderCatalog.IsICloud(account)
-                                             => "App-Specific Password (iCloud)",
-                    _                        => "Password (Windows Credential Manager)",
+                                             => Strings.PropertiesVm_AuthICloud,
+                    _                        => Strings.PropertiesVm_AuthPassword,
                 }),
-            new("Last synced",
+            new(Strings.PropertiesVm_LastSynced,
                 lastSyncedUtc.HasValue
                     ? lastSyncedUtc.Value.ToLocalTime().ToString("f")
-                    : "Not yet synced"),
+                    : Strings.PropertiesVm_NotYetSynced),
         };
 
         var sections = new List<PropertySection>
         {
-            new("Identity",       identity),
-            new(incomingHeader,   incoming),
-            new(outgoingHeader,   outgoing),
-            new("Authentication", auth),
+            new(Strings.PropertiesVm_SectionIdentity,       identity),
+            new(incomingHeader,                             incoming),
+            new(outgoingHeader,                             outgoing),
+            new(Strings.PropertiesVm_SectionAuthentication, auth),
         };
 
         // Add Sync section if cache information is available (not in --online mode).
@@ -100,15 +102,15 @@ public static class AccountPropertiesBuilder
         {
             var sync = new List<PropertyItem>
             {
-                new("Messages in cache", cacheCount.ToString("N0")),
-                new("Oldest cached", oldestCached.HasValue
+                new(Strings.PropertiesVm_MessagesInCache, cacheCount.ToString("N0")),
+                new(Strings.PropertiesVm_OldestCached, oldestCached.HasValue
                     ? oldestCached.Value.ToLocalTime().ToString("f")
-                    : "None"),
-                new("Sync window", syncWindow),
+                    : Strings.PropertiesVm_None),
+                new(Strings.PropertiesVm_SyncWindow, syncWindow),
             };
-            sections.Add(new("Sync", sync));
+            sections.Add(new(Strings.PropertiesVm_SectionSync, sync));
         }
 
-        return ("Account Properties", sections);
+        return (Strings.PropertiesVm_AccountTitle, sections);
     }
 }

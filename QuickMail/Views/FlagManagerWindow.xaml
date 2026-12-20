@@ -5,8 +5,9 @@
         xmlns:helpers="clr-namespace:QuickMail.Helpers"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Flag Manager"
+        Title="{x:Static res:Strings.FlagManager_Title}"
         Width="520" Height="440"
         MinWidth="420" MinHeight="340"
         WindowStartupLocation="CenterOwner"
@@ -27,35 +28,35 @@
                  DockPanel.Dock="Top"
                  KeyboardNavigation.TabNavigation="Once"
                  KeyboardNavigation.DirectionalNavigation="Cycle"
-                 AutomationProperties.Name="Flag manager">
+                 AutomationProperties.Name="{x:Static res:Strings.FlagManager_ToolbarName}">
             <Button x:Name="AddButton"
-                    Content="Add Flag"
+                    Content="{x:Static res:Strings.FlagManager_AddFlag}"
                     Command="{Binding AddFlagCommand}"
-                    AutomationProperties.Name="Add Flag"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_AddFlag}"/>
             <Button x:Name="DeleteButton"
-                    Content="Delete"
+                    Content="{x:Static res:Strings.FlagManager_Delete}"
                     Command="{Binding DeleteFlagCommand}"
-                    AutomationProperties.Name="Delete"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_Delete}"/>
             <Separator/>
             <Button x:Name="MoveUpButton"
-                    Content="Move Up"
+                    Content="{x:Static res:Strings.FlagManager_MoveUp}"
                     Command="{Binding MoveUpCommand}"
-                    AutomationProperties.Name="Move up"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_MoveUpName}"/>
             <Button x:Name="MoveDownButton"
-                    Content="Move Down"
+                    Content="{x:Static res:Strings.FlagManager_MoveDown}"
                     Command="{Binding MoveDownCommand}"
-                    AutomationProperties.Name="Move down"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_MoveDownName}"/>
             <Separator/>
             <Button x:Name="SetDefaultButton"
-                    Content="Set K Default"
+                    Content="{x:Static res:Strings.FlagManager_SetDefault}"
                     Command="{Binding SetAsKDefaultCommand}"
-                    AutomationProperties.Name="Set K default"/>
+                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_SetDefaultName}"/>
         </ToolBar>
 
         <!-- Close button row -->
         <Border DockPanel.Dock="Bottom" Padding="8,4">
             <Button x:Name="CloseButton"
-                    Content="Close"
+                    Content="{x:Static res:Strings.FlagManager_Close}"
                     IsCancel="True"
                     HorizontalAlignment="Right"
                     Width="72"/>
@@ -75,7 +76,7 @@
                      ItemsSource="{Binding Flags}"
                      SelectedItem="{Binding SelectedFlag}"
                      Margin="8,4,0,4"
-                     AutomationProperties.Name="Flags">
+                     AutomationProperties.Name="{x:Static res:Strings.FlagManager_ListName}">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                         <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
@@ -106,7 +107,7 @@
                           Margin="8,4,8,4"
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="No flag selected."
+                    <TextBlock Text="{x:Static res:Strings.FlagManager_NoSelection}"
                                Margin="0,8,0,0"
                                Foreground="{DynamicResource Theme.TextSecondary}">
                         <TextBlock.Style>
@@ -134,7 +135,7 @@
                         </StackPanel.Style>
 
                         <!-- Name section -->
-                        <TextBlock Text="Name" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                        <TextBlock Text="{x:Static res:Strings.FlagManager_NameHeading}" FontWeight="SemiBold" Margin="0,8,0,2"/>
 
                         <!-- Read-only name + Rename button (shown when not renaming) -->
                         <DockPanel>
@@ -149,10 +150,10 @@
                                 </Style>
                             </DockPanel.Style>
                             <Button DockPanel.Dock="Right"
-                                    Content="Rename"
+                                    Content="{x:Static res:Strings.FlagManager_Rename}"
                                     Command="{Binding BeginRenameCommand}"
                                     Width="68" Margin="4,0,0,0"
-                                    AutomationProperties.Name="Rename"/>
+                                    AutomationProperties.Name="{x:Static res:Strings.FlagManager_Rename}"/>
                             <TextBlock Text="{Binding SelectedFlag.Name}"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis"/>
@@ -173,7 +174,7 @@
                             <TextBox x:Name="EditNameBox"
                                      Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="32"
-                                     AutomationProperties.Name="Flag name"
+                                     AutomationProperties.Name="{x:Static res:Strings.FlagManager_FlagNameName}"
                                      Margin="0,0,0,2"/>
                             <TextBlock Text="{Binding RenameError}"
                                        Foreground="{DynamicResource Theme.Error}"
@@ -191,18 +192,18 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Save"
+                                <Button Content="{x:Static res:Strings.FlagManager_Save}"
                                         Command="{Binding SaveRenameCommand}"
                                         Width="60" Margin="0,0,4,0"
                                         IsDefault="True"/>
-                                <Button Content="Cancel"
+                                <Button Content="{x:Static res:Strings.Common_Cancel}"
                                         Command="{Binding CancelRenameCommand}"
                                         Width="60"/>
                             </StackPanel>
                         </StackPanel>
 
                         <!-- Color section -->
-                        <TextBlock Text="Color" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                        <TextBlock Text="{x:Static res:Strings.FlagManager_ColorHeading}" FontWeight="SemiBold" Margin="0,12,0,4"/>
 
                         <!-- Color swatch for selected flag -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -222,7 +223,7 @@
                              rows) applies the color as it moves. Disabled for the built-in flag, whose
                              color is fixed (issue #1080). -->
                         <WrapPanel x:Name="ColorPanel"
-                                   AutomationProperties.Name="Preset colors"
+                                   AutomationProperties.Name="{x:Static res:Strings.FlagManager_PresetColorsName}"
                                    IsEnabled="{Binding CanChangeColor}"
                                    KeyboardNavigation.TabNavigation="Once"
                                    KeyboardNavigation.DirectionalNavigation="Cycle"
@@ -278,22 +279,22 @@
                                     </Style.Triggers>
                                 </Style>
                             </WrapPanel.Resources>
-                            <RadioButton Tag="#E53E3E" AutomationProperties.Name="Red"     GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#E53E3E}"/>
-                            <RadioButton Tag="#DD6B20" AutomationProperties.Name="Orange"  GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#DD6B20}"/>
-                            <RadioButton Tag="#C05621" AutomationProperties.Name="Amber"   GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#C05621}"/>
-                            <RadioButton Tag="#B7791F" AutomationProperties.Name="Yellow"  GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#B7791F}"/>
-                            <RadioButton Tag="#38A169" AutomationProperties.Name="Green"   GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#38A169}"/>
-                            <RadioButton Tag="#276749" AutomationProperties.Name="Lime"    GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#276749}"/>
-                            <RadioButton Tag="#319795" AutomationProperties.Name="Teal"    GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#319795}"/>
-                            <RadioButton Tag="#0987A0" AutomationProperties.Name="Cyan"    GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#0987A0}"/>
-                            <RadioButton Tag="#3182CE" AutomationProperties.Name="Blue"    GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#3182CE}"/>
-                            <RadioButton Tag="#5A67D8" AutomationProperties.Name="Indigo"  GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#5A67D8}"/>
-                            <RadioButton Tag="#6B46C1" AutomationProperties.Name="Violet"  GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#6B46C1}"/>
-                            <RadioButton Tag="#D53F8C" AutomationProperties.Name="Pink"    GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#D53F8C}"/>
+                            <RadioButton Tag="#E53E3E" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorRed}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#E53E3E}"/>
+                            <RadioButton Tag="#DD6B20" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorOrange}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#DD6B20}"/>
+                            <RadioButton Tag="#C05621" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorAmber}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#C05621}"/>
+                            <RadioButton Tag="#B7791F" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorYellow}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#B7791F}"/>
+                            <RadioButton Tag="#38A169" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorGreen}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#38A169}"/>
+                            <RadioButton Tag="#276749" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorLime}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#276749}"/>
+                            <RadioButton Tag="#319795" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorTeal}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#319795}"/>
+                            <RadioButton Tag="#0987A0" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorCyan}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#0987A0}"/>
+                            <RadioButton Tag="#3182CE" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorBlue}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#3182CE}"/>
+                            <RadioButton Tag="#5A67D8" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorIndigo}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#5A67D8}"/>
+                            <RadioButton Tag="#6B46C1" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorViolet}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#6B46C1}"/>
+                            <RadioButton Tag="#D53F8C" AutomationProperties.Name="{x:Static res:Strings.FlagManager_ColorPink}" GroupName="ColorGroup" IsChecked="{Binding SelectedColorHex, Mode=TwoWay, Converter={StaticResource StringEqualsParameterConverter}, ConverterParameter=#D53F8C}"/>
                         </WrapPanel>
                         <!-- Why the colors are unavailable, for the built-in flag. -->
                         <TextBlock x:Name="BuiltInColorNote"
-                                   Text="The built-in flag's color can't be changed."
+                                   Text="{x:Static res:Strings.FlagManager_BuiltInColorNote}"
                                    TextWrapping="Wrap"
                                    Margin="0,4,0,0"
                                    Foreground="{DynamicResource Theme.TextSecondary}">

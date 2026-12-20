@@ -59,7 +59,7 @@ public partial class WatchedConversationsWindow : Window
         // constructed fresh every time, and Hint is the category the user can turn off if they
         // have taken the point.
         AccessibilityHelper.Announce(this,
-            "Renaming changes the label only, not which messages are collected.",
+            Strings.WatchedConversations_Hint,
             interrupt: false, category: AnnouncementCategory.Hint);
 
         try
@@ -96,19 +96,19 @@ public partial class WatchedConversationsWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.goto", Strings.Commands_CategoryMail, "Go to Conversation",
+            "watchmgr.goto", Strings.Commands_CategoryMail, Strings.WatchedConversations_CmdGoTo,
             () => _vm.GoToCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.rename", Strings.Commands_CategoryMail, "Rename Watch",
+            "watchmgr.rename", Strings.Commands_CategoryMail, Strings.WatchedConversations_CmdRename,
             () => _vm.BeginRenameCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.stop", Strings.Commands_CategoryMail, "Stop Watching",
+            "watchmgr.stop", Strings.Commands_CategoryMail, Strings.WatchedConversations_CmdStop,
             () => _vm.StopWatchingCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "watchmgr.close", Strings.Commands_CategoryView, "Close",
+            "watchmgr.close", Strings.Commands_CategoryView, Strings.WatchedConversations_CmdClose,
             Close));
     }
 
@@ -155,15 +155,17 @@ public partial class WatchedConversationsWindow : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         // Not while a rename is in progress: Alt+S would stop watching a row the edit is no longer
         // about, and Alt+G would navigate away mid-edit. Save/Cancel are the only exits from here.
-        if (Keyboard.Modifiers == ModifierKeys.Alt && !_vm.IsRenaming)
+        // The letters come from Strings, so a translation that renames a button can move its letter.
+        if (Keyboard.Modifiers == ModifierKeys.Alt && !_vm.IsRenaming && key != Key.None)
         {
-            switch (key)
-            {
-                case Key.G: _vm.GoToCommand.Execute(null);         e.Handled = true; return;
-                case Key.R: _vm.BeginRenameCommand.Execute(null);  e.Handled = true; return;
-                case Key.S: _vm.StopWatchingCommand.Execute(null); e.Handled = true; return;
-                case Key.C: Close();                               e.Handled = true; return;
-            }
+            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_GoToLetter))
+            { _vm.GoToCommand.Execute(null);         e.Handled = true; return; }
+            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_RenameLetter))
+            { _vm.BeginRenameCommand.Execute(null);  e.Handled = true; return; }
+            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_StopLetter))
+            { _vm.StopWatchingCommand.Execute(null); e.Handled = true; return; }
+            if (key == FolderPickerWindow.LetterKey(Strings.WatchedConversations_CloseLetter))
+            { Close();                               e.Handled = true; return; }
         }
 
         if (e.Key == Key.F6)

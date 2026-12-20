@@ -51,7 +51,7 @@ public partial class RowFieldsWindow : Window
             // Only the non-obvious gesture. Space on a check box is standard and the platform
             // reports the result, so saying so here would be telling the user what they know.
             AccessibilityHelper.Announce(this,
-                "Use Alt+Up and Alt+Down to reorder.",
+                Strings.RowFields_ReorderHint,
                 interrupt: false, category: AnnouncementCategory.Hint);
         };
     }
@@ -68,39 +68,39 @@ public partial class RowFieldsWindow : Window
     private void RegisterLocalCommands()
     {
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.moveup", Strings.Commands_CategoryView, "Move Field Up",
+            "rowfields.moveup", Strings.Commands_CategoryView, Strings.RowFields_CmdMoveUp,
             () => _vm.MoveUpCommand.Execute(null),
             isAvailable: () => _vm.CanMoveUp));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.movedown", Strings.Commands_CategoryView, "Move Field Down",
+            "rowfields.movedown", Strings.Commands_CategoryView, Strings.RowFields_CmdMoveDown,
             () => _vm.MoveDownCommand.Execute(null),
             isAvailable: () => _vm.CanMoveDown));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.toggle", Strings.Commands_CategoryView, "Turn Selected Field On or Off",
+            "rowfields.toggle", Strings.Commands_CategoryView, Strings.RowFields_CmdToggle,
             ToggleSelectedField,
             isAvailable: () => _vm.HasSelection));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.reset", Strings.Commands_CategoryView, "Reset This Row Type to Defaults",
+            "rowfields.reset", Strings.Commands_CategoryView, Strings.RowFields_CmdReset,
             () => _vm.ResetDefaultsCommand.Execute(null)));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.labels", Strings.Commands_CategoryView, "Toggle Speak Field Labels",
+            "rowfields.labels", Strings.Commands_CategoryView, Strings.RowFields_CmdLabels,
             () => _vm.ShowFieldLabels = !_vm.ShowFieldLabels));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.defaultword", Strings.Commands_CategoryView, "Restore Default Word for the Selected Field",
+            "rowfields.defaultword", Strings.Commands_CategoryView, Strings.RowFields_CmdDefaultWord,
             () => _vm.RestoreDefaultWordCommand.Execute(null),
             isAvailable: () => _vm.HasSelection));
         // The Between fields choices (#802), so the palette offers everything the window does.
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.separator.period", Strings.Commands_CategoryView, "Separate Fields with a Period",
+            "rowfields.separator.period", Strings.Commands_CategoryView, Strings.RowFields_CmdSeparatorPeriod,
             () => ChooseSeparator(RowFieldSeparator.Period)));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.separator.comma", Strings.Commands_CategoryView, "Separate Fields with a Comma",
+            "rowfields.separator.comma", Strings.Commands_CategoryView, Strings.RowFields_CmdSeparatorComma,
             () => ChooseSeparator(RowFieldSeparator.Comma)));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.separator.space", Strings.Commands_CategoryView, "Separate Fields with a Space",
+            "rowfields.separator.space", Strings.Commands_CategoryView, Strings.RowFields_CmdSeparatorSpace,
             () => ChooseSeparator(RowFieldSeparator.Space)));
         _localRegistry.Register(new CommandDefinition(
-            "rowfields.close", Strings.Commands_CategoryView, "Close",
+            "rowfields.close", Strings.Commands_CategoryView, Strings.RowFields_CmdClose,
             Close));
     }
 
