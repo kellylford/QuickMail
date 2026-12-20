@@ -5,8 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:QuickMail.Controls"
         xmlns:vm="clr-namespace:QuickMail.ViewModels"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Command Palette"
+        Title="{x:Static res:Strings.CommandPalette_Title}"
         WindowStyle="None"
         ResizeMode="NoResize"
         AllowsTransparency="True"
@@ -55,7 +56,7 @@
                                          Padding="6,4"
                                          ContextMenu="{x:Null}"
                                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="Filter commands"/>
+                                         AutomationProperties.Name="{x:Static res:Strings.CommandPalette_FilterName}"/>
 
             <ListBox x:Name="CommandList"
                      Grid.Row="1"
@@ -69,7 +70,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.VirtualizationMode="Recycling"
-                     AutomationProperties.Name="Commands"
+                     AutomationProperties.Name="{x:Static res:Strings.CommandPalette_CommandsName}"
                      PreviewMouseDown="CommandList_PreviewMouseDown"
                      MouseDoubleClick="CommandList_MouseDoubleClick">
                 <ListBox.ItemContainerStyle>

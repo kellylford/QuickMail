@@ -287,8 +287,9 @@ public class SelectorItemAccessibilityTests
         Assert.Contains("SocketError=TimedOut", evt.ToString());
 
         // Advanced Search (#717): the Read state and Flag drop-downs, and the account check boxes.
-        Assert.Equal("Unread", AdvancedSearchViewModel.ReadChoices[1].ToString());
-        Assert.Equal("Flagged", AdvancedSearchViewModel.FlagChoices[1].ToString());
+        var search = new AdvancedSearchViewModel([], null);
+        Assert.Equal("Unread", search.ReadOptions[1].ToString());
+        Assert.Equal("Flagged", search.FlagOptions[1].ToString());
         Assert.Equal("Work", new AdvancedSearchAccount(Guid.NewGuid(), "Work", isChosen: true).ToString());
 
         // Settings export and import (#507): the export categories, the import preview's account rows,
@@ -659,7 +660,7 @@ public class SelectorItemAccessibilityTests
             new GroupModel { Name = "Alpha" }.ToString(),
             new ContactModel { DisplayName = "Alpha", EmailAddress = "alpha@example.com" }.ToString(),
             new ProviderCatalog().Other.ToString(),
-            AdvancedSearchViewModel.ReadChoices[0].ToString(),
+            new AdvancedSearchViewModel([], null).ReadOptions[0].ToString(),
             // Bound to both Importance ComboBoxes in the rule editor (#682).
             ServerRuleEditorViewModel.ImportanceOptions[0].ToString(),
             new AdvancedSearchAccount(Guid.NewGuid(), "Alpha", isChosen: true).ToString(),

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.ViewModels;
 
@@ -32,7 +33,7 @@ public partial class RenameFolderViewModel : ObservableObject
     /// because a Label reads a single one as an access key, which would swallow it from a folder
     /// called "to_do".
     /// </summary>
-    public string Prompt => $"New name for {CurrentName.Replace("_", "__", StringComparison.Ordinal)}:";
+    public string Prompt => StringsHelper.Format(Strings.RenameFolderVm_Prompt, CurrentName.Replace("_", "__", StringComparison.Ordinal));
 
     /// <summary>The name in the box. Bound two-way.</summary>
     [ObservableProperty]
@@ -73,7 +74,7 @@ public partial class RenameFolderViewModel : ObservableObject
             // The rename reports its own failures; this is for one it did not foresee, which must
             // still reach the user rather than end in silence with the window stuck.
             Services.LogService.Log("RenameFolderViewModel", ex);
-            var reason = $"Could not rename {CurrentName}. {ex.Message}";
+            var reason = StringsHelper.Format(Strings.MainVmParts_RenameFailed, CurrentName, ex.Message);
             result = new FolderRenameResult(false, reason, reason);
         }
         finally
