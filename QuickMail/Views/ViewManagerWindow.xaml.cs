@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using QuickMail.Resources;
 using QuickMail.ViewModels;
 
 namespace QuickMail.Views;
@@ -77,7 +78,7 @@ public partial class ViewManagerWindow : Window
     private void OnLoadedCreateMode(object sender, RoutedEventArgs e)
     {
         // Retitle the window.
-        Title = "Save View";
+        Title = Strings.ViewManager_SaveViewTitle;
 
         // Collapse the saved-views list and splitter so the editing panel fills the dialog.
         ListColumn.Width     = new System.Windows.GridLength(0);
@@ -88,7 +89,7 @@ public partial class ViewManagerWindow : Window
 
         // Swap the bottom button: show "Save View", change "Close" to "Cancel".
         SaveViewAndCloseButton.Visibility = Visibility.Visible;
-        CloseButton.Content = "Cancel";
+        CloseButton.Content = Strings.Common_Cancel;
 
         // Create a new view from the current app state and select it.
         // SaveAsNew() fires EditModeEntered, which schedules the NameBox focus via
@@ -227,7 +228,7 @@ public partial class ViewManagerWindow : Window
         // A view of a combined folder (All Inboxes, …) is asked a different question, whose No is
         // "save a new view" rather than "add" (#1102); the args carry both.
         // A saved search offers no Replace at all: OK saves a new view, Cancel does nothing.
-        var result = SafeModal.MessageBox(this, e.Question, "Folder Changed",
+        var result = SafeModal.MessageBox(this, e.Question, Strings.ViewManager_FolderChangedTitle,
             e.OffersReplace ? MessageBoxButton.YesNoCancel : MessageBoxButton.OKCancel, MessageBoxImage.Question);
 
         var resolution = result switch
@@ -255,7 +256,7 @@ public partial class ViewManagerWindow : Window
                     v != _vm.SelectedView &&
                     !string.IsNullOrEmpty(v.Hotkey) &&
                     string.Equals(v.Hotkey, gesture, StringComparison.OrdinalIgnoreCase));
-                return conflict != null ? $"view \"{conflict.Name}\"" : null;
+                return conflict != null ? StringsHelper.Format(Strings.ViewManager_ConflictView, conflict.Name) : null;
             },
         };
 
