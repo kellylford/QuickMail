@@ -7939,7 +7939,7 @@
     <comment>Translates: Save View</comment>
   </data>
   <data name="ViewManager_CurrentState" xml:space="preserve">
-    <value>Huidige stand:</value>
+    <value>Huidige stand: </value>
     <comment>Translates: Current state: </comment>
   </data>
   <data name="ViewManager_SavedViews" xml:space="preserve">
