@@ -109,6 +109,12 @@ public sealed partial class ServerRuleModel : ObservableObject
     /// </summary>
     public List<string> UnsupportedFields { get; set; } = [];
 
+    /// <summary>
+    /// The same parts by Graph's own names ("headerContains"), for the log only: the shown names are in the
+    /// UI language, and a support log has to read the same whatever language its user chose.
+    /// </summary>
+    public List<string> UnsupportedGraphNames { get; set; } = [];
+
     /// <summary>Raw Graph JSON, retained so a future version can merge rather than replace.</summary>
     public JsonElement? RawConditions { get; set; }
     public JsonElement? RawActions { get; set; }

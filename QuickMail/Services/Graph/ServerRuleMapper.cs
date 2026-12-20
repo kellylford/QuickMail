@@ -104,20 +104,28 @@ internal static class ServerRuleMapper
         };
 
         var unsupported = new List<string>();
+        // Graph's own names for the same parts, for the log: support reads it in English whatever the UI
+        // language, and the shown names above are translated.
+        var unsupportedRaw = new List<string>();
+        void Unsupported(string graphName, string shown, string? why = null)
+        {
+            unsupported.Add(shown);
+            unsupportedRaw.Add(why is null ? graphName : $"{graphName} ({why})");
+        }
 
         if (dto.Conditions is { ValueKind: JsonValueKind.Object } cond)
         {
             foreach (var p in cond.EnumerateObject())
             {
                 if (!IsMeaningful(p.Value)) continue;
-                if (!SupportedConditions.Contains(p.Name)) { unsupported.Add(Friendly(p.Name)); continue; }
+                if (!SupportedConditions.Contains(p.Name)) { Unsupported(p.Name, Friendly(p.Name)); continue; }
 
                 // The predicate NAME is supported, but its CARDINALITY may not be: the editor holds
                 // one value, so a multi-term predicate can't be rewritten without dropping terms.
                 // Gate it rather than truncate — silent data loss is exactly what §16 exists to stop.
                 if (SingleValueStringPredicates.Contains(p.Name) && HasMultipleValues(p.Value))
                 {
-                    unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedMultipleValues, Friendly(p.Name)));
+                    Unsupported(p.Name, StringsHelper.Format(Strings.ServerRule_UnsupportedMultipleValues, Friendly(p.Name)), "multiple values");
                     continue;
                 }
 
@@ -129,11 +137,11 @@ internal static class ServerRuleMapper
                     case "bodyorsubjectcontains": m.BodyOrSubjectContains = FirstString(p.Value); break;
                     case "fromaddresses":
                         if (Recipients(p.Value) is { } from) m.FromAddresses = from;
-                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
+                        else Unsupported(p.Name, StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)), "unrepresentable entry");
                         break;
                     case "senttoaddresses":
                         if (Recipients(p.Value) is { } sentTo) m.SentToAddresses = sentTo;
-                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
+                        else Unsupported(p.Name, StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)), "unrepresentable entry");
                         break;
                     case "senttome": m.SentToMe = p.Value.ValueKind == JsonValueKind.True; break;
                     case "sentonlytome": m.SentOnlyToMe = p.Value.ValueKind == JsonValueKind.True; break;
@@ -148,7 +156,7 @@ internal static class ServerRuleMapper
             foreach (var p in act.EnumerateObject())
             {
                 if (!IsMeaningful(p.Value)) continue;
-                if (!SupportedActions.Contains(p.Name)) { unsupported.Add(Friendly(p.Name)); continue; }
+                if (!SupportedActions.Contains(p.Name)) { Unsupported(p.Name, Friendly(p.Name)); continue; }
 
                 switch (p.Name.ToLowerInvariant())
                 {
@@ -159,7 +167,7 @@ internal static class ServerRuleMapper
                     case "delete": m.Delete = p.Value.ValueKind == JsonValueKind.True; break;
                     case "forwardto":
                         if (Recipients(p.Value) is { } forward) m.ForwardTo = forward;
-                        else unsupported.Add(StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)));
+                        else Unsupported(p.Name, StringsHelper.Format(Strings.ServerRule_UnsupportedEntry, Friendly(p.Name)), "unrepresentable entry");
                         break;
                     case "stopprocessingrules": m.StopProcessingRules = p.Value.ValueKind == JsonValueKind.True; break;
                 }
@@ -171,10 +179,11 @@ internal static class ServerRuleMapper
         if (dto.Exceptions is { ValueKind: JsonValueKind.Object } exc &&
             exc.EnumerateObject().Any(p => IsMeaningful(p.Value)))
         {
-            unsupported.Add(Friendly("exceptions"));
+            Unsupported("exceptions", Friendly("exceptions"));
         }
 
         m.UnsupportedFields = unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        m.UnsupportedGraphNames = unsupportedRaw.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         m.IsFullyEditable = m.UnsupportedFields.Count == 0;
         return m;
     }

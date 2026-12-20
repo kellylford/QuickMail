@@ -393,6 +393,11 @@ public class RulesTextTests
                       "redirect to", "some new action", "exceptions"],
             English(() => Mapped(conditions, actions).UnsupportedFields.ToArray()));
 
+        // The log names them by Graph's own names, whatever the UI language.
+        string[] graphNames = ["isSigned", "subjectContains (multiple values)", "fromAddresses (unrepresentable entry)",
+                               "redirectTo", "someNewAction", "exceptions"];
+        Assert.Equal(graphNames, Pseudo(() => Mapped(conditions, actions).UnsupportedGraphNames.ToArray()));
+
         Pseudo(() =>
         {
             var fields = Mapped(conditions, actions).UnsupportedFields;
