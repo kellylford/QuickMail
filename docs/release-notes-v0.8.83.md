@@ -29,13 +29,18 @@
 - The tabs in Settings no longer have access keys. Move between them with Ctrl+Tab and Ctrl+Shift+Tab. Alt with a letter now reaches only Save, Cancel and the controls on the tab you are on. Alt+G, Alt+A, Alt+K, Alt+U, Alt+W and Alt+P no longer switch tabs; on some tabs they now go straight to a control that shared the letter, such as Alt+P for **Read messages as plain text** on the General tab.
 - Closing a new message with an email address still being typed in To, Cc or Bcc now asks whether to save it as a draft. Pressing Escape used to close the window without asking, and the address was lost. If you choose Cancel, what you typed is still there as you typed it. Switching to another window no longer turns what you are typing into an address; moving to another field does. (#1305)
 - Save Draft (Ctrl+S, the button, the menu and the Command Palette) and Check Addresses (Ctrl+K) now include an email address still being typed in To, Cc or Bcc. Save Draft used to save the draft without it, and Check Addresses skipped it. Auto-save still leaves what you are typing alone. (#1314)
+- Closing a new message, a reply or a forward now returns you to the QuickMail window you opened it from, or to the main window if that one has closed. This happens after Send, Cancel, Escape or Alt+F4, including after answering the Save Draft question. If you had switched to another program and back while writing, closing it used to bring that program forward, so the next key you pressed went there. A message opened from an email file in File Explorer still returns you to File Explorer. (#1352)
 - Mail written in an older character set now reads correctly:
   - In ordinary English mail labeled windows-1252, as Outlook and other Windows programs send it, curly quotes, apostrophes, dashes and the euro sign used to be dropped or replaced by invisible characters.
   - In Arabic, Hebrew, Russian, Central European, Thai, Japanese, Chinese and Korean mail in those older character sets, every letter used to come out as the wrong letter.
-  - On IMAP accounts, a message QuickMail already downloaded with the wrong letters is downloaded again the next time you open it, or the next time offline reading downloads it. Its preview line in the message list is rebuilt when you open it. Until it downloads again, it isn't available offline.
-  - A plain-text message in one of these character sets, other than windows-1252, may still show the wrong letters.
-  - The subject and sender of a message QuickMail listed before this version can still show the wrong letters.
+  - On IMAP accounts, a message QuickMail already downloaded with the wrong letters is downloaded again the next time you open it, or the next time offline reading downloads it. Its preview line in the message list may stay blank or wrong for now. Until it downloads again, it isn't available offline.
+  - Much mail in Western languages, including English mail with a symbol such as © or £, is downloaded again once as well, since QuickMail can't tell it apart. Until then it isn't available offline, and its preview line may be blank. It reads the same afterward.
+  - The subject, sender and preview line of a message QuickMail listed but never downloaded before this version can still show the wrong letters. So can a calendar invite received before this version.
   - Mail already collected on POP3 accounts keeps the wrong letters. (#1280)
+
+## Known Issues
+
+- After you close a new message, reply or forward that you started from inside a message's text, screen readers can read nothing in that message, in the reading pane or a message window. Press Escape to go to the message list, then move back into the message. (#1175)
 
 ## Thank You to Contributors
 
