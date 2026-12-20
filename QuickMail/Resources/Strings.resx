@@ -1295,23 +1295,23 @@
   </data>
   <data name="MainWindow_Last7Days" xml:space="preserve">
     <value>Last _7 Days</value>
-    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed.</comment>
+    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_Last30Days" xml:space="preserve">
     <value>Last _30 Days</value>
-    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed.</comment>
+    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_Last6Months" xml:space="preserve">
     <value>Last _6 Months</value>
-    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem. The underscore marks the access key; it must be unique among its neighbors. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_Last1Year" xml:space="preserve">
     <value>Last _1 Year</value>
-    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem. The underscore marks the access key; it must be unique among its neighbors. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_AllMail" xml:space="preserve">
     <value>_All Mail</value>
-    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed.</comment>
+    <comment>Main window. Used in: Main menu &gt; View &gt; Sync Range, MenuItem; Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique in every menu listed. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_ManageThemes" xml:space="preserve">
     <value>Manage _Themes…</value>
@@ -1507,19 +1507,19 @@
   </data>
   <data name="MainWindow_SyncRangeName" xml:space="preserve">
     <value>Sync range</value>
-    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu.</comment>
+    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_Sync7Days, MainVm_Sync30Days, MainVm_Sync6Months, MainVm_Sync1Year or MainVm_SyncAll, set from code.</comment>
   </data>
   <data name="MainWindow_Last6Months180Days" xml:space="preserve">
     <value>Last _6 Months (180 Days)</value>
-    <comment>Main window. Used in: Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique among its neighbors. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_Last1Year365Days" xml:space="preserve">
     <value>Last _1 Year (365 Days)</value>
-    <comment>Main window. Used in: Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: Main toolbar &gt; Sync range, MenuItem. The underscore marks the access key; it must be unique among its neighbors. Its heading is MainWindow_SyncRange or MainWindow_SyncRangeName: the View menu's Sync Range submenu and the toolbar button's menu, which are one language together.</comment>
   </data>
   <data name="MainWindow_ViewModeName" xml:space="preserve">
     <value>View mode</value>
-    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu.</comment>
+    <comment>Main window: screen reader name. Used in: Main toolbar, Button; Main toolbar, ContextMenu. The button's visible text is MainVm_ViewMessages, MainVm_ViewConversations, MainVm_ViewFrom or MainVm_ViewTo, set from code.</comment>
   </data>
   <data name="MainWindow_SelectMessageViewModeHelp" xml:space="preserve">
     <value>Select message view mode</value>
@@ -1603,7 +1603,7 @@
   </data>
   <data name="MainWindow_FolderListName" xml:space="preserve">
     <value>Folder list</value>
-    <comment>Main window: screen reader name. Used in: TreeView.</comment>
+    <comment>Main window: screen reader name. Used in: TreeView. Its heading is MainWindow_Folders, shown just above the tree.</comment>
   </data>
   <data name="MainWindow_ResizeLeftAndRightPanesName" xml:space="preserve">
     <value>Resize left and right panes</value>
@@ -1667,7 +1667,7 @@
   </data>
   <data name="MainWindow_CurrentFolderName" xml:space="preserve">
     <value>Current folder</value>
-    <comment>Main window: screen reader name. Used in: TextBlock.</comment>
+    <comment>Main window: screen reader name of the heading above the message list. Used in: TextBlock. The visible text is MainWindow_NoFolderSelected when no folder is open; otherwise it is the open folder's name, which is content rather than a label.</comment>
   </data>
   <data name="MainWindow_Close" xml:space="preserve">
     <value>Close</value>
@@ -1859,11 +1859,11 @@
   </data>
   <data name="MainWindow_PressEnterToOpenTheReleaseTip" xml:space="preserve">
     <value>Press Enter to open the release page in your browser</value>
-    <comment>Main window: tooltip. Used in: MainStatusBar, Button.</comment>
+    <comment>Main window: tooltip. Used in: MainStatusBar, Button. HelpText for the control labeled MainVm_NoUpdates or MainVm_UpdateAvailable: the status bar's update button, whose text is set from code.</comment>
   </data>
   <data name="MainWindow_OpenRulesManagerHelp" xml:space="preserve">
     <value>Open Rules Manager</value>
-    <comment>Main window: screen reader help text. Used in: MainStatusBar, Button.</comment>
+    <comment>Main window: screen reader help text. Used in: MainStatusBar, Button. HelpText for the control labeled MainVm_NoActiveRules, MainVm_RulesCantBeRead, MainVm_SharedMailboxRulesStatus, MainVm_RulesStatus, MainVm_RulesStatusMatched, MainVm_RulesStatusMatchedNotRun or MainVm_RulesStatusNotRun: the status bar button's text and name, set from code.</comment>
   </data>
   <data name="MainWindow_OpenRulesManagerTip" xml:space="preserve">
     <value>Open Rules Manager</value>
@@ -6249,7 +6249,7 @@
   </data>
   <data name="Settings_NumbersWithSuggestionsName" xml:space="preserve">
     <value>Numbers with suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_NumbersWithSuggestions, without the underscore.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_NumbersWithSuggestions, without the underscore. Its heading is Settings_SpellingSuggestionsVerbosity, shown above the choices.</comment>
   </data>
   <data name="Settings_EachSuggestionIsPrecededByItsHelp" xml:space="preserve">
     <value>Each suggestion is preceded by its number, for example: 1: the, 2: then, 3: them</value>
@@ -6261,7 +6261,7 @@
   </data>
   <data name="Settings_JustSuggestionsName" xml:space="preserve">
     <value>Just suggestions</value>
-    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_JustSuggestions, without the underscore.</comment>
+    <comment>Settings window, General tab, Screen Reader Announcements group: screen reader name of the radio button. Use the same words as Settings_JustSuggestions, without the underscore. Its heading is Settings_SpellingSuggestionsVerbosity, shown above the choices.</comment>
   </data>
   <data name="Settings_SuggestionsAreReadWithoutNumbersForHelp" xml:space="preserve">
     <value>Suggestions are read without numbers, for example: the, then, them</value>
@@ -7159,7 +7159,7 @@
   </data>
   <data name="SettingsVm_LaunchAtSignInDisabledInWindows" xml:space="preserve">
     <value>Turned off in Windows startup apps settings, so Windows will not start QuickMail. Checking this turns it back on.</value>
-    <comment>Settings, Startup: help text under the start-at-sign-in check box when QuickMail's startup entry is turned off in Windows Settings, Apps, Startup.</comment>
+    <comment>Settings, Startup: help text under the start-at-sign-in check box when QuickMail's startup entry is turned off in Windows Settings, Apps, Startup. HelpText for the control labeled Settings_StartQuickMailAutomaticallyWhenISignName, set from code when Windows has turned the setting off.</comment>
   </data>
   <data name="SettingsVm_DefaultRuleSound" xml:space="preserve">
     <value>Default sound</value>
@@ -9636,19 +9636,19 @@
   </data>
   <data name="PeopleSentToVm_LoadFailed" xml:space="preserve">
     <value>Couldn't load the people you've sent to. {0}</value>
-    <comment>Address book, People I've Sent To tab: shown above the list when it could not be read. {0} is the error, which may be in English.</comment>
+    <comment>Address book, People I've Sent To tab: shown above the list when it could not be read. {0} is the error, which may be in English. HelpText for the control labeled AddressBook_SentToListName, set from code.</comment>
   </data>
   <data name="PeopleSentToVm_NoticeOffEmpty" xml:space="preserve">
     <value>Remembering is off, so no one is here. To have QuickMail remember the people you send to, turn on Remember people I send to in Settings, General, Composing.</value>
-    <comment>Address book, People I've Sent To tab: shown above an empty list when Settings has remembering off. Name the setting, tab and group as Settings shows them: Settings_RememberPeopleISendTo, Settings_Settings, Settings_General, Settings_Composing (without its underscore).</comment>
+    <comment>Address book, People I've Sent To tab: shown above an empty list when Settings has remembering off. Name the setting, tab and group as Settings shows them: Settings_RememberPeopleISendTo, Settings_Settings, Settings_General, Settings_Composing (without its underscore). HelpText for the control labeled AddressBook_SentToListName, set from code.</comment>
   </data>
   <data name="PeopleSentToVm_NoticeOff" xml:space="preserve">
     <value>Remembering is off, so no one new is added. Turn on Remember people I send to in Settings, General, Composing.</value>
-    <comment>Address book, People I've Sent To tab: shown above the list when Settings has remembering off. Name the setting, tab and group as in PeopleSentToVm_NoticeOffEmpty.</comment>
+    <comment>Address book, People I've Sent To tab: shown above the list when Settings has remembering off. Name the setting, tab and group as in PeopleSentToVm_NoticeOffEmpty. HelpText for the control labeled AddressBook_SentToListName, set from code.</comment>
   </data>
   <data name="PeopleSentToVm_NoticeEmpty" xml:space="preserve">
     <value>No one yet. People you send to who aren't in your address book appear here.</value>
-    <comment>Address book, People I've Sent To tab: shown above the list while it is empty.</comment>
+    <comment>Address book, People I've Sent To tab: shown above the list while it is empty. HelpText for the control labeled AddressBook_SentToListName, set from code.</comment>
   </data>
   <data name="PeopleSentToVm_ForgetPersonTitle" xml:space="preserve">
     <value>Forget Person</value>
