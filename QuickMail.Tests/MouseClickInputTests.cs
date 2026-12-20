@@ -467,7 +467,8 @@ public class MouseClickInputTests
             OsInput.PressCtrlKey(OsInput.VK_3);
 
             app.WaitUntil(() => app.FocusedMessage is not null,
-                          "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription);
+                          "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription +
+                          "; " + app.MessageListState);
             app.Settle();
             Assert.NotNull(app.FocusedMessage);
             Assert.True(app.SelectedMessageIs(app.FocusedMessage!), "focus is on a message that is not the selected one.");
@@ -1065,6 +1066,19 @@ public class MouseClickInputTests
 
         public bool SelectedMessageIs(MailMessageSummary message) =>
             On(() => ReferenceEquals(_vm.SelectedMessage, message));
+
+        /// <summary>Where the message list's selection and its row stand, for failure messages.</summary>
+        public string MessageListState => On(() =>
+        {
+            var row = MessageList.SelectedItem is { } item
+                ? MessageList.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem
+                : null;
+            return $"rows={MessageList.Items.Count}, selectedIndex={MessageList.SelectedIndex}, " +
+                   $"selectedInItems={MessageList.SelectedItem is { } s && MessageList.Items.Contains(s)}, " +
+                   $"row={(row is null ? "none" : $"focusable={row.Focusable} enabled={row.IsEnabled} visible={row.IsVisible}")}, " +
+                   $"generator={MessageList.ItemContainerGenerator.Status}, open={_vm.IsMessageOpen}, " +
+                   $"listVisible={MessageList.IsVisible}, windowActive={_window.IsActive}";
+        });
 
         public bool IsMessageOpen => On(() => _vm.IsMessageOpen);
 
