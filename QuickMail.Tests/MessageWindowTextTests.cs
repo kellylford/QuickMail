@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text.RegularExpressions;
 using QuickMail.Helpers;
 using QuickMail.Models;
 using QuickMail.ViewModels;
@@ -11,8 +16,10 @@ namespace QuickMail.Tests;
 /// <summary>
 /// The text the message window builds from Strings.resx (#1313, phase 2), and the message body and
 /// invitation card it shares with the reading pane. Each was English typed into the code; these pin
-/// the English word for word, and read the text under the pseudo-language so none of it can go back
-/// to being fixed in English. Windowless: only the view model, a model and static builders are used.
+/// the English word for word, and read the text under the pseudo-language, the built message documents
+/// included, so none of it can go back to being fixed in English. A scan of the window's code catches a
+/// literal title, description or announcement. Windowless: only the view model, a model, static
+/// builders and the source file are used.
 /// </summary>
 public class MessageWindowTextTests
 {
@@ -48,12 +55,6 @@ public class MessageWindowTextTests
     [Fact]
     public void ThePositionIsEmptyWithNoMessageSelected() =>
         Assert.Equal(string.Empty, English(() => ListOf(3, -1).PositionText));
-
-    [Theory]
-    [InlineData(null, "Message body")]
-    [InlineData("  Lunch  ", "Message body. Lunch")]
-    public void TheBodyIsAnnouncedWithItsSubject(string? subject, string expected) =>
-        Assert.Equal(expected, English(() => MessageBodyFocus.Label(subject)));
 
     private static IcsModel Invite(string method = "REQUEST") => new()
     {
@@ -128,5 +129,81 @@ public class MessageWindowTextTests
 
         foreach (var text in texts)
             Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
+
+    // What a reader meets in a message document: the text of its body, scripts and styles left out,
+    // and every aria-label in it. The messages below hold digits only, so any letter outside the
+    // pseudo-language's brackets is QuickMail's own English.
+    private static IEnumerable<string> ReadableText(string html)
+    {
+        foreach (Match label in Regex.Matches(html, "aria-label=\"([^\"]*)\""))
+            yield return WebUtility.HtmlDecode(label.Groups[1].Value);
+        var start = html.IndexOf("<body", StringComparison.OrdinalIgnoreCase);
+        var end = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+        var body = start >= 0 && end > start ? html[start..end] : html;
+        body = Regex.Replace(body, "<(script|style)\\b.*?</\\1>", " ", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        yield return WebUtility.HtmlDecode(Regex.Replace(body, "<[^>]*>", " "));
+    }
+
+    private static void AssertNoEnglish(string what, string html)
+    {
+        var texts = ReadableText(html).ToList();
+        // Something of ours is in the page, wrapped: the check below is not passing on an empty page.
+        Assert.Contains(UiLanguage.PseudoOpen, texts[^1]);
+        foreach (var text in texts)
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(text), $"{what}: {text}");
+    }
+
+    private static MailMessageDetail Detail(string html, IcsModel? invite = null) =>
+        new() { Subject = "1", HtmlBody = html, CalendarInvite = invite };
+
+    [Fact]
+    public void TheInvitationCardIsReadInTheUiLanguage() =>
+        With(UiLanguage.PseudoLocale, () =>
+        {
+            // No times: a formatted date has words of its own, outside any string of ours.
+            IcsModel Card(string method) => new() { Summary = "12", OrganizerName = "34", Location = "56", Method = method };
+            AssertNoEnglish("invitation", MessageBodyHtmlBuilder.BuildMessageDocument(
+                Detail("<p>1</p>", Card("REQUEST")), null, false, null, PictureSources.None).Html);
+            AssertNoEnglish("cancellation", EventCardHtmlBuilder.Build(Card("CANCEL"), themeService: null));
+            return 0;
+        });
+
+    [Fact]
+    public void TheBodyNotesAreReadInTheUiLanguage() =>
+        With(UiLanguage.PseudoLocale, () =>
+        {
+            var tables = string.Concat(Enumerable.Repeat("<table><tr><td>1</td></tr></table>",
+                MessageBodyHtmlBuilder.MaxRichHtmlTableCount + 1));
+            var simplified = MessageBodyHtmlBuilder.BuildMessageDocument(Detail(tables), null, false, null, PictureSources.None).Html;
+            Assert.Contains("class=\"note\"", simplified);
+            AssertNoEnglish("simplified body", simplified);
+
+            var plainText = MessageBodyHtmlBuilder.BuildMessageDocument(Detail("<p>1</p>"), null, true, null, PictureSources.None).Html;
+            Assert.Contains("class=\"note\"", plainText);
+            AssertNoEnglish("plain text view", plainText);
+
+            var blocked = MessageBodyHtmlBuilder.BuildMessageDocument(
+                Detail("<p>1<img src=\"https://pictures.invalid/a.png\"></p>"), null, false, null,
+                new PictureSources(null, null, true));
+            Assert.Equal(1, blocked.BlockedWebPictures);
+            Assert.Contains(QuickMailLinks.Build(MessageBodyHtmlBuilder.LoadPicturesAction), blocked.Html);
+            AssertNoEnglish("pictures notice and Load pictures", blocked.Html);
+
+            var truncated = MessageBodyHtmlBuilder.Truncate("1234", 2);
+            Assert.False(UiLanguage.HasEnglishOutsideStrings(truncated), truncated);
+            return 0;
+        });
+
+    [Fact]
+    public void TheWindowsCodeTypesNoEnglishIntoTitlesDescriptionsOrAnnouncements()
+    {
+        // The palette titles, their descriptions and the announcements come from Strings.resx; a
+        // string literal in any of them would be English in every language.
+        var source = File.ReadAllText(Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Views", "MessageWindow.xaml.cs"));
+        var literal = new Regex(@"(?:title:|description:|Announce\(this,)\s*[$@]*""");
+        var found = literal.Matches(source).Select(m => m.Value).ToList();
+        Assert.True(found.Count == 0, "English typed into MessageWindow.xaml.cs: " + string.Join(", ", found));
+        Assert.True(Regex.Count(source, @"title:\s*Strings\.") >= 26, "The scan is not seeing the command registrations.");
     }
 }

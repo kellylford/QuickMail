@@ -1619,51 +1619,51 @@
   </data>
   <data name="MainWindow_SubjectName" xml:space="preserve">
     <value>Subject</value>
-    <comment>Main window: screen reader name. Used in: TextBox.</comment>
+    <comment>Main window: screen reader name. Used in: TextBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_FromName" xml:space="preserve">
     <value>From</value>
-    <comment>Main window: screen reader name. Used in: TextBox.</comment>
+    <comment>Main window: screen reader name. Used in: TextBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_ToName" xml:space="preserve">
     <value>To</value>
-    <comment>Main window: screen reader name. Used in: TextBox.</comment>
+    <comment>Main window: screen reader name. Used in: TextBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_CcName" xml:space="preserve">
     <value>Cc</value>
-    <comment>Main window: screen reader name. Used in: TextBox.</comment>
+    <comment>Main window: screen reader name. Used in: TextBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_DateName" xml:space="preserve">
     <value>Date</value>
-    <comment>Main window: screen reader name. Used in: TextBox.</comment>
+    <comment>Main window: screen reader name. Used in: TextBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_AttachmentsName" xml:space="preserve">
     <value>Attachments</value>
-    <comment>Main window: screen reader name. Used in: ListBox.</comment>
+    <comment>Main window: screen reader name. Used in: ListBox. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_Save2" xml:space="preserve">
     <value>_Save…</value>
-    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors. Also used in the message window's attachment menu, whose items are the same.</comment>
   </data>
   <data name="MainWindow_SaveAll" xml:space="preserve">
     <value>Save _All…</value>
-    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors. Also used in the message window's attachment menu, whose items are the same.</comment>
   </data>
   <data name="MainWindow_Open" xml:space="preserve">
     <value>_Open</value>
-    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors. Also used in the message window's attachment menu, whose items are the same.</comment>
   </data>
   <data name="MainWindow_Copy" xml:space="preserve">
     <value>_Copy</value>
-    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors. Also used in the message window's attachment menu, whose items are the same.</comment>
   </data>
   <data name="MainWindow_CopyAll" xml:space="preserve">
     <value>Copy A_ll</value>
-    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors.</comment>
+    <comment>Main window. Used in: MenuItem. The underscore marks the access key; it must be unique among its neighbors. Also used in the message window's attachment menu, whose items are the same.</comment>
   </data>
   <data name="MainWindow_MessageBodyName" xml:space="preserve">
     <value>Message body</value>
-    <comment>Main window: screen reader name. Used in: MessageBodyWebView.</comment>
+    <comment>Main window: screen reader name. Used in: MessageBodyWebView. Also used in the message window, for the same field.</comment>
   </data>
   <data name="MainWindow_CurrentFolderName" xml:space="preserve">
     <value>Current folder</value>
@@ -1920,7 +1920,7 @@
   </data>
   <data name="MainWindow_CmdContactsGrabAddresses" xml:space="preserve">
     <value>Grab Addresses from Message</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command contacts.grabAddresses.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command contacts.grabAddresses. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdContactsOpenAddressBook" xml:space="preserve">
     <value>Address Book</value>
@@ -1948,15 +1948,15 @@
   </data>
   <data name="MainWindow_CmdViewTogglePlainText" xml:space="preserve">
     <value>Toggle Plain Text View</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.togglePlainText.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.togglePlainText. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdViewLoadPictures" xml:space="preserve">
     <value>Load Pictures</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.loadPictures.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.loadPictures. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailMarkRead" xml:space="preserve">
     <value>Mark as Read</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.markRead.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.markRead. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailJumpToFirstInGroup" xml:space="preserve">
     <value>First Message in Group</value>
@@ -2016,11 +2016,11 @@
   </data>
   <data name="MainWindow_CmdMailDelete" xml:space="preserve">
     <value>Delete</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.delete.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.delete. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailArchive" xml:space="preserve">
     <value>Move to Archive</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.archive.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.archive. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdFolderNew" xml:space="preserve">
     <value>New Folder…</value>
@@ -2092,7 +2092,7 @@
   </data>
   <data name="MainWindow_CmdViewFocusAttachments" xml:space="preserve">
     <value>Focus Attachment List</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusAttachments.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command view.focusAttachments. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdViewCloseContactMail" xml:space="preserve">
     <value>Close Contact Mail Results</value>
@@ -2192,15 +2192,15 @@
   </data>
   <data name="MainWindow_CmdMailCopyAttachment" xml:space="preserve">
     <value>Copy Attachment</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAttachment.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAttachment. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailCopyAttachmentDesc" xml:space="preserve">
     <value>Copy the selected attachment, to paste into Explorer or a message</value>
-    <comment>Command palette: the description of the main window command mail.copyAttachment (the palette searches it too).</comment>
+    <comment>Command palette: the description of the main window command mail.copyAttachment (the palette searches it too). Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailCopyAllAttachments" xml:space="preserve">
     <value>Copy All Attachments</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAllAttachments.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.copyAllAttachments. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailCopyAllAttachmentsDesc" xml:space="preserve">
     <value>Copy every attachment of the open message, to paste into Explorer or a message</value>
@@ -2208,7 +2208,7 @@
   </data>
   <data name="MainWindow_CmdMailSave" xml:space="preserve">
     <value>Save</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.save.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.save. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailSaveDesc" xml:space="preserve">
     <value>Save the selected messages in your default format and folder, without asking</value>
@@ -2216,7 +2216,7 @@
   </data>
   <data name="MainWindow_CmdMailSaveAs" xml:space="preserve">
     <value>Save As…</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.saveAs.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.saveAs. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdMailSaveAsDesc" xml:space="preserve">
     <value>Choose where to save the selected messages, and in which format</value>
@@ -2232,7 +2232,7 @@
   </data>
   <data name="MainWindow_CmdMailPrint" xml:space="preserve">
     <value>Print…</value>
-    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.print.</comment>
+    <comment>Command palette and Settings &gt; Keyboard: the name of the main window command mail.print. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainWindow_CmdCalendarToggleTodayFilter" xml:space="preserve">
     <value>Toggle Today Filter</value>
@@ -2520,23 +2520,23 @@
   </data>
   <data name="MainWindow_NoMessageOpen" xml:space="preserve">
     <value>No message is open.</value>
-    <comment>Spoken when Load Pictures or another open-message command is used with no message open.</comment>
+    <comment>Spoken when Load Pictures or another open-message command is used with no message open. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_PicturesNotInPlainText" xml:space="preserve">
     <value>Pictures are not shown in plain text view.</value>
-    <comment>Spoken when Load Pictures is used in plain text view.</comment>
+    <comment>Spoken when Load Pictures is used in plain text view. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_PicturesAlreadyShown" xml:space="preserve">
     <value>Pictures from the web are already shown.</value>
-    <comment>Spoken when Load Pictures is used and the pictures are already shown.</comment>
+    <comment>Spoken when Load Pictures is used and the pictures are already shown. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_NoWebPictures" xml:space="preserve">
     <value>This message has no pictures from the web.</value>
-    <comment>Spoken when Load Pictures is used on a message with no remote pictures.</comment>
+    <comment>Spoken when Load Pictures is used on a message with no remote pictures. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_LoadingPictures" xml:space="preserve">
     <value>Loading pictures.</value>
-    <comment>Spoken when Load Pictures starts loading the open message's pictures.</comment>
+    <comment>Spoken when Load Pictures starts loading the open message's pictures. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_EscapeReturnsToListHint" xml:space="preserve">
     <value>Press Escape to return to message list.</value>
@@ -2544,7 +2544,7 @@
   </data>
   <data name="MainWindow_NoAttachments" xml:space="preserve">
     <value>No attachments.</value>
-    <comment>Spoken when Alt+A (Focus Attachment List) is pressed on a message without attachments.</comment>
+    <comment>Spoken when Alt+A (Focus Attachment List) is pressed on a message without attachments. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_StatusBarSpoken" xml:space="preserve">
     <value>Status bar: {0}</value>
@@ -2568,11 +2568,11 @@
   </data>
   <data name="MainWindow_PlainTextViewOn" xml:space="preserve">
     <value>Plain text view on.</value>
-    <comment>Spoken after Toggle Plain Text View turns plain text view on.</comment>
+    <comment>Spoken after Toggle Plain Text View turns plain text view on. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_PlainTextViewOff" xml:space="preserve">
     <value>Plain text view off.</value>
-    <comment>Spoken after Toggle Plain Text View turns plain text view off.</comment>
+    <comment>Spoken after Toggle Plain Text View turns plain text view off. Also spoken in the message window.</comment>
   </data>
   <data name="MainWindow_TutorialComplete" xml:space="preserve">
     <value>Tutorial complete. You can replay it anytime from the Help menu.</value>
@@ -3942,19 +3942,19 @@
   </data>
   <data name="MainVm_CmdReply" xml:space="preserve">
     <value>Reply</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdReplyAll" xml:space="preserve">
     <value>Reply All</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdForward" xml:space="preserve">
     <value>Forward</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdEditAsNewMessage" xml:space="preserve">
     <value>Edit as New Message</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdDelete" xml:space="preserve">
     <value>Delete</value>
@@ -3982,7 +3982,7 @@
   </data>
   <data name="MainVm_CmdWatchConversation" xml:space="preserve">
     <value>Watch Conversation</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdCycleViewMode" xml:space="preserve">
     <value>Cycle View Mode</value>
@@ -4090,7 +4090,7 @@
   </data>
   <data name="MainVm_CmdManageRules" xml:space="preserve">
     <value>Manage Rules</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdCalendar" xml:space="preserve">
     <value>Calendar</value>
@@ -4098,19 +4098,19 @@
   </data>
   <data name="MainVm_CmdCreateRuleFromMessage" xml:space="preserve">
     <value>Create Rule from Message</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdAcceptInvitation" xml:space="preserve">
     <value>Accept Invitation</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdDeclineInvitation" xml:space="preserve">
     <value>Decline Invitation</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdTentativelyAcceptInvitation" xml:space="preserve">
     <value>Tentatively Accept Invitation</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdKeyboardTutorial" xml:space="preserve">
     <value>Keyboard Tutorial</value>
@@ -4134,7 +4134,7 @@
   </data>
   <data name="MainVm_CmdEditAsNewMessageDescription" xml:space="preserve">
     <value>Start a new message with this message's recipients, subject, body and attachments</value>
-    <comment>Command palette: description of the Edit as New Message command, searched as well as its name.</comment>
+    <comment>Command palette: description of the Edit as New Message command, searched as well as its name. Also used for the same command in the message window's command palette.</comment>
   </data>
   <data name="MainVm_CmdRefreshDescription" xml:space="preserve">
     <value>Reload the folder or view you are in from the server</value>
@@ -7628,11 +7628,11 @@
   </data>
   <data name="MessageWindow_CmdPreviousMessage" xml:space="preserve">
     <value>Previous Message</value>
-    <comment>Message window, command palette and keyboard settings: command name.</comment>
+    <comment>Message window, command palette: command name.</comment>
   </data>
   <data name="MessageWindow_CmdNextMessage" xml:space="preserve">
     <value>Next Message</value>
-    <comment>Message window, command palette and keyboard settings: command name.</comment>
+    <comment>Message window, command palette: command name.</comment>
   </data>
   <data name="MessageWindow_CmdMoveToMainWindow" xml:space="preserve">
     <value>Move to Main Window</value>
