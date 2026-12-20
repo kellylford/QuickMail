@@ -1,11 +1,16 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using QuickMail.Helpers;
+using QuickMail.Models;
 using QuickMail.Resources;
+using QuickMail.Services;
 using QuickMail.ViewModels;
 using Xunit;
 
@@ -131,12 +136,62 @@ public class AboutUpdateTextTests
                 ReportBugViewModel.PublicNotice,
                 bug.CancelButtonLabel,
                 vm.StepCounterText,
-                vm.CurrentStep!.InstructionText,
                 StringsHelper.Format(Strings.Tutorial_StepAnnouncement, vm.CurrentStep!.InstructionText),
-            };
+            }.Concat(vm.Steps.Select(s => s.InstructionText)).ToArray();
         });
+        Assert.Equal(10, texts.Length);
         foreach (var text in texts)
             Assert.False(UiLanguage.HasEnglishOutsideStrings(text), text);
+    }
+
+    private sealed class Accounts(params AccountModel[] accounts) : IAccountService
+    {
+        public List<AccountModel> LoadAccounts() => [.. accounts];
+        public void SaveAccounts(List<AccountModel> a) { }
+        public void SetDefaultAccount(Guid accountId) { }
+    }
+
+    [Fact]
+    public void TheBugReportStaysEnglishUnderThePseudoLanguage()
+    {
+        // The report is read by the developer, so it is built in English whatever the UI language:
+        // the preview, as the window shows it, from the real service and the context the main
+        // window captures. Under the pseudo-language a translated line would come back wrapped.
+        var (preview, context) = With(UiLanguage.PseudoLocale, () =>
+        {
+            var main = new MainViewModel(
+                new StubImapMailService(),
+                new Accounts(
+                    new AccountModel { Id = Guid.NewGuid(), BackendKind = BackendKind.ImapSmtp },
+                    new AccountModel { Id = Guid.NewGuid(), BackendKind = BackendKind.MicrosoftGraph, IsShared = true }),
+                new StubCredentialService(), new StubLocalStoreService(), new StubOAuthService(),
+                new StubSyncService(), new StubConfigService(), new StubCommandRegistry(), new StubViewService(),
+                new StubRuleService(), new StubSmtpService());
+            main.LoadAccountList();
+            var ctx = main.CaptureBugReportContext();
+            using var service = new BugReportService(new FakeCredentialService(),
+                new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError)),
+                "https://relay.example.test/report", "relay-key");
+            using var vm = new ReportBugViewModel(service, ctx)
+            {
+                Summary = "Crash",
+                WhatHappened = "It stopped.",
+                WhatExpected = "It keeps going.",
+                StepsToReproduce = "Open it.",
+            };
+            return (vm.PreviewText, ctx);
+        });
+
+        Assert.DoesNotContain(UiLanguage.PseudoOpen, preview);
+        foreach (var value in new[] { context.Theme, context.View, context.Sort, context.MessageOpenMode, context.Accounts })
+            Assert.DoesNotContain(UiLanguage.PseudoOpen, value);
+        var lines = preview.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        foreach (var heading in new[] { "### What happened", "### What you expected", "### Steps to reproduce", "### Environment" })
+            Assert.Contains(heading, lines);
+        Assert.Contains("- Accounts: " + context.Accounts, lines);
+        Assert.EndsWith(", plus 1 shared mailbox", context.Accounts, StringComparison.Ordinal);
+        Assert.Contains(lines, l => l.StartsWith("- View: ", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("- Sort: ", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -152,8 +207,10 @@ public class AboutUpdateTextTests
             "Views/UpdateDialog.xaml.cs",
             "Views/UpdateInstalledDialog.xaml.cs",
             "ViewModels/ReportBugViewModel.cs",
+            "ViewModels/TutorialViewModel.cs",
         ];
-        var literal = new Regex(@"(?:title:|description:|Announce\(\s*this,|AnnouncementRequested\?\.Invoke\(|StatusMessage\s*=)\s*[$@]*""");
+        // Also a literal joined to anything with +, the way sentences were built from pieces.
+        var literal = new Regex(@"(?:(?:title:|description:|Announce\(\s*this,|AnnouncementRequested\?\.Invoke\(|StatusMessage\s*=|InstructionText\s*=|\+)\s*[$@]*""|""\s*\+)");
         var titles = 0;
         var announcements = 0;
         foreach (var file in files)

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using QuickMail.Helpers;
 using QuickMail.Models;
+using QuickMail.Resources;
 
 namespace QuickMail.Views;
 
@@ -79,15 +80,14 @@ public partial class KeyCaptureDialog : Window
         CapturedKeyText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             Theming.ThemeKeys.TextPrimary);
 
-        ListeningHeader.Text = "Captured shortcut";
+        ListeningHeader.Text = Strings.KeyCapture_Captured;
         ListeningHint.Visibility = Visibility.Collapsed;
 
         var conflict = ConflictChecker?.Invoke(_capturedKey, _capturedModifiers);
         HasConflict = !string.IsNullOrEmpty(conflict);
         if (HasConflict)
         {
-            ConflictText.Text = $"⚠ Already assigned to: {conflict}. " +
-                                "Select OK to reassign, Change to pick another, or Cancel to keep the existing binding.";
+            ConflictText.Text = ConflictMessage(conflict!);
             ConflictText.Visibility = Visibility.Visible;
         }
         else
@@ -104,11 +104,18 @@ public partial class KeyCaptureDialog : Window
         {
             OkButton.Focus();
             var announce = HasConflict
-                ? $"{gesture}. {ConflictText.Text}"
+                ? StringsHelper.Format(Strings.KeyCapture_GestureAndConflict, gesture, ConflictText.Text)
                 : gesture;
             AccessibilityHelper.Announce(OkButton, announce);
         }, DispatcherPriority.Input);
     }
+
+    /// <summary>
+    /// The warning shown when the keys are taken. <paramref name="holder"/> is whatever the caller's
+    /// ConflictChecker said has them: command names from Settings, or a saved view from the View Manager.
+    /// </summary>
+    internal static string ConflictMessage(string holder) =>
+        StringsHelper.Format(Strings.KeyCapture_Conflict, holder);
 
     private void ChangeButton_Click(object sender, RoutedEventArgs e)
     {
@@ -118,10 +125,10 @@ public partial class KeyCaptureDialog : Window
         _capturedModifiers  = ModifierKeys.None;
         HasConflict         = false;
 
-        CapturedKeyText.Text = "(waiting for input...)";
+        CapturedKeyText.Text = Strings.KeyCapture_Waiting;
         CapturedKeyText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
             Theming.ThemeKeys.TextSecondary);
-        ListeningHeader.Text       = "Press your desired key combination";
+        ListeningHeader.Text       = Strings.KeyCapture_Listening;
         ListeningHint.Visibility   = Visibility.Visible;
         ConflictText.Visibility    = Visibility.Collapsed;
         OkButton.Visibility        = Visibility.Collapsed;
@@ -129,7 +136,7 @@ public partial class KeyCaptureDialog : Window
 
         MainGrid.Focus();
         Keyboard.Focus(MainGrid);
-        AccessibilityHelper.Announce(MainGrid, "Listening for a new shortcut.", category: AnnouncementCategory.Hint);
+        AccessibilityHelper.Announce(MainGrid, Strings.KeyCapture_ListeningAgain, category: AnnouncementCategory.Hint);
     }
 
     private void OkButton_Click(object sender, RoutedEventArgs e)

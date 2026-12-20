@@ -75,7 +75,12 @@ public class FlagService : IFlagService
 
     public async Task SaveFlagDefinitionsAsync(List<FlagDefinition> flags)
     {
-        var json = JsonSerializer.Serialize(flags, JsonOpts);
+        // The built-in flag's name is worded in the UI language when it loads; store its fixed
+        // identifier instead, so a translated name is never written to disk (#1313).
+        var stored = flags.Select(f => f.Id == FlagDefinition.BuiltInFlagId
+            ? new FlagDefinition { Id = f.Id, Name = FlagDefinition.BuiltInStoredName, ColorHex = f.ColorHex, SortOrder = f.SortOrder, IsBuiltIn = f.IsBuiltIn }
+            : f).ToList();
+        var json = JsonSerializer.Serialize(stored, JsonOpts);
         await Helpers.AtomicFile.WriteAllTextAsync(_flagsFile, json);
         FlagDefinitionsChanged?.Invoke(this, EventArgs.Empty);
     }

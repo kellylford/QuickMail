@@ -173,6 +173,7 @@ public class LocalizedAccessKeyTests
         ["GoToDate_Go"] = "the Go to date window's only access key",
         ["About_Close"] = "the About window's only access key",
         ["RenameFolder_Rename"] = "the Rename Folder window's only access key",
+        ["FlagPicker_ClearFlag"] = "the Select Flag window's only access key",
     };
 
     [Fact]

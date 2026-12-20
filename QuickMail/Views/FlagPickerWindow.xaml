@@ -4,8 +4,9 @@
         xmlns:views="clr-namespace:QuickMail.Views"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
-        Title="Select Flag"
+        Title="{x:Static res:Strings.FlagPicker_Title}"
         Width="280" Height="340"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -21,7 +22,7 @@
 
     <DockPanel Margin="8">
         <TextBlock DockPanel.Dock="Top"
-                   Text="Select flag:"
+                   Text="{x:Static res:Strings.FlagPicker_Prompt}"
                    Margin="0,0,0,6"
                    FontWeight="SemiBold"/>
 
@@ -30,11 +31,11 @@
                     HorizontalAlignment="Right"
                     Margin="0,8,0,0">
             <Button x:Name="ClearButton"
-                    Content="_Clear Flag"
+                    Content="{x:Static res:Strings.FlagPicker_ClearFlag}"
                     Command="{Binding ClearFlagCommand}"
                     Width="80" Margin="0,0,4,0"/>
             <Button x:Name="CancelButton"
-                    Content="Cancel"
+                    Content="{x:Static res:Strings.Common_Cancel}"
                     IsCancel="True"
                     Width="64"/>
         </StackPanel>
@@ -42,7 +43,7 @@
         <ListBox x:Name="FlagList"
                  ItemsSource="{Binding Flags}"
                  SelectedItem="{Binding SelectedFlag}"
-                 AutomationProperties.Name="Flags"
+                 AutomationProperties.Name="{x:Static res:Strings.FlagPicker_ListName}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">

@@ -11,7 +11,6 @@ public class TutorialStep
     public string InstructionText { get; init; } = string.Empty;
     public Key ExpectedKey { get; init; }
     public ModifierKeys ExpectedModifiers { get; init; }
-    public string SuccessMessage { get; init; } = string.Empty;
 }
 
 public partial class TutorialViewModel : ObservableObject
@@ -51,43 +50,37 @@ public partial class TutorialViewModel : ObservableObject
         {
             InstructionText = Strings.TutorialVm_PressF6,
             ExpectedKey = Key.F6,
-            ExpectedModifiers = ModifierKeys.None,
-            SuccessMessage = "Correct! F6 cycles focus through all panes: toolbar, account list, folder tree, message list, reading pane, and status bar."
+            ExpectedModifiers = ModifierKeys.None
         });
         Steps.Add(new TutorialStep
         {
             InstructionText = Strings.TutorialVm_PressCtrl1,
             ExpectedKey = Key.D1,
-            ExpectedModifiers = ModifierKeys.Control,
-            SuccessMessage = "Correct! Ctrl+1 moves focus to the account list."
+            ExpectedModifiers = ModifierKeys.Control
         });
         Steps.Add(new TutorialStep
         {
             InstructionText = Strings.TutorialVm_PressCtrl2,
             ExpectedKey = Key.D2,
-            ExpectedModifiers = ModifierKeys.Control,
-            SuccessMessage = "Correct! Ctrl+2 moves focus to the folder tree."
+            ExpectedModifiers = ModifierKeys.Control
         });
         Steps.Add(new TutorialStep
         {
             InstructionText = Strings.TutorialVm_PressCtrl3,
             ExpectedKey = Key.D3,
-            ExpectedModifiers = ModifierKeys.Control,
-            SuccessMessage = "Correct! Ctrl+3 moves focus to the message list."
+            ExpectedModifiers = ModifierKeys.Control
         });
         Steps.Add(new TutorialStep
         {
             InstructionText = Strings.TutorialVm_PressCommandPalette,
             ExpectedKey = Key.P,
-            ExpectedModifiers = ModifierKeys.Control | ModifierKeys.Shift,
-            SuccessMessage = "Correct! Ctrl+Shift+P opens the Command Palette where you can search for any command."
+            ExpectedModifiers = ModifierKeys.Control | ModifierKeys.Shift
         });
         Steps.Add(new TutorialStep
         {
             InstructionText = Strings.TutorialVm_PressEscape,
             ExpectedKey = Key.Escape,
-            ExpectedModifiers = ModifierKeys.None,
-            SuccessMessage = "Correct! Escape returns focus to the message list from the reading pane."
+            ExpectedModifiers = ModifierKeys.None
         });
     }
 

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:QuickMail.Views"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         Title="{Binding Title}"
         Width="520" Height="480"
         MinWidth="360" MinHeight="280"
@@ -27,35 +28,35 @@
                  listed in the properties list under a Full headers section; Copy raw headers copies
                  the header block exactly as the server holds it. -->
             <Button x:Name="FullHeadersButton"
-                    Content="Full _headers"
+                    Content="{x:Static res:Strings.Properties_FullHeaders}"
                     TabIndex="88"
                     MinWidth="90"
                     Margin="0,0,6,0"
                     Command="{Binding ShowFullHeadersCommand}"
                     Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
-                    AutomationProperties.Name="Full headers"/>
+                    AutomationProperties.Name="{x:Static res:Strings.Properties_FullHeadersName}"/>
             <Button x:Name="CopyRawHeadersButton"
-                    Content="Copy _raw headers"
+                    Content="{x:Static res:Strings.Properties_CopyRawHeaders}"
                     TabIndex="89"
                     MinWidth="90"
                     Margin="0,0,6,0"
                     Command="{Binding CopyRawHeadersCommand}"
                     Visibility="{Binding CanShowFullHeaders, Converter={StaticResource BoolToVisibility}}"
-                    AutomationProperties.Name="Copy raw headers"/>
-            <Button Content="Copy _all"
+                    AutomationProperties.Name="{x:Static res:Strings.Properties_CopyRawHeadersName}"/>
+            <Button Content="{x:Static res:Strings.Properties_CopyAll}"
                     TabIndex="90"
                     MinWidth="90"
                     Margin="0,0,6,0"
                     Command="{Binding CopyAllCommand}"
-                    AutomationProperties.Name="Copy all properties"/>
+                    AutomationProperties.Name="{x:Static res:Strings.Properties_CopyAllName}"/>
             <!-- IsCancel closes the window on Escape or a press. That needs ShowDialog, which every
                  caller uses. -->
             <Button x:Name="CloseButton"
-                    Content="_Close"
+                    Content="{x:Static res:Strings.Properties_Close}"
                     TabIndex="91"
                     MinWidth="75"
                     IsCancel="True"
-                    AutomationProperties.Name="Close"/>
+                    AutomationProperties.Name="{x:Static res:Strings.Properties_CloseName}"/>
         </StackPanel>
 
         <!-- Scrollable content -->
@@ -73,9 +74,9 @@
                           GotKeyboardFocus="OnListGotKeyboardFocus">
                     <ListView.View>
                         <GridView>
-                            <GridViewColumn Header="Field" Width="140"
+                            <GridViewColumn Header="{x:Static res:Strings.Properties_FieldColumn}" Width="140"
                                 DisplayMemberBinding="{Binding Label}"/>
-                            <GridViewColumn Header="Value" Width="300"
+                            <GridViewColumn Header="{x:Static res:Strings.Properties_ValueColumn}" Width="300"
                                 DisplayMemberBinding="{Binding Value}"/>
                         </GridView>
                     </ListView.View>
