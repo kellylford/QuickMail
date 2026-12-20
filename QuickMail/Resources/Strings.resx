@@ -46,7 +46,7 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. The folder picker and the Rename Folder window use it too; in the folder picker its Alt letter is FolderPicker_CancelLetter. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P). Also the Cancel button of Export Settings and Import Settings, and the View Manager's Close button when Save View opens it to make a new view. Also used by the Select Flag window (its Cancel button and palette command) and the Flag Manager's rename Cancel button.</comment>
   </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
@@ -2444,7 +2444,7 @@
   </data>
   <data name="MainWindow_AllFilesType" xml:space="preserve">
     <value>All files</value>
-    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)". Connection Diagnostics uses it too.</comment>
+    <comment>The catch-all file type in the main window's Open and Save dialogs. Windows shows it followed by "(*.*)". Connection Diagnostics and the Theme Manager window's Save and Open dialogs use it too.</comment>
   </data>
   <data name="MainWindow_AppointmentExported" xml:space="preserve">
     <value>Appointment exported to {0}.</value>
@@ -3646,35 +3646,35 @@
   <!-- MainViewModel: QuickMail/ViewModels/MainViewModel.cs -->
   <data name="MainVm_AllMail" xml:space="preserve">
     <value>All Mail</value>
-    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen.</comment>
+    <comment>Folder tree: name of the virtual folder with every message from every account. Also shown in the window title and status bar, and in Settings, Startup, as the startup folder when none is chosen. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllInboxes" xml:space="preserve">
     <value>All Inboxes</value>
-    <comment>Folder tree: name of the virtual folder with every account's Inbox.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Inbox. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllDrafts" xml:space="preserve">
     <value>All Drafts</value>
-    <comment>Folder tree: name of the virtual folder with every account's Drafts.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Drafts. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllSent" xml:space="preserve">
     <value>All Sent</value>
-    <comment>Folder tree: name of the virtual folder with every account's Sent mail.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Sent mail. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllTrash" xml:space="preserve">
     <value>All Trash</value>
-    <comment>Folder tree: name of the virtual folder with every account's Trash.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Trash. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllArchive" xml:space="preserve">
     <value>All Archive</value>
-    <comment>Folder tree: name of the virtual folder with every account's Archive.</comment>
+    <comment>Folder tree: name of the virtual folder with every account's Archive. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_AllFlagged" xml:space="preserve">
     <value>All Flagged</value>
-    <comment>Folder tree: name of the virtual folder with every flagged message.</comment>
+    <comment>Folder tree: name of the virtual folder with every flagged message. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_WatchedConversations" xml:space="preserve">
     <value>Watched Conversations</value>
-    <comment>Folder tree: name of the virtual folder with the conversations the user is watching.</comment>
+    <comment>Folder tree: name of the virtual folder with the conversations the user is watching. Also used by the View Manager window, for a combined folder a saved view shows.</comment>
   </data>
   <data name="MainVm_Calendar" xml:space="preserve">
     <value>Calendar</value>
@@ -3742,55 +3742,55 @@
   </data>
   <data name="MainVm_FilterUnread" xml:space="preserve">
     <value>Unread</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterRead" xml:space="preserve">
     <value>Read</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterWithAttachments" xml:space="preserve">
     <value>With Attachments</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterReplied" xml:space="preserve">
     <value>Replied</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterForwarded" xml:space="preserve">
     <value>Forwarded</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterToMe" xml:space="preserve">
     <value>To Me</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterFlagged" xml:space="preserve">
     <value>Flagged</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_FilterWatched" xml:space="preserve">
     <value>Watched</value>
-    <comment>Window title: name of the active filter, after the folder name.</comment>
+    <comment>Window title: name of the active filter, after the folder name. Also used by the View Manager window, for a saved view's filter, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortOldestFirst" xml:space="preserve">
     <value>Oldest First</value>
-    <comment>Main window: label of the active sort order.</comment>
+    <comment>Main window: label of the active sort order. Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortAToZ" xml:space="preserve">
     <value>A → Z</value>
-    <comment>Main window: label of the active sort order (alphabetical).</comment>
+    <comment>Main window: label of the active sort order (alphabetical). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortZToA" xml:space="preserve">
     <value>Z → A</value>
-    <comment>Main window: label of the active sort order (reverse alphabetical).</comment>
+    <comment>Main window: label of the active sort order (reverse alphabetical). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortMostMessages" xml:space="preserve">
     <value>Most Messages</value>
-    <comment>Main window: label of the active sort order (groups with the most messages first).</comment>
+    <comment>Main window: label of the active sort order (groups with the most messages first). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortFewestMessages" xml:space="preserve">
     <value>Fewest Messages</value>
-    <comment>Main window: label of the active sort order (groups with the fewest messages first).</comment>
+    <comment>Main window: label of the active sort order (groups with the fewest messages first). Also used by the View Manager window, for a saved view's sort order, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_SortFlaggedFirst" xml:space="preserve">
     <value>Flagged First</value>
@@ -3934,7 +3934,7 @@
   </data>
   <data name="MainVm_ThemeChanged" xml:space="preserve">
     <value>Theme changed to {0}.</value>
-    <comment>Spoken after the theme changes. {0} is the theme's name.</comment>
+    <comment>Spoken after the theme changes. {0} is the theme's name. Also used by the Theme Manager window, after Apply when the colors on screen stay the same.</comment>
   </data>
   <data name="MainVm_CmdNewMessage" xml:space="preserve">
     <value>New Message</value>
@@ -5370,7 +5370,7 @@
   </data>
   <data name="MainVm_ModeMessages" xml:space="preserve">
     <value>Messages</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeMessagesHeader" xml:space="preserve">
     <value>_Messages</value>
@@ -5378,7 +5378,7 @@
   </data>
   <data name="MainVm_ModeConversations" xml:space="preserve">
     <value>Conversations</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeConversationsHeader" xml:space="preserve">
     <value>_Conversations</value>
@@ -5386,7 +5386,7 @@
   </data>
   <data name="MainVm_ModeFrom" xml:space="preserve">
     <value>From</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by sender. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeFromHeader" xml:space="preserve">
     <value>_From</value>
@@ -5394,7 +5394,7 @@
   </data>
   <data name="MainVm_ModeTo" xml:space="preserve">
     <value>To</value>
-    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient.</comment>
+    <comment>Name of a view mode, read with the View mode button and the View Mode menus. Its set: Messages, Conversations, From, To. Messages grouped by recipient. Also used by the View Manager window, for how a saved view groups its messages, in its Saved Settings text, the Current state summary and the name suggested for a new view.</comment>
   </data>
   <data name="MainVm_ModeToHeader" xml:space="preserve">
     <value>_To</value>
@@ -13860,5 +13860,1430 @@
   <data name="WatchedConversationsVm_NoCachedMessages" xml:space="preserve">
     <value>That conversation has no cached messages.</value>
     <comment>Watched Conversations window: spoken when Go to Conversation has nothing to open.</comment>
+  </data>
+  <!-- Export Settings, Import Settings, Settings Imported, Theme Manager and View Manager (#1313). -->
+  <data name="ExportSettings_Title" xml:space="preserve">
+    <value>Export Settings</value>
+    <comment>Export Settings window: the window title, and the title of its Save dialog and of its error message box. Word it as MainWindow_ExportSettings, the File menu item that opens it, without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="ExportSettings_WhatToExport" xml:space="preserve">
+    <value>What _to export:</value>
+    <comment>Export Settings window: label above the list of check boxes, one per kind of setting. The underscore marks the access key, which must be unique among these: What to export, Export.</comment>
+  </data>
+  <data name="ExportSettings_WhatToExportName" xml:space="preserve">
+    <value>What to export</value>
+    <comment>Export Settings window: screen reader name of the list of check boxes. The visible text is ExportSettings_WhatToExport; the same words without the underscore or the colon.</comment>
+  </data>
+  <data name="ExportSettings_SummaryName" xml:space="preserve">
+    <value>Summary</value>
+    <comment>Export Settings window: screen reader name of the read-only text under the list that says what is chosen and what the file will hold.</comment>
+  </data>
+  <data name="ExportSettings_Export" xml:space="preserve">
+    <value>_Export…</value>
+    <comment>Export Settings window: button that asks where to save the file and writes it. The underscore marks the access key, which must be unique among these: What to export, Export.</comment>
+  </data>
+  <data name="ExportSettings_FileType" xml:space="preserve">
+    <value>QuickMail settings</value>
+    <comment>Export Settings window, Save dialog: the description of the file type in the "Save as type" list, shown before "(*.qmsettings)". Word it as MainWindow_SettingsFileType.</comment>
+  </data>
+  <data name="ExportSettings_CouldNotExport" xml:space="preserve">
+    <value>The settings could not be exported. {0}</value>
+    <comment>Export Settings window: message box when writing the file failed. {0} is the reason from Windows, a sentence of its own.</comment>
+  </data>
+  <data name="ExportSettings_CmdExport" xml:space="preserve">
+    <value>Export…</value>
+    <comment>Export Settings window: command that exports, as listed in the Command palette (Ctrl+Shift+P) of the Export Settings window.</comment>
+  </data>
+  <data name="ExportSettings_CmdClose" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Export Settings window: command that closes the window, as listed in the Command palette (Ctrl+Shift+P) of the Export Settings window.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryAccounts" xml:space="preserve">
+    <value>Accounts and signatures</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryRulesAndViews" xml:space="preserve">
+    <value>Rules, saved views, flags and watched conversations</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryAddressBook" xml:space="preserve">
+    <value>Address book</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryTemplates" xml:space="preserve">
+    <value>Message templates</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryKeyboard" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryAppearance" xml:space="preserve">
+    <value>Themes and message list layout</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryLocalCalendar" xml:space="preserve">
+    <value>Local Calendar</value>
+    <comment>Export Settings window: check box for one kind of setting: the appointments kept on this computer. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report. Use the calendar's name as the Calendar window shows it.</comment>
+  </data>
+  <data name="ExportSettingsVm_CategoryPreferences" xml:space="preserve">
+    <value>Preferences and custom dictionary</value>
+    <comment>Export Settings window: check box for one kind of setting. Also the name of that kind at the start of a line in the Import Settings preview and the Settings Imported report.</comment>
+  </data>
+  <data name="ExportSettingsVm_Selected_One" xml:space="preserve">
+    <value>{0} of {1} selected.</value>
+    <comment>Export Settings window, summary: the first sentence. {0} is how many kinds of setting are checked, {1} how many there are. The rest of the summary follows after a space.</comment>
+  </data>
+  <data name="ExportSettingsVm_Selected_Other" xml:space="preserve">
+    <value>{0} of {1} selected.</value>
+    <comment>Export Settings window, summary: the first sentence. {0} is how many kinds of setting are checked, {1} how many there are. The rest of the summary follows after a space.</comment>
+  </data>
+  <data name="ExportSettingsVm_FileWillContain" xml:space="preserve">
+    <value>The file will contain {0}.</value>
+    <comment>Export Settings window, summary: the personal information the file will hold. {0} is a list of ExportSettingsVm_HoldsAccounts, ExportSettingsVm_HoldsAddressBook and ExportSettingsVm_HoldsLocalCalendar, joined by ExportSettingsVm_ListAnd.</comment>
+  </data>
+  <data name="ExportSettingsVm_HoldsAccounts" xml:space="preserve">
+    <value>email addresses, server names and signatures</value>
+    <comment>Export Settings window, summary: one item in ExportSettingsVm_FileWillContain, when Accounts is checked. Lower case: it sits inside a sentence.</comment>
+  </data>
+  <data name="ExportSettingsVm_HoldsAddressBook" xml:space="preserve">
+    <value>your address book</value>
+    <comment>Export Settings window, summary: one item in ExportSettingsVm_FileWillContain, when Address book is checked. Lower case: it sits inside a sentence.</comment>
+  </data>
+  <data name="ExportSettingsVm_HoldsLocalCalendar" xml:space="preserve">
+    <value>your Local Calendar</value>
+    <comment>Export Settings window, summary: one item in ExportSettingsVm_FileWillContain, when Local Calendar is checked. It sits inside a sentence.</comment>
+  </data>
+  <data name="ExportSettingsVm_ListAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Export Settings window, summary: joins the last item of a list to the others. {0} is the earlier items, separated by commas; {1} is the last one.</comment>
+  </data>
+  <data name="ExportSettingsVm_NeverContains" xml:space="preserve">
+    <value>It never contains passwords or sign-ins. Mail is not included: it comes back from your mail servers, apart from POP3 mail that is not left on the server, and unsent mail in the Outbox.</value>
+    <comment>Export Settings window, summary: always the last sentences.</comment>
+  </data>
+  <data name="ExportSettingsVm_Kilobytes_One" xml:space="preserve">
+    <value>{0} kilobytes</value>
+    <comment>Export Settings window: the size of the file written, inside ExportSettingsVm_Exported_One or _Other. {0} is a whole number of kilobytes, at least 1. English says "kilobytes" for 1 too.</comment>
+  </data>
+  <data name="ExportSettingsVm_Kilobytes_Other" xml:space="preserve">
+    <value>{0} kilobytes</value>
+    <comment>Export Settings window: the size of the file written, inside ExportSettingsVm_Exported_One or _Other. {0} is a whole number of kilobytes.</comment>
+  </data>
+  <data name="ExportSettingsVm_Exported_One" xml:space="preserve">
+    <value>Settings exported. {0} category, {1}.</value>
+    <comment>Spoken in the main window once Export Settings has written the file. {0} is how many kinds of setting went in; {1} is the size (ExportSettingsVm_Kilobytes_One or _Other).</comment>
+  </data>
+  <data name="ExportSettingsVm_Exported_Other" xml:space="preserve">
+    <value>Settings exported. {0} categories, {1}.</value>
+    <comment>Spoken in the main window once Export Settings has written the file. {0} is how many kinds of setting went in; {1} is the size (ExportSettingsVm_Kilobytes_One or _Other).</comment>
+  </data>
+  <data name="ExportSettingsVm_CalendarNotIncluded" xml:space="preserve">
+    <value>The Local Calendar could not be read here and was not included.</value>
+    <comment>Spoken after ExportSettingsVm_Exported_One or _Other, following a space, when Local Calendar was checked but could not be read (QuickMail started with --online).</comment>
+  </data>
+  <data name="ImportSettings_Title" xml:space="preserve">
+    <value>Import Settings</value>
+    <comment>Import Settings window: the window title, and the title of its message boxes. Word it as MainWindow_ImportSettingsTitle.</comment>
+  </data>
+  <data name="ImportSettings_PreviewName" xml:space="preserve">
+    <value>Import preview</value>
+    <comment>Import Settings window: screen reader name of the read-only text at the top, which says where the file came from and what importing does.</comment>
+  </data>
+  <data name="ImportSettings_WhatWillBeImported" xml:space="preserve">
+    <value>_What will be imported:</value>
+    <comment>Import Settings window: label above the list with a line for each kind of setting in the file. The underscore marks the access key, which must be unique among these: What will be imported, Accounts, Import and Restart.</comment>
+  </data>
+  <data name="ImportSettings_WhatWillBeImportedName" xml:space="preserve">
+    <value>What will be imported</value>
+    <comment>Import Settings window: screen reader name of the list. The visible text is ImportSettings_WhatWillBeImported; the same words without the underscore or the colon.</comment>
+  </data>
+  <data name="ImportSettings_Accounts" xml:space="preserve">
+    <value>_Accounts:</value>
+    <comment>Import Settings window: label above the list of the accounts in the file and what will happen to each. The underscore marks the access key, which must be unique among these: What will be imported, Accounts, Import and Restart.</comment>
+  </data>
+  <data name="ImportSettings_AccountsName" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Import Settings window: screen reader name of the accounts list. The visible text is ImportSettings_Accounts; the same words without the underscore or the colon.</comment>
+  </data>
+  <data name="ImportSettings_ImportAndRestart" xml:space="preserve">
+    <value>_Import and Restart</value>
+    <comment>Import Settings window: button that keeps the file for QuickMail to apply and restarts it. The underscore marks the access key, which must be unique among these: What will be imported, Accounts, Import and Restart.</comment>
+  </data>
+  <data name="ImportSettings_CouldNotStage" xml:space="preserve">
+    <value>The settings file could not be copied into your QuickMail data folder. {0}</value>
+    <comment>Import Settings window: message box when Import and Restart could not keep the file. {0} is the reason from Windows, a sentence of its own.</comment>
+  </data>
+  <data name="ImportSettings_CmdImportAndRestart" xml:space="preserve">
+    <value>Import and Restart</value>
+    <comment>Import Settings window: command, as listed in the Command palette (Ctrl+Shift+P) of the Import Settings window. The same words as ImportSettings_ImportAndRestart, without the underscore.</comment>
+  </data>
+  <data name="ImportSettings_CmdClose" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Import Settings window: command that closes the window, as listed in the Command palette (Ctrl+Shift+P) of the Import Settings window.</comment>
+  </data>
+  <data name="ImportSettingsVm_RowMatched" xml:space="preserve">
+    <value>{0}, already on this computer, settings will be updated</value>
+    <comment>Import Settings window, accounts list: an item, also its screen reader name. {0} is the account's name.</comment>
+  </data>
+  <data name="ImportSettingsVm_RowAdded" xml:space="preserve">
+    <value>{0}, will be added</value>
+    <comment>Import Settings window, accounts list: an item, also its screen reader name. {0} is the account's name.</comment>
+  </data>
+  <data name="ImportSettingsVm_RowAddedBecause" xml:space="preserve">
+    <value>{0}, will be added; {1}</value>
+    <comment>Import Settings window, accounts list: an item, also its screen reader name. {0} is the account's name; {1} is ImportSettingsVm_ReasonOtherKind.</comment>
+  </data>
+  <data name="ImportSettingsVm_RowNotInFile" xml:space="preserve">
+    <value>{0}, not on this computer and not in the file</value>
+    <comment>Import Settings window, accounts list: an item for an account the file mentions but does not carry. {0} is the account's name.</comment>
+  </data>
+  <data name="ImportSettingsVm_RowSkipped" xml:space="preserve">
+    <value>{0}, skipped: {1}</value>
+    <comment>Import Settings window, accounts list: an item, also its screen reader name. {0} is the account's name; {1} is ImportSettingsVm_ReasonParentNotImported or ImportSettingsVm_ReasonAmbiguous.</comment>
+  </data>
+  <data name="ImportSettingsVm_ReasonParentNotImported" xml:space="preserve">
+    <value>the account it belongs to is not being imported</value>
+    <comment>Import Settings: why a shared mailbox is skipped. Lower case, no full stop: it follows a colon in ImportSettingsVm_RowSkipped and SettingsImportedVm_AccountNotImported.</comment>
+  </data>
+  <data name="ImportSettingsVm_ReasonAmbiguous" xml:space="preserve">
+    <value>it matches more than one account on this computer</value>
+    <comment>Import Settings: why an account is skipped. Lower case, no full stop: it follows a colon in ImportSettingsVm_RowSkipped and SettingsImportedVm_AccountNotImported.</comment>
+  </data>
+  <data name="ImportSettingsVm_ReasonOtherKind" xml:space="preserve">
+    <value>this computer also has this address as a different kind of account</value>
+    <comment>Import Settings: said of an account that will be added although this computer has its address as another kind of account (one moved to Microsoft 365, say). Lower case, no full stop: it ends ImportSettingsVm_RowAddedBecause.</comment>
+  </data>
+  <data name="ImportSettingsVm_AnotherComputer" xml:space="preserve">
+    <value>another computer</value>
+    <comment>Import Settings preview and Settings Imported report: stands for the computer the file came from when it has no name. Fills {0} in ImportSettingsVm_SettingsFrom, ImportSettingsVm_SettingsFromSaved and SettingsImportedVm_ImportedFrom.</comment>
+  </data>
+  <data name="ImportSettingsVm_SettingsFrom" xml:space="preserve">
+    <value>Settings from {0}.</value>
+    <comment>Import Settings window, preview: the first sentence. {0} is the name of the computer the file came from, or ImportSettingsVm_AnotherComputer.</comment>
+  </data>
+  <data name="ImportSettingsVm_SettingsFromSaved" xml:space="preserve">
+    <value>Settings from {0}, saved {1}.</value>
+    <comment>Import Settings window, preview: the first sentence. {0} is the name of the computer the file came from, or ImportSettingsVm_AnotherComputer; {1} is the date the file was made, in the Windows long date format.</comment>
+  </data>
+  <data name="ImportSettingsVm_Accounts_One" xml:space="preserve">
+    <value>{0} account</value>
+    <comment>A number of accounts, to sit inside a sentence: ImportSettingsVm_AccountsWillChange, ImportSettingsVm_AccountsDetail and SettingsImportedVm_AccountsLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_Accounts_Other" xml:space="preserve">
+    <value>{0} accounts</value>
+    <comment>A number of accounts, to sit inside a sentence: ImportSettingsVm_AccountsWillChange, ImportSettingsVm_AccountsDetail and SettingsImportedVm_AccountsLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_AccountsWillChange" xml:space="preserve">
+    <value>{0} will be added and {1} updated; no account is removed.</value>
+    <comment>Import Settings window, preview: the second sentence, when the file carries accounts. {0} and {1} are ImportSettingsVm_Accounts_One or _Other: how many accounts are new here and how many are already here.</comment>
+  </data>
+  <data name="ImportSettingsVm_ImportingReplaces" xml:space="preserve">
+    <value>Importing replaces the other settings listed with the ones in the file. A copy of your current settings is kept, and QuickMail restarts to finish.</value>
+    <comment>Import Settings window, preview: always the last sentences.</comment>
+  </data>
+  <data name="ImportSettingsVm_CategoryLine" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Import Settings window, a line in the What will be imported list, and the matching line in the Settings Imported report. {0} is the kind of setting (ExportSettingsVm_CategoryAccounts and the like); {1} says what happens to it.</comment>
+  </data>
+  <data name="ImportSettingsVm_AccountsDetail" xml:space="preserve">
+    <value>{0}, none removed</value>
+    <comment>Import Settings window, the Accounts line: what happens. {0} is ImportSettingsVm_Accounts_One or _Other.</comment>
+  </data>
+  <data name="ImportSettingsVm_Replacing" xml:space="preserve">
+    <value>{0}, replacing the {1} here</value>
+    <comment>Import Settings window, a line such as Message templates: what happens. {0} is how many the file has, with its noun (ImportSettingsVm_Templates_One and the like); {1} is a bare number, how many there are on this computer now. ImportSettingsVm_InPlaceOf says the same once done.</comment>
+  </data>
+  <data name="ImportSettingsVm_InPlaceOf" xml:space="preserve">
+    <value>{0}, in place of the {1} here</value>
+    <comment>Settings Imported report: ImportSettingsVm_Replacing, said once it is done. {0} is how many the file had, with its noun; {1} is a bare number, how many there were on this computer.</comment>
+  </data>
+  <data name="ImportSettingsVm_ReplacingTwo" xml:space="preserve">
+    <value>{0} and {1}, replacing the {2} and {3} here</value>
+    <comment>Import Settings window, the Rules and saved views line: what happens. {0} and {1} are how many rules and saved views the file has, with their nouns; {2} and {3} are bare numbers, how many rules and saved views there are on this computer now. ImportSettingsVm_InPlaceOfTwo says the same once done.</comment>
+  </data>
+  <data name="ImportSettingsVm_InPlaceOfTwo" xml:space="preserve">
+    <value>{0} and {1}, in place of the {2} and {3} here</value>
+    <comment>Settings Imported report: ImportSettingsVm_ReplacingTwo, said once it is done. {0} and {1} are how many rules and saved views the file had, with their nouns; {2} and {3} are bare numbers, how many there were on this computer.</comment>
+  </data>
+  <data name="ImportSettingsVm_AddressBookDetail" xml:space="preserve">
+    <value>{0} and {1}, replacing the {2} and {3} here; synced contacts are kept</value>
+    <comment>Import Settings window, the Address book line: what happens. {0} and {1} are how many contacts and groups the file has, with their nouns; {2} and {3} are bare numbers, how many contacts kept on this computer and groups there are now.</comment>
+  </data>
+  <data name="ImportSettingsVm_CalendarDetail" xml:space="preserve">
+    <value>{0}, added or updated, never removed</value>
+    <comment>Import Settings window, the Local Calendar line: what happens. {0} is ImportSettingsVm_Appointments_One or _Other.</comment>
+  </data>
+  <data name="ImportSettingsVm_PreferencesDetail" xml:space="preserve">
+    <value>replaced, including every sound scheme here, apart from settings that belong to this computer</value>
+    <comment>Import Settings window, the Preferences line: what happens. Lower case: it follows the kind of setting and a colon.</comment>
+  </data>
+  <data name="ImportSettingsVm_OtherDetail" xml:space="preserve">
+    <value>replaced, apart from settings that belong to this computer</value>
+    <comment>Import Settings window: what happens to a kind of setting with no wording of its own. Lower case: it follows the kind of setting and a colon.</comment>
+  </data>
+  <data name="ImportSettingsVm_CustomSoundsLine" xml:space="preserve">
+    <value>Custom sounds: {0}, added; any with the same name as one here keeps the one here</value>
+    <comment>Import Settings window, a line in the What will be imported list, when the file brings sounds. {0} is ImportSettingsVm_Sounds_One or _Other.</comment>
+  </data>
+  <data name="ImportSettingsVm_Rules_One" xml:space="preserve">
+    <value>{0} rule</value>
+    <comment>A number of rules, to sit inside ImportSettingsVm_ReplacingTwo.</comment>
+  </data>
+  <data name="ImportSettingsVm_Rules_Other" xml:space="preserve">
+    <value>{0} rules</value>
+    <comment>A number of rules, to sit inside ImportSettingsVm_ReplacingTwo.</comment>
+  </data>
+  <data name="ImportSettingsVm_SavedViews_One" xml:space="preserve">
+    <value>{0} saved view</value>
+    <comment>A number of saved views, to sit inside ImportSettingsVm_ReplacingTwo.</comment>
+  </data>
+  <data name="ImportSettingsVm_SavedViews_Other" xml:space="preserve">
+    <value>{0} saved views</value>
+    <comment>A number of saved views, to sit inside ImportSettingsVm_ReplacingTwo.</comment>
+  </data>
+  <data name="ImportSettingsVm_Contacts_One" xml:space="preserve">
+    <value>{0} contact</value>
+    <comment>A number of contacts, to sit inside ImportSettingsVm_AddressBookDetail and SettingsImportedVm_AddressBookLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_Contacts_Other" xml:space="preserve">
+    <value>{0} contacts</value>
+    <comment>A number of contacts, to sit inside ImportSettingsVm_AddressBookDetail and SettingsImportedVm_AddressBookLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_Groups_One" xml:space="preserve">
+    <value>{0} group</value>
+    <comment>A number of groups, to sit inside ImportSettingsVm_AddressBookDetail and SettingsImportedVm_AddressBookLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_Groups_Other" xml:space="preserve">
+    <value>{0} groups</value>
+    <comment>A number of groups, to sit inside ImportSettingsVm_AddressBookDetail and SettingsImportedVm_AddressBookLine.</comment>
+  </data>
+  <data name="ImportSettingsVm_Templates_One" xml:space="preserve">
+    <value>{0} template</value>
+    <comment>A number of templates, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Templates_Other" xml:space="preserve">
+    <value>{0} templates</value>
+    <comment>A number of templates, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Shortcuts_One" xml:space="preserve">
+    <value>{0} customized shortcut</value>
+    <comment>A number of customized shortcuts, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Shortcuts_Other" xml:space="preserve">
+    <value>{0} customized shortcuts</value>
+    <comment>A number of customized shortcuts, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Themes_One" xml:space="preserve">
+    <value>{0} custom theme</value>
+    <comment>A number of custom themes, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Themes_Other" xml:space="preserve">
+    <value>{0} custom themes</value>
+    <comment>A number of custom themes, to sit inside ImportSettingsVm_Replacing.</comment>
+  </data>
+  <data name="ImportSettingsVm_Appointments_One" xml:space="preserve">
+    <value>{0} appointment</value>
+    <comment>A number of appointments, to sit inside ImportSettingsVm_CalendarDetail and SettingsImportedVm_CalendarLine_One and _Other.</comment>
+  </data>
+  <data name="ImportSettingsVm_Appointments_Other" xml:space="preserve">
+    <value>{0} appointments</value>
+    <comment>A number of appointments, to sit inside ImportSettingsVm_CalendarDetail and SettingsImportedVm_CalendarLine_One and _Other.</comment>
+  </data>
+  <data name="ImportSettingsVm_Sounds_One" xml:space="preserve">
+    <value>{0} sound</value>
+    <comment>A number of sounds, to sit inside ImportSettingsVm_CustomSoundsLine and SettingsImportedVm_SoundsAdded.</comment>
+  </data>
+  <data name="ImportSettingsVm_Sounds_Other" xml:space="preserve">
+    <value>{0} sounds</value>
+    <comment>A number of sounds, to sit inside ImportSettingsVm_CustomSoundsLine and SettingsImportedVm_SoundsAdded.</comment>
+  </data>
+  <data name="ImportSettingsVm_Damaged" xml:space="preserve">
+    <value>This settings file is damaged: {0} could not be read.</value>
+    <comment>Message box when a settings file is opened to import. {0} is the name of a file inside it, such as rules.json.</comment>
+  </data>
+  <data name="ImportSettingsVm_CouldNotOpen" xml:space="preserve">
+    <value>The file could not be opened. {0}</value>
+    <comment>Message box when a settings file chosen to import cannot be read. {0} is the reason from Windows, a sentence of its own.</comment>
+  </data>
+  <data name="ImportSettingsVm_NotASettingsFile" xml:space="preserve">
+    <value>This file could not be read as a QuickMail settings file.</value>
+    <comment>Message box when the file chosen to import is not a settings file, or is damaged.</comment>
+  </data>
+  <data name="ImportSettingsVm_MadeByNewer" xml:space="preserve">
+    <value>This file was made by a newer version of QuickMail. Update QuickMail and try again.</value>
+    <comment>Message box when the file chosen to import was made by a newer QuickMail, whose version it does not record.</comment>
+  </data>
+  <data name="ImportSettingsVm_MadeByNewerVersion" xml:space="preserve">
+    <value>This file was made by a newer version of QuickMail ({0}). Update QuickMail and try again.</value>
+    <comment>Message box when the file chosen to import was made by a newer QuickMail. {0} is that version number, such as 0.9.2.</comment>
+  </data>
+  <data name="SettingsImported_ReportName" xml:space="preserve">
+    <value>Import report</value>
+    <comment>Settings Imported window: screen reader name of the read-only report of what the import did.</comment>
+  </data>
+  <data name="SettingsImported_AccountsToSignIn" xml:space="preserve">
+    <value>Accounts to _sign in:</value>
+    <comment>Settings Imported window: label above the list of imported accounts that still need a password or sign-in. The underscore marks the access key, which must be unique among these: Accounts to sign in, Password, Sign In, Copy Report.</comment>
+  </data>
+  <data name="SettingsImported_AccountsToSignInName" xml:space="preserve">
+    <value>Accounts to sign in</value>
+    <comment>Settings Imported window: screen reader name of the accounts list. The visible text is SettingsImported_AccountsToSignIn; the same words without the underscore or the colon.</comment>
+  </data>
+  <data name="SettingsImported_Password" xml:space="preserve">
+    <value>_Password:</value>
+    <comment>Settings Imported window: label before the password box for the chosen account. The underscore marks the access key, which must be unique among these: Accounts to sign in, Password, Sign In, Copy Report.</comment>
+  </data>
+  <data name="SettingsImported_PasswordName" xml:space="preserve">
+    <value>Password</value>
+    <comment>Settings Imported window: screen reader name of the password box. The visible text is SettingsImported_Password; the same words without the underscore or the colon.</comment>
+  </data>
+  <data name="SettingsImported_SignIn" xml:space="preserve">
+    <value>Sign _In</value>
+    <comment>Settings Imported window: button that signs the chosen account in. The underscore marks the access key, which must be unique among these: Accounts to sign in, Password, Sign In, Copy Report.</comment>
+  </data>
+  <data name="SettingsImported_CopyReport" xml:space="preserve">
+    <value>_Copy Report</value>
+    <comment>Settings Imported window: button that copies the report to the clipboard. The underscore marks the access key, which must be unique among these: Accounts to sign in, Password, Sign In, Copy Report.</comment>
+  </data>
+  <data name="SettingsImported_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Settings Imported window: button that closes the window. No access key: Escape closes it.</comment>
+  </data>
+  <data name="SettingsImported_SignInHint" xml:space="preserve">
+    <value>Your settings arrived without passwords. Choose an account and press Enter to sign in.</value>
+    <comment>Settings Imported window: spoken the first time the accounts list is reached, as a hint.</comment>
+  </data>
+  <data name="SettingsImported_ReportCopied" xml:space="preserve">
+    <value>Report copied.</value>
+    <comment>Settings Imported window: spoken after Copy Report.</comment>
+  </data>
+  <data name="SettingsImported_CouldNotCopy" xml:space="preserve">
+    <value>Could not copy the report. {0}</value>
+    <comment>Settings Imported window: spoken when Copy Report failed. {0} is the reason from Windows, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImported_CmdSignIn" xml:space="preserve">
+    <value>Sign In</value>
+    <comment>Settings Imported window: command, as listed in the Command palette (Ctrl+Shift+P) of the Settings Imported window. The same words as SettingsImported_SignIn, without the underscore.</comment>
+  </data>
+  <data name="SettingsImported_CmdCopyReport" xml:space="preserve">
+    <value>Copy Report</value>
+    <comment>Settings Imported window: command, as listed in the Command palette (Ctrl+Shift+P) of the Settings Imported window. The same words as SettingsImported_CopyReport, without the underscore.</comment>
+  </data>
+  <data name="SettingsImported_CmdClose" xml:space="preserve">
+    <value>Close Window</value>
+    <comment>Settings Imported window: command that closes the window, as listed in the Command palette (Ctrl+Shift+P) of the Settings Imported window.</comment>
+  </data>
+  <data name="SettingsImportedVm_TitleImported" xml:space="preserve">
+    <value>Settings Imported</value>
+    <comment>Settings Imported window: the window title after an import that worked.</comment>
+  </data>
+  <data name="SettingsImportedVm_TitleNotImported" xml:space="preserve">
+    <value>Settings Not Imported</value>
+    <comment>Settings Imported window: the window title after an import that failed.</comment>
+  </data>
+  <data name="SettingsImportedVm_TitleCalendarImported" xml:space="preserve">
+    <value>Local Calendar Imported</value>
+    <comment>Settings Imported window: the window title when the report is only about the Local Calendar, which is added at a later start than the rest.</comment>
+  </data>
+  <data name="SettingsImportedVm_ImportedFrom" xml:space="preserve">
+    <value>Settings imported from {0}.</value>
+    <comment>Settings Imported window: the report's first line after an import that worked. {0} is the name of the computer the file came from, or ImportSettingsVm_AnotherComputer.</comment>
+  </data>
+  <data name="SettingsImportedVm_NotImported" xml:space="preserve">
+    <value>Settings were not imported.</value>
+    <comment>Settings Imported window: the report's first line after an import that failed. The reason follows on the next line.</comment>
+  </data>
+  <data name="SettingsImportedVm_CalendarHeading" xml:space="preserve">
+    <value>The Local Calendar from your imported settings.</value>
+    <comment>Settings Imported window: the report's first line when the report is only about the Local Calendar.</comment>
+  </data>
+  <data name="SettingsImportedVm_FailedRestored" xml:space="preserve">
+    <value>The import failed and your previous settings were restored from {0}. {1}</value>
+    <comment>Settings Imported report: a failed import. {0} is the name of the backup folder; {1} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImportedVm_FailedNotRestored" xml:space="preserve">
+    <value>The import failed, and these could not be put back: {0}. Copy them back by hand from the folder {1} in your QuickMail data folder, with QuickMail closed. {2}</value>
+    <comment>Settings Imported report: a failed import that could not undo everything. {0} is a list of file names, separated by SettingsImportedVm_ListSeparator; {1} is the name of the backup folder; {2} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImportedVm_CouldNotComplete" xml:space="preserve">
+    <value>The import could not be completed. {0}</value>
+    <comment>Settings Imported report: a failed import. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImportedVm_CouldNotReadCurrent" xml:space="preserve">
+    <value>Your current settings could not be read before importing, so nothing was changed. {0}</value>
+    <comment>Settings Imported report: a failed import. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImportedVm_CouldNotCopyCurrent" xml:space="preserve">
+    <value>Your current settings could not be copied before importing, so nothing was changed. {0}</value>
+    <comment>Settings Imported report: a failed import. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="SettingsImportedVm_BackupIn" xml:space="preserve">
+    <value>A copy of your previous settings is in the folder {0} in your QuickMail data folder.</value>
+    <comment>Settings Imported report: the last line. {0} is the name of the backup folder, such as backup-20261220-101500.</comment>
+  </data>
+  <data name="SettingsImportedVm_AccountsLine" xml:space="preserve">
+    <value>Accounts: {0} added, {1} updated.</value>
+    <comment>Settings Imported report: a line. {0} and {1} are ImportSettingsVm_Accounts_One or _Other.</comment>
+  </data>
+  <data name="SettingsImportedVm_AccountNotImported" xml:space="preserve">
+    <value>{0} was not imported: {1}.</value>
+    <comment>Settings Imported report: a line for an account left out. {0} is the account's name; {1} is ImportSettingsVm_ReasonParentNotImported or ImportSettingsVm_ReasonAmbiguous. When the reason is not known, SettingsImportedVm_AccountNotImportedNoReason is used instead.</comment>
+  </data>
+  <data name="SettingsImportedVm_PreferencesLine" xml:space="preserve">
+    <value>Preferences and custom dictionary: updated. Settings that belong to this computer were kept.</value>
+    <comment>Settings Imported report: a line. Begins with the words of ExportSettingsVm_CategoryPreferences.</comment>
+  </data>
+  <data name="SettingsImportedVm_SoundsAdded" xml:space="preserve">
+    <value>Custom sounds: {0} added.</value>
+    <comment>Settings Imported report: a line. {0} is ImportSettingsVm_Sounds_One or _Other.</comment>
+  </data>
+  <data name="SettingsImportedVm_SoundsAddedKept_One" xml:space="preserve">
+    <value>Custom sounds: {1} added, {0} already here kept.</value>
+    <comment>Settings Imported report: a line, when some sounds had the same name as one here. {0} is how many were kept; {1} is ImportSettingsVm_Sounds_One or _Other, how many were added.</comment>
+  </data>
+  <data name="SettingsImportedVm_SoundsAddedKept_Other" xml:space="preserve">
+    <value>Custom sounds: {1} added, {0} already here kept.</value>
+    <comment>Settings Imported report: a line, when some sounds had the same name as one here. {0} is how many were kept; {1} is ImportSettingsVm_Sounds_One or _Other, how many were added.</comment>
+  </data>
+  <data name="SettingsImportedVm_RulesTurnedOff_One" xml:space="preserve">
+    <value>Turned off a rule for an account that is not on this computer: {1}.</value>
+    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
+  </data>
+  <data name="SettingsImportedVm_RulesTurnedOff_Other" xml:space="preserve">
+    <value>Turned off rules for an account that is not on this computer: {1}.</value>
+    <comment>Settings Imported report: a line. {0} is how many rules (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
+  </data>
+  <data name="SettingsImportedVm_ViewFoldersRemoved_One" xml:space="preserve">
+    <value>Removed folders of an account that is not on this computer from the saved view: {1}.</value>
+    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
+  </data>
+  <data name="SettingsImportedVm_ViewFoldersRemoved_Other" xml:space="preserve">
+    <value>Removed folders of an account that is not on this computer from the saved views: {1}.</value>
+    <comment>Settings Imported report: a line. {0} is how many saved views (not shown in English); {1} is their names, separated by SettingsImportedVm_ListSeparator.</comment>
+  </data>
+  <data name="SettingsImportedVm_AddressBookLine" xml:space="preserve">
+    <value>Address book: {0}, {1}.</value>
+    <comment>Settings Imported report: a line. {0} is ImportSettingsVm_Contacts_One or _Other; {1} is ImportSettingsVm_Groups_One or _Other. SettingsImportedVm_MembersLeftOut_One or _Other may follow after a space.</comment>
+  </data>
+  <data name="SettingsImportedVm_MembersLeftOut_One" xml:space="preserve">
+    <value>{0} group member synced from a server could not be found here and was left out.</value>
+    <comment>Settings Imported report: follows SettingsImportedVm_AddressBookLine after a space. {0} is how many group members were left out.</comment>
+  </data>
+  <data name="SettingsImportedVm_MembersLeftOut_Other" xml:space="preserve">
+    <value>{0} group members synced from a server could not be found here and were left out.</value>
+    <comment>Settings Imported report: follows SettingsImportedVm_AddressBookLine after a space. {0} is how many group members were left out.</comment>
+  </data>
+  <data name="SettingsImportedVm_CalendarLine_One" xml:space="preserve">
+    <value>Local Calendar: {1} added, {0} updated.</value>
+    <comment>Settings Imported report: a line, written once the Local Calendar has been added. {0} is how many appointments were updated; {1} is ImportSettingsVm_Appointments_One or _Other, how many were added.</comment>
+  </data>
+  <data name="SettingsImportedVm_CalendarLine_Other" xml:space="preserve">
+    <value>Local Calendar: {1} added, {0} updated.</value>
+    <comment>Settings Imported report: a line, written once the Local Calendar has been added. {0} is how many appointments were updated; {1} is ImportSettingsVm_Appointments_One or _Other, how many were added.</comment>
+  </data>
+  <data name="SettingsImportedVm_CalendarFailedKept" xml:space="preserve">
+    <value>Local Calendar: the appointments could not be added. They are kept in {0} in your QuickMail data folder; File, Import Calendar File can bring them in.</value>
+    <comment>Settings Imported report: a line. {0} is a file name. "File, Import Calendar File" is the main window's File menu and its item: use their words.</comment>
+  </data>
+  <data name="SettingsImportedVm_CalendarFailed" xml:space="preserve">
+    <value>Local Calendar: the appointments could not be added.</value>
+    <comment>Settings Imported report: a line.</comment>
+  </data>
+  <data name="ThemeManager_Title" xml:space="preserve">
+    <value>Theme Manager</value>
+    <comment>Theme Manager window: the window title, and the title of its error message boxes.</comment>
+  </data>
+  <data name="ThemeManager_ThemesName" xml:space="preserve">
+    <value>Themes</value>
+    <comment>Theme Manager window: screen reader name of the list of themes.</comment>
+  </data>
+  <data name="ThemeManager_Apply" xml:space="preserve">
+    <value>_Apply</value>
+    <comment>Theme Manager window: button that makes the selected theme the one in use. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_ApplyName" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Theme Manager window: screen reader name of the Apply button. The visible text is ThemeManager_Apply; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Duplicate" xml:space="preserve">
+    <value>D_uplicate</value>
+    <comment>Theme Manager window: button that makes a copy of the selected theme under a new name. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_DuplicateName" xml:space="preserve">
+    <value>Duplicate</value>
+    <comment>Theme Manager window: screen reader name of the Duplicate button. The visible text is ThemeManager_Duplicate; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Rename" xml:space="preserve">
+    <value>_Rename</value>
+    <comment>Theme Manager window: button that renames the selected theme. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_RenameName" xml:space="preserve">
+    <value>Rename</value>
+    <comment>Theme Manager window: screen reader name of the Rename button. The visible text is ThemeManager_Rename; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>Theme Manager window: button that deletes the selected theme. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_DeleteName" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Theme Manager window: screen reader name of the Delete button. The visible text is ThemeManager_Delete; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Export" xml:space="preserve">
+    <value>_Export…</value>
+    <comment>Theme Manager window: button that saves the selected theme to a file. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_ExportName" xml:space="preserve">
+    <value>Export</value>
+    <comment>Theme Manager window: screen reader name of the Export button. The visible text is ThemeManager_Export; the same words without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="ThemeManager_Import" xml:space="preserve">
+    <value>_Import…</value>
+    <comment>Theme Manager window: button that adds a theme from a file. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_ImportName" xml:space="preserve">
+    <value>Import</value>
+    <comment>Theme Manager window: screen reader name of the Import button. The visible text is ThemeManager_Import; the same words without the underscore or the ellipsis.</comment>
+  </data>
+  <data name="ThemeManager_OpenThemesFolder" xml:space="preserve">
+    <value>_Open themes folder</value>
+    <comment>Theme Manager window: button that opens the folder of custom themes in File Explorer. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_OpenThemesFolderName" xml:space="preserve">
+    <value>Open themes folder</value>
+    <comment>Theme Manager window: screen reader name of the Open themes folder button. The visible text is ThemeManager_OpenThemesFolder; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Description" xml:space="preserve">
+    <value>Theme description</value>
+    <comment>Theme Manager window: label above the read-only text that describes the selected theme's colors and fonts in words. Also that text's screen reader name.</comment>
+  </data>
+  <data name="ThemeManager_NameLabel" xml:space="preserve">
+    <value>_Name:</value>
+    <comment>Theme Manager window: label before the box where a name is typed for Duplicate or Rename. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_OK" xml:space="preserve">
+    <value>O_K</value>
+    <comment>Theme Manager window: button after the name box that duplicates or renames. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_OKName" xml:space="preserve">
+    <value>OK</value>
+    <comment>Theme Manager window: screen reader name of the OK button. The visible text is ThemeManager_OK; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Cancel" xml:space="preserve">
+    <value>_Cancel</value>
+    <comment>Theme Manager window: button after the name box that closes it without a change. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_CancelName" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Theme Manager window: screen reader name of the Cancel button. The visible text is ThemeManager_Cancel; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_Close" xml:space="preserve">
+    <value>Clo_se</value>
+    <comment>Theme Manager window: button that closes the window. The underscore marks the access key, which must be unique among these: Apply, Duplicate, Rename, Delete, Export, Import, Open themes folder, Name, OK, Cancel, Close.</comment>
+  </data>
+  <data name="ThemeManager_CloseName" xml:space="preserve">
+    <value>Close</value>
+    <comment>Theme Manager window: screen reader name of the Close button. The visible text is ThemeManager_Close; the same words without the underscore.</comment>
+  </data>
+  <data name="ThemeManager_ExportTitle" xml:space="preserve">
+    <value>Export Theme</value>
+    <comment>Theme Manager window: title of the Save dialog opened by Export.</comment>
+  </data>
+  <data name="ThemeManager_ImportTitle" xml:space="preserve">
+    <value>Import Theme</value>
+    <comment>Theme Manager window: title of the Open dialog opened by Import.</comment>
+  </data>
+  <data name="ThemeManager_FileType" xml:space="preserve">
+    <value>QuickMail theme</value>
+    <comment>Theme Manager window, Save and Open dialogs: the description of the theme file type, shown before "(*.quickmailtheme)".</comment>
+  </data>
+  <data name="ThemeManager_ListHint" xml:space="preserve">
+    <value>Press Tab for actions on the selected theme.</value>
+    <comment>Theme Manager window: spoken once, as a hint, when the list of themes is first reached.</comment>
+  </data>
+  <data name="ThemeManager_CmdApply" xml:space="preserve">
+    <value>Apply Selected Theme</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdDuplicate" xml:space="preserve">
+    <value>Duplicate Selected Theme</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdRename" xml:space="preserve">
+    <value>Rename Selected Theme</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdDelete" xml:space="preserve">
+    <value>Delete Selected Theme</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdExport" xml:space="preserve">
+    <value>Export Theme…</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdImport" xml:space="preserve">
+    <value>Import Theme…</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdOpenFolder" xml:space="preserve">
+    <value>Open Themes Folder</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManager_CmdClose" xml:space="preserve">
+    <value>Close Theme Manager</value>
+    <comment>Theme Manager window: a command, as listed in the Command palette (Ctrl+Shift+P) of the Theme Manager window.</comment>
+  </data>
+  <data name="ThemeManagerVm_CopyName" xml:space="preserve">
+    <value>{0} copy</value>
+    <comment>Theme Manager window: the name suggested for a duplicated theme, which the user can change. {0} is the name of the theme copied. Once saved it is the user's own name.</comment>
+  </data>
+  <data name="ThemeManagerVm_Created" xml:space="preserve">
+    <value>Theme {0} created.</value>
+    <comment>Theme Manager window: spoken after Duplicate. {0} is the new theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_Renamed" xml:space="preserve">
+    <value>Theme renamed to {0}.</value>
+    <comment>Theme Manager window: spoken after Rename. {0} is the new name.</comment>
+  </data>
+  <data name="ThemeManagerVm_CouldNotSave" xml:space="preserve">
+    <value>The theme could not be saved: {0}</value>
+    <comment>Theme Manager window: message box when Duplicate or Rename failed. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="ThemeManagerVm_DeleteQuestion" xml:space="preserve">
+    <value>Delete theme {0}? This cannot be undone.</value>
+    <comment>Theme Manager window: the question Delete asks, with Yes and No buttons. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_DeleteTitle" xml:space="preserve">
+    <value>Delete Theme</value>
+    <comment>Theme Manager window: title of the box that asks ThemeManagerVm_DeleteQuestion.</comment>
+  </data>
+  <data name="ThemeManagerVm_CouldNotDelete" xml:space="preserve">
+    <value>The theme could not be deleted: {0}</value>
+    <comment>Theme Manager window: message box when Delete failed. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="ThemeManagerVm_Deleted" xml:space="preserve">
+    <value>Theme deleted.</value>
+    <comment>Theme Manager window: spoken after Delete.</comment>
+  </data>
+  <data name="ThemeManagerVm_Exported" xml:space="preserve">
+    <value>Theme exported.</value>
+    <comment>Theme Manager window: spoken after Export.</comment>
+  </data>
+  <data name="ThemeManagerVm_CouldNotExport" xml:space="preserve">
+    <value>The theme could not be exported: {0}</value>
+    <comment>Theme Manager window: message box when Export failed. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="ThemeManagerVm_Imported" xml:space="preserve">
+    <value>Theme {0} imported.</value>
+    <comment>Theme Manager window: spoken after Import. {0} is the imported theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_CouldNotImport" xml:space="preserve">
+    <value>The theme could not be imported: {0}</value>
+    <comment>Theme Manager window: message box when Import failed. {0} is the reason, a sentence of its own.</comment>
+  </data>
+  <data name="ThemeManagerVm_DetailBuiltIn" xml:space="preserve">
+    <value>Built-in</value>
+    <comment>Theme Manager window, list of themes: the small second line under a theme that comes with QuickMail.</comment>
+  </data>
+  <data name="ThemeManagerVm_DetailCustom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Theme Manager window, list of themes: the small second line under a theme the user made or imported.</comment>
+  </data>
+  <data name="ThemeManagerVm_DetailBuiltInCurrent" xml:space="preserve">
+    <value>Built-in · current theme</value>
+    <comment>Theme Manager window, list of themes: the small second line under the built-in theme in use. Use the words of ThemeManagerVm_DetailBuiltIn.</comment>
+  </data>
+  <data name="ThemeManagerVm_DetailCustomCurrent" xml:space="preserve">
+    <value>Custom · current theme</value>
+    <comment>Theme Manager window, list of themes: the small second line under the custom theme in use. Use the words of ThemeManagerVm_DetailCustom.</comment>
+  </data>
+  <data name="ThemeManagerVm_RowBuiltIn" xml:space="preserve">
+    <value>{0}, built-in</value>
+    <comment>Theme Manager window, list of themes: the screen reader name of a theme that comes with QuickMail. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_RowCustom" xml:space="preserve">
+    <value>{0}, custom</value>
+    <comment>Theme Manager window, list of themes: the screen reader name of a theme the user made or imported. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_RowBuiltInCurrent" xml:space="preserve">
+    <value>{0}, built-in, current theme</value>
+    <comment>Theme Manager window, list of themes: the screen reader name of the built-in theme in use. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeManagerVm_RowCustomCurrent" xml:space="preserve">
+    <value>{0}, custom, current theme</value>
+    <comment>Theme Manager window, list of themes: the screen reader name of the custom theme in use. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeDescriber_SystemTheme" xml:space="preserve">
+    <value>System theme — follows the Windows light and dark setting.</value>
+    <comment>Theme Manager, Theme description: the first line for the System theme.</comment>
+  </data>
+  <data name="ThemeDescriber_SystemShows" xml:space="preserve">
+    <value>It currently shows the {0} colors, described below.</value>
+    <comment>Theme Manager, Theme description: the second line for the System theme. {0} is the name of the theme it shows now.</comment>
+  </data>
+  <data name="ThemeDescriber_DarkTheme" xml:space="preserve">
+    <value>{0} — a dark theme.</value>
+    <comment>Theme Manager, Theme description: the first line for a dark theme. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeDescriber_LightTheme" xml:space="preserve">
+    <value>{0} — a light theme.</value>
+    <comment>Theme Manager, Theme description: the first line for a light theme. {0} is the theme's name.</comment>
+  </data>
+  <data name="ThemeDescriber_Overall" xml:space="preserve">
+    <value>Overall</value>
+    <comment>Theme Manager, Theme description: heading of the one-line summary of the main colors.</comment>
+  </data>
+  <data name="ThemeDescriber_OverallLine" xml:space="preserve">
+    <value>{0} background with {1} text and {2} accent.</value>
+    <comment>Theme Manager, Theme description: the summary under the Overall heading. {0} is the background color with its article (ThemeDescriber_ACapital or _AnCapital, as it starts the sentence); {1} the text color; {2} the accent color with its article (ThemeDescriber_A or _An). Each color is words such as "warm off-white" or "dark blue".</comment>
+  </data>
+  <data name="ThemeDescriber_A" xml:space="preserve">
+    <value>a {0}</value>
+    <comment>Theme Manager, Theme description: a color with its article, inside ThemeDescriber_OverallLine. {0} is the color's words. QuickMail uses this when the color's words, as shown, do not start with a, e, i, o or u, and ThemeDescriber_An when they do. A language whose colors take no article, or one that does not fit before a noun, can set both to "{0}" and reword ThemeDescriber_OverallLine so the colors are not used before a noun.</comment>
+  </data>
+  <data name="ThemeDescriber_An" xml:space="preserve">
+    <value>an {0}</value>
+    <comment>Theme Manager, Theme description: a color with its article, inside ThemeDescriber_OverallLine. {0} is the color's words. QuickMail uses this when the color's words, as shown, start with a, e, i, o or u, and ThemeDescriber_A when they do not. A language whose colors take no article, or one that does not fit before a noun, can set both to "{0}" and reword ThemeDescriber_OverallLine so the colors are not used before a noun.</comment>
+  </data>
+  <data name="ThemeDescriber_ACapital" xml:space="preserve">
+    <value>A {0}</value>
+    <comment>Theme Manager, Theme description: ThemeDescriber_A at the start of a sentence, chosen the same way. Set it to "{0}" when ThemeDescriber_A is "{0}".</comment>
+  </data>
+  <data name="ThemeDescriber_AnCapital" xml:space="preserve">
+    <value>An {0}</value>
+    <comment>Theme Manager, Theme description: ThemeDescriber_An at the start of a sentence, chosen the same way. Set it to "{0}" when ThemeDescriber_An is "{0}".</comment>
+  </data>
+  <data name="ThemeDescriber_Fonts" xml:space="preserve">
+    <value>Fonts</value>
+    <comment>Theme Manager, Theme description: heading of the fonts section.</comment>
+  </data>
+  <data name="ThemeDescriber_InterfaceFont" xml:space="preserve">
+    <value>Interface font: {0}, base size {1} pixels.</value>
+    <comment>Theme Manager, Theme description: a line under Fonts. {0} is a font name; {1} is a size in pixels, such as 13 or 13.5, never 1.</comment>
+  </data>
+  <data name="ThemeDescriber_CodeFont" xml:space="preserve">
+    <value>Code font: {0}.</value>
+    <comment>Theme Manager, Theme description: a line under Fonts. {0} is a font name.</comment>
+  </data>
+  <data name="ThemeDescriber_TokenLine" xml:space="preserve">
+    <value>{0}: {1} — {2}.</value>
+    <comment>Theme Manager, Theme description: one color of the theme. {0} is what it is (ThemeDescriber_WindowBackground and the like); {1} is the color (ThemeDescriber_Color); {2} is where it is used (ThemeDescriber_WindowBackgroundUsage and the like).</comment>
+  </data>
+  <data name="ThemeDescriber_Color" xml:space="preserve">
+    <value>{0} ({1}, like {2})</value>
+    <comment>Theme Manager, Theme description: a color. {0} is its words, such as "dark blue"; {1} its hex code, such as #3D5A80; {2} the nearest named web color, such as Steel Blue. The web color names are the ones CSS and Windows use, and stay in English.</comment>
+  </data>
+  <data name="ThemeDescriber_TwoWords" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Theme Manager, Theme description: two words that describe a color, in the order English puts them: a lightness or tinge, then the color ("dark blue", "warm gray"). Change the order, or join them, as the language does.</comment>
+  </data>
+  <data name="ThemeDescriber_ThreeWords" xml:space="preserve">
+    <value>{0} {1} {2}</value>
+    <comment>Theme Manager, Theme description: three words that describe a color, in the order English puts them: lightness, then tinge or strength, then the color ("very dark warm gray", "light muted blue"). Change the order, or join them, as the language does.</comment>
+  </data>
+  <data name="ThemeDescriber_SectionBackgrounds" xml:space="preserve">
+    <value>Backgrounds and borders</value>
+    <comment>Theme Manager, Theme description: heading of a section of colors.</comment>
+  </data>
+  <data name="ThemeDescriber_SectionText" xml:space="preserve">
+    <value>Text</value>
+    <comment>Theme Manager, Theme description: heading of a section of colors.</comment>
+  </data>
+  <data name="ThemeDescriber_SectionAccent" xml:space="preserve">
+    <value>Accent and selection</value>
+    <comment>Theme Manager, Theme description: heading of a section of colors.</comment>
+  </data>
+  <data name="ThemeDescriber_SectionStatus" xml:space="preserve">
+    <value>Status colors</value>
+    <comment>Theme Manager, Theme description: heading of a section of colors.</comment>
+  </data>
+  <data name="ThemeDescriber_WindowBackground" xml:space="preserve">
+    <value>Window background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_WindowBackgroundUsage" xml:space="preserve">
+    <value>the main window and the message reading area</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_WindowBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_SurfaceBackground" xml:space="preserve">
+    <value>Panel background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SurfaceBackgroundUsage" xml:space="preserve">
+    <value>raised surfaces — the message list, the folder tree, and dialogs</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_SurfaceBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_ChromeBackground" xml:space="preserve">
+    <value>Toolbar background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_ChromeBackgroundUsage" xml:space="preserve">
+    <value>the menu bar, toolbars, and the status bar</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_ChromeBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_InputBackground" xml:space="preserve">
+    <value>Input background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_InputBackgroundUsage" xml:space="preserve">
+    <value>inside text boxes, search fields, and dropdowns</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_InputBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Border" xml:space="preserve">
+    <value>Border</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_BorderUsage" xml:space="preserve">
+    <value>lines around controls and between panels</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Border is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_BorderSubtle" xml:space="preserve">
+    <value>Subtle border</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_BorderSubtleUsage" xml:space="preserve">
+    <value>faint dividers, such as between list rows</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_BorderSubtle is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_InputBorder" xml:space="preserve">
+    <value>Input border</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_InputBorderUsage" xml:space="preserve">
+    <value>the outline of text boxes and dropdowns</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_InputBorder is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_TextPrimary" xml:space="preserve">
+    <value>Primary text</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_TextPrimaryUsage" xml:space="preserve">
+    <value>body text — messages, list items, and labels</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_TextPrimary is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_TextSecondary" xml:space="preserve">
+    <value>Secondary text</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_TextSecondaryUsage" xml:space="preserve">
+    <value>supporting detail — timestamps, previews, and hints</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_TextSecondary is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_TextDisabled" xml:space="preserve">
+    <value>Disabled text</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_TextDisabledUsage" xml:space="preserve">
+    <value>labels on disabled buttons and unavailable options</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_TextDisabled is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_TextOnAccent" xml:space="preserve">
+    <value>Text on accent</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_TextOnAccentUsage" xml:space="preserve">
+    <value>text drawn on top of the accent color, such as on a selected button</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_TextOnAccent is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Accent" xml:space="preserve">
+    <value>Accent</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_AccentUsage" xml:space="preserve">
+    <value>primary highlights — default buttons and the unread marker</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Accent is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_AccentSubtle" xml:space="preserve">
+    <value>Subtle accent</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_AccentSubtleUsage" xml:space="preserve">
+    <value>soft accent fills, such as hover backgrounds</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_AccentSubtle is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Hyperlink" xml:space="preserve">
+    <value>Hyperlink</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_HyperlinkUsage" xml:space="preserve">
+    <value>clickable links in messages and text</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Hyperlink is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionBackground" xml:space="preserve">
+    <value>Selection background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionBackgroundUsage" xml:space="preserve">
+    <value>the highlighted background of the selected list or tree item</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_SelectionBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionText" xml:space="preserve">
+    <value>Selection text</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionTextUsage" xml:space="preserve">
+    <value>text of the selected item, over the selection background</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_SelectionText is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionInactive" xml:space="preserve">
+    <value>Inactive selection</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SelectionInactiveUsage" xml:space="preserve">
+    <value>the selected item when its list does not have keyboard focus</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_SelectionInactive is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_FocusIndicator" xml:space="preserve">
+    <value>Focus outline</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_FocusIndicatorUsage" xml:space="preserve">
+    <value>the keyboard focus rectangle around the focused control</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_FocusIndicator is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_ErrorUsage" xml:space="preserve">
+    <value>error text and icons</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Error is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_ErrorBackground" xml:space="preserve">
+    <value>Error background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_ErrorBackgroundUsage" xml:space="preserve">
+    <value>the fill behind error messages</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_ErrorBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Warning" xml:space="preserve">
+    <value>Warning</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_WarningUsage" xml:space="preserve">
+    <value>warning text and icons</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Warning is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_WarningBackground" xml:space="preserve">
+    <value>Warning background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_WarningBackgroundUsage" xml:space="preserve">
+    <value>the fill behind warnings</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_WarningBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Success" xml:space="preserve">
+    <value>Success</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SuccessUsage" xml:space="preserve">
+    <value>success text and confirmations</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Success is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_SuccessBackground" xml:space="preserve">
+    <value>Success background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_SuccessBackgroundUsage" xml:space="preserve">
+    <value>the fill behind success messages</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_SuccessBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_Info" xml:space="preserve">
+    <value>Information</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_InfoUsage" xml:space="preserve">
+    <value>informational text and icons</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_Info is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_InfoBackground" xml:space="preserve">
+    <value>Information background</value>
+    <comment>Theme Manager, Theme description: the name of one of the theme's colors, at the start of a ThemeDescriber_TokenLine.</comment>
+  </data>
+  <data name="ThemeDescriber_InfoBackgroundUsage" xml:space="preserve">
+    <value>the fill behind informational messages</value>
+    <comment>Theme Manager, Theme description: where the color ThemeDescriber_InfoBackground is used, at the end of a ThemeDescriber_TokenLine. Lower case, no full stop.</comment>
+  </data>
+  <data name="ThemeDescriber_White" xml:space="preserve">
+    <value>white</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Black" xml:space="preserve">
+    <value>black</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_OffWhite" xml:space="preserve">
+    <value>off-white</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color: nearly white.</comment>
+  </data>
+  <data name="ThemeDescriber_Gray" xml:space="preserve">
+    <value>gray</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Warm" xml:space="preserve">
+    <value>warm</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A tinge: a gray or white leaning to red or yellow.</comment>
+  </data>
+  <data name="ThemeDescriber_Cool" xml:space="preserve">
+    <value>cool</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A tinge: a gray or white leaning to blue.</comment>
+  </data>
+  <data name="ThemeDescriber_VeryDark" xml:space="preserve">
+    <value>very dark</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A lightness.</comment>
+  </data>
+  <data name="ThemeDescriber_Dark" xml:space="preserve">
+    <value>dark</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A lightness.</comment>
+  </data>
+  <data name="ThemeDescriber_Medium" xml:space="preserve">
+    <value>medium</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A lightness.</comment>
+  </data>
+  <data name="ThemeDescriber_Light" xml:space="preserve">
+    <value>light</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A lightness.</comment>
+  </data>
+  <data name="ThemeDescriber_Pale" xml:space="preserve">
+    <value>pale</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A lightness: lighter than light.</comment>
+  </data>
+  <data name="ThemeDescriber_Muted" xml:space="preserve">
+    <value>muted</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A strength: grayish, not much color.</comment>
+  </data>
+  <data name="ThemeDescriber_Vivid" xml:space="preserve">
+    <value>vivid</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A strength: strong, bright color.</comment>
+  </data>
+  <data name="ThemeDescriber_Red" xml:space="preserve">
+    <value>red</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Orange" xml:space="preserve">
+    <value>orange</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Yellow" xml:space="preserve">
+    <value>yellow</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_YellowGreen" xml:space="preserve">
+    <value>yellow-green</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Green" xml:space="preserve">
+    <value>green</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Teal" xml:space="preserve">
+    <value>teal</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Cyan" xml:space="preserve">
+    <value>cyan</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Blue" xml:space="preserve">
+    <value>blue</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Indigo" xml:space="preserve">
+    <value>indigo</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Purple" xml:space="preserve">
+    <value>purple</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Magenta" xml:space="preserve">
+    <value>magenta</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ThemeDescriber_Pink" xml:space="preserve">
+    <value>pink</value>
+    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color.</comment>
+  </data>
+  <data name="ViewManager_Title" xml:space="preserve">
+    <value>View Manager</value>
+    <comment>View Manager window (Manage Views): the window title, and its screen reader name.</comment>
+  </data>
+  <data name="ViewManager_SaveViewTitle" xml:space="preserve">
+    <value>Save View</value>
+    <comment>The View Manager window's title when it is opened by Save View to make a new view.</comment>
+  </data>
+  <data name="ViewManager_CurrentState" xml:space="preserve">
+    <value>Current state: </value>
+    <comment>View Manager window: label at the top, before a summary of the folder and options in use now. Keep the space at the end.</comment>
+  </data>
+  <data name="ViewManager_SavedViews" xml:space="preserve">
+    <value>Saved Views</value>
+    <comment>View Manager window: heading above the list of saved views.</comment>
+  </data>
+  <data name="ViewManager_SavedViewsName" xml:space="preserve">
+    <value>Saved views</value>
+    <comment>View Manager window: screen reader name of the list of saved views. Use the same words as ViewManager_SavedViews.</comment>
+  </data>
+  <data name="ViewManager_SelectOrCreate" xml:space="preserve">
+    <value>Select a view from the list, or create a new one.</value>
+    <comment>View Manager window: shown when no view is selected.</comment>
+  </data>
+  <data name="ViewManager_CreateNewView" xml:space="preserve">
+    <value>Create New View from Current State</value>
+    <comment>View Manager window: button shown when no view is selected; saves a new view of the folder and options in use now.</comment>
+  </data>
+  <data name="ViewManager_KeyboardShortcut" xml:space="preserve">
+    <value>Keyboard Shortcut</value>
+    <comment>View Manager window: heading of the selected view's shortcut, and the name of the group of the shortcut box with Set and Clear while editing.</comment>
+  </data>
+  <data name="ViewManager_SavedFolders" xml:space="preserve">
+    <value>Saved Folders</value>
+    <comment>View Manager window: heading above the folders the selected view shows.</comment>
+  </data>
+  <data name="ViewManager_SavedFoldersName" xml:space="preserve">
+    <value>Saved folders</value>
+    <comment>View Manager window: screen reader name of the text of the folders the selected view shows. Use the same words as ViewManager_SavedFolders.</comment>
+  </data>
+  <data name="ViewManager_SavedSettings" xml:space="preserve">
+    <value>Saved Settings</value>
+    <comment>View Manager window: heading above the options the selected view keeps (how messages are grouped, filtered and sorted).</comment>
+  </data>
+  <data name="ViewManager_SavedSettingsName" xml:space="preserve">
+    <value>Saved view settings</value>
+    <comment>View Manager window: screen reader name of the text of the options the selected view keeps. Its heading is ViewManager_SavedSettings.</comment>
+  </data>
+  <data name="ViewManager_ApplyView" xml:space="preserve">
+    <value>_Apply View</value>
+    <comment>View Manager window: button that opens the selected view and closes the window. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
+  </data>
+  <data name="ViewManager_ApplyViewTip" xml:space="preserve">
+    <value>Activate this view and close the dialog</value>
+    <comment>View Manager window: tooltip of Apply View.</comment>
+  </data>
+  <data name="ViewManager_Edit" xml:space="preserve">
+    <value>_Edit</value>
+    <comment>View Manager window: button that edits the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
+  </data>
+  <data name="ViewManager_EditTip" xml:space="preserve">
+    <value>Edit this view's name, shortcut, and options</value>
+    <comment>View Manager window: tooltip of Edit.</comment>
+  </data>
+  <data name="ViewManager_Delete" xml:space="preserve">
+    <value>_Delete</value>
+    <comment>View Manager window: button that deletes the selected view. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
+  </data>
+  <data name="ViewManager_DeleteTip" xml:space="preserve">
+    <value>Delete this view</value>
+    <comment>View Manager window: tooltip of Delete.</comment>
+  </data>
+  <data name="ViewManager_SaveAsNew" xml:space="preserve">
+    <value>Save As _New</value>
+    <comment>View Manager window: button that saves a new view of the folder and options in use now. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close.</comment>
+  </data>
+  <data name="ViewManager_SaveAsNewTip" xml:space="preserve">
+    <value>Create a new view from current app state</value>
+    <comment>View Manager window: tooltip of Save As New.</comment>
+  </data>
+  <data name="ViewManager_AssignedShortcutName" xml:space="preserve">
+    <value>Assigned shortcut</value>
+    <comment>View Manager window, while editing: screen reader name of the read-only box showing the view's shortcut.</comment>
+  </data>
+  <data name="ViewManager_Set" xml:space="preserve">
+    <value>_Set…</value>
+    <comment>View Manager window, while editing: button that asks for a new keyboard shortcut. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_Clear" xml:space="preserve">
+    <value>C_lear</value>
+    <comment>View Manager window, while editing: button that removes the keyboard shortcut. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_AlsoInSettings" xml:space="preserve">
+    <value>Also configurable in File → Settings → Keyboard Shortcuts.</value>
+    <comment>View Manager window, while editing: note under the shortcut. Use the words of the File menu, the Settings item and the Keyboard Shortcuts tab.</comment>
+  </data>
+  <data name="ViewManager_DayLimit" xml:space="preserve">
+    <value>Day Limit</value>
+    <comment>View Manager window, while editing: heading of the day limit options.</comment>
+  </data>
+  <data name="ViewManager_ShowAllMessages" xml:space="preserve">
+    <value>Show _all messages (no day limit)</value>
+    <comment>View Manager window, while editing: check box. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_DayLimitName" xml:space="preserve">
+    <value>Day limit — number of days of mail to show</value>
+    <comment>View Manager window, while editing: screen reader name of the box for how many days of mail the view shows. Its heading is ViewManager_DayLimit.</comment>
+  </data>
+  <data name="ViewManager_Days" xml:space="preserve">
+    <value>days</value>
+    <comment>View Manager window, while editing: the word after the day limit box.</comment>
+  </data>
+  <data name="ViewManager_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>View Manager window, while editing: heading above the view's name box.</comment>
+  </data>
+  <data name="ViewManager_ViewNameName" xml:space="preserve">
+    <value>View name</value>
+    <comment>View Manager window, while editing: screen reader name of the name box. Its heading is ViewManager_Name.</comment>
+  </data>
+  <data name="ViewManager_Save" xml:space="preserve">
+    <value>Sa_ve</value>
+    <comment>View Manager window, while editing: button that saves the changes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_SaveTip" xml:space="preserve">
+    <value>Save current app state to this view</value>
+    <comment>View Manager window: tooltip of Save.</comment>
+  </data>
+  <data name="ViewManager_Cancel" xml:space="preserve">
+    <value>Ca_ncel</value>
+    <comment>View Manager window, while editing: button that drops the changes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_SaveView" xml:space="preserve">
+    <value>Save _View</value>
+    <comment>View Manager window, when opened by Save View: button that saves the new view and closes. The underscore marks the access key, which must be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_Close" xml:space="preserve">
+    <value>_Close</value>
+    <comment>View Manager window: button that closes the window. When opened by Save View it reads Common_Cancel instead. The underscore marks the access key, which must be unique among these: Apply View, Edit, Delete, Save As New, Close. It is on screen while editing too, so it must also be unique among these: Set, Clear, Show all messages, Save, Cancel, Save View, Close.</comment>
+  </data>
+  <data name="ViewManager_FolderChangedTitle" xml:space="preserve">
+    <value>Folder Changed</value>
+    <comment>View Manager window: title of the box that asks what to do when saving a view while a different folder is open.</comment>
+  </data>
+  <data name="ViewManager_ConflictView" xml:space="preserve">
+    <value>view "{0}"</value>
+    <comment>View Manager window: what already has the key pressed, in the box that asks for a keyboard shortcut. It fills {0} in that box's "Already assigned to: {0}." {0} here is a saved view's name.</comment>
+  </data>
+  <data name="ViewManagerVm_AccountFolder" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>View Manager window, Saved Folders: one folder of the view. {0} is the account's name, {1} the folder's. Several are joined with " + ".</comment>
+  </data>
+  <data name="ViewManagerVm_NoFolders" xml:space="preserve">
+    <value>(no folders)</value>
+    <comment>View Manager window, Saved Folders: shown for a view with no folders.</comment>
+  </data>
+  <data name="ViewManagerVm_SearchResultsFor" xml:space="preserve">
+    <value>search results for '{0}'</value>
+    <comment>View Manager window: what a view of Advanced Search's results shows, to sit inside a sentence. {0} is the search. Lower case: as the Saved Folders text its first letter is made a capital.</comment>
+  </data>
+  <data name="ViewManagerVm_MailTo" xml:space="preserve">
+    <value>mail to {0}</value>
+    <comment>View Manager window: what a view of the mail sent to one person shows, to sit inside a sentence. {0} is an email address.</comment>
+  </data>
+  <data name="ViewManagerVm_MailFrom" xml:space="preserve">
+    <value>mail from {0}</value>
+    <comment>View Manager window: what a view of the mail from one person shows, to sit inside a sentence. {0} is an email address.</comment>
+  </data>
+  <data name="ViewManagerVm_AllMailFor" xml:space="preserve">
+    <value>All Mail for {0}</value>
+    <comment>View Manager window: what a view of one account's All Mail shows. {0} is the account's name.</comment>
+  </data>
+  <data name="ViewManagerVm_AllMailForOneAccount" xml:space="preserve">
+    <value>All Mail for one account</value>
+    <comment>View Manager window: what a view of one account's All Mail shows, when that account is no longer here.</comment>
+  </data>
+  <data name="ViewManagerVm_TheView" xml:space="preserve">
+    <value>the view '{0}'</value>
+    <comment>View Manager window: what a view of another saved view shows, to sit inside a sentence. {0} is that view's name.</comment>
+  </data>
+  <data name="ViewManagerVm_AnotherSavedView" xml:space="preserve">
+    <value>another saved view</value>
+    <comment>View Manager window: what a view of another saved view shows, when that view is gone.</comment>
+  </data>
+  <data name="ViewManagerVm_SeveralFolders" xml:space="preserve">
+    <value>mail from several folders</value>
+    <comment>View Manager window: what a view shows when its combined folder is unknown, to sit inside a sentence.</comment>
+  </data>
+  <data name="ViewManagerVm_LastDaysCapital_One" xml:space="preserve">
+    <value>Last {0} days</value>
+    <comment>View Manager window, Saved Settings: the view's day limit, after the grouping, filter and sort. {0} is the number of days. English says "days" for 1 too.</comment>
+  </data>
+  <data name="ViewManagerVm_LastDaysCapital_Other" xml:space="preserve">
+    <value>Last {0} days</value>
+    <comment>View Manager window, Saved Settings: the view's day limit, after the grouping, filter and sort. {0} is the number of days.</comment>
+  </data>
+  <data name="ViewManagerVm_LastDays_One" xml:space="preserve">
+    <value>last {0} days</value>
+    <comment>View Manager window: a day limit inside the Current state summary and the name suggested for a new view. {0} is the number of days. English says "days" for 1 too.</comment>
+  </data>
+  <data name="ViewManagerVm_LastDays_Other" xml:space="preserve">
+    <value>last {0} days</value>
+    <comment>View Manager window: a day limit inside the Current state summary and the name suggested for a new view. {0} is the number of days.</comment>
+  </data>
+  <data name="ViewManagerVm_AllDays" xml:space="preserve">
+    <value>all days</value>
+    <comment>View Manager window: the end of the name suggested for a new view with no day limit.</comment>
+  </data>
+  <data name="ViewManagerVm_DefaultFolderName" xml:space="preserve">
+    <value>Mail</value>
+    <comment>View Manager window: the start of the name suggested for a new view when no folder is open.</comment>
+  </data>
+  <data name="ViewManagerVm_DeleteViewQuestion" xml:space="preserve">
+    <value>Delete the view '{0}'? Its folders and messages are not deleted.</value>
+    <comment>The question Delete asks about a saved view, with Yes and No buttons, in the View Manager window and the main window's folder tree. {0} is the view's name.</comment>
+  </data>
+  <data name="ViewManagerVm_DeleteViewTitle" xml:space="preserve">
+    <value>Delete View</value>
+    <comment>Title of the box that asks ViewManagerVm_DeleteViewQuestion.</comment>
+  </data>
+  <data name="ViewManagerVm_FilterAll" xml:space="preserve">
+    <value>All</value>
+    <comment>View Manager window: a view's filter, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's filter menu.</comment>
+  </data>
+  <data name="ViewManagerVm_SortNewestFirst" xml:space="preserve">
+    <value>Newest First</value>
+    <comment>View Manager window: a view's sort order, in the Saved Settings text, the Current state summary and the name suggested for a new view. Use the words of the main window's sort menu.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictSearch" xml:space="preserve">
+    <value>This view shows {0}, so the current folder ({1}) can't be added to it, and a folder can't take the search's place.</value>
+    <comment>View Manager, Folder Changed box: the question when saving a view of a search while a folder is open. {0} is ViewManagerVm_SearchResultsFor; {1} is the open folder. ViewManagerVm_ConflictOkSaveNew and ViewManagerVm_ConflictCancel follow, each on its own line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictCombined" xml:space="preserve">
+    <value>This view shows {0}, so the current folder ({1}) can't be added to it.</value>
+    <comment>View Manager, Folder Changed box: the question when saving a view of a combined folder while another folder is open. {0} is the combined folder, such as All Inboxes; {1} is the open folder. A line per button follows. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictNotInView" xml:space="preserve">
+    <value>The current folder ({0}) is not in this view's folder list ({1}).</value>
+    <comment>View Manager, Folder Changed box: the question when saving a view while a folder it does not have is open. {0} is the open folder; {1} the view's folders, separated by commas. A line per button follows. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictOkSaveNew" xml:space="preserve">
+    <value>OK = save a new view of {0}</value>
+    <comment>View Manager, Folder Changed box: what the OK button does. {0} is the open folder. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictYesReplaceCombined" xml:space="preserve">
+    <value>Yes = replace {0} with {1}</value>
+    <comment>View Manager, Folder Changed box: what the Yes button does. {0} is the combined folder; {1} the open folder. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictNoSaveNew" xml:space="preserve">
+    <value>No  = save a new view of {0}</value>
+    <comment>View Manager, Folder Changed box: what the No button does. {0} is the open folder. The two spaces line the equals sign up with the Yes line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictYesReplace_One" xml:space="preserve">
+    <value>Yes = replace the existing folder(s) with {1}</value>
+    <comment>View Manager, Folder Changed box: what the Yes button does. {0} is how many folders the view has (not shown in English, which says "folder(s)" either way); {1} is the open folder. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictYesReplace_Other" xml:space="preserve">
+    <value>Yes = replace the existing folder(s) with {1}</value>
+    <comment>View Manager, Folder Changed box: what the Yes button does. {0} is how many folders the view has (not shown in English, which says "folder(s)" either way); {1} is the open folder. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictNoAdd_One" xml:space="preserve">
+    <value>No  = add {1} alongside the existing folder(s)</value>
+    <comment>View Manager, Folder Changed box: what the No button does. {0} is how many folders the view has (not shown in English); {1} is the open folder. The two spaces line the equals sign up with the Yes line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictNoAdd_Other" xml:space="preserve">
+    <value>No  = add {1} alongside the existing folder(s)</value>
+    <comment>View Manager, Folder Changed box: what the No button does. {0} is how many folders the view has (not shown in English); {1} is the open folder. The two spaces line the equals sign up with the Yes line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="ViewManagerVm_ConflictCancel" xml:space="preserve">
+    <value>Cancel = do nothing</value>
+    <comment>View Manager, Folder Changed box: what the Cancel button does; always the last line. Yes, No, OK and Cancel are the buttons of the box, which Windows shows in its own language.</comment>
+  </data>
+  <data name="SettingsImportedVm_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Settings Imported report: separates the names in a list, such as rule names, saved view names or file names. Keep the space after it if your language uses one.</comment>
+  </data>
+  <data name="SettingsImportedVm_AccountNotImportedNoReason" xml:space="preserve">
+    <value>{0} was not imported.</value>
+    <comment>Settings Imported report: a line for an account left out, for a reason this version of QuickMail cannot name. {0} is the account's name. Word it as SettingsImportedVm_AccountNotImported without the reason.</comment>
   </data>
 </root>

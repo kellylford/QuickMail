@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         mc:Ignorable="d"
         Title="{Binding Title}"
         Width="620" Height="560"
@@ -36,16 +37,16 @@
                  IsReadOnlyCaretVisible="True"
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"
-                 AutomationProperties.Name="Import report"/>
+                 AutomationProperties.Name="{x:Static res:Strings.SettingsImported_ReportName}"/>
 
-        <Label Grid.Row="1" Content="Accounts to _sign in:" Target="{Binding ElementName=AccountList}"
+        <Label Grid.Row="1" Content="{x:Static res:Strings.SettingsImported_AccountsToSignIn}" Target="{Binding ElementName=AccountList}"
                Padding="0" Margin="0,12,0,4"
                Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibilityConverter}}"/>
         <ListBox x:Name="AccountList"
                  Grid.Row="2"
                  ItemsSource="{Binding Rows}"
                  SelectedItem="{Binding SelectedRow}"
-                 AutomationProperties.Name="Accounts to sign in"
+                 AutomationProperties.Name="{x:Static res:Strings.SettingsImported_AccountsToSignInName}"
                  Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibilityConverter}}">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -64,11 +65,11 @@
                     Margin="0,8,0,0"
                     Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel Visibility="{Binding PasswordNeeded, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Label Content="_Password:" Target="{Binding ElementName=PasswordBox}" Padding="0" Margin="0,0,0,4"/>
-                <PasswordBox x:Name="PasswordBox" AutomationProperties.Name="Password"/>
+                <Label Content="{x:Static res:Strings.SettingsImported_Password}" Target="{Binding ElementName=PasswordBox}" Padding="0" Margin="0,0,0,4"/>
+                <PasswordBox x:Name="PasswordBox" AutomationProperties.Name="{x:Static res:Strings.SettingsImported_PasswordName}"/>
             </StackPanel>
             <Button x:Name="SignInButton"
-                    Content="Sign _In"
+                    Content="{x:Static res:Strings.SettingsImported_SignIn}"
                     Command="{Binding SignInCommand}"
                     HorizontalAlignment="Left"
                     MinWidth="100"
@@ -82,11 +83,11 @@
                     HorizontalAlignment="Right"
                     Margin="0,12,0,0">
             <Button x:Name="CopyButton"
-                    Content="_Copy Report"
+                    Content="{x:Static res:Strings.SettingsImported_CopyReport}"
                     MinWidth="110"
                     Click="Copy_Click"/>
             <Button x:Name="CloseButton"
-                    Content="Close"
+                    Content="{x:Static res:Strings.SettingsImported_Close}"
                     MinWidth="90"
                     Margin="8,0,0,0"
                     Click="Close_Click"/>
