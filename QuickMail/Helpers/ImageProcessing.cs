@@ -287,8 +287,7 @@ public static class ImageProcessing
             or System.Runtime.InteropServices.COMException;
 
     /// <summary>The file types Insert Image offers.</summary>
-    public const string OpenFileFilter =
-        "Pictures (*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff|All files (*.*)|*.*";
+    public const string OpenFilePatterns = "*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff";
 
     /// <summary>True for a file name that looks like a picture — for choosing embed over attach on drop.</summary>
     public static bool IsImageFileName(string path) =>
