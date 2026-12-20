@@ -168,6 +168,7 @@ public class LocalizedAccessKeyTests
         ["MainWindow_DeleteView"] = "folder tree context menu on a saved view; neighbors not listed",
         ["MainWindow_ClearFlagMenu"] = "Flag submenu; its flag names are user data",
         ["MainWindow_ManageFlagsMenu"] = "Flag submenu; its flag names are user data",
+        ["RecentFolderMenu_OtherFolder"] = "Move and Copy to Folder submenus; the other items are recent folder names, user data",
         // Alone in their window or menu: nothing to clash with.
         ["MessageWindow_Rules"] = "the only item on the message window's Tools menu",
         ["GoToDate_Go"] = "the Go to date window's only access key",
