@@ -134,25 +134,25 @@ public partial class AddressBookWindow : Window
         // ── Contacts tab commands ────────────────────────────────────────────
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.add", category: Strings.Commands_CategoryContacts, title: "Add Contact",
+            id: "contacts.add", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdAddContact,
             defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.BeginAddContactCommand.Execute(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && !_vm.IsEditingContact));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.edit", category: Strings.Commands_CategoryContacts, title: "Edit Contact",
+            id: "contacts.edit", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdEditContact,
             defaultKey: Key.F2, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.BeginEditContactCommand.Execute(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && _vm.CanEditContact));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.save", category: Strings.Commands_CategoryContacts, title: "Save Contact",
+            id: "contacts.save", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdSaveContact,
             defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
             execute: () => _ = _vm.SaveContactCommand.ExecuteAsync(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && _vm.IsEditingContact));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.cancelEdit", category: Strings.Commands_CategoryContacts, title: "Cancel Edit",
+            id: "contacts.cancelEdit", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdCancelEdit,
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.CancelEditCommand.Execute(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && _vm.IsEditingContact));
@@ -161,13 +161,13 @@ public partial class AddressBookWindow : Window
         // live on the contact list's context menu (Shift+F10) and in the palette, and can be
         // given a shortcut from Settings → Keyboard like any other registered command.
         _registry.Register(new CommandDefinition(
-            id: "contacts.findMailFrom", category: Strings.Commands_CategoryContacts, title: "Find Mail From Contact",
+            id: "contacts.findMailFrom", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdFindMailFrom,
             defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.FindMailFromContactCommand.Execute(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && _vm.CanFindMailForContact));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.findMailTo", category: Strings.Commands_CategoryContacts, title: "Find Mail To Contact",
+            id: "contacts.findMailTo", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdFindMailTo,
             defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.FindMailToContactCommand.Execute(null),
             isAvailable: () => MainTabs.SelectedIndex == 0 && _vm.CanFindMailForContact));
@@ -176,7 +176,7 @@ public partial class AddressBookWindow : Window
 
         // Ctrl+Shift+N: switch to Groups tab and show the name entry area in create mode.
         _registry.Register(new CommandDefinition(
-            id: "contacts.createGroup", category: Strings.Commands_CategoryContacts, title: "New Group",
+            id: "contacts.createGroup", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdNewGroup,
             defaultKey: Key.N, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             execute: () =>
             {
@@ -189,14 +189,14 @@ public partial class AddressBookWindow : Window
         // When focus is in the group-members list, Delete there removes a member
         // and the GroupMembersList_PreviewKeyDown handler takes care of it.
         _registry.Register(new CommandDefinition(
-            id: "contacts.deleteGroup", category: Strings.Commands_CategoryContacts, title: "Delete Group",
+            id: "contacts.deleteGroup", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdDeleteGroup,
             defaultKey: Key.Delete, defaultModifiers: ModifierKeys.None,
             execute: () => _vm.DeleteGroupCommand.Execute(null),
             isAvailable: () => _vm.HasSelectedGroup && GroupsList.IsKeyboardFocusWithin));
 
         // F2 / Rename: show the name entry area pre-filled with the current name.
         _registry.Register(new CommandDefinition(
-            id: "contacts.renameGroup", category: Strings.Commands_CategoryContacts, title: "Rename Group",
+            id: "contacts.renameGroup", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdRenameGroup,
             defaultKey: Key.F2, defaultModifiers: ModifierKeys.None,
             execute: () =>
             {
@@ -206,12 +206,12 @@ public partial class AddressBookWindow : Window
             isAvailable: () => _vm.HasSelectedGroup && MainTabs.SelectedIndex == 1));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.focusGroupsPane", category: Strings.Commands_CategoryContacts, title: "Focus Groups Pane",
+            id: "contacts.focusGroupsPane", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdFocusGroupsPane,
             defaultKey: Key.G, defaultModifiers: ModifierKeys.Control,
             execute: FocusGroupsPane));
 
         _registry.Register(new CommandDefinition(
-            id: "contacts.manageGroups", category: Strings.Commands_CategoryContacts, title: "Manage Groups…",
+            id: "contacts.manageGroups", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdManageGroups,
             defaultKey: Key.M, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
             execute: OpenGroupManager));
 
@@ -221,7 +221,7 @@ public partial class AddressBookWindow : Window
         // always usable. (Availability would not be consulted anyway — the palette does not
         // check it, and a Key.None command is never reached by gesture dispatch.)
         _registry.Register(new CommandDefinition(
-            id: "contacts.filterByAccount", category: Strings.Commands_CategoryContacts, title: "Filter Addresses by Account",
+            id: "contacts.filterByAccount", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdFilterByAccount,
             defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
             execute: OpenAccountFilterMenu));
 
@@ -231,7 +231,7 @@ public partial class AddressBookWindow : Window
         if (_vm.SentTo is not null)
         {
             _registry.Register(new CommandDefinition(
-                id: "contacts.showPeopleSentTo", category: Strings.Commands_CategoryContacts, title: "Show People I've Sent To",
+                id: "contacts.showPeopleSentTo", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdShowPeopleSentTo,
                 defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
                 execute: FocusSentToPane));
 
@@ -239,19 +239,19 @@ public partial class AddressBookWindow : Window
             // tab it only brings People I've Sent To up, rather than acting on a selection the user
             // cannot see.
             _registry.Register(new CommandDefinition(
-                id: "contacts.saveSentToContact", category: Strings.Commands_CategoryContacts, title: "Save Person to Contacts",
+                id: "contacts.saveSentToContact", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdSavePersonToContacts,
                 defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
                 execute: () => OnSentToTab(() => _ = _vm.SentTo!.SaveToContactsCommand.ExecuteAsync(null)),
                 isAvailable: () => MainTabs.SelectedItem == SentToTab && _vm.SentTo!.HasSelectedPerson));
 
             _registry.Register(new CommandDefinition(
-                id: "contacts.forgetSentTo", category: Strings.Commands_CategoryContacts, title: "Forget Person",
+                id: "contacts.forgetSentTo", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdForgetPerson,
                 defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
                 execute: () => OnSentToTab(() => _ = _vm.SentTo!.ForgetSelectedCommand.ExecuteAsync(null)),
                 isAvailable: () => MainTabs.SelectedItem == SentToTab && _vm.SentTo!.HasSelectedPerson));
 
             _registry.Register(new CommandDefinition(
-                id: "contacts.forgetAllSentTo", category: Strings.Commands_CategoryContacts, title: "Forget Everyone I've Sent To",
+                id: "contacts.forgetAllSentTo", category: Strings.Commands_CategoryContacts, title: Strings.AddressBook_CmdForgetEveryone,
                 defaultKey: Key.None, defaultModifiers: ModifierKeys.None,
                 execute: () => OnSentToTab(() => _ = _vm.SentTo!.ForgetAllCommand.ExecuteAsync(null))));
         }
@@ -458,11 +458,11 @@ public partial class AddressBookWindow : Window
         // can actually show results — the address book opened from Compose cannot.
         if (_vm.CanFindMailForContact)
         {
-            var fromItem = new System.Windows.Controls.MenuItem { Header = "Find mail _from this contact" };
+            var fromItem = new System.Windows.Controls.MenuItem { Header = Strings.AddressBook_FindMailFromMenu };
             fromItem.Click += (_, _) => _vm.FindMailFromContactCommand.Execute(null);
             menu.Items.Add(fromItem);
 
-            var toItem = new System.Windows.Controls.MenuItem { Header = "Find mail _to this contact" };
+            var toItem = new System.Windows.Controls.MenuItem { Header = Strings.AddressBook_FindMailToMenu };
             toItem.Click += (_, _) => _vm.FindMailToContactCommand.Execute(null);
             menu.Items.Add(toItem);
 
@@ -473,7 +473,7 @@ public partial class AddressBookWindow : Window
         {
             menu.Items.Add(new System.Windows.Controls.MenuItem
             {
-                Header = "No groups — create one on the Groups tab",
+                Header = Strings.AddressBook_NoGroupsMenu,
                 IsEnabled = false
             });
         }
@@ -481,13 +481,25 @@ public partial class AddressBookWindow : Window
         {
             foreach (var group in _vm.Groups)
             {
-                var item = new System.Windows.Controls.MenuItem { Header = $"Add to \"{group.Name}\"" };
+                var item = new System.Windows.Controls.MenuItem { Header = AddToGroupHeader(group.Name) };
                 var g = group;
                 item.Click += (_, _) => _vm.AddContactToGroupCommand.Execute(g);
                 menu.Items.Add(item);
             }
         }
     }
+
+    /// <summary>
+    /// The context menu item for adding to <paramref name="groupName"/>. A header reads an underscore
+    /// as an access key, so a group named "work_mail" would show as "workmail" and take Alt+M;
+    /// doubling it shows the name as typed.
+    /// </summary>
+    internal static string AddToGroupHeader(string groupName) =>
+        StringsHelper.Format(Strings.AddressBook_AddToGroupMenu, groupName.Replace("_", "__", StringComparison.Ordinal));
+
+    /// <summary>What Ctrl+A in the contact list announces once every contact is selected.</summary>
+    internal static string SelectedCountText(int count) =>
+        StringsHelper.Count(count, Strings.AddressBook_ContactsSelected_One, Strings.AddressBook_ContactsSelected_Other);
 
     private async void ContactList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -508,7 +520,7 @@ public partial class AddressBookWindow : Window
             e.Handled = true;
             ContactList.SelectAll();
             OnAnnouncement(
-                $"{ContactList.SelectedItems.Count} contact{(ContactList.SelectedItems.Count == 1 ? "" : "s")} selected.",
+                SelectedCountText(ContactList.SelectedItems.Count),
                 AnnouncementCategory.Result);
             return;
         }
@@ -597,7 +609,7 @@ public partial class AddressBookWindow : Window
             e.Handled = true;
             MainTabs.SelectedIndex = 0;
             SearchBox.Focus();
-            OnAnnouncement("Contacts tab", AnnouncementCategory.Status);
+            OnAnnouncement(Strings.AddressBook_ContactsTabAnnouncement, AnnouncementCategory.Status);
             return;
         }
 
@@ -705,7 +717,7 @@ public partial class AddressBookWindow : Window
             NewGroupButton.Focus();
         else
             GroupsList.Focus();
-        OnAnnouncement("Groups tab", AnnouncementCategory.Status);
+        OnAnnouncement(Strings.AddressBook_GroupsTabAnnouncement, AnnouncementCategory.Status);
     }
 
     // ── Group name entry helpers ─────────────────────────────────────────────
@@ -730,8 +742,8 @@ public partial class AddressBookWindow : Window
         NewGroupNameBox.Focus();
         OnAnnouncement(
             prefill is null
-                ? "Type a new group name and press Enter. Press Escape to cancel."
-                : $"Rename \"{prefill}\". Type a new name and press Enter. Press Escape to cancel.",
+                ? Strings.AddressBook_NewGroupHint
+                : StringsHelper.Format(Strings.AddressBook_RenameGroupHint, prefill),
             AnnouncementCategory.Hint);
     }
 
