@@ -1610,23 +1610,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetStatusAndAnnounce(text, category);
 
     /// <summary>
-    /// Says why a command can't do what was asked, in a box titled <paramref name="title"/>, as Empty
-    /// Trash's and Delete Folder's refusals are: a screen reader reads it as the box opens, whatever the
-    /// announcement settings are, so the command is never silent. The status bar takes it without
-    /// speaking. With no View to show a box, it is announced instead.
+    /// Backs the dimming of Print in the File menu and the message context menu: false when there is
+    /// no message to print, or several are selected (Print is one message). Set by the View as those
+    /// menus open, since only it can tell how many rows are selected.
     /// </summary>
-    public void Refuse(string why, string title)
-    {
-        if (InformationRequested is { } show)
-        {
-            SetStatusSilently(why);
-            show(why, title);
-        }
-        else
-        {
-            SetStatusAndAnnounce(why);
-        }
-    }
+    [ObservableProperty]
+    private bool _hasPrintTarget;
 
     [ObservableProperty]
     private string _rulesStatusText = string.Empty;
@@ -7701,9 +7690,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 // The only way Watch fails for a conversation that is not already watched: the
                 // subject normalizes to empty. An empty key would match every blank-subject message
-                // in every account, so it is refused rather than silently stored. Said in a box, as
-                // the other refusals are, so it is heard whatever the announcement settings are.
-                Refuse("Cannot watch a conversation with no subject.", "Watch Conversation");
+                // in every account, so it is refused rather than silently stored. The menu item and the
+                // palette entry show as unavailable here (HasWatchTarget); the shortcut is told why,
+                // once, as a result.
+                SetStatusAndAnnounce("Cannot watch a conversation with no subject.");
                 return;
             }
 
@@ -10350,15 +10340,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                         .ToDictionary(r => r.Account.Id, r => r.Lookup!.Folder!.FullName);
                     RemoveEmptiedTrashFromList(listed, countedFolder);
                 }
-                if (InformationRequested is { } say)
-                {
-                    SetStatusSilently(empty);
-                    say(empty, "Empty Trash");
-                }
-                else
-                {
-                    SetStatusAndAnnounce(empty);
-                }
+                // A result, said once: nothing was lost and there is nothing to decide.
+                SetStatusAndAnnounce(empty);
                 return;
             }
             // Owned, with No the default: the question can come a server round trip after the key

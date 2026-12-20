@@ -474,7 +474,9 @@ public class MouseClickInputTests
 
             OsInput.PressCtrlKey(OsInput.VK_3);
 
-            app.WaitUntil(() => app.FocusedMessage is not null, "Ctrl+3 did not put focus on a message");
+            app.WaitUntil(() => app.FocusedMessage is not null,
+                          () => "Ctrl+3 did not put focus on a message; focus is on " + app.FocusedDescription +
+                                "; " + app.MessageListState);
             var focused = app.FocusedMessage!;
             Assert.True(app.SelectedMessageIs(focused), "focus is on a message that is not the selected one.");
             app.Settle();
@@ -489,23 +491,32 @@ public class MouseClickInputTests
     public void CtrlThreeAfterOpeningAMessagePutsFocusBackOnIt()
     {
         // With a message opened by a click, Ctrl+0 and then Ctrl+3: focus goes back to that row and
-        // stays. A run of this once saw focus leave the row after reaching it; where it went is now
-        // read at the point of failure.
+        // stays. Pressed while the body was still loading, the open's own focus could take focus
+        // after Ctrl+3 (a race on main, part of the message-focus design, #1175), so the keys wait
+        // for the body to finish.
         Run(app =>
         {
+            var rendered = app.BodiesRendered;
             app.ClickMessageRow(app.Messages[2]);
             app.WaitUntil(() => app.IsMessageOpen, "the first click did not open a message");
+            // The body finishes loading and its focus loop ends before Ctrl+0, so nothing from opening
+            // the message is still running when the keys are pressed.
+            app.WaitUntil(() => app.BodiesRendered > rendered && !app.IsOpeningMessageBody,
+                          () => $"setup: the message body did not finish loading (rendered {app.BodiesRendered - rendered}, " +
+                                $"focus loop running {app.IsOpeningMessageBody})", seconds: 15);
             app.Settle();
             Assert.False(app.IsTabStripShown, "setup: the tab strip is showing, where Ctrl+3 picks a tab instead.");
 
             OsInput.PressCtrlKey(OsInput.VK_0);
             app.WaitUntil(() => app.FocusedMessage is null && app.FocusedDescription != "nothing",
-                          "setup: Ctrl+0 did not move focus out of the message list");
+                          () => "setup: Ctrl+0 did not move focus out of the message list; focus is on " + app.FocusedDescription);
             app.Settle();
 
             OsInput.PressCtrlKey(OsInput.VK_3);
 
-            app.WaitUntil(() => app.FocusedMessage == app.Messages[2], "Ctrl+3 did not put focus on the open message");
+            app.WaitUntil(() => app.FocusedMessage == app.Messages[2],
+                          () => "Ctrl+3 did not put focus on the open message; focus is on " + app.FocusedDescription +
+                                "; " + app.MessageListState);
             for (var i = 0; i < 5; i++)
             {
                 app.Settle();
@@ -939,6 +950,7 @@ public class MouseClickInputTests
                 new StubOAuthService(), registry, new StubContactService(), config, Store,
                 new StubViewService(), new StubRuleService(), new StubTemplateService(),
                 new StubFeatureGate());
+            _window.MessageBodyRendered += () => _bodiesRendered++;
 
             // Topmost so nothing can sit between the pointer and the row it is aiming at. Positioned
             // rather than centred so the whole window is on the primary monitor whatever else is
@@ -1062,9 +1074,15 @@ public class MouseClickInputTests
         /// Waits until <paramref name="done"/> holds. The click handlers are async void, so the work
         /// they start finishes on later turns of the window's loop - there is nothing to await.
         /// </summary>
-        public void WaitUntil(Func<bool> done, string what)
+        public void WaitUntil(Func<bool> done, string what) => WaitUntil(done, () => what);
+
+        /// <summary>
+        /// As <see cref="WaitUntil(Func{bool}, string)"/>, with the failure message built when it fails,
+        /// so it says where things stood then rather than before the wait.
+        /// </summary>
+        public void WaitUntil(Func<bool> done, Func<string> what, int seconds = 5)
         {
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(seconds);
             while (DateTime.UtcNow < deadline)
             {
                 Idle();
@@ -1077,7 +1095,11 @@ public class MouseClickInputTests
             var seen = "unknown";
             try { seen = InputSeen; }
             catch (Exception ex) { seen = "could not be read: " + ex.GetType().Name; }
-            Assert.True(done(), $"{what} (waited 5s; the window saw {seen}).");
+            if (done()) return;
+            string message;
+            try { message = what(); }
+            catch (Exception ex) { message = "(the failure message could not be read: " + ex.GetType().Name + ")"; }
+            Assert.Fail($"{message} (waited {seconds}s; the window saw {seen}).");
         }
 
         // -- What the tests assert on -----------------------------------------
@@ -1123,6 +1145,14 @@ public class MouseClickInputTests
         });
 
         public bool IsMessageOpen => On(() => _vm.IsMessageOpen);
+
+        private int _bodiesRendered;
+
+        /// <summary>How many message bodies have finished loading in the reading pane so far.</summary>
+        public int BodiesRendered => On(() => _bodiesRendered);
+
+        /// <summary>True while the open message's focus loop is still running (MessageBodyFocus).</summary>
+        public bool IsOpeningMessageBody => On(() => _window.IsOpeningMessageBody);
 
         /// <summary>
         /// The loaded message detail, compared by reference. Opening a message replaces it with a

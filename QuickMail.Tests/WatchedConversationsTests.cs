@@ -458,20 +458,23 @@ public class WatchedConversationsTests
         Assert.True(shown.IsWatched);
     }
     [Fact]
-    public void ARefusedWatchIsSaidInABoxAndNotAnnounced()
+    public void ARefusedWatchIsSaidOnceAsAResultAndShowsNoBox()
     {
-        // Refusals show a box, as Empty Trash's do, so they are heard whatever the announcement
-        // settings are; the status bar takes the text without speaking it.
+        // Announcements are the default: nothing was lost and there is nothing to decide. The menu
+        // item and the palette entry show as unavailable here; the shortcut is told why, once.
         var (vm, watch, _) = MakeVm();
         var shown = new List<(string Message, string Title)>();
         vm.InformationRequested = (message, title) => shown.Add((message, title));
         var announced = StatusAnnouncementRecorder.Watch(vm);
+        vm.WatchTargetSubject = "Re:";
+        Assert.False(vm.HasWatchTarget);
 
         vm.ToggleWatchConversationFor("Re:");
 
         Assert.Empty(watch.GetAll());
-        Assert.Equal([("Cannot watch a conversation with no subject.", "Watch Conversation")], shown);
+        Assert.Empty(shown);
         Assert.Equal("Cannot watch a conversation with no subject.", vm.StatusText);
-        Assert.DoesNotContain(announced.Announced, a => a.Category != AnnouncementCategory.Silent);
+        Assert.Equal([("Cannot watch a conversation with no subject.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
     }
 }

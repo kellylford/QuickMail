@@ -97,38 +97,40 @@ public class ListRowFocusTests
     [StaFact]
     public void TheWaitCoversOnePassOnly()
     {
+        // Focus stays on First throughout, so only the one-pass limit can stop the second pass.
         using var f = new Fixture();
-        ListRowFocus.FocusRow(f.List, (object)"bravo");
+        for (var i = 0; i < 200; i++) f.List.Items.Add("row " + i);
+        ListRowFocus.FocusRow(f.List, (object)"row 150");
         Drain();
-        // The first pass makes rows, but the user has moved on, so the wait ends there...
-        Assert.True(f.Second.Focus(), "setup: the second text box would not take focus.");
+
+        // The first pass: the list is shown at its top, which makes its first rows but not row 150.
         f.List.Visibility = Visibility.Visible;
         f.List.UpdateLayout();
-        PumpFor(TimeSpan.FromMilliseconds(200));
-        // ...and focus coming back to where it was does not revive it at the next pass.
-        Assert.True(f.First.Focus(), "setup: the first text box would not take focus again.");
-        f.List.Items.Add("delta");
-        f.List.Items.Refresh();
+        PumpFor(TimeSpan.FromMilliseconds(300));
+        Assert.Null(f.List.ItemContainerGenerator.ContainerFromItem("row 150"));
+        Assert.True(f.List.ItemContainerGenerator.ContainerFromItem("row 0") is ListBoxItem,
+                    "setup: the first pass made no rows.");
+        Assert.True(f.First.IsKeyboardFocused,
+                    "a pass without the row moved focus; it is on " + Keyboard.FocusedElement);
+
+        // A second pass, well within RowWait and with focus still where it was, makes row 150.
+        f.List.ScrollIntoView("row 150");
         f.List.UpdateLayout();
         PumpFor(TimeSpan.FromMilliseconds(300));
+        Assert.True(f.List.ItemContainerGenerator.ContainerFromItem("row 150") is ListBoxItem,
+                    "setup: the second pass did not make row 150.");
 
         Assert.True(f.First.IsKeyboardFocused,
-                    "a later pass of the list pulled focus to the row; focus is on " + Keyboard.FocusedElement);
+                    "the second pass moved focus to the row; focus is on " + Keyboard.FocusedElement);
     }
 
     [StaFact]
     public void ARowAskedForBehindAModalDialogIsNotFocusedLaterByTheList()
     {
-        // The row exists, but a modal dialog is up. Whatever Focus() does then, nothing is left
-        // waiting: the list making its rows again after the dialog has gone moves nothing.
+        // The row has no container yet, so the call waits; a modal dialog is up when it is made. After
+        // the dialog has gone, the list making its rows moves nothing: focus is not where it was when
+        // the row was asked for.
         using var f = new Fixture();
-        f.List.Visibility = Visibility.Visible;
-        f.List.UpdateLayout();
-        Assert.True(f.First.Focus(), "setup: the first text box would not take focus.");
-        Drain();
-
-        bool? rowTookFocus = null;
-        object? focusedInDialog = null;
         var dialog = new Window
         {
             Width = 200, Height = 100, WindowStyle = WindowStyle.None, ShowInTaskbar = false,
@@ -136,23 +138,19 @@ public class ListRowFocusTests
         };
         dialog.ContentRendered += (_, _) => dialog.Dispatcher.InvokeAsync(() =>
         {
-            var row = f.List.ItemContainerGenerator.ContainerFromItem("bravo") as ListBoxItem;
-            rowTookFocus = row?.Focus();
-            focusedInDialog = Keyboard.FocusedElement;
+            Assert.Null(f.List.ItemContainerGenerator.ContainerFromItem("charlie"));
             ListRowFocus.FocusRow(f.List, (object)"charlie");
             dialog.Close();
         }, DispatcherPriority.Background);
         dialog.ShowDialog();
         PumpFor(TimeSpan.FromMilliseconds(300));
         var afterDialog = Keyboard.FocusedElement;
-        TestContext.Current.TestOutputHelper?.WriteLine(
-            $"Behind a modal dialog: row.Focus() returned {rowTookFocus}; focus then on {focusedInDialog}; " +
-            $"after the dialog closed, focus on {afterDialog}.");
 
-        // A row added makes the list generate again, without replacing the rows it has.
-        f.List.Items.Add("delta");
+        f.List.Visibility = Visibility.Visible;
         f.List.UpdateLayout();
         PumpFor(TimeSpan.FromMilliseconds(300));
+        Assert.True(f.List.ItemContainerGenerator.ContainerFromItem("charlie") is ListBoxItem,
+                    "setup: the list did not make the row.");
 
         Assert.Same(afterDialog, Keyboard.FocusedElement);
     }

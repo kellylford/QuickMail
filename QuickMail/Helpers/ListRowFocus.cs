@@ -117,8 +117,8 @@ internal static class ListRowFocus
     /// <summary>
     /// Puts focus on <paramref name="item"/>'s row. The lists virtualize, so a row out of sight has no
     /// container: it is scrolled into view first, and if it still has none, focus goes to it when the
-    /// list next makes its rows, if <paramref name="stillWanted"/> still says so then, and that pass
-    /// comes within <see cref="RowWait"/>. A row that exists but will not take focus (the window is
+    /// list next makes its rows, if that pass makes it, <paramref name="stillWanted"/> still says so
+    /// then, and it all comes within <see cref="RowWait"/>. A row that exists but will not take focus (the window is
     /// behind a modal box, say) is not waited for.
     /// </summary>
     internal static void FocusRow(ListBox list, object item, Func<bool> stillWanted)
@@ -153,6 +153,10 @@ internal static class ListRowFocus
     private static void WaitForOnePass(ListBox list, object item, Func<bool> stillWanted)
     {
         var generator = list.ItemContainerGenerator;
+        // The timer drops the subscription, but a busy UI thread can run its tick late, or run a pass
+        // and its queued focus after the deadline. The clock is what decides.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        bool InTime() => clock.Elapsed < RowWait;
         var timer = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RowWait };
 
         void Stop()
@@ -166,14 +170,14 @@ internal static class ListRowFocus
 
         void OnStatusChanged(object? s, EventArgs e)
         {
-            if (!stillWanted()) { Stop(); return; }
+            if (!InTime() || !stillWanted()) { Stop(); return; }
             if (generator.Status != GeneratorStatus.ContainersGenerated) return;
             Stop();
             list.Dispatcher.InvokeAsync(() =>
             {
-                if (!stillWanted()) return;
+                if (!InTime() || !stillWanted()) return;
+                // The pass did not make this row: the wait ends, and focus stays where it is.
                 if (generator.ContainerFromItem(item) is ListBoxItem late) late.Focus();
-                else if (!list.IsKeyboardFocusWithin) list.Focus();
             }, DispatcherPriority.Input);
         }
 

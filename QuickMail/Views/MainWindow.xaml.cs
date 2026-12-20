@@ -1864,7 +1864,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             id: "mail.print", category: "Mail", title: "Print…",
             execute: async () => await PrintSelectedMessageAsync(),
             defaultKey: Key.P, defaultModifiers: ModifierKeys.Control,
-            isAvailable: CanActOnSelectionOutsideCalendar));
+            isAvailable: CanPrint));
 
         // ── Calendar list commands (T/Enter while the calendar list has focus) ──
         // F5 is not registered separately here: MainViewModel.RefreshAsync (mail.refresh)
@@ -2927,7 +2927,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     {
         if (FolderList.Items.Count == 0)
         {
-            _vm.StatusText = "Folders are still loading.";
+            Report("Folders are still loading.");
             return;
         }
 
@@ -2951,11 +2951,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     private async void OpenFolderPicker()
     {
-        if (_vm.CachedFolders.Count == 0)
-        {
-            _vm.StatusText = "Folders are still loading.";
-            return;
-        }
+        if (!FoldersAreReady()) return;
         var acctMailFolders = _vm.Accounts
             .Where(a => _vm.CachedFolders.ContainsKey(a.Id))
             .ToDictionary(a => a.Id, a => MainViewModel.CreateAccountMailVirtualFolder(a));
@@ -3488,6 +3484,14 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     /// calendar sets it again while the calendar is still the view.
     /// </summary>
     private bool CanActOnSelectionOutsideCalendar() => _vm.CanActOnSelection() && !CalendarHasFocus;
+
+    /// <summary>Print is one message: a group header's newest, or a selection of one.</summary>
+    private bool HasOnePrintTarget() => SelectedGroupTarget() is not null || GetSelectedMessages().Count <= 1;
+
+    private bool CanPrint() => CanActOnSelectionOutsideCalendar() && HasOnePrintTarget();
+
+    /// <summary>Recomputes what the menus' Print item shows as available, as a menu opens.</summary>
+    private void RefreshPrintTarget() => _vm.HasPrintTarget = _vm.HasMessageTarget && HasOnePrintTarget();
 
     /// <summary>New selection loaded into the Details pane: start reading from the first line.</summary>
     private void CalendarDetails_TextChanged(object sender, TextChangedEventArgs e)
@@ -4912,6 +4916,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     /// <summary>The render whose open focus loop is running, if any (#959 review); see <see cref="MessageOpenFocusGate"/>.</summary>
     private readonly MessageOpenFocusGate _openFocus = new();
+
+    /// <summary>For tests: true while the open message's focus loop is still running.</summary>
+    internal bool IsOpeningMessageBody => _openFocus.IsRunning(_messageBodyRenderVersion);
 
     /// <summary>
     /// True while keyboard focus is on the message body or its host. A null focused element counts:
@@ -7884,7 +7891,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
 
     // Status bar and one announcement, as a Result: setting StatusText as well as announcing said it
     // twice, since a StatusText change is spoken too (#1365).
-    internal void Report(string message) => _vm.ReportResult(message);
+    private void Report(string message) => _vm.ReportResult(message);
 
     private async void FolderContextMenu_MoveFolder_Click(object sender, RoutedEventArgs e)
     {
@@ -9396,7 +9403,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // action answers — see TargetMessage), else the selection, if it is one message.
         if (SelectedGroupTarget() is null && GetSelectedMessages().Count > 1)
         {
-            _vm.Refuse("Print works on one message at a time. Select a single message.", "Print");
+            Report("Print works on one message at a time. Select a single message.");
             return;
         }
         await _vm.PrintMessageAsync(TargetMessage() ?? GetSelectedMessages().FirstOrDefault(), SaveUi);
@@ -9416,7 +9423,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             await _vm.SaveAttachmentsOfMessagesAsync(messages);
         }, DispatcherPriority.Input).Task.Unwrap();
 
-    private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _vm.RefreshMessageTarget();
+    private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        _vm.RefreshMessageTarget();
+        RefreshPrintTarget();
+    }
 
     private async void MessageContextMenu_MoveToFolder_Click(object sender, RoutedEventArgs e)
         => await MoveMessageToFolderAsync(null);
@@ -9574,22 +9585,22 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             }
             else if (dialog.WindowState == WindowState.Minimized)
             {
-                dialog.WindowState = WindowState.Normal;
+                WindowForeground.RestoreFromMinimized(dialog);
                 dialog.Activate();
             }
         }
         // The dialog restored on its own (Alt+Tab or the taskbar to it after Win+M): this window comes
-        // back with it, as an owner would.
+        // back with it, as an owner would, in the state it had (a maximized window comes back maximized).
         void FollowDialogState(object? s, EventArgs e)
         {
-            if (dialog.WindowState != WindowState.Minimized && WindowState == WindowState.Minimized)
-                WindowState = WindowState.Normal;
+            if (dialog.WindowState != WindowState.Minimized)
+                WindowForeground.RestoreFromMinimized(this);
         }
         void SendActivationToDialog(object? s, EventArgs e) =>
             Dispatcher.InvokeAsync(() =>
             {
                 if (!ReferenceEquals(_viewManagerWindow, dialog) || !dialog.IsVisible) return;
-                if (dialog.WindowState == WindowState.Minimized) dialog.WindowState = WindowState.Normal;
+                WindowForeground.RestoreFromMinimized(dialog);
                 dialog.Activate();
             }, DispatcherPriority.Input);
         _viewManagerWindow = dialog;

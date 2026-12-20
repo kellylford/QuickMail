@@ -483,6 +483,9 @@ public class ViewManagerUnownedDialogSourceTests
         Assert.DoesNotContain("Owner =", body);
         Assert.Contains("PlaceOverThisWindow(dialog);", body);
         Assert.Contains("dialog.StateChanged += FollowDialogState;", body);
-        Assert.Contains("if (dialog.WindowState == WindowState.Minimized) dialog.WindowState = WindowState.Normal;", body);
+        Assert.Contains("WindowForeground.RestoreFromMinimized(dialog);", body);
+        // The main window comes back in the state it had, maximized included, not as Normal.
+        Assert.Contains("WindowForeground.RestoreFromMinimized(this);", body);
+        Assert.DoesNotContain("WindowState = WindowState.Normal", body);
     }
 }

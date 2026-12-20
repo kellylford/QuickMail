@@ -285,7 +285,17 @@
             <MenuItem Header="_Print…"
                       sc:CommandShortcut.Id="mail.print"
                       AutomationProperties.Name="Print"
-                      Click="MenuPrint_Click"/>
+                      Click="MenuPrint_Click">
+                <MenuItem.Style>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasPrintTarget}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </MenuItem.Style>
+            </MenuItem>
             <Separator/>
             <MenuItem Header="_Delete"
                       AutomationProperties.Name="Delete"
@@ -520,7 +530,7 @@
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMessageTarget}" Value="False">
+                                <DataTrigger Binding="{Binding HasPrintTarget}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
                                 </DataTrigger>
                             </Style.Triggers>
