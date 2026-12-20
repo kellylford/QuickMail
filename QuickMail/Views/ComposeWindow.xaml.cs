@@ -121,7 +121,11 @@ public partial class ComposeWindow : Window
 
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText))
+            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText)
+                // A save that fails while File, Exit closes this window is reported by the box that
+                // says the exit stopped, which carries the same text; announcing it too says it twice.
+                && !(_closingForExit && vm.LastSaveOutcome == DraftSaveOutcome.Failed
+                     && vm.StatusCategory == AnnouncementCategory.Result))
                 // The VM classifies its own status text: progress as Status, the outcome of a
                 // command as Result. An outcome also interrupts, because "Send failed" arriving
                 // behind a queued "Sending…" is heard after the user has already moved on. (#396)
@@ -224,6 +228,7 @@ public partial class ComposeWindow : Window
         CommandManager.AddPreviewExecutedHandler(RichBodyBox, RichBodyBox_PreviewExecuted);
         DataObject.AddCopyingHandler(RichBodyBox, RichBodyBox_Copying);
         Closing += OnWindowClosing;
+        ShowExitStopped = text => SafeModal.MessageBox(this, text, "Exit", MessageBoxButton.OK, MessageBoxImage.Warning);
         ConfirmSaveOnClose = () =>
         {
             var r = MessageBox.Show(this,
@@ -308,6 +313,23 @@ public partial class ComposeWindow : Window
     /// Set to null in headless/test contexts to skip the dialog and discard.
     /// </summary>
     internal Func<Task<bool?>>? ConfirmSaveOnClose { get; set; }
+
+    /// <summary>
+    /// Tells the user an exit stopped because this message could not be saved (#1323): a message box
+    /// owned by this window. Replaced in tests.
+    /// </summary>
+    internal Action<string> ShowExitStopped { get; set; }
+
+    /// <summary>The text of the box <see cref="ShowExitStopped"/> shows, given why the save failed.</summary>
+    internal static string ExitStoppedMessage(string? reason) =>
+        string.IsNullOrWhiteSpace(reason)
+            ? "This message could not be saved, so QuickMail is still open."
+            : $"This message could not be saved, so QuickMail is still open.{Environment.NewLine}{Environment.NewLine}{reason}";
+
+    /// <summary>True while File, Exit is closing this window (<see cref="CloseForExitAsync"/>).</summary>
+    private bool _closingForExit;
+    /// <summary>True when the Yes save asked for during that close failed.</summary>
+    private bool _exitSaveFailed;
 
     // ── Autocomplete ─────────────────────────────────────────────────────────
 
@@ -539,6 +561,7 @@ public partial class ComposeWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _windowClosed = true;
         _vm.CommitTypedAddressesRequested -= CommitAllAddressInputs;
         // Belt-and-suspenders: OnWindowClosing already closed the Spelling
         // dialog silently, but close paths that bypass it must not leave the
@@ -552,8 +575,91 @@ public partial class ComposeWindow : Window
         base.OnClosed(e);
     }
 
+    /// <summary>True while "Save Draft?" is up or the save it asked for is running.</summary>
+    private bool _closeDecisionPending;
+    private bool _windowClosed;
+
+    /// <summary>Raised when a close was asked for and the window stays open: Cancel, or a save that failed.</summary>
+    internal event Action? CloseAbandoned;
+
+    /// <summary>
+    /// Completes when the draft clean-up this window's close started has finished (#1349): see
+    /// <see cref="ComposeViewModel.PendingCloseWork"/>. Each read waits for what is running then.
+    /// </summary>
+    internal Task PendingCloseWork => _vm.PendingCloseWork;
+
+    /// <summary>True once No discarded this window's auto-saved copies, so exit's wait is removing them.</summary>
+    internal bool DraftsDiscarded => _vm.DraftsDiscarded;
+
+    /// <summary>
+    /// Closes this window for File, Exit (#1323), asking "Save Draft?" as any close does, and
+    /// completes once the window has closed (true) or the user kept it open (false). Exit waits on
+    /// this before shutting the app down. Shutting down closes every window with its Cancel ignored,
+    /// so a close-time save still running then went on to call Close on a window already closing:
+    /// the "unexpected error", and then the question again.
+    /// </summary>
+    internal Task<bool> CloseForExitAsync()
+    {
+        if (_windowClosed) return Task.FromResult(true);
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnClosedForExit(object? s, EventArgs e) => done.TrySetResult(true);
+        void OnAbandoned() => done.TrySetResult(false);
+        Closed += OnClosedForExit;
+        CloseAbandoned += OnAbandoned;
+        _closingForExit = true;
+        _exitSaveFailed = false;
+        try
+        {
+            // With several messages open, the question is asked over the one it is about.
+            // A minimized one is restored first, so the question is not asked over nothing.
+            if (IsVisible)
+            {
+                if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this);
+                Activate();
+            }
+            Close();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Already closing on some other path; that close finishes the job.
+            LogService.Log("Compose: closing for exit while already closing", ex);
+        }
+        // A close that neither finished nor is waiting on a question or a save kept the window open.
+        if (!_windowClosed && !_closeDecisionPending) done.TrySetResult(false);
+        return Unhook(done.Task);
+
+        async Task<bool> Unhook(Task<bool> result)
+        {
+            try
+            {
+                var closed = await result;
+                // After the Closing handler has returned (the result completes asynchronously), so the
+                // box is not shown from inside a close. The box carries the reason the status line
+                // would have announced.
+                if (!closed && _exitSaveFailed && !_windowClosed)
+                    ShowExitStopped(ExitStoppedMessage(_vm.StatusText));
+                return closed;
+            }
+            finally
+            {
+                Closed -= OnClosedForExit;
+                CloseAbandoned -= OnAbandoned;
+                _closingForExit = false;
+                _exitSaveFailed = false;
+            }
+        }
+    }
+
     private async void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        // A second close while the question or its save is under way (shutdown closes every window,
+        // the main window closes its compose windows) must not ask again: the first answer stands.
+        if (_closeDecisionPending)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         _vm.CancelAutoSave();
         _previewWindow?.Close();
         CloseSpellCheckDialogSilently();
@@ -566,39 +672,96 @@ public partial class ComposeWindow : Window
         var typing = ToBox.HasPendingAddress || CcBox.HasPendingAddress || BccBox.HasPendingAddress;
 
         // If the message was sent, or nothing was edited or typed, let the window close freely.
+        // Whatever auto-save wrote is the message as it stands, so it becomes the draft (#1349).
         if (_vm.IsSent || (!_vm.IsDirty && !typing))
-            return;
-
-        // Prevent the window from closing until the user decides.
-        e.Cancel = true;
-
-        // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
-        // The question takes focus out of this window, which leaves an address box's typed text as
-        // it is, so Cancel comes back to it as typed (#1305).
-        var confirm = ConfirmSaveOnClose;
-        var decision = confirm != null ? await confirm() : false;
-
-        if (decision == null)
-            return; // cancelled — keep window open
-
-        if (decision == false)
         {
-            Closing -= OnWindowClosing;
-            e.Cancel = false;
+            if (!_vm.IsSent) _vm.KeepAutoSavedCopy();
             return;
         }
 
-        // decision == true: save the draft first, with what was being typed in the address boxes.
-        CommitAllAddressInputs();
-        await _vm.SaveDraftCommand.ExecuteAsync(null);
-        // Only when neither the server nor the local Outbox took the draft does the window stay open
-        // (--online mode, or SQLite itself is broken). Deciding this by string-matching "failed" in
-        // the status text missed "No Drafts folder found" and discarded the message (#637).
-        if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
-            return;
+        // Prevent the window from closing until the user decides.
+        e.Cancel = true;
+        _closeDecisionPending = true;
+        try
+        {
+            // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
+            // The question takes focus out of this window, which leaves an address box's typed text as
+            // it is, so Cancel comes back to it as typed (#1305).
+            var confirm = ConfirmSaveOnClose;
+            var asking = confirm != null ? confirm() : Task.FromResult<bool?>(false);
+            // The real question is a synchronous message box, so the answer is usually here before
+            // this handler returns; Closing can then simply be let through.
+            var inHandler = asking.IsCompleted;
+            var decision = await asking;
 
+            if (decision == null)
+            {
+                _closeDecisionPending = false;
+                _vm.ResumeAutoSave();
+                CloseAbandoned?.Invoke();
+                return; // cancelled — keep window open
+            }
+
+            if (decision == false)
+            {
+                // No: what auto-save wrote goes too, as in Outlook (#1349). The removal runs on after
+                // the window has closed; File, Exit waits for it.
+                _vm.DiscardAutoSavedCopy();
+                _closeDecisionPending = false;
+                CloseNow(e, inHandler);
+                return;
+            }
+
+            // decision == true: save the draft first, with what was being typed in the address boxes.
+            CommitAllAddressInputs();
+            var saving = _vm.SaveDraftCommand.ExecuteAsync(null);
+            inHandler &= saving.IsCompleted;
+            await saving;
+            _closeDecisionPending = false;
+            // Only when neither the server nor the local Outbox took the draft does the window stay open
+            // (--online mode, or SQLite itself is broken). Deciding this by string-matching "failed" in
+            // the status text missed "No Drafts folder found" and discarded the message (#637).
+            if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
+            {
+                if (_closingForExit) _exitSaveFailed = true;
+                _vm.ResumeAutoSave();
+                CloseAbandoned?.Invoke();
+                return;
+            }
+            // Saved: the copy just written is the message, and a hung auto-save landing later goes (#1349).
+            _vm.KeepAutoSavedCopy();
+            CloseNow(e, inHandler);
+        }
+        catch
+        {
+            _closeDecisionPending = false;
+            _vm.ResumeAutoSave();
+            CloseAbandoned?.Invoke();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Lets the close go ahead once "Save Draft?" has been answered. While the Closing handler is
+    /// still running (the question is a synchronous box, so No answers within it) un-cancelling is
+    /// enough. After an await the handler has long returned, and the window is closed afresh, unless
+    /// it closed meanwhile (the app shutting down closes windows with their Cancel ignored).
+    /// </summary>
+    private void CloseNow(CancelEventArgs e, bool inHandler)
+    {
         Closing -= OnWindowClosing;
-        Close();
+        if (inHandler)
+        {
+            e.Cancel = false;
+            return;
+        }
+        if (_windowClosed) return;
+        try { Close(); }
+        catch (InvalidOperationException ex)
+        {
+            // Already being closed by the app shutting down: that close completes it.
+            LogService.Log("Compose: the window was already closing after Save Draft?", ex);
+        }
     }
 
     // Alt+A (compose.focusAttachments, issue #439): move focus to this draft's attachment list,
@@ -1388,6 +1551,12 @@ public partial class ComposeWindow : Window
 
     private void RegisterComposeCommands()
     {
+        // Ctrl+N opens another new message, as in the main window and Outlook (#1350).
+        _registry.Register(new CommandDefinition(
+            id: "compose.newMessage", category: "Compose", title: "New Message",
+            execute: () => _vm.NewMessageCommand.Execute(null),
+            defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
+
         _registry.Register(new CommandDefinition(
             id: "compose.send", category: "Compose", title: "Send Message",
             execute: () => { CommitAllAddressInputs(); _vm.SendCommand.Execute(null); },

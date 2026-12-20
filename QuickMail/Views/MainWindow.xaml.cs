@@ -826,6 +826,16 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             HideToTray(cfg);
             return;
         }
+        // A real close with messages open, or still being cleaned up, goes the way File, Exit does
+        // (#1323, #1349): each is asked about in turn, and the app waits for their saves and clean-up
+        // before it ends. Closing them from OnClosed instead let the process end under that work.
+        if (!_explicitExit && (_exitInProgress || HasComposeWorkForExit()))
+        {
+            e.Cancel = true;
+            // After this handler returns: the questions are modal, and must not run inside Closing.
+            if (!_exitInProgress) Dispatcher.BeginInvoke(new Action(RequestExit));
+            return;
+        }
         base.OnClosing(e);
     }
 
@@ -857,12 +867,114 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _trayIcon?.Hide(); // tray icon is only shown while the window is hidden
     }
 
-    // Invoked from File > Exit (vm.ExitRequested) and the tray Exit item. Flags an explicit exit so
-    // OnClosing performs a real close, then shuts the app down.
-    private void RequestExit()
+    // Invoked from File > Exit (vm.ExitRequested) and the tray Exit item. Closes the compose windows
+    // first, one at a time, each asking "Save Draft?" as it would on its own (#1323), and waits for
+    // their saves and clean-up. Then flags an explicit exit so OnClosing performs a real close, and
+    // shuts the app down. Cancel at any question stops the exit there.
+    //
+    // Shutdown closes every window with its Cancel ignored, so a compose window still saving when it
+    // ran was closed from under its save, which then called Close on a window already closing (an
+    // "unexpected error"), and the shutdown's own close asked the question a second time.
+    private async void RequestExit()
     {
+        if (_exitInProgress) return;
+        _exitInProgress = true;
+        try
+        {
+            // Let the menu item or key that asked for exit finish first. A File menu still closing
+            // hands activation back to this window, over the first "Save Draft?" question, which
+            // then sits behind it with focus in the message list.
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            if (!await CloseComposeWindowsForExitAsync())
+            {
+                _exitInProgress = false;
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Closing them ourselves is a courtesy; the shutdown below closes whatever is left.
+            LogService.Log("Exit: closing the compose windows first failed", ex);
+        }
         _explicitExit = true;
         Application.Current.Shutdown();
+    }
+
+    private bool _exitInProgress;
+
+    /// <summary>How long exit waits for closed compose windows' draft clean-up (#1349).</summary>
+    private static readonly TimeSpan ComposeCloseWorkWait = TimeSpan.FromSeconds(20);
+
+    /// <summary>Compose windows closed with clean-up still running: see <see cref="ComposeWindow.PendingCloseWork"/>.</summary>
+    private readonly List<ComposeWindow> _closingComposeWindows = new();
+
+    /// <summary>True while a compose window is open, or a closed one is still cleaning up.</summary>
+    private bool HasComposeWorkForExit()
+    {
+        _closingComposeWindows.RemoveAll(w => w.PendingCloseWork.IsCompleted);
+        return _openComposeWindows.Count > 0 || _closingComposeWindows.Count > 0;
+    }
+
+    /// <summary>
+    /// Closes each open compose window, waiting for each to close or be kept open, then waits
+    /// (bounded) for the server clean-up closed ones started. Goes round again for any opened in
+    /// the meantime. False when one was kept open.
+    /// </summary>
+    private async Task<bool> CloseComposeWindowsForExitAsync()
+    {
+        // The limit runs from when exit starts waiting, not from the first question: time spent
+        // answering "Save Draft?" is not clean-up time.
+        DateTime? deadline = null;
+        var announced = false;
+        // A few rounds at most: one that closed nothing must not spin the UI thread.
+        for (var round = 0; round < 5 && HasComposeWorkForExit(); round++)
+        {
+            foreach (var window in _openComposeWindows.ToList())
+            {
+                if (!await window.CloseForExitAsync())
+                    return false;
+            }
+            if (_closingComposeWindows.Count == 0) continue;
+            deadline ??= DateTime.UtcNow + ComposeCloseWorkWait;
+            var work = Task.WhenAll(_closingComposeWindows.Select(w => w.PendingCloseWork));
+            // Silent when it is quick; said once when it is not (#1349). Only when a message was
+            // discarded: after Yes or a clean close the wait is not removing anything the user threw away.
+            var finished = await ExitWait.WaitAsync(work, announced ? TimeSpan.MaxValue : ExitWait.NoticeAfter,
+                deadline.Value - DateTime.UtcNow, () =>
+                {
+                    if (!_closingComposeWindows.Any(w => w.DraftsDiscarded)) return;
+                    announced = true;
+                    AccessibilityHelper.Announce(this, "Removing discarded drafts", category: AnnouncementCategory.Status);
+                });
+            if (!finished)
+            {
+                // A save that never answers (#781) must not hold every later exit too.
+                LogService.Log("Exit: draft clean-up after closing a message did not finish in time");
+                _closingComposeWindows.Clear();
+                break;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// What every compose window the main window opens is wired with: its commands that reach back
+    /// here, its place in the open list, and the clean-up exit waits for.
+    /// </summary>
+    private void TrackComposeWindow(ComposeViewModel composeVm, ComposeWindow window)
+    {
+        composeVm.NewMessageAction = _vm.NewMessageFrom;   // Ctrl+N (#1350)
+        composeVm.ForgetCachedDraftAction = _vm.ForgetRemovedDraftAsync;   // #1349
+        composeVm.CloseRequested += window.Close;
+        // Closing it hands activation back to the window the user opened it from.
+        // During exit the next question, not the main window, is where focus goes.
+        ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood || _exitInProgress);
+        _openComposeWindows.Add(window);
+        window.Closed += (_, _) =>
+        {
+            _openComposeWindows.Remove(window);
+            if (!window.PendingCloseWork.IsCompleted) _closingComposeWindows.Add(window);
+        };
     }
 
     /// <summary>
@@ -6969,11 +7081,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     composeVm.Seed(composeModel);
                     composeVm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(composeVm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    composeVm.CloseRequested += window.Close;
-                    // Closing it hands activation back to the window the user opened it from.
-                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
-                    _openComposeWindows.Add(window);
-                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    TrackComposeWindow(composeVm, window);
                     return window;
                 },
                 show: window =>
@@ -7440,6 +7548,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // MessageDetail: a window's message left in MessageDetail made every later window open showing
         // it (#1016), and going through ReplyCommand let a selected conversation header retarget the
         // reply to that conversation's newest message.
+        // Ctrl+N (#1350): the account the main window would choose with this message's folder selected.
+        winVm.NewMessageAction = () => _vm.NewMessageFrom(winVm.MessageDetail?.AccountId ?? winVm.SelectedMessage?.AccountId);
         if (opened != null)
         {
             winVm.ReplyAction    = () => _vm.ReplyToMessage(winVm.MessageDetail ?? opened, all: false);
@@ -8804,10 +8914,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     cvm.Seed(new ComposeModel());
                     cvm.OpenComposeAction = OpenComposeWindow;   // the preview's email links (#1225)
                     var window = new ComposeWindow(cvm, _contactService, _templateService, _configService, _customDictionary, _themeService, _recipientHistory);
-                    cvm.CloseRequested += window.Close;
-                    ReturnToOpener.Attach(window, SafeModal.ActiveWindow(), this, () => _closedForGood);
-                    _openComposeWindows.Add(window);
-                    window.Closed += (_, _) => _openComposeWindows.Remove(window);
+                    TrackComposeWindow(cvm, window);
                     return window;
                 },
                 show: window => window.Show(),

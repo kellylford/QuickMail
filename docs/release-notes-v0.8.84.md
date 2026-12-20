@@ -1,7 +1,15 @@
 # QuickMail v0.8.84 Release Notes
 
+## Changed
+
+- Ctrl+N now starts a new message from a message window and from any message you are writing, including a reply or forward. It is also on their File menu. (#1350)
+- When File, Exit stops because a message could not be saved, a message box now says so and gives the reason. QuickMail stays open with the message. (#1323)
+- When File, Exit takes more than a second to remove discarded drafts, screen readers now hear "Removing discarded drafts". (#1349)
+
 ## Fixed
 
+- Answering No at "Save Draft?" now removes the copy auto-save made. A draft you saved yourself, or opened from Drafts, stays as it was. (#1349)
+- File, Exit with an unsaved message no longer shows an unexpected error after Yes, or asks twice. Yes saves and exits, No discards and exits, and Cancel stops the exit. Closing the main window with messages open works the same way. (#1323)
 - In a new message, F6 and Shift+F6 now move between the address fields, the formatting toolbar, the message body and the buttons at the bottom. The formatting toolbar is in HTML mode only, so Plain Text and Markdown skip it. (#1304)
 - On the Paragraph style box, Left and Right with Ctrl or Shift held now move to the next toolbar item, as they do without. Up and Down with Ctrl or Shift held no longer change the style. (#1302)
 - Curly quotes, apostrophes, dashes and the euro sign now show in mail labeled Western European (iso-8859-1) or US-ASCII, as Outlook often sends it. They used to be missing or invisible. QuickMail now reads such mail as other mail programs and browsers do. On IMAP accounts, a message QuickMail already downloaded with these characters missing is downloaded again the next time you open it. On POP3 accounts, new mail reads correctly, but mail already collected still has the characters missing. (#1341)
