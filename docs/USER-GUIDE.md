@@ -1398,7 +1398,11 @@ The command palette has **Close Other Tabs**, **Move Tab Left**, **Move Tab Righ
 
 ### Compose Panes
 
-Press **Tab** to move through From, To, Cc, Bcc, Subject and Add Files (and the attachments, when there are any) to the message body. In the body, Tab types a tab. **Shift+Tab** moves back out of the body through those fields to From, then on to the **Compose mode** box and the buttons: Cancel, Save Draft, Save as Template, Insert Template and Send. In HTML mode the formatting toolbar comes between From and the Compose mode box. Send with **Alt+S** or **Ctrl+Enter**. You can also jump directly to a field:
+Press **Tab** to move through From, To, Cc, Bcc, Subject and Add Files (and the attachments, when there are any) to the message body. In the body, Tab types a tab. **Shift+Tab** moves back out of the body through those fields to From, then on to the **Compose mode** box and the buttons: Cancel, Save Draft, Save as Template, Insert Template and Send. In HTML mode the formatting toolbar comes between From and the Compose mode box. Send with **Alt+S** or **Ctrl+Enter**.
+
+Press **F6** to move between the parts of the window: the address fields, the formatting toolbar, the message body and the buttons at the bottom. **Shift+F6** goes the other way. F6 lands on From in the address fields, on the toolbar item you last used, and on Send in the bottom row, or the first button that is available while Send isn't, such as while a message is sending. The formatting toolbar is shown only in HTML mode, so in Plain Text and Markdown F6 skips it.
+
+You can also jump directly to a field:
 
 | Shortcut | Destination |
 |----------|-------------|
@@ -1510,7 +1514,7 @@ Every line of a message has a paragraph style: **Normal text**, **Heading 1** to
 - **Headings.** Press `Ctrl+Alt+1` to `Ctrl+Alt+6` to make the line you are on a heading of that level (in HTML mode, every line you have selected). Pressing the same key again makes them normal text again. When you press Enter at the end of a heading, the new line is normal text; pressing Enter in the middle of a heading splits it into two headings.
 - **Normal text.** Press `Ctrl+Alt+0` to turn headings or quoted lines back into ordinary paragraphs.
 - **Quote.** Press `Ctrl+Shift+9` (the same key Gmail uses) to quote the lines you are on or have selected. Press it again on quoted lines to take them out of the quote. Pressing Enter inside a quote continues the quote; pressing Enter on an empty quoted line ends it. Quotes can be inside other quotes, the way an earlier message is quoted in a reply chain; `Ctrl+Shift+9` on a quote inside another quote takes away one level.
-- In HTML mode, the **Paragraph style** box on the formatting toolbar shows the style at the cursor. Press Up or Down to a style and press Enter to apply it, or open the list with Alt+Down and choose one there; either way you are returned to your text. Left and Right move to the toolbar item before or after the box, as they do from the buttons. Choosing a style with Up or Down changes nothing on its own, and leaving the box or pressing Escape in the open list puts it back. The same styles are in **Format → Paragraph Style**, where the current one is checked.
+- In HTML mode, the **Paragraph style** box on the formatting toolbar shows the style at the cursor. Press Up or Down to a style and press Enter to apply it, or open the list with Alt+Down and choose one there; either way you are returned to your text. Left and Right, with or without Ctrl or Shift, move to the toolbar item before or after the box, as they do from the buttons. Only plain Up and Down choose a style: with Ctrl or Shift held they do nothing on the box. Choosing a style with Up or Down changes nothing on its own, and leaving the box or pressing Escape in the open list puts it back. The same styles are in **Format → Paragraph Style**, where the current one is checked.
 - In Markdown mode, these commands write the Markdown for you: `#` to `######` for headings and `>` for quotes.
 
 When you reply in HTML mode, the message you are replying to is quoted as a real quote with its own formatting — headings, lists, links and any earlier quotes — instead of lines that begin with `>`. The plain text part of the message still marks quoted lines with `>`.
