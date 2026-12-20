@@ -469,7 +469,7 @@ public partial class EventEditorViewModel : ObservableObject
         // for a locally-authored row that wasn't stamped.
         EditCalendarLabel = !string.IsNullOrEmpty(existing.CalendarSourceLabel)
             ? existing.CalendarSourceLabel
-            : existing.AccountId == CalendarEvent.LocalAccountId ? Strings.EventEditorVm_LocalCalendar : string.Empty;
+            : existing.AccountId == CalendarEvent.LocalAccountId ? Strings.Calendar_SourceLocal : string.Empty;
         // Editing never moves an appointment between calendars (v1) — no picker.
         _saveTargets = BuildSaveTargets(null);
         SaveTargetLabels = _saveTargets.ConvertAll(t => t.Label);

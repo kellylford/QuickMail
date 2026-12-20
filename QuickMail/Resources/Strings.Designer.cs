@@ -2247,6 +2247,33 @@ namespace QuickMail.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
+        public static string Calendar_SourceAccount {
+            get {
+                return ResourceManager.GetString("Calendar_SourceAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}.
+        /// </summary>
+        public static string Calendar_SourceAccountAndCalendar {
+            get {
+                return ResourceManager.GetString("Calendar_SourceAccountAndCalendar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local.
+        /// </summary>
+        public static string Calendar_SourceLocal {
+            get {
+                return ResourceManager.GetString("Calendar_SourceLocal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Account.
+        /// </summary>
         public static string Commands_CategoryAccount {
             get {
                 return ResourceManager.GetString("Commands_CategoryAccount", resourceCulture);
@@ -5368,15 +5395,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Cancel.
-        /// </summary>
-        public static string EventEditor_CommandCancel {
-            get {
-                return ResourceManager.GetString("EventEditor_CommandCancel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Save appointment.
         /// </summary>
         public static string EventEditor_CommandSave {
@@ -5890,15 +5908,6 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Local.
-        /// </summary>
-        public static string EventEditorVm_LocalCalendar {
-            get {
-                return ResourceManager.GetString("EventEditorVm_LocalCalendar", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Local Calendar (this computer).
         /// </summary>
         public static string EventEditorVm_LocalCalendarTarget {
@@ -6030,15 +6039,6 @@ namespace QuickMail.Resources {
         public static string EventEditorVm_UnitYears_Other {
             get {
                 return ResourceManager.GetString("EventEditorVm_UnitYears_Other", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Cancel.
-        /// </summary>
-        public static string GoToDate_CommandCancel {
-            get {
-                return ResourceManager.GetString("GoToDate_CommandCancel", resourceCulture);
             }
         }
         

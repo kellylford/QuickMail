@@ -77,7 +77,7 @@ public partial class EventEditorWindow : Window
             execute: () => _vm.SaveCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.EventEditor_CommandCancel,
+            id: "editor.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }

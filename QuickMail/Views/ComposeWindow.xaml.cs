@@ -1599,17 +1599,17 @@ public partial class ComposeWindow : Window
         if (_vm.CurrentMode == ComposeMode.Html)
         {
             var quoteStart = SpellScan.QuoteBoundaryPointer(RichBodyBox.Document);
-            bodySource = new RichTextBoxSpellSource(RichBodyBox, SpellSourceIds.Body, quoteStart);
+            bodySource = new RichTextBoxSpellSource(RichBodyBox, SpellCheckRegion.Body, quoteStart);
         }
         else
         {
             var quoteIdx = SpellScan.QuoteBoundaryIndex(BodyBox.Text);
-            bodySource = new TextBoxSpellSource(BodyBox, SpellSourceIds.Body, quoteIdx >= 0 ? quoteIdx : null);
+            bodySource = new TextBoxSpellSource(BodyBox, SpellCheckRegion.Body, quoteIdx >= 0 ? quoteIdx : null);
         }
         var sources = new List<ISpellCheckSource>
         {
             bodySource,
-            new TextBoxSpellSource(SubjectBox, SpellSourceIds.Subject),
+            new TextBoxSpellSource(SubjectBox, SpellCheckRegion.Subject),
         };
         var vm = new SpellCheckDialogViewModel(sources, _customDictionary);
         var previousFocus = Keyboard.FocusedElement as IInputElement;
@@ -1641,7 +1641,7 @@ public partial class ComposeWindow : Window
                 {
                     // The last word worked on is still selected in its editor;
                     // land focus there.
-                    if (vm.LastPresentedSourceName == SpellSourceIds.Subject)
+                    if (vm.LastPresentedRegion == SpellCheckRegion.Subject)
                         SubjectBox.Focus();
                     else
                         FocusActiveEditor();

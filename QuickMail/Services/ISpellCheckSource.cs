@@ -29,12 +29,9 @@ public enum SpellCheckRegion
 public interface ISpellCheckSource
 {
     /// <summary>
-    /// The source's identifier ("body", "subject"), which the compose window compares to pick
-    /// where focus returns. Never shown or spoken: <see cref="Region"/> chooses the text.
+    /// The part of the message this source covers. The Spelling window picks its "Checking …"
+    /// sentence by it, and the compose window returns focus to the editor it names.
     /// </summary>
-    string DisplayName { get; }
-
-    /// <summary>The part of the message this source covers.</summary>
     SpellCheckRegion Region { get; }
 
     /// <summary>

@@ -22,14 +22,12 @@ public class SpellCheckDialogViewModelTests
         private readonly List<SpellingErrorInfo> _errors;
         private int _index = -1;
 
-        public string DisplayName { get; }
         public SpellCheckRegion Region { get; }
         public List<(string Word, string Replacement)> Replacements { get; } = [];
         public int SelectCalls { get; private set; }
 
         public ScriptedSource(string displayName, params SpellingErrorInfo[] errors)
         {
-            DisplayName = displayName;
             Region = displayName == "subject" ? SpellCheckRegion.Subject : SpellCheckRegion.Body;
             _errors = errors.ToList();
         }
@@ -75,7 +73,7 @@ public class SpellCheckDialogViewModelTests
         Assert.Equal("receive", vm.SelectedSuggestion);
         Assert.Equal("receive", vm.ChangeToText);
         Assert.Equal("line with recieve", vm.ContextLine);
-        Assert.Equal("body", vm.CurrentSourceName);
+        Assert.Equal(SpellCheckRegion.Body, vm.CurrentRegion);
     }
 
     [Fact]
@@ -229,7 +227,7 @@ public class SpellCheckDialogViewModelTests
         Assert.True(vm.Change());   // exhausts body, moves into subject
         Assert.Equal([SpellCheckRegion.Subject], transitions);
         Assert.Equal("Shiping", vm.CurrentWord);
-        Assert.Equal("subject", vm.CurrentSourceName);
+        Assert.Equal(SpellCheckRegion.Subject, vm.CurrentRegion);
 
         Assert.False(vm.Change());
         Assert.True(vm.IsCompleted);
@@ -341,18 +339,18 @@ public class SpellCheckDialogViewModelTests
     }
 
     [Fact]
-    public void LastPresentedSourceName_SurvivesCompletion()
+    public void LastPresentedRegionSurvivesCompletion()
     {
         var body = new ScriptedSource("body");
         var subject = new ScriptedSource("subject", Err("Shiping", "Shipping"));
         var vm = MakeVm(body, subject);
 
         Assert.True(vm.MoveNext());
-        Assert.Equal("subject", vm.LastPresentedSourceName);
+        Assert.Equal(SpellCheckRegion.Subject, vm.LastPresentedRegion);
 
         Assert.False(vm.Change());   // exhausts the session
         Assert.True(vm.IsCompleted);
-        Assert.Equal(string.Empty, vm.CurrentSourceName);      // current source is gone at completion…
-        Assert.Equal("subject", vm.LastPresentedSourceName);   // …but the last presented one survives for focus restore
+        Assert.Null(vm.CurrentRegion);      // current source is gone at completion…
+        Assert.Equal(SpellCheckRegion.Subject, vm.LastPresentedRegion);   // …but the last presented one survives for focus restore
     }
 }

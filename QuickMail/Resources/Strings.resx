@@ -46,7 +46,7 @@
 
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs.</comment>
+    <comment>A Cancel button. No access key: Escape is its key, as in Windows' own dialogs. Also the Cancel command in the appointment editor's and the Go to date window's command palettes (Ctrl+Shift+P).</comment>
   </data>
 
   <!-- Add Account dialog. Labels carry their access key (the underscore); every access key must be
@@ -9837,7 +9837,7 @@
   </data>
   <data name="EventEditor_AllDay" xml:space="preserve">
     <value>_All day</value>
-    <comment>Appointment editor: check box that makes the appointment last whole days. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+    <comment>Appointment editor: check box that makes the appointment last whole days. The underscore marks the access key, which must be unique among these: All day, Invite, Save.</comment>
   </data>
   <data name="EventEditor_AllDayName" xml:space="preserve">
     <value>All day</value>
@@ -9881,7 +9881,7 @@
   </data>
   <data name="EventEditor_InviteLabel" xml:space="preserve">
     <value>_Invite:</value>
-    <comment>Appointment editor: label before the box of email addresses to invite. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+    <comment>Appointment editor: label before the box of email addresses to invite. The underscore marks the access key, which must be unique among these: All day, Invite, Save.</comment>
   </data>
   <data name="EventEditor_InviteName" xml:space="preserve">
     <value>Invite</value>
@@ -10009,7 +10009,7 @@
   </data>
   <data name="EventEditor_Save" xml:space="preserve">
     <value>_Save</value>
-    <comment>Appointment editor: button that saves the appointment. The underscore marks the access key. It must be unique among the editor's access keys: All day, Invite, Save.</comment>
+    <comment>Appointment editor: button that saves the appointment. The underscore marks the access key, which must be unique among these: All day, Invite, Save.</comment>
   </data>
   <data name="EventEditor_SaveName" xml:space="preserve">
     <value>Save appointment</value>
@@ -10018,10 +10018,6 @@
   <data name="EventEditor_CommandSave" xml:space="preserve">
     <value>Save appointment</value>
     <comment>Appointment editor, command palette (Ctrl+Shift+P): command that saves the appointment. Use the same words as EventEditor_SaveName.</comment>
-  </data>
-  <data name="EventEditor_CommandCancel" xml:space="preserve">
-    <value>Cancel</value>
-    <comment>Appointment editor, command palette (Ctrl+Shift+P): command that closes the editor without saving. Use the same word as Common_Cancel.</comment>
   </data>
   <data name="EventEditor_Hint" xml:space="preserve">
     <value>Tab through the fields. In a date or time field, use the up and down arrows to change the value, or type one. Press Control plus Enter to save, Escape to cancel.</value>
@@ -10047,9 +10043,17 @@
     <value>Local Calendar (this computer)</value>
     <comment>Appointment editor: first Calendar list item, the calendar kept on this computer only. The error messages call it "Local Calendar".</comment>
   </data>
-  <data name="EventEditorVm_LocalCalendar" xml:space="preserve">
+  <data name="Calendar_SourceLocal" xml:space="preserve">
     <value>Local</value>
-    <comment>Appointment editor: the read-only Calendar field when editing an appointment kept on this computer. Use the same word the calendar list uses for these appointments.</comment>
+    <comment>Calendar: which calendar an appointment kept on this computer belongs to. Shown in the calendar list's Calendar column and in the appointment editor's read-only Calendar field.</comment>
+  </data>
+  <data name="Calendar_SourceAccount" xml:space="preserve">
+    <value>Account</value>
+    <comment>Calendar: stands in for an account's name in the calendar list's Calendar column, and in the appointment editor's Calendar field, when the account has no name.</comment>
+  </data>
+  <data name="Calendar_SourceAccountAndCalendar" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Calendar: which calendar an appointment belongs to, in the calendar list's Calendar column and the appointment editor's Calendar field. {0} is the account's name, {1} the calendar's, as in "Apple: Family".</comment>
   </data>
   <data name="EventEditorVm_InviteHelp" xml:space="preserve">
     <value>Email addresses of the people to invite, separated by semicolons.</value>
@@ -10151,10 +10155,6 @@
     <value>Go to Date</value>
     <comment>Go to date window, command palette (Ctrl+Shift+P): command that moves the calendar to the date. Capitalized as a command title.</comment>
   </data>
-  <data name="GoToDate_CommandCancel" xml:space="preserve">
-    <value>Cancel</value>
-    <comment>Go to date window, command palette (Ctrl+Shift+P): command that closes the window. Use the same word as Common_Cancel.</comment>
-  </data>
   <data name="GoToDate_Hint" xml:space="preserve">
     <value>Type a date or use the arrow keys to change it, then press Go. Press Escape to cancel.</value>
     <comment>Go to date window: tip announced to screen readers when it opens. "Go" names GoToDate_Go, without the underscore.</comment>
@@ -10169,7 +10169,7 @@
   </data>
   <data name="SpellCheck_NotInDictionaryLabel" xml:space="preserve">
     <value>_Not in dictionary:</value>
-    <comment>Spelling window: label above the line that holds the misspelled word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: label above the line that holds the misspelled word. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_NotInDictionaryName" xml:space="preserve">
     <value>Not in dictionary</value>
@@ -10177,7 +10177,7 @@
   </data>
   <data name="SpellCheck_ChangeToLabel" xml:space="preserve">
     <value>Change _to:</value>
-    <comment>Spelling window: label above the box with the replacement word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: label above the box with the replacement word. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_ChangeToName" xml:space="preserve">
     <value>Change to</value>
@@ -10185,7 +10185,7 @@
   </data>
   <data name="SpellCheck_SuggestionsLabel" xml:space="preserve">
     <value>_Suggestions:</value>
-    <comment>Spelling window: label above the list of suggested spellings. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: label above the list of suggested spellings. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_SuggestionsName" xml:space="preserve">
     <value>Suggestions</value>
@@ -10193,31 +10193,31 @@
   </data>
   <data name="SpellCheck_Change" xml:space="preserve">
     <value>_Change</value>
-    <comment>Spelling window: button that replaces the word with the Change to text. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that replaces the word with the Change to text. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_ChangeAll" xml:space="preserve">
     <value>Change Al_l</value>
-    <comment>Spelling window: button that replaces this word everywhere in the message. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that replaces this word everywhere in the message. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_Ignore" xml:space="preserve">
     <value>_Ignore</value>
-    <comment>Spelling window: button that skips this occurrence of the word. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that skips this occurrence of the word. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_IgnoreAll" xml:space="preserve">
     <value>I_gnore All</value>
-    <comment>Spelling window: button that skips the word for the rest of the check. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that skips the word for the rest of the check. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_AddToDictionary" xml:space="preserve">
     <value>_Add to Dictionary</value>
-    <comment>Spelling window: button that adds the word to the user's dictionary. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that adds the word to the user's dictionary. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_ReadInContext" xml:space="preserve">
     <value>_Read in Context</value>
-    <comment>Spelling window: button that reads the line holding the word aloud. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that reads the line holding the word aloud. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_Close" xml:space="preserve">
     <value>Cl_ose</value>
-    <comment>Spelling window: button that ends the check. The underscore marks the access key. It must be unique in the window: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
+    <comment>Spelling window: button that ends the check. The underscore marks the access key, which must be unique among these: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close.</comment>
   </data>
   <data name="SpellCheck_CommandChange" xml:space="preserve">
     <value>Change</value>

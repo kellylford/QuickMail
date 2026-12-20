@@ -32,11 +32,10 @@ public class SpellCheckTextTests
 
     private static T English<T>(Func<T> body) => With("en-US", body);
 
-    private sealed class Words(string id, params string[] words) : ISpellCheckSource
+    private sealed class Words(SpellCheckRegion region, params string[] words) : ISpellCheckSource
     {
         private int _index = -1;
-        public string DisplayName => id;
-        public SpellCheckRegion Region => SpellSourceIds.RegionOf(id);
+        public SpellCheckRegion Region => region;
         public SpellingErrorInfo? MoveToNextError() =>
             ++_index < words.Length ? new SpellingErrorInfo(words[_index], words[_index] == "xqzt" ? [] : ["fixed"]) : null;
         public void ReplaceCurrent(string replacement) { }
@@ -47,18 +46,11 @@ public class SpellCheckTextTests
     // A session that changed <paramref name="changes"/> words and then either finished or stopped.
     private static SpellCheckDialogViewModel Session(int changes, bool finish)
     {
-        var vm = new SpellCheckDialogViewModel([new Words("body", Enumerable.Repeat("recieve", changes + 1).ToArray())], null);
+        var vm = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body, Enumerable.Repeat("recieve", changes + 1).ToArray())], null);
         vm.MoveNext();
         for (var i = 0; i < changes; i++) vm.Change();
         if (finish) vm.Ignore();
         return vm;
-    }
-
-    [Fact]
-    public void TheRegionIsReadFromTheComposeWindowsIdentifiers()
-    {
-        Assert.Equal(SpellCheckRegion.Body, SpellSourceIds.RegionOf("body"));
-        Assert.Equal(SpellCheckRegion.Subject, SpellSourceIds.RegionOf("subject"));
     }
 
     [Theory]
@@ -70,7 +62,7 @@ public class SpellCheckTextTests
     [Fact]
     public void TheMoveIntoTheSubjectRaisesTheSubjectRegion()
     {
-        var vm = new SpellCheckDialogViewModel([new Words("body", "recieve"), new Words("subject", "Shiping")], null);
+        var vm = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body, "recieve"), new Words(SpellCheckRegion.Subject, "Shiping")], null);
         vm.MoveNext();
         var moves = new List<SpellCheckRegion>();
         vm.CheckingSourceChanged += moves.Add;
@@ -83,13 +75,13 @@ public class SpellCheckTextTests
     {
         Assert.Equal("Not in dictionary: recieve.", English(() =>
         {
-            var vm = new SpellCheckDialogViewModel([new Words("body", "recieve")], null);
+            var vm = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body, "recieve")], null);
             vm.MoveNext();
             return vm.BuildErrorAnnouncement();
         }));
         Assert.Equal("Not in dictionary: xqzt. No suggestions.", English(() =>
         {
-            var vm = new SpellCheckDialogViewModel([new Words("body", "xqzt")], null);
+            var vm = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body, "xqzt")], null);
             vm.MoveNext();
             return vm.BuildErrorAnnouncement();
         }));
@@ -116,7 +108,7 @@ public class SpellCheckTextTests
     {
         var (shown, said) = English(() =>
         {
-            var vm = new SpellCheckDialogViewModel([new Words("body")], null);
+            var vm = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body)], null);
             Assert.False(vm.MoveNext());
             return (vm.CompletionText, vm.CompletionAnnouncement);
         });
@@ -138,7 +130,7 @@ public class SpellCheckTextTests
         {
             var one = Session(1, finish: true);
             var two = Session(2, finish: false);
-            var open = new SpellCheckDialogViewModel([new Words("body", "recieve")], null);
+            var open = new SpellCheckDialogViewModel([new Words(SpellCheckRegion.Body, "recieve")], null);
             open.MoveNext();
             return new[]
             {

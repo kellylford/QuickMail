@@ -283,16 +283,20 @@ public partial class CalendarViewModel : ObservableObject
         => ProviderCatalog.IsICloud(a);
 
     /// <summary>
-    /// Builds the "Calendar" source label for a row: "Local" for locally-authored appointments,
-    /// "AccountLabel: CalendarName" (e.g. "Apple: Family") for a tagged server calendar, or the
-    /// account label alone when the row has no specific calendar (e.g. a harvested invitation).
+    /// Builds the "Calendar" source label for a row: <c>Calendar_SourceLocal</c> ("Local") for
+    /// locally-authored appointments, <c>Calendar_SourceAccountAndCalendar</c> ("Apple: Family") for
+    /// a tagged server calendar, or the account label alone when the row has no specific calendar
+    /// (e.g. a harvested invitation). An account with no label reads as <c>Calendar_SourceAccount</c>.
+    /// Display text only: nothing compares or stores it.
     /// </summary>
-    private static string SourceLabelFor(CalendarEvent e, Dictionary<Guid, string> labels)
+    internal static string SourceLabelFor(CalendarEvent e, Dictionary<Guid, string> labels)
     {
-        if (e.AccountId == CalendarEvent.LocalAccountId) return "Local";
+        if (e.AccountId == CalendarEvent.LocalAccountId) return Resources.Strings.Calendar_SourceLocal;
         var acct = labels.TryGetValue(e.AccountId, out var label) && !string.IsNullOrWhiteSpace(label)
-            ? label : "Account";
-        return string.IsNullOrWhiteSpace(e.CalendarName) ? acct : $"{acct}: {e.CalendarName.Trim()}";
+            ? label : Resources.Strings.Calendar_SourceAccount;
+        return string.IsNullOrWhiteSpace(e.CalendarName)
+            ? acct
+            : Resources.StringsHelper.Format(Resources.Strings.Calendar_SourceAccountAndCalendar, acct, e.CalendarName.Trim());
     }
 
     /// <summary>

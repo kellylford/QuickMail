@@ -46,16 +46,16 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
 
     public int ChangedCount { get; private set; }
 
-    /// <summary>Display name of the source owning the current word ("body", "subject").</summary>
-    public string CurrentSourceName => _currentSource?.DisplayName ?? string.Empty;
+    /// <summary>The part of the message holding the current word; null once the scan is done.</summary>
+    public SpellCheckRegion? CurrentRegion => _currentSource?.Region;
 
     /// <summary>
-    /// Display name of the source that presented the most recent error. Unlike
-    /// <see cref="CurrentSourceName"/> this survives completion (when
+    /// The part of the message that presented the most recent error. Unlike
+    /// <see cref="CurrentRegion"/> this survives completion (when
     /// <c>_currentSource</c> is already null), so the View can return focus to
-    /// the editor the user last worked in.
+    /// the editor the user last worked in. Null when no error was presented.
     /// </summary>
-    public string LastPresentedSourceName { get; private set; } = string.Empty;
+    public SpellCheckRegion? LastPresentedRegion { get; private set; }
 
     /// <summary>
     /// Raised when the scan moves into a new source, with the part of the
@@ -129,7 +129,7 @@ public sealed partial class SpellCheckDialogViewModel : ObservableObject
     private void Present(SpellingErrorInfo error)
     {
         PresentedAnyError = true;
-        LastPresentedSourceName = _currentSource?.DisplayName ?? string.Empty;
+        LastPresentedRegion = _currentSource?.Region;
         CurrentWord = error.Word;
 
         Suggestions.Clear();

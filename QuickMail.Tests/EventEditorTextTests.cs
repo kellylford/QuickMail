@@ -81,6 +81,26 @@ public class EventEditorTextTests
             English(() => StringsHelper.Format(Strings.EventEditor_DefaultCalendarTarget, "Work")));
     }
 
+    private static readonly Guid Work = Guid.NewGuid();
+
+    private static CalendarEvent On(Guid account, string calendarName = "") => new()
+    {
+        Uid = "x", AccountId = account, CalendarName = calendarName,
+    };
+
+    [Fact]
+    public void TheCalendarListAndTheEditorNameTheSameCalendarsInEnglish()
+    {
+        var labels = new Dictionary<Guid, string> { [Work] = "Apple" };
+        Assert.Equal("Local", English(() => CalendarViewModel.SourceLabelFor(On(CalendarEvent.LocalAccountId), labels)));
+        Assert.Equal("Apple", English(() => CalendarViewModel.SourceLabelFor(On(Work), labels)));
+        Assert.Equal("Apple: Family", English(() => CalendarViewModel.SourceLabelFor(On(Work, " Family "), labels)));
+        Assert.Equal("Account: Family", English(() => CalendarViewModel.SourceLabelFor(On(Guid.NewGuid(), "Family"), labels)));
+        // The editor's fallback for an unstamped local appointment is the list's own word.
+        Assert.Equal(English(() => CalendarViewModel.SourceLabelFor(On(CalendarEvent.LocalAccountId), labels)),
+            English(() => new EventEditorViewModel(Stored()).EditCalendarLabel));
+    }
+
     [Fact]
     public void TheInviteHelpTextDependsOnWhoOrganizes()
     {
@@ -203,6 +223,9 @@ public class EventEditorTextTests
             new EventEditorViewModel(Start) { RepeatIndex = 3, RepeatInterval = 2 }.RepeatUnitLabel,
             Error(New(" ")),
             EventEditorWindow.OpeningHint(recurringEdit: true),
+            CalendarViewModel.SourceLabelFor(On(CalendarEvent.LocalAccountId), []),
+            CalendarViewModel.SourceLabelFor(On(Guid.NewGuid(), "1"), []),
+            StringsHelper.Format(Strings.EventEditor_DefaultCalendarTarget, "1"),
         });
 
         foreach (var text in texts)

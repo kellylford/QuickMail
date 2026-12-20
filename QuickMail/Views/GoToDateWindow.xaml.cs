@@ -46,7 +46,7 @@ public partial class GoToDateWindow : Window
             execute: () => _vm.ConfirmCommand.Execute(null),
             defaultKey: Key.Enter, defaultModifiers: ModifierKeys.Control));
         _registry.Register(new CommandDefinition(
-            id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.GoToDate_CommandCancel,
+            id: "gotodate.cancel", category: Strings.Commands_CategoryCalendar, title: Strings.Common_Cancel,
             execute: () => _vm.CancelCommand.Execute(null),
             defaultKey: Key.Escape, defaultModifiers: ModifierKeys.None));
     }
