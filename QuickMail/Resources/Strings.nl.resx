@@ -8870,4 +8870,584 @@
     <value>Gevolgd: {0}</value>
     <comment>Translates: Watched: {0}</comment>
   </data>
+  <data name="Compose_FileMenu" xml:space="preserve">
+    <value>_Bestand</value>
+    <comment>Translates: _File</comment>
+  </data>
+  <data name="Compose_EditMenu" xml:space="preserve">
+    <value>Be_werken</value>
+    <comment>Translates: _Edit</comment>
+  </data>
+  <data name="Compose_ViewMenu" xml:space="preserve">
+    <value>Bee_ld</value>
+    <comment>Translates: _View</comment>
+  </data>
+  <data name="Compose_FormatMenu" xml:space="preserve">
+    <value>_Opmaak</value>
+    <comment>Translates: F_ormat</comment>
+  </data>
+  <data name="Compose_InsertMenu" xml:space="preserve">
+    <value>_Invoegen</value>
+    <comment>Translates: _Insert</comment>
+  </data>
+  <data name="Compose_ToolsMenu" xml:space="preserve">
+    <value>_Extra</value>
+    <comment>Translates: _Tools</comment>
+  </data>
+  <data name="Compose_SendMenu" xml:space="preserve">
+    <value>_Verzenden</value>
+    <comment>Translates: _Send</comment>
+  </data>
+  <data name="Compose_SaveDraftMenu" xml:space="preserve">
+    <value>_Concept opslaan</value>
+    <comment>Translates: Save _Draft</comment>
+  </data>
+  <data name="Compose_InsertTemplateMenu" xml:space="preserve">
+    <value>_Sjabloon invoegen…</value>
+    <comment>Translates: _Insert Template…</comment>
+  </data>
+  <data name="Compose_SaveAsTemplateMenu" xml:space="preserve">
+    <value>_Opslaan als sjabloon</value>
+    <comment>Translates: Save as _Template</comment>
+  </data>
+  <data name="Compose_AddAttachmentsMenu" xml:space="preserve">
+    <value>_Bijlagen toevoegen…</value>
+    <comment>Translates: _Add Attachments…</comment>
+  </data>
+  <data name="Compose_CloseMenu" xml:space="preserve">
+    <value>S_luiten</value>
+    <comment>Translates: _Close</comment>
+  </data>
+  <data name="Compose_UndoMenu" xml:space="preserve">
+    <value>_Ongedaan maken</value>
+    <comment>Translates: _Undo</comment>
+  </data>
+  <data name="Compose_RedoMenu" xml:space="preserve">
+    <value>Opnie_uw uitvoeren</value>
+    <comment>Translates: _Redo</comment>
+  </data>
+  <data name="Compose_CutMenu" xml:space="preserve">
+    <value>_Knippen</value>
+    <comment>Translates: Cu_t</comment>
+  </data>
+  <data name="Compose_CopyMenu" xml:space="preserve">
+    <value>Kop_iëren</value>
+    <comment>Translates: _Copy</comment>
+  </data>
+  <data name="Compose_PasteMenu" xml:space="preserve">
+    <value>_Plakken</value>
+    <comment>Translates: _Paste</comment>
+  </data>
+  <data name="Compose_SelectAllMenu" xml:space="preserve">
+    <value>_Alles selecteren</value>
+    <comment>Translates: Select _All</comment>
+  </data>
+  <data name="Compose_PlainTextMenu" xml:space="preserve">
+    <value>_Platte tekst</value>
+    <comment>Translates: _Plain Text</comment>
+  </data>
+  <data name="Compose_MarkdownMenu" xml:space="preserve">
+    <value>_Markdown</value>
+    <comment>Translates: _Markdown</comment>
+  </data>
+  <data name="Compose_HtmlMenu" xml:space="preserve">
+    <value>_HTML</value>
+    <comment>Translates: _HTML</comment>
+  </data>
+  <data name="Compose_PreviewMenu" xml:space="preserve">
+    <value>_Voorbeeld</value>
+    <comment>Translates: Pre_view</comment>
+  </data>
+  <data name="Compose_PreviewName" xml:space="preserve">
+    <value>Voorbeeld openen</value>
+    <comment>Translates: Open preview</comment>
+  </data>
+  <data name="Compose_BoldMenu" xml:space="preserve">
+    <value>_Vet</value>
+    <comment>Translates: _Bold</comment>
+  </data>
+  <data name="Compose_ItalicMenu" xml:space="preserve">
+    <value>_Cursief</value>
+    <comment>Translates: _Italic</comment>
+  </data>
+  <data name="Compose_UnderlineMenu" xml:space="preserve">
+    <value>_Onderstrepen</value>
+    <comment>Translates: _Underline</comment>
+  </data>
+  <data name="Compose_StrikethroughMenu" xml:space="preserve">
+    <value>_Doorhalen</value>
+    <comment>Translates: _Strikethrough</comment>
+  </data>
+  <data name="Compose_ParagraphStyleMenu" xml:space="preserve">
+    <value>_Alineastijl</value>
+    <comment>Translates: _Paragraph Style</comment>
+  </data>
+  <data name="Compose_BulletListMenu" xml:space="preserve">
+    <value>_Lijst met opsommingstekens</value>
+    <comment>Translates: Bu_llet List</comment>
+  </data>
+  <data name="Compose_NumberedListMenu" xml:space="preserve">
+    <value>_Genummerde lijst</value>
+    <comment>Translates: _Numbered List</comment>
+  </data>
+  <data name="Compose_ClearFormattingMenu" xml:space="preserve">
+    <value>Opmaak _wissen</value>
+    <comment>Translates: _Clear Formatting</comment>
+  </data>
+  <data name="Compose_AnnounceFormattingMenu" xml:space="preserve">
+    <value>Opmaak voo_rlezen</value>
+    <comment>Translates: _Announce Formatting</comment>
+  </data>
+  <data name="Compose_ShowFormattingMenu" xml:space="preserve">
+    <value>Opmaak _tonen…</value>
+    <comment>Translates: Sho_w Formatting…</comment>
+  </data>
+  <data name="Compose_NormalTextMenu" xml:space="preserve">
+    <value>_Normale tekst</value>
+    <comment>Translates: _Normal Text</comment>
+  </data>
+  <data name="Compose_QuoteMenu" xml:space="preserve">
+    <value>_Citaat</value>
+    <comment>Translates: _Quote</comment>
+  </data>
+  <data name="Compose_LinkMenu" xml:space="preserve">
+    <value>_Koppeling…</value>
+    <comment>Translates: _Link…</comment>
+  </data>
+  <data name="Compose_ImageMenu" xml:space="preserve">
+    <value>_Afbeelding…</value>
+    <comment>Translates: _Image…</comment>
+  </data>
+  <data name="Compose_ImagePropertiesMenu" xml:space="preserve">
+    <value>_Eigenschappen van afbeelding…</value>
+    <comment>Translates: Image _Properties…</comment>
+  </data>
+  <data name="Compose_CheckSpellingMenu" xml:space="preserve">
+    <value>_Spelling controleren…</value>
+    <comment>Translates: Check _Spelling…</comment>
+  </data>
+  <data name="Compose_NextMisspellingMenu" xml:space="preserve">
+    <value>_Volgende spelfout</value>
+    <comment>Translates: _Next Misspelling</comment>
+  </data>
+  <data name="Compose_PreviousMisspellingMenu" xml:space="preserve">
+    <value>V_orige spelfout</value>
+    <comment>Translates: Pre_vious Misspelling</comment>
+  </data>
+  <data name="Compose_ToggleSpellingMenu" xml:space="preserve">
+    <value>Spelling_meldingen aan/uit</value>
+    <comment>Translates: _Toggle Spelling Announcements</comment>
+  </data>
+  <data name="Compose_AddressBookMenu" xml:space="preserve">
+    <value>_Adresboek…</value>
+    <comment>Translates: _Address Book…</comment>
+  </data>
+  <data name="Compose_CheckAddressesMenu" xml:space="preserve">
+    <value>Adressen _controleren</value>
+    <comment>Translates: Chec_k Addresses</comment>
+  </data>
+  <data name="Compose_CommandPaletteMenu" xml:space="preserve">
+    <value>O_pdrachtenpalet…</value>
+    <comment>Translates: Command _Palette…</comment>
+  </data>
+  <data name="Compose_OpenAttachmentMenu" xml:space="preserve">
+    <value>_Openen</value>
+    <comment>Translates: _Open</comment>
+  </data>
+  <data name="Compose_RemoveAttachmentMenu" xml:space="preserve">
+    <value>_Verwijderen</value>
+    <comment>Translates: _Remove</comment>
+  </data>
+  <data name="ComposeAddress_RemoveMenu" xml:space="preserve">
+    <value>_Verwijderen</value>
+    <comment>Translates: _Remove</comment>
+  </data>
+  <data name="MessageWindow_File" xml:space="preserve">
+    <value>_Bestand</value>
+    <comment>Translates: _File</comment>
+  </data>
+  <data name="MessageWindow_Message" xml:space="preserve">
+    <value>Be_richt</value>
+    <comment>Translates: _Message</comment>
+  </data>
+  <data name="MessageWindow_Navigate" xml:space="preserve">
+    <value>_Navigeren</value>
+    <comment>Translates: _Navigate</comment>
+  </data>
+  <data name="MessageWindow_Tools" xml:space="preserve">
+    <value>_Extra</value>
+    <comment>Translates: _Tools</comment>
+  </data>
+  <data name="MessageWindow_Save" xml:space="preserve">
+    <value>_Opslaan</value>
+    <comment>Translates: _Save</comment>
+  </data>
+  <data name="MessageWindow_SaveName" xml:space="preserve">
+    <value>Opslaan</value>
+    <comment>Translates: Save</comment>
+  </data>
+  <data name="MessageWindow_SaveAs" xml:space="preserve">
+    <value>Opsl_aan als…</value>
+    <comment>Translates: Save _As…</comment>
+  </data>
+  <data name="MessageWindow_SaveAsName" xml:space="preserve">
+    <value>Opslaan als</value>
+    <comment>Translates: Save As</comment>
+  </data>
+  <data name="MessageWindow_Print" xml:space="preserve">
+    <value>Af_drukken…</value>
+    <comment>Translates: _Print…</comment>
+  </data>
+  <data name="MessageWindow_PrintName" xml:space="preserve">
+    <value>Afdrukken</value>
+    <comment>Translates: Print</comment>
+  </data>
+  <data name="MessageWindow_CloseWindow" xml:space="preserve">
+    <value>Ven_ster sluiten</value>
+    <comment>Translates: Close _Window</comment>
+  </data>
+  <data name="MessageWindow_CloseWindowName" xml:space="preserve">
+    <value>Venster sluiten</value>
+    <comment>Translates: Close Window</comment>
+  </data>
+  <data name="MessageWindow_Reply" xml:space="preserve">
+    <value>_Beantwoorden</value>
+    <comment>Translates: _Reply</comment>
+  </data>
+  <data name="MessageWindow_ReplyName" xml:space="preserve">
+    <value>Beantwoorden</value>
+    <comment>Translates: Reply</comment>
+  </data>
+  <data name="MessageWindow_ReplyAll" xml:space="preserve">
+    <value>_Allen beantwoorden</value>
+    <comment>Translates: Reply _All</comment>
+  </data>
+  <data name="MessageWindow_ReplyAllName" xml:space="preserve">
+    <value>Allen beantwoorden</value>
+    <comment>Translates: Reply All</comment>
+  </data>
+  <data name="MessageWindow_Forward" xml:space="preserve">
+    <value>_Doorsturen</value>
+    <comment>Translates: _Forward</comment>
+  </data>
+  <data name="MessageWindow_ForwardName" xml:space="preserve">
+    <value>Doorsturen</value>
+    <comment>Translates: Forward</comment>
+  </data>
+  <data name="MessageWindow_EditAsNew" xml:space="preserve">
+    <value>Bewerke_n als nieuw bericht</value>
+    <comment>Translates: _Edit as New Message</comment>
+  </data>
+  <data name="MessageWindow_EditAsNewName" xml:space="preserve">
+    <value>Bewerken als nieuw bericht</value>
+    <comment>Translates: Edit as New Message</comment>
+  </data>
+  <data name="MessageWindow_Delete" xml:space="preserve">
+    <value>_Verwijderen</value>
+    <comment>Translates: _Delete</comment>
+  </data>
+  <data name="MessageWindow_DeleteName" xml:space="preserve">
+    <value>Verwijderen</value>
+    <comment>Translates: Delete</comment>
+  </data>
+  <data name="MessageWindow_MoveToArchive" xml:space="preserve">
+    <value>Naar arc_hief verplaatsen</value>
+    <comment>Translates: Move to Arc_hive</comment>
+  </data>
+  <data name="MessageWindow_MoveToArchiveName" xml:space="preserve">
+    <value>Naar archief verplaatsen</value>
+    <comment>Translates: Move to Archive</comment>
+  </data>
+  <data name="MessageWindow_MarkAsRead" xml:space="preserve">
+    <value>Markeren als _gelezen</value>
+    <comment>Translates: _Mark as Read</comment>
+  </data>
+  <data name="MessageWindow_MarkAsReadName" xml:space="preserve">
+    <value>Markeren als gelezen</value>
+    <comment>Translates: Mark as Read</comment>
+  </data>
+  <data name="MessageWindow_GrabAddresses" xml:space="preserve">
+    <value>Adre_ssen uit bericht overnemen</value>
+    <comment>Translates: _Grab Addresses from Message</comment>
+  </data>
+  <data name="MessageWindow_GrabAddressesName" xml:space="preserve">
+    <value>Adressen uit bericht overnemen</value>
+    <comment>Translates: Grab Addresses from Message</comment>
+  </data>
+  <data name="MessageWindow_CreateRule" xml:space="preserve">
+    <value>R_egel maken op basis van bericht…</value>
+    <comment>Translates: Crea_te Rule from Message…</comment>
+  </data>
+  <data name="MessageWindow_CreateRuleName" xml:space="preserve">
+    <value>Regel maken op basis van bericht</value>
+    <comment>Translates: Create Rule from Message</comment>
+  </data>
+  <data name="MessageWindow_PreviousMessage" xml:space="preserve">
+    <value>_Vorig bericht</value>
+    <comment>Translates: _Previous Message</comment>
+  </data>
+  <data name="MessageWindow_PreviousMessageName" xml:space="preserve">
+    <value>Vorig bericht</value>
+    <comment>Translates: Previous Message</comment>
+  </data>
+  <data name="MessageWindow_NextMessage" xml:space="preserve">
+    <value>V_olgend bericht</value>
+    <comment>Translates: _Next Message</comment>
+  </data>
+  <data name="MessageWindow_NextMessageName" xml:space="preserve">
+    <value>Volgend bericht</value>
+    <comment>Translates: Next Message</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindow" xml:space="preserve">
+    <value>Naar _hoofdvenster verplaatsen</value>
+    <comment>Translates: Move to _Main Window</comment>
+  </data>
+  <data name="MessageWindow_MoveToMainWindowName" xml:space="preserve">
+    <value>Naar hoofdvenster verplaatsen</value>
+    <comment>Translates: Move to Main Window</comment>
+  </data>
+  <data name="MessageWindow_Rules" xml:space="preserve">
+    <value>_Regels…</value>
+    <comment>Translates: _Rules…</comment>
+  </data>
+  <data name="MessageWindow_RulesName" xml:space="preserve">
+    <value>Regels beheren</value>
+    <comment>Translates: Manage Rules</comment>
+  </data>
+  <data name="AddressBook_Bcc" xml:space="preserve">
+    <value>_Aan</value>
+    <comment>Translates: _Bcc</comment>
+  </data>
+  <data name="AddressBook_AddToBccName" xml:space="preserve">
+    <value>Toevoegen aan het veld Bcc</value>
+    <comment>Translates: Add to Bcc field</comment>
+  </data>
+  <data name="AddressBook_NameLabel" xml:space="preserve">
+    <value>_Naam:</value>
+    <comment>Translates: _Name:</comment>
+  </data>
+  <data name="AddressBook_ContactNameName" xml:space="preserve">
+    <value>Naam van contactpersoon</value>
+    <comment>Translates: Contact name</comment>
+  </data>
+  <data name="AddressBook_EmailLabel" xml:space="preserve">
+    <value>_E-mail:</value>
+    <comment>Translates: _Email:</comment>
+  </data>
+  <data name="AddressBook_ContactEmailName" xml:space="preserve">
+    <value>E-mailadres van contactpersoon</value>
+    <comment>Translates: Contact email</comment>
+  </data>
+  <data name="AddressBook_GroupBcc" xml:space="preserve">
+    <value>_Aan</value>
+    <comment>Translates: _Bcc</comment>
+  </data>
+  <data name="AddressBook_AddGroupToBccName" xml:space="preserve">
+    <value>Alle groepsleden toevoegen aan Bcc</value>
+    <comment>Translates: Add all group members to Bcc</comment>
+  </data>
+  <data name="AddressBook_SentToBcc" xml:space="preserve">
+    <value>_Aan</value>
+    <comment>Translates: _Bcc</comment>
+  </data>
+  <data name="EventEditor_AllDay" xml:space="preserve">
+    <value>_Hele dag</value>
+    <comment>Translates: _All day</comment>
+  </data>
+  <data name="EventEditor_AllDayName" xml:space="preserve">
+    <value>Hele dag</value>
+    <comment>Translates: All day</comment>
+  </data>
+  <data name="EventEditor_InviteLabel" xml:space="preserve">
+    <value>_Uitnodigen:</value>
+    <comment>Translates: _Invite:</comment>
+  </data>
+  <data name="EventEditor_InviteName" xml:space="preserve">
+    <value>Uitnodigen</value>
+    <comment>Translates: Invite</comment>
+  </data>
+  <data name="EventEditor_Save" xml:space="preserve">
+    <value>_Opslaan</value>
+    <comment>Translates: _Save</comment>
+  </data>
+  <data name="EventEditor_SaveName" xml:space="preserve">
+    <value>Afspraak opslaan</value>
+    <comment>Translates: Save appointment</comment>
+  </data>
+  <data name="EventEditor_CommandSave" xml:space="preserve">
+    <value>Afspraak opslaan</value>
+    <comment>Translates: Save appointment</comment>
+  </data>
+  <data name="GoToDate_Go" xml:space="preserve">
+    <value>_Ga</value>
+    <comment>Translates: _Go</comment>
+  </data>
+  <data name="GoToDate_GoName" xml:space="preserve">
+    <value>Naar datum gaan</value>
+    <comment>Translates: Go to date</comment>
+  </data>
+  <data name="AdvancedSearch_WordsAnywhere" xml:space="preserve">
+    <value>_Woorden overal:</value>
+    <comment>Translates: _Words anywhere:</comment>
+  </data>
+  <data name="AdvancedSearch_WordsAnywhereName" xml:space="preserve">
+    <value>Woorden overal</value>
+    <comment>Translates: Words anywhere</comment>
+  </data>
+  <data name="AdvancedSearch_From" xml:space="preserve">
+    <value>_Van:</value>
+    <comment>Translates: _From:</comment>
+  </data>
+  <data name="AdvancedSearch_FromName" xml:space="preserve">
+    <value>Van</value>
+    <comment>Translates: From</comment>
+  </data>
+  <data name="AdvancedSearch_To" xml:space="preserve">
+    <value>_Aan:</value>
+    <comment>Translates: _To:</comment>
+  </data>
+  <data name="AdvancedSearch_ToName" xml:space="preserve">
+    <value>Aan</value>
+    <comment>Translates: To</comment>
+  </data>
+  <data name="AdvancedSearch_Cc" xml:space="preserve">
+    <value>_Cc:</value>
+    <comment>Translates: _Cc:</comment>
+  </data>
+  <data name="AdvancedSearch_CcName" xml:space="preserve">
+    <value>Cc</value>
+    <comment>Translates: Cc</comment>
+  </data>
+  <data name="AdvancedSearch_Subject" xml:space="preserve">
+    <value>_Onderwerp:</value>
+    <comment>Translates: _Subject:</comment>
+  </data>
+  <data name="AdvancedSearch_SubjectName" xml:space="preserve">
+    <value>Onderwerp</value>
+    <comment>Translates: Subject</comment>
+  </data>
+  <data name="AdvancedSearch_Body" xml:space="preserve">
+    <value>_Berichttekst:</value>
+    <comment>Translates: _Body:</comment>
+  </data>
+  <data name="AdvancedSearch_BodyName" xml:space="preserve">
+    <value>Berichttekst</value>
+    <comment>Translates: Body</comment>
+  </data>
+  <data name="AdvancedSearch_AttachmentName" xml:space="preserve">
+    <value>_Naam van bijlage:</value>
+    <comment>Translates: Attachment _name:</comment>
+  </data>
+  <data name="AdvancedSearch_AttachmentNameName" xml:space="preserve">
+    <value>Naam van bijlage</value>
+    <comment>Translates: Attachment name</comment>
+  </data>
+  <data name="AdvancedSearch_HasAttachments" xml:space="preserve">
+    <value>_Heeft bijlagen</value>
+    <comment>Translates: Has _attachments</comment>
+  </data>
+  <data name="AdvancedSearch_ReadState" xml:space="preserve">
+    <value>_Leesstatus:</value>
+    <comment>Translates: _Read state:</comment>
+  </data>
+  <data name="AdvancedSearch_ReadStateName" xml:space="preserve">
+    <value>Leesstatus</value>
+    <comment>Translates: Read state</comment>
+  </data>
+  <data name="AdvancedSearch_Flag" xml:space="preserve">
+    <value>Vla_g:</value>
+    <comment>Translates: F_lag:</comment>
+  </data>
+  <data name="AdvancedSearch_FlagName" xml:space="preserve">
+    <value>Vlag</value>
+    <comment>Translates: Flag</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedFrom" xml:space="preserve">
+    <value>On_tvangen vanaf:</value>
+    <comment>Translates: Recei_ved from:</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedFromName" xml:space="preserve">
+    <value>Ontvangen vanaf</value>
+    <comment>Translates: Received from</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedUpTo" xml:space="preserve">
+    <value>Ontvang_en tot en met:</value>
+    <comment>Translates: Received _up to:</comment>
+  </data>
+  <data name="AdvancedSearch_ReceivedUpToName" xml:space="preserve">
+    <value>Ontvangen tot en met</value>
+    <comment>Translates: Received up to</comment>
+  </data>
+  <data name="AdvancedSearch_AccountsToSearch" xml:space="preserve">
+    <value>Acco_unts om te doorzoeken:</value>
+    <comment>Translates: Accounts to searc_h:</comment>
+  </data>
+  <data name="AdvancedSearch_AccountsToSearchName" xml:space="preserve">
+    <value>Accounts om te doorzoeken</value>
+    <comment>Translates: Accounts to search</comment>
+  </data>
+  <data name="AdvancedSearch_AlsoSearchServer" xml:space="preserve">
+    <value>Ook op de _mailserver zoeken</value>
+    <comment>Translates: Also search the _mail server</comment>
+  </data>
+  <data name="AccountManager_New" xml:space="preserve">
+    <value>_Nieuw</value>
+    <comment>Translates: _New</comment>
+  </data>
+  <data name="AccountManager_NewName" xml:space="preserve">
+    <value>Nieuw account</value>
+    <comment>Translates: New account</comment>
+  </data>
+  <data name="AccountManager_Delete" xml:space="preserve">
+    <value>_Verwijderen</value>
+    <comment>Translates: _Delete</comment>
+  </data>
+  <data name="AccountManager_DeleteName" xml:space="preserve">
+    <value>Account verwijderen</value>
+    <comment>Translates: Delete account</comment>
+  </data>
+  <data name="AccountManager_SetDefault" xml:space="preserve">
+    <value>_Als standaard instellen</value>
+    <comment>Translates: Set De_fault</comment>
+  </data>
+  <data name="AccountManager_SetDefaultName" xml:space="preserve">
+    <value>Als standaard instellen</value>
+    <comment>Translates: Set as default</comment>
+  </data>
+  <data name="AccountManager_AddShared" xml:space="preserve">
+    <value>_Gedeeld postvak toevoegen…</value>
+    <comment>Translates: Add shared mail_box…</comment>
+  </data>
+  <data name="AccountManager_AddSharedName" xml:space="preserve">
+    <value>Gedeeld postvak toevoegen</value>
+    <comment>Translates: Add shared mailbox</comment>
+  </data>
+  <data name="AccountManager_ConvertToGraph" xml:space="preserve">
+    <value>Omzetten naar Microsoft _365</value>
+    <comment>Translates: Convert to Microsoft _365</comment>
+  </data>
+  <data name="AccountManager_ConvertToGraphName" xml:space="preserve">
+    <value>Omzetten naar Microsoft 365</value>
+    <comment>Translates: Convert to Microsoft 365</comment>
+  </data>
+  <data name="AccountManager_Save" xml:space="preserve">
+    <value>_Opslaan</value>
+    <comment>Translates: _Save</comment>
+  </data>
+  <data name="AccountManager_SaveName" xml:space="preserve">
+    <value>Opslaan</value>
+    <comment>Translates: Save</comment>
+  </data>
+  <data name="SharedMailbox_Add" xml:space="preserve">
+    <value>_Toevoegen</value>
+    <comment>Translates: _Add</comment>
+  </data>
+  <data name="SharedMailbox_Cancel" xml:space="preserve">
+    <value>A_nnuleren</value>
+    <comment>Translates: _Cancel</comment>
+  </data>
+  <data name="AdminConsent_Cancel" xml:space="preserve">
+    <value>A_nnuleren</value>
+    <comment>Translates: _Cancel</comment>
+  </data>
 </root>
