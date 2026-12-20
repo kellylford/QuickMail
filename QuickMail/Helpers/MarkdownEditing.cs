@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using QuickMail.Resources;
 
 namespace QuickMail.Helpers;
 
@@ -315,16 +316,17 @@ public static class MarkdownEditing
         int caretInLine = Math.Clamp(caretIndex - lineStart, 0, line.Length);
 
         string block;
+        var plain = false;
         var content = line[QuotePrefixLength(line, out int quoteDepth)..];
         if (IsInsideFencedCodeBlock(text, lineStart))
-            block = "Code block";
+            block = Strings.ComposeFormat_CodeBlock;
         else if (HeadingPrefixLength(content, out int level) > 0)
-            block = $"Heading {level}";
+            block = StringsHelper.Format(Strings.ComposeFormat_Heading, level);
         else if (ListPrefixLength(content, out bool isOrdered) > 0)
-            block = isOrdered ? "Numbered list item" : "Bullet list item";
+            block = isOrdered ? Strings.ComposeFormat_NumberedListItem : Strings.ComposeFormat_BulletListItem;
         else
-            block = "Normal text";
-        block = BlockLabels.WithQuote(block, quoteDepth);
+            (block, plain) = (Strings.ComposeFormat_NormalText, true);
+        block = BlockLabels.WithQuote(block, quoteDepth, plain);
 
         var bold = OddCountBefore(line, caretInLine, "**");
         var withoutBold = line.Replace("**", "\x01\x01"); // placeholder, keeps indices
@@ -335,14 +337,30 @@ public static class MarkdownEditing
         return
         [
             block,
-            $"Bold {OnOff(bold)}",
-            $"Italic {OnOff(italic)}",
-            $"Strikethrough {OnOff(strike)}",
-            $"Code {OnOff(code)}",
+            bold ? Strings.ComposeFormat_BoldOn : Strings.ComposeFormat_BoldOff,
+            italic ? Strings.ComposeFormat_ItalicOn : Strings.ComposeFormat_ItalicOff,
+            strike ? Strings.ComposeFormat_StrikethroughOn : Strings.ComposeFormat_StrikethroughOff,
+            code ? Strings.ComposeFormat_CodeOn : Strings.ComposeFormat_CodeOff,
         ];
     }
 
-    private static string OnOff(bool on) => on ? "on" : "off";
+    /// <summary>
+    /// The Paragraph Style menu's item for the line at the caret, as a
+    /// <see cref="ComposeParagraphStyle"/> value: the heading's level, Normal for a
+    /// plain line, Quote for a plain line in a quote, or -1 for a list item or code,
+    /// which no item names. Read from the Markdown itself, not from the spoken
+    /// label, which is in the UI language.
+    /// </summary>
+    public static int ParagraphStyleAt(string text, int caretIndex)
+    {
+        var (lineStart, lineEnd) = LineBoundsAt(text, caretIndex);
+        var line = text[lineStart..lineEnd];
+        var content = line[QuotePrefixLength(line, out int quoteDepth)..];
+        if (IsInsideFencedCodeBlock(text, lineStart)) return -1;
+        if (HeadingPrefixLength(content, out int level) > 0) return level;
+        if (ListPrefixLength(content, out _) > 0) return -1;
+        return quoteDepth > 0 ? (int)ComposeParagraphStyle.Quote : (int)ComposeParagraphStyle.Normal;
+    }
 
     private static bool OddCountBefore(string line, int caretInLine, string marker)
     {

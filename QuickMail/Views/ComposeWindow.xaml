@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:QuickMail.Controls"
         xmlns:sc="clr-namespace:QuickMail.Helpers"
+        xmlns:res="clr-namespace:QuickMail.Resources"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
@@ -35,103 +36,103 @@
         <Menu DockPanel.Dock="Top"
               IsTabStop="False"
               KeyboardNavigation.TabNavigation="None">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Send" sc:CommandShortcut.Id="compose.send" Click="MenuSend_Click"/>
-                <MenuItem Header="Save _Draft" Command="{Binding SaveDraftCommand}" sc:CommandShortcut.Id="compose.saveDraft"/>
+            <MenuItem Header="{x:Static res:Strings.Compose_FileMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_SendMenu}" sc:CommandShortcut.Id="compose.send" Click="MenuSend_Click"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_SaveDraftMenu}" Command="{Binding SaveDraftCommand}" sc:CommandShortcut.Id="compose.saveDraft"/>
                 <Separator/>
-                <MenuItem sc:CommandShortcut.Id="compose.insertTemplate" Header="_Insert Template…" Command="{Binding InsertTemplateCommand}"/>
-                <MenuItem sc:CommandShortcut.Id="compose.saveAsTemplate" Header="Save as _Template" Command="{Binding SaveAsTemplateCommand}"/>
+                <MenuItem sc:CommandShortcut.Id="compose.insertTemplate" Header="{x:Static res:Strings.Compose_InsertTemplateMenu}" Command="{Binding InsertTemplateCommand}"/>
+                <MenuItem sc:CommandShortcut.Id="compose.saveAsTemplate" Header="{x:Static res:Strings.Compose_SaveAsTemplateMenu}" Command="{Binding SaveAsTemplateCommand}"/>
                 <Separator/>
-                <MenuItem Header="_Add Attachments…" Command="{Binding AddAttachmentsCommand}" sc:CommandShortcut.Id="compose.addAttachments"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_AddAttachmentsMenu}" Command="{Binding AddAttachmentsCommand}" sc:CommandShortcut.Id="compose.addAttachments"/>
                 <Separator/>
-                <MenuItem Header="_Close" Command="{Binding CancelCommand}" sc:CommandShortcut.Id="compose.cancel"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_CloseMenu}" Command="{Binding CancelCommand}" sc:CommandShortcut.Id="compose.cancel"/>
             </MenuItem>
-            <MenuItem Header="_Edit">
-                <MenuItem Header="_Undo" Command="ApplicationCommands.Undo" AutomationProperties.AcceleratorKey="Ctrl+Z"/>
-                <MenuItem Header="_Redo" Command="ApplicationCommands.Redo" AutomationProperties.AcceleratorKey="Ctrl+Y"/>
+            <MenuItem Header="{x:Static res:Strings.Compose_EditMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_UndoMenu}" Command="ApplicationCommands.Undo" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlZKeys}"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_RedoMenu}" Command="ApplicationCommands.Redo" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlYKeys}"/>
                 <Separator/>
-                <MenuItem Header="Cu_t" Command="ApplicationCommands.Cut" AutomationProperties.AcceleratorKey="Ctrl+X"/>
-                <MenuItem Header="_Copy" Command="ApplicationCommands.Copy" AutomationProperties.AcceleratorKey="Ctrl+C"/>
-                <MenuItem Header="_Paste" Command="ApplicationCommands.Paste" AutomationProperties.AcceleratorKey="Ctrl+V"/>
-                <MenuItem Header="Select _All" Command="ApplicationCommands.SelectAll" AutomationProperties.AcceleratorKey="Ctrl+A"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_CutMenu}" Command="ApplicationCommands.Cut" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlXKeys}"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_CopyMenu}" Command="ApplicationCommands.Copy" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlCKeys}"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_PasteMenu}" Command="ApplicationCommands.Paste" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlVKeys}"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_SelectAllMenu}" Command="ApplicationCommands.SelectAll" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlAKeys}"/>
             </MenuItem>
-            <MenuItem Header="_View">
-                <MenuItem Header="_Plain Text" x:Name="MenuModePlain"
+            <MenuItem Header="{x:Static res:Strings.Compose_ViewMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_PlainTextMenu}" x:Name="MenuModePlain"
                           sc:CommandShortcut.Id="compose.setModePlain" Click="MenuModePlain_Click"/>
-                <MenuItem Header="_Markdown" x:Name="MenuModeMarkdown"
+                <MenuItem Header="{x:Static res:Strings.Compose_MarkdownMenu}" x:Name="MenuModeMarkdown"
                           sc:CommandShortcut.Id="compose.setModeMarkdown" Click="MenuModeMarkdown_Click"/>
-                <MenuItem Header="_HTML" x:Name="MenuModeHtml"
+                <MenuItem Header="{x:Static res:Strings.Compose_HtmlMenu}" x:Name="MenuModeHtml"
                           sc:CommandShortcut.Id="compose.setModeHtml" Click="MenuModeHtml_Click"/>
                 <Separator/>
-                <MenuItem Header="Pre_view" IsEnabled="{Binding IsPreviewAvailable}" sc:CommandShortcut.Id="compose.openPreview" Click="MenuOpenPreview_Click" AutomationProperties.Name="Open preview"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_PreviewMenu}" IsEnabled="{Binding IsPreviewAvailable}" sc:CommandShortcut.Id="compose.openPreview" Click="MenuOpenPreview_Click" AutomationProperties.Name="{x:Static res:Strings.Compose_PreviewName}"/>
             </MenuItem>
             <!-- The top-level Format menu is always enabled (Windows standard:
                  top-level menus are never skipped); individual items gray out
                  in Plain Text mode. Formatting works in HTML (real formatting)
                  and Markdown (inserts the equivalent syntax). -->
-            <MenuItem Header="F_ormat" SubmenuOpened="FormatMenu_SubmenuOpened">
-                <MenuItem Header="_Bold" sc:CommandShortcut.Id="compose.toggleBold"
+            <MenuItem Header="{x:Static res:Strings.Compose_FormatMenu}" SubmenuOpened="FormatMenu_SubmenuOpened">
+                <MenuItem Header="{x:Static res:Strings.Compose_BoldMenu}" sc:CommandShortcut.Id="compose.toggleBold"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarBold_Click"/>
-                <MenuItem Header="_Italic" sc:CommandShortcut.Id="compose.toggleItalic"
+                <MenuItem Header="{x:Static res:Strings.Compose_ItalicMenu}" sc:CommandShortcut.Id="compose.toggleItalic"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarItalic_Click"/>
-                <MenuItem Header="_Underline" sc:CommandShortcut.Id="compose.toggleUnderline"
+                <MenuItem Header="{x:Static res:Strings.Compose_UnderlineMenu}" sc:CommandShortcut.Id="compose.toggleUnderline"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarUnderline_Click"/>
-                <MenuItem Header="_Strikethrough" sc:CommandShortcut.Id="compose.toggleStrikethrough"
+                <MenuItem Header="{x:Static res:Strings.Compose_StrikethroughMenu}" sc:CommandShortcut.Id="compose.toggleStrikethrough"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarStrikethrough_Click"/>
                 <Separator/>
                 <!-- The same eight styles as the toolbar's Paragraph style box. Check
                      marks show the style at the caret (set when the submenu opens). -->
-                <MenuItem Header="_Paragraph Style" x:Name="ParagraphStyleMenu"
+                <MenuItem Header="{x:Static res:Strings.Compose_ParagraphStyleMenu}" x:Name="ParagraphStyleMenu"
                           IsEnabled="{Binding IsFormattingAvailable}"
                           SubmenuOpened="ParagraphStyleMenu_SubmenuOpened">
-                    <MenuItem Header="_Normal Text" sc:CommandShortcut.Id="compose.normalText" Tag="0" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _1" sc:CommandShortcut.Id="compose.heading1" Tag="1" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _2" sc:CommandShortcut.Id="compose.heading2" Tag="2" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _3" sc:CommandShortcut.Id="compose.heading3" Tag="3" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _4" sc:CommandShortcut.Id="compose.heading4" Tag="4" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _5" sc:CommandShortcut.Id="compose.heading5" Tag="5" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="Heading _6" sc:CommandShortcut.Id="compose.heading6" Tag="6" Click="MenuParagraphStyle_Click"/>
-                    <MenuItem Header="_Quote" sc:CommandShortcut.Id="compose.quote" Tag="7" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_NormalTextMenu}" sc:CommandShortcut.Id="compose.normalText" Tag="0" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading1Menu}" sc:CommandShortcut.Id="compose.heading1" Tag="1" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading2Menu}" sc:CommandShortcut.Id="compose.heading2" Tag="2" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading3Menu}" sc:CommandShortcut.Id="compose.heading3" Tag="3" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading4Menu}" sc:CommandShortcut.Id="compose.heading4" Tag="4" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading5Menu}" sc:CommandShortcut.Id="compose.heading5" Tag="5" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_Heading6Menu}" sc:CommandShortcut.Id="compose.heading6" Tag="6" Click="MenuParagraphStyle_Click"/>
+                    <MenuItem Header="{x:Static res:Strings.Compose_QuoteMenu}" sc:CommandShortcut.Id="compose.quote" Tag="7" Click="MenuParagraphStyle_Click"/>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="Bu_llet List" sc:CommandShortcut.Id="compose.bulletList"
+                <MenuItem Header="{x:Static res:Strings.Compose_BulletListMenu}" sc:CommandShortcut.Id="compose.bulletList"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarBulletList_Click"/>
-                <MenuItem Header="_Numbered List" sc:CommandShortcut.Id="compose.numberedList"
+                <MenuItem Header="{x:Static res:Strings.Compose_NumberedListMenu}" sc:CommandShortcut.Id="compose.numberedList"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarNumberedList_Click"/>
                 <Separator/>
-                <MenuItem Header="_Clear Formatting" sc:CommandShortcut.Id="compose.clearFormatting"
+                <MenuItem Header="{x:Static res:Strings.Compose_ClearFormattingMenu}" sc:CommandShortcut.Id="compose.clearFormatting"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarClearFormatting_Click"/>
-                <MenuItem Header="_Announce Formatting" sc:CommandShortcut.Id="compose.queryFormatting"
+                <MenuItem Header="{x:Static res:Strings.Compose_AnnounceFormattingMenu}" sc:CommandShortcut.Id="compose.queryFormatting"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="MenuAnnounceFormatting_Click"/>
-                <MenuItem Header="Sho_w Formatting…" sc:CommandShortcut.Id="compose.showFormatting"
+                <MenuItem Header="{x:Static res:Strings.Compose_ShowFormattingMenu}" sc:CommandShortcut.Id="compose.showFormatting"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="MenuShowFormatting_Click"/>
             </MenuItem>
             <!-- Insert (#729). Link is Ctrl+K from the message body, as in Outlook; Ctrl+L
                  also works. Image works in every mode: in Plain Text it offers to attach the
                  picture instead, so it is never grayed. -->
-            <MenuItem Header="_Insert">
-                <MenuItem Header="_Link…" sc:CommandShortcut.Id="compose.insertLinkFromBody"
+            <MenuItem Header="{x:Static res:Strings.Compose_InsertMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_LinkMenu}" sc:CommandShortcut.Id="compose.insertLinkFromBody"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="ToolbarInsertLink_Click"/>
-                <MenuItem Header="_Image…" sc:CommandShortcut.Id="compose.insertImage" Click="MenuInsertImage_Click"/>
-                <MenuItem Header="Image _Properties…" sc:CommandShortcut.Id="compose.imageProperties"
+                <MenuItem Header="{x:Static res:Strings.Compose_ImageMenu}" sc:CommandShortcut.Id="compose.insertImage" Click="MenuInsertImage_Click"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_ImagePropertiesMenu}" sc:CommandShortcut.Id="compose.imageProperties"
                           IsEnabled="{Binding IsFormattingAvailable}" Click="MenuImageProperties_Click"/>
             </MenuItem>
-            <MenuItem Header="_Tools">
-                <MenuItem Header="Check _Spelling…" sc:CommandShortcut.Id="compose.checkSpelling"
+            <MenuItem Header="{x:Static res:Strings.Compose_ToolsMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_CheckSpellingMenu}" sc:CommandShortcut.Id="compose.checkSpelling"
                           IsEnabled="{Binding IsSpellNavAvailable}"
                           Click="MenuCheckSpelling_Click"/>
-                <MenuItem Header="_Next Misspelling" sc:CommandShortcut.Id="compose.nextMisspelling"
+                <MenuItem Header="{x:Static res:Strings.Compose_NextMisspellingMenu}" sc:CommandShortcut.Id="compose.nextMisspelling"
                           IsEnabled="{Binding IsSpellNavAvailable}"
                           Click="MenuNextMisspelling_Click"/>
-                <MenuItem Header="Pre_vious Misspelling" sc:CommandShortcut.Id="compose.prevMisspelling"
+                <MenuItem Header="{x:Static res:Strings.Compose_PreviousMisspellingMenu}" sc:CommandShortcut.Id="compose.prevMisspelling"
                           IsEnabled="{Binding IsSpellNavAvailable}"
                           Click="MenuPrevMisspelling_Click"/>
-                <MenuItem sc:CommandShortcut.Id="compose.toggleSpellingAnnouncements" Header="_Toggle Spelling Announcements" Click="MenuToggleSpelling_Click"/>
+                <MenuItem sc:CommandShortcut.Id="compose.toggleSpellingAnnouncements" Header="{x:Static res:Strings.Compose_ToggleSpellingMenu}" Click="MenuToggleSpelling_Click"/>
                 <Separator/>
-                <MenuItem Header="_Address Book…" sc:CommandShortcut.Id="compose.openAddressBook" Click="MenuAddressBook_Click"/>
-                <MenuItem Header="Chec_k Addresses" sc:CommandShortcut.Id="compose.checkAddresses" Click="MenuCheckAddresses_Click"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_AddressBookMenu}" sc:CommandShortcut.Id="compose.openAddressBook" Click="MenuAddressBook_Click"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_CheckAddressesMenu}" sc:CommandShortcut.Id="compose.checkAddresses" Click="MenuCheckAddresses_Click"/>
                 <Separator/>
-                <MenuItem Header="Command _Palette…" InputGestureText="Ctrl+Shift+P" AutomationProperties.AcceleratorKey="Ctrl+Shift+P" Click="MenuCommandPalette_Click"/>
+                <MenuItem Header="{x:Static res:Strings.Compose_CommandPaletteMenu}" InputGestureText="{x:Static res:Strings.Compose_CtrlShiftPKeys}" AutomationProperties.AcceleratorKey="{x:Static res:Strings.Compose_CtrlShiftPKeys}" Click="MenuCommandPalette_Click"/>
             </MenuItem>
         </Menu>
 
@@ -144,68 +145,68 @@
         <ToolBarTray DockPanel.Dock="Top" x:Name="FormattingToolbarTray" Visibility="Collapsed"
                      Background="{DynamicResource Theme.ChromeBackground}">
             <ToolBar x:Name="FormattingToolbar"
-                     AutomationProperties.Name="Formatting"
+                     AutomationProperties.Name="{x:Static res:Strings.Compose_FormattingToolbarName}"
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle"
                      Background="{DynamicResource Theme.ChromeBackground}"
                      Foreground="{DynamicResource Theme.TextPrimary}">
-                <Button x:Name="BoldButton" Content="B" FontWeight="Bold" MinWidth="28"
-                        AutomationProperties.Name="Bold"
+                <Button x:Name="BoldButton" Content="{x:Static res:Strings.Compose_BoldButton}" FontWeight="Bold" MinWidth="28"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_BoldName}"
                         sc:CommandShortcut.Id="compose.toggleBold"
-                        sc:CommandShortcut.ToolTip="Bold" Click="ToolbarBold_Click"/>
-                <Button Content="I" FontStyle="Italic" MinWidth="28"
-                        AutomationProperties.Name="Italic"
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_BoldTip}" Click="ToolbarBold_Click"/>
+                <Button Content="{x:Static res:Strings.Compose_ItalicButton}" FontStyle="Italic" MinWidth="28"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_ItalicName}"
                         sc:CommandShortcut.Id="compose.toggleItalic"
-                        sc:CommandShortcut.ToolTip="Italic" Click="ToolbarItalic_Click"/>
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_ItalicTip}" Click="ToolbarItalic_Click"/>
                 <Button MinWidth="28"
-                        AutomationProperties.Name="Underline"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_UnderlineName}"
                         sc:CommandShortcut.Id="compose.toggleUnderline"
-                        sc:CommandShortcut.ToolTip="Underline" Click="ToolbarUnderline_Click">
-                    <TextBlock Text="U" TextDecorations="Underline"/>
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_UnderlineTip}" Click="ToolbarUnderline_Click">
+                    <TextBlock Text="{x:Static res:Strings.Compose_UnderlineButton}" TextDecorations="Underline"/>
                 </Button>
                 <Button MinWidth="28"
-                        AutomationProperties.Name="Strikethrough"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_StrikethroughName}"
                         sc:CommandShortcut.Id="compose.toggleStrikethrough"
-                        sc:CommandShortcut.ToolTip="Strikethrough" Click="ToolbarStrikethrough_Click">
-                    <TextBlock Text="S" TextDecorations="Strikethrough"/>
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_StrikethroughTip}" Click="ToolbarStrikethrough_Click">
+                    <TextBlock Text="{x:Static res:Strings.Compose_StrikethroughButton}" TextDecorations="Strikethrough"/>
                 </Button>
                 <Separator/>
                 <!-- Shows the style at the caret and applies a choice to the selected
                      paragraphs. Item order is ComposeParagraphStyle's values. -->
                 <ComboBox x:Name="ParagraphStyleCombo" MinWidth="120"
-                          AutomationProperties.Name="Paragraph style"
-                          ToolTip="Paragraph style (Ctrl+Alt+0 to 6, Ctrl+Shift+9)"
+                          AutomationProperties.Name="{x:Static res:Strings.Compose_ParagraphStyleName}"
+                          ToolTip="{x:Static res:Strings.Compose_ParagraphStyleTip}"
                           PreviewKeyDown="ParagraphStyleCombo_PreviewKeyDown"
                           DropDownClosed="ParagraphStyleCombo_DropDownClosed"
                           IsKeyboardFocusWithinChanged="ParagraphStyleCombo_IsKeyboardFocusWithinChanged">
-                    <ComboBoxItem Content="Normal text"/>
-                    <ComboBoxItem Content="Heading 1"/>
-                    <ComboBoxItem Content="Heading 2"/>
-                    <ComboBoxItem Content="Heading 3"/>
-                    <ComboBoxItem Content="Heading 4"/>
-                    <ComboBoxItem Content="Heading 5"/>
-                    <ComboBoxItem Content="Heading 6"/>
-                    <ComboBoxItem Content="Quote"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.ComposeFormat_NormalText}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading1}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading2}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading3}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading4}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading5}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.Compose_StyleHeading6}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.ComposeFormat_Quote}"/>
                 </ComboBox>
                 <Separator/>
-                <Button Content="• List" MinWidth="40"
-                        AutomationProperties.Name="Bullet list"
+                <Button Content="{x:Static res:Strings.Compose_BulletListButton}" MinWidth="40"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_BulletListName}"
                         sc:CommandShortcut.Id="compose.bulletList"
-                        sc:CommandShortcut.ToolTip="Bullet List" Click="ToolbarBulletList_Click"/>
-                <Button Content="1. List" MinWidth="40"
-                        AutomationProperties.Name="Numbered list"
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_BulletListTip}" Click="ToolbarBulletList_Click"/>
+                <Button Content="{x:Static res:Strings.Compose_NumberedListButton}" MinWidth="40"
+                        AutomationProperties.Name="{x:Static res:Strings.Compose_NumberedListName}"
                         sc:CommandShortcut.Id="compose.numberedList"
-                        sc:CommandShortcut.ToolTip="Numbered List" Click="ToolbarNumberedList_Click"/>
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_NumberedListTip}" Click="ToolbarNumberedList_Click"/>
                 <Separator/>
-                <Button Content="Link" MinWidth="40"
+                <Button Content="{x:Static res:Strings.Compose_LinkButton}" MinWidth="40"
                         sc:CommandShortcut.Id="compose.insertLinkFromBody"
-                        sc:CommandShortcut.ToolTip="Insert Link" Click="ToolbarInsertLink_Click"/>
-                <Button Content="Image" MinWidth="40"
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_LinkTip}" Click="ToolbarInsertLink_Click"/>
+                <Button Content="{x:Static res:Strings.Compose_ImageButton}" MinWidth="40"
                         sc:CommandShortcut.Id="compose.insertImage"
-                        sc:CommandShortcut.ToolTip="Insert Image" Click="MenuInsertImage_Click"/>
-                <Button Content="Clear" MinWidth="40"
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_ImageTip}" Click="MenuInsertImage_Click"/>
+                <Button Content="{x:Static res:Strings.Compose_ClearButton}" MinWidth="40"
                         sc:CommandShortcut.Id="compose.clearFormatting"
-                        sc:CommandShortcut.ToolTip="Clear Formatting" Click="ToolbarClearFormatting_Click"/>
+                        sc:CommandShortcut.ToolTip="{x:Static res:Strings.Compose_ClearTip}" Click="ToolbarClearFormatting_Click"/>
             </ToolBar>
         </ToolBarTray>
 
@@ -223,34 +224,34 @@
                       x:Name="ModeSelector"
                       MinWidth="110" Margin="0,2,6,0"
                       VerticalAlignment="Center"
-                      AutomationProperties.Name="Compose mode"
+                      AutomationProperties.Name="{x:Static res:Strings.Compose_ModeSelectorName}"
                       TabIndex="13"
                       SelectionChanged="ModeSelector_SelectionChanged">
-                <ComboBoxItem Content="Plain Text"/>
-                <ComboBoxItem Content="Markdown"/>
-                <ComboBoxItem Content="HTML"/>
+                <ComboBoxItem Content="{x:Static res:Strings.Compose_ModePlainText}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.Compose_ModeMarkdown}"/>
+                <ComboBoxItem Content="{x:Static res:Strings.Compose_ModeHtml}"/>
             </ComboBox>
             <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
                 <Button x:Name="SendButton"
-                        Content="Send"
+                        Content="{x:Static res:Strings.Compose_SendButton}"
                         Command="{Binding SendCommand}"
                         sc:CommandShortcut.Id="compose.send"
                         MinWidth="80" Margin="6,2,0,0"
                         TabIndex="8"/>
-                <Button Content="Insert Template…"
+                <Button Content="{x:Static res:Strings.Compose_InsertTemplateButton}"
                         Command="{Binding InsertTemplateCommand}"
                         MinWidth="120" Margin="6,2,0,0"
                         TabIndex="9"/>
-                <Button Content="Save as Template"
+                <Button Content="{x:Static res:Strings.Compose_SaveAsTemplateButton}"
                         Command="{Binding SaveAsTemplateCommand}"
                         MinWidth="120" Margin="6,2,0,0"
                         TabIndex="10"/>
-                <Button Content="Save Draft"
+                <Button Content="{x:Static res:Strings.Compose_SaveDraftButton}"
                         Command="{Binding SaveDraftCommand}"
                         sc:CommandShortcut.Id="compose.saveDraft"
                         MinWidth="100" Margin="6,2,0,0"
                         TabIndex="11"/>
-                <Button Content="_Cancel"
+                <Button Content="{x:Static res:Strings.Compose_CancelButton}"
                         Command="{Binding CancelCommand}"
                         sc:CommandShortcut.Id="compose.cancel"
                         IsCancel="True"
@@ -271,7 +272,7 @@
                        Margin="0,0,8,0"/>
             <TextBlock VerticalAlignment="Center"
                        Text="{Binding StatusText}"
-                       AutomationProperties.Name="Send status"
+                       AutomationProperties.Name="{x:Static res:Strings.Compose_SendStatusName}"
                        Foreground="{DynamicResource Theme.Error}"/>
         </DockPanel>
 
@@ -291,7 +292,7 @@
                 <ListBox x:Name="SuggestionList"
                          MaxHeight="200"
                          MinWidth="300"
-                         AutomationProperties.Name="Address suggestions"
+                         AutomationProperties.Name="{x:Static res:Strings.Compose_SuggestionsName}"
                          AutomationProperties.AutomationId="SuggestionsList"
                          IsTabStop="True"
                          KeyboardNavigation.TabNavigation="Cycle">
@@ -337,7 +338,7 @@
             <!-- From -->
             <Label Grid.Row="0" Grid.Column="0"
                    x:Name="FromLabel"
-                   Content="Fro_m:"
+                   Content="{x:Static res:Strings.Compose_FromLabel}"
                    Target="{Binding ElementName=FromCombo}"
                    Padding="0" VerticalAlignment="Center" Margin="0,4"/>
             <ComboBox Grid.Row="0" Grid.Column="1"
@@ -345,26 +346,25 @@
                       ItemsSource="{Binding SenderAccounts}"
                       SelectedItem="{Binding SenderAccount, Mode=TwoWay}"
                       DisplayMemberPath="AccountLabel"
-                      AutomationProperties.Name="From account"
-                      AutomationProperties.AcceleratorKey="Alt+M"
-                      AutomationProperties.HelpText="Choose which account to send from"
+                      AutomationProperties.Name="{x:Static res:Strings.Compose_FromName}"
+                      AutomationProperties.HelpText="{x:Static res:Strings.Compose_FromHelp}"
                       Margin="0,4" TabIndex="0"
                       PreviewKeyDown="FromCombo_PreviewKeyDown"/>
 
             <!-- To -->
             <TextBlock Grid.Row="1" Grid.Column="0"
-                       x:Name="ToLabel" Text="To:"
+                       x:Name="ToLabel" Text="{x:Static res:Strings.Compose_ToLabel}"
                        VerticalAlignment="Center" Margin="0,4"/>
             <controls:TokenizedAddressBox Grid.Row="1" Grid.Column="1"
                      x:Name="ToBox"
                      AddressText="{Binding To, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.LabeledBy="{Binding ElementName=ToLabel}"
-                     AutomationProperties.HelpText="Type an address and press comma, semicolon, or Tab to add it. Arrow keys navigate between addresses. Delete removes the focused address."
+                     AutomationProperties.HelpText="{x:Static res:Strings.Compose_ToHelp}"
                      Margin="0,4" TabIndex="1"/>
 
             <!-- Cc -->
             <TextBlock Grid.Row="2" Grid.Column="0"
-                       x:Name="CcLabel" Text="Cc:"
+                       x:Name="CcLabel" Text="{x:Static res:Strings.Compose_CcLabel}"
                        VerticalAlignment="Center" Margin="0,4"/>
             <controls:TokenizedAddressBox Grid.Row="2" Grid.Column="1"
                      x:Name="CcBox"
@@ -374,7 +374,7 @@
 
             <!-- Bcc -->
             <TextBlock Grid.Row="3" Grid.Column="0"
-                       x:Name="BccLabel" Text="Bcc:"
+                       x:Name="BccLabel" Text="{x:Static res:Strings.Compose_BccLabel}"
                        VerticalAlignment="Center" Margin="0,4"/>
             <controls:TokenizedAddressBox Grid.Row="3" Grid.Column="1"
                      x:Name="BccBox"
@@ -384,15 +384,14 @@
 
             <!-- Subject -->
             <Label Grid.Row="4" Grid.Column="0"
-                   x:Name="SubjectLabel" Content="S_ubject:"
+                   x:Name="SubjectLabel" Content="{x:Static res:Strings.Compose_SubjectLabel}"
                    Target="{Binding ElementName=SubjectBox}"
                    Padding="0" VerticalAlignment="Center" Margin="0,4"/>
             <TextBox Grid.Row="4" Grid.Column="1"
                      x:Name="SubjectBox"
                      Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.LabeledBy="{Binding ElementName=SubjectLabel}"
-                     AutomationProperties.Name="Subject"
-                     AutomationProperties.AcceleratorKey="Alt+U"
+                     AutomationProperties.Name="{x:Static res:Strings.Compose_SubjectName}"
                      IsInactiveSelectionHighlightEnabled="True"
                      Margin="0,4" TabIndex="4"/>
 
@@ -400,7 +399,7 @@
 
             <!-- Attachments -->
             <Button Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
-                    Content="Add Files…"
+                    Content="{x:Static res:Strings.Compose_AddFilesButton}"
                     Command="{Binding AddAttachmentsCommand}"
                     sc:CommandShortcut.Id="compose.addAttachments"
                     HorizontalAlignment="Left"
@@ -415,7 +414,7 @@
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Contained"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.Name="Attachments"
+                     AutomationProperties.Name="{x:Static res:Strings.Compose_AttachmentsName}"
                      PreviewKeyDown="AttachmentList_PreviewKeyDown"
                      GotKeyboardFocus="AttachmentList_GotKeyboardFocus">
                 <ListBox.Style>
@@ -452,12 +451,12 @@
                 </ListBox.ItemTemplate>
                 <ListBox.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="_Open"
+                        <MenuItem Header="{x:Static res:Strings.Compose_OpenAttachmentMenu}"
                                   Command="{Binding PlacementTarget.DataContext.OpenComposeAttachmentCommand,
                                             RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.SelectedItem,
                                             RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="_Remove"
+                        <MenuItem Header="{x:Static res:Strings.Compose_RemoveAttachmentMenu}"
                                   Command="{Binding PlacementTarget.DataContext.RemoveAttachmentCommand,
                                             RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.SelectedItem,
@@ -499,7 +498,7 @@
                          x:Name="BodyBox"
                          Style="{DynamicResource {x:Type TextBox}}"
                          Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="Message body"
+                         AutomationProperties.Name="{x:Static res:Strings.Compose_BodyName}"
                          sc:CommandShortcut.Id="compose.focusBody"
                          AcceptsReturn="True" AcceptsTab="True"
                          TextWrapping="Wrap"
@@ -516,7 +515,7 @@
                              x:Name="RichBodyBox"
                              Style="{DynamicResource {x:Type RichTextBox}}"
                              Visibility="Collapsed"
-                             AutomationProperties.Name="Message body"
+                             AutomationProperties.Name="{x:Static res:Strings.Compose_BodyName}"
                              sc:CommandShortcut.Id="compose.focusBody"
                              AcceptsReturn="True" AcceptsTab="True"
                              IsInactiveSelectionHighlightEnabled="True"
