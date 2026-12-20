@@ -282,16 +282,16 @@ internal sealed class TextBoxSpellSource : ISpellCheckSource
     private int _currentWordStart = -1;
     private int _currentWordEnd = -1;
 
-    public string DisplayName { get; }
+    public SpellCheckRegion Region { get; }
 
     /// <param name="scanEndExclusive">
     /// Optional exclusive upper bound: the scan ignores errors at or beyond this index, used to keep
     /// the body scan out of the quoted/forwarded original (issue #228). Null scans the whole box.
     /// </param>
-    public TextBoxSpellSource(TextBox box, string displayName, int? scanEndExclusive = null)
+    public TextBoxSpellSource(TextBox box, SpellCheckRegion region, int? scanEndExclusive = null)
     {
         _box = box;
-        DisplayName = displayName;
+        Region = region;
         _scanEnd = scanEndExclusive ?? int.MaxValue;
     }
 
@@ -435,16 +435,16 @@ internal sealed class RichTextBoxSpellSource : ISpellCheckSource
     private int _addressSkips;
     private const int MaxAddressSkips = 10_000;
 
-    public string DisplayName { get; }
+    public SpellCheckRegion Region { get; }
 
     /// <param name="scanEnd">
     /// Optional stop position: errors at or beyond it are ignored, keeping the body scan out of the
     /// quoted/forwarded original (issue #228). Null scans the whole document.
     /// </param>
-    public RichTextBoxSpellSource(RichTextBox box, string displayName, TextPointer? scanEnd = null)
+    public RichTextBoxSpellSource(RichTextBox box, SpellCheckRegion region, TextPointer? scanEnd = null)
     {
         _box = box;
-        DisplayName = displayName;
+        Region = region;
         _scanEnd = scanEnd;
     }
 
