@@ -1,5 +1,9 @@
 # QuickMail Dutch: questions for the translator
 
+> **Answered (2026-12-21).** The translator answered these on #1288 and filled in every missing
+> string. Their answers are applied in `Strings.nl.resx`, and section 8 is resolved: nothing is
+> set aside now. This file is kept as a record.
+
 Your Dutch translation is now built into a preview version of QuickMail, PR #1345. Strings were taken only from your files. Nothing was translated by machine. A string you haven't translated yet shows in English.
 
 Thank you for the translation. The questions below are the places where we need a choice from you before more of it can be used.

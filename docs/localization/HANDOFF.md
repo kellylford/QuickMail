@@ -2,7 +2,7 @@
 
 **Start here.** This is the one place to learn the state of QuickMail's localization and how to
 continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
-#1313. Last updated 2026-12-20.
+#1313. Last updated 2026-12-21.
 
 Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
 work, and add a short dated comment on #1313.
@@ -46,6 +46,12 @@ this file and the code win.
   - The Language box shows "Nederlands (Dutch)" in English and "English (Engels)" in Dutch
     (#1355). Its access key is Lan_guage (Alt+G).
   - Existing Settings access-key clashes in English were left as they are.
+  - The General tab has more labeled controls than letters, so letters repeat across it, in
+    every language. Letters must be unique within each group (counting its heading), and none
+    may match Save or Cancel. `LocalizedAccessKeyTests` checks the General tab per group
+    (decided 2026-12-21).
+- **Folder tree names in Dutch** keep the translator's longer form, with the noun: "Postvak IN,
+  3 ongelezen berichten" (decided 2026-12-21).
 - **Previews.** Before Dutch ships, people try it through public portable previews:
   - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
     winget workflows don't run.
@@ -73,27 +79,24 @@ Bring each to the maintainer as its own question, with a recommendation:
 3. **Strings added later.** Once Dutch ships, are new strings held until they're translated, or
    shown in English until they are?
 
-## State on 2026-12-20
+## State on 2026-12-21
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,519 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,522 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has 2,365 keys. #1414 mapped the gist onto the current keys from
-  the gist revision updated 2026-12-17T21:54Z.
-- **Set aside:** 120 more Dutch strings are held back until the rest of their control is
-  translated.
-  - `docs/localization/nl/set-aside-keys.txt` lists their keys; `merge.py` skips them.
-  - `docs/localization/nl/set-aside-source.md` has the full record, per control, with the Dutch
-    held back. `scripts/l10n-missing-list.py` reads it to build `missing/00-set-aside.md`.
-  - `docs/localization/nl/translator-questions.md` section 8 is the translator-facing write-up.
-    It covers only the first pass (sync range, toolbar, Settings), not the compose formatting
-    controls set aside later.
-- **Still needing Dutch:** 2,154 strings, listed one file per window in
-  `docs/localization/nl/missing/` (#1415).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but two (4,520 of 4,522).
+  - #1414 mapped the first gist onto the current keys.
+  - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21). The same PR
+    applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
+    their answers to `translator-questions.md` questions 2 to 6, which are now all answered.
+- **Set aside:** nothing. `set-aside-keys.txt` is empty and `set-aside-source.md` says so.
+- **Still needing Dutch:** `App_UnexpectedError` and `App_UnexpectedErrorLogged`, the two
+  versions of the unexpected-error box. The English changed on 2026-12-21: the old text said the
+  error "was logged", but logging is off by default. Listed in `docs/localization/nl/missing/`.
 - **Last test build:** `OneDrive\testing\quickmail\0.8.83\bld12\`, made from l10n/main at
   442429da when only 3 windows were converted. Its testing guide wrongly said Alt+S saves
   Settings: Alt+S clashes on the General tab, and Enter saves. Acceptance results are in
@@ -244,9 +247,18 @@ rvdstarre.
 - A filled-in line reads `- <English> → <Dutch>   ` followed by the key in backticks.
   - The Dutch is the text between the arrow and the key, trimmed.
   - Lines that start with two spaces and a dash are notes; skip them.
-- No parser exists yet. Write a small one that turns the lines into a resx of
-  `<data name="Key" xml:space="preserve"><value>Dutch</value></data>` entries, and give it to
-  `merge.py` as `matched.resx`. `merge.py` adds the `Translates:` comment.
+- Parse them with
+  `python -I -X utf8 scripts/l10n/parse_missing.py QuickMail/Resources/Strings.resx QuickMail/Resources/Strings.nl.resx matched.resx report.txt <files>.md`,
+  then give `matched.resx` to `merge.py` (step 4), which adds the `Translates:` comment.
+  - It matches each line by its exact current English, so a line whose English has changed is
+    reported, not used.
+  - It puts back leading and trailing spaces the English has (separators such as ", ").
+  - `report.txt` lists English that differs, unknown or repeated keys, keys that already have
+    Dutch, and placeholder, underscore, ellipsis and colon differences. Read all of it. The
+    ellipsis check flags English ending "…)" against Dutch ending "…"; those are fine.
+- The translator's second batch (2026-12-21) was a separate gist,
+  <https://gist.github.com/rvdstarre/0936245b97c435d6ec7cd38f068ff958>, with the `missing/`
+  file names plus `.nl.md`.
 - The underscore is already where the translator wants it, so don't move it.
 - Then follow steps 5 and 6 above.
 
@@ -321,10 +333,15 @@ first.
 
 ## Next steps, in order
 
-1. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
+1. Sync main into l10n/main, then make the next test build. The maintainer asked for both on
+   2026-12-21.
+2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-2. Sync main into l10n/main.
-3. The next test build, when the maintainer says so.
+3. The reply to the translator's 2026-12-21 questions (`replies/2026-12-21-1288-batch2-reply.md`)
+   asks for the two unexpected-error strings, and offers to change "opstartmap" to "startmap" in
+   7 status messages. Map whatever comes back. Not raised with them yet:
+   `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
+   "Geschiedenis van ontvangers wissen". Mention it with the next question, or leave it.
 4. Ask the three open decisions above.
 5. Unfinished items from #1313 and #1288:
    - **About window:** credit "Robbert van der Starre" as the translator. It has no translator

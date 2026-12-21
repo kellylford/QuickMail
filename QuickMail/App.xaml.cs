@@ -1073,6 +1073,19 @@ public partial class App : Application
     internal static string ProfileErrorText(string dir, string reason) =>
         Strings.App_ProfileDirCannotUse + "\n  " + dir + "\n\n" + reason + "\n\n" + Strings.App_ProfileDirCheck;
 
+    /// <summary>
+    /// The first line of the box for an error nothing else handled. It says the details are in the
+    /// log only when the log was written: logging is off by default once the main window is up.
+    /// </summary>
+    internal static string UnexpectedErrorText(bool logged)
+    {
+        try { return logged ? Strings.App_UnexpectedErrorLogged : Strings.App_UnexpectedError; }
+        catch   // the resources may be what failed
+        {
+            return logged ? "An unexpected error occurred. The details are in the log." : "An unexpected error occurred.";
+        }
+    }
+
     private static void OnDispatcherUnhandledException(
         object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
     {
@@ -1132,9 +1145,7 @@ public partial class App : Application
         // Keep the process alive so the user isn't left staring at a vanished window.
         // The log captures the cause; the next user action will either succeed or
         // fault again, by which point we want it diagnosed rather than swallowed.
-        string unexpected;
-        try { unexpected = Strings.App_UnexpectedError; }
-        catch { unexpected = "An unexpected error occurred and was logged."; }   // the resources may be what failed
+        var unexpected = UnexpectedErrorText(logged: LogService.Enabled || LogService.DebugMode);
         try
         {
             SafeModal.MessageBox(

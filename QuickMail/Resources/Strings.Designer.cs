@@ -3748,11 +3748,20 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to An unexpected error occurred and was logged..
+        ///   Looks up a localized string similar to An unexpected error occurred..
         /// </summary>
         public static string App_UnexpectedError {
             get {
                 return ResourceManager.GetString("App_UnexpectedError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An unexpected error occurred. The details are in the log..
+        /// </summary>
+        public static string App_UnexpectedErrorLogged {
+            get {
+                return ResourceManager.GetString("App_UnexpectedErrorLogged", resourceCulture);
             }
         }
         
@@ -38191,6 +38200,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to cool off-white.
+        /// </summary>
+        public static string ThemeDescriber_CoolOffWhite {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_CoolOffWhite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to cyan.
         /// </summary>
         public static string ThemeDescriber_Cyan {
@@ -38817,6 +38835,15 @@ namespace QuickMail.Resources {
         public static string ThemeDescriber_Warm {
             get {
                 return ResourceManager.GetString("ThemeDescriber_Warm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to warm off-white.
+        /// </summary>
+        public static string ThemeDescriber_WarmOffWhite {
+            get {
+                return ResourceManager.GetString("ThemeDescriber_WarmOffWhite", resourceCulture);
             }
         }
         

@@ -140,7 +140,9 @@ public class SharedDialogsTextTests
             Assert.Equal("Could not create the directory: Bad.", StringsHelper.Format(Strings.Profile_CouldNotCreate, "Bad."));
             Assert.Equal("The directory is not writable: Bad.", StringsHelper.Format(Strings.Profile_NotWritable, "Bad."));
             Assert.Equal("QuickMail could not start.", Strings.App_CouldNotStart);
-            Assert.Equal("An unexpected error occurred and was logged.", Strings.App_UnexpectedError);
+            // The box says the details are in the log only when the log was written (#1288).
+            Assert.Equal("An unexpected error occurred.", App.UnexpectedErrorText(logged: false));
+            Assert.Equal("An unexpected error occurred. The details are in the log.", App.UnexpectedErrorText(logged: true));
             Assert.Equal(
                 "QuickMail needs the Microsoft Edge WebView2 Runtime to show messages, and it is not installed on this PC.\n\n" +
                 "It is free from Microsoft. On Microsoft's page, choose Download WebView2, run the file it downloads, " +
@@ -369,7 +371,7 @@ public class SharedDialogsTextTests
                 Strings.App_HelpOnline, Strings.App_HelpSoundGallery, Strings.App_HelpUpdateFeed, Strings.App_HelpPseudoLocale,
                 Strings.App_HelpStartup, Strings.App_HelpHelp, Strings.App_HelpDebug]);
             list.AddRange([Strings.App_ProfileDirCannotUse, Strings.App_ProfileDirCheck, Strings.App_ProfileDirCaption,
-                Strings.App_CouldNotStart, Strings.App_UnexpectedError,
+                Strings.App_CouldNotStart, Strings.App_UnexpectedError, Strings.App_UnexpectedErrorLogged,
                 Strings.WebView2_Missing, Strings.WebView2_MissingHowTo, Strings.WebView2_MissingOpenPage]);
             list.Add(EmailFileOpenFailure.ReasonFor(new FileNotFoundException()));
             list.Add(EmailFileOpenFailure.UnexpectedReason);

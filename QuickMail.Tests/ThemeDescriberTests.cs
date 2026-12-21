@@ -47,6 +47,25 @@ public class ThemeDescriberTests : IDisposable
         Assert.Contains("off-white", text, StringComparison.OrdinalIgnoreCase);
     }
 
+    // A tinted off-white is one translated phrase: Dutch joins color words ("warmgrijs"), and
+    // "warm" joined to "gebroken wit" isn't Dutch (#1288).
+    [Theory]
+    [InlineData("#F5F3EF", "en-US", "warm off-white")]
+    [InlineData("#F3F5FA", "en-US", "cool off-white")]
+    [InlineData("#F5F3EF", "nl-NL", "gebroken wit met een warme tint")]
+    [InlineData("#F3F5FA", "nl-NL", "gebroken wit met een koele tint")]
+    [InlineData("#FAFAFA", "nl-NL", "gebroken wit")]
+    public void DescribeColorShort_TintedOffWhiteIsOnePhrase(string hex, string culture, string expected)
+    {
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+            Assert.Equal(expected, ThemeDescriber.DescribeColorShort(hex));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = ui; }
+    }
+
     [Fact]
     public void Describe_Parchment_CoversFontsAndEveryTokenGroup_WithUsage()
     {
