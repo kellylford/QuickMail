@@ -237,6 +237,27 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     public bool IsDirty => _isDirty;
     public bool IsSent  => _isSent;
 
+    /// <summary>
+    /// True when the only copies of the message are ones auto-save wrote: the user never saved it
+    /// with Save Draft, and the window was not opened from Drafts or the Outbox. Closing such a
+    /// message asks "Save Draft?" even when auto-save is current, as Outlook and Thunderbird do:
+    /// the user never chose to keep it, so No must still be able to remove it (#1349).
+    /// </summary>
+    internal bool HasOnlyAutoSavedCopies =>
+        !_isSent && _copies.Count > 0 && _copies.All(c => !c.IsUsers);
+
+    /// <summary>
+    /// Whether closing the window asks "Save Draft?" (#1349). It does when there are unsaved edits,
+    /// an address still being typed (<paramref name="typing"/>, #1305), or when only auto-save has
+    /// kept the message. A sent message, an untouched new message, and a draft the user saved or
+    /// opened with nothing unsaved since close without asking.
+    /// <para>While Windows is signing out or shutting down (<paramref name="sessionEnding"/>), a
+    /// message with nothing unsaved is not asked about: the box would only hold up the sign-out, and
+    /// the auto-saved copy stays as the draft, as it did before this rule.</para>
+    /// </summary>
+    internal bool ShouldAskSaveOnClose(bool typing, bool sessionEnding = false) =>
+        !_isSent && (_isDirty || typing || (HasOnlyAutoSavedCopies && !sessionEnding));
+
     /// <summary>The compose mode stored in the draft when it was last saved; PlainText for new composes.</summary>
     public ComposeMode SeededMode => _seededMode;
 
@@ -1058,8 +1079,8 @@ public partial class ComposeViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The window closed keeping the message (#1349): with nothing unsaved, so no question was asked,
-    /// or after Yes saved it. The newest copy is the message as the user left it, so it stays and
+    /// The window closed keeping the message (#1349): with nothing unsaved in a draft of the user's, so
+    /// no question was asked, or after Yes. The newest copy is the message as the user left it, so it stays and
     /// every older copy goes. Without this, closing a draft right after an auto-save left two copies
     /// in Drafts. An auto-save still on its way stays only if it lands as the newest copy.
     /// </summary>

@@ -336,7 +336,12 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // always created on the UI thread, so this is true.
         var app = Application.Current;
         if (app != null && app.CheckAccess())
-            app.SessionEnding += (_, _) => _explicitExit = true;
+            app.SessionEnding += (_, e) =>
+            {
+                _explicitExit = true;
+                // A message with nothing unsaved closes without asking while the session ends (#1349).
+                if (!e.Cancel) ComposeWindow.SessionEnding = true;
+            };
         vm.ComposeRequested += OpenComposeWindow;
         vm.SelectAttachmentsForForwardRequested += attachments => ShowForwardAttachmentDialogAsync(attachments, this);
         // With no accounts yet, Manage Accounts would only be an empty list and a disabled form; every

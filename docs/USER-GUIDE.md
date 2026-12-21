@@ -1629,7 +1629,7 @@ To ask before each send, turn on **Confirm before sending a message** in **Setti
 
 **Ctrl+S** saves the message to your account's Drafts folder, replacing any earlier save. To pick it up again, go to **Drafts**, select it, and press **Enter**: it opens in the compose window, attachments included, and on IMAP and POP3 accounts in the mode you wrote it in. When you send it, it leaves the Drafts folder.
 
-Closing a message that has unsaved changes asks whether to save it as a draft: **Yes** saves and closes, **No** closes without saving, and **Cancel** goes back to the message.
+Closing a message that has unsaved changes asks whether to save it as a draft: **Yes** saves and closes, **No** closes without saving, and **Cancel** goes back to the message. A message you have never saved yourself asks this even when auto-save has just saved it. A draft you saved with **Ctrl+S** or **Save Draft**, or opened from **Drafts** or the **Outbox**, closes without asking when nothing has changed since the last save or auto-save.
 
 **No** also removes the copy auto-save made, so nothing is left in Drafts. A draft you saved yourself, or opened from Drafts, stays as it was when you last saved it.
 

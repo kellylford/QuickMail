@@ -8,7 +8,7 @@
 
 ## Fixed
 
-- Answering No at "Save Draft?" now removes the copy auto-save made. A draft you saved yourself, or opened from Drafts, stays as it was. (#1349)
+- Closing a message that you never saved yourself, such as a new message, reply or forward, now asks "Save Draft?" even when auto-save has just saved it. It used to close without asking and leave the auto-saved copy in Drafts. Yes keeps the draft, No removes the copy auto-save made, and Cancel goes back to the message. File, Exit asks the same way. A draft you saved yourself, or opened from Drafts, stays as it was when you answer No. (#1349)
 - File, Exit with an unsaved message no longer shows an unexpected error after Yes, or asks twice. Yes saves and exits, No discards and exits, and Cancel stops the exit. Closing the main window with messages open works the same way. (#1323)
 - In a new message, F6 and Shift+F6 now move between the address fields, the formatting toolbar, the message body and the buttons at the bottom. The formatting toolbar is in HTML mode only, so Plain Text and Markdown skip it. (#1304)
 - On the Paragraph style box, Left and Right with Ctrl or Shift held now move to the next toolbar item, as they do without. Up and Down with Ctrl or Shift held no longer change the style. (#1302)

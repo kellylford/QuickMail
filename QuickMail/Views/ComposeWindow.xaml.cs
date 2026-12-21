@@ -328,6 +328,14 @@ public partial class ComposeWindow : Window
 
     /// <summary>True while File, Exit is closing this window (<see cref="CloseForExitAsync"/>).</summary>
     private bool _closingForExit;
+
+    /// <summary>
+    /// Set once Windows has said the session is ending (sign-out or shutdown). The app then closes
+    /// every window with Cancel ignored, so a message with nothing unsaved closes without
+    /// "Save Draft?" rather than holding up the sign-out (#1349). Set by the main window's
+    /// SessionEnding handler; WPF shuts the app down after that event, so it is never cleared.
+    /// </summary>
+    internal static bool SessionEnding { get; set; }
     /// <summary>True when the Yes save asked for during that close failed.</summary>
     private bool _exitSaveFailed;
 
@@ -671,9 +679,11 @@ public partial class ComposeWindow : Window
         // leaves the box exactly as it was. A bare name isn't counted: a draft can't keep it.
         var typing = ToBox.HasPendingAddress || CcBox.HasPendingAddress || BccBox.HasPendingAddress;
 
-        // If the message was sent, or nothing was edited or typed, let the window close freely.
-        // Whatever auto-save wrote is the message as it stands, so it becomes the draft (#1349).
-        if (_vm.IsSent || (!_vm.IsDirty && !typing))
+        // If the message was sent, or nothing was edited or typed in a message the user saved or
+        // opened from Drafts, let the window close freely: whatever auto-save wrote since is the
+        // message as it stands, so it becomes the draft. A message only auto-save ever kept still
+        // asks, since the user never chose to keep it (#1349).
+        if (!_vm.ShouldAskSaveOnClose(typing, SessionEnding))
         {
             if (!_vm.IsSent) _vm.KeepAutoSavedCopy();
             return;
@@ -707,6 +717,17 @@ public partial class ComposeWindow : Window
                 // No: what auto-save wrote goes too, as in Outlook (#1349). The removal runs on after
                 // the window has closed; File, Exit waits for it.
                 _vm.DiscardAutoSavedCopy();
+                _closeDecisionPending = false;
+                CloseNow(e, inHandler);
+                return;
+            }
+
+            // Yes with nothing unsaved: the auto-saved copy already holds the message as it stands, so
+            // it stays. Writing it again would be a needless round trip that could fail and hold the
+            // window open.
+            if (!_vm.IsDirty && !typing)
+            {
+                _vm.KeepAutoSavedCopy();
                 _closeDecisionPending = false;
                 CloseNow(e, inHandler);
                 return;

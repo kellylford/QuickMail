@@ -21,7 +21,7 @@ internal enum DraftStage
 {
     /// <summary>The window is open, or its close has not been decided.</summary>
     Editing,
-    /// <summary>The window closed keeping the message: nothing unsaved, or Yes at "Save Draft?".</summary>
+    /// <summary>The window closed keeping the message: a draft of the user's with nothing unsaved, or Yes at "Save Draft?".</summary>
     Kept,
     /// <summary>No at "Save Draft?": what auto-save wrote goes; the user's own drafts stay.</summary>
     Discarded,
