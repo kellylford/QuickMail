@@ -151,9 +151,15 @@ public static class ThemeDescriber
         // Near-neutral: describe as black/white/off-white/gray with a warm/cool tinge.
         if (chroma < 0.10)
         {
-            var warmCool = r - b >= 6 ? Strings.ThemeDescriber_Warm : (b - r >= 6 ? Strings.ThemeDescriber_Cool : "");
+            bool warm = r - b >= 6, cool = b - r >= 6;
+            var warmCool = warm ? Strings.ThemeDescriber_Warm : (cool ? Strings.ThemeDescriber_Cool : "");
             if (l >= 0.985 && warmCool.Length == 0) return Strings.ThemeDescriber_White;
-            if (l >= 0.90) return Words(warmCool, Strings.ThemeDescriber_OffWhite);
+            // A tinted off-white is one phrase, not two joined words: Dutch joins color words
+            // ("warmgrijs"), which doesn't work with "gebroken wit".
+            if (l >= 0.90)
+                return warm ? Strings.ThemeDescriber_WarmOffWhite
+                     : cool ? Strings.ThemeDescriber_CoolOffWhite
+                     : Strings.ThemeDescriber_OffWhite;
             if (l <= 0.06) return Strings.ThemeDescriber_Black;
             var grayLight = l <= 0.20 ? Strings.ThemeDescriber_VeryDark : l <= 0.38 ? Strings.ThemeDescriber_Dark
                           : l >= 0.72 ? Strings.ThemeDescriber_Light : "";

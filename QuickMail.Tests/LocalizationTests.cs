@@ -324,14 +324,22 @@ public class LocalizationTests
     {
         var nl = CultureInfo.GetCultureInfo("nl");
         Assert.Equal("Annuleren", Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), nl));
-        // A key not in Strings.nl.resx reads the English, not a blank or a key name.
+        // A language QuickMail has no translation for reads the English.
+        var fr = CultureInfo.GetCultureInfo("fr");
+        Assert.Equal(Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), CultureInfo.InvariantCulture),
+            Strings.ResourceManager.GetString(nameof(Strings.Common_Cancel), fr));
+        // A key not in Strings.nl.resx reads the English, not a blank or a key name. Every key had
+        // Dutch on 2026-12-21; a string added on main after that is the case this checks.
         var dir = Path.Combine(ImapAttachmentFlagRuleTests.RepoRoot(), "QuickMail", "Resources");
         var translated = XDocument.Load(Path.Combine(dir, "Strings.nl.resx"))
             .Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
         var untranslated = XDocument.Load(Path.Combine(dir, "Strings.resx")).Root!.Elements("data")
-            .First(d => !translated.Contains((string)d.Attribute("name")!));
-        Assert.Equal((string)untranslated.Element("value")!,
-            Strings.ResourceManager.GetString((string)untranslated.Attribute("name")!, nl));
+            .FirstOrDefault(d => !translated.Contains((string)d.Attribute("name")!));
+        if (untranslated is not null)
+        {
+            Assert.Equal((string)untranslated.Element("value")!,
+                Strings.ResourceManager.GetString((string)untranslated.Attribute("name")!, nl));
+        }
     }
 
     // Each translated string records the English it was translated from ("Translates: …"). When

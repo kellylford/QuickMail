@@ -39,10 +39,8 @@ public class LocalizedAccessKeyTests
     /// </summary>
     private static readonly HashSet<string> KnownClashes = new(StringComparer.Ordinal)
     {
-        // Dutch (#1288): the letters were proposed for the main menus, where they are unique; the
-        // message context menu also has Reply All and Forward next to Save As and Print.
-        "nl|Main window: Message actions|MainWindow_ReplyAll|MainWindow_SaveAs",
-        "nl|Main window: Message actions|MainWindow_Forward|MainWindow_Print",
+        // None. The Dutch Save As and Print clashed with Reply All and Forward in the message
+        // context menu until the translator moved them to S and U (#1288, 2026-12-21).
     };
 
     private sealed record Entry(string Key, string English, string Comment);
@@ -105,9 +103,34 @@ public class LocalizedAccessKeyTests
 
         foreach (var key in settingsEverywhere) Add("Settings: buttons", key);
         foreach (var (tab, keys) in settingsTabs)
-            foreach (var key in settingsEverywhere.Concat(keys)) Add($"Settings: {tab} tab", key);
+        {
+            if (tab != "General")
+            {
+                foreach (var key in settingsEverywhere.Concat(keys)) Add($"Settings: {tab} tab", key);
+                continue;
+            }
+            // The General tab has more labeled controls than letters, so letters repeat across it,
+            // in English as in Dutch; a repeated letter moves focus to each match in turn. Letters
+            // are unique within each group, counting the group's heading, and none matches Save or
+            // Cancel (decided 2026-12-21, #1288). A heading's English is its group's name; a
+            // control outside every group is checked against Save and Cancel only.
+            var entries = EnglishEntries().ToDictionary(e => e.Key, StringComparer.Ordinal);
+            string? GroupOf(string key) =>
+                GeneralTabGroup.Match(entries[key].Comment) is { Success: true } m ? m.Groups[1].Value : null;
+            var groupNames = keys.Select(GroupOf).OfType<string>().ToHashSet(StringComparer.Ordinal);
+            foreach (var key in keys)
+            {
+                var heading = entries[key].English.Replace("_", "", StringComparison.Ordinal);
+                var group = GroupOf(key) ?? (groupNames.Contains(heading) ? heading : null);
+                var name = group is null ? $"Settings: General tab, {key}" : $"Settings: General tab, {group} group";
+                foreach (var shared in settingsEverywhere) Add(name, shared);
+                Add(name, key);
+            }
+        }
         return groups;
     }
+
+    private static readonly Regex GeneralTabGroup = new(@"^Settings(?: window)?, General tab, ([A-Z][\w ]*?) group:", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// A Settings tab header. Tabs take no access key (Ctrl+Tab moves between them), so a
@@ -138,8 +161,15 @@ public class LocalizedAccessKeyTests
         Assert.Contains("Main window: Main menu > Message", groups.Keys);
         Assert.Contains(groups.Keys, g => g.StartsWith("Among: ", StringComparison.Ordinal));
         Assert.Equal(8, groups["Among: Agenda, Day, Week, Month, Go To Date, New, Edit, Delete"].Count);   // the calendar toolbar
-        foreach (var tab in new[] { "General", "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
+        foreach (var tab in new[] { "Advanced", "Startup", "Windowing", "Sounds", "Appearance" })
             Assert.Contains($"Settings: {tab} tab", groups.Keys);
+        // The General tab is checked per group, each with its heading and Save and Cancel.
+        Assert.Contains("Settings_Composing", groups["Settings: General tab, Composing group"]);
+        Assert.Contains("Settings_CheckSpellingAsIType", groups["Settings: General tab, Composing group"]);
+        Assert.Contains("Settings_ScreenReaderAnnouncements", groups["Settings: General tab, Screen Reader Announcements group"]);
+        Assert.True(groups.Keys.Count(g => g.EndsWith(" group", StringComparison.Ordinal) && g.StartsWith("Settings: General tab, ", StringComparison.Ordinal)) >= 9,
+            "The General tab's groups were not found in the resx comments.");
+        Assert.DoesNotContain("Settings: General tab", groups.Keys);
         Assert.Contains("Add Account window", groups.Keys);
         Assert.Equal(3, groups["Among: All day, Invite, Save"].Count);   // the appointment editor
         Assert.Equal(10, groups["Among: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close"].Count);   // Spelling

@@ -14920,7 +14920,15 @@
   </data>
   <data name="ThemeDescriber_OffWhite" xml:space="preserve">
     <value>off-white</value>
-    <comment>Theme Manager, Theme description: a word in a color's description, combined by ThemeDescriber_TwoWords or ThemeDescriber_ThreeWords. Lower case. A color: nearly white.</comment>
+    <comment>Theme Manager, Theme description: a whole color description, not combined with other words. Lower case. Nearly white, with no tint. A tinted one is ThemeDescriber_WarmOffWhite or ThemeDescriber_CoolOffWhite.</comment>
+  </data>
+  <data name="ThemeDescriber_WarmOffWhite" xml:space="preserve">
+    <value>warm off-white</value>
+    <comment>Theme Manager, Theme description: a whole color description, not combined with other words. Lower case. Nearly white, with a slight warm (reddish or yellowish) tint.</comment>
+  </data>
+  <data name="ThemeDescriber_CoolOffWhite" xml:space="preserve">
+    <value>cool off-white</value>
+    <comment>Theme Manager, Theme description: a whole color description, not combined with other words. Lower case. Nearly white, with a slight cool (bluish) tint.</comment>
   </data>
   <data name="ThemeDescriber_Gray" xml:space="preserve">
     <value>gray</value>
@@ -17141,8 +17149,12 @@
     <comment>Box shown when QuickMail fails before its main window appears: its first line. The error follows, then FailureReport_DetailsInFile and the log file's path.</comment>
   </data>
   <data name="App_UnexpectedError" xml:space="preserve">
-    <value>An unexpected error occurred and was logged.</value>
-    <comment>Box shown when an error nothing else handled happens while QuickMail is running: its first line. The error's own type and message follow.</comment>
+    <value>An unexpected error occurred.</value>
+    <comment>Box shown when an error nothing else handled happens while QuickMail is running and logging is off: its first line. The error's own type and message follow. With logging on, App_UnexpectedErrorLogged is shown instead.</comment>
+  </data>
+  <data name="App_UnexpectedErrorLogged" xml:space="preserve">
+    <value>An unexpected error occurred. The details are in the log.</value>
+    <comment>Box shown when an error nothing else handled happens while QuickMail is running and logging is on: its first line. The error's own type and message follow. With logging off, App_UnexpectedError is shown instead.</comment>
   </data>
   <data name="WebView2_Missing" xml:space="preserve">
     <value>QuickMail needs the Microsoft Edge WebView2 Runtime to show messages, and it is not installed on this PC.</value>
