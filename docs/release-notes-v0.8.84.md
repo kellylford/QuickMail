@@ -26,6 +26,11 @@
 - Press Ctrl+Shift+W on a message with no subject, or one whose subject is only "Re:", and QuickMail now says it cannot watch the conversation. It used to say nothing, in the main window and in a message window, or watch every message with no subject as one conversation. When Print is chosen with more than one message selected, the reason is spoken once, not twice. Print is dimmed in the File menu and the message context menu when more than one message is selected.
 - Switching a message you're writing between HTML and Markdown now keeps it as it was. Blank lines, underlining, picture sizes and line breaks you made with Shift+Enter all come back, and text that only looks like Markdown, such as a line starting "1. " or a word in asterisks, stays as you wrote it. Switching to Markdown and straight back, with no change in between, gives you exactly the message you left. In Markdown mode, each blank line beyond the one that separates two paragraphs is now sent as an empty line, and `++text++` underlines. Ctrl+U in Markdown mode types the `++` for you. (#1360)
 
+## Known Issues
+
+- After you close a new message, reply or forward that you started from inside a message's text, screen readers can read nothing in that message, in the reading pane or a message window. Press Escape to go to the message list, then move back into the message. (#1175)
+- Print looks dimmed in the menus when more than one message is selected, but screen readers still read it as available. Choosing it says why it can't print.
+
 ## Reporting Issues
 
 Found a problem or have a suggestion? There are three ways to reach us — pick the one that fits:
