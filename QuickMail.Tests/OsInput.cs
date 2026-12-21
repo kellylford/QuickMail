@@ -48,10 +48,25 @@ internal static class OsInput
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
+
+    // The arrow, Home, End, Page, Insert and Delete keys of the separate cluster are extended keys
+    // on a real keyboard. Sent without the flag they arrive as the numeric keypad's, which a screen
+    // reader running in the test VM (NVDA's desktop layout) takes for its own review commands, so the
+    // app never saw them.
+    private static bool IsExtended(ushort vk) => vk is >= 0x21 and <= 0x28 or 0x2D or 0x2E;
+
     private static INPUT Key(ushort vk, bool up) => new()
     {
         type = INPUT_KEYBOARD,
-        u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, dwFlags = up ? KEYEVENTF_KEYUP : 0 } },
+        u = new InputUnion
+        {
+            ki = new KEYBDINPUT
+            {
+                wVk = vk,
+                dwFlags = (up ? KEYEVENTF_KEYUP : 0) | (IsExtended(vk) ? KEYEVENTF_EXTENDEDKEY : 0),
+            },
+        },
     };
 
     private static INPUT Mouse(int x, int y, uint flags) => new()
@@ -75,10 +90,16 @@ internal static class OsInput
     public const ushort VK_A = 0x41;
     public const ushort VK_D = 0x44;
     public const ushort VK_N = 0x4E;
+    public const ushort VK_P = 0x50;
     public const ushort VK_F = 0x46;
     public const ushort VK_DOWN = 0x28;
     public const ushort VK_ESCAPE = 0x1B;
     public const ushort VK_DELETE = 0x2E;
+    public const ushort VK_0 = 0x30;
+    public const ushort VK_1 = 0x31;
+    public const ushort VK_2 = 0x32;
+    public const ushort VK_3 = 0x33;
+    public const ushort VK_F6 = 0x75;
 
     /// <summary>Presses and releases <paramref name="vk"/> with Ctrl held around it.</summary>
     public static void PressCtrlKey(ushort vk) =>
@@ -91,6 +112,48 @@ internal static class OsInput
             Send(Key(VK_SHIFT, false), Key(vk, false), Key(vk, true), Key(VK_SHIFT, true));
         else
             Send(Key(vk, false), Key(vk, true));
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
+    /// <summary>
+    /// Makes <paramref name="window"/> the foreground window, so keys sent next reach it. A WPF
+    /// window can report <c>IsActive</c> while another process holds the foreground: measured with
+    /// the first window a freshly started test process shows, where every key went elsewhere.
+    /// Windows refuses <c>SetForegroundWindow</c> to a background process; an Alt press and release,
+    /// sent while the other window still has the keys, lifts that lock, as it does for a person.
+    /// </summary>
+    public static bool TakeForeground(IntPtr window)
+    {
+        if (GetForegroundWindow() == window) return true;
+        // Once, and given time to arrive before the switch: SendInput only queues, and an Alt that
+        // lands after it would put the window being tested into menu mode.
+        Send(Key(VK_MENU, false), Key(VK_MENU, true));
+        System.Threading.Thread.Sleep(100);
+        for (var i = 0; i < 20 && GetForegroundWindow() != window; i++)
+        {
+            SetForegroundWindow(window);
+            System.Threading.Thread.Sleep(50);
+        }
+        return GetForegroundWindow() == window;
+    }
+
+    /// <summary>Presses and releases <paramref name="vk"/> with Ctrl, Shift or both held around it.</summary>
+    public static void PressKeyWith(ushort vk, bool ctrl, bool shift)
+    {
+        var inputs = new System.Collections.Generic.List<INPUT>();
+        if (ctrl) inputs.Add(Key(VK_CONTROL, false));
+        if (shift) inputs.Add(Key(VK_SHIFT, false));
+        inputs.Add(Key(vk, false));
+        inputs.Add(Key(vk, true));
+        if (shift) inputs.Add(Key(VK_SHIFT, true));
+        if (ctrl) inputs.Add(Key(VK_CONTROL, true));
+        Send(inputs.ToArray());
     }
 
     /// <summary>Presses and releases <paramref name="vk"/> with Alt held around it.</summary>

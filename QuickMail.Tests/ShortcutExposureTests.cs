@@ -209,6 +209,7 @@ public class ShortcutExposureTests
             ["Forward"] = "Ctrl+Shift+F",
             ["Delete"] = "Delete",
             ["Move to Archive"] = "Ctrl+Shift+M",   // #1010: new, so it showed nothing before
+            ["New Message"] = "Ctrl+N",   // #1350: new, so it showed nothing before
             ["Mark as Read"] = "Ctrl+Q",
             ["Grab Addresses from Message"] = "Ctrl+Shift+G",
             ["Create Rule from Message"] = "Ctrl+Shift+T",
@@ -221,6 +222,7 @@ public class ShortcutExposureTests
             ["_Cancel"] = "Escape", ["Message body"] = "Alt+Y",
             ["_Send"] = "Alt+S",
             ["Save _Draft"] = "Ctrl+S",
+            ["_New Message"] = "Ctrl+N",   // #1350: new
             ["_Add Attachments…"] = "Ctrl+Shift+A",
             ["_Close"] = "Escape",
             ["_Plain Text"] = "Ctrl+Shift+1",

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using MimeKit;
 using MimeKit.Text;
@@ -78,6 +79,36 @@ internal static class MimeText
         }
         return Windows1252.GetString(bytes);
     }
+
+    /// <summary>
+    /// Text someone else already decoded as Latin-1, re-read as windows-1252: each C1 control character
+    /// (U+0080 to U+009F) becomes the character that byte is in windows-1252, so U+0093 becomes a left
+    /// curly quote and U+0080 the euro sign. Latin-1 and windows-1252 differ only in those 32 bytes, so
+    /// this is the same result as decoding the original bytes as windows-1252. Correct text has no C1
+    /// characters, so anything else passes through unchanged. Used for the message list's preview, which
+    /// MailKit (or a server's IMAP PREVIEW) decodes itself and <see cref="Read"/> never sees.
+    /// </summary>
+    public static string RepairC1(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+        var span = text.AsSpan();
+        var first = span.IndexOfAnyInRange('\u0080', '\u009F');
+        if (first < 0) return text;
+
+        var table = C1AsWindows1252.Value;
+        var chars = text.ToCharArray();
+        for (var i = first; i < chars.Length; i++)
+        {
+            if (chars[i] is >= '\u0080' and <= '\u009F') chars[i] = table[chars[i] - 0x80];
+        }
+        return new string(chars);
+    }
+
+    // Bytes 0x80 to 0x9F as windows-1252 reads them. The five it leaves undefined (0x81, 0x8D, 0x8F,
+    // 0x90, 0x9D) stay the same C1 characters, as they do in an opened body. Built on first use, after
+    // MimeParsing has registered the code pages.
+    private static readonly Lazy<string> C1AsWindows1252 = new(() =>
+        Windows1252.GetString(Enumerable.Range(0x80, 0x20).Select(i => (byte)i).ToArray()));
 
     /// <summary>
     /// The message's plain-text or HTML body, as <see cref="MimeMessage.TextBody"/> or

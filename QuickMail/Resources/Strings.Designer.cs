@@ -5953,6 +5953,24 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This message could not be saved, so QuickMail is still open..
+        /// </summary>
+        public static string Compose_ExitStopped {
+            get {
+                return ResourceManager.GetString("Compose_ExitStopped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exit.
+        /// </summary>
+        public static string Compose_ExitStoppedTitle {
+            get {
+                return ResourceManager.GetString("Compose_ExitStoppedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _File.
         /// </summary>
         public static string Compose_FileMenu {
@@ -6354,6 +6372,15 @@ namespace QuickMail.Resources {
         public static string Compose_ModeSelectorName {
             get {
                 return ResourceManager.GetString("Compose_ModeSelectorName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New Message.
+        /// </summary>
+        public static string Compose_NewMessageMenu {
+            get {
+                return ResourceManager.GetString("Compose_NewMessageMenu", resourceCulture);
             }
         }
         
@@ -7479,15 +7506,6 @@ namespace QuickMail.Resources {
         public static string ComposeFormat_StrikethroughOn {
             get {
                 return ResourceManager.GetString("ComposeFormat_StrikethroughOn", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Underline is not available in Markdown. Use HTML mode for underline..
-        /// </summary>
-        public static string ComposeFormat_UnderlineNotInMarkdown {
-            get {
-                return ResourceManager.GetString("ComposeFormat_UnderlineNotInMarkdown", resourceCulture);
             }
         }
         
@@ -14368,6 +14386,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0}: no messages.
+        /// </summary>
+        public static string MainVm_EmptyTrashLineNone {
+            get {
+                return ResourceManager.GetString("MainVm_EmptyTrashLineNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts..
         /// </summary>
         public static string MainVm_EmptyTrashNoScope {
@@ -15309,15 +15336,6 @@ namespace QuickMail.Resources {
         public static string MainVm_MessagesLoadedSoFar_Other {
             get {
                 return ResourceManager.GetString("MainVm_MessagesLoadedSoFar_Other", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} messages loaded..
-        /// </summary>
-        public static string MainVm_MessagesLoadedStatus {
-            get {
-                return ResourceManager.GetString("MainVm_MessagesLoadedStatus", resourceCulture);
             }
         }
         
@@ -16695,6 +16713,33 @@ namespace QuickMail.Resources {
         public static string MainVm_TrashAlreadyEmpty {
             get {
                 return ResourceManager.GetString("MainVm_TrashAlreadyEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Trash of all {0} accounts is already empty..
+        /// </summary>
+        public static string MainVm_TrashAlreadyEmptyAll {
+            get {
+                return ResourceManager.GetString("MainVm_TrashAlreadyEmptyAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Trash of both accounts is already empty..
+        /// </summary>
+        public static string MainVm_TrashAlreadyEmptyBoth {
+            get {
+                return ResourceManager.GetString("MainVm_TrashAlreadyEmptyBoth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Trash of {0} is already empty..
+        /// </summary>
+        public static string MainVm_TrashAlreadyEmptyOne {
+            get {
+                return ResourceManager.GetString("MainVm_TrashAlreadyEmptyOne", resourceCulture);
             }
         }
         
@@ -22819,6 +22864,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Removing discarded drafts.
+        /// </summary>
+        public static string MainWindow_RemovingDiscardedDrafts {
+            get {
+                return ResourceManager.GetString("MainWindow_RemovingDiscardedDrafts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to _Rename Folder….
         /// </summary>
         public static string MainWindow_RenameFolder {
@@ -24975,6 +25029,24 @@ namespace QuickMail.Resources {
         public static string MessageWindow_Navigate {
             get {
                 return ResourceManager.GetString("MessageWindow_Navigate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to _New Message.
+        /// </summary>
+        public static string MessageWindow_NewMessage {
+            get {
+                return ResourceManager.GetString("MessageWindow_NewMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Message.
+        /// </summary>
+        public static string MessageWindow_NewMessageName {
+            get {
+                return ResourceManager.GetString("MessageWindow_NewMessageName", resourceCulture);
             }
         }
         

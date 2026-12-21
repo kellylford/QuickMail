@@ -108,8 +108,8 @@ public class ComposeTextTests
     public void MarkdownFormattingIsDescribedAsBefore()
     {
         var parts = English(() => MarkdownEditing.DescribeFormattingParts("## a **bold** word", 10));
-        Assert.Equal(["Heading 2", "Bold on", "Italic off", "Strikethrough off", "Code off"], parts);
-        Assert.Equal("Numbered list item, quote. Bold off, Italic off, Strikethrough off, Code off.",
+        Assert.Equal(["Heading 2", "Bold on", "Italic off", "Underline off", "Strikethrough off", "Code off"], parts);
+        Assert.Equal("Numbered list item, quote. Bold off, Italic off, Underline off, Strikethrough off, Code off.",
             English(() => MarkdownEditing.DescribeFormatting("> 1. one", 7)));
     }
 

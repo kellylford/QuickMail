@@ -128,7 +128,11 @@ public partial class ComposeWindow : Window
 
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText))
+            if (e.PropertyName == nameof(vm.StatusText) && !string.IsNullOrEmpty(vm.StatusText)
+                // A save that fails while File, Exit closes this window is reported by the box that
+                // says the exit stopped, which carries the same text; announcing it too says it twice.
+                && !(_closingForExit && vm.LastSaveOutcome == DraftSaveOutcome.Failed
+                     && vm.StatusCategory == AnnouncementCategory.Result))
                 // The VM classifies its own status text: progress as Status, the outcome of a
                 // command as Result. An outcome also interrupts, because "Send failed" arriving
                 // behind a queued "Sending…" is heard after the user has already moved on. (#396)
@@ -231,6 +235,7 @@ public partial class ComposeWindow : Window
         CommandManager.AddPreviewExecutedHandler(RichBodyBox, RichBodyBox_PreviewExecuted);
         DataObject.AddCopyingHandler(RichBodyBox, RichBodyBox_Copying);
         Closing += OnWindowClosing;
+        ShowExitStopped = text => SafeModal.MessageBox(this, text, Strings.Compose_ExitStoppedTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         ConfirmSaveOnClose = () =>
         {
             var r = MessageBox.Show(this,
@@ -315,6 +320,31 @@ public partial class ComposeWindow : Window
     /// Set to null in headless/test contexts to skip the dialog and discard.
     /// </summary>
     internal Func<Task<bool?>>? ConfirmSaveOnClose { get; set; }
+
+    /// <summary>
+    /// Tells the user an exit stopped because this message could not be saved (#1323): a message box
+    /// owned by this window. Replaced in tests.
+    /// </summary>
+    internal Action<string> ShowExitStopped { get; set; }
+
+    /// <summary>The text of the box <see cref="ShowExitStopped"/> shows, given why the save failed.</summary>
+    internal static string ExitStoppedMessage(string? reason) =>
+        string.IsNullOrWhiteSpace(reason)
+            ? Strings.Compose_ExitStopped
+            : Strings.Compose_ExitStopped + Environment.NewLine + Environment.NewLine + reason;
+
+    /// <summary>True while File, Exit is closing this window (<see cref="CloseForExitAsync"/>).</summary>
+    private bool _closingForExit;
+
+    /// <summary>
+    /// Set once Windows has said the session is ending (sign-out or shutdown). The app then closes
+    /// every window with Cancel ignored, so a message with nothing unsaved closes without
+    /// "Save Draft?" rather than holding up the sign-out (#1349). Set by the main window's
+    /// SessionEnding handler; WPF shuts the app down after that event, so it is never cleared.
+    /// </summary>
+    internal static bool SessionEnding { get; set; }
+    /// <summary>True when the Yes save asked for during that close failed.</summary>
+    private bool _exitSaveFailed;
 
     // ── Autocomplete ─────────────────────────────────────────────────────────
 
@@ -549,6 +579,7 @@ public partial class ComposeWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _windowClosed = true;
         _vm.CommitTypedAddressesRequested -= CommitAllAddressInputs;
         // Belt-and-suspenders: OnWindowClosing already closed the Spelling
         // dialog silently, but close paths that bypass it must not leave the
@@ -562,8 +593,91 @@ public partial class ComposeWindow : Window
         base.OnClosed(e);
     }
 
+    /// <summary>True while "Save Draft?" is up or the save it asked for is running.</summary>
+    private bool _closeDecisionPending;
+    private bool _windowClosed;
+
+    /// <summary>Raised when a close was asked for and the window stays open: Cancel, or a save that failed.</summary>
+    internal event Action? CloseAbandoned;
+
+    /// <summary>
+    /// Completes when the draft clean-up this window's close started has finished (#1349): see
+    /// <see cref="ComposeViewModel.PendingCloseWork"/>. Each read waits for what is running then.
+    /// </summary>
+    internal Task PendingCloseWork => _vm.PendingCloseWork;
+
+    /// <summary>True once No discarded this window's auto-saved copies, so exit's wait is removing them.</summary>
+    internal bool DraftsDiscarded => _vm.DraftsDiscarded;
+
+    /// <summary>
+    /// Closes this window for File, Exit (#1323), asking "Save Draft?" as any close does, and
+    /// completes once the window has closed (true) or the user kept it open (false). Exit waits on
+    /// this before shutting the app down. Shutting down closes every window with its Cancel ignored,
+    /// so a close-time save still running then went on to call Close on a window already closing:
+    /// the "unexpected error", and then the question again.
+    /// </summary>
+    internal Task<bool> CloseForExitAsync()
+    {
+        if (_windowClosed) return Task.FromResult(true);
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnClosedForExit(object? s, EventArgs e) => done.TrySetResult(true);
+        void OnAbandoned() => done.TrySetResult(false);
+        Closed += OnClosedForExit;
+        CloseAbandoned += OnAbandoned;
+        _closingForExit = true;
+        _exitSaveFailed = false;
+        try
+        {
+            // With several messages open, the question is asked over the one it is about.
+            // A minimized one is restored first, so the question is not asked over nothing.
+            if (IsVisible)
+            {
+                if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this);
+                Activate();
+            }
+            Close();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Already closing on some other path; that close finishes the job.
+            LogService.Log("Compose: closing for exit while already closing", ex);
+        }
+        // A close that neither finished nor is waiting on a question or a save kept the window open.
+        if (!_windowClosed && !_closeDecisionPending) done.TrySetResult(false);
+        return Unhook(done.Task);
+
+        async Task<bool> Unhook(Task<bool> result)
+        {
+            try
+            {
+                var closed = await result;
+                // After the Closing handler has returned (the result completes asynchronously), so the
+                // box is not shown from inside a close. The box carries the reason the status line
+                // would have announced.
+                if (!closed && _exitSaveFailed && !_windowClosed)
+                    ShowExitStopped(ExitStoppedMessage(_vm.StatusText));
+                return closed;
+            }
+            finally
+            {
+                Closed -= OnClosedForExit;
+                CloseAbandoned -= OnAbandoned;
+                _closingForExit = false;
+                _exitSaveFailed = false;
+            }
+        }
+    }
+
     private async void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        // A second close while the question or its save is under way (shutdown closes every window,
+        // the main window closes its compose windows) must not ask again: the first answer stands.
+        if (_closeDecisionPending)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         _vm.CancelAutoSave();
         _previewWindow?.Close();
         CloseSpellCheckDialogSilently();
@@ -575,40 +689,110 @@ public partial class ComposeWindow : Window
         // leaves the box exactly as it was. A bare name isn't counted: a draft can't keep it.
         var typing = ToBox.HasPendingAddress || CcBox.HasPendingAddress || BccBox.HasPendingAddress;
 
-        // If the message was sent, or nothing was edited or typed, let the window close freely.
-        if (_vm.IsSent || (!_vm.IsDirty && !typing))
-            return;
-
-        // Prevent the window from closing until the user decides.
-        e.Cancel = true;
-
-        // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
-        // The question takes focus out of this window, which leaves an address box's typed text as
-        // it is, so Cancel comes back to it as typed (#1305).
-        var confirm = ConfirmSaveOnClose;
-        var decision = confirm != null ? await confirm() : false;
-
-        if (decision == null)
-            return; // cancelled — keep window open
-
-        if (decision == false)
+        // If the message was sent, or nothing was edited or typed in a message the user saved or
+        // opened from Drafts, let the window close freely: whatever auto-save wrote since is the
+        // message as it stands, so it becomes the draft. A message only auto-save ever kept still
+        // asks, since the user never chose to keep it (#1349).
+        if (!_vm.ShouldAskSaveOnClose(typing, SessionEnding))
         {
-            Closing -= OnWindowClosing;
-            e.Cancel = false;
+            if (!_vm.IsSent) _vm.KeepAutoSavedCopy();
             return;
         }
 
-        // decision == true: save the draft first, with what was being typed in the address boxes.
-        CommitAllAddressInputs();
-        await _vm.SaveDraftCommand.ExecuteAsync(null);
-        // Only when neither the server nor the local Outbox took the draft does the window stay open
-        // (--online mode, or SQLite itself is broken). Deciding this by string-matching "failed" in
-        // the status text missed "No Drafts folder found" and discarded the message (#637).
-        if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
-            return;
+        // Prevent the window from closing until the user decides.
+        e.Cancel = true;
+        _closeDecisionPending = true;
+        try
+        {
+            // ConfirmSaveOnClose is null in headless/test contexts — discard without asking.
+            // The question takes focus out of this window, which leaves an address box's typed text as
+            // it is, so Cancel comes back to it as typed (#1305).
+            var confirm = ConfirmSaveOnClose;
+            var asking = confirm != null ? confirm() : Task.FromResult<bool?>(false);
+            // The real question is a synchronous message box, so the answer is usually here before
+            // this handler returns; Closing can then simply be let through.
+            var inHandler = asking.IsCompleted;
+            var decision = await asking;
 
+            if (decision == null)
+            {
+                _closeDecisionPending = false;
+                _vm.ResumeAutoSave();
+                CloseAbandoned?.Invoke();
+                return; // cancelled — keep window open
+            }
+
+            if (decision == false)
+            {
+                // No: what auto-save wrote goes too, as in Outlook (#1349). The removal runs on after
+                // the window has closed; File, Exit waits for it.
+                _vm.DiscardAutoSavedCopy();
+                _closeDecisionPending = false;
+                CloseNow(e, inHandler);
+                return;
+            }
+
+            // Yes with nothing unsaved: the auto-saved copy already holds the message as it stands, so
+            // it stays. Writing it again would be a needless round trip that could fail and hold the
+            // window open.
+            if (!_vm.IsDirty && !typing)
+            {
+                _vm.KeepAutoSavedCopy();
+                _closeDecisionPending = false;
+                CloseNow(e, inHandler);
+                return;
+            }
+
+            // decision == true: save the draft first, with what was being typed in the address boxes.
+            CommitAllAddressInputs();
+            var saving = _vm.SaveDraftCommand.ExecuteAsync(null);
+            inHandler &= saving.IsCompleted;
+            await saving;
+            _closeDecisionPending = false;
+            // Only when neither the server nor the local Outbox took the draft does the window stay open
+            // (--online mode, or SQLite itself is broken). Deciding this by string-matching "failed" in
+            // the status text missed "No Drafts folder found" and discarded the message (#637).
+            if (_vm.LastSaveOutcome is not (DraftSaveOutcome.SavedToServer or DraftSaveOutcome.SavedLocally))
+            {
+                if (_closingForExit) _exitSaveFailed = true;
+                _vm.ResumeAutoSave();
+                CloseAbandoned?.Invoke();
+                return;
+            }
+            // Saved: the copy just written is the message, and a hung auto-save landing later goes (#1349).
+            _vm.KeepAutoSavedCopy();
+            CloseNow(e, inHandler);
+        }
+        catch
+        {
+            _closeDecisionPending = false;
+            _vm.ResumeAutoSave();
+            CloseAbandoned?.Invoke();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Lets the close go ahead once "Save Draft?" has been answered. While the Closing handler is
+    /// still running (the question is a synchronous box, so No answers within it) un-cancelling is
+    /// enough. After an await the handler has long returned, and the window is closed afresh, unless
+    /// it closed meanwhile (the app shutting down closes windows with their Cancel ignored).
+    /// </summary>
+    private void CloseNow(CancelEventArgs e, bool inHandler)
+    {
         Closing -= OnWindowClosing;
-        Close();
+        if (inHandler)
+        {
+            e.Cancel = false;
+            return;
+        }
+        if (_windowClosed) return;
+        try { Close(); }
+        catch (InvalidOperationException ex)
+        {
+            // Already being closed by the app shutting down: that close completes it.
+            LogService.Log("Compose: the window was already closing after Save Draft?", ex);
+        }
     }
 
     // Alt+A (compose.focusAttachments, issue #439): move focus to this draft's attachment list,
@@ -682,6 +866,18 @@ public partial class ComposeWindow : Window
         if (e.Key == Key.P && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
         {
             OpenCommandPalette();
+            e.Handled = true;
+            return;
+        }
+
+        // F6 / Shift+F6: move between the header fields, the formatting toolbar, the body and the
+        // bottom row (#1304). A focus-only navigation key, hardcoded like the main window's. Both
+        // bodies are WPF text boxes, so the key reaches this preview handler from inside them and
+        // needs no relay. An open menu keeps the key.
+        if (e.Key == Key.F6 && Keyboard.FocusedElement is not MenuItem
+            && (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            CycleFocusStop(forward: Keyboard.Modifiers == ModifierKeys.None);
             e.Handled = true;
             return;
         }
@@ -1406,6 +1602,12 @@ public partial class ComposeWindow : Window
 
     private void RegisterComposeCommands()
     {
+        // Ctrl+N opens another new message, as in the main window and Outlook (#1350).
+        _registry.Register(new CommandDefinition(
+            id: "compose.newMessage", category: Strings.Commands_CategoryCompose, title: Strings.MainVm_CmdNewMessage,
+            execute: () => _vm.NewMessageCommand.Execute(null),
+            defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
+
         _registry.Register(new CommandDefinition(
             id: "compose.send", category: Strings.Commands_CategoryCompose, title: Strings.Compose_CmdSend,
             execute: () => { CommitAllAddressInputs(); _vm.SendCommand.Execute(null); },
@@ -1808,6 +2010,7 @@ public partial class ComposeWindow : Window
     private void WireRichCompose()
     {
         _vm.RichBodyProvider = () => RichTextDocumentConverter.Snapshot(RichBodyBox.Document);
+        _vm.RichHtmlProvider = () => RichTextDocumentConverter.ToHtml(RichBodyBox.Document);
         _vm.EditorPictureIdsProvider = EditorPictureIds;
 
         // The editor keeps its original FlowDocument for the window's lifetime.
@@ -1919,6 +2122,107 @@ public partial class ComposeWindow : Window
             RichBodyBox.Focus();
         else
             BodyBox.Focus();
+    }
+
+    // ── F6 focus cycle (#1304) ───────────────────────────────────────────────
+
+    /// <summary>
+    /// Moves focus to the next F6 stop (the previous one with <paramref name="forward"/> false),
+    /// skipping the formatting toolbar outside HTML mode and any stop that cannot take focus.
+    /// </summary>
+    internal void CycleFocusStop(bool forward)
+    {
+        var current = CurrentFocusStop();
+        var toolbarShown = FormattingToolbarTray.IsVisible;
+        var stop = current;
+        // At most one try per stop: a stop with nothing focusable is passed over, not landed on.
+        for (var i = 0; i < 4; i++)
+        {
+            var next = ComposeFocusCycle.Next(stop, forward, toolbarShown);
+            if (next == current || FocusStop(next)) return;
+            stop = next;
+        }
+    }
+
+    /// <summary>The F6 stop holding focus, or null when focus is in none of them (a menu, say).</summary>
+    internal ComposeFocusStop? CurrentFocusStop()
+    {
+        // Keyboard focus, which the window always has when F6 is pressed (focus in one of its popups
+        // counts). The window's own record of its focused element is read only when it has none,
+        // which happens in the tests that drive a window that is not active.
+        var focused = (IsKeyboardFocusWithin ? Keyboard.FocusedElement : FocusManager.GetFocusedElement(this))
+            as DependencyObject;
+        return FocusStopOf(focused);
+    }
+
+    /// <summary>The F6 stop <paramref name="focused"/> belongs to, or null for none.</summary>
+    internal ComposeFocusStop? FocusStopOf(DependencyObject? focused)
+    {
+        // An open drop-down's items live in a popup, outside the box's visual tree.
+        if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is { } box)
+            focused = box;
+        if (focused is not Visual visual) return null;
+
+        bool In(Visual container) => ReferenceEquals(container, visual) || container.IsAncestorOf(visual);
+
+        // The toolbar is its own focus scope, which also takes in the items moved to its overflow
+        // popup when the window is narrow, outside the tray's visual tree.
+        if (In(FormattingToolbarTray) || ReferenceEquals(FocusManager.GetFocusScope(focused), FormattingToolbar))
+            return ComposeFocusStop.Toolbar;
+        if (In(BodyBox) || In(RichBodyBox)) return ComposeFocusStop.Body;
+        if (In(BottomRow)) return ComposeFocusStop.Buttons;
+        // The address suggestions open in a popup, outside the form's visual tree.
+        if (In(FormGrid) || In(SuggestionList)) return ComposeFocusStop.Header;
+        return null;
+    }
+
+    /// <summary>Puts focus on <paramref name="stop"/>; false when nothing there could take it.</summary>
+    private bool FocusStop(ComposeFocusStop stop)
+    {
+        // Whether Focus() moved keyboard focus is not the test: in a window that is not active it
+        // moves only logical focus and returns false. A visible, enabled, focusable target is.
+        var target = FocusTarget(stop);
+        if (target == null) return false;
+        if (ReferenceEquals(target, ToBox)) ToBox.FocusInput();
+        else target.Focus();
+        return true;
+    }
+
+    private UIElement? FocusTarget(ComposeFocusStop stop)
+    {
+        static bool Usable(UIElement e) => e.IsVisible && e.IsEnabled && e.Focusable;
+
+        switch (stop)
+        {
+            case ComposeFocusStop.Header:
+                // The first field in Tab order: From, or To when From can't take focus. The address
+                // box itself is not focusable; FocusInput puts focus in its text field.
+                return Usable(FromCombo) ? FromCombo : ToBox.IsVisible ? ToBox : null;
+
+            case ComposeFocusStop.Toolbar:
+                if (!FormattingToolbarTray.IsVisible) return null;
+                // The item last used on the toolbar (the toolbar's focus scope remembers it), or its
+                // first. F6 out of the open Paragraph style list leaves the scope remembering that
+                // list's item, in a popup that is closed now: go back to its box. (After Enter in the
+                // list the scope remembers the box itself.) Measured with real keys in
+                // RealKeysBackToTheToolbarAfterTheStyleListLandOnTheBox.
+                var last = FocusManager.GetFocusedElement(FormattingToolbar) as DependencyObject;
+                if (last is ComboBoxItem listItem && ItemsControl.ItemsControlFromItemContainer(listItem) is ComboBox box)
+                    last = box;
+                if (last is UIElement remembered && Usable(remembered))
+                    return remembered;
+                return FormattingToolbar.Items.OfType<Control>().FirstOrDefault(Usable);
+
+            case ComposeFocusStop.Body:
+                UIElement editor = _vm.CurrentMode == ComposeMode.Html ? RichBodyBox : BodyBox;
+                return editor;
+
+            case ComposeFocusStop.Buttons:
+                // The first in Tab order: Send, then the other buttons, then the Compose mode box.
+                return (UIElement?)BottomButtons.Children.OfType<Button>().FirstOrDefault(Usable)
+                       ?? (Usable(ModeSelector) ? ModeSelector : null);
+        }
+        return null;
     }
 
     /// <summary>Reacts to a mode change: swaps editors, toolbar, fonts, and announces.</summary>
@@ -2229,12 +2533,8 @@ public partial class ComposeWindow : Window
 
     private void ToggleUnderline()
     {
-        if (_vm.CurrentMode == ComposeMode.Markdown)
-        {
-            // Markdown has no underline and the pipeline blocks raw HTML.
-            AnnounceFormatting(Strings.ComposeFormat_UnderlineNotInMarkdown);
-            return;
-        }
+        // Markdown writes underline as ++text++ (Markdig's Inserted extra renders <ins>).
+        if (_vm.CurrentMode == ComposeMode.Markdown) { ToggleMarkdownInline("++", Strings.ComposeFormat_UnderlineOn, Strings.ComposeFormat_UnderlineOff); return; }
         EnsureRichEditorFocused();
         EditingCommands.ToggleUnderline.Execute(null, RichBodyBox);
         var on = SelectionHasDecoration(TextDecorationLocation.Underline);
@@ -2492,23 +2792,35 @@ public partial class ComposeWindow : Window
     // then the user is back in the text, as with the toolbar buttons. Escape in the
     // open list, or leaving the box, puts it back to the style at the caret.
 
+    // The arrow rule for every toolbar item is ComposeToolbarArrow.Decide (Helpers/).
+    private void FormattingToolbar_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // The toolbar item the key was sent to. An open list's items are in a popup: map one to its box.
+        var focused = e.OriginalSource as DependencyObject;
+        if (focused is ComboBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is ComboBox owner)
+            focused = owner;
+        if (focused is not UIElement element || !ReferenceEquals(FocusManager.GetFocusScope(element), FormattingToolbar))
+            return;
+        var combo = element as ComboBox;
+
+        switch (ComposeToolbarArrow.Decide(e.Key, Keyboard.Modifiers, combo != null, combo?.IsDropDownOpen == true))
+        {
+            case ToolbarArrowAction.MoveLeft:
+            case ToolbarArrowAction.MoveRight:
+                var moved = element.MoveFocus(new TraversalRequest(
+                    e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+                // When nothing moved, a button gets the key back for WPF's own handling. The box
+                // keeps it taken, so a Left or Right still can't change its style.
+                e.Handled = moved || combo != null;
+                return;
+            case ToolbarArrowAction.Ignore:
+                e.Handled = true;
+                return;
+        }
+    }
+
     private void ParagraphStyleCombo_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Left and Right on the closed box move along the toolbar, as they do from every button
-        // and as in a native toolbar with a combo box; Up, Down and Alt+Down still choose a style
-        // or open the list. A closed ComboBox would otherwise take them as selection changes and
-        // the buttons after it could not be reached with the arrows. In the open list they are
-        // left to the ComboBox.
-        if (!ParagraphStyleCombo.IsDropDownOpen
-            && (e.Key == Key.Left || e.Key == Key.Right)
-            && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            ParagraphStyleCombo.MoveFocus(new TraversalRequest(
-                e.Key == Key.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
-            return;
-        }
-
         if (e.Key == Key.Escape && ParagraphStyleCombo.IsDropDownOpen)
             _paragraphStyleCancelled = true;
         else if (e.Key == Key.Return && !ParagraphStyleCombo.IsDropDownOpen && Keyboard.Modifiers == ModifierKeys.None)

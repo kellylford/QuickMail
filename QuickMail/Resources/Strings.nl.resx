@@ -2778,10 +2778,6 @@
     <value>Berichten laden mislukt: {0}</value>
     <comment>Translates: Failed to load messages: {0}</comment>
   </data>
-  <data name="MainVm_MessagesLoadedStatus" xml:space="preserve">
-    <value>{0} berichten geladen.</value>
-    <comment>Translates: {0} messages loaded.</comment>
-  </data>
   <data name="MainVm_FolderSlow" xml:space="preserve">
     <value>{0} laden duurt lang. De server reageert traag.</value>
     <comment>Translates: {0} is taking a long time to load. The server is slow to answer.</comment>
@@ -4581,10 +4577,6 @@
   <data name="ComposeFormat_QuoteCannotChange" xml:space="preserve">
     <value>Citaat kan hier niet worden gewijzigd</value>
     <comment>Translates: Quote cannot be changed here</comment>
-  </data>
-  <data name="ComposeFormat_UnderlineNotInMarkdown" xml:space="preserve">
-    <value>Onderstrepen kan niet in Markdown. Gebruik de modus HTML om te onderstrepen.</value>
-    <comment>Translates: Underline is not available in Markdown. Use HTML mode for underline.</comment>
   </data>
   <data name="ComposeFormat_LinkInserted" xml:space="preserve">
     <value>Koppeling ingevoegd</value>

@@ -41,6 +41,13 @@ public class ComposeViewModelStuckSaveTests
         }
 
         public List<(string Folder, string Id)> Trashed { get; } = [];
+        public List<string> PermanentlyDeleted { get; } = [];
+
+        public override Task PermanentlyDeleteBatchAsync(Guid accountId, string folderName, IList<string> messageIds, CancellationToken ct = default)
+        {
+            PermanentlyDeleted.AddRange(messageIds);
+            return Task.CompletedTask;
+        }
 
         public override Task MoveToTrashAsync(Guid accountId, string folderName, string messageId, CancellationToken ct = default)
         {
@@ -220,20 +227,25 @@ public class ComposeViewModelStuckSaveTests
     }
 
     [Fact]
-    public async Task AbandonedSave_FinishingWithNoNewerSave_IsTheDraftTheNextSaveReplaces()
+    public async Task AbandonedSave_FinishingWithNoNewerSave_LeavesNoSecondCopyBehind()
     {
-        // Nothing newer exists, so the late copy is the one on the server; adopting it means the next
-        // save replaces it instead of leaving it behind as a duplicate draft.
+        // The late copy holds the same edit as the row kept on this computer when the save was given
+        // up on, and the row was written later, so the row is the message (#1349): the late copy goes
+        // rather than staying as a duplicate, and the next save leaves one draft.
         var h = new Harness();
         var stuck = h.Mail.NextHangs();
         await Bounded(h.Vm.AutoSaveAsync());           // abandoned, kept locally
+        var rowId = Assert.Single(h.Outbox.Enqueued).Id;
         stuck.SetResult("late");
         await Bounded(h.Vm.AbandonedDraftSave);
+        Assert.Equal(["late"], h.Mail.PermanentlyDeleted);
 
         h.Vm.Body = "Friday at noon?";
         await Bounded(h.Vm.AutoSaveAsync());
 
-        Assert.Equal("late", h.Mail.ReplaceIds[^1]);
+        Assert.Null(h.Mail.ReplaceIds[^1]);
+        Assert.Equal([rowId], h.Outbox.Removed);
+        Assert.Equal("saved-1", Assert.Single(h.Vm.Copies).Id);
     }
 
     [Fact]
@@ -267,10 +279,11 @@ public class ComposeViewModelStuckSaveTests
     }
 
     [Fact]
-    public async Task AbandonedSave_FinishingLateAndCurrent_DropsTheCopyKeptOnThisComputer()
+    public async Task AbandonedSave_FinishingLateAndCurrent_KeepsTheCopyOnThisComputer()
     {
-        // The Outbox row replaces the draft id it was given, not the late one, so left alone it
-        // would upload a second copy beside the late one when the window closes.
+        // The row and the late copy hold the same edit; the row's write began later, so it stays and
+        // the late copy goes (#1349). Once the window has closed the row may already be on its way up,
+        // and dropping it then would leave two copies.
         var h = new Harness();
         var stuck = h.Mail.NextHangs();
         await Bounded(h.Vm.AutoSaveAsync());           // abandoned, kept locally
@@ -280,17 +293,14 @@ public class ComposeViewModelStuckSaveTests
         stuck.SetResult("late");                       // nothing typed since it started
         await Bounded(h.Vm.AbandonedDraftSave);
 
-        Assert.Equal([rowId], h.Outbox.Removed);
-        Assert.DoesNotContain(rowId, h.Outbox.Held);
+        Assert.Empty(h.Outbox.Removed);
+        Assert.Contains(rowId, h.Outbox.Held);
+        Assert.Equal(["late"], h.Mail.PermanentlyDeleted);
         Assert.False(h.Vm.IsDirty);
-
-        h.Vm.Body = "Friday at noon?";
-        await Bounded(h.Vm.AutoSaveAsync());
-        Assert.Equal("late", h.Mail.ReplaceIds[^1]);
     }
 
     [Fact]
-    public async Task AbandonedSave_FinishingLateAndBehind_LeavesTheComposeUnsavedSoTheNextSaveReplacesIt()
+    public async Task AbandonedSave_FinishingLateAndBehind_IsRemoved()
     {
         var h = new Harness();
         var stuck = h.Mail.NextHangs();
@@ -303,20 +313,18 @@ public class ComposeViewModelStuckSaveTests
         stuck.SetResult("late");                       // the server copy predates the edit
         await Bounded(h.Vm.AbandonedDraftSave);
 
-        Assert.True(h.Vm.IsDirty);
+        // The row has everything the late copy has and more, so the late copy goes; nothing is unsaved.
+        Assert.Equal(["late"], h.Mail.PermanentlyDeleted);
         Assert.Empty(h.Outbox.Removed);
-
-        await Bounded(h.Vm.AutoSaveAsync());
-        Assert.Equal("late", h.Mail.ReplaceIds[^1]);
-        Assert.Equal([rowId], h.Outbox.Removed);
         Assert.False(h.Vm.IsDirty);
+        Assert.Equal(rowId, Assert.Single(h.Vm.Copies).Id);
     }
 
     [Fact]
-    public async Task AbandonedSave_FinishingWhileTheDraftIsBeingKeptLocally_LeavesTheComposeUnsaved()
+    public async Task AbandonedSave_FinishingWhileTheDraftIsBeingKeptLocally_IsRemoved()
     {
-        // The late id is adopted while the Outbox write is in flight, so the row being written still
-        // replaces the older id. Left marked saved, closing would let that row upload a second copy.
+        // The late copy lands while the Outbox write is in flight, so the row being written does not
+        // carry it. Left on the server it would stay beside the row's upload; it goes instead (#1349).
         var h = new Harness();
         var stuck = h.Mail.NextHangs();
         h.Outbox.DuringEnqueue = () => stuck.TrySetResult("late");
@@ -326,11 +334,8 @@ public class ComposeViewModelStuckSaveTests
         h.Outbox.DuringEnqueue = null;
 
         var rowId = Assert.Single(h.Outbox.Enqueued).Id;
-        Assert.True(h.Vm.IsDirty);
-
-        await Bounded(h.Vm.AutoSaveAsync());
-        Assert.Equal("late", h.Mail.ReplaceIds[^1]);
-        Assert.Equal([rowId], h.Outbox.Removed);
+        Assert.Equal(["late"], h.Mail.PermanentlyDeleted);
+        Assert.Equal(rowId, Assert.Single(h.Vm.Copies).Id);
         Assert.False(h.Vm.IsDirty);
     }
 
@@ -350,10 +355,10 @@ public class ComposeViewModelStuckSaveTests
     }
 
     [Fact]
-    public async Task AbandonedSave_FinishingAfterANewerSave_IsNotRemoved()
+    public async Task AbandonedSave_FinishingAfterANewerSave_IsRemovedForGood()
     {
-        // Only a draft of a sent message is deleted; a late copy that a newer save overtook might be
-        // the only one with some edit in it, so it is left alone.
+        // The newer save holds every edit the late copy has, and more, so the late copy is only a
+        // duplicate (#1349). It is removed as replacing a draft removes one, not moved to Trash.
         var h = new Harness();
         var stuck = h.Mail.NextHangs();
         await Bounded(h.Vm.AutoSaveAsync());
@@ -364,6 +369,8 @@ public class ComposeViewModelStuckSaveTests
         await Bounded(h.Vm.AbandonedDraftSave);
 
         Assert.Empty(h.Mail.Trashed);
+        Assert.Equal(["late"], h.Mail.PermanentlyDeleted);
+        Assert.Equal("saved-1", Assert.Single(h.Vm.Copies).Id);
     }
 
     [Fact]

@@ -32,8 +32,27 @@ public static class WindowForeground
         }
     }
 
+    /// <summary>
+    /// Restores a minimized window to the state it had before it was minimized, maximized included,
+    /// as Windows does for a window chosen from the taskbar. Setting WindowState to Normal would bring
+    /// a maximized window back at its restore size instead.
+    /// </summary>
+    public static void RestoreFromMinimized(Window window)
+    {
+        if (window.WindowState != WindowState.Minimized) return;
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) { window.WindowState = WindowState.Normal; return; }
+        NativeMethods.ShowWindow(hwnd, SwRestore);
+    }
+
+    private const int SwRestore = 9;
+
     private static class NativeMethods
     {
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
 
