@@ -62,7 +62,9 @@ public class CommandPaletteFocusTests
     {
         // Alt+F4 in a message window's palette: the window deactivates while it is closing, and the
         // modeless palette's Deactivated handler used to call Close again, which WPF refuses with
-        // InvalidOperationException. Raised here from Closing, as the real close does.
+        // InvalidOperationException. Raised here from a Closing handler, the earliest point a real
+        // close can deactivate the window; the fix covers any later point as well.
+        WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
         var window = new CommandPaletteWindow(NewRegistry())
         {
             WindowStyle = WindowStyle.None, ShowInTaskbar = false,
