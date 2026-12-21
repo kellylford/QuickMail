@@ -1722,8 +1722,9 @@ public partial class LocalStoreService : ILocalStoreService
                 Subject     = r.GetString(5),
                 Date        = new DateTimeOffset(r.GetInt64(6), TimeSpan.Zero),
                 IsRead      = r.GetInt64(7) != 0,
-                // Repaired on read: previews cached before the windows-1252 rule (#1341) hold C1
-                // characters where the curly quotes, dashes and euro sign belong.
+                // Repaired on read. The #1341 pass in LegacyCharsetCacheRepair clears C1 previews once,
+                // but IMAP previews stored after it, until the summary path repaired them too, still
+                // hold C1 characters where the curly quotes, dashes and euro sign belong.
                 Preview     = MimeText.RepairC1(r.GetString(8)),
                 IsReplied      = r.GetInt64(9) != 0,
                 IsForwarded    = r.GetInt64(10) != 0,

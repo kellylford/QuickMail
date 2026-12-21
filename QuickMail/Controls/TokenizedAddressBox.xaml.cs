@@ -141,11 +141,10 @@ public partial class TokenizedAddressBox : UserControl
     public string CurrentInputText => InputBox.Text;
 
     /// <summary>
-    /// True while anything is typed in the box that isn't an address chip yet: a whole address, half
-    /// of one, or a name. Closing the message asks "Save Draft?" over it, as Outlook does for any text
-    /// in To; a name alone used to close without asking and was lost (0.8.84 build 3 acceptance).
+    /// True while what is typed in the box looks like an address (it has an @) and isn't one yet.
+    /// A bare name is not counted: saving can't keep it, since a draft holds only addresses.
     /// </summary>
-    public bool HasPendingInput => !string.IsNullOrWhiteSpace(InputBox.Text);
+    public bool HasPendingAddress => InputBox.Text.Contains('@', StringComparison.Ordinal);
 
     /// <summary>Moves keyboard focus to the inner text input.</summary>
     public void FocusInput() => InputBox.Focus();

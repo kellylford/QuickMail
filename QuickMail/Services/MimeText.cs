@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using MimeKit;
 using MimeKit.Text;
@@ -94,16 +95,20 @@ internal static class MimeText
         var first = span.IndexOfAnyInRange('\u0080', '\u009F');
         if (first < 0) return text;
 
+        var table = C1AsWindows1252.Value;
         var chars = text.ToCharArray();
-        var single = new byte[1];
         for (var i = first; i < chars.Length; i++)
         {
-            if (chars[i] is < '\u0080' or > '\u009F') continue;
-            single[0] = (byte)chars[i];
-            chars[i] = Windows1252.GetString(single)[0];
+            if (chars[i] is >= '\u0080' and <= '\u009F') chars[i] = table[chars[i] - 0x80];
         }
         return new string(chars);
     }
+
+    // Bytes 0x80 to 0x9F as windows-1252 reads them. The five it leaves undefined (0x81, 0x8D, 0x8F,
+    // 0x90, 0x9D) stay the same C1 characters, as they do in an opened body. Built on first use, after
+    // MimeParsing has registered the code pages.
+    private static readonly Lazy<string> C1AsWindows1252 = new(() =>
+        Windows1252.GetString(Enumerable.Range(0x80, 0x20).Select(i => (byte)i).ToArray()));
 
     /// <summary>
     /// The message's plain-text or HTML body, as <see cref="MimeMessage.TextBody"/> or

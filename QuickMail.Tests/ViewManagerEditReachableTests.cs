@@ -903,6 +903,41 @@ public sealed class ViewManagerTabOrderTests
     }
 
     [StaFact]
+    public void ManageViewsTabsToAViewNotTheListAndToTheListOnceItEmpties()
+    {
+        // The empty list is made a Tab stop; with views in it the stop must stay a view, never the
+        // container, and the list must become the stop again when the last view goes.
+        var views = new List<SavedView> { new() { Id = Guid.NewGuid(), Name = "View 1" } };
+        var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
+            views, null, null, ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.Show();
+        try
+        {
+            Settle(window);
+            var list = Named<ListBox>(window, "ViewsList");
+            var create = Named<Button>(window, "CreateNewViewButton");
+            Assert.True(create.IsVisible);   // nothing selected yet
+
+            TabOrderWalker.StartAt(window, create, "CreateNewViewButton");
+            Assert.True(create.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
+            TabOrderWalker.Drain();
+            Assert.IsType<ListBoxItem>(FocusManager.GetFocusedElement(window));
+
+            vm.SelectedView = null;
+            vm.SavedViews.Clear();
+            Settle(window);
+            Assert.False(list.HasItems);
+
+            TabOrderWalker.StartAt(window, create, "CreateNewViewButton");
+            Assert.True(create.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
+            TabOrderWalker.Drain();
+            Assert.Same(list, FocusManager.GetFocusedElement(window));
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
     public void KeyboardShortcut_IsAGroupNamedByItsHeader_HoldingSetAndClear()
     {
         var view = ViewManagerEditCommandTests.InboxView();
