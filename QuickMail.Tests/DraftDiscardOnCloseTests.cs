@@ -912,6 +912,25 @@ public class DraftDiscardOnCloseTests
         Assert.True(vm.ShouldAskSaveOnClose(typing: true));
     }
 
+    [Theory]
+    [InlineData("To")]
+    [InlineData("Cc")]
+    [InlineData("Bcc")]
+    public void ANewMessageWithOnlyRecipientsAsksOnClose(string field)
+    {
+        // Recipients are content: a new message with nothing but an address in To, Cc or Bcc asks
+        // "Save Draft?" on close, as Outlook does (0.8.84 build 3 acceptance).
+        var vm = NewVm(new DraftsServer());
+        switch (field)
+        {
+            case "To": vm.To = "dana@example.com"; break;
+            case "Cc": vm.Cc = "dana@example.com"; break;
+            default: vm.Bcc = "dana@example.com"; break;
+        }
+
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
     [Fact]
     public async Task AnAutoSavedMessageThatWasSentClosesWithoutAsking()
     {

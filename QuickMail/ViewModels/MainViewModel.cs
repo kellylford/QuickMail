@@ -7715,7 +7715,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static string DescribeConversation(string subject)
     {
         var normalized = ConversationBuilder.NormalizeSubject(subject);
-        return normalized.Length > 0 ? normalized : "(no subject)";
+        return normalized.Length > 0 ? normalized : MailSubject.Placeholder;
     }
 
     /// <summary>
@@ -9894,7 +9894,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Bcc       = detail.Bcc,
             // The backends show a message with no subject as "(no subject)"; that is a label, not a
             // subject, and sent on it would become one.
-            Subject   = detail.Subject == "(no subject)" ? string.Empty : detail.Subject,
+            Subject   = detail.Subject == MailSubject.Placeholder ? string.Empty : detail.Subject,
             Body      = detail.PlainTextBody,
             Mode      = mode,
             HtmlBody  = mode == ComposeMode.Html ? detail.HtmlBody : null,

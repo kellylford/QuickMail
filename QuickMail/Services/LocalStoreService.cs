@@ -1311,7 +1311,7 @@ public partial class LocalStoreService : ILocalStoreService
                                           AddressListFormat.Mailbox(
                                               r.IsDBNull(5)  ? null : r.GetString(5),
                                               r.IsDBNull(13) ? null : r.GetString(13))),
-            Subject       = r.IsDBNull(6) ? "(no subject)" : r.GetString(6),
+            Subject       = r.IsDBNull(6) ? MailSubject.Placeholder : r.GetString(6),
             Date          = r.IsDBNull(7) ? DateTimeOffset.MinValue : new DateTimeOffset(r.GetInt64(7), TimeSpan.Zero),
             IsRead        = !r.IsDBNull(8) && r.GetInt64(8) != 0,
             // Carried from the summary row so a reply composed from a cached message still threads:
@@ -1722,7 +1722,10 @@ public partial class LocalStoreService : ILocalStoreService
                 Subject     = r.GetString(5),
                 Date        = new DateTimeOffset(r.GetInt64(6), TimeSpan.Zero),
                 IsRead      = r.GetInt64(7) != 0,
-                Preview     = r.GetString(8),
+                // Repaired on read. The #1341 pass in LegacyCharsetCacheRepair clears C1 previews once,
+                // but IMAP previews stored after it, until the summary path repaired them too, still
+                // hold C1 characters where the curly quotes, dashes and euro sign belong.
+                Preview     = MimeText.RepairC1(r.GetString(8)),
                 IsReplied      = r.GetInt64(9) != 0,
                 IsForwarded    = r.GetInt64(10) != 0,
                 HasAttachments = r.GetInt64(11) != 0,
