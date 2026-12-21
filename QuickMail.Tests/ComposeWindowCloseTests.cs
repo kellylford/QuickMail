@@ -321,4 +321,380 @@ public class ComposeWindowCloseTests
             DoEvents();
         }
     }
+
+    // ── File, Exit (#1323) ─────────────────────────────────────────────────────
+    //
+    // Exit closes each compose window and waits for it before shutting down. Shutdown closes every
+    // window with its Cancel ignored, so a Yes save still running was closed from under, then called
+    // Close on a window already closing ("unexpected error"), and the question was asked again.
+
+    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked) ExitWindow(bool? answer, bool outboxAvailable = true)
+    {
+        var (window, vm, _) = NewWindow(outboxAvailable);
+        var asked = 0;
+        window.ConfirmSaveOnClose = () => { asked++; return Task.FromResult(answer); };
+        // A real box is modal and would wait forever for a press no test makes.
+        window.ShowExitStopped = _ => { };
+        return (window, vm, () => asked);
+    }
+
+    [StaFact]
+    public void ExitYesSavesOnceThenTheWindowCloses()
+    {
+        var (window, vm, asked) = ExitWindow(answer: true);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        Assert.False(exit.IsCompleted);   // waiting on the save
+        // The main window closing its compose windows, or the shutdown, closes it again meanwhile.
+        window.Close();
+        DoEvents();
+
+        Assert.True(exit.IsCompletedSuccessfully);
+        Assert.True(exit.Result);
+        Assert.Equal(1, asked());
+        Assert.Equal(1, closed);
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+    }
+
+    [StaFact]
+    public void ExitNoDiscardsAndCloses()
+    {
+        var (window, _, asked) = ExitWindow(answer: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.IsCompletedSuccessfully);
+        Assert.True(exit.Result);
+        Assert.Equal((1, 1), (asked(), closed));
+    }
+
+    [StaFact]
+    public void ExitCancelKeepsTheWindowOpenAndStopsTheExit()
+    {
+        var (window, _, asked) = ExitWindow(answer: null);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            Assert.Equal((1, 0), (asked(), closed));
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void AutoSaveRunsAgainAfterCancelAtSaveDraft()
+    {
+        // Closing cancels auto-save before it asks; Cancel used to leave it off for good.
+        var (window, vm, outbox) = NewWindow(outboxAvailable: true);
+        window.ConfirmSaveOnClose = () => Task.FromResult<bool?>(null);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            window.Close();
+            DoEvents();
+            Assert.Equal(0, closed);
+            Assert.Empty(outbox.Enqueued);
+
+            vm.Subject = "still writing";
+            var tick = vm.AutoSaveAsync();
+            DoEvents();
+            Assert.True(tick.IsCompletedSuccessfully);
+
+            Assert.Single(outbox.Enqueued);   // the server is unreachable here, so it is kept locally
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void ExitYesWhoseSaveWentNowhereStopsTheExit()
+    {
+        var (window, _, asked) = ExitWindow(answer: true, outboxAvailable: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            Assert.Equal(0, closed);
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void ExitStoppedByAFailedSaveSaysSoInABoxAndOnlyThere()
+    {
+        var (window, vm, _) = ExitWindow(answer: true, outboxAvailable: false);
+        var boxes = new System.Collections.Generic.List<string>();
+        window.ShowExitStopped = boxes.Add;
+        var results = new System.Collections.Generic.List<string>();
+        AccessibilityHelper.AnnouncementObserver = (text, category) =>
+        {
+            if (category == AnnouncementCategory.Result) results.Add(text);
+        };
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.True(exit.IsCompletedSuccessfully);
+            Assert.False(exit.Result);
+            var box = Assert.Single(boxes);
+            Assert.StartsWith("This message could not be saved, so QuickMail is still open.", box);
+            Assert.Equal(DraftSaveOutcome.Failed, vm.LastSaveOutcome);
+            Assert.Empty(results);   // the box carries it; announcing it as well says it twice
+
+            // Outside an exit, the same failure is announced as before.
+            vm.Subject = "changed again";
+            vm.SaveDraftCommand.Execute(null);
+            DoEvents();
+            Assert.NotEmpty(results);
+            Assert.Single(boxes);
+        }
+        finally
+        {
+            AccessibilityHelper.AnnouncementObserver = null;
+            if (closed == 0) Discard(window);
+        }
+    }
+
+    [StaFact]
+    public void ExitThatClosesShowsNoBox()
+    {
+        var (window, _, _) = ExitWindow(answer: false);
+        var boxes = 0;
+        window.ShowExitStopped = _ => boxes++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.Result);
+        Assert.Equal(0, boxes);
+    }
+
+    [StaFact]
+    public void ExitCancelShowsNoBox()
+    {
+        var (window, _, _) = ExitWindow(answer: null);
+        var boxes = 0;
+        window.ShowExitStopped = _ => boxes++;
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            var exit = window.CloseForExitAsync();
+            DoEvents();
+
+            Assert.False(exit.Result);
+            Assert.Equal(0, boxes);
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [Theory]
+    [InlineData(null, "This message could not be saved, so QuickMail is still open.")]
+    [InlineData("  ", "This message could not be saved, so QuickMail is still open.")]
+    public void ExitStoppedMessageWithoutAReasonIsTheSentenceAlone(string? reason, string expected) =>
+        Assert.Equal(expected, ComposeWindow.ExitStoppedMessage(reason));
+
+    [Fact]
+    public void ExitStoppedMessageGivesTheReasonAfterABlankLine() =>
+        Assert.Equal(
+            "This message could not be saved, so QuickMail is still open." + System.Environment.NewLine
+                + System.Environment.NewLine + "Draft save failed: no connection",
+            ComposeWindow.ExitStoppedMessage("Draft save failed: no connection"));
+
+    // ── A message only auto-save kept (#1349 follow-up) ────────────────────────
+    //
+    // Auto-save had run and nothing was typed since: closing asked nothing and the auto-saved copy
+    // stayed in Drafts, though the user never chose to keep it. It now asks, as Outlook and
+    // Thunderbird do, by Escape or close and by File, Exit alike.
+
+    /// <summary>A new message auto-saved (to the Outbox, the server being out of reach) with nothing typed since.</summary>
+    private static (ComposeWindow Window, ComposeViewModel Vm, System.Func<int> Asked, StubOutboxService Outbox, string Row)
+        AutoSavedWindow(bool? answer)
+    {
+        var (window, vm, outbox) = NewWindow(outboxAvailable: true);
+        var asked = 0;
+        window.ConfirmSaveOnClose = () => { asked++; return Task.FromResult(answer); };
+        window.ShowExitStopped = _ => { };
+        var autoSave = vm.AutoSaveAsync();
+        DoEvents();
+        Assert.True(autoSave.IsCompleted);
+        Assert.False(vm.IsDirty);
+        var row = Assert.Single(outbox.Enqueued).Id;
+        return (window, vm, () => asked, outbox, row);
+    }
+
+    /// <summary>Pumps the dispatcher until <paramref name="task"/> completes; its continuations run on it.</summary>
+    private static void PumpUntil(Task task)
+    {
+        var deadline = System.DateTime.UtcNow.AddSeconds(10);
+        while (!task.IsCompleted && System.DateTime.UtcNow < deadline) DoEvents();
+        Assert.True(task.IsCompleted);
+    }
+
+    [StaFact]
+    public void CloseAfterAutoSaveAsksAndNoRemovesTheAutoSavedCopy()
+    {
+        var (window, vm, asked, outbox, row) = AutoSavedWindow(answer: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        window.Close();
+        DoEvents();
+        PumpUntil(vm.PendingCloseWork);
+
+        Assert.Equal((1, 1), (asked(), closed));
+        Assert.Contains(row, outbox.Removed);
+    }
+
+    [StaFact]
+    public void CloseAfterAutoSaveYesKeepsTheAutoSavedCopyWithoutSavingAgain()
+    {
+        var (window, vm, asked, outbox, row) = AutoSavedWindow(answer: true);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        window.Close();
+        DoEvents();
+
+        Assert.Equal((1, 1), (asked(), closed));
+        Assert.Single(outbox.Enqueued);
+        Assert.DoesNotContain(row, outbox.Removed);
+        Assert.False(vm.DraftsDiscarded);
+    }
+
+    [StaFact]
+    public void CloseAfterAutoSaveCancelKeepsTheWindowOpen()
+    {
+        var (window, _, asked, outbox, row) = AutoSavedWindow(answer: null);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            window.Close();
+            DoEvents();
+
+            Assert.Equal((1, 0), (asked(), closed));
+            Assert.DoesNotContain(row, outbox.Removed);
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void ExitAfterAutoSaveAsksAndNoRemovesTheAutoSavedCopy()
+    {
+        var (window, vm, asked, outbox, row) = AutoSavedWindow(answer: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+        PumpUntil(vm.PendingCloseWork);
+        PumpUntil(exit);
+
+        Assert.True(exit.IsCompletedSuccessfully);
+        Assert.True(exit.Result);
+        Assert.Equal((1, 1), (asked(), closed));
+        Assert.Contains(row, outbox.Removed);
+    }
+
+    [StaFact]
+    public void CloseAfterAutoSaveYesWithAnAddressBeingTypedSavesIt()
+    {
+        // Auto-save is current, but an address typed since is not in it: Yes commits it and saves.
+        var (window, vm, asked, outbox, _) = AutoSavedWindow(answer: true);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        try
+        {
+            Box(window, "ToBox").InputBox.Text = "dana@example.com";
+
+            window.Close();
+            DoEvents();
+
+            Assert.Equal((1, 1), (asked(), closed));
+            Assert.Contains("dana@example.com", vm.To);
+            Assert.Contains(outbox.Enqueued, item => item.Compose.To.Contains("dana@example.com", System.StringComparison.Ordinal));
+        }
+        finally { if (closed == 0) Discard(window); }
+    }
+
+    [StaFact]
+    public void CloseAfterAutoSaveWhileTheSessionEndsDoesNotAsk()
+    {
+        // Signing out of Windows closes every window; an idle message must not hold that up.
+        var (window, _, asked, outbox, row) = AutoSavedWindow(answer: false);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+        ComposeWindow.SessionEnding = true;
+        try
+        {
+            window.Close();
+            DoEvents();
+        }
+        finally { ComposeWindow.SessionEnding = false; }
+
+        Assert.Equal((0, 1), (asked(), closed));
+        Assert.DoesNotContain(row, outbox.Removed);
+    }
+
+    [StaFact]
+    public void CloseAfterTheUserSavedThenAutoSaveRanDoesNotAsk()
+    {
+        var (window, vm, outbox) = NewWindow(outboxAvailable: true);
+        var asked = 0;
+        window.ConfirmSaveOnClose = () => { asked++; return Task.FromResult<bool?>(false); };
+        vm.SaveDraftCommand.Execute(null);   // the user's own save, kept on this computer
+        DoEvents();
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+        vm.Subject = "more";
+        var autoSave = vm.AutoSaveAsync();
+        DoEvents();
+        Assert.True(autoSave.IsCompleted);
+        Assert.False(vm.IsDirty);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        window.Close();
+        DoEvents();
+
+        Assert.Equal((0, 1), (asked, closed));
+        Assert.Equal(2, outbox.Enqueued.Count);   // the user's row, and auto-save's beside it
+    }
+
+    [StaFact]
+    public void ExitWithNothingUnsavedClosesWithoutAsking()
+    {
+        var (window, vm, asked) = ExitWindow(answer: true);
+        vm.To = string.Empty;
+        // A save leaves nothing unsaved; this one goes to the Outbox.
+        vm.SaveDraftCommand.Execute(null);
+        DoEvents();
+        Assert.False(vm.IsDirty);
+        var closed = 0;
+        window.Closed += (_, _) => closed++;
+
+        var exit = window.CloseForExitAsync();
+        DoEvents();
+
+        Assert.True(exit.Result);
+        Assert.Equal((0, 1), (asked(), closed));
+    }
 }

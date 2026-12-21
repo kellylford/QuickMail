@@ -51,7 +51,7 @@ public static class MarkdownEditing
                 && sel.StartsWith(marker, StringComparison.Ordinal)
                 && sel.EndsWith(marker, StringComparison.Ordinal))
             {
-                var inner = sel[m..^m];
+                var inner = UnescapeEdges(sel[m..^m], marker);
                 return new MarkdownEdit(selStart, selLen, inner, selStart, inner.Length, TurnedOn: false);
             }
 
@@ -61,11 +61,13 @@ public static class MarkdownEditing
                 && text.Substring(selStart - m, m) == marker
                 && text.Substring(selStart + selLen, m) == marker)
             {
-                return new MarkdownEdit(selStart - m, selLen + 2 * m, sel, selStart - m, selLen, TurnedOn: false);
+                var inner = UnescapeEdges(sel, marker);
+                return new MarkdownEdit(selStart - m, selLen + 2 * m, inner, selStart - m, inner.Length, TurnedOn: false);
             }
 
             // Wrap the selection.
-            return new MarkdownEdit(selStart, selLen, marker + sel + marker, selStart + m, selLen, TurnedOn: true);
+            var escaped = EscapeEdges(sel, marker);
+            return new MarkdownEdit(selStart, selLen, marker + escaped + marker, selStart + m, escaped.Length, TurnedOn: true);
         }
 
         // No selection: caret between an empty marker pair removes it (toggle off
@@ -79,6 +81,43 @@ public static class MarkdownEditing
         }
 
         return new MarkdownEdit(selStart, 0, marker + marker, selStart + m, 0, TurnedOn: true);
+    }
+
+    // A run of the marker's own character at an edge of the selection would join the marker
+    // ("++C++++" closes after "C", leaving "++" as text), so each of those characters is
+    // escaped, the same form the HTML-to-Markdown writer uses ("++C\+\+++"). Code spans
+    // take no escapes, so backtick markers are left alone.
+    private static string EscapeEdges(string sel, string marker)
+    {
+        char c = marker[0];
+        if (c == '`') return sel;
+        int lead = 0;
+        while (lead < sel.Length && sel[lead] == c) lead++;
+        if (lead == sel.Length) return sel;   // nothing but the marker's character: leave it
+        int trail = 0;
+        while (trail < sel.Length - lead && sel[sel.Length - 1 - trail] == c) trail++;
+        if (lead == 0 && trail == 0) return sel;
+
+        var sb = new StringBuilder(sel.Length + lead + trail);
+        for (int i = 0; i < lead; i++) sb.Append('\\').Append(c);
+        sb.Append(sel, lead, sel.Length - lead - trail);
+        for (int i = 0; i < trail; i++) sb.Append('\\').Append(c);
+        return sb.ToString();
+    }
+
+    /// <summary>The reverse of <see cref="EscapeEdges"/>, used when the markers come off.</summary>
+    private static string UnescapeEdges(string inner, string marker)
+    {
+        char c = marker[0];
+        if (c == '`') return inner;
+        var pair = "\\" + c;
+        int start = 0, end = inner.Length;
+        var lead = new StringBuilder();
+        while (end - start >= 2 && string.CompareOrdinal(inner, start, pair, 0, 2) == 0) { lead.Append(c); start += 2; }
+        var trail = new StringBuilder();
+        while (end - start >= 2 && string.CompareOrdinal(inner, end - 2, pair, 0, 2) == 0) { trail.Append(c); end -= 2; }
+        if (start == 0 && end == inner.Length) return inner;
+        return lead + inner[start..end] + trail;
     }
 
     // ── Headings ──────────────────────────────────────────────────────────────
@@ -283,7 +322,7 @@ public static class MarkdownEditing
             line = line[HeadingPrefixLength(line, out _)..];
             line = line[ListPrefixLength(line, out _)..];
             while (line.StartsWith("> ", StringComparison.Ordinal)) line = line[2..];
-            line = line.Replace("**", "").Replace("~~", "").Replace("`", "").Replace("*", "");
+            line = WithoutUnderlineMarkers(line).Replace("**", "").Replace("~~", "").Replace("`", "").Replace("*", "");
             lines[i] = line;
         }
         var replacement = string.Join("\n", lines);
@@ -294,7 +333,7 @@ public static class MarkdownEditing
 
     /// <summary>
     /// Describes the Markdown formatting at the caret, e.g.
-    /// "Heading 2. Bold on, Italic off, Strikethrough off, Code off."
+    /// "Heading 2. Bold on, Italic off, Underline off, Strikethrough off, Code off."
     /// </summary>
     public static string DescribeFormatting(string text, int caretIndex)
     {
@@ -331,6 +370,7 @@ public static class MarkdownEditing
         var bold = OddCountBefore(line, caretInLine, "**");
         var withoutBold = line.Replace("**", "\x01\x01"); // placeholder, keeps indices
         var italic = OddCountBefore(withoutBold, caretInLine, "*");
+        var underline = InsideUnderline(line, caretInLine);
         var strike = OddCountBefore(line, caretInLine, "~~");
         var code = OddCountBefore(line, caretInLine, "`");
 
@@ -339,6 +379,7 @@ public static class MarkdownEditing
             block,
             bold ? Strings.ComposeFormat_BoldOn : Strings.ComposeFormat_BoldOff,
             italic ? Strings.ComposeFormat_ItalicOn : Strings.ComposeFormat_ItalicOff,
+            underline ? Strings.ComposeFormat_UnderlineOn : Strings.ComposeFormat_UnderlineOff,
             strike ? Strings.ComposeFormat_StrikethroughOn : Strings.ComposeFormat_StrikethroughOff,
             code ? Strings.ComposeFormat_CodeOn : Strings.ComposeFormat_CodeOff,
         ];
@@ -360,6 +401,40 @@ public static class MarkdownEditing
         if (HeadingPrefixLength(content, out int level) > 0) return level;
         if (ListPrefixLength(content, out _) > 0) return -1;
         return quoteDepth > 0 ? (int)ComposeParagraphStyle.Quote : (int)ComposeParagraphStyle.Normal;
+    }
+
+    /// <summary>
+    /// Where "++" underline markers pair up on a line: an unescaped "++" opens when the next
+    /// character is not whitespace and closes the open one when the previous character is not
+    /// whitespace. A "++" that can do neither, as in "C++ code" or "a ++ b", is text.
+    /// </summary>
+    private static List<(int Open, int Close)> UnderlinePairs(string line)
+    {
+        var pairs = new List<(int, int)>();
+        int open = -1;
+        for (int i = 0; i + 1 < line.Length; i++)
+        {
+            if (line[i] == '\\') { i++; continue; }
+            if (line[i] != '+' || line[i + 1] != '+') continue;
+            bool canClose = i > 0 && !char.IsWhiteSpace(line[i - 1]);
+            bool canOpen = i + 2 < line.Length && !char.IsWhiteSpace(line[i + 2]);
+            if (open >= 0 && canClose) { pairs.Add((open, i)); open = -1; }
+            else if (open < 0 && canOpen) open = i;
+            i++;
+        }
+        return pairs;
+    }
+
+    private static bool InsideUnderline(string line, int caretInLine) =>
+        UnderlinePairs(line).Any(p => p.Open < caretInLine && caretInLine <= p.Close);
+
+    private static string WithoutUnderlineMarkers(string line)
+    {
+        var pairs = UnderlinePairs(line);
+        if (pairs.Count == 0) return line;
+        var sb = new StringBuilder(line);
+        foreach (var (o, c) in Enumerable.Reverse(pairs)) { sb.Remove(c, 2); sb.Remove(o, 2); }
+        return sb.ToString();
     }
 
     private static bool OddCountBefore(string line, int caretInLine, string marker)

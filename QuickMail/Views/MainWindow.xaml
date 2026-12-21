@@ -286,7 +286,17 @@
             <MenuItem Header="{x:Static res:Strings.MainWindow_Print}"
                       sc:CommandShortcut.Id="mail.print"
                       AutomationProperties.Name="{x:Static res:Strings.MainWindow_PrintName}"
-                      Click="MenuPrint_Click"/>
+                      Click="MenuPrint_Click">
+                <MenuItem.Style>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasPrintTarget}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </MenuItem.Style>
+            </MenuItem>
             <Separator/>
             <MenuItem Header="{x:Static res:Strings.MainWindow_Delete}"
                       AutomationProperties.Name="{x:Static res:Strings.MainWindow_DeleteName}"
@@ -521,7 +531,7 @@
                     <MenuItem.Style>
                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasMessageTarget}" Value="False">
+                                <DataTrigger Binding="{Binding HasPrintTarget}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource Theme.TextDisabled}"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -1151,7 +1161,7 @@
                          BorderThickness="0,0,1,0"
                          TabIndex="1"
                          KeyboardNavigation.TabNavigation="Once"
-                         GotKeyboardFocus="List_GotKeyboardFocus"
+                         sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                          PreviewKeyDown="AccountList_PreviewKeyDown"
                          PreviewMouseLeftButtonDown="AccountList_PreviewMouseLeftButtonDown"
                          PreviewMouseRightButtonDown="AccountList_PreviewMouseRightButtonDown"
@@ -1781,7 +1791,7 @@
                                   VirtualizingPanel.VirtualizationMode="Recycling"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                  GotKeyboardFocus="CalendarList_GotKeyboardFocus"
+                                  sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                                   PreviewKeyDown="CalendarList_PreviewKeyDown">
                             <ListView.Resources>
                                 <!-- The cells DisplayMemberBinding generates are plain TextBlocks; this gives
@@ -1857,7 +1867,7 @@
                               TabIndex="3"
                               KeyboardNavigation.TabNavigation="Once"
                               KeyboardNavigation.DirectionalNavigation="Contained"
-                              GotKeyboardFocus="List_GotKeyboardFocus"
+                              sc:ListRowFocus.FocusSelectedRowOnEntry="True"
                               PreviewTextInput="MessageList_PreviewTextInput"
                               PreviewKeyDown="MessageList_PreviewKeyDown"
                               PreviewMouseLeftButtonDown="MessageList_PreviewMouseLeftButtonDown"

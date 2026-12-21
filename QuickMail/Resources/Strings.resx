@@ -2406,6 +2406,10 @@
     <value>Search cleared. {0} appointments.</value>
     <comment>Spoken when Escape clears the calendar search. {0} is the number of appointments now shown.</comment>
   </data>
+  <data name="MainWindow_RemovingDiscardedDrafts" xml:space="preserve">
+    <value>Removing discarded drafts</value>
+    <comment>Spoken once when the app is closing and is still deleting, from the server, the drafts of new messages the user chose not to save. Said only when that takes more than a moment.</comment>
+  </data>
   <data name="MainWindow_FoldersStillLoading" xml:space="preserve">
     <value>Folders are still loading.</value>
     <comment>Status bar text (also spoken in places) when a folder action is asked for before the folder list has loaded.</comment>
@@ -3942,7 +3946,7 @@
   </data>
   <data name="MainVm_CmdNewMessage" xml:space="preserve">
     <value>New Message</value>
-    <comment>Command palette and keyboard settings: command name.</comment>
+    <comment>Command palette and keyboard settings: command name. Also used by the command palettes of the new message window and the message window.</comment>
   </data>
   <data name="MainVm_CmdReply" xml:space="preserve">
     <value>Reply</value>
@@ -4262,11 +4266,11 @@
   </data>
   <data name="MainVm_MessagesLoaded_One" xml:space="preserve">
     <value>{0} message loaded.</value>
-    <comment>Spoken after the startup sync. {0} is the number of messages (1).</comment>
+    <comment>Spoken after the startup sync, and the status line after a folder loads from the server. {0} is the number of messages (1).</comment>
   </data>
   <data name="MainVm_MessagesLoaded_Other" xml:space="preserve">
     <value>{0} messages loaded.</value>
-    <comment>Spoken after the startup sync. {0} is the number of messages.</comment>
+    <comment>Spoken after the startup sync, and the status line after a folder loads from the server. {0} is the number of messages.</comment>
   </data>
   <data name="MainVm_SyncError" xml:space="preserve">
     <value>Sync error: {0}</value>
@@ -4407,10 +4411,6 @@
   <data name="MainVm_FailedToLoadMessages" xml:space="preserve">
     <value>Failed to load messages: {0}</value>
     <comment>Status line when a folder fails to load. {0} is the error message.</comment>
-  </data>
-  <data name="MainVm_MessagesLoadedStatus" xml:space="preserve">
-    <value>{0} messages loaded.</value>
-    <comment>Status line after a folder loads from the server. {0} is the number of messages. English uses this form for every number.</comment>
   </data>
   <data name="MainVm_ShowingCachedSlow_One" xml:space="preserve">
     <value>Showing {0} cached message — the server is slow to answer.</value>
@@ -4903,6 +4903,22 @@
   <data name="MainVm_EmptyTrashLineAll" xml:space="preserve">
     <value>{0}: all messages</value>
     <comment>Empty Trash question: one line of the list of accounts, when the number of messages isn't known. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_EmptyTrashLineNone" xml:space="preserve">
+    <value>{0}: no messages</value>
+    <comment>Empty Trash question: one line of the list of accounts, when the server says that account's Trash is empty. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyOne" xml:space="preserve">
+    <value>The Trash of {0} is already empty.</value>
+    <comment>Status line and spoken in place of the Empty Trash question when the server says the Trash is already empty. {0} is the account name.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyBoth" xml:space="preserve">
+    <value>The Trash of both accounts is already empty.</value>
+    <comment>Status line and spoken in place of the Empty Trash question, emptying two accounts, when the server says both Trash folders are already empty.</comment>
+  </data>
+  <data name="MainVm_TrashAlreadyEmptyAll" xml:space="preserve">
+    <value>The Trash of all {0} accounts is already empty.</value>
+    <comment>Status line and spoken in place of the Empty Trash question, emptying several accounts, when the server says every Trash folder is already empty. {0} is the number of accounts (3 or more).</comment>
   </data>
   <data name="MainVm_EmptyTrashNoScope" xml:space="preserve">
     <value>Open a folder of the account whose Trash you want to empty, or All Inboxes to empty the Trash of all your accounts.</value>
@@ -7417,29 +7433,33 @@
     <value>_Cancel</value>
     <comment>Compose window: button at the bottom that closes the window, asking first about saving a draft. The underscore marks the access key, which must be unique among these: File, Edit, View, Format, Insert, Tools, From, Subject, Cancel. Alt+S, Alt+A and Alt+Y are commands in this window (Send, attachment list, message body), so don't mark S, A or Y.</comment>
   </data>
+  <data name="Compose_NewMessageMenu" xml:space="preserve">
+    <value>_New Message</value>
+    <comment>Compose window, File menu: item that opens another new message window. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+  </data>
   <data name="Compose_SendMenu" xml:space="preserve">
     <value>_Send</value>
-    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_SaveDraftMenu" xml:space="preserve">
     <value>Save _Draft</value>
-    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_InsertTemplateMenu" xml:space="preserve">
     <value>_Insert Template…</value>
-    <comment>Compose window, File menu: item; it opens a list of templates. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item; it opens a list of templates. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_SaveAsTemplateMenu" xml:space="preserve">
     <value>Save as _Template</value>
-    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_AddAttachmentsMenu" xml:space="preserve">
     <value>_Add Attachments…</value>
-    <comment>Compose window, File menu: item; it opens a file dialog. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item; it opens a file dialog. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_CloseMenu" xml:space="preserve">
     <value>_Close</value>
-    <comment>Compose window, File menu: item that closes the window. The underscore marks the access key, which must be unique among these: Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
+    <comment>Compose window, File menu: item that closes the window. The underscore marks the access key, which must be unique among these: New Message, Send, Save Draft, Insert Template, Save as Template, Add Attachments, Close.</comment>
   </data>
   <data name="Compose_UndoMenu" xml:space="preserve">
     <value>_Undo</value>
@@ -7847,6 +7867,14 @@
   </data>
 
   <!-- Compose window code: spoken text, status line text, message boxes and command palette names. -->
+  <data name="Compose_ExitStoppedTitle" xml:space="preserve">
+    <value>Exit</value>
+    <comment>Compose window: title of the message box shown when File, Exit in the main window stopped because this message could not be saved. Exit is the main window's File menu command.</comment>
+  </data>
+  <data name="Compose_ExitStopped" xml:space="preserve">
+    <value>This message could not be saved, so QuickMail is still open.</value>
+    <comment>Compose window: message box shown when File, Exit in the main window stopped because this message could not be saved. The reason the save failed may follow on its own line.</comment>
+  </data>
   <data name="Compose_AddAttachmentsTitle" xml:space="preserve">
     <value>Add Attachments</value>
     <comment>Compose window: title of the file dialog for attaching files.</comment>
@@ -8335,10 +8363,6 @@
     <value>Numbered list off</value>
     <comment>Compose window: said when a numbered list is turned back into paragraphs.</comment>
   </data>
-  <data name="ComposeFormat_UnderlineNotInMarkdown" xml:space="preserve">
-    <value>Underline is not available in Markdown. Use HTML mode for underline.</value>
-    <comment>Compose window: said when Underline is used in Markdown mode.</comment>
-  </data>
   <data name="ComposeFormat_LinkInserted" xml:space="preserve">
     <value>Link inserted</value>
     <comment>Compose window: said after a link is inserted.</comment>
@@ -8652,9 +8676,17 @@
     <value>_Tools</value>
     <comment>Message window, menu bar: menu. The underscore marks the access key, which must be unique among these: File, Message, Navigate, Tools.</comment>
   </data>
+  <data name="MessageWindow_NewMessage" xml:space="preserve">
+    <value>_New Message</value>
+    <comment>Message window, File menu: opens a new message window. The underscore marks the access key, which must be unique among these: New Message, Save, Save As, Print, Close Window.</comment>
+  </data>
+  <data name="MessageWindow_NewMessageName" xml:space="preserve">
+    <value>New Message</value>
+    <comment>Message window, File menu: screen reader name of New Message. Use the same words as MessageWindow_NewMessage, without the underscore.</comment>
+  </data>
   <data name="MessageWindow_Save" xml:space="preserve">
     <value>_Save</value>
-    <comment>Message window, File menu: saves the message without asking where. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+    <comment>Message window, File menu: saves the message without asking where. The underscore marks the access key, which must be unique among these: New Message, Save, Save As, Print, Close Window.</comment>
   </data>
   <data name="MessageWindow_SaveName" xml:space="preserve">
     <value>Save</value>
@@ -8662,7 +8694,7 @@
   </data>
   <data name="MessageWindow_SaveAs" xml:space="preserve">
     <value>Save _As…</value>
-    <comment>Message window, File menu: saves the message, asking where and in which format. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+    <comment>Message window, File menu: saves the message, asking where and in which format. The underscore marks the access key, which must be unique among these: New Message, Save, Save As, Print, Close Window.</comment>
   </data>
   <data name="MessageWindow_SaveAsName" xml:space="preserve">
     <value>Save As</value>
@@ -8670,7 +8702,7 @@
   </data>
   <data name="MessageWindow_Print" xml:space="preserve">
     <value>_Print…</value>
-    <comment>Message window, File menu. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+    <comment>Message window, File menu. The underscore marks the access key, which must be unique among these: New Message, Save, Save As, Print, Close Window.</comment>
   </data>
   <data name="MessageWindow_PrintName" xml:space="preserve">
     <value>Print</value>
@@ -8678,7 +8710,7 @@
   </data>
   <data name="MessageWindow_CloseWindow" xml:space="preserve">
     <value>Close _Window</value>
-    <comment>Message window, File menu: closes this window. The underscore marks the access key, which must be unique among these: Save, Save As, Print, Close Window.</comment>
+    <comment>Message window, File menu: closes this window. The underscore marks the access key, which must be unique among these: New Message, Save, Save As, Print, Close Window.</comment>
   </data>
   <data name="MessageWindow_CloseWindowName" xml:space="preserve">
     <value>Close Window</value>
@@ -15020,7 +15052,7 @@
   </data>
   <data name="ViewManager_Title" xml:space="preserve">
     <value>View Manager</value>
-    <comment>View Manager window (Manage Views): the window title, and its screen reader name.</comment>
+    <comment>View Manager window (Manage Views): the window title, which screen readers also read as its name.</comment>
   </data>
   <data name="ViewManager_SaveViewTitle" xml:space="preserve">
     <value>Save View</value>

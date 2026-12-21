@@ -106,6 +106,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     internal static readonly IReadOnlyDictionary<string, string> MainCommandIds =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["message.newMessage"]      = "mail.new",
             ["message.reply"]           = "mail.reply",
             ["message.replyAll"]        = "mail.replyAll",
             ["message.forward"]         = "mail.forward",
@@ -156,6 +157,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
     private void RegisterLocalCommands()
     {
+        // New Message (#1350), as in the main window and Outlook's message window.
+        _localRegistry.Register(new CommandDefinition(
+            id: "message.newMessage", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdNewMessage,
+            execute: () => _vm.NewMessageCommand.Execute(null),
+            defaultKey: Key.N, defaultModifiers: ModifierKeys.Control));
+
         _localRegistry.Register(new CommandDefinition(
             id: "message.reply", category: Strings.Commands_CategoryMail, title: Strings.MainVm_CmdReply,
             execute: () => _vm.ReplyCommand.Execute(null),
@@ -295,7 +302,9 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             description: Strings.MessageWindow_CmdWatchConversationDesc,
             execute: RequestWatchToggle,
             defaultKey: Key.W, defaultModifiers: ModifierKeys.Control | ModifierKeys.Shift,
-            isAvailable: () => !string.IsNullOrWhiteSpace(_vm.SelectedMessage?.Subject)));
+            // Any open message, a blank subject included: the main window's toggle says why a
+            // blank or "Re:"-only subject cannot be watched. An unavailable key would say nothing.
+            isAvailable: () => _vm.SelectedMessage is not null));
 
         // Answering an invitation is otherwise reachable only by tabbing to the links inside the
         // card's document. No default keys — the palette is the discoverable route, and the New
@@ -330,11 +339,12 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// </summary>
     public event Action<string>? WatchToggleRequested;
 
+    // A blank subject is passed on too: the main window's toggle refuses it with one result,
+    // spoken in this window, as it does for "Re:" alone. Dropping it here said nothing at all.
     private void RequestWatchToggle()
     {
-        var subject = _vm.SelectedMessage?.Subject;
-        if (!string.IsNullOrWhiteSpace(subject))
-            WatchToggleRequested?.Invoke(subject);
+        if (_vm.SelectedMessage is { } message)
+            WatchToggleRequested?.Invoke(message.Subject);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

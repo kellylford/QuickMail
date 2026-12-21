@@ -176,14 +176,16 @@ public class AccountOrderMenuTests
 /// </summary>
 public class AccountOrderCommandRegistrationTests
 {
-    private static string MainWindowSource()
+    private static string MainWindowSource() => AppSource("Views", "MainWindow.xaml.cs");
+
+    private static string AppSource(params string[] parts)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            var path = Path.Combine(dir.FullName, "QuickMail", "Views", "MainWindow.xaml.cs");
+            var path = Path.Combine([dir.FullName, "QuickMail", .. parts]);
             if (File.Exists(path)) return XamlSource.ReadAllText(path);
         }
-        throw new InvalidOperationException("MainWindow.xaml.cs not found from " + AppContext.BaseDirectory + ".");
+        throw new InvalidOperationException(string.Join("/", parts) + " not found from " + AppContext.BaseDirectory + ".");
     }
 
     [Theory]
@@ -241,7 +243,9 @@ public class AccountOrderCommandRegistrationTests
     {
         var source = MainWindowSource();
 
-        Assert.Contains("AccountList.ScrollIntoView(account);", source, StringComparison.Ordinal);
+        // The account row through the shared row focus (#1365), which scrolls a row into view first.
+        Assert.Contains("ListRowFocus.FocusRow(AccountList, account)", source, StringComparison.Ordinal);
+        Assert.Contains("list.ScrollIntoView(item);", AppSource("Helpers", "ListRowFocus.cs"), StringComparison.Ordinal);
         Assert.Contains("Dispatcher.InvokeAsync(() => FocusTreeItem(FolderList, node), DispatcherPriority.Input);",
                         source, StringComparison.Ordinal);
     }

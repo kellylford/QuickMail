@@ -63,6 +63,14 @@ public class ComposeModel
     /// <summary>Server message id of the existing draft (null when composing new).</summary>
     public string? DraftMessageId { get; set; }
 
+    /// <summary>
+    /// Older server copies of this message in the same Drafts folder that <see cref="DraftMessageId"/>
+    /// does not cover (#1349): the user's own draft when auto-save wrote a newer copy beside it. Uploading
+    /// this message as a draft removes them; sending it moves them to Trash. Stored in the Outbox, so a
+    /// queued message settles every copy, not just the one it replaces.
+    /// </summary>
+    public List<string> SupersededDraftIds { get; set; } = [];
+
     /// <summary>Folder name of the existing draft (null when composing new).</summary>
     public string? DraftFolderName { get; set; }
 
@@ -106,6 +114,7 @@ public class ComposeModel
         OutgoingMessageId = OutgoingMessageId,
         DraftMessageId = DraftMessageId,
         DraftFolderName = DraftFolderName,
+        SupersededDraftIds = [.. SupersededDraftIds],
         OutboxId = OutboxId,
         Attachments = [],
     };

@@ -679,4 +679,76 @@ public class SearchBoxIndexTests
 
         Assert.Equal(["2"], vm.Messages.Select(m => m.MessageId));
     }
+
+    // #1326: Escape in the search box said "Search cleared. 3 messages." with the whole folder showing,
+    // because the count was read before the search was cleared.
+    [Fact]
+    public async Task ClearingTheSearchReportsTheCountOfTheWholeList()
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"), Msg("2", "Lunch"), Msg("3", "Budget again"), Msg("4", "Hello"));
+        await vm.InitialLoadAsync();
+        await Search(vm, "budget");
+        Assert.Equal(2, vm.Messages.Count);
+
+        var said = vm.ClearSearchAndDescribe();
+
+        Assert.Equal("Search cleared. 4 messages.", said);
+        Assert.Equal(4, vm.Messages.Count);
+        Assert.False(vm.IsSearchActive);
+        Assert.Equal(string.Empty, vm.SearchText);
+    }
+
+    [Fact]
+    public async Task ClearingTheSearchReportsTheCountEvenWithAnIndexQueryOutstanding()
+    {
+        // Typing then Escape before the index answered: the stale answer must not rebuild the list
+        // back to the search's results, and the count is the whole list's.
+        var (vm, store) = MakeVm(Msg("1", "Hello"), Msg("2", "Lunch"));
+        store.SearchHits = new() { ["\"budget\"*"] = [new SearchHit(Account, "INBOX", "1", "")] };
+        await vm.InitialLoadAsync();
+        vm.SearchIndexDelay = TimeSpan.FromMilliseconds(200);
+        vm.IsSearchActive = true;
+        vm.SearchText = "budget";
+        var outstanding = vm.PendingSearchIndexQuery;
+
+        var said = vm.ClearSearchAndDescribe();
+        if (outstanding != null) await outstanding;
+
+        Assert.Equal("Search cleared. 2 messages.", said);
+        Assert.Equal(2, vm.Messages.Count);
+    }
+
+    [Fact]
+    public async Task ClearingTheSearchUsesTheSingularForOneMessage()
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"));
+        await vm.InitialLoadAsync();
+        await Search(vm, "nothing-matches");
+
+        Assert.Equal("Search cleared. 1 message.", vm.ClearSearchAndDescribe());
+    }
+
+    // "3 messages found" was followed by the status bar's "3 messages": a search's count is said once,
+    // by the search, and the status bar shows it without speaking it.
+    [Fact]
+    public async Task ASearchsCountIsSpokenOnceBySearchAlone()
+    {
+        var (vm, _) = MakeVm(Msg("1", "Budget review"), Msg("2", "Lunch"), Msg("3", "Budget again"));
+        await vm.InitialLoadAsync();
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+
+        await Search(vm, "budget");
+
+        Assert.Equal("2 messages found", vm.SearchAnnouncement);
+        Assert.Equal("2 messages", vm.StatusText);
+        Assert.DoesNotContain(announced.Announced,
+            a => a.Text == "2 messages" && a.Category != AnnouncementCategory.Silent);
+    }
+
+    [Theory]
+    [InlineData(0, "No messages")]
+    [InlineData(1, "1 message loaded.")]
+    [InlineData(12, "12 messages loaded.")]
+    public void TheLoadedCountIsSingularForOneMessage(int n, string expected) =>
+        Assert.Equal(expected, MainViewModel.LoadedCountText(n));
 }

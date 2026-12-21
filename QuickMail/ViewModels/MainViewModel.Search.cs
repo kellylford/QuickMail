@@ -313,6 +313,19 @@ public partial class MainViewModel
         return Messages.Count;
     }
 
+    /// <summary>
+    /// Escape in the search box: clears the search and returns what to announce, "Search cleared." with
+    /// the count of the list as rebuilt without the search (#1326). The count used to be read before the
+    /// clear, so it gave the filtered count ("3 messages") while the whole folder was showing. Clearing
+    /// the text rebuilds the list at once (empty text never waits on the index), so the count is current.
+    /// </summary>
+    public string ClearSearchAndDescribe()
+    {
+        ClearSearch();
+        var n = Messages.Count;
+        return StringsHelper.Count(n, Strings.MainWindow_SearchClearedMessages_One, Strings.MainWindow_SearchClearedMessages_Other);
+    }
+
     /// <summary>Closes Search Results and goes back to the folder the search started from (All Mail if none).</summary>
     [RelayCommand]
     public async Task CloseSearchResultsAsync()

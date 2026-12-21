@@ -37,6 +37,8 @@
               IsTabStop="False"
               KeyboardNavigation.TabNavigation="None">
             <MenuItem Header="{x:Static res:Strings.Compose_FileMenu}">
+                <MenuItem Header="{x:Static res:Strings.Compose_NewMessageMenu}" Command="{Binding NewMessageCommand}" sc:CommandShortcut.Id="compose.newMessage"/>
+                <Separator/>
                 <MenuItem Header="{x:Static res:Strings.Compose_SendMenu}" sc:CommandShortcut.Id="compose.send" Click="MenuSend_Click"/>
                 <MenuItem Header="{x:Static res:Strings.Compose_SaveDraftMenu}" Command="{Binding SaveDraftCommand}" sc:CommandShortcut.Id="compose.saveDraft"/>
                 <Separator/>
@@ -146,6 +148,7 @@
                      Background="{DynamicResource Theme.ChromeBackground}">
             <ToolBar x:Name="FormattingToolbar"
                      AutomationProperties.Name="{x:Static res:Strings.Compose_FormattingToolbarName}"
+                     PreviewKeyDown="FormattingToolbar_PreviewKeyDown"
                      KeyboardNavigation.TabNavigation="Once"
                      KeyboardNavigation.DirectionalNavigation="Cycle"
                      Background="{DynamicResource Theme.ChromeBackground}"
@@ -211,7 +214,7 @@
         </ToolBarTray>
 
         <!-- Status / progress bar -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" x:Name="BottomRow">
             <!-- Order matters: DockPanel hands out space in DECLARATION order, so
                  the mode selector is declared first and takes its MinWidth before
                  the buttons see any. Previously the buttons docked Right first and
@@ -231,7 +234,7 @@
                 <ComboBoxItem Content="{x:Static res:Strings.Compose_ModeMarkdown}"/>
                 <ComboBoxItem Content="{x:Static res:Strings.Compose_ModeHtml}"/>
             </ComboBox>
-            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" x:Name="BottomButtons">
                 <Button x:Name="SendButton"
                         Content="{x:Static res:Strings.Compose_SendButton}"
                         Command="{Binding SendCommand}"
@@ -317,7 +320,7 @@
         </Popup>
 
         <!-- Form fields -->
-        <Grid>
+        <Grid x:Name="FormGrid">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
