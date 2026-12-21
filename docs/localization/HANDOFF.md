@@ -337,8 +337,11 @@ first.
    2026-12-21.
 2. When the translator sends more Dutch, map it (above), regenerate the missing list, and ask
    the maintainer whether to make a test build.
-3. Ask the translator for the two unexpected-error strings, with the reply that answers their
-   2026-12-21 questions.
+3. The reply to the translator's 2026-12-21 questions (`replies/2026-12-21-1288-batch2-reply.md`)
+   asks for the two unexpected-error strings, and offers to change "opstartmap" to "startmap" in
+   7 status messages. Map whatever comes back. Not raised with them yet:
+   `SettingsVm_ForgetPeopleFailed` still says "mensen … vergeten", while the button now says
+   "Geschiedenis van ontvangers wissen". Mention it with the next question, or leave it.
 4. Ask the three open decisions above.
 5. Unfinished items from #1313 and #1288:
    - **About window:** credit "Robbert van der Starre" as the translator. It has no translator

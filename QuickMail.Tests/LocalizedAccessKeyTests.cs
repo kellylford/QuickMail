@@ -170,6 +170,10 @@ public class LocalizedAccessKeyTests
         Assert.True(groups.Keys.Count(g => g.EndsWith(" group", StringComparison.Ordinal) && g.StartsWith("Settings: General tab, ", StringComparison.Ordinal)) >= 9,
             "The General tab's groups were not found in the resx comments.");
         Assert.DoesNotContain("Settings: General tab", groups.Keys);
+        // A control outside every group is checked against Save and Cancel only, so a comment that
+        // fails to name its group would weaken the check unnoticed. Only the Language box is outside.
+        Assert.Equal(["Settings: General tab, Settings_LanguageLabel"],
+            groups.Keys.Where(g => g.StartsWith("Settings: General tab, ", StringComparison.Ordinal) && !g.EndsWith(" group", StringComparison.Ordinal)));
         Assert.Contains("Add Account window", groups.Keys);
         Assert.Equal(3, groups["Among: All day, Invite, Save"].Count);   // the appointment editor
         Assert.Equal(10, groups["Among: Not in dictionary, Change to, Suggestions, Change, Change All, Ignore, Ignore All, Add to Dictionary, Read in Context, Close"].Count);   // Spelling

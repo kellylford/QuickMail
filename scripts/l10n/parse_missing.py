@@ -11,8 +11,9 @@ The Dutch is trimmed. If the English starts or ends with white space, the same w
 back on the Dutch, and that is reported for review.
 
 The report lists, per problem kind: English that doesn't match, unknown keys, keys given twice
-with different Dutch, keys that already have Dutch (with both values, for applying by hand),
-lines that couldn't be read, and checks against the English (placeholders, underscore count,
+with different Dutch, keys that already have Dutch (with both values; merge.py skips them, so apply any change by hand),
+lines that couldn't be read, keys still without Dutch that no line gave (expected when the
+translator did only part of the lists), and checks against the English (placeholders, underscore count,
 ellipsis, trailing colon, edge white space). Nothing is written to Strings.nl.resx.
 """
 import re
@@ -30,7 +31,7 @@ ARROW = " → "
 
 problems = {k: [] for k in (
     "unreadable", "unknown key", "English differs", "given twice", "already has Dutch",
-    "placeholders", "underscore", "ellipsis", "colon", "edge white space", "empty")}
+    "placeholders", "underscore", "ellipsis", "colon", "edge white space", "empty", "not returned")}
 found = {}
 where = {}
 
@@ -81,6 +82,10 @@ for path in md_files:
             problems["ellipsis"].append(f"{loc}: {key}\n    en: {en}\n    nl: {nl}")
         if en.rstrip().endswith(":") != nl.rstrip().endswith(":"):
             problems["colon"].append(f"{loc}: {key}\n    en: {en}\n    nl: {nl}")
+
+# Keys still without Dutch that no line gave: compare with what the lists were made from.
+for key in sorted(set(english) - set(dutch_now) - set(found)):
+    problems["not returned"].append(key)
 
 with open(out_path, "w", encoding="utf-8", newline="\r\n") as f:
     f.write('<?xml version="1.0" encoding="utf-8"?>\n<root>\n')
