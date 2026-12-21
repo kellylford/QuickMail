@@ -124,7 +124,8 @@ public partial class CommandPaletteWindow : Window
     {
         // A window already torn down (an owned window destroyed with its owner, with no close of
         // its own) is past closing; Close on it would throw.
-        if (_modeless && PresentationSource.FromVisual(this) is not null) Dismiss(chosen: false);
+        if (PresentationSource.FromVisual(this) is null) return;
+        if (_modeless) Dismiss(chosen: false);
     }
 
     private void Dismiss(bool chosen)

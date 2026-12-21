@@ -72,8 +72,11 @@ public class CommandPaletteFocusTests
         window.ShowModeless();
         Drain();
 
+        // The handler, not Window's own protected OnDeactivated(EventArgs), which shares the name.
         var onDeactivated = typeof(CommandPaletteWindow).GetMethod("OnDeactivated",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.DeclaredOnly,
+            [typeof(object), typeof(EventArgs)]);
         Assert.NotNull(onDeactivated);
 
         Exception? thrown = null;
