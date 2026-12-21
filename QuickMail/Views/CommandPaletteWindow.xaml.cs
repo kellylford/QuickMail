@@ -122,6 +122,9 @@ public partial class CommandPaletteWindow : Window
     // open behind them.
     private void OnDeactivated(object? sender, EventArgs e)
     {
+        // A window already torn down (an owned window destroyed with its owner, with no close of
+        // its own) is past closing; Close on it would throw.
+        if (PresentationSource.FromVisual(this) is null) return;
         if (_modeless) Dismiss(chosen: false);
     }
 
@@ -133,6 +136,22 @@ public partial class CommandPaletteWindow : Window
         CommandChosen = chosen;
         if (_modeless) Close();
         else DialogResult = chosen;
+    }
+
+    /// <summary>
+    /// A close that did not come through <see cref="Dismiss"/> (Alt+F4, the owner shutting down)
+    /// deactivates the window once it is closing. Without this the modeless palette's
+    /// Deactivated handler then called Close a second time, and WPF threw "Cannot ... Close ...
+    /// while a Window is closing", reported as an unexpected error (#1418). Set before the
+    /// Closing handlers run, so a deactivation from inside one is covered too; undone if one
+    /// cancels the close.
+    /// </summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        var wasDismissed = _dismissed;
+        _dismissed = true;
+        base.OnClosing(e);
+        if (e.Cancel) _dismissed = wasDismissed;
     }
 
     /// <summary>
