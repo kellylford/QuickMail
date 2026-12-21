@@ -721,7 +721,7 @@ public class SoundEventsTests
         Assert.Contains("private void Report(string message) => _vm.ReportResult(message);", source);
         Assert.DoesNotContain("AccessibilityHelper.Announce(this, _vm.StatusText", source);
         Assert.DoesNotContain("_vm.StatusText = message;", source);
-        Assert.Contains("Report(\"Print works on one message at a time. Select a single message.\");", source);
+        Assert.Contains("Report(Strings.MainWindow_PrintOneMessageOnly);", source);
     }
 
     [Fact]
