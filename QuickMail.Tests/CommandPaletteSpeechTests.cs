@@ -239,6 +239,83 @@ public class CommandPaletteSpeechTests
         finally { window.Close(); }
     }
 
+    [StaFact]
+    public void AfterFilteringEachRowReportsItsPlaceInTheFilteredList()
+    {
+        // A screen reader reads "1 of 5" from the row's PositionInSet and SizeOfSet. After a filter
+        // that leaves 5 of 27 commands, both must count the 5 rows that are there, as a native list
+        // holding only those rows would; the 22 filtered out are not in the list at all.
+        var titles = new List<(string Id, string Category, string Title)>
+        {
+            ("mail.editAsNew",   "Mail", "Edit as New Message"),
+            ("mail.editRules",   "Mail", "Edit Rules"),
+            ("mail.editSig",     "Mail", "Edit Signature"),
+            ("mail.editTmpl",    "Mail", "Edit Template"),
+            ("mail.editContact", "Mail", "Edit Contact"),
+        };
+        for (var i = 1; i <= 22; i++)
+            titles.Add(($"view.moveUp{i:00}", "View", $"Move Up {i:00}"));   // no "edit" subsequence
+
+        var (window, box, list) = Open(titles);
+        try
+        {
+            Assert.Equal(27, list.Items.Count);
+            AssertSetPositions(list, 27);
+
+            box.Text = "edit";
+            Drain();
+            Assert.Equal(5, list.Items.Count);
+            AssertSetPositions(list, 5);
+
+            // Arrowing to a row reports the same place for the selected row's peer, the one the
+            // selection event is raised on.
+            Press(window, Key.Down);
+            Drain();
+            var listPeer = UIElementAutomationPeer.FromElement(list) ?? UIElementAutomationPeer.CreatePeerForElement(list);
+            var selectedPeer = (listPeer.GetChildren() ?? [])
+                .OfType<ItemAutomationPeer>()
+                .Single(p => ReferenceEquals(p.Item, list.SelectedItem));
+            Assert.Equal((2, 5), (selectedPeer.GetPositionInSet(), selectedPeer.GetSizeOfSet()));
+
+            // Widening the filter again counts every command once more.
+            box.Text = "";
+            Drain();
+            AssertSetPositions(list, 27);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Every row's item peer (what UI Automation exposes for the row) reports its 1-based place and
+    /// <paramref name="count"/> as the size of the set. The list is virtualized, so it has a peer only
+    /// for each realized row (11 of 27 at this size, measured on CI), as a native virtualized list
+    /// does; the size of the set still counts every row. The ListBoxItem container's own wrapper peer
+    /// reports -1 for both (measured on CI); it is not the peer UI Automation exposes, so it is not
+    /// checked.
+    /// </summary>
+    private static void AssertSetPositions(ListBox list, int count)
+    {
+        list.UpdateLayout();
+        Drain();
+
+        Assert.Equal(count, list.Items.Count);
+        var listPeer = UIElementAutomationPeer.FromElement(list) ?? UIElementAutomationPeer.CreatePeerForElement(list);
+        var children = listPeer.GetChildren() ?? [];
+        var seen = string.Join("; ", children.Select(p => $"{p.GetName()} {p.GetPositionInSet()}/{p.GetSizeOfSet()}"));
+        TestContext.Current.TestOutputHelper?.WriteLine($"items {list.Items.Count}, peers {children.Count}: {seen}");
+
+        Assert.NotEmpty(children);
+        Assert.True(children.Count <= count, $"More row peers than rows: {seen}");
+        foreach (var child in children)
+        {
+            var item = Assert.IsAssignableFrom<ItemAutomationPeer>(child).Item;
+            var index = list.Items.IndexOf(item);
+            Assert.True(index >= 0, $"A row peer for an item no longer in the list: {child.GetName()}");
+            Assert.True(child.GetPositionInSet() == index + 1 && child.GetSizeOfSet() == count,
+                $"{child.GetName()} should be {index + 1} of {count}: {seen}");
+        }
+    }
+
     // ── The announcement fallback ────────────────────────────────────────────
 
     [StaFact]
@@ -469,18 +546,22 @@ public class CommandPaletteSpeechTests
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private static (CommandPaletteWindow window, TextBox box, ListBox list) Open()
+    private static (CommandPaletteWindow window, TextBox box, ListBox list) Open() =>
+        Open(
+        [
+            ("mail.archive",  "Mail", "Move to Archive"),
+            ("view.goFolder", "View", "Go to Folder"),
+            ("view.goDate",   "View", "Go to Date"),
+            ("mail.reply",    "Mail", "Reply"),
+        ]);
+
+    private static (CommandPaletteWindow window, TextBox box, ListBox list) Open(
+        IEnumerable<(string Id, string Category, string Title)> commands)
     {
         WpfTestHost.EnsureStyles("AccessibleStyles", "ThemedControls");
 
         var registry = new CommandRegistry();
-        foreach (var (id, category, title) in new[]
-                 {
-                     ("mail.archive",  "Mail", "Move to Archive"),
-                     ("view.goFolder", "View", "Go to Folder"),
-                     ("view.goDate",   "View", "Go to Date"),
-                     ("mail.reply",    "Mail", "Reply"),
-                 })
+        foreach (var (id, category, title) in commands)
         {
             registry.Register(new CommandDefinition(id, category, title, execute: () => { }));
         }

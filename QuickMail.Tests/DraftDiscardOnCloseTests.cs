@@ -456,6 +456,8 @@ public class DraftDiscardOnCloseTests
     [Fact]
     public async Task ALateAutoSaveAsNewAsTheDraftKeptOfflineLeavesTheRowAfterACleanClose()
     {
+        // KeepAutoSavedCopy here stands for Yes at "Save Draft?": only auto-save kept this message, so
+        // closing it asks (#1349).
         // Review finding 6: the row and the late copy hold the same edit. Once the window has closed
         // the row is released and may already be uploading, so it is the one that stays.
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -773,5 +775,158 @@ public class DraftDiscardOnCloseTests
         vm.DiscardAutoSavedCopy();
         await vm.PendingCloseWork;
         Assert.DoesNotContain(row, outbox.Removed);   // No keeps the save the user asked for
+    }
+
+    // ── Whether closing asks "Save Draft?" (#1349 follow-up) ───────────────────
+    //
+    // A message only auto-save ever kept asks on close even when auto-save is current, as Outlook
+    // and Thunderbird do: the user never chose to keep it. A draft the user saved, or opened from
+    // Drafts, closes without asking when nothing is unsaved; so does an untouched new message.
+
+    [Fact]
+    public async Task AnAutoSavedMessageNeverSavedByTheUserAsksOnCloseAndNoRemovesIt()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+        Assert.False(vm.IsDirty);   // auto-save is current
+
+        Assert.True(vm.HasOnlyAutoSavedCopies);
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false));
+
+        vm.DiscardAutoSavedCopy();   // No
+        await vm.PendingCloseWork;
+        Assert.Empty(server.Drafts);
+    }
+
+    [Fact]
+    public async Task AnAutoSavedMessageYesKeepsTheAutoSavedCopy()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+        var auto = Assert.Single(server.Drafts);
+
+        vm.KeepAutoSavedCopy();   // Yes with nothing unsaved: the window keeps what auto-save wrote
+        await vm.PendingCloseWork;
+        Assert.Equal([auto], server.Drafts);
+    }
+
+    [Fact]
+    public async Task AMessageOnlyAutoSaveKeptOnThisComputerAsksOnClose()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "offline";
+        await vm.AutoSaveAsync();
+        Assert.Single(outbox.Items);
+        Assert.False(vm.IsDirty);
+
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
+    [Fact]
+    public async Task WhileTheSessionEndsOnlyUnsavedWorkIsAskedAbout()
+    {
+        // Signing out of Windows closes every window: an auto-saved message with nothing unsaved
+        // closes without asking, so the box does not hold up the sign-out.
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false, sessionEnding: true));
+        Assert.True(vm.ShouldAskSaveOnClose(typing: true, sessionEnding: true));
+        vm.Subject = "Budget notes, v2";
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false, sessionEnding: true));
+    }
+
+    [Fact]
+    public async Task AMessageTheUserSavedThenAutoSaveSavedClosesWithoutAsking()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.Subject = "v1";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        vm.Subject = "v2";
+        await vm.AutoSaveAsync();
+        Assert.False(vm.IsDirty);
+
+        Assert.False(vm.HasOnlyAutoSavedCopies);
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));
+        // With an edit since, it asks as before.
+        vm.Subject = "v3";
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
+    [Fact]
+    public async Task AMessageTheUserSavedOnThisComputerThenAutoSavedClosesWithoutAsking()
+    {
+        var server = new DraftsServer { AppendFailure = Unreachable() };
+        var outbox = new StubOutboxService();
+        var vm = NewVm(server, outbox);
+        vm.Subject = "v1";
+        await vm.SaveDraftCommand.ExecuteAsync(null);
+        Assert.Equal(DraftSaveOutcome.SavedLocally, vm.LastSaveOutcome);
+        vm.Subject = "v2";
+        await vm.AutoSaveAsync();
+        Assert.False(vm.IsDirty);
+
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
+    [Fact]
+    public async Task ADraftOpenedFromDraftsThenAutoSavedClosesWithoutAsking()
+    {
+        var server = new DraftsServer("orig");
+        var vm = NewVm(server, seed: OpenedDraft("orig"));
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));   // opened and closed untouched
+
+        vm.Body = "edited";
+        await vm.AutoSaveAsync();
+        Assert.False(vm.IsDirty);
+
+        Assert.False(vm.HasOnlyAutoSavedCopies);
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
+    [Fact]
+    public void ADraftOpenedFromTheOutboxClosesWithoutAskingWhenUntouched()
+    {
+        var vm = NewVm(new DraftsServer(), new StubOutboxService(), OpenedOutboxDraft("row-1"));
+
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));
+    }
+
+    [Fact]
+    public void AnUntouchedNewMessageClosesWithoutAsking()
+    {
+        var vm = NewVm(new DraftsServer());
+
+        Assert.False(vm.HasOnlyAutoSavedCopies);
+        Assert.False(vm.ShouldAskSaveOnClose(typing: false));
+        // An address still being typed is asked about (#1305).
+        Assert.True(vm.ShouldAskSaveOnClose(typing: true));
+    }
+
+    [Fact]
+    public async Task AnAutoSavedMessageThatWasSentClosesWithoutAsking()
+    {
+        var server = new DraftsServer();
+        var vm = NewVm(server);
+        vm.SenderAccount = new AccountModel { Id = Account.Id, Username = "me@example.com", AuthType = AuthType.OAuth2Google };
+        vm.To = "dana@example.com";
+        vm.Subject = "Budget notes";
+        await vm.AutoSaveAsync();
+        Assert.True(vm.ShouldAskSaveOnClose(typing: false));
+
+        await vm.SendCommand.ExecuteAsync(null);
+        Assert.True(vm.IsSent);
+
+        Assert.False(vm.HasOnlyAutoSavedCopies);
+        Assert.False(vm.ShouldAskSaveOnClose(typing: true));
     }
 }
