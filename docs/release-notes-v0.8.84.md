@@ -20,7 +20,7 @@
 - If you are viewing Trash when Empty Trash finds it already empty on the server, the messages still listed there are removed from the list. (#1325)
 - Some results were spoken twice. They are now spoken once. These include Empty Trash's result, such as "7 messages deleted from trash.", the folder tree's actions such as Hide Folder and Set as Startup Folder, and "Folders are still loading."
 - Pressing Alt+F4 in a Command Palette opened from a message no longer shows an unexpected error. (#1418)
-- In View Manager with no saved views, Tab and Shift+Tab reach the Saved views list again. They used to move only between Create New View from Current State and Close.
+- In View Manager with no saved views, Tab and Shift+Tab now reach the Saved views list. They used to move only between Create New View from Current State and Close.
 - Save View opens with focus in the view name box, not on the keyboard shortcut's Set button.
 - After a folder loads, one message is reported as "1 message loaded.", not "1 messages loaded."
 - Press Ctrl+Shift+W on a message with no subject, or one whose subject is only "Re:", and QuickMail now says it cannot watch the conversation. It used to say nothing, in the main window and in a message window, or watch every message with no subject as one conversation. When Print is chosen with more than one message selected, the reason is spoken once, not twice. Print is dimmed in the File menu and the message context menu when more than one message is selected.
