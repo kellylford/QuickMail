@@ -549,7 +549,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                 Cc            = AddressListFormat.Full(s.Envelope?.Cc),
                 Bcc           = AddressListFormat.Full(s.Envelope?.Bcc),
                 ReplyTo       = AddressListFormat.Full(s.Envelope?.ReplyTo),
-                Subject       = s.Envelope?.Subject ?? "(no subject)",
+                Subject       = s.Envelope?.Subject ?? MailSubject.Placeholder,
                 Date          = s.Envelope?.Date ?? DateTimeOffset.MinValue,
                 IsRead        = markRead || (s.Flags & MessageFlags.Seen) != 0,
                 InternetMessageId = s.Envelope?.MessageId ?? string.Empty,
@@ -2438,7 +2438,7 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
             FromEmail   = AddressListFormat.Emails(s.Envelope?.From),
             To          = AddressListFormat.Full(s.Envelope?.To),
             Cc          = AddressListFormat.Full(s.Envelope?.Cc),
-            Subject     = s.Envelope?.Subject ?? "(no subject)",
+            Subject     = s.Envelope?.Subject ?? MailSubject.Placeholder,
             Date        = s.Envelope?.Date ?? DateTimeOffset.MinValue,
             IsRead         = (s.Flags & MessageFlags.Seen)     != 0,
             IsReplied      = (s.Flags & MessageFlags.Answered) != 0,
@@ -2446,7 +2446,9 @@ public class ImapMailService : IMailService, IChangeNotifier, IConnectionProbe
                                  k.Equals("$Forwarded", StringComparison.OrdinalIgnoreCase) ||
                                  k.Equals("Forwarded",  StringComparison.OrdinalIgnoreCase)) == true,
             IsServerFlagged = (s.Flags & MessageFlags.Flagged) != 0,
-            Preview         = s.PreviewText ?? string.Empty,   // populated when server supports IMAP PREVIEW
+            // Populated by IMAP PREVIEW, or by MailKit from the first bytes of the body where the server
+            // lacks it. Either way it was decoded without the windows-1252 rule (#1341), so repair it.
+            Preview         = MimeText.RepairC1(s.PreviewText),
             IsMailingList   = !string.IsNullOrEmpty(s.Headers?["List-Id"]),
             HasAttachments  = HasAttachments(s.Body),
             AttachmentsKnown = s.Body != null,

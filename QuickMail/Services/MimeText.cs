@@ -80,6 +80,32 @@ internal static class MimeText
     }
 
     /// <summary>
+    /// Text someone else already decoded as Latin-1, re-read as windows-1252: each C1 control character
+    /// (U+0080 to U+009F) becomes the character that byte is in windows-1252, so U+0093 becomes a left
+    /// curly quote and U+0080 the euro sign. Latin-1 and windows-1252 differ only in those 32 bytes, so
+    /// this is the same result as decoding the original bytes as windows-1252. Correct text has no C1
+    /// characters, so anything else passes through unchanged. Used for the message list's preview, which
+    /// MailKit (or a server's IMAP PREVIEW) decodes itself and <see cref="Read"/> never sees.
+    /// </summary>
+    public static string RepairC1(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+        var span = text.AsSpan();
+        var first = span.IndexOfAnyInRange('\u0080', '\u009F');
+        if (first < 0) return text;
+
+        var chars = text.ToCharArray();
+        var single = new byte[1];
+        for (var i = first; i < chars.Length; i++)
+        {
+            if (chars[i] is < '\u0080' or > '\u009F') continue;
+            single[0] = (byte)chars[i];
+            chars[i] = Windows1252.GetString(single)[0];
+        }
+        return new string(chars);
+    }
+
+    /// <summary>
     /// The message's plain-text or HTML body, as <see cref="MimeMessage.TextBody"/> or
     /// <see cref="MimeMessage.HtmlBody"/> chooses it, read with <see cref="Read"/>. When the part found
     /// here isn't provably the one MimeKit chose, MimeKit's text is returned unchanged.

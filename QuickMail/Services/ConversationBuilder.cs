@@ -28,7 +28,12 @@ public static class ConversationBuilder
             if (next == current) break;
             current = next;
         }
-        return current;
+        // The services' label for a message with no subject is not a subject. Left in, every
+        // blank-subject message in every account would share one conversation key, and Watch would
+        // accept it as one conversation. "Re: (no subject)" from another client lands here too.
+        return string.Equals(current, MailSubject.Placeholder, StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : current;
     }
 
     /// <summary>

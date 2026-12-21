@@ -8,6 +8,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using QuickMail.Models;
 using QuickMail.Services;
 using Xunit;
 
@@ -172,6 +173,40 @@ public class WatchServiceTests
 
         Assert.False(reloaded.IsWatched("Budget Review"));
         Assert.True(reloaded.IsWatched("Trip to Dublin"));
+    }
+
+    [Theory]
+    [InlineData(MailSubject.Placeholder)]
+    [InlineData("Re: (no subject)")]
+    public void WatchRefusesTheNoSubjectPlaceholder(string subject)
+    {
+        // What every mail service stores for a message with no subject. Watching it would match every
+        // subjectless message in every account (0.8.84 build 3 acceptance).
+        var svc = new WatchService(MakeTempProfile());
+
+        Assert.False(svc.Watch(subject));
+        Assert.Empty(svc.GetAll());
+        Assert.False(svc.IsWatched(MailSubject.Placeholder));
+    }
+
+    [Fact]
+    public void AStoredPlaceholderWatchIsDroppedOnLoad()
+    {
+        // A watch saved by 0.8.84 build 3, before the placeholder was refused.
+        var profile = MakeTempProfile();
+        Directory.CreateDirectory(profile.ProfileDir);
+        File.WriteAllText(Path.Combine(profile.ProfileDir, "watches.json"),
+            """
+            [
+              { "NormalizedSubject": "(no subject)", "Label": "(no subject)" },
+              { "NormalizedSubject": "Budget", "Label": "Budget" }
+            ]
+            """);
+
+        var svc = new WatchService(profile);
+
+        Assert.Equal("Budget", Assert.Single(svc.GetAll()).NormalizedSubject);
+        Assert.False(svc.IsWatched(MailSubject.Placeholder));
     }
 
     [Fact]

@@ -676,8 +676,9 @@ public partial class ComposeWindow : Window
         // semicolon, or focus leaving the box). Escape closes without focus leaving, so an address
         // typed in To and nothing else was lost without the Save Draft question (#1305). A typed
         // address counts as unsaved; it is committed only once the user chooses to save, so Cancel
-        // leaves the box exactly as it was. A bare name isn't counted: a draft can't keep it.
-        var typing = ToBox.HasPendingAddress || CcBox.HasPendingAddress || BccBox.HasPendingAddress;
+        // leaves the box exactly as it was. A name with no address counts too, as in Outlook: the
+        // user typed a recipient, and closing without a word lost it.
+        var typing = ToBox.HasPendingInput || CcBox.HasPendingInput || BccBox.HasPendingInput;
 
         // If the message was sent, or nothing was edited or typed in a message the user saved or
         // opened from Drafts, let the window close freely: whatever auto-save wrote since is the

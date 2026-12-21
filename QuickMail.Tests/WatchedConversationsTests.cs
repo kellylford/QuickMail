@@ -480,6 +480,29 @@ public class WatchedConversationsTests
                      announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
     }
 
+    [Theory]
+    [InlineData(MailSubject.Placeholder)]
+    [InlineData("Re: (no subject)")]
+    [InlineData("(No Subject)")]
+    public void TheNoSubjectPlaceholderIsRefusedLikeABlankSubject(string subject)
+    {
+        // The services store a missing subject as "(no subject)", so the refusal saw a real subject
+        // and watched every subjectless message in every account as one conversation (0.8.84
+        // build 3 acceptance). The placeholder is a label, not a subject.
+        var (vm, watch, _) = MakeVm();
+        var announced = StatusAnnouncementRecorder.Watch(vm);
+        vm.SelectedMessage = Msg("1", subject);
+        vm.RefreshWatchTarget();
+        Assert.False(vm.HasWatchTarget);
+
+        vm.ToggleWatchConversationFor(subject);
+
+        Assert.Empty(watch.GetAll());
+        Assert.False(watch.IsWatched(subject));
+        Assert.Equal([("Cannot watch a conversation with no subject.", AnnouncementCategory.Result)],
+                     announced.Announced.Where(a => a.Category != AnnouncementCategory.Silent).ToList());
+    }
+
     [Fact]
     public void CtrlShiftWOnAReOnlySubjectReachesTheToggleAndSaysWhyOnce()
     {
@@ -514,14 +537,18 @@ public class WatchedConversationsTests
         Assert.False(cmd!.IsAvailable?.Invoke() ?? true);
     }
 
-    [StaFact]
-    public void CtrlShiftWInAMessageWindowWithABlankSubjectSaysWhyOnce()
+    [StaTheory]
+    [InlineData("")]
+    // What every mail service stores for a message with no subject (0.8.84 build 3 acceptance: the
+    // window watched it as a conversation called "(no subject)").
+    [InlineData(MailSubject.Placeholder)]
+    public void CtrlShiftWInAMessageWindowWithABlankSubjectSaysWhyOnce(string subject)
     {
         // The message window used to drop a blank subject before it reached the main window's
         // toggle, so the key said nothing. It now passes it on, and the toggle refuses it once.
         var (vm, watch, _) = MakeVm();
         var announced = StatusAnnouncementRecorder.Watch(vm);
-        var win = new MessageWindow(new MessageWindowViewModel { SelectedMessage = Msg("1", "") },
+        var win = new MessageWindow(new MessageWindowViewModel { SelectedMessage = Msg("1", subject) },
             new StubImapMailService(), new StubLocalStoreService());
         try
         {

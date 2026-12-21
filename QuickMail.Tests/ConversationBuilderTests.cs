@@ -41,6 +41,38 @@ public class ConversationBuilderTests
         Assert.Equal(expected, ConversationBuilder.NormalizeSubject(input));
     }
 
+    [Theory]
+    [InlineData(MailSubject.Placeholder)]
+    [InlineData("(No Subject)")]
+    [InlineData("  (no subject)  ")]
+    [InlineData("Re: (no subject)")]
+    [InlineData("Fwd: Re: (no subject)")]
+    public void TheNoSubjectPlaceholderNormalizesToBlank(string input)
+    {
+        // The mail services store a missing subject as "(no subject)". It is a label, not a subject,
+        // so it normalizes to empty like a blank subject does (0.8.84 build 3 acceptance).
+        Assert.Equal(string.Empty, ConversationBuilder.NormalizeSubject(input));
+    }
+
+    [Fact]
+    public void ASubjectThatOnlyMentionsThePlaceholderIsKept()
+    {
+        Assert.Equal("About (no subject) mail", ConversationBuilder.NormalizeSubject("Re: About (no subject) mail"));
+    }
+
+    [Fact]
+    public void BlankAndPlaceholderSubjectsAreOneGroup()
+    {
+        // Before, a message whose subject was missing ("(no subject)") and one whose subject was
+        // empty fell into two groups; both have no subject, so they are one.
+        var msgs = new[] { Msg(MailSubject.Placeholder, 0), Msg("", 1), Msg("Other", 2) };
+
+        var groups = ConversationBuilder.Build(msgs);
+
+        Assert.Equal(2, groups.Count);
+        Assert.Equal(2, groups.Single(g => g.NormalizedSubject.Length == 0).Messages.Count);
+    }
+
     [Fact]
     public void NormalizeSubject_DoesNotStripEmbeddedRe()
     {

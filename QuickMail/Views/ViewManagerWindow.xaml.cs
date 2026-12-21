@@ -106,12 +106,19 @@ public partial class ViewManagerWindow : Window
     /// it), or saving a new view from the folder question. In Manage Views it goes to the name box
     /// (<see cref="FocusReason.EditEntered"/>); left in the list, typing went to the list's
     /// type-ahead, changed the selected view and dropped the edit (#1102). Save View (create mode)
-    /// opens on Set…, its first Tab stop, so the user walks shortcut, day limit, name, Save View.
+    /// opens in the name box too: the name is what every new view needs, and the shortcut and day
+    /// limit are a Shift+Tab away.
     /// </summary>
     private void OnEditModeEntered(object? sender, EventArgs e)
     {
-        if (_createMode) Dispatcher.InvokeAsync(() => SetHotkeyButton.Focus(), DispatcherPriority.Input);
+        if (_createMode) Dispatcher.InvokeAsync(FocusNameBox, DispatcherPriority.Input);
         else QueueFocus(FocusReason.EditEntered);
+    }
+
+    private void FocusNameBox()
+    {
+        NameBox.Focus();
+        NameBox.SelectAll();
     }
 
     // ── Focus when the control holding it goes away (#1102) ────────────────────────

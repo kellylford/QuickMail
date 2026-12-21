@@ -854,6 +854,55 @@ public sealed class ViewManagerTabOrderTests
     }
 
     [StaFact]
+    public void SaveViewOpensInTheViewNameBox()
+    {
+        // 0.8.84 build 3 acceptance: Save View opened on Set…, in the Keyboard Shortcut group. The
+        // name is what every new view needs, so the dialog opens there, as Manage Views' Edit does.
+        var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
+            [], null, null, ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending, isCreateMode: true);
+        var window = OffScreen(new ViewManagerWindow(vm, createMode: true));
+        window.Show();
+        try
+        {
+            Settle(window);
+            // Logical focus: Focus() grants it whether or not Windows made the test window active.
+            Assert.Same(Named<TextBox>(window, "NameBox"), FocusManager.GetFocusedElement(window));
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
+    public void ManageViewsWithNoViewsKeepsTheListInTheTabOrder()
+    {
+        // 0.8.84 build 3 acceptance: with no saved views, focus opened on the list, and after one
+        // Tab, Tab and Shift+Tab only alternated between Create New View and Close. A native list
+        // box with nothing in it is still a Tab stop, so this one is too, both ways.
+        var vm = new ViewManagerViewModel(new StubViewService(), new StubConfigService(), new StubCommandRegistry(),
+            [], null, null, ViewMode.Messages, MessageFilter.All, MessageSort.DateDescending);
+        var window = OffScreen(new ViewManagerWindow(vm));
+        window.Show();
+        try
+        {
+            Settle(window);
+            var list = Named<ListBox>(window, "ViewsList");
+            Assert.Empty(list.Items);
+
+            TabOrderWalker.StartAt(window, list, "ViewsList");
+            var forward = TabOrderWalker.Walk(window, maxStops: 8);
+            // The walk ends when it wraps, so ending on the list means Tab came back to it after
+            // leaving it once, which is where the trap was.
+            string[] forwardOrder = ["CreateNewViewButton", "CloseButton", "ViewsList"];
+            Assert.Equal(forwardOrder, forward);
+
+            TabOrderWalker.StartAt(window, Named<Button>(window, "CreateNewViewButton"), "CreateNewViewButton");
+            var back = TabOrderWalker.WalkBackward(window, maxStops: 8);
+            string[] backOrder = ["ViewsList", "CloseButton", "CreateNewViewButton"];
+            Assert.Equal(backOrder, back);
+        }
+        finally { CloseAndReleaseFocus(window); }
+    }
+
+    [StaFact]
     public void KeyboardShortcut_IsAGroupNamedByItsHeader_HoldingSetAndClear()
     {
         var view = ViewManagerEditCommandTests.InboxView();
