@@ -196,6 +196,83 @@ public class CalendarViewModelTests
         Assert.Contains("Day:", vm.PeriodLabel);
     }
 
+    /// <summary>
+    /// The view radio buttons bind to IsAgendaView, IsDayView, IsWeekView and IsMonthView. Checking one
+    /// chooses that view and filters the list, but leaves focus on the button and says nothing: arrowing
+    /// through the group chooses each view in turn, and the screen reader reports the checked button.
+    /// </summary>
+    [Fact]
+    public async Task ViewRadioButtonsChooseTheViewWithoutMovingFocusOrAnnouncing()
+    {
+        var today = DateTime.Today;
+        var vm = MakeVm(new List<CalendarEvent>
+        {
+            MakeEvent("today", today.AddHours(9)),
+            MakeEvent("next-week", today.AddDays(8).AddHours(9)),
+        });
+        await vm.LoadAsync(TestContext.Current.CancellationToken);
+
+        var announcements = new List<string>();
+        var focusRequests = 0;
+        var changed = new List<string?>();
+        vm.AnnouncementRequested += (t, _) => announcements.Add(t);
+        vm.ListFocusRequested += () => focusRequests++;
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.IsDayView = true;
+
+        Assert.True(vm.IsDayView);
+        Assert.False(vm.IsAgendaView);
+        Assert.Equal(CalendarViewMode.Day, vm.ViewMode);
+        Assert.Equal("today", Assert.Single(vm.VisibleEvents).Uid);
+        // Every flag is notified, so the button WPF did not touch (the old view's) clears too.
+        Assert.Contains(nameof(vm.IsAgendaView), changed);
+        Assert.Contains(nameof(vm.IsDayView), changed);
+
+        vm.IsMonthView = true;
+        Assert.True(vm.IsMonthView);
+        Assert.False(vm.IsListView);
+
+        vm.IsAgendaView = true;
+        Assert.Equal(2, vm.VisibleEvents.Count);
+
+        Assert.Empty(announcements);
+        Assert.Equal(0, focusRequests);
+    }
+
+    /// <summary>WPF clears the other buttons of the group as one is checked, pushing false to their flags.
+    /// That must not change the view.</summary>
+    [Fact]
+    public async Task ViewRadioButtonsClearingAButtonLeavesTheViewAlone()
+    {
+        var vm = MakeVm(new List<CalendarEvent>());
+        await vm.LoadAsync(TestContext.Current.CancellationToken);
+        vm.IsWeekView = true;
+
+        vm.IsWeekView = false;
+        vm.IsAgendaView = false;
+
+        Assert.Equal(CalendarViewMode.Week, vm.ViewMode);
+    }
+
+    /// <summary>The A, D, W and M keys still switch views as before: announced, and focus to the list.</summary>
+    [Fact]
+    public async Task ViewKeysStillAnnounceAndMoveToTheList()
+    {
+        var vm = MakeVm(new List<CalendarEvent>());
+        await vm.LoadAsync(TestContext.Current.CancellationToken);
+        var announcements = new List<string>();
+        var focusRequests = 0;
+        vm.AnnouncementRequested += (t, _) => announcements.Add(t);
+        vm.ListFocusRequested += () => focusRequests++;
+
+        vm.ShowWeekCommand.Execute(null);
+
+        Assert.True(vm.IsWeekView);
+        Assert.Single(announcements);
+        Assert.Equal(1, focusRequests);
+    }
+
     [Fact]
     public async Task DayView_NextPeriod_MovesToNextDay()
     {

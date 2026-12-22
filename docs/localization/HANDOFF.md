@@ -141,13 +141,13 @@ Bring each to the maintainer as its own question, with a recommendation:
 ## State on 2026-12-22
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,535 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,536 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 10 (4,525 of 4,535).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 11 (4,525 of 4,536).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -157,11 +157,17 @@ Bring each to the maintainer as its own question, with a recommendation:
   "startmap" instead of "opstartmap" in 7 status messages, "rij" instead of "regel" for a row in
   two notes and one command of the Message List Fields window, and "Standaard_woord herstellen"
   (singular, like the English).
-- **Still needing Dutch** (10, listed in `docs/localization/nl/missing/`):
+- **Still needing Dutch** (11, listed in `docs/localization/nl/missing/`):
   - 10 strings from main's 0.8.84 fixes, brought in by the sync: `MainWindow_RemovingDiscardedDrafts`,
     `MainVm_EmptyTrashLineNone`, `MainVm_TrashAlreadyEmptyOne`, `MainVm_TrashAlreadyEmptyBoth`,
     `MainVm_TrashAlreadyEmptyAll`, `Compose_NewMessageMenu`, `Compose_ExitStoppedTitle`,
     `Compose_ExitStopped`, `MessageWindow_NewMessage` and `MessageWindow_NewMessageName`.
+  - `MainWindow_NoAppointments` ("No appointments"), from main's calendar fix (#1447), brought in
+    by the 2026-12-22 sync.
+- **Calendar view radio group** (#1447, synced 2026-12-22): Agenda, Day, Week and Month are
+  radio buttons named by their labels. `MainWindow_AgendaViewName` and the other three now hold
+  the label words ("Agenda" … in English; the translator's own "Planning", "Dag", "Week",
+  "Maand" in Dutch, their labels without the underscore), no longer "Agenda view" and so on.
 - **Acceptance fixes after bld01** (PR `l10n/acceptance-fixes-1221`):
   - The Inbox is worded when shown: new key `Folder_InboxName`, Dutch "Postvak IN", the
     translator's own word. The backends still name it "Inbox" (`FolderPaths.InboxStoredName`),
@@ -421,12 +427,19 @@ first.
    the maintainer whether to make a test build.
 3. The translator answered the 2026-12-21 reply on 2026-12-22 (applied, see "State"), and will
    test the next build. With the next note, ask together (one short note, respecting their time):
-   - Dutch for the 10 new strings from main's 0.8.84 fixes (listed under "State").
+   - Dutch for the 11 strings listed under "State" (10 from main's 0.8.84 fixes, plus "No
+     appointments").
+   - The special folders (Concepten, Verzonden items, …) use their own words. When two folders
+     in an account would read the same, both keep their server names, so one may read in
+     English beside Dutch ones. Ask whether that reads oddly.
    - Screen reader names for the Settings tabs that contain the visible word. Until then the
      Dutch names of General and Advanced are the visible word alone ("Algemeen",
      "Geavanceerd"); "Algemene instellingen" didn't contain "Algemeen".
    - Whether Dutch users expect translated key names in shortcut text ("Spatie",
      "Pijl-omhoog"). Build a display-only key-name formatter only if they say yes.
+   - The calendar view buttons became radio buttons, so their names are now just their labels
+     (Planning, Dag, Week, Maand) instead of "Planningweergave" and so on. Ask whether that
+     reads right.
    - "regel" still means a row in `RowFieldsVm_Silent` and `RowFieldsVm_NoteCountWithHasUnread`
      (same window), and in Settings and "{0} regels gekopieerd". Ask how far "rij" should go.
    - `MainVm_StartupViewGone` says "Opstartweergave", next to the "Startmap" messages. Ask

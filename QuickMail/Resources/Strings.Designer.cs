@@ -18760,7 +18760,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Agenda view.
+        ///   Looks up a localized string similar to Agenda.
         /// </summary>
         public static string MainWindow_AgendaViewName {
             get {
@@ -20749,7 +20749,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Day view.
+        ///   Looks up a localized string similar to Day.
         /// </summary>
         public static string MainWindow_DayViewName {
             get {
@@ -22099,7 +22099,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Month view.
+        ///   Looks up a localized string similar to Month.
         /// </summary>
         public static string MainWindow_MonthViewName {
             get {
@@ -22437,6 +22437,15 @@ namespace QuickMail.Resources {
         public static string MainWindow_NoAccountsSyncContacts {
             get {
                 return ResourceManager.GetString("MainWindow_NoAccountsSyncContacts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No appointments.
+        /// </summary>
+        public static string MainWindow_NoAppointments {
+            get {
+                return ResourceManager.GetString("MainWindow_NoAppointments", resourceCulture);
             }
         }
         
@@ -23944,7 +23953,7 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Week view.
+        ///   Looks up a localized string similar to Week.
         /// </summary>
         public static string MainWindow_WeekViewName {
             get {

@@ -1,6 +1,9 @@
 # Main window: strings that still need Dutch
 
-5 strings. Write the Dutch after the arrow and keep the key in backticks.
+6 strings. Write the Dutch after the arrow and keep the key in backticks.
+
+- No appointments →   `MainWindow_NoAppointments`
+  - Context: Main window, calendar: shown over the event list when the view has no appointments.
 
 - Removing discarded drafts →   `MainWindow_RemovingDiscardedDrafts`
   - Context: Spoken once when the app is closing and is still deleting, from the server, the drafts of new messages the user chose not to save. Said only when that takes more than a moment.
