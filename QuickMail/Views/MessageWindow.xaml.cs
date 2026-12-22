@@ -386,7 +386,7 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
 
             ApplyWebViewColorScheme();
 
-            // Relay Escape, Shift+Tab, F6 / Shift+F6, Ctrl+W and Ctrl+Shift+W from inside the WebView.
+            // Relay Escape, Shift+Tab, F6 / Shift+F6, Ctrl+W, Ctrl+F4 and Ctrl+Shift+W from inside the WebView.
             //
             // Focus lands INSIDE this document as soon as the window opens, so a gesture that is
             // only handled by the WPF key ladder is unreachable in practice — which is why watching
@@ -404,6 +404,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                 "else if(e.altKey&&(e.key==='a'||e.key==='A')){window.chrome.webview.postMessage('focus-attachments');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-shift-w');e.preventDefault();}" +
                 "else if(e.ctrlKey&&!e.shiftKey&&(e.key==='w'||e.key==='W')){window.chrome.webview.postMessage('ctrl-w');e.preventDefault();}" +
+                // Ctrl+F4, Windows' Close Document Window key, closes the window as Ctrl+W does.
+                "else if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key==='F4'){window.chrome.webview.postMessage('ctrl-f4');e.preventDefault();}" +
                 "else if(e.ctrlKey&&e.shiftKey&&(e.key==='p'||e.key==='P')){window.chrome.webview.postMessage('ctrl-shift-p');e.preventDefault();}" +
                 // Create Rule from Message and Manage Rules, for the same reason as Ctrl+Shift+W.
                 "else if(e.ctrlKey&&e.shiftKey&&!e.altKey&&(e.key==='t'||e.key==='T')){window.chrome.webview.postMessage('ctrl-shift-t');e.preventDefault();}" +
@@ -441,6 +443,8 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
                     // reassigned in Settings means here what it means everywhere else in the window.
                     case "ctrl-w":       RelayGesture(Key.W, ModifierKeys.Control); break;
                     case "ctrl-shift-w": RelayGesture(Key.W, ModifierKeys.Control | ModifierKeys.Shift); break;
+                    // Whatever the user assigned to Ctrl+F4 in Settings, else close the window.
+                    case "ctrl-f4":      RelayGesture(Key.F4, ModifierKeys.Control, Close); break;
                     case "ctrl-shift-t": RelayGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-l": RelayGesture(Key.L, ModifierKeys.Control | ModifierKeys.Shift); break;
                     case "ctrl-shift-p": RelayCommandPalette(); break;
@@ -1087,7 +1091,22 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
             e.Handled = DispatchRegistryGesture(command, key, mod,
                 ReferenceEquals(e.OriginalSource, MessageBody) ? RelayCommandFromBody : null);
         }
+        // Ctrl+F4 closes the window, after the registry so a key the user gave it in Settings comes first.
+        // A key from the body is closed on a later turn, as RelayCommandFromBody does for Ctrl+W.
+        else if (IsCloseDocumentGesture(key, mod))
+        {
+            if (ReferenceEquals(e.OriginalSource, MessageBody)) RelayCommandFromBody(Close);
+            else Close();
+            e.Handled = true;
+        }
     }
+
+    /// <summary>
+    /// Ctrl+F4, Windows' Close Document Window key. It closes the window wherever Ctrl+W does, as a second
+    /// gesture for <c>window.close</c> kept out of the registry so the palette has one Close Window entry.
+    /// </summary>
+    internal static bool IsCloseDocumentGesture(Key key, ModifierKeys modifiers) =>
+        key == Key.F4 && modifiers == ModifierKeys.Control;
 
     /// <summary>
     /// Runs <paramref name="command"/> if it is available, and says whether the key should be marked
@@ -1126,13 +1145,20 @@ public partial class MessageWindow : Window, IParksMessageBodyFocus
     /// A synchronous failure is logged and reported (#1123), rather than kept in the InvokeAsync operation
     /// where nothing sees it. Save, Save As and Print are AsyncRelayCommands, whose async failures rethrow
     /// on the dispatcher to App's handler. Both boxes go through SafeModal, which parks body focus.
+    /// <paramref name="fallback"/> runs when no command owns the key (Ctrl+F4 closes the window).
     /// </summary>
-    private void RelayGesture(Key key, ModifierKeys modifiers) =>
+    private void RelayGesture(Key key, ModifierKeys modifiers, Action? fallback = null) =>
         Dispatcher.InvokeAsync(() => FailureReport.RunCommand(() =>
         {
-            if (BodyKeyRelay.CanRun(this)
-                && _localRegistry.FindByGesture(key, modifiers) is { } command && (command.IsAvailable?.Invoke() ?? true))
-                command.Execute();
+            if (!BodyKeyRelay.CanRun(this)) return;
+            if (_localRegistry.FindByGesture(key, modifiers) is { } command)
+            {
+                if (command.IsAvailable?.Invoke() ?? true) command.Execute();
+            }
+            else
+            {
+                fallback?.Invoke();
+            }
         }, this), DispatcherPriority.Input);
 
     /// <summary>Opens the command palette from the message body, reporting a failure (see RelayGesture).</summary>
