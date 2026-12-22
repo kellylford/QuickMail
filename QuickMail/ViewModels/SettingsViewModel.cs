@@ -419,7 +419,21 @@ public partial class SettingsViewModel : ObservableObject
 
     public string StartupFolderDisplay =>
         string.IsNullOrWhiteSpace(StartupFolder) ? Strings.MainVm_AllMail
-        : StartupFolderMigration.ShownLabel(StartupFolder, StartupFolderAccount, StartupFolderLabel);
+        : StartupFolderMigration.ShownLabel(StartupFolder, StartupFolderAccount, StartupFolderLabel,
+                                            FoldersOf?.Invoke(StartupFolderAccount));
+
+    /// <summary>
+    /// An account's folders as the folder tree has them, by the account id config.ini stores, or
+    /// null when they aren't loaded (<see cref="MainViewModel.FoldersOf(string?)"/>). The startup
+    /// folder is shown by the name the tree gives it, so a special folder reads in the UI language;
+    /// without it, it keeps its stored name, but for the Inbox.
+    /// </summary>
+    public Func<string?, IReadOnlyList<MailFolderModel>?>? FoldersOf
+    {
+        get => _foldersOf;
+        set { _foldersOf = value; OnPropertyChanged(nameof(StartupFolderDisplay)); }
+    }
+    private Func<string?, IReadOnlyList<MailFolderModel>?>? _foldersOf;
 
     [RelayCommand]
     private void ChooseStartupFolder()

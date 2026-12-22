@@ -191,7 +191,10 @@ public class DutchAcceptanceFixesTests : IDisposable
         var receipts = new MailFolderModel { AccountId = account, FullName = "INBOX/Receipts", DisplayName = "Receipts" };
         Assert.Equal(DutchInbox, Dutch(() => FolderPaths.Build(ImapInbox(account), none)));
         Assert.Equal("Postvak IN/Receipts", Dutch(() => FolderPaths.Build(receipts, none)));
+        // A folder with no kind keeps its name, even one called like a special folder, as does a
+        // user's own folder (special folders: SpecialFolderNamesTests).
         Assert.Equal("Archive", Dutch(() => FolderPaths.Build(new MailFolderModel { AccountId = account, FullName = "Archive", DisplayName = "Archive" }, none)));
+        Assert.Equal("Projects", Dutch(() => FolderPaths.Build(new MailFolderModel { AccountId = account, FullName = "Projects", DisplayName = "Projects" }, none)));
     }
 
     [Fact]

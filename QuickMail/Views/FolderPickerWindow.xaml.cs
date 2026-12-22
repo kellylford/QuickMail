@@ -29,9 +29,6 @@ namespace QuickMail.Views;
 /// </summary>
 public partial class FolderPickerWindow : Window
 {
-    // Shared empty map for IMAP accounts, whose folders never consult byId in BuildFolderPath.
-    private static readonly Dictionary<string, MailFolderModel> EmptyFolderById = new();
-
     private readonly ObservableCollection<FolderPickerItem> _items = [];
     private readonly TypeAheadPrefixTracker _typeAhead = new();
     private readonly ICollectionView? _view;
@@ -1307,11 +1304,11 @@ public partial class FolderPickerWindow : Window
             }
 
             // Graph references parents by id, so a folder's FullName is an opaque id — build a
-            // readable path from DisplayNames. IMAP carries a separator path in FullName already and
-            // never consults byId, so don't build it for an all-IMAP account.
-            var byId = folders.Any(f => f.ParentId != null)
-                ? folders.ToDictionary(f => f.FullName, StringComparer.Ordinal)
-                : EmptyFolderById;
+            // readable path from DisplayNames. IMAP carries a separator path in FullName already, and
+            // looks up only the folder at the top of a path, so its name is shown as the tree shows
+            // it ("Archief/2024" in Dutch only when Archive is the account's own).
+            var byId = new Dictionary<string, MailFolderModel>(StringComparer.Ordinal);
+            foreach (var f in folders) byId.TryAdd(f.FullName, f);
 
             foreach (var (folder, folderPath) in folders
                          .Where(f => !f.IsHeader)

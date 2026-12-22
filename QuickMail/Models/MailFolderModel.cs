@@ -47,9 +47,40 @@ public class MailFolderModel
 
     /// <summary>
     /// The name as shown and spoken: the Inbox QuickMail names in the UI language ("Postvak IN" in
-    /// Dutch), every other folder by <see cref="DisplayName"/>. Display only: never stored or compared.
+    /// Dutch), the account's own Drafts, Sent, Trash, Junk and Archive in the UI language when the
+    /// server names them in English (<see cref="WordedSpecialName"/>), every other folder by
+    /// <see cref="DisplayName"/>. Display only: never stored or compared.
     /// </summary>
-    public string ShownName => IsAppNamedInbox ? Resources.Strings.Folder_InboxName : DisplayName;
+    public string ShownName => IsAppNamedInbox ? Resources.Strings.Folder_InboxName : WordedSpecialName ?? DisplayName;
+
+    /// <summary>
+    /// This folder's name in the UI language when it is one of the account's own special folders
+    /// with a common English name, else null. IMAP and POP3 only (no <see cref="ParentId"/>): a
+    /// Microsoft 365 folder keeps the name its mailbox gives it, as its Inbox does. A folder with a
+    /// special <see cref="Kind"/> is worded when its name is a common one for that kind ("Sent
+    /// Items", "[Gmail]/Sent Mail") and it is the account's own (<see cref="IsOwnStandard"/> not
+    /// false, so "Clients/Archive", or a second "Deleted Messages" beside the tagged Trash, keeps its
+    /// name). A folder with no kind keeps its name, whatever it is called: it may sit beside the
+    /// account's real one ("Sent Items" left from a migration, next to the tagged "Sent"), and two
+    /// folders must never read the same. <see cref="KeepsStoredName"/> covers what only the whole
+    /// account's list can show.
+    /// </summary>
+    private string? WordedSpecialName => KeepsStoredName ? null : CandidateSpecialName;
+
+    /// <summary>The word this folder would be shown by, judged on the folder alone.</summary>
+    internal string? CandidateSpecialName =>
+        IsHeader || ParentId is not null || IsOwnStandard == false ? null
+        : Helpers.FolderPaths.WordedSpecialName(Kind, DisplayName);
+
+    /// <summary>
+    /// True when the account's folder list shows this special folder must keep its stored name, so
+    /// no two folders read the same: the server tags another folder with the same use (Dovecot gives
+    /// \Sent to both "Sent" and "Sent Messages"), or another folder is already called by the word it
+    /// would be shown by (a "Verzonden items" made by Outlook in Dutch). Decided per account by
+    /// <see cref="Helpers.FolderPaths.DecideSpecialNames"/> whenever the account's list is set.
+    /// Display only; not stored.
+    /// </summary>
+    public bool KeepsStoredName { get; set; }
 
     public int UnreadCount { get; set; }
     /// <summary>Total number of messages in the folder as reported by the server at connection time.</summary>

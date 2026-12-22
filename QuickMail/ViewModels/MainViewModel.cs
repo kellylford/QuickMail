@@ -256,6 +256,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyDictionary<Guid, List<MailFolderModel>> CachedFolders => _cachedFolders;
 
     /// <summary>
+    /// An account's folders as the folder tree has them, or null when they aren't loaded. What a
+    /// folder known only by its path and stored name (a saved view's, the startup folder) is looked
+    /// up in, so it is shown by the same name as in the tree (<see cref="FolderPaths.Shown(string?, string, IReadOnlyList{MailFolderModel}?)"/>).
+    /// </summary>
+    public IReadOnlyList<MailFolderModel>? FoldersOf(Guid accountId) =>
+        _cachedFolders.TryGetValue(accountId, out var folders) ? folders : null;
+
+    /// <summary><see cref="FoldersOf(Guid)"/> for an account id as config.ini stores it.</summary>
+    public IReadOnlyList<MailFolderModel>? FoldersOf(string? accountId) =>
+        Guid.TryParse(accountId, out var id) ? FoldersOf(id) : null;
+
+    /// <summary>
     /// Accounts that have actually connected this session. Before #516, <c>_cachedFolders.Count</c>
     /// carried this meaning — an account appeared there only after <c>GetFoldersAsync</c> succeeded.
     /// Now the dictionary is pre-filled from SQLite at launch so the startup folder can be resolved
@@ -350,7 +362,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal static (List<MailFolderModel> Merged, bool Structural) MergeFolderList(
         List<MailFolderModel>? live, List<MailFolderModel> fresh)
     {
-        if (live is null) return (fresh, true);
+        if (live is null)
+        {
+            FolderPaths.DecideSpecialNames(fresh);
+            return (fresh, true);
+        }
+
+        var shownBefore = new Dictionary<MailFolderModel, string>(ReferenceEqualityComparer.Instance);
+        foreach (var l in live) shownBefore.TryAdd(l, l.ShownName);
 
         var byKey = new Dictionary<(Guid, string), MailFolderModel>();
         foreach (var l in live) byKey.TryAdd((l.AccountId, l.FullName), l);
@@ -389,6 +408,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same folders in another order: the tree is built in list order.
             if (!structural && !ReferenceEquals(merged[i], live[i])) structural = true;
         }
+
+        // A folder whose shown name changed is a rename to the tree, whose labels are set when it is
+        // built: a special folder becomes the account's own or stops being (IsOwnStandard), or comes
+        // to share its word with another folder (FolderPaths.DecideSpecialNames).
+        FolderPaths.DecideSpecialNames(merged);
+        if (!structural)
+            foreach (var m in merged)
+                if (shownBefore.TryGetValue(m, out var before) && !string.Equals(before, m.ShownName, StringComparison.Ordinal))
+                {
+                    structural = true;
+                    break;
+                }
         return (merged, structural);
     }
 
@@ -624,7 +655,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrEmpty(cfg.StartupFolder))
             return Strings.MainVm_NoStartupFolder;
 
-        var previous = StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel);
+        var previous = StartupFolderMigration.ShownLabel(cfg.StartupFolder, cfg.StartupFolderAccount, cfg.StartupFolderLabel,
+                                                         FoldersOf(cfg.StartupFolderAccount));
         cfg.StartupFolder        = string.Empty;
         cfg.StartupFolderAccount = string.Empty;
         cfg.StartupFolderLabel   = string.Empty;
@@ -2883,7 +2915,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Aggregate view — stamp each message with the stored view's plain folder name as a
                     // fallback; ApplyFolderDisplayNames below overwrites it with the account-qualified
                     // form for folders known to the cache (#423). Single-folder loads don't come here.
-                    foreach (var m in msgs) m.FolderDisplayName = FolderPaths.Shown(vf.FolderFullName, vf.FolderDisplayName);
+                    var shownFolder = FolderPaths.Shown(vf.FolderFullName, vf.FolderDisplayName, FoldersOf(vf.AccountId));
+                    foreach (var m in msgs) m.FolderDisplayName = shownFolder;
                     newMessages.AddRange(msgs);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -3567,7 +3600,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
+                {
+                    FolderPaths.DecideSpecialNames(folders);   // which special folders are worded, as SetCachedFolders does
                     _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                }
         }
         catch (Exception ex)
         {

@@ -18188,4 +18188,24 @@
     <value>Inbox</value>
     <comment>The name of an account's Inbox, in the folder tree, the folder pickers, the message list's location text ("Contoso -- Inbox") and the window title. Only the name shown: the folder itself is still INBOX on the server.</comment>
   </data>
+  <data name="Folder_DraftsName" xml:space="preserve">
+    <value>Drafts</value>
+    <comment>The name of an account's Drafts folder, shown in place of a server's English name (Drafts) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Drafts elsewhere in the app.</comment>
+  </data>
+  <data name="Folder_SentName" xml:space="preserve">
+    <value>Sent</value>
+    <comment>The name of an account's Sent folder, shown in place of a server's English name (Sent, Sent Items, Sent Mail, Sent Messages) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Sent elsewhere in the app.</comment>
+  </data>
+  <data name="Folder_TrashName" xml:space="preserve">
+    <value>Trash</value>
+    <comment>The name of an account's Trash folder, shown in place of a server's English name (Trash, Deleted Items, Deleted Messages, Bin) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Trash elsewhere in the app.</comment>
+  </data>
+  <data name="Folder_JunkName" xml:space="preserve">
+    <value>Junk</value>
+    <comment>The name of an account's Junk folder, shown in place of a server's English name (Junk, Junk E-mail, Junk Email, Spam) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Junk elsewhere in the app.</comment>
+  </data>
+  <data name="Folder_ArchiveName" xml:space="preserve">
+    <value>Archive</value>
+    <comment>The name of an account's Archive folder, shown in place of a server's English name (Archive, Archives, Archived) in the folder tree, the folder pickers, the message list's location text and the window title. Only the name shown: the folder keeps its name on the server. Use the same word as for Archive elsewhere in the app.</comment>
+  </data>
 </root>
