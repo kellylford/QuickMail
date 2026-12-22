@@ -119,7 +119,7 @@ public partial class ViewManagerViewModel : ObservableObject
     public string SelectedFoldersSummary =>
         SelectedView == null ? string.Empty
         : SelectedView.Folders.Count > 0
-            ? string.Join(" + ", SelectedView.Folders.Select(f => StringsHelper.Format(Strings.ViewManagerVm_AccountFolder, f.AccountDisplayName, f.FolderDisplayName)))
+            ? string.Join(" + ", SelectedView.Folders.Select(f => StringsHelper.Format(Strings.ViewManagerVm_AccountFolder, f.AccountDisplayName, FolderPaths.Shown(f.FolderFullName, f.FolderDisplayName))))
         : !string.IsNullOrEmpty(SelectedView.VirtualFolderKey)
             ? Capitalized(VirtualFolderDisplayName(SelectedView.VirtualFolderKey))
         : Strings.ViewManagerVm_NoFolders;
@@ -242,7 +242,7 @@ public partial class ViewManagerViewModel : ObservableObject
             if (CurrentAccount != null)
                 sb.Append(CurrentAccount.AccountLabel).Append(' ');
             if (CurrentFolder != null)
-                sb.Append(CurrentFolder.DisplayName);
+                sb.Append(CurrentFolder.ShownName);
             var extras = new System.Collections.Generic.List<string>();
             if (CurrentViewMode != ViewMode.Messages)
                 extras.Add(ModeLabel(CurrentViewMode.ToString().ToLowerInvariant()));
@@ -432,8 +432,8 @@ public partial class ViewManagerViewModel : ObservableObject
         if (CurrentFolderDiffersFromSelected && CurrentFolder != null && CurrentAccount != null)
         {
             FolderConflictDetected?.Invoke(this, new FolderConflictEventArgs(
-                CurrentFolder.DisplayName,
-                SelectedView.Folders.Select(f => f.FolderDisplayName).ToList(),
+                CurrentFolder.ShownName,
+                SelectedView.Folders.Select(f => FolderPaths.Shown(f.FolderFullName, f.FolderDisplayName)).ToList(),
                 CombinedFolderName(SelectedView),
                 offersReplace: !IsSavedSearch(SelectedView)));
             // The code-behind calls ResolveConflict after the user responds.
@@ -681,7 +681,7 @@ public partial class ViewManagerViewModel : ObservableObject
             sb.Append(' ');
         }
 
-        sb.Append(CurrentFolder?.DisplayName ?? Strings.ViewManagerVm_DefaultFolderName);
+        sb.Append(CurrentFolder?.ShownName ?? Strings.ViewManagerVm_DefaultFolderName);
 
         var extras = new System.Collections.Generic.List<string>();
         if (CurrentViewMode != ViewMode.Messages)

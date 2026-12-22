@@ -983,7 +983,7 @@ public partial class FolderPickerWindow : Window
         {
             accountId = folder.AccountId;
             parentFullName = folder.FullName;
-            parentLabel = folder.DisplayName;
+            parentLabel = folder.ShownName;
             return true;
         }
 
@@ -1108,7 +1108,7 @@ public partial class FolderPickerWindow : Window
                 break;
             case FolderPickerItem item:
                 folder = item.Folder;
-                label  = item.Folder.DisplayName;
+                label  = item.Folder.ShownName;
                 break;
             default:
                 Say(Strings.FolderPicker_ChooseFolderToRename);
@@ -1179,7 +1179,7 @@ public partial class FolderPickerWindow : Window
             // The renamer reports its own failures; this is for one it did not foresee, which must
             // still be heard rather than leave the box looking stuck.
             LogService.Log("FolderPicker: rename", ex);
-            var reason = StringsHelper.Format(Strings.MainVmParts_RenameFailed, folder.DisplayName, ex.Message);
+            var reason = StringsHelper.Format(Strings.MainVmParts_RenameFailed, folder.ShownName, ex.Message);
             result = new FolderRenameResult(false, reason, reason);
         }
         finally
@@ -1459,7 +1459,7 @@ public partial class FolderPickerWindow : Window
             FolderPath = folderPath;
             DisplayName = displayName;
             AccountName = account?.AccountLabel ?? string.Empty;
-            SearchText = $"{DisplayName} {Folder.DisplayName} {Folder.FullName} {AccountName}";
+            SearchText = $"{DisplayName} {Folder.DisplayName} {Folder.ShownName} {Folder.FullName} {AccountName}";
         }
 
         public MailFolderModel Folder { get; }

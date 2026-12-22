@@ -1422,7 +1422,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="8,6,8,0">
                             <TextBox x:Name="SubjectField"
-                                     Text="{Binding MessageDetail.Subject, FallbackValue='', Mode=OneWay}"
+                                     Text="{Binding MessageDetail.SubjectDisplay, FallbackValue='', Mode=OneWay}"
                                      IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                      BorderThickness="0" Background="Transparent"
                                      FontSize="{DynamicResource Theme.FontSizeBase}" FontWeight="SemiBold" TextWrapping="Wrap"

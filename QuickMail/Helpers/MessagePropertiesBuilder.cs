@@ -25,7 +25,7 @@ public static class MessagePropertiesBuilder
             new(Strings.PropertiesVm_To,        NoneIfBlank(summary.To)),
             new(Strings.PropertiesVm_Cc,        detail is not null ? NoneIfBlank(detail.Cc) : Strings.PropertiesVm_NotLoaded),
             new(Strings.PropertiesVm_ReplyTo,   detail is not null ? NoneIfBlank(detail.ReplyTo) : Strings.PropertiesVm_NotLoaded),
-            new(Strings.PropertiesVm_Subject,   NoneIfBlank(summary.Subject)),
+            new(Strings.PropertiesVm_Subject,   NoneIfBlank(summary.SubjectDisplay)),
             new(Strings.PropertiesVm_Date,      summary.Date.ToLocalTime().ToString("f")),
             new(Strings.PropertiesVm_MessageId, detail is not null ? NoneIfBlank(detail.MessageId) : Strings.PropertiesVm_NotLoaded),
         };

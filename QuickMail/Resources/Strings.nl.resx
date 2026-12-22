@@ -3739,7 +3739,7 @@
     <comment>Translates: Advanced</comment>
   </data>
   <data name="Settings_AdvancedSettingsName" xml:space="preserve">
-    <value>Geavanceerde instellingen</value>
+    <value>Geavanceerd</value>
     <comment>Translates: Advanced settings</comment>
   </data>
   <data name="Settings_WhenOffTheHelpMenuStill" xml:space="preserve">
@@ -8750,10 +8750,6 @@
     <value>Melding gekopieerd. GitHub wordt geopend in je browser.</value>
     <comment>Translates: Report copied. Opening GitHub in your browser.</comment>
   </data>
-  <data name="MessageExport_NoSubjectFileName" xml:space="preserve">
-    <value>Geen onderwerp</value>
-    <comment>Translates: No subject</comment>
-  </data>
   <data name="MessageExport_ReplyTo" xml:space="preserve">
     <value>Antwoorden aan</value>
     <comment>Translates: Reply to</comment>
@@ -8827,7 +8823,7 @@
     <comment>Translates: The page took too long to lay out.</comment>
   </data>
   <data name="MessageSaveFormat_Eml" xml:space="preserve">
-    <value>E-mailbericht. QuickMail zet de extensie er zelf achter, bijvoorbeeld "Tekstbestand (.txt)"</value>
+    <value>E-mailbericht</value>
     <comment>Translates: Email message</comment>
   </data>
   <data name="MessageSaveFormat_Text" xml:space="preserve">
@@ -16211,7 +16207,7 @@
     <comment>Translates: General</comment>
   </data>
   <data name="Settings_GeneralSettingsName" xml:space="preserve">
-    <value>Algemene instellingen</value>
+    <value>Algemeen</value>
     <comment>Translates: General settings</comment>
   </data>
   <data name="Settings_IncludeOtherFoldersNotJustThe" xml:space="preserve">
@@ -18081,5 +18077,9 @@
   <data name="WebView2_MissingOpenPage" xml:space="preserve">
     <value>De pagina nu openen? QuickMail wordt hoe dan ook gesloten.</value>
     <comment>Translates: Open the page now? QuickMail will close either way.</comment>
+  </data>
+  <data name="Folder_InboxName" xml:space="preserve">
+    <value>Postvak IN</value>
+    <comment>Translates: Inbox</comment>
   </data>
 </root>

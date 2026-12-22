@@ -17,7 +17,7 @@ public static class ConversationPropertiesBuilder
 
         var items = new List<PropertyItem>
         {
-            new(Strings.PropertiesVm_Subject,      group.Subject),
+            new(Strings.PropertiesVm_Subject,      group.SubjectDisplay),
             new(Strings.PropertiesVm_Messages,     group.Messages.Count.ToString()),
             new(Strings.PropertiesVm_Unread,       unreadCount == 0 ? Strings.PropertiesVm_None : unreadCount.ToString()),
             new(Strings.PropertiesVm_Participants, participants.Count > 0

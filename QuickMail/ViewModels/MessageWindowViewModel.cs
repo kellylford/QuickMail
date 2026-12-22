@@ -115,7 +115,8 @@ public sealed partial class MessageWindowViewModel : ObservableObject
             var subject = MessageDetail?.Subject ?? SelectedMessage?.Subject;
             if (string.IsNullOrWhiteSpace(subject))
                 return "QuickMail";
-            var trimmed = subject.Trim();
+            // The backends' stored "(no subject)" is worded in the UI language, as the list shows it.
+            var trimmed = SubjectText.Shown(subject).Trim();
             return trimmed.Length > 80 ? trimmed[..80] + "…" : trimmed;
         }
     }

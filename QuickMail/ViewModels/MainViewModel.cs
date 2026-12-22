@@ -611,7 +611,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         cfg.StartupFolderLabel = isVirtual ? string.Empty : folder.DisplayName;
         _configService.Save(cfg);
 
-        return StringsHelper.Format(Strings.MainVm_StartupFolderSet, folder.DisplayName);
+        return StringsHelper.Format(Strings.MainVm_StartupFolderSet, folder.ShownName);
     }
 
     /// <summary>
@@ -1703,7 +1703,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string ComputeWindowTitle()
     {
             if (IsMessageOpen && !string.IsNullOrWhiteSpace(MessageDetail?.Subject))
-                return StringsHelper.Format(Strings.MainVm_WindowTitle, MessageDetail.Subject);
+                return StringsHelper.Format(Strings.MainVm_WindowTitle, SubjectText.Shown(MessageDetail.Subject));
             if (ActiveView != null)
                 return WindowTitleFor(ActiveView.Name);
             if (SelectedFolder != null && !SelectedFolder.IsHeader)
@@ -1712,8 +1712,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? Accounts.FirstOrDefault(a => a.Id == SelectedFolder.AccountId)?.AccountLabel
                     : null;
                 var folderPart = string.IsNullOrWhiteSpace(accountLabel)
-                    ? SelectedFolder.DisplayName
-                    : StringsHelper.Format(Strings.MainVm_WindowTitleFolderAccount, SelectedFolder.DisplayName, accountLabel);
+                    ? SelectedFolder.ShownName
+                    : StringsHelper.Format(Strings.MainVm_WindowTitleFolderAccount, SelectedFolder.ShownName, accountLabel);
                 return WindowTitleFor(folderPart);
             }
             return "QuickMail";
@@ -2883,7 +2883,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     // Aggregate view — stamp each message with the stored view's plain folder name as a
                     // fallback; ApplyFolderDisplayNames below overwrites it with the account-qualified
                     // form for folders known to the cache (#423). Single-folder loads don't come here.
-                    foreach (var m in msgs) m.FolderDisplayName = vf.FolderDisplayName;
+                    foreach (var m in msgs) m.FolderDisplayName = FolderPaths.Shown(vf.FolderFullName, vf.FolderDisplayName);
                     newMessages.AddRange(msgs);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -3607,7 +3607,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SetMessages(cached);
 
         var where = SelectedFolder == AllMailFolder && startupView == null
-            ? null : startupView?.Name ?? SelectedFolder.DisplayName;
+            ? null : startupView?.Name ?? SelectedFolder.ShownName;
         // Launched with no network (#637): say so now, before the user touches anything, rather
         // than showing "syncing…" for a sync that cannot start.
         if (IsKnownOffline)
@@ -5041,7 +5041,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var folderNames = new Dictionary<(Guid, string), string>();
         foreach (var kvp in _cachedFolders)
             foreach (var f in kvp.Value)
-                folderNames[(kvp.Key, f.FullName)] = f.DisplayName;
+                folderNames[(kvp.Key, f.FullName)] = f.ShownName;
 
         StampFolderDisplayNames(list, AggregateSpansMultipleAccounts(), accountLabels, folderNames);
     }
@@ -5756,7 +5756,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                             f.AccountId == vf.AccountId &&
                             string.Equals(f.FullName, vf.FolderFullName, StringComparison.OrdinalIgnoreCase));
                         if (real != null)
-                            viewNode.Children.Add(new FolderTreeNode { Folder = real, Label = real.DisplayName });
+                            viewNode.Children.Add(new FolderTreeNode { Folder = real, Label = real.ShownName });
                     }
                 }
                 viewsGroup.Children.Add(viewNode);
@@ -6419,7 +6419,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     StatusText = cached.Count > 0
                         ? CachedCountText(cached.Count)
-                        : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.DisplayName);
+                        : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.ShownName);
                     if (cached.Count > 0 && IsConversationsView)
                         ScheduleConversationRebuild();
                     IsBusy = false;
@@ -6428,7 +6428,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                 StatusText = cached.Count > 0
                     ? StringsHelper.Count(cached.Count, Strings.MainVm_CachedCheckingForNewCounted_One, Strings.MainVm_CachedCheckingForNewCounted_Other)
-                    : StringsHelper.Format(Strings.MainVm_LoadingName, folder.DisplayName);
+                    : StringsHelper.Format(Strings.MainVm_LoadingName, folder.ShownName);
                 if (cached.Count > 0)
                 {
                     if (IsConversationsView)
@@ -6606,7 +6606,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (version == _folderLoadVersion)
                 StatusText = !OnlineMode && Messages.Count > 0
                     ? StringsHelper.Count(Messages.Count, Strings.MainVm_ShowingCachedSlow_One, Strings.MainVm_ShowingCachedSlow_Other)
-                    : StringsHelper.Format(Strings.MainVm_FolderSlow, folder.DisplayName);
+                    : StringsHelper.Format(Strings.MainVm_FolderSlow, folder.ShownName);
             LogService.Log($"RefreshFolderFromServer: {folder.DisplayName} did not answer within {FolderRefreshTimeout.TotalSeconds:F0}s");
         }
         catch (Exception ex)
@@ -6614,9 +6614,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             NoteFetchOutcome(accountId, folder.FullName, ex, "folder-load-failed", ct);
             if (version == _folderLoadVersion)
                 StatusText = OfflineOrErrorStatus(ex,
-                    () => OnlineMode ? StringsHelper.Format(Strings.MainVm_OfflineCouldNotLoad, folder.DisplayName)
+                    () => OnlineMode ? StringsHelper.Format(Strings.MainVm_OfflineCouldNotLoad, folder.ShownName)
                         : Messages.Count > 0 ? CachedCountText(Messages.Count)
-                        : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.DisplayName),
+                        : StringsHelper.Format(Strings.MainVm_OfflineNoCachedIn, folder.ShownName),
                     () => StringsHelper.Format(Strings.MainVm_FailedToLoadMessages, ex.Message), ct);
             LogService.Log("RefreshFolderFromServer", ex);
         }
@@ -10935,7 +10935,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         return StringsHelper.Format(
             action == FolderCrudAction.Move ? Strings.MainVm_Pop3BuiltInCannotMove : Strings.MainVm_Pop3BuiltInCannotDelete,
-            folder.DisplayName);
+            folder.ShownName);
     }
 
     /// <summary>What <see cref="FolderCrudRefusal(MailFolderModel, FolderCrudAction)"/> is asked about.</summary>
@@ -11097,7 +11097,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (destination != null)
             return IsAlreadyUnder(folder, destination)
-                ? StringsHelper.Format(Strings.MainVm_FolderAlreadyIn, node.Label, destination.DisplayName)
+                ? StringsHelper.Format(Strings.MainVm_FolderAlreadyIn, node.Label, destination.ShownName)
                 : null;
 
         if (!_cachedFolders.TryGetValue(folder.AccountId, out var accountFolders) ||
@@ -11559,7 +11559,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.DisplayName));
+            SetStatusAndAnnounce(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.ShownName));
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: true)) return false;
@@ -11648,7 +11648,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlreadyIn(messages, destination))
         {
-            SetStatusAndAnnounce(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.DisplayName));
+            SetStatusAndAnnounce(StringsHelper.Count(messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination.ShownName));
             return false;
         }
         if (!CanTakeMessagesInto(messages, destination, move: false)) return false;
@@ -11719,9 +11719,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private string DestinationLabel(IReadOnlyList<MailMessageSummary> messages, MailFolderModel destination)
     {
-        if (messages.All(m => m.AccountId == destination.AccountId)) return destination.DisplayName;
+        if (messages.All(m => m.AccountId == destination.AccountId)) return destination.ShownName;
         var account = Accounts.FirstOrDefault(a => a.Id == destination.AccountId);
-        return account == null ? destination.DisplayName : StringsHelper.Format(Strings.MainVm_FolderInAccountName, destination.DisplayName, account.AccountLabel);
+        return account == null ? destination.ShownName : StringsHelper.Format(Strings.MainVm_FolderInAccountName, destination.ShownName, account.AccountLabel);
     }
 
     /// <summary>
@@ -12253,7 +12253,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 SetStatus(Strings.MainVm_ChooseFolderToPaste, AnnouncementCategory.Result);
                 return;
             case MessagePasteKind.SameFolder:
-                SetStatus(StringsHelper.Count(clip.Messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination!.DisplayName),
+                SetStatus(StringsHelper.Count(clip.Messages.Count, Strings.MainVm_AlreadyIn_One, Strings.MainVm_AlreadyIn_Other, destination!.ShownName),
                     AnnouncementCategory.Result);
                 return;
         }

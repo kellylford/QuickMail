@@ -43,6 +43,13 @@ public static class MessageExport
     /// <summary>Longest sender name kept in a file name.</summary>
     internal const int MaxSenderChars = 40;
 
+    /// <summary>
+    /// The start of a saved message's file name when it has no subject, as in "No subject - Jane Smith
+    /// - 2026-09-17 1432.eml". English in every UI language: file names written to disk are data,
+    /// and are never localized.
+    /// </summary>
+    internal const string NoSubjectFileName = "No subject";
+
     private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
@@ -75,8 +82,8 @@ public static class MessageExport
         var subject = SubjectText.IsNone(message.Subject)
             ? string.Empty
             : Clip(CleanForFileName(message.Subject), MaxSubjectChars);
-        // In the UI language, like the labels inside the file: the name of a document the user keeps.
-        if (subject.Length == 0) subject = CleanForFileName(Strings.MessageExport_NoSubjectFileName);
+        // English in every UI language: file names written to disk are never localized (#1313).
+        if (subject.Length == 0) subject = NoSubjectFileName;
 
         var sender = Clip(CleanForFileName(SenderName(message.From)), MaxSenderChars);
         var date   = message.Date == default

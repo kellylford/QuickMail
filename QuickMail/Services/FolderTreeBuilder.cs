@@ -202,7 +202,7 @@ public static class FolderTreeBuilder
     // would both double-render it and, crucially, go stale when counts refresh in place without a
     // tree rebuild (issue #227). Keeping the name count-free also avoids the double screen-reader
     // announcement the split into two UIA properties was designed to prevent.
-    private static string BuildLabel(MailFolderModel f) => f.DisplayName;
+    private static string BuildLabel(MailFolderModel f) => f.ShownName;
 
     // Conventional mailbox order: Inbox, Drafts, Sent, Deleted, Junk, then everything else
     // alphabetically. INBOX is matched by name too — the IMAP inbox is the canonical "INBOX" and a

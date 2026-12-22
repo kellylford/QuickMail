@@ -1017,7 +1017,7 @@ public partial class UnifiedRulesViewModel : ObservableObject
             return null;
         var match = folders.FirstOrDefault(f => f.FullName == folderId);
         if (string.IsNullOrWhiteSpace(match?.DisplayName)) return null;
-        if (!IsLocalFolderId(folderId)) return match.DisplayName;
+        if (!IsLocalFolderId(folderId)) return match.ShownName;
 
         var byId = folders.GroupBy(f => f.FullName, StringComparer.Ordinal)
                           .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);

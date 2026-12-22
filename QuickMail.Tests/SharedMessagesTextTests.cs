@@ -174,11 +174,12 @@ public class SharedMessagesTextTests
             Date = new DateTimeOffset(2026, 9, 17, 14, 32, 0, TimeSpan.Zero),
         };
         var english = English(() => MessageExport.BuildFileName(message, MessageSaveFormat.Eml));
-        var pseudo  = Pseudo(() => MessageExport.BuildFileName(message, MessageSaveFormat.Eml));
-        var expected = English(() => MessageExport.CleanForFileName(Strings.MessageExport_NoSubjectFileName));
-        Assert.StartsWith(expected, english, StringComparison.Ordinal);
+        Assert.StartsWith("No subject - Ann - ", english, StringComparison.Ordinal);
         Assert.DoesNotContain("(no subject)", english, StringComparison.Ordinal);
-        Assert.StartsWith(Pseudo(() => MessageExport.CleanForFileName(Strings.MessageExport_NoSubjectFileName)), pseudo, StringComparison.Ordinal);
+        // A file name written to disk is never localized: the same English under Dutch and the
+        // pseudo-language (#1313).
+        Assert.Equal(english, InCultures("nl-NL", "en-US", () => MessageExport.BuildFileName(message, MessageSaveFormat.Eml)));
+        Assert.Equal(english, Pseudo(() => MessageExport.BuildFileName(message, MessageSaveFormat.Eml)));
     }
 
     [Fact]
@@ -340,7 +341,7 @@ public class SharedMessagesTextTests
             var list = new List<string>();
             list.AddRange(MessageExport.BuildDetails(detail, context).Select(r => r.Label));
             list.Add(MessageExport.StatusText(new MailMessageSummary { IsRead = true, FlagId = "f", IsReplied = true, IsForwarded = true }, "7"));
-            list.Add(MessageExport.BuildFileName(new MailMessageSummary(), MessageSaveFormat.Eml).Replace(".eml", ""));
+            // Not the file name: names written to disk stay English (AMessageWithNoSubjectIsSavedUnderTheNoSubjectName).
             list.Add(MessageSaver.ExplainOriginalFailure(3, 1, "", 2));
             list.Add(MessageSaver.ExplainOriginalFailure(1, 1, "", 0));
             list.Add(MessageSaver.Describe(3, ["1", "2"], "C:/5", 1, null).Text!);
@@ -403,9 +404,9 @@ public class SharedMessagesTextTests
     public static TheoryData<string, int, string[]> OwnedFiles => new()
     {
         { "Helpers/SenderList.cs", 2, ["; "] },
-        { "Helpers/MessageExport.cs", 30, [   // the saved page's style sheet
+        { "Helpers/MessageExport.cs", 29, [   // the saved page's style sheet, and the no-subject file name, which stays English
             "main table{max-width:100%;border-collapse:collapse;}main td,main th{vertical-align:top;}",
-            "main img{max-width:100%;height:auto;}"] },
+            "main img{max-width:100%;height:auto;}", "No subject"] },
         { "Helpers/RowSpeechBuilder.cs", 8, [] },
         { "Helpers/SubjectText.cs", 1, ["(no subject)"] },
         { "ViewModels/MessageSaver.cs", 25, [] },
