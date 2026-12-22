@@ -18082,4 +18082,24 @@
     <value>Postvak IN</value>
     <comment>Translates: Inbox</comment>
   </data>
+  <data name="Folder_DraftsName" xml:space="preserve">
+    <value>Concepten</value>
+    <comment>Translates: Drafts</comment>
+  </data>
+  <data name="Folder_SentName" xml:space="preserve">
+    <value>Verzonden items</value>
+    <comment>Translates: Sent</comment>
+  </data>
+  <data name="Folder_TrashName" xml:space="preserve">
+    <value>Prullenbak</value>
+    <comment>Translates: Trash</comment>
+  </data>
+  <data name="Folder_JunkName" xml:space="preserve">
+    <value>Ongewenste e-mail</value>
+    <comment>Translates: Junk</comment>
+  </data>
+  <data name="Folder_ArchiveName" xml:space="preserve">
+    <value>Archief</value>
+    <comment>Translates: Archive</comment>
+  </data>
 </root>

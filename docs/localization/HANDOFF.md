@@ -2,7 +2,7 @@
 
 **Start here.** This is the one place to learn the state of QuickMail's localization and how to
 continue it, without earlier chat history. It supersedes the "Next" lists in older comments on
-#1313. Last updated 2026-12-21.
+#1313. Last updated 2026-12-22.
 
 Keep it current. At each milestone, update "State" and "Next steps" here, in the same PR as the
 work, and add a short dated comment on #1313.
@@ -59,6 +59,28 @@ this file and the code win.
     were chosen for Dutch, not to match the English letter (decided 2026-12-22).
 - **Folder tree names in Dutch** keep the translator's longer form, with the noun: "Postvak IN,
   3 ongelezen berichten" (decided 2026-12-21).
+- **Special folder names are worded when shown** (decided 2026-12-22), as the Inbox is and as
+  Thunderbird and Outlook do. Stored names never change. The rule:
+  - Keys `Folder_DraftsName`, `Folder_SentName`, `Folder_TrashName`, `Folder_JunkName` and
+    `Folder_ArchiveName`. The Dutch (Concepten, Verzonden items, Prullenbak, Ongewenste e-mail,
+    Archief) is the translator's own, from `Settings_AlsoKeepsTheTextOfMessages` and
+    `Settings_AddsPOP3SMTPToTheConnection`.
+  - Worded only when the UI language has a translation (its value differs from the English).
+    English shows the server's name exactly as before: "Sent Items" stays "Sent Items".
+  - Only common English names, in any letter case: Drafts; Sent, Sent Items, Sent Mail, Sent
+    Messages; Trash, Deleted Items, Deleted Messages, Bin; Junk, Junk E-mail, Junk Email, Spam;
+    Archive, Archives, Archived. A folder the server names in another language keeps its name.
+  - Which folders: an IMAP or POP3 folder (no `ParentId`) the backend gives that kind and that is
+    the account's own (`IsOwnStandard` not false), such as "[Gmail]/Sent Mail"; or a top-level
+    folder (its path is its name) with one of those names. POP3's built-in Sent, Drafts and Trash
+    are worded. A user's nested folder, such as "Clients/Archive", keeps its name.
+  - Microsoft 365 folders keep the mailbox's names, as its Inbox does: they have a `ParentId`
+    and an opaque id for a path, so neither test matches.
+  - Paths word the top folder only: "Archive/2024" shows "Archief/2024".
+  - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown` and
+    `StartupFolderMigration.ShownLabel` (path and stored name), and `FolderPaths.Build`,
+    `Describe` and `FriendlyPath` (paths). Every site that already showed the Inbox in Dutch goes
+    through these, so no call site changed. Tests: `SpecialFolderNamesTests`.
 - **Previews.** Before Dutch ships, people try it through public portable previews:
   - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
     winget workflows don't run.
@@ -93,13 +115,13 @@ Bring each to the maintainer as its own question, with a recommendation:
 ## State on 2026-12-21
 
 - **Conversion:** every window and the shared code read their text from
-  `QuickMail/Resources/Strings.resx` (4,530 keys). `LocalizationTests.LocalizedXamlPaths` lists
+  `QuickMail/Resources/Strings.resx` (4,535 keys). `LocalizationTests.LocalizedXamlPaths` lists
   every `.xaml` file except `App.xaml` and `AccessibleStyles.xaml`. The last pieces were:
   - #1398: About, Report a Bug, the tutorial and the update windows.
   - #1403: shared dialogs, startup and crash text. Adds `UiLanguage.BeforeApply`.
   - #1404: calendar, sounds, built-in theme and scheme names, and mail-service errors.
   - #1407: message properties, saving, row speech, the outbox and toasts. Adds `SubjectText`.
-- **Dutch:** `Strings.nl.resx` has Dutch for every key but 12 (4,518 of 4,530).
+- **Dutch:** `Strings.nl.resx` has Dutch for every key but 12 (4,523 of 4,535).
   - #1414 mapped the first gist onto the current keys.
   - The translator then filled in all 2,154 missing strings (#1288, 2026-12-21, #1432). The same
     PR applied their changes to existing Dutch, from `nl-changes-to-existing.md` in that gist and
@@ -119,6 +141,8 @@ Bring each to the maintainer as its own question, with a recommendation:
     and that is what the cache, saved views and config.ini keep; `MailFolderModel.ShownName`,
     `FolderPaths.Shown` and `StartupFolderMigration.ShownLabel` word it for display. A Microsoft
     365 Inbox keeps the name its mailbox gives it, like every other server folder name.
+  - Drafts, Sent, Trash, Junk and Archive are worded the same way (PR
+    `l10n/special-folder-names`); the rule is under "Decisions already made".
   - A message with no subject is titled "(geen onderwerp)" in the message window, the main
     window's title, the subject field, the body's document title and Properties.
   - Save As names a message with no subject "No subject - …" in every language; the key

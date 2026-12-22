@@ -47,9 +47,29 @@ public class MailFolderModel
 
     /// <summary>
     /// The name as shown and spoken: the Inbox QuickMail names in the UI language ("Postvak IN" in
-    /// Dutch), every other folder by <see cref="DisplayName"/>. Display only: never stored or compared.
+    /// Dutch), the account's own Drafts, Sent, Trash, Junk and Archive in the UI language when the
+    /// server names them in English (<see cref="WordedSpecialName"/>), every other folder by
+    /// <see cref="DisplayName"/>. Display only: never stored or compared.
     /// </summary>
-    public string ShownName => IsAppNamedInbox ? Resources.Strings.Folder_InboxName : DisplayName;
+    public string ShownName => IsAppNamedInbox ? Resources.Strings.Folder_InboxName : WordedSpecialName ?? DisplayName;
+
+    /// <summary>
+    /// This folder's name in the UI language when it is one of the account's own special folders
+    /// with a common English name, else null. IMAP and POP3 only (no <see cref="ParentId"/>): a
+    /// Microsoft 365 folder keeps the name its mailbox gives it, as its Inbox does. A folder with a
+    /// special <see cref="Kind"/> is worded when its name is a common one for that kind ("Sent
+    /// Items", "[Gmail]/Sent Mail") and it is the account's own (<see cref="IsOwnStandard"/> not
+    /// false, so "Clients/Archive" keeps its name); a folder with no kind only when it is top-level
+    /// (its path is its name), as <see cref="Helpers.FolderPaths.Shown"/> decides from a path.
+    /// </summary>
+    private string? WordedSpecialName =>
+        IsHeader || ParentId is not null || IsOwnStandard == false ? null
+        : Kind is SpecialFolderKind.Drafts or SpecialFolderKind.Sent or SpecialFolderKind.Trash
+                or SpecialFolderKind.Junk or SpecialFolderKind.Archive
+            ? Helpers.FolderPaths.WordedSpecialName(Kind, DisplayName)
+        : Kind == SpecialFolderKind.None && string.Equals(FullName, DisplayName, StringComparison.Ordinal)
+            ? Helpers.FolderPaths.WordedSpecialName(DisplayName)
+        : null;
 
     public int UnreadCount { get; set; }
     /// <summary>Total number of messages in the folder as reported by the server at connection time.</summary>

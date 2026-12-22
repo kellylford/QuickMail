@@ -190,7 +190,8 @@ public class DutchAcceptanceFixesTests : IDisposable
         var receipts = new MailFolderModel { AccountId = account, FullName = "INBOX/Receipts", DisplayName = "Receipts" };
         Assert.Equal(DutchInbox, Dutch(() => FolderPaths.Build(ImapInbox(account), none)));
         Assert.Equal("Postvak IN/Receipts", Dutch(() => FolderPaths.Build(receipts, none)));
-        Assert.Equal("Archive", Dutch(() => FolderPaths.Build(new MailFolderModel { AccountId = account, FullName = "Archive", DisplayName = "Archive" }, none)));
+        // A user's own folder keeps its name (special folders: SpecialFolderNamesTests).
+        Assert.Equal("Projects", Dutch(() => FolderPaths.Build(new MailFolderModel { AccountId = account, FullName = "Projects", DisplayName = "Projects" }, none)));
     }
 
     [Fact]

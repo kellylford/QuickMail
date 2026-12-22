@@ -160,11 +160,14 @@ public static class StartupFolderMigration
     /// The startup folder as it is shown: a virtual folder by its name in the UI language, whatever
     /// label was stored with it (earlier versions stored the English name, or the name in the
     /// language of the run that chose it); an account's Inbox by its name in the UI language, since
-    /// the stored label is English; any other folder by its stored label, else its key.
+    /// the stored label is English; a top-level special folder with a common English name in the UI
+    /// language too (<see cref="Helpers.FolderPaths.Shown"/>); any other folder by its stored label,
+    /// else its key.
     /// </summary>
     public static string ShownLabel(string? key, string? account, string? label) =>
         string.IsNullOrWhiteSpace(account) && VirtualFolderName(key) is { } name ? name
         : !string.IsNullOrWhiteSpace(account) && Helpers.FolderPaths.IsAppNamedInbox(key, string.IsNullOrWhiteSpace(label) ? Helpers.FolderPaths.InboxStoredName : label) ? Strings.Folder_InboxName
+        : !string.IsNullOrWhiteSpace(account) && !string.IsNullOrWhiteSpace(key) ? Helpers.FolderPaths.Shown(key, string.IsNullOrWhiteSpace(label) ? key : label)
         : string.IsNullOrWhiteSpace(label) ? key ?? string.Empty : label;
 
     /// <summary>

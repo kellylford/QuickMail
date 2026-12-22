@@ -238,9 +238,11 @@ public class Pop3MailService : IMailService
     /// </summary>
     public async Task<List<MailFolderModel>> GetFoldersAsync(Guid accountId, CancellationToken ct = default)
     {
+        // The built-in names are stored English, like IMAP's; MailFolderModel.ShownName words them
+        // in the UI language.
         var folders = new List<MailFolderModel>
         {
-            new() { AccountId = accountId, FullName = InboxFolder,  DisplayName = FolderPaths.InboxStoredName, Kind = SpecialFolderKind.Inbox },
+            new() { AccountId = accountId, FullName = InboxFolder, DisplayName = FolderPaths.InboxStoredName, Kind = SpecialFolderKind.Inbox },
             new() { AccountId = accountId, FullName = SentFolder,   DisplayName = "Sent",   Kind = SpecialFolderKind.Sent,   ExcludeFromAllMail = true },
             new() { AccountId = accountId, FullName = DraftsFolder, DisplayName = "Drafts", Kind = SpecialFolderKind.Drafts, ExcludeFromAllMail = true },
             new() { AccountId = accountId, FullName = TrashFolder,  DisplayName = "Trash",  Kind = SpecialFolderKind.Trash,  ExcludeFromAllMail = true },

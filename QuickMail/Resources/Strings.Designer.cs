@@ -10381,6 +10381,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Archive.
+        /// </summary>
+        public static string Folder_ArchiveName {
+            get {
+                return ResourceManager.GetString("Folder_ArchiveName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to (default).
         /// </summary>
         public static string Folder_DefaultCalendarMarker {
@@ -10390,11 +10399,29 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Drafts.
+        /// </summary>
+        public static string Folder_DraftsName {
+            get {
+                return ResourceManager.GetString("Folder_DraftsName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Inbox.
         /// </summary>
         public static string Folder_InboxName {
             get {
                 return ResourceManager.GetString("Folder_InboxName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Junk.
+        /// </summary>
+        public static string Folder_JunkName {
+            get {
+                return ResourceManager.GetString("Folder_JunkName", resourceCulture);
             }
         }
         
@@ -10453,6 +10480,15 @@ namespace QuickMail.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sent.
+        /// </summary>
+        public static string Folder_SentName {
+            get {
+                return ResourceManager.GetString("Folder_SentName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} unread.
         /// </summary>
         public static string Folder_StatusUnread_One {
@@ -10485,6 +10521,15 @@ namespace QuickMail.Resources {
         public static string Folder_StatusWaiting_Other {
             get {
                 return ResourceManager.GetString("Folder_StatusWaiting_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trash.
+        /// </summary>
+        public static string Folder_TrashName {
+            get {
+                return ResourceManager.GetString("Folder_TrashName", resourceCulture);
             }
         }
         

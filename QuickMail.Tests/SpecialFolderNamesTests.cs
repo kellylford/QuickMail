@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using QuickMail.Helpers;
+using QuickMail.Models;
+using QuickMail.Resources;
+using QuickMail.Services;
+using QuickMail.ViewModels;
+using Xunit;
+
+namespace QuickMail.Tests;
+
+/// <summary>
+/// Drafts, Sent, Trash, Junk and Archive are worded in the UI language when shown, as the Inbox is
+/// (#1313): a server's English "Sent Items" reads "Verzonden items" in Dutch, and stays "Sent Items"
+/// in English. Stored names never change. A Microsoft 365 folder, and a folder the server already
+/// names in another language, keep their names. Windowless: models, helpers and the local store.
+/// </summary>
+public class SpecialFolderNamesTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"qm-nl-special-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true); } catch { }
+        GC.SuppressFinalize(this);
+    }
+
+    private static T InUi<T>(string ui, Func<T> body)
+    {
+        var (oldUi, oldFormat) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(ui);
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        try { return body(); }
+        finally { (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture) = (oldUi, oldFormat); }
+    }
+
+    private static T Dutch<T>(Func<T> body) => InUi("nl-NL", body);
+    private static T English<T>(Func<T> body) => InUi("en-US", body);
+
+    private static MailFolderModel Imap(string fullName, string name, SpecialFolderKind kind, bool? own = true, int unread = 0) => new()
+    {
+        AccountId = Guid.Empty, FullName = fullName, DisplayName = name, Kind = kind, IsOwnStandard = own, UnreadCount = unread,
+    };
+
+    public static TheoryData<SpecialFolderKind, string, string> ServerNames => new()
+    {
+        { SpecialFolderKind.Drafts,  "Drafts",           "Concepten" },
+        { SpecialFolderKind.Sent,    "Sent",             "Verzonden items" },
+        { SpecialFolderKind.Sent,    "Sent Items",       "Verzonden items" },
+        { SpecialFolderKind.Sent,    "Sent Mail",        "Verzonden items" },
+        { SpecialFolderKind.Sent,    "Sent Messages",    "Verzonden items" },
+        { SpecialFolderKind.Trash,   "Trash",            "Prullenbak" },
+        { SpecialFolderKind.Trash,   "Deleted Items",    "Prullenbak" },
+        { SpecialFolderKind.Trash,   "Deleted Messages", "Prullenbak" },
+        { SpecialFolderKind.Trash,   "Bin",              "Prullenbak" },
+        { SpecialFolderKind.Junk,    "Junk",             "Ongewenste e-mail" },
+        { SpecialFolderKind.Junk,    "Junk E-mail",      "Ongewenste e-mail" },
+        { SpecialFolderKind.Junk,    "Junk Email",       "Ongewenste e-mail" },
+        { SpecialFolderKind.Junk,    "Spam",             "Ongewenste e-mail" },
+        { SpecialFolderKind.Junk,    "junk email",       "Ongewenste e-mail" },   // any letter case
+        { SpecialFolderKind.Archive, "Archive",          "Archief" },
+        { SpecialFolderKind.Archive, "Archives",         "Archief" },
+    };
+
+    [Fact]
+    public void TheDutchWordsAreTheTranslatorsOwn()
+    {
+        // From Settings_AlsoKeepsTheTextOfMessages and Settings_AddsPOP3SMTPToTheConnection.
+        Assert.Equal(["Drafts", "Sent", "Trash", "Junk", "Archive"], English(() => new[]
+            { Strings.Folder_DraftsName, Strings.Folder_SentName, Strings.Folder_TrashName, Strings.Folder_JunkName, Strings.Folder_ArchiveName }));
+        Assert.Equal(["Concepten", "Verzonden items", "Prullenbak", "Ongewenste e-mail", "Archief"], Dutch(() => new[]
+            { Strings.Folder_DraftsName, Strings.Folder_SentName, Strings.Folder_TrashName, Strings.Folder_JunkName, Strings.Folder_ArchiveName }));
+        foreach (var word in new[] { "Verzonden items", "Archief", "Prullenbak", "Ongewenste e-mail", "Concepten" })
+            Assert.Contains(word, Dutch(() => Strings.Settings_AlsoKeepsTheTextOfMessages));
+    }
+
+    [Theory]
+    [MemberData(nameof(ServerNames))]
+    public void AnImapSpecialFolderWithAnEnglishNameReadsInDutchAndKeepsItsStoredName(SpecialFolderKind kind, string name, string dutch)
+    {
+        var folder = Imap(name, name, kind);
+        Assert.Equal(dutch, Dutch(() => folder.ShownName));
+        Assert.Equal(name, English(() => folder.ShownName));   // English unchanged: "Sent Items" stays
+        Assert.Equal(name, folder.DisplayName);
+        Assert.Equal(name, folder.FullName);
+    }
+
+    [Fact]
+    public void TheCountedNameUsesTheDutchWord()
+    {
+        var sent = Imap("Sent Items", "Sent Items", SpecialFolderKind.Sent, unread: 2);
+        Assert.Equal("Verzonden items, 2 ongelezen berichten", Dutch(() => sent.AutomationName));
+        Assert.Equal("Sent Items, 2 unread", English(() => sent.AutomationName));
+        Assert.Equal("Verzonden items (2)", Dutch(() => sent.ToString()));
+    }
+
+    [Fact]
+    public void AGmailSpecialFolderUnderItsServerFolderReadsInDutch()
+    {
+        var sent = Imap("[Gmail]/Sent Mail", "Sent Mail", SpecialFolderKind.Sent);
+        Assert.Equal("Verzonden items", Dutch(() => sent.ShownName));
+        Assert.Equal("[Gmail]/Verzonden items", Dutch(() => FolderPaths.Build(sent, new Dictionary<string, MailFolderModel>())));
+        Assert.Equal("[Gmail]/Sent Mail", English(() => FolderPaths.Build(sent, new Dictionary<string, MailFolderModel>())));
+    }
+
+    [Fact]
+    public void AFolderTheServerNamesInAnotherLanguageKeepsItsName()
+    {
+        foreach (var folder in new[]
+        {
+            Imap("Verzonden", "Verzonden", SpecialFolderKind.Sent),
+            Imap("Gesendet", "Gesendet", SpecialFolderKind.Sent),
+            Imap("Papierkorb", "Papierkorb", SpecialFolderKind.Trash),
+            Imap("Mon archive", "Mon archive", SpecialFolderKind.Archive),
+        })
+            Assert.Equal(folder.DisplayName, Dutch(() => folder.ShownName));
+        Assert.Equal("Verzonden", Dutch(() => FolderPaths.Shown("Verzonden", "Verzonden")));
+    }
+
+    [Fact]
+    public void AnEnglishNameOfTheWrongKindIsNotWordedAsThatKind()
+    {
+        // Tagged Sent by the server but called "Archive": its kind's names don't include it.
+        Assert.Equal("Archive", Dutch(() => Imap("Archive", "Archive", SpecialFolderKind.Sent).ShownName));
+    }
+
+    [Fact]
+    public void AMicrosoft365SpecialFolderKeepsTheNameItsMailboxGivesIt()
+    {
+        // As its Inbox does: Graph's FullName is an opaque id and every folder has a ParentId.
+        var sent = new MailFolderModel
+        {
+            AccountId = Guid.NewGuid(), FullName = "AQMkADAwATM0MDAAMS1iNTcwLWI2NTEtMDACLTAwCgAuAAAE", ParentId = "root",
+            DisplayName = "Sent Items", Kind = SpecialFolderKind.Sent,
+        };
+        var archive = new MailFolderModel
+        {
+            AccountId = sent.AccountId, FullName = "AQMkADAwATM0MDAAMS1iNTcwLWI2NTEtMDACLTAwCgAuAAAF", ParentId = "root",
+            DisplayName = "Archive", Kind = SpecialFolderKind.Archive,
+        };
+        var year = new MailFolderModel { AccountId = sent.AccountId, FullName = "AQMk-2024", ParentId = archive.FullName, DisplayName = "2024" };
+        var byId = new Dictionary<string, MailFolderModel> { [archive.FullName] = archive, [year.FullName] = year, [sent.FullName] = sent };
+
+        Assert.Equal("Sent Items", Dutch(() => sent.ShownName));
+        Assert.Equal("Archive", Dutch(() => archive.ShownName));
+        Assert.Equal("Archive/2024", Dutch(() => FolderPaths.Build(year, byId)));
+        Assert.Equal("Archive/2024", Dutch(() => FolderPaths.Describe(year.FullName, [sent, archive, year])));
+        // Its stored name with its opaque path, as a saved view or a message keeps it.
+        Assert.Equal("Sent Items", Dutch(() => FolderPaths.Shown(sent.FullName, "Sent Items")));
+        Assert.Equal("Sent Items", Dutch(() => FolderTreeBuilder.Build([archive, year, sent])).Single(n => n.Folder == sent).Label);
+    }
+
+    [Fact]
+    public void Pop3sBuiltInFoldersReadInDutch()
+    {
+        var account = Guid.NewGuid();
+        // As Pop3MailService lists them.
+        var built = new[]
+        {
+            new MailFolderModel { AccountId = account, FullName = "Sent",   DisplayName = "Sent",   Kind = SpecialFolderKind.Sent },
+            new MailFolderModel { AccountId = account, FullName = "Drafts", DisplayName = "Drafts", Kind = SpecialFolderKind.Drafts },
+            new MailFolderModel { AccountId = account, FullName = "Trash",  DisplayName = "Trash",  Kind = SpecialFolderKind.Trash },
+        };
+        Assert.Equal(["Verzonden items", "Concepten", "Prullenbak"], Dutch(() => built.Select(f => f.ShownName).ToArray()));
+        Assert.Equal(["Sent", "Drafts", "Trash"], English(() => built.Select(f => f.ShownName).ToArray()));
+        // A folder the user made and called "Archive" is their name, not a special folder.
+        var own = new MailFolderModel { AccountId = account, FullName = "folder-1", DisplayName = "Archive", ParentId = "" };
+        Assert.Equal("Archive", Dutch(() => own.ShownName));
+    }
+
+    [Fact]
+    public void AFolderOnlyNamedLikeASpecialFolderKeepsItsName()
+    {
+        // IMAP's "Clients/Archive" beside the account's Archive: its kind is Archive, but not its own.
+        var nested = Imap("Clients/Archive", "Archive", SpecialFolderKind.Archive, own: false);
+        Assert.Equal("Archive", Dutch(() => nested.ShownName));
+        // An untagged nested folder.
+        Assert.Equal("Sent", Dutch(() => Imap("Projects/Sent", "Sent", SpecialFolderKind.None).ShownName));
+        // A user folder name is never worded.
+        Assert.Equal("Receipts", Dutch(() => Imap("Receipts", "Receipts", SpecialFolderKind.None).ShownName));
+    }
+
+    [Fact]
+    public void AnUntaggedTopLevelFolderWithASpecialNameReadsInDutch()
+    {
+        // A server with no SPECIAL-USE whose "Sent Items" QuickMail doesn't recognise by name: the
+        // tree words it as a path-only site (a saved view, a message's location) would.
+        var sent = Imap("Sent Items", "Sent Items", SpecialFolderKind.None);
+        Assert.Equal("Verzonden items", Dutch(() => sent.ShownName));
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
+    }
+
+    [Fact]
+    public void PathsWordTheTopFolderAndKeepSubfolderNames()
+    {
+        var none = new Dictionary<string, MailFolderModel>();
+        var archive = Imap("Archive", "Archive", SpecialFolderKind.Archive);
+        var year = Imap("Archive/2024", "2024", SpecialFolderKind.None);
+        var dotted = Imap("Sent Items.Old", "Old", SpecialFolderKind.None);
+        var deep = Imap("Archive/Sent", "Sent", SpecialFolderKind.None);
+
+        Assert.Equal("Archief", Dutch(() => FolderPaths.Build(archive, none)));
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Build(year, none)));
+        Assert.Equal("Verzonden items.Old", Dutch(() => FolderPaths.Build(dotted, none)));
+        Assert.Equal("Archief/Sent", Dutch(() => FolderPaths.Build(deep, none)));
+        Assert.Equal("Archive/2024", English(() => FolderPaths.Build(year, none)));
+
+        // A message's location, with and without the folder list.
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", [archive, year], "2024")));
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", null)));
+        Assert.Equal("Archief", Dutch(() => FolderPaths.Describe("Archive", null, "Archive")));
+        Assert.Equal("Postvak IN/Sent", Dutch(() => FolderPaths.Describe("INBOX/Sent", null)));
+        // A name that only starts with a special name is not that folder and a separator.
+        Assert.Equal("Sentimental/x", Dutch(() => FolderPaths.Describe("Sentimental/x", null)));
+        // The tree shows the worded folder with its own subfolder.
+        var root = Dutch(() => FolderTreeBuilder.Build([archive, year])).Single(n => n.Folder == archive);
+        Assert.Equal("Archief", root.Label);
+        Assert.Equal("2024", Assert.Single(root.Children).Label);
+    }
+
+    [Fact]
+    public void SavedViewsAndTheStartupFolderShowTheDutchWordButKeepTheEnglish()
+    {
+        var account = Guid.NewGuid().ToString();
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
+        Assert.Equal("Sent Items", English(() => FolderPaths.Shown("Sent Items", "Sent Items")));
+        Assert.Equal("Sent", Dutch(() => FolderPaths.Shown("Projects/Sent", "Sent")));
+
+        Assert.Equal("Prullenbak", Dutch(() => StartupFolderMigration.ShownLabel("Trash", account, "Trash")));
+        Assert.Equal("Prullenbak", Dutch(() => StartupFolderMigration.ShownLabel("Trash", account, "")));
+        Assert.Equal("Trash", English(() => StartupFolderMigration.ShownLabel("Trash", account, "Trash")));
+        Assert.Equal("Deleted Items", Dutch(() => StartupFolderMigration.ShownLabel("AQMk-opaque", account, "Deleted Items")));
+        Assert.Equal("Projects", Dutch(() => StartupFolderMigration.ShownLabel("Projects", account, "")));
+    }
+
+    [Fact]
+    public void AMessagesRowLocationUsesTheDutchWord()
+    {
+        var account = Guid.NewGuid();
+        var cached = new Dictionary<Guid, List<MailFolderModel>> { [account] = [Imap("Sent Items", "Sent Items", SpecialFolderKind.Sent)] };
+        var message = new MailMessageSummary { AccountId = account, FolderName = "Sent Items" };
+        Dutch(() =>
+        {
+            MainViewModel.StampFolderDisplayNames([message], qualifyAccount: true,
+                new Dictionary<Guid, string> { [account] = "Contoso" },
+                MainViewModel.ShownFolderNames(cached));
+            return 0;
+        });
+        Assert.Equal("Contoso -- Verzonden items", message.FolderDisplayName);
+    }
+
+    [Fact]
+    public void AFolderSearchFindsASpecialFolderByEitherName()
+    {
+        var sent = Imap("Sent Items", "Sent Items", SpecialFolderKind.Sent);
+        Assert.Equal("Sent Items\nVerzonden items", Dutch(() => MainViewModel.FolderSearchNames(sent)));
+        Assert.Equal("Sent Items", English(() => MainViewModel.FolderSearchNames(sent)));
+    }
+
+    [Fact]
+    public async Task TheCacheKeepsTheServersNameWhateverTheUiLanguage()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var store = new LocalStoreService(new ProfileContext(_tempDir));
+        store.Initialize();
+        var account = Guid.NewGuid();
+
+        var oldUi = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("nl-NL");
+        try
+        {
+            await store.SaveFoldersAsync(account, [Imap("Sent Items", "Sent Items", SpecialFolderKind.Sent)]);
+            var loaded = Assert.Single((await store.LoadFoldersAsync())[account]);
+            Assert.Equal("Sent Items", loaded.FullName);
+            Assert.Equal("Sent Items", loaded.DisplayName);
+            Assert.Equal("Verzonden items", loaded.ShownName);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = oldUi;
+        }
+    }
+}
