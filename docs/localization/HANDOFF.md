@@ -71,16 +71,25 @@ this file and the code win.
     Messages; Trash, Deleted Items, Deleted Messages, Bin; Junk, Junk E-mail, Junk Email, Spam;
     Archive, Archives, Archived. A folder the server names in another language keeps its name.
   - Which folders: an IMAP or POP3 folder (no `ParentId`) the backend gives that kind and that is
-    the account's own (`IsOwnStandard` not false), such as "[Gmail]/Sent Mail"; or a top-level
-    folder (its path is its name) with one of those names. POP3's built-in Sent, Drafts and Trash
-    are worded. A user's nested folder, such as "Clients/Archive", keeps its name.
+    the account's own (`IsOwnStandard` not false), such as "Sent Items" or "[Gmail]/Sent Mail".
+    POP3's built-in Sent, Drafts and Trash are worded. A folder with no kind keeps its name, and
+    so does a second one of a kind beside the account's own ("Deleted Messages" beside the tagged
+    "Trash"), so no two folders read the same. A user's nested folder, such as "Clients/Archive",
+    keeps its name.
   - Microsoft 365 folders keep the mailbox's names, as its Inbox does: they have a `ParentId`
-    and an opaque id for a path, so neither test matches.
-  - Paths word the top folder only: "Archive/2024" shows "Archief/2024".
-  - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown` and
-    `StartupFolderMigration.ShownLabel` (path and stored name), and `FolderPaths.Build`,
-    `Describe` and `FriendlyPath` (paths). Every site that already showed the Inbox in Dutch goes
-    through these, so no call site changed. Tests: `SpecialFolderNamesTests`.
+    and an opaque id for a path.
+  - Paths read as the tree does: "Archive/2024" shows "Archief/2024", "INBOX.Sent" shows
+    "Postvak IN.Verzonden items". `FolderPaths.Build` takes each part from its folder in the list.
+  - Where only a path and a stored name are known (saved views' folder lists, the startup
+    folder, a message's location before the folder list loads), `FolderPaths.Shown`,
+    `StartupFolderMigration.ShownLabel` and `FolderPaths.FriendlyPath` word a top-level folder by
+    its name alone. Known gap: those sites leave a nested special folder ("[Gmail]/Sent Mail",
+    "INBOX.Sent") in English, and word a top-level second folder of a kind; fixing it means
+    giving the View Manager and Settings the folder list.
+  - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown`, `Build`, `Describe`,
+    `FriendlyPath` and `StartupFolderMigration.ShownLabel`. Every site that already showed the
+    Inbox in Dutch goes through these. The folder pickers now give `Build` the account's folders
+    for IMAP too. Tests: `SpecialFolderNamesTests`.
 - **Previews.** Before Dutch ships, people try it through public portable previews:
   - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
     winget workflows don't run.

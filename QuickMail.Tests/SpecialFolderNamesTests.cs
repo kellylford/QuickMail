@@ -46,6 +46,11 @@ public class SpecialFolderNamesTests : IDisposable
         AccountId = Guid.Empty, FullName = fullName, DisplayName = name, Kind = kind, IsOwnStandard = own, UnreadCount = unread,
     };
 
+    private static MailFolderModel ImapInbox() => new()
+    {
+        AccountId = Guid.Empty, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox,
+    };
+
     public static TheoryData<SpecialFolderKind, string, string> ServerNames => new()
     {
         { SpecialFolderKind.Drafts,  "Drafts",           "Concepten" },
@@ -125,7 +130,9 @@ public class SpecialFolderNamesTests : IDisposable
     public void AnEnglishNameOfTheWrongKindIsNotWordedAsThatKind()
     {
         // Tagged Sent by the server but called "Archive": its kind's names don't include it.
-        Assert.Equal("Archive", Dutch(() => Imap("Archive", "Archive", SpecialFolderKind.Sent).ShownName));
+        var folder = Imap("Archive", "Archive", SpecialFolderKind.Sent);
+        Assert.Equal("Archive", Dutch(() => folder.ShownName));
+        Assert.Equal("Archive", Dutch(() => FolderPaths.Build(folder, new Dictionary<string, MailFolderModel>())));
     }
 
     [Fact]
@@ -185,13 +192,73 @@ public class SpecialFolderNamesTests : IDisposable
     }
 
     [Fact]
-    public void AnUntaggedTopLevelFolderWithASpecialNameReadsInDutch()
+    public void AFolderBesideTheAccountsOwnKeepsItsNameSoNoTwoReadTheSame()
     {
-        // A server with no SPECIAL-USE whose "Sent Items" QuickMail doesn't recognise by name: the
-        // tree words it as a path-only site (a saved view, a message's location) would.
-        var sent = Imap("Sent Items", "Sent Items", SpecialFolderKind.None);
+        var none = new Dictionary<string, MailFolderModel>();
+        // The tagged Sent, and a "Sent Items" left from a migration that has no kind.
+        var sent = Imap("Sent", "Sent", SpecialFolderKind.Sent);
+        var leftover = Imap("Sent Items", "Sent Items", SpecialFolderKind.None, own: null);
+        // The tagged Trash, and a "Deleted Messages" IMAP gives Trash's kind but not as the account's own.
+        var trash = Imap("Trash", "Trash", SpecialFolderKind.Trash);
+        var second = Imap("Deleted Messages", "Deleted Messages", SpecialFolderKind.Trash, own: false);
+        var secondYear = Imap("Deleted Messages/2023", "2023", SpecialFolderKind.None, own: null);
+        var all = new[] { sent, leftover, trash, second, secondYear };
+        var byId = all.ToDictionary(f => f.FullName);
+
+        Assert.Equal(["Verzonden items", "Sent Items", "Prullenbak", "Deleted Messages", "2023"],
+            Dutch(() => all.Select(f => f.ShownName).ToArray()));
+        // Paths in the pickers and a message's location agree with the tree.
+        Assert.Equal(["Verzonden items", "Sent Items", "Prullenbak", "Deleted Messages", "Deleted Messages/2023"],
+            Dutch(() => all.Select(f => FolderPaths.Build(f, byId)).ToArray()));
+        Assert.Equal("Deleted Messages/2023", Dutch(() => FolderPaths.Describe("Deleted Messages/2023", all)));
+        // A top-level folder is its own name in a path even without the list.
+        Assert.Equal("Deleted Messages", Dutch(() => FolderPaths.Build(second, none)));
+        Assert.Equal("Sent Items", Dutch(() => FolderPaths.Build(leftover, none)));
+        // The tree shows each name once.
+        var labels = Dutch(() => FolderTreeBuilder.Build([.. all])).Select(n => n.Label).ToList();
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+    }
+
+    [Fact]
+    public void AnImapSpecialFolderUnderTheInboxReadsInDutch()
+    {
+        // cPanel, Courier and Dovecot with an INBOX namespace keep every folder under "INBOX.".
+        var sent = Imap("INBOX.Sent", "Sent", SpecialFolderKind.Sent);
+        var archive = Imap("INBOX.Archive", "Archive", SpecialFolderKind.Archive);
+        var year = Imap("INBOX.Archive.2024", "2024", SpecialFolderKind.None, own: null);
+        var byId = new[] { ImapInbox(), sent, archive, year }.ToDictionary(f => f.FullName);
         Assert.Equal("Verzonden items", Dutch(() => sent.ShownName));
+        Assert.Equal("Postvak IN.Verzonden items", Dutch(() => FolderPaths.Build(sent, byId)));
+        Assert.Equal("Postvak IN.Verzonden items", Dutch(() => FolderPaths.Build(sent, new Dictionary<string, MailFolderModel>())));
+        // Each part reads as the tree shows it; the subfolder keeps its own name.
+        Assert.Equal("Postvak IN.Archief.2024", Dutch(() => FolderPaths.Build(year, byId)));
+        var inboxNode = Dutch(() => FolderTreeBuilder.Build([ImapInbox(), sent, archive, year]))
+            .Single(n => n.Folder?.FullName == "INBOX");
+        Assert.Contains(inboxNode.Children, n => n.Label == "Archief" && n.Children.Single().Label == "2024");
+        Assert.Equal("Inbox.Sent", English(() => FolderPaths.Build(sent, byId)));
+        Assert.Equal("Postvak IN.Verzonden items", Dutch(() => FolderPaths.Describe("INBOX.Sent", [sent, archive, year], "Sent")));
+    }
+
+    [Fact]
+    public void EveryNameImapRecognisesAFolderByIsWorded()
+    {
+        // ImapMailService's own list of names, for servers that tag no folders: each is worded, so a
+        // folder IMAP finds by name never stays English beside the Dutch Inbox.
+        var field = typeof(ImapMailService).GetField("SpecialFolderNames",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        Assert.NotNull(field);
+        var names = ((string Name, SpecialFolderKind Kind)[])field.GetValue(null)!;
+        Assert.NotEmpty(names);
+        foreach (var (name, kind) in names)
+            Assert.True(Dutch(() => FolderPaths.WordedSpecialName(kind, name)) is not null, $"{name} ({kind}) is not worded.");
+    }
+
+    [Fact]
+    public void WithoutTheFolderListATopLevelPathIsWordedByItsName()
+    {
+        // Saved views and the startup folder know only a path and a stored name.
         Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", null)));
     }
 
     [Fact]

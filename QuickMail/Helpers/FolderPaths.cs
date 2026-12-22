@@ -19,14 +19,21 @@ public static class FolderPaths
         if (folder.ParentId == null)
         {
             if (folder.IsAppNamedInbox || string.IsNullOrWhiteSpace(folder.FullName)) return folder.ShownName;
-            // A special folder worded by its kind ("[Gmail]/Sent Mail") is shown with that word at
-            // the end of its path, as the folder tree shows it.
-            var shown = folder.ShownName;
+            // The folder's own name as the folder tree shows it: a top-level folder is its name, and
+            // a special folder worded by its kind ("[Gmail]/Sent Mail") ends its path with that word.
+            // The rest of the path is worded as the folders it names are.
             var stored = folder.DisplayName;
-            if (!string.Equals(shown, stored, StringComparison.Ordinal) && stored.Length > 0
+            if (string.Equals(folder.FullName, stored, StringComparison.Ordinal)) return folder.ShownName;
+            if (stored.Length > 0 && folder.FullName.Length > stored.Length + 1
                 && folder.FullName.EndsWith(stored, StringComparison.Ordinal))
-                return FriendlyPath(folder.FullName[..^stored.Length]) + shown;
-            return FriendlyPath(folder.FullName);
+            {
+                var prefix = folder.FullName[..^stored.Length];   // ends with the separator
+                // The parent as the list has it, so each part reads as the tree shows it.
+                if (byId.TryGetValue(prefix[..^1], out var parent) && parent.ParentId == null && !parent.IsHeader)
+                    return Build(parent, byId) + prefix[^1] + folder.ShownName;
+                return FriendlyPath(prefix, byId) + folder.ShownName;
+            }
+            return FriendlyPath(folder.FullName, byId);
         }
 
         var segments = new List<string> { folder.ShownName };
@@ -176,7 +183,8 @@ public static class FolderPaths
     private static string FriendlyInbox(string path)
     {
         if (path.Equals("INBOX", StringComparison.Ordinal)) return Resources.Strings.Folder_InboxName;
-        if (path.Length > 6 && path.StartsWith("INBOX", StringComparison.Ordinal) && !char.IsLetterOrDigit(path[5]))
+        // "INBOX." itself too: the start of a path under it, such as "INBOX.Sent", built in parts.
+        if (path.Length >= 6 && path.StartsWith("INBOX", StringComparison.Ordinal) && !char.IsLetterOrDigit(path[5]))
             return Resources.Strings.Folder_InboxName + path[5..];
         return path;
     }
@@ -184,21 +192,30 @@ public static class FolderPaths
     /// <summary>
     /// An IMAP or POP3 path as shown: the Inbox in the UI language, as <see cref="FriendlyInbox"/>
     /// has it, and a top-level special folder at its start worded too ("Archief/2024" in Dutch for
-    /// "Archive/2024"). Folders below it keep their own names. Never for a Microsoft 365 path, which
-    /// is built from names the mailbox gives.
+    /// "Archive/2024"). Folders below it keep their own names. When the folder at the top is in
+    /// <paramref name="byId"/> (keyed by path), its own <see cref="MailFolderModel.ShownName"/>
+    /// decides, so a path and the folder tree always agree; the name alone decides only when the
+    /// folder list isn't known. Never for a Microsoft 365 path, which is built from names the
+    /// mailbox gives.
     /// </summary>
-    internal static string FriendlyPath(string path)
+    internal static string FriendlyPath(string path, IReadOnlyDictionary<string, MailFolderModel>? byId = null)
     {
         var inbox = FriendlyInbox(path);
         if (!string.Equals(inbox, path, StringComparison.Ordinal)) return inbox;
-        if (WordedSpecialName(path) is { } whole) return whole;
+        if (WordedSpecialName(path) is { } whole)
+            return byId is not null && byId.TryGetValue(path, out var folder) ? folder.ShownName : whole;
         foreach (var (_, _, names) in SpecialFolderNames)
             foreach (var name in names)
-                if (path.Length > name.Length + 1
+                if (path.Length > name.Length
                     && path.StartsWith(name, StringComparison.OrdinalIgnoreCase)
-                    && IsPathSeparator(path[name.Length])
-                    && WordedSpecialName(path[..name.Length]) is { } top)
+                    && IsPathSeparator(path[name.Length]))
+                {
+                    var stored = path[..name.Length];
+                    var top = byId is not null && byId.TryGetValue(stored, out var topFolder)
+                        ? topFolder.ShownName
+                        : WordedSpecialName(stored) ?? stored;
                     return top + path[name.Length..];
+                }
         return path;
     }
 

@@ -59,17 +59,14 @@ public class MailFolderModel
     /// Microsoft 365 folder keeps the name its mailbox gives it, as its Inbox does. A folder with a
     /// special <see cref="Kind"/> is worded when its name is a common one for that kind ("Sent
     /// Items", "[Gmail]/Sent Mail") and it is the account's own (<see cref="IsOwnStandard"/> not
-    /// false, so "Clients/Archive" keeps its name); a folder with no kind only when it is top-level
-    /// (its path is its name), as <see cref="Helpers.FolderPaths.Shown"/> decides from a path.
+    /// false, so "Clients/Archive", or a second "Deleted Messages" beside the tagged Trash, keeps its
+    /// name). A folder with no kind keeps its name, whatever it is called: it may sit beside the
+    /// account's real one ("Sent Items" left from a migration, next to the tagged "Sent"), and two
+    /// folders must never read the same.
     /// </summary>
     private string? WordedSpecialName =>
         IsHeader || ParentId is not null || IsOwnStandard == false ? null
-        : Kind is SpecialFolderKind.Drafts or SpecialFolderKind.Sent or SpecialFolderKind.Trash
-                or SpecialFolderKind.Junk or SpecialFolderKind.Archive
-            ? Helpers.FolderPaths.WordedSpecialName(Kind, DisplayName)
-        : Kind == SpecialFolderKind.None && string.Equals(FullName, DisplayName, StringComparison.Ordinal)
-            ? Helpers.FolderPaths.WordedSpecialName(DisplayName)
-        : null;
+        : Helpers.FolderPaths.WordedSpecialName(Kind, DisplayName);
 
     public int UnreadCount { get; set; }
     /// <summary>Total number of messages in the folder as reported by the server at connection time.</summary>
