@@ -74,6 +74,28 @@ public class ReadingPaneTabOrderTests
         Assert.Contains("PreviewKeyDown=\"MonthGrid_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An empty event list has no row, and WPF never makes a list a Tab stop itself, so Tab skipped it
+    /// in both directions. It is a stop while it is empty. The Month grid stands where the list does in
+    /// the order (TabIndex 3, after the folder tree), not after the toolbar.
+    /// </summary>
+    [Fact]
+    public void TheEmptyEventListIsATabStopAndTheMonthGridTakesTheListsPlace()
+    {
+        var xaml = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        System.Xml.Linq.XElement Named(string name) => xaml.Descendants().Single(e =>
+            e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == name));
+
+        var list = Named("CalendarList");
+        var trigger = list.Descendants().Single(e => e.Name.LocalName == "Trigger"
+            && (string?)e.Attribute("Property") == "HasItems" && (string?)e.Attribute("Value") == "False");
+        Assert.Contains(trigger.Elements(), s => (string?)s.Attribute("Property") == "IsTabStop" && (string?)s.Attribute("Value") == "True");
+
+        Assert.Equal("3", (string?)list.Attribute("TabIndex"));
+        Assert.Equal("3", (string?)Named("MonthGrid").Attribute("TabIndex"));
+        Assert.Equal("2", (string?)Named("FolderList").Attribute("TabIndex"));
+    }
+
     [Fact]
     public void TheAccountListAsksTheTabOrderAndEntersTheBodyAsWpfWould()
     {
