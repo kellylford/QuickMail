@@ -275,8 +275,7 @@ public class DutchAcceptanceFixesTests : IDisposable
     public void FocusOnTheBodyOfAMessageWithNoSubjectIsSpokenInDutch()
     {
         var label = Dutch(() => MessageBodyFocus.Label(SubjectText.NoSubjectStored));
-        Assert.EndsWith(DutchNoSubject, label, StringComparison.Ordinal);
-        Assert.DoesNotContain(SubjectText.NoSubjectStored, label, StringComparison.Ordinal);
+        Assert.Equal("Berichttekst. " + DutchNoSubject, label);
 
         Assert.EndsWith(". Lunch", Dutch(() => MessageBodyFocus.Label("Lunch")), StringComparison.Ordinal);
         Assert.Equal("Message body. (no subject)", InUi("en", () => MessageBodyFocus.Label(SubjectText.NoSubjectStored)));
