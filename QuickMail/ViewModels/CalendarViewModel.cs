@@ -102,12 +102,16 @@ public partial class CalendarViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsListView))]
     private CalendarViewMode _viewMode = CalendarViewMode.Agenda;
 
-    /// <summary>Which slice is in effect. IsMonthView drives the Month grid's visibility and
-    /// the focus routing that goes with it; the other three are read by the calendar's tests.</summary>
-    public bool IsAgendaView => ViewMode == CalendarViewMode.Agenda;
-    public bool IsDayView => ViewMode == CalendarViewMode.Day;
-    public bool IsWeekView => ViewMode == CalendarViewMode.Week;
-    public bool IsMonthView => ViewMode == CalendarViewMode.Month;
+    /// <summary>
+    /// Which slice is in effect. IsMonthView also drives the Month grid's visibility and the focus
+    /// routing that goes with it. The four are bound two-way to the calendar's view radio buttons:
+    /// setting one true chooses that view (<see cref="ChooseView"/>), and false is ignored, since
+    /// WPF clears the other buttons of the group as one is checked.
+    /// </summary>
+    public bool IsAgendaView { get => ViewMode == CalendarViewMode.Agenda; set { if (value) ChooseView(CalendarViewMode.Agenda); } }
+    public bool IsDayView { get => ViewMode == CalendarViewMode.Day; set { if (value) ChooseView(CalendarViewMode.Day); } }
+    public bool IsWeekView { get => ViewMode == CalendarViewMode.Week; set { if (value) ChooseView(CalendarViewMode.Week); } }
+    public bool IsMonthView { get => ViewMode == CalendarViewMode.Month; set { if (value) ChooseView(CalendarViewMode.Month); } }
 
     /// <summary>True for the list-based views (Agenda/Day/Week); false when the Month grid shows.</summary>
     public bool IsListView => ViewMode != CalendarViewMode.Month;
@@ -410,6 +414,20 @@ public partial class CalendarViewModel : ObservableObject
         if (cell == null) return;
         ReferenceDate = cell.Date;
         SwitchView(CalendarViewMode.Day);
+    }
+
+    /// <summary>
+    /// Chooses a view from the view radio buttons. Unlike the A, D, W and M keys
+    /// (<see cref="SwitchView"/>), focus stays on the radio button and nothing is announced: arrowing
+    /// through the group chooses each view in turn, the way a native radio group does, and the
+    /// screen reader already reports the button that is now checked.
+    /// </summary>
+    private void ChooseView(CalendarViewMode mode)
+    {
+        if (ViewMode == mode) return;
+        ViewMode = mode;
+        ApplyFilters();
+        SelectStartingEvent();
     }
 
     private void SwitchView(CalendarViewMode mode)

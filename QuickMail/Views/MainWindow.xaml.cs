@@ -1187,11 +1187,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             ReturnFocusToMessageList();
             e.Handled = true;
         }
-        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            SyncFolderTreeSelection(true);
-            e.Handled = true;
-        }
+        // Shift+Tab is left to WPF: the search box's previous stop is Clear search, then the message list.
+        // It went to the folder tree, which skipped both, and since the account list's Shift+Tab lands on
+        // this box, the reverse ring never reached the message list.
+    }
+
+    /// <summary>
+    /// Shift+Tab from Clear search goes to WPF's previous stop: the message body or tab strip when one
+    /// is showing, else the message panel. WPF's reverse traversal cannot enter a TreeView, so when that
+    /// panel is the conversation or sender tree it went on through the folder tree to the account list,
+    /// and the reverse ring left out the messages and the folders.
+    /// </summary>
+    private void ClearSearchButton_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return;
+        e.Handled = true;
+        var moved = ((UIElement)sender).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
+        if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
+            || IsFocusInMessagePanel())
+            FocusActiveMessagePanel();
     }
 
     // Returns true when the main menu bar or toolbar currently holds keyboard focus,
@@ -2784,9 +2798,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                     e.Handled = true;
                     return;
                 case Key.Escape when _vm.IsCalendarView
-                                     && (CalendarPaneFocused || CalendarDetails.IsKeyboardFocusWithin):
-                    // Escape from the calendar list, grid, or Details pane returns focus to the
-                    // folder tree, matching the behaviour of Escape from the message list.
+                                     && CalendarHasFocus && !CalendarSearchBox.IsKeyboardFocusWithin:
+                    // Escape from anywhere in the calendar (the list, grid, Details pane, view radio
+                    // group or buttons) returns focus to the folder tree, matching the behaviour of
+                    // Escape from the message list. The search box's own Escape clears the search.
                     FocusFolderTree();
                     e.Handled = true;
                     return;
@@ -3054,14 +3069,13 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
             // WPF's own reverse wrap stops at the account list (#106), so it is done here, as the reverse
-            // of where Tab came from (#1245): with a message open that is the message body, the last stop
-            // before Tab wraps round to the accounts.
+            // of where Tab came from (#1245): WPF's last stop, unless that is the message body.
             e.Handled = true;
-            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady))
+            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, HasTabStopsAfterBody()))
             {
                 case ReadingPaneTabOrder.TabStop.MessageBodyEnd:   EnterMessageBodyFromEnd(); break;
                 case ReadingPaneTabOrder.TabStop.LastHeaderField:  FocusLastHeaderField(); break;
-                default:                                        FocusActiveMessagePanel(); break;
+                default:                                        FocusLastTabStopInWindow(); break;
             }
             return;
         }
@@ -3438,6 +3452,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     // Escape is handled at the window level (returns focus to the folder tree).
     private void CalendarList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (TryShiftTabToFolderTree(e)) return;
+
         // Prevent arrow keys from escaping an empty ListBox to the toolbar/status bar.
         if ((e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right)
             && Keyboard.Modifiers == ModifierKeys.None
@@ -3447,16 +3463,58 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         }
     }
 
-    // ── Calendar authoring: toolbar buttons, editor launch, delete confirm, Enter activation ──
+    private void MonthGrid_PreviewKeyDown(object sender, KeyEventArgs e) => TryShiftTabToFolderTree(e);
 
-    private void CalendarAgenda_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowAgendaCommand.Execute(null);
-    private void CalendarDay_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowDayCommand.Execute(null);
-    private void CalendarWeek_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowWeekCommand.Execute(null);
-    private void CalendarMonth_Click(object sender, RoutedEventArgs e)
-        => _vm.CalendarVm?.ShowMonthCommand.Execute(null);
+    /// <summary>
+    /// Shift+Tab from the pane after the folder tree (the message list or trees, the calendar's event list
+    /// or Month grid) goes back to the folder tree, the stop Tab came from. The one
+    /// place reverse Tab is routed by hand inside the ring: WPF's reverse traversal cannot enter a
+    /// TreeView (TreeViewItem leaves IsTabStop false), so on its own it skipped the tree for the account
+    /// list. From the calendar list that was a trap, as the account list's Shift+Tab came back to it.
+    /// </summary>
+    private bool TryShiftTabToFolderTree(KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return false;
+        e.Handled = true;
+        if (!SyncFolderTreeSelection(true))
+            FolderList.Focus();
+        return true;
+    }
+
+    /// <summary>
+    /// Shift+Tab from the account list with no message open: WPF's own last Tab stop in the window, the
+    /// one Tab wraps to the account list from, whatever is showing (the calendar's Delete button, an
+    /// open search bar, the tab strip, the message list). See <see cref="ReadingPaneTabOrder"/>.
+    /// </summary>
+    private void FocusLastTabStopInWindow()
+    {
+        var moved = MoveFocus(new TraversalRequest(FocusNavigationDirection.Last));
+
+        // Two places WPF's answer needs help. Into a list or tree, focus goes to its selected row, as
+        // Tab does, rather than whichever row WPF's reverse entry picks. And WPF's reverse entry cannot
+        // enter a TreeView at all: when the last stop is the conversation or sender tree, it falls back
+        // through the folder tree to the account list, or nowhere. The message panel is the last stop
+        // then, as nothing after it is showing.
+        if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
+            || IsFocusInMessagePanel())
+            FocusActiveMessagePanel();
+    }
+
+    /// <summary>
+    /// The list area comes after the reading pane's body in the window, and its bars and the calendar
+    /// have no TabIndex, so when one is showing its stops follow the body in the Tab order and WPF's
+    /// last stop is one of them, not the body. See <see cref="ReadingPaneTabOrder"/>.
+    /// </summary>
+    private bool HasTabStopsAfterBody() =>
+        _vm.IsMessageListAreaVisible
+        && (_vm.IsContactMailView || _vm.IsSearchResultsView || _vm.IsSearchActive || _vm.IsCalendarView);
+
+    private bool IsFocusInMessagePanel() =>
+        MessageList.IsKeyboardFocusWithin || ConversationTree.IsKeyboardFocusWithin
+        || SenderGroupTree.IsKeyboardFocusWithin || ToGroupTree.IsKeyboardFocusWithin
+        || CalendarList.IsKeyboardFocusWithin || MonthGrid.IsKeyboardFocusWithin;
+
+    // ── Calendar authoring: toolbar buttons, editor launch, delete confirm, Enter activation ──
 
     /// <summary>Enter on a month cell: dispatched via the calendar.drillIntoDay registration.</summary>
     private void DrillIntoSelectedDay()
@@ -3707,9 +3765,11 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
                 interrupt: true, category: AnnouncementCategory.Result);
             e.Handled = true;
         }
-        else if (e.Key == Key.Down || (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None))
+        else if (e.Key == Key.Down && Keyboard.Modifiers == ModifierKeys.None)
         {
             // Into the (filtered) list; search stays active so Escape there can clear it later.
+            // Tab is not routed here: it goes on to New, as the box sits before New in the Tab order,
+            // so Tab and Shift+Tab stay each other's reverse with a search open.
             FocusCalendarList();
             e.Handled = true;
         }
@@ -3959,12 +4019,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         _messageListKeyPresses++;
         LogService.Debug($"MessageList_PreviewKeyDown key={e.Key} mod={Keyboard.Modifiers} focused={Keyboard.FocusedElement?.GetType().Name}");
         CueListEdge(e, () => ListEdgePosition.InList(MessageList, Keyboard.FocusedElement));
-        if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            e.Handled = true;
-            SyncFolderTreeSelection(true);
-            return;
-        }
+        if (TryShiftTabToFolderTree(e)) return;
 
         if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
         {
@@ -5853,7 +5908,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (AccountList.IsKeyboardFocusWithin)  return 1;
         if (FolderList.IsKeyboardFocusWithin)   return 2;
         if (SearchBox.IsKeyboardFocusWithin)    return 6;
-        if (MessageList.IsKeyboardFocusWithin || ConversationTree.IsKeyboardFocusWithin || SenderGroupTree.IsKeyboardFocusWithin || ToGroupTree.IsKeyboardFocusWithin || CalendarList.IsKeyboardFocusWithin || MonthGrid.IsKeyboardFocusWithin || CalendarDetails.IsKeyboardFocusWithin || CalendarSearchBox.IsKeyboardFocusWithin) return 3;
+        // The whole calendar pane is pane 3: its list or grid, details, search box, view radio group and buttons.
+        if (MessageList.IsKeyboardFocusWithin || ConversationTree.IsKeyboardFocusWithin || SenderGroupTree.IsKeyboardFocusWithin || ToGroupTree.IsKeyboardFocusWithin || CalendarHasFocus) return 3;
         if (TabStrip.IsKeyboardFocusWithin)     return 7; // between message list and reading pane
         if (IsMessageBodyFocused)               return 4;
         if (MainStatusBar.IsKeyboardFocusWithin) return 5;
@@ -5996,12 +6052,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[FOCUS] ConvTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={ConversationTree.Items.Count} selected={ConversationTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(ConversationTree, GetVisibleConversationItems(_vm.Conversations).ToList(), Keyboard.FocusedElement));
         if (TryMoveTreeToEdge(ConversationTree, e, () => GetVisibleConversationItems(_vm.Conversations).ToList())) return;
-        if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            e.Handled = true;
-            SyncFolderTreeSelection(true);
-            return;
-        }
+        if (TryShiftTabToFolderTree(e)) return;
 
         if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
         {
@@ -6634,12 +6685,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[FOCUS] SenderTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={SenderGroupTree.Items.Count} selected={SenderGroupTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(SenderGroupTree, GetVisibleSenderItems(_vm.SenderGroups).ToList(), Keyboard.FocusedElement));
         if (TryMoveTreeToEdge(SenderGroupTree, e, () => GetVisibleSenderItems(_vm.SenderGroups).ToList())) return;
-        if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            e.Handled = true;
-            SyncFolderTreeSelection(true);
-            return;
-        }
+        if (TryShiftTabToFolderTree(e)) return;
 
         if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
         {
@@ -6811,12 +6857,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         LogService.Debug($"[FOCUS] ToTree KeyDown key={e.Key} mod={Keyboard.Modifiers} {FocusInfo()} items={ToGroupTree.Items.Count} selected={ToGroupTree.SelectedItem?.GetType().Name ?? "null"}");
         CueListEdge(e, () => ListEdgePosition.InTree(ToGroupTree, GetVisibleSenderItems(_vm.ToGroups).ToList(), Keyboard.FocusedElement));
         if (TryMoveTreeToEdge(ToGroupTree, e, () => GetVisibleSenderItems(_vm.ToGroups).ToList())) return;
-        if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            e.Handled = true;
-            SyncFolderTreeSelection(true);
-            return;
-        }
+        if (TryShiftTabToFolderTree(e)) return;
 
         if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
         {
