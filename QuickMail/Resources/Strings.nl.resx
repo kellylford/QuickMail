@@ -2239,11 +2239,11 @@
     <comment>Translates: QuickMail will open in {0}.</comment>
   </data>
   <data name="MainVm_NoStartupFolder" xml:space="preserve">
-    <value>Er is geen opstartmap ingesteld. QuickMail opent al in Alle e-mail.</value>
+    <value>Er is geen startmap ingesteld. QuickMail opent al in Alle e-mail.</value>
     <comment>Translates: No startup folder is set. QuickMail already opens in All Mail.</comment>
   </data>
   <data name="MainVm_StartupFolderCleared" xml:space="preserve">
-    <value>Opstartmap '{0}' gewist. QuickMail opent voortaan in Alle e-mail.</value>
+    <value>Startmap '{0}' gewist. QuickMail opent voortaan in Alle e-mail.</value>
     <comment>Translates: Startup folder '{0}' cleared. QuickMail will open in All Mail.</comment>
   </data>
   <data name="MainVm_FoldersStillLoading" xml:space="preserve">
@@ -2623,11 +2623,11 @@
     <comment>Translates: Failed to load {0}: {1}</comment>
   </data>
   <data name="MainVm_StartupAccountGone" xml:space="preserve">
-    <value>Het account van opstartmap '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
+    <value>Het account van startmap '{0}' bestaat niet meer. Alle e-mail wordt getoond.</value>
     <comment>Translates: The account for startup folder '{0}' is no longer set up — showing All Mail.</comment>
   </data>
   <data name="MainVm_StartupFolderNotFound" xml:space="preserve">
-    <value>Opstartmap '{0}' is niet gevonden. Alle e-mail wordt getoond.</value>
+    <value>Startmap '{0}' is niet gevonden. Alle e-mail wordt getoond.</value>
     <comment>Translates: Startup folder '{0}' was not found — showing All Mail.</comment>
   </data>
   <data name="MainVm_StartupViewGone" xml:space="preserve">
@@ -2635,7 +2635,7 @@
     <comment>Translates: The startup view '{0}' no longer exists — showing All Mail.</comment>
   </data>
   <data name="MainVm_StartupFolderUnavailable" xml:space="preserve">
-    <value>Opstartmap '{0}' is niet meer beschikbaar. Alle e-mail wordt getoond.</value>
+    <value>Startmap '{0}' is niet meer beschikbaar. Alle e-mail wordt getoond.</value>
     <comment>Translates: Startup folder '{0}' is no longer available — showing All Mail.</comment>
   </data>
   <data name="MainVm_OnlineModeOffline" xml:space="preserve">
@@ -7271,11 +7271,11 @@
     <comment>Translates: About this field</comment>
   </data>
   <data name="RowFields_LabelsNote" xml:space="preserve">
-    <value>Geldt voor alle soorten regels. Statussen en aantallen krijgen nooit een veldnaam; die zeggen zelf al wat ze zijn.</value>
+    <value>Geldt voor alle soorten rijen. Statussen en aantallen krijgen nooit een veldnaam; die zeggen zelf al wat ze zijn.</value>
     <comment>Translates: Applies to all row types. States and counts are never labelled — they already say what they are.</comment>
   </data>
   <data name="RowFields_SeparatorNote" xml:space="preserve">
-    <value>Geldt voor alle soorten regels. Alleen bij Punt eindigt de regel ook met een punt. Leestekens binnen een veld veranderen nooit.</value>
+    <value>Geldt voor alle soorten rijen. Alleen bij Punt eindigt de rij ook met een punt. Leestekens binnen een veld veranderen nooit.</value>
     <comment>Translates: Applies to all row types. Only Period also ends the row with a period. Punctuation inside a field is never changed.</comment>
   </data>
   <data name="RowFields_ReorderHint" xml:space="preserve">
@@ -7295,7 +7295,7 @@
     <comment>Translates: Turn Selected Field On or Off</comment>
   </data>
   <data name="RowFields_CmdReset" xml:space="preserve">
-    <value>Dit soort regel terugzetten op de standaard</value>
+    <value>Dit soort rij terugzetten op de standaard</value>
     <comment>Translates: Reset This Row Type to Defaults</comment>
   </data>
   <data name="RowFields_CmdLabels" xml:space="preserve">
@@ -11331,7 +11331,7 @@
     <comment>Translates: , </comment>
   </data>
   <data name="FolderRemap_StartupFolderUpdated" xml:space="preserve">
-    <value>opstartmap bijgewerkt</value>
+    <value>startmap bijgewerkt</value>
     <comment>Translates: startup folder updated</comment>
   </data>
   <data name="FolderRemap_TurnedOff_One" xml:space="preserve">
@@ -11383,7 +11383,7 @@
     <comment>Translates: {0} saved views</comment>
   </data>
   <data name="FolderRename_StartupFolder" xml:space="preserve">
-    <value>de opstartmap</value>
+    <value>de startmap</value>
     <comment>Translates: the startup folder</comment>
   </data>
   <data name="FolderRename_TooLong_One" xml:space="preserve">
@@ -14891,11 +14891,11 @@
     <comment>Translates: Separate Fields with a Space</comment>
   </data>
   <data name="RowFields_DefaultWord" xml:space="preserve">
-    <value>Standaard_woorden herstellen</value>
+    <value>Standaard_woord herstellen</value>
     <comment>Translates: Default _word</comment>
   </data>
   <data name="RowFields_DefaultWordName" xml:space="preserve">
-    <value>Standaardwoorden herstellen</value>
+    <value>Standaardwoord herstellen</value>
     <comment>Translates: Default word</comment>
   </data>
   <data name="RowFields_FalseWord" xml:space="preserve">
@@ -18081,5 +18081,13 @@
   <data name="Folder_InboxName" xml:space="preserve">
     <value>Postvak IN</value>
     <comment>Translates: Inbox</comment>
+  </data>
+  <data name="App_UnexpectedError" xml:space="preserve">
+    <value>Er is een onverwachte fout opgetreden.</value>
+    <comment>Translates: An unexpected error occurred.</comment>
+  </data>
+  <data name="App_UnexpectedErrorLogged" xml:space="preserve">
+    <value>Er is een onverwachte fout opgetreden. De details staan in het logboek.</value>
+    <comment>Translates: An unexpected error occurred. The details are in the log.</comment>
   </data>
 </root>
