@@ -247,13 +247,15 @@ public static class MessageBodyFocus
 
     /// <summary>
     /// What the reading pane and the message window announce once focus lands: "Message body. Subject".
+    /// Takes the subject as stored; a message with no subject is spoken in the UI language, as its
+    /// title shows it (#1313).
     /// </summary>
     public static string Label(string? subject)
     {
         if (string.IsNullOrWhiteSpace(subject))
             return Strings.MessageBody_FocusLabel;
 
-        var trimmed = subject.Trim();
+        var trimmed = Helpers.SubjectText.Display(subject).Trim();
         if (trimmed.Length > 120)
             trimmed = trimmed[..120] + "...";
 
