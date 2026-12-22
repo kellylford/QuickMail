@@ -1187,10 +1187,25 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             ReturnFocusToMessageList();
             e.Handled = true;
         }
-        else
-        {
-            TryShiftTabToFolderTree(e);
-        }
+        // Shift+Tab is left to WPF: the search box's previous stop is Clear search, then the message list.
+        // It went to the folder tree, which skipped both, and since the account list's Shift+Tab lands on
+        // this box, the reverse ring never reached the message list.
+    }
+
+    /// <summary>
+    /// Shift+Tab from Clear search goes to WPF's previous stop: the message body or tab strip when one
+    /// is showing, else the message panel. WPF's reverse traversal cannot enter a TreeView, so when that
+    /// panel is the conversation or sender tree it went on through the folder tree to the account list,
+    /// and the reverse ring left out the messages and the folders.
+    /// </summary>
+    private void ClearSearchButton_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || Keyboard.Modifiers != ModifierKeys.Shift) return;
+        e.Handled = true;
+        var moved = ((UIElement)sender).MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
+        if (!moved || AccountList.IsKeyboardFocusWithin || FolderList.IsKeyboardFocusWithin
+            || IsFocusInMessagePanel())
+            FocusActiveMessagePanel();
     }
 
     // Returns true when the main menu bar or toolbar currently holds keyboard focus,
@@ -3054,10 +3069,9 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift)
         {
             // WPF's own reverse wrap stops at the account list (#106), so it is done here, as the reverse
-            // of where Tab came from (#1245): with a message open that is the message body, the last stop
-            // before Tab wraps round to the accounts.
+            // of where Tab came from (#1245): WPF's last stop, unless that is the message body.
             e.Handled = true;
-            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady))
+            switch (ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, HasTabStopsAfterBody()))
             {
                 case ReadingPaneTabOrder.TabStop.MessageBodyEnd:   EnterMessageBodyFromEnd(); break;
                 case ReadingPaneTabOrder.TabStop.LastHeaderField:  FocusLastHeaderField(); break;
@@ -3452,8 +3466,8 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
     private void MonthGrid_PreviewKeyDown(object sender, KeyEventArgs e) => TryShiftTabToFolderTree(e);
 
     /// <summary>
-    /// Shift+Tab from the pane after the folder tree (the message list or trees, the mail search box, the
-    /// calendar's event list or Month grid) goes back to the folder tree, the stop Tab came from. The one
+    /// Shift+Tab from the pane after the folder tree (the message list or trees, the calendar's event list
+    /// or Month grid) goes back to the folder tree, the stop Tab came from. The one
     /// place reverse Tab is routed by hand inside the ring: WPF's reverse traversal cannot enter a
     /// TreeView (TreeViewItem leaves IsTabStop false), so on its own it skipped the tree for the account
     /// list. From the calendar list that was a trap, as the account list's Shift+Tab came back to it.
@@ -3485,6 +3499,15 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             || IsFocusInMessagePanel())
             FocusActiveMessagePanel();
     }
+
+    /// <summary>
+    /// The list area comes after the reading pane's body in the window, and its bars and the calendar
+    /// have no TabIndex, so when one is showing its stops follow the body in the Tab order and WPF's
+    /// last stop is one of them, not the body. See <see cref="ReadingPaneTabOrder"/>.
+    /// </summary>
+    private bool HasTabStopsAfterBody() =>
+        _vm.IsMessageListAreaVisible
+        && (_vm.IsContactMailView || _vm.IsSearchResultsView || _vm.IsSearchActive || _vm.IsCalendarView);
 
     private bool IsFocusInMessagePanel() =>
         MessageList.IsKeyboardFocusWithin || ConversationTree.IsKeyboardFocusWithin

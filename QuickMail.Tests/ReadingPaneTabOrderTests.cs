@@ -16,11 +16,11 @@ public class ReadingPaneTabOrderTests
 {
     [Fact]
     public void WithAMessageOpenShiftTabFromTheAccountsGoesToTheEndOfTheBody() =>
-        Assert.Equal(TabStop.MessageBodyEnd, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady: true));
+        Assert.Equal(TabStop.MessageBodyEnd, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady: true, stopsAfterBody: false));
 
     [Fact]
     public void WithABodyNotReadyYetShiftTabFromTheAccountsGoesToTheLastHeaderField() =>
-        Assert.Equal(TabStop.LastHeaderField, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady: false));
+        Assert.Equal(TabStop.LastHeaderField, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady: false, stopsAfterBody: false));
 
     /// <summary>
     /// With no message open, Shift+Tab from the accounts goes to WPF's own last Tab stop in the window, the
@@ -29,10 +29,53 @@ public class ReadingPaneTabOrderTests
     /// case was a trap: it went to the event list, whose Shift+Tab came back to the accounts.
     /// </summary>
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void WithNoMessageOpenShiftTabFromTheAccountsGoesToTheLastTabStopInTheWindow(bool bodyReady, bool stopsAfterBody) =>
+        Assert.Equal(TabStop.LastInWindow, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: false, bodyReady, stopsAfterBody));
+
+    /// <summary>
+    /// With a message open behind the calendar (an invitation opened from the event list), or behind a
+    /// search bar or results bar, those stops come after the body, so Tab wraps to the accounts from them
+    /// and Shift+Tab goes back to them, not into the body.
+    /// </summary>
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void WithNoMessageOpenShiftTabFromTheAccountsGoesToTheLastTabStopInTheWindow(bool bodyReady) =>
-        Assert.Equal(TabStop.LastInWindow, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: false, bodyReady));
+    public void WithStopsAfterTheBodyShiftTabFromTheAccountsGoesToTheLastTabStopInTheWindow(bool bodyReady) =>
+        Assert.Equal(TabStop.LastInWindow, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady, stopsAfterBody: true));
+
+    /// <summary>The stops after the body are the list area's bars and the calendar, while the list area shows.</summary>
+    [Fact]
+    public void TheStopsAfterTheBodyAreTheListAreasBarsAndTheCalendar()
+    {
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var after = Method(code, "private bool HasTabStopsAfterBody(");
+        foreach (var flag in new[] { "IsMessageListAreaVisible", "IsContactMailView", "IsSearchResultsView", "IsSearchActive", "IsCalendarView" })
+            Assert.Contains("_vm." + flag, after, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Shift+Tab from the mail search box is WPF's (Clear search, then the message list). The account
+    /// list's Shift+Tab lands on the box while a search is open, so sending it to the folder tree from
+    /// there would leave the message list out of the reverse ring.
+    /// </summary>
+    [Fact]
+    public void ShiftTabFromTheMailSearchBoxIsLeftToWpf()
+    {
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        Assert.DoesNotContain("TryShiftTabToFolderTree", Method(code, "private void SearchBox_PreviewKeyDown("), StringComparison.Ordinal);
+
+        // And from Clear search, WPF's previous stop, except that a conversation or sender tree, which WPF
+        // cannot enter backwards, is entered on its selected row rather than skipped for the accounts.
+        var clear = Method(code, "private void ClearSearchButton_PreviewKeyDown(");
+        Assert.Contains("FocusNavigationDirection.Previous", clear, StringComparison.Ordinal);
+        Assert.Contains("FocusActiveMessagePanel();", clear, StringComparison.Ordinal);
+        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
+        Assert.Contains("PreviewKeyDown=\"ClearSearchButton_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
+    }
 
     /// <summary>The last stop comes from WPF, and a list or tree there is entered on its selected row.</summary>
     [Fact]
@@ -63,7 +106,7 @@ public class ReadingPaneTabOrderTests
         var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
         Assert.Contains("PreviewKeyDown=\"MonthGrid_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
 
-        // The message list, its trees and the mail search box share the one helper.
+        // The message list and its trees share the one helper.
         foreach (var handler in new[] { "MessageList_PreviewKeyDown(", "ConversationTree_PreviewKeyDown(",
                                         "SenderGroupTree_PreviewKeyDown(", "ToGroupTree_PreviewKeyDown(" })
             Assert.Contains("TryShiftTabToFolderTree(e)", Method(code, "private async void " + handler), StringComparison.Ordinal);
@@ -110,7 +153,7 @@ public class ReadingPaneTabOrderTests
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var keys = Method(code, "private async void AccountList_PreviewKeyDown(");
-        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady)", keys, StringComparison.Ordinal);
+        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, HasTabStopsAfterBody())", keys, StringComparison.Ordinal);
         Assert.Contains("EnterMessageBodyFromEnd();", keys, StringComparison.Ordinal);
         Assert.Contains("FocusLastTabStopInWindow();", keys, StringComparison.Ordinal);
 

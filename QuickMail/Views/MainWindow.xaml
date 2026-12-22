@@ -1625,6 +1625,7 @@
                                     Command="{Binding ClearSearchCommand}"
                                     AutomationProperties.Name="Clear search"
                                     ToolTip="Clear search (Escape)"
+                                    PreviewKeyDown="ClearSearchButton_PreviewKeyDown"
                                     IsTabStop="True"/>
                             <TextBlock DockPanel.Dock="Right"
                                        VerticalAlignment="Center"

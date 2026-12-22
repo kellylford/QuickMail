@@ -14,10 +14,13 @@ namespace QuickMail.Helpers;
 /// </para>
 ///
 /// <para>
-/// Hand-routed only where WPF cannot go. With a message open, Tab goes message list, Subject, From, To,
-/// Cc, Date, attachments, message body, account list; WPF's last stop is then the body's host, and
-/// focusing that does not enter the page at its last link the way reverse Tab should (#1245). Without a
-/// body yet, the last header field stands in.
+/// Hand-routed only where WPF cannot go: when the message body is the last stop. With a message open,
+/// Tab goes message list, Subject, From, To, Cc, Date, attachments, message body, and then the stops of
+/// the list area that follow the body in the window: the contact-mail bar, the search results bar, the
+/// search bar and the calendar, whichever are showing. Only when none is showing (or the list area is
+/// hidden, a message in a tab) does Tab go from the body to the account list. The body's host is then
+/// WPF's last stop, and focusing it does not enter the page at its last link the way reverse Tab should
+/// (#1245). Without a body yet, the last header field stands in.
 /// </para>
 /// </summary>
 public static class ReadingPaneTabOrder
@@ -34,8 +37,10 @@ public static class ReadingPaneTabOrder
 
     /// <param name="isMessageOpen">A message is open in the reading pane (or a tab).</param>
     /// <param name="bodyReady">The reading pane's WebView2 is ready to take focus.</param>
-    public static TabStop BeforeAccountList(bool isMessageOpen, bool bodyReady) =>
-        !isMessageOpen ? TabStop.LastInWindow
-        : bodyReady    ? TabStop.MessageBodyEnd
-        :                TabStop.LastHeaderField;
+    /// <param name="stopsAfterBody">Something with Tab stops that come after the body is showing: the
+    /// contact-mail bar, the search results bar, the search bar or the calendar.</param>
+    public static TabStop BeforeAccountList(bool isMessageOpen, bool bodyReady, bool stopsAfterBody) =>
+        !isMessageOpen || stopsAfterBody ? TabStop.LastInWindow
+        : bodyReady                      ? TabStop.MessageBodyEnd
+        :                                  TabStop.LastHeaderField;
 }
