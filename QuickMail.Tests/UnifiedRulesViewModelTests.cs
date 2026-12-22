@@ -1581,6 +1581,55 @@ public class UnifiedRulesViewModelTests
     }
 
     [Fact]
+    public async Task AnImapRulesSpecialFolderReadsAsTheTreeDoesInDutchOnly() // #1313
+    {
+        // A special folder is worded in the rules list as in the folder tree, with its whole path;
+        // in English, and for any other folder, the raw path stays exactly as it was.
+        var a = Guid.NewGuid();
+        MailRule Rule(string target) => new()
+        {
+            Name = "File", AccountId = a, UseSubjectCondition = true, SubjectContains = "x",
+            Action = RuleAction.MoveToFolder, TargetFolder = target,
+        };
+        var client = new StubRuleService { LoadedRules = [Rule("Sent Items"), Rule("INBOX.Archive"), Rule("INBOX.Receipts")] };
+        var folders = new Dictionary<Guid, List<MailFolderModel>>
+        {
+            [a] =
+            [
+                new MailFolderModel { AccountId = a, FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+                new MailFolderModel { AccountId = a, FullName = "Sent Items", DisplayName = "Sent Items", Kind = SpecialFolderKind.Sent, IsOwnStandard = true },
+                new MailFolderModel { AccountId = a, FullName = "INBOX.Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = true },
+                new MailFolderModel { AccountId = a, FullName = "INBOX.Receipts", DisplayName = "Receipts" },
+            ],
+        };
+
+        async Task<List<string>> RowsIn(string culture)
+        {
+            var old = System.Globalization.CultureInfo.CurrentUICulture;
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+            try
+            {
+                var vm = new UnifiedRulesViewModel(client, new FakeServerRules(), [Imap(a)], folders, preferredAccountId: a);
+                await vm.RefreshCommand.ExecuteAsync(TestContext.Current.CancellationToken);
+                return vm.Rules.Where(r => r.RunsWhere == RuleRunsWhere.Client).Select(r => r.RowText).ToList();
+            }
+            finally { System.Globalization.CultureInfo.CurrentUICulture = old; }
+        }
+
+        var dutch = await RowsIn("nl-NL");
+        Assert.Contains(dutch, t => t.Contains("Verzonden items", StringComparison.Ordinal));
+        Assert.Contains(dutch, t => t.Contains("Postvak IN.Archief", StringComparison.Ordinal));
+        Assert.Contains(dutch, t => t.Contains("INBOX.Receipts", StringComparison.Ordinal));   // nothing to word
+        Assert.DoesNotContain(dutch, t => t.Contains("Sent Items", StringComparison.Ordinal));
+
+        var english = await RowsIn("en-US");
+        Assert.Contains(english, t => t.Contains("move to Sent Items", StringComparison.Ordinal));
+        Assert.Contains(english, t => t.Contains("move to INBOX.Archive", StringComparison.Ordinal));
+        Assert.Contains(english, t => t.Contains("move to INBOX.Receipts", StringComparison.Ordinal));
+        Assert.Equal("Sent Items", client.LoadedRules[0].TargetFolder);   // what the rule keeps
+    }
+
+    [Fact]
     public async Task ClientRuleSummary_GraphTargetNotCached_ReadsAnotherFolder_NotTheOpaqueId() // #550 review L3
     {
         // A Graph client rule whose target folder isn't in the cache — not yet synced, or the id drifted

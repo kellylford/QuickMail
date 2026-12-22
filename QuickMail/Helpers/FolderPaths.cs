@@ -110,11 +110,59 @@ public static class FolderPaths
     /// </summary>
     public static string Shown(string? fullName, string storedName, IReadOnlyList<MailFolderModel>? accountFolders)
     {
-        if (accountFolders is not null && !string.IsNullOrEmpty(fullName))
-            foreach (var f in accountFolders)
-                if (!f.IsHeader && string.Equals(f.FullName, fullName, StringComparison.Ordinal))
-                    return f.ShownName;
+        if (accountFolders is not null && !string.IsNullOrEmpty(fullName)
+            && Find(accountFolders, fullName) is { } folder)
+            return folder.ShownName;
         return Shown(fullName, storedName);
+    }
+
+    // The folder at a stored path, matched as the startup folder and saved views resolve it: exactly,
+    // then ignoring letter case, then ignoring the edge spaces config.ini trims.
+    private static MailFolderModel? Find(IReadOnlyList<MailFolderModel> folders, string fullName)
+    {
+        MailFolderModel? ignoringCase = null, trimmed = null;
+        foreach (var f in folders)
+        {
+            if (f.IsHeader) continue;
+            if (string.Equals(f.FullName, fullName, StringComparison.Ordinal)) return f;
+            if (ignoringCase is null && string.Equals(f.FullName, fullName, StringComparison.OrdinalIgnoreCase))
+                ignoringCase = f;
+            else if (trimmed is null && string.Equals(f.FullName.Trim(), fullName.Trim(), StringComparison.OrdinalIgnoreCase))
+                trimmed = f;
+        }
+        return ignoringCase ?? trimmed;
+    }
+
+    /// <summary>
+    /// Decides, for one account's folder list, which special folders keep their stored names so that
+    /// no two folders read the same (<see cref="MailFolderModel.KeepsStoredName"/>): each folder that
+    /// is one of two or more of the account's own of a kind (a server that tags both "Sent" and
+    /// "Sent Messages" \Sent), and each whose word in the UI language is already another folder's
+    /// name ("Verzonden items" made by Outlook in Dutch). Run whenever an account's list is set.
+    /// </summary>
+    public static void DecideSpecialNames(IReadOnlyList<MailFolderModel> folders)
+    {
+        foreach (var f in folders) f.KeepsStoredName = false;
+        var candidates = new List<(MailFolderModel Folder, string Word)>();
+        foreach (var f in folders)
+            if (f.CandidateSpecialName is { } word) candidates.Add((f, word));
+        if (candidates.Count == 0) return;
+
+        foreach (var (folder, word) in candidates)
+        {
+            var clash = false;
+            foreach (var other in folders)
+            {
+                if (ReferenceEquals(other, folder) || other.IsHeader || other.AccountId != folder.AccountId) continue;
+                if (string.Equals(other.DisplayName, word, StringComparison.OrdinalIgnoreCase)
+                    || (other.Kind == folder.Kind && other.CandidateSpecialName is not null))
+                {
+                    clash = true;
+                    break;
+                }
+            }
+            folder.KeepsStoredName = clash;
+        }
     }
 
     // ── Special folders (Drafts, Sent, Trash, Junk, Archive) ──────────────────────────────────────
@@ -177,7 +225,7 @@ public static class FolderPaths
 
     // The Inbox in the UI language ("Postvak IN/Receipts" in Dutch). Display only: the path itself,
     // which rules, views and the cache keep, stays INBOX.
-    private static string FriendlyInbox(string path)
+    internal static string FriendlyInbox(string path)
     {
         if (path.Equals("INBOX", StringComparison.Ordinal)) return Resources.Strings.Folder_InboxName;
         // "INBOX." itself too: the start of a path under it, such as "INBOX.Sent", built in parts.

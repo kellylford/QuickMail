@@ -62,11 +62,25 @@ public class MailFolderModel
     /// false, so "Clients/Archive", or a second "Deleted Messages" beside the tagged Trash, keeps its
     /// name). A folder with no kind keeps its name, whatever it is called: it may sit beside the
     /// account's real one ("Sent Items" left from a migration, next to the tagged "Sent"), and two
-    /// folders must never read the same.
+    /// folders must never read the same. <see cref="KeepsStoredName"/> covers what only the whole
+    /// account's list can show.
     /// </summary>
-    private string? WordedSpecialName =>
+    private string? WordedSpecialName => KeepsStoredName ? null : CandidateSpecialName;
+
+    /// <summary>The word this folder would be shown by, judged on the folder alone.</summary>
+    internal string? CandidateSpecialName =>
         IsHeader || ParentId is not null || IsOwnStandard == false ? null
         : Helpers.FolderPaths.WordedSpecialName(Kind, DisplayName);
+
+    /// <summary>
+    /// True when the account's folder list shows this special folder must keep its stored name, so
+    /// no two folders read the same: the server tags another folder with the same use (Dovecot gives
+    /// \Sent to both "Sent" and "Sent Messages"), or another folder is already called by the word it
+    /// would be shown by (a "Verzonden items" made by Outlook in Dutch). Decided per account by
+    /// <see cref="Helpers.FolderPaths.DecideSpecialNames"/> whenever the account's list is set.
+    /// Display only; not stored.
+    /// </summary>
+    public bool KeepsStoredName { get; set; }
 
     public int UnreadCount { get; set; }
     /// <summary>Total number of messages in the folder as reported by the server at connection time.</summary>

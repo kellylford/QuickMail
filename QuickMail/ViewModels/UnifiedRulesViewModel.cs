@@ -423,6 +423,12 @@ public partial class UnifiedRulesViewModel : ObservableObject
             editor.MoveToFolderName = FolderButtonName(accountId, editor.MoveToFolderId);
             editor.CopyToFolderName = FolderButtonName(accountId, editor.CopyToFolderId);
         }
+        else if (row.RunsWhere == RuleRunsWhere.Client && IsImap(accountId))
+        {
+            // The folder buttons word a special folder as the rules list does; otherwise the raw path.
+            if (WordedImapPath(accountId, editor.MoveToFolderId) is { } move) editor.MoveToFolderName = move;
+            if (WordedImapPath(accountId, editor.CopyToFolderId) is { } copy) editor.CopyToFolderName = copy;
+        }
         editor.AccountId = accountId;
         editor.AttachSounds(_sounds);
         // The rule's OWN account, not whichever one the picker is showing (#683). The editor is modeless
@@ -909,16 +915,18 @@ public partial class UnifiedRulesViewModel : ObservableObject
             {
                 var client = _clientRules.LoadRules().Where(r => r.AccountId == accountId);
                 // Resolve a folder name only for an account whose TargetFolder is an opaque id (Graph, POP3).
-                // An IMAP TargetFolder is already the readable folder path, and resolving it would return
-                // the leaf DisplayName — collapsing "Work/Archive" and "Personal/Archive" to the same
-                // "Archive" — so leave IMAP rules to render their raw path (the ForClient fallback).
+                // An IMAP TargetFolder is already the readable folder path, and resolving it to the leaf
+                // DisplayName would collapse "Work/Archive" and "Personal/Archive" to the same "Archive".
+                // So it is resolved only to word a special folder in it as the tree does (WordedImapPath,
+                // the whole path); otherwise the raw path stays (the ForClient fallback).
                 var byId = NamesFoldersById(accountId);
+                var imap = IsImap(accountId);
+                string? Display(string? folder) =>
+                    byId ? ResolveFolderName(accountId, folder) : imap ? WordedImapPath(accountId, folder) : null;
                 rows.AddRange(client.Select(r => UnifiedRuleRow.ForClient(r, _showFieldLabels,
-                    byId && r.Does(RuleAction.MoveToFolder)
-                        ? ResolveFolderName(accountId, r.TargetFolder) : null,
+                    r.Does(RuleAction.MoveToFolder) ? Display(r.TargetFolder) : null,
                     folderIsOpaque: IsOpaqueFolderId(accountId, r.TargetFolder) || IsOpaqueFolderId(accountId, r.CopyTargetFolder),
-                    copyFolderDisplay: byId && r.Does(RuleAction.CopyToFolder)
-                        ? ResolveFolderName(accountId, r.CopyTargetFolder) : null)));
+                    copyFolderDisplay: r.Does(RuleAction.CopyToFolder) ? Display(r.CopyTargetFolder) : null)));
             }
             catch (Exception ex)
             {
@@ -1023,6 +1031,28 @@ public partial class UnifiedRulesViewModel : ObservableObject
                           .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         return FolderPaths.Build(match, byId);
     }
+
+    /// <summary>
+    /// An IMAP rule's folder path as the folder tree words it ("Postvak IN.Archief" in Dutch for
+    /// "INBOX.Archive"), or null to keep the raw path the rule stores. Null when the folder isn't in
+    /// the account's list, and whenever the path reads the same but for the Inbox's own name, so the
+    /// rules list is exactly as before unless a special folder is worded: always in English.
+    /// </summary>
+    private string? WordedImapPath(Guid accountId, string? folderId)
+    {
+        if (string.IsNullOrWhiteSpace(folderId)
+            || _foldersByAccount is null
+            || !_foldersByAccount.TryGetValue(accountId, out var folders))
+            return null;
+        var byId = folders.GroupBy(f => f.FullName, StringComparer.Ordinal)
+                          .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        if (!byId.TryGetValue(folderId, out var match) || match.IsHeader) return null;
+        var built = FolderPaths.Build(match, byId);
+        return string.Equals(built, FolderPaths.FriendlyInbox(folderId), StringComparison.Ordinal) ? null : built;
+    }
+
+    private bool IsImap(Guid accountId)
+        => _allAccounts.FirstOrDefault(a => a.Id == accountId)?.BackendKind == BackendKind.ImapSmtp;
 
     /// <summary>
     /// What a Graph or POP3 client rule's folder button says: the folder's name; "another folder" when an opaque

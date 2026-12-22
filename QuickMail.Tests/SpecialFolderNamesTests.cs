@@ -220,6 +220,108 @@ public class SpecialFolderNamesTests : IDisposable
     }
 
     [Fact]
+    public void TwoOfTheAccountsOwnFoldersOfAKindBothKeepTheirNames()
+    {
+        // Dovecot's default config tags both "Sent" and "Sent Messages" \Sent, and both "Trash" and
+        // "Deleted Messages" \Trash; IMAP marks every tagged folder as the account's own.
+        var account = Guid.NewGuid();
+        MailFolderModel F(string name, SpecialFolderKind kind) => new()
+        {
+            AccountId = account, FullName = name, DisplayName = name, Kind = kind, IsOwnStandard = true,
+        };
+        var folders = new List<MailFolderModel>
+        {
+            F("Sent", SpecialFolderKind.Sent), F("Sent Messages", SpecialFolderKind.Sent),
+            F("Trash", SpecialFolderKind.Trash), F("Deleted Messages", SpecialFolderKind.Trash),
+            F("Drafts", SpecialFolderKind.Drafts),
+        };
+        Dutch(() => { FolderPaths.DecideSpecialNames(folders); return 0; });
+        Assert.Equal(["Sent", "Sent Messages", "Trash", "Deleted Messages", "Concepten"],
+            Dutch(() => folders.Select(f => f.ShownName).ToArray()));
+        var labels = Dutch(() => FolderTreeBuilder.Build(folders)).Select(n => n.Label).ToList();
+        Assert.Equal(labels.Count, labels.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void AFolderAlreadyCalledByTheWordKeepsTheSpecialFolderInEnglish()
+    {
+        // Outlook in Dutch makes "Verzonden items" on an IMAP account; a user may make "Archief".
+        var account = Guid.NewGuid();
+        var folders = new List<MailFolderModel>
+        {
+            new() { AccountId = account, FullName = "Sent", DisplayName = "Sent", Kind = SpecialFolderKind.Sent, IsOwnStandard = true },
+            new() { AccountId = account, FullName = "Verzonden items", DisplayName = "Verzonden items" },
+            new() { AccountId = account, FullName = "Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = true },
+            new() { AccountId = account, FullName = "archief", DisplayName = "archief" },
+            new() { AccountId = account, FullName = "Trash", DisplayName = "Trash", Kind = SpecialFolderKind.Trash, IsOwnStandard = true },
+        };
+        Dutch(() => { FolderPaths.DecideSpecialNames(folders); return 0; });
+        Assert.Equal(["Sent", "Verzonden items", "Archive", "archief", "Prullenbak"],
+            Dutch(() => folders.Select(f => f.ShownName).ToArray()));
+        // Every site that looks the folder up agrees.
+        Assert.Equal("Sent", Dutch(() => FolderPaths.Shown("Sent", "Sent", folders)));
+        Assert.Equal("Sent", Dutch(() => FolderPaths.Build(folders[0], folders.ToDictionary(f => f.FullName))));
+        // Another account's folders don't count.
+        var other = new MailFolderModel { AccountId = Guid.NewGuid(), FullName = "Concepten", DisplayName = "Concepten" };
+        var drafts = new MailFolderModel { AccountId = account, FullName = "Drafts", DisplayName = "Drafts", Kind = SpecialFolderKind.Drafts };
+        Dutch(() => { FolderPaths.DecideSpecialNames([drafts, other]); return 0; });
+        Assert.Equal("Concepten", Dutch(() => drafts.ShownName));
+    }
+
+    [Fact]
+    public void TheMergeDecidesTheNamesAndRebuildsTheTreeWhenOneChanges()
+    {
+        var account = Guid.NewGuid();
+        // Cached before IsOwnStandard was kept (0.8.82 and earlier): own unknown, so worded.
+        var cached = new MailFolderModel { AccountId = account, FullName = "Clients/Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive };
+        var live = new List<MailFolderModel> { cached };
+        Assert.Equal("Archief", Dutch(() => cached.ShownName));
+
+        // The first connect says it isn't the account's own: a rename to the tree.
+        var fresh = new List<MailFolderModel>
+        {
+            new() { AccountId = account, FullName = "Clients/Archive", DisplayName = "Archive", Kind = SpecialFolderKind.Archive, IsOwnStandard = false },
+        };
+        var (merged, structural) = Dutch(() => MainViewModel.MergeFolderList(live, fresh));
+        Assert.True(structural);
+        Assert.Same(cached, Assert.Single(merged));
+        Assert.Equal("Archive", Dutch(() => cached.ShownName));
+
+        // A folder that comes to share the word: the special folder keeps its name, and the tree rebuilds.
+        var sent = new MailFolderModel { AccountId = account, FullName = "Sent", DisplayName = "Sent", Kind = SpecialFolderKind.Sent, IsOwnStandard = true };
+        var (first, _) = Dutch(() => MainViewModel.MergeFolderList(null, [sent]));
+        Assert.Equal("Verzonden items", Dutch(() => sent.ShownName));
+        var (second, rebuilt) = Dutch(() => MainViewModel.MergeFolderList(first,
+        [
+            new() { AccountId = account, FullName = "Sent", DisplayName = "Sent", Kind = SpecialFolderKind.Sent, IsOwnStandard = true },
+            new() { AccountId = account, FullName = "Verzonden items", DisplayName = "Verzonden items" },
+        ]));
+        Assert.True(rebuilt);
+        Assert.Equal("Sent", Dutch(() => second[0].ShownName));
+        // Nothing changed: no rebuild.
+        var (_, again) = Dutch(() => MainViewModel.MergeFolderList(second,
+        [
+            new() { AccountId = account, FullName = "Sent", DisplayName = "Sent", Kind = SpecialFolderKind.Sent, IsOwnStandard = true },
+            new() { AccountId = account, FullName = "Verzonden items", DisplayName = "Verzonden items" },
+        ]));
+        Assert.False(again);
+    }
+
+    [Fact]
+    public void AStoredPathIsFoundAsTheStartupFolderResolverFindsIt()
+    {
+        // config.ini trims values, and a hand edit can change letter case.
+        var folders = new List<MailFolderModel>
+        {
+            Imap("Sent Items", "Sent Items", SpecialFolderKind.Sent),
+            Imap("Work ", "Work ", SpecialFolderKind.None, own: null),
+        };
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("sent items", "Sent Items", folders)));
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items ", "Sent Items", folders)));
+        Assert.Equal("Work ", Dutch(() => FolderPaths.Shown("Work", "Work", folders)));
+    }
+
+    [Fact]
     public void AnImapSpecialFolderUnderTheInboxReadsInDutch()
     {
         // cPanel, Courier and Dovecot with an INBOX namespace keep every folder under "INBOX.".

@@ -93,7 +93,7 @@ public partial class ServerRuleEditorWindow : Window
 
         (string Id, string Name)? chosen = null;
         if (picker.ShowDialog() == true && picker.SelectedFolder is MailFolderModel folder)
-            chosen = (folder.FullName, folder.DisplayName);
+            chosen = (folder.FullName, folder.ShownName);   // the name is display only; the id is what's kept
 
         // Apply a folder created or renamed inside the picker, even on Cancel (a no-op otherwise): it
         // is done on the server whichever button closed the picker, and the main window's folder tree

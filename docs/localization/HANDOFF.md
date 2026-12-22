@@ -76,14 +76,24 @@ this file and the code win.
     so does a second one of a kind beside the account's own ("Deleted Messages" beside the tagged
     "Trash"), so no two folders read the same. A user's nested folder, such as "Clients/Archive",
     keeps its name.
+  - No two folders may read the same, so the account's whole list decides too
+    (`FolderPaths.DecideSpecialNames`, run in `MergeFolderList`, at startup when the list is
+    restored, and after a rename; it sets `MailFolderModel.KeepsStoredName`). A special folder
+    keeps its stored name when the account has two of its own of that kind (Dovecot tags both
+    "Sent" and "Sent Messages" \Sent), or another folder is already called by the word ("Verzonden
+    items" made by Outlook in Dutch). A change in a shown name rebuilds the tree.
   - Microsoft 365 folders keep the mailbox's names, as its Inbox does: they have a `ParentId`
     and an opaque id for a path.
+  - IMAP client rules: the rules list and the rule editor's folder buttons word a special folder
+    in the rule's path as the tree does ("Postvak IN.Archief"); otherwise the raw path stays, so
+    English is unchanged.
   - Paths read as the tree does: "Archive/2024" shows "Archief/2024", "INBOX.Sent" shows
     "Postvak IN.Verzonden items". `FolderPaths.Build` takes each part from the nearest folder
     above it in the list; a part not in the list keeps its name.
   - Only a folder model can tell the account's own special folder from another of the same
     name, so a site that knows a folder only by its path and stored name looks it up in the
-    account's folder list and shows that folder's `ShownName`:
+    account's folder list (matched as the startup folder resolves: exactly, then ignoring case,
+    then ignoring edge spaces) and shows that folder's `ShownName`:
     `FolderPaths.Shown(fullName, storedName, accountFolders)`,
     `StartupFolderMigration.ShownLabel(…, accountFolders)` and `FolderPaths.Describe`. The list
     comes from `MainViewModel.FoldersOf`, which the View Manager (`ViewManagerViewModel.FoldersOf`,

@@ -362,7 +362,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     internal static (List<MailFolderModel> Merged, bool Structural) MergeFolderList(
         List<MailFolderModel>? live, List<MailFolderModel> fresh)
     {
-        if (live is null) return (fresh, true);
+        if (live is null)
+        {
+            FolderPaths.DecideSpecialNames(fresh);
+            return (fresh, true);
+        }
+
+        var shownBefore = new Dictionary<MailFolderModel, string>(ReferenceEqualityComparer.Instance);
+        foreach (var l in live) shownBefore.TryAdd(l, l.ShownName);
 
         var byKey = new Dictionary<(Guid, string), MailFolderModel>();
         foreach (var l in live) byKey.TryAdd((l.AccountId, l.FullName), l);
@@ -401,6 +408,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Same folders in another order: the tree is built in list order.
             if (!structural && !ReferenceEquals(merged[i], live[i])) structural = true;
         }
+
+        // A folder whose shown name changed is a rename to the tree, whose labels are set when it is
+        // built: a special folder becomes the account's own or stops being (IsOwnStandard), or comes
+        // to share its word with another folder (FolderPaths.DecideSpecialNames).
+        FolderPaths.DecideSpecialNames(merged);
+        if (!structural)
+            foreach (var m in merged)
+                if (shownBefore.TryGetValue(m, out var before) && !string.Equals(before, m.ShownName, StringComparison.Ordinal))
+                {
+                    structural = true;
+                    break;
+                }
         return (merged, structural);
     }
 
@@ -3581,7 +3600,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _localStore.PurgeFoldersForUnknownAccountsAsync(knownAccountIds);
             foreach (var (accountId, folders) in await _localStore.LoadFoldersAsync())
                 if (folders.Count > 0)
+                {
+                    FolderPaths.DecideSpecialNames(folders);   // which special folders are worded, as SetCachedFolders does
                     _cachedFolders[accountId] = folders;   // NOT SetCachedFolders — nothing has connected yet
+                }
         }
         catch (Exception ex)
         {

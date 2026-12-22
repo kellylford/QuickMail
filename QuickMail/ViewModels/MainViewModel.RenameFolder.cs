@@ -403,6 +403,9 @@ public partial class MainViewModel
 
         foreach (var f in accountFolders) RemapFolder(f);
         if (SelectedFolder is { } open && !accountFolders.Contains(open)) RemapFolder(open);
+        // A folder renamed to a special folder's word ("Archief" beside the account's Archive), or away
+        // from it, changes which special folders may be worded.
+        Helpers.FolderPaths.DecideSpecialNames(accountFolders);
 
         if (!rename.NamesChange) return;
 
