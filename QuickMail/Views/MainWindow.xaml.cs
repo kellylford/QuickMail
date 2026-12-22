@@ -9077,6 +9077,7 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
         // Before the dialog is built, so Browse schemes is there from the start (#937).
         vm.SoundGallery = (Application.Current as App)?.SoundGallery;
         vm.RecipientHistory = _recipientHistory;
+        vm.FoldersOf = _vm.FoldersOf;
         var dialog = new SettingsDialog(vm) { Owner = this };
 
         // A sound file for an event (#912). The Windows file dialog, over the Settings dialog, which
@@ -9583,7 +9584,10 @@ public partial class MainWindow : Window, IParksMessageBodyFocus
             currentDayLimit:  _vm.ActiveDayLimit,
             isCreateMode:     createMode,
             activeFlagFilterId: _vm.ActiveFlagFilterId,
-            accounts:         _vm.Accounts);
+            accounts:         _vm.Accounts)
+        {
+            FoldersOf = _vm.FoldersOf,
+        };
 
         // Unowned, so the window is read with its own title: an owned window was read as the main
         // window's ("All Inboxes - QuickMail") by NVDA+T (#1307). Still modal: ShowDialog disables every

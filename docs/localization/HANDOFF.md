@@ -79,17 +79,24 @@ this file and the code win.
   - Microsoft 365 folders keep the mailbox's names, as its Inbox does: they have a `ParentId`
     and an opaque id for a path.
   - Paths read as the tree does: "Archive/2024" shows "Archief/2024", "INBOX.Sent" shows
-    "Postvak IN.Verzonden items". `FolderPaths.Build` takes each part from its folder in the list.
-  - Where only a path and a stored name are known (saved views' folder lists, the startup
-    folder, a message's location before the folder list loads), `FolderPaths.Shown`,
-    `StartupFolderMigration.ShownLabel` and `FolderPaths.FriendlyPath` word a top-level folder by
-    its name alone. Known gap: those sites leave a nested special folder ("[Gmail]/Sent Mail",
-    "INBOX.Sent") in English, and word a top-level second folder of a kind; fixing it means
-    giving the View Manager and Settings the folder list.
-  - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown`, `Build`, `Describe`,
-    `FriendlyPath` and `StartupFolderMigration.ShownLabel`. Every site that already showed the
-    Inbox in Dutch goes through these. The folder pickers now give `Build` the account's folders
-    for IMAP too. Tests: `SpecialFolderNamesTests`.
+    "Postvak IN.Verzonden items". `FolderPaths.Build` takes each part from the nearest folder
+    above it in the list; a part not in the list keeps its name.
+  - Only a folder model can tell the account's own special folder from another of the same
+    name, so a site that knows a folder only by its path and stored name looks it up in the
+    account's folder list and shows that folder's `ShownName`:
+    `FolderPaths.Shown(fullName, storedName, accountFolders)`,
+    `StartupFolderMigration.ShownLabel(…, accountFolders)` and `FolderPaths.Describe`. The list
+    comes from `MainViewModel.FoldersOf`, which the View Manager (`ViewManagerViewModel.FoldersOf`,
+    its folder summary and the folder-conflict question) and Settings
+    (`SettingsViewModel.FoldersOf`, the startup folder) are given when they open.
+  - Without the list (before it has loaded, or a folder that is gone from it) only the Inbox is
+    worded; other names stay as stored rather than risk wording the wrong folder. A message's
+    location in an aggregate view is stamped again when the list arrives
+    (`RestampDisplayedFolderLabels`), so it ends up as the tree reads. The startup folder's name
+    in "not found" and "account gone" notices is always this case: the folder isn't in the list.
+  - Where: `MailFolderModel.ShownName` (by kind), `FolderPaths.Shown`, `Build`, `Describe` and
+    `StartupFolderMigration.ShownLabel`. The folder pickers give `Build` the account's folders for
+    IMAP too. Tests: `SpecialFolderNamesTests`.
 - **Previews.** Before Dutch ships, people try it through public portable previews:
   - Each one is a GitHub pre-release tagged `nl-preview-N`, never `v*`, so the release and
     winget workflows don't run.

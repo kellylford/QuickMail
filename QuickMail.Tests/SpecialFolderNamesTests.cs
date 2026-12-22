@@ -254,54 +254,156 @@ public class SpecialFolderNamesTests : IDisposable
     }
 
     [Fact]
-    public void WithoutTheFolderListATopLevelPathIsWordedByItsName()
+    public void WithoutTheFolderListASpecialFolderKeepsItsStoredName()
     {
-        // Saved views and the startup folder know only a path and a stored name.
-        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
-        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", null)));
+        // A name alone can't tell the account's Sent from a leftover "Sent Items" beside it, so
+        // until the folder list is known only the Inbox is worded. Once it loads, the row location
+        // is stamped again (RestampDisplayedFolderLabels) and reads as the tree does.
+        Assert.Equal("Sent Items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
+        Assert.Equal("Sent Items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items", null)));
+        Assert.Equal("Archive/2024", Dutch(() => FolderPaths.Describe("Archive/2024", null)));
+        Assert.Equal("Archive", Dutch(() => FolderPaths.Describe("Archive", null, "Archive")));
+        Assert.Equal("Postvak IN/Sent", Dutch(() => FolderPaths.Describe("INBOX/Sent", null)));
+        Assert.Equal("Postvak IN", Dutch(() => FolderPaths.Shown("INBOX", "Inbox", null)));
+        // A folder that is gone from the list is not guessed at either.
+        var other = Imap("Projects", "Projects", SpecialFolderKind.None);
+        Assert.Equal("Trash", Dutch(() => FolderPaths.Shown("Trash", "Trash", [other])));
+        Assert.Equal("Archive/2024", Dutch(() => FolderPaths.Describe("Archive/2024", [other])));
     }
 
     [Fact]
-    public void PathsWordTheTopFolderAndKeepSubfolderNames()
+    public void PathsReadAsTheTreeDoesAndKeepSubfolderNames()
     {
-        var none = new Dictionary<string, MailFolderModel>();
         var archive = Imap("Archive", "Archive", SpecialFolderKind.Archive);
-        var year = Imap("Archive/2024", "2024", SpecialFolderKind.None);
-        var dotted = Imap("Sent Items.Old", "Old", SpecialFolderKind.None);
-        var deep = Imap("Archive/Sent", "Sent", SpecialFolderKind.None);
+        var year = Imap("Archive/2024", "2024", SpecialFolderKind.None, own: null);
+        var deep = Imap("Archive/Clients/2024", "2024", SpecialFolderKind.None, own: null);   // "Archive/Clients" not listed
+        var sentInArchive = Imap("Archive/Sent", "Sent", SpecialFolderKind.None, own: null);
+        var all = new[] { archive, year, deep, sentInArchive };
+        var byId = all.ToDictionary(f => f.FullName);
 
-        Assert.Equal("Archief", Dutch(() => FolderPaths.Build(archive, none)));
-        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Build(year, none)));
-        Assert.Equal("Verzonden items.Old", Dutch(() => FolderPaths.Build(dotted, none)));
-        Assert.Equal("Archief/Sent", Dutch(() => FolderPaths.Build(deep, none)));
-        Assert.Equal("Archive/2024", English(() => FolderPaths.Build(year, none)));
+        Assert.Equal("Archief", Dutch(() => FolderPaths.Build(archive, byId)));
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Build(year, byId)));
+        Assert.Equal("Archief/Clients/2024", Dutch(() => FolderPaths.Build(deep, byId)));
+        Assert.Equal("Archief/Sent", Dutch(() => FolderPaths.Build(sentInArchive, byId)));
+        Assert.Equal("Archive/2024", English(() => FolderPaths.Build(year, byId)));
+        // A part not in the list keeps its name.
+        Assert.Equal("Archive/2024", Dutch(() => FolderPaths.Build(year, new Dictionary<string, MailFolderModel>())));
 
-        // A message's location, with and without the folder list.
-        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", [archive, year], "2024")));
-        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", null)));
-        Assert.Equal("Archief", Dutch(() => FolderPaths.Describe("Archive", null, "Archive")));
-        Assert.Equal("Postvak IN/Sent", Dutch(() => FolderPaths.Describe("INBOX/Sent", null)));
-        // A name that only starts with a special name is not that folder and a separator.
-        Assert.Equal("Sentimental/x", Dutch(() => FolderPaths.Describe("Sentimental/x", null)));
+        // A message's location with the folder list.
+        Assert.Equal("Archief/2024", Dutch(() => FolderPaths.Describe("Archive/2024", all, "2024")));
         // The tree shows the worded folder with its own subfolder.
         var root = Dutch(() => FolderTreeBuilder.Build([archive, year])).Single(n => n.Folder == archive);
         Assert.Equal("Archief", root.Label);
         Assert.Equal("2024", Assert.Single(root.Children).Label);
     }
 
+    // Folders like a Gmail and a cPanel account's, with a leftover beside the real Sent.
+    private static IReadOnlyList<MailFolderModel> GmailFolders() =>
+    [
+        new MailFolderModel { FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+        Imap("[Gmail]", "[Gmail]", SpecialFolderKind.None, own: null),
+        Imap("[Gmail]/Sent Mail", "Sent Mail", SpecialFolderKind.Sent),
+        Imap("[Gmail]/Trash", "Trash", SpecialFolderKind.Trash),
+        Imap("Sent Items", "Sent Items", SpecialFolderKind.None, own: null),
+        Imap("Deleted Messages", "Deleted Messages", SpecialFolderKind.Trash, own: false),
+    ];
+
+    private static IReadOnlyList<MailFolderModel> CpanelFolders() =>
+    [
+        new MailFolderModel { FullName = "INBOX", DisplayName = "Inbox", Kind = SpecialFolderKind.Inbox },
+        Imap("INBOX.Sent", "Sent", SpecialFolderKind.Sent),
+        Imap("INBOX.Archive", "Archive", SpecialFolderKind.Archive),
+    ];
+
     [Fact]
-    public void SavedViewsAndTheStartupFolderShowTheDutchWordButKeepTheEnglish()
+    public void AFolderKnownByItsPathReadsAsTheTreeShowsItWhenTheListIsKnown()
+    {
+        var gmail = GmailFolders();
+        var cpanel = CpanelFolders();
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("[Gmail]/Sent Mail", "Sent Mail", gmail)));
+        Assert.Equal("Prullenbak", Dutch(() => FolderPaths.Shown("[Gmail]/Trash", "Trash", gmail)));
+        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("INBOX.Sent", "Sent", cpanel)));
+        Assert.Equal("Archief", Dutch(() => FolderPaths.Shown("INBOX.Archive", "Archive", cpanel)));
+        Assert.Equal("Postvak IN", Dutch(() => FolderPaths.Shown("INBOX", "Inbox", gmail)));
+        // Not the account's own, so not worded, as in the tree.
+        Assert.Equal("Sent Items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items", gmail)));
+        Assert.Equal("Deleted Messages", Dutch(() => FolderPaths.Shown("Deleted Messages", "Deleted Messages", gmail)));
+        // English is unchanged.
+        Assert.Equal("Sent Mail", English(() => FolderPaths.Shown("[Gmail]/Sent Mail", "Sent Mail", gmail)));
+        // And it is the same name the tree gives each one.
+        foreach (var f in gmail.Concat(cpanel))
+            Assert.Equal(Dutch(() => f.ShownName), Dutch(() => FolderPaths.Shown(f.FullName, f.DisplayName, gmail.Concat(cpanel).ToList())));
+    }
+
+    [Fact]
+    public void TheStartupFolderReadsAsTheTreeShowsItButStaysEnglishInConfig()
     {
         var account = Guid.NewGuid().ToString();
-        Assert.Equal("Verzonden items", Dutch(() => FolderPaths.Shown("Sent Items", "Sent Items")));
-        Assert.Equal("Sent Items", English(() => FolderPaths.Shown("Sent Items", "Sent Items")));
-        Assert.Equal("Sent", Dutch(() => FolderPaths.Shown("Projects/Sent", "Sent")));
-
-        Assert.Equal("Prullenbak", Dutch(() => StartupFolderMigration.ShownLabel("Trash", account, "Trash")));
-        Assert.Equal("Prullenbak", Dutch(() => StartupFolderMigration.ShownLabel("Trash", account, "")));
-        Assert.Equal("Trash", English(() => StartupFolderMigration.ShownLabel("Trash", account, "Trash")));
+        var gmail = GmailFolders();
+        Assert.Equal("Verzonden items", Dutch(() => StartupFolderMigration.ShownLabel("[Gmail]/Sent Mail", account, "Sent Mail", gmail)));
+        Assert.Equal("Verzonden items", Dutch(() => StartupFolderMigration.ShownLabel("INBOX.Sent", account, "", CpanelFolders())));
+        Assert.Equal("Sent Items", Dutch(() => StartupFolderMigration.ShownLabel("Sent Items", account, "Sent Items", gmail)));
+        Assert.Equal("Deleted Messages", Dutch(() => StartupFolderMigration.ShownLabel("Deleted Messages", account, "Deleted Messages", gmail)));
+        Assert.Equal("Sent Mail", English(() => StartupFolderMigration.ShownLabel("[Gmail]/Sent Mail", account, "Sent Mail", gmail)));
+        // Without the list: the stored label, but for the Inbox.
+        Assert.Equal("Sent Mail", Dutch(() => StartupFolderMigration.ShownLabel("[Gmail]/Sent Mail", account, "Sent Mail")));
+        Assert.Equal("Postvak IN", Dutch(() => StartupFolderMigration.ShownLabel("INBOX", account, "Inbox")));
         Assert.Equal("Deleted Items", Dutch(() => StartupFolderMigration.ShownLabel("AQMk-opaque", account, "Deleted Items")));
         Assert.Equal("Projects", Dutch(() => StartupFolderMigration.ShownLabel("Projects", account, "")));
+    }
+
+    [Fact]
+    public void SettingsShowsTheStartupFolderAsTheTreeDoes()
+    {
+        var account = Guid.NewGuid();
+        var gmail = GmailFolders().Select(f => { f.AccountId = account; return f; }).ToList();
+        var config = new StubConfigService();
+        var cfg = config.Load();
+        cfg.StartupFolder = "[Gmail]/Sent Mail";
+        cfg.StartupFolderAccount = account.ToString();
+        cfg.StartupFolderLabel = "Sent Mail";
+        config.Save(cfg);
+
+        var vm = Dutch(() => new SettingsViewModel(config, new StubCommandRegistry()));
+        Assert.Equal("Sent Mail", Dutch(() => vm.StartupFolderDisplay));   // no folder list yet
+        vm.FoldersOf = id => Guid.TryParse(id, out var g) && g == account ? gmail : null;
+        Assert.Equal("Verzonden items", Dutch(() => vm.StartupFolderDisplay));
+        Assert.Equal("Sent Mail", English(() => vm.StartupFolderDisplay));
+        Assert.Equal("Sent Mail", vm.StartupFolderLabel);   // what is saved stays English
+    }
+
+    [Fact]
+    public void TheViewManagerShowsAViewsFoldersAsTheTreeDoes()
+    {
+        var account = Guid.NewGuid();
+        var gmail = GmailFolders().Select(f => { f.AccountId = account; return f; }).ToList();
+        var view = new SavedView
+        {
+            Name = "Sent and leftovers",
+            Folders =
+            [
+                new ViewFolder { AccountId = account, AccountDisplayName = "Gmail", FolderFullName = "[Gmail]/Sent Mail", FolderDisplayName = "Sent Mail" },
+                new ViewFolder { AccountId = account, AccountDisplayName = "Gmail", FolderFullName = "Sent Items", FolderDisplayName = "Sent Items" },
+                new ViewFolder { AccountId = account, AccountDisplayName = "Gmail", FolderFullName = "INBOX", FolderDisplayName = "Inbox" },
+            ],
+        };
+        ViewManagerViewModel Make(Func<Guid, IReadOnlyList<MailFolderModel>?>? foldersOf) =>
+            new(new StubViewService(), new StubConfigService(), new StubCommandRegistry(), [view],
+                currentFolder: null, currentAccount: null, currentViewMode: ViewMode.Messages,
+                currentFilter: MessageFilter.All, currentSort: MessageSort.DateDescending)
+            { FoldersOf = foldersOf, SelectedView = view };
+
+        var summary = Dutch(() => Make(id => id == account ? gmail : null).SelectedFoldersSummary);
+        Assert.Contains("Verzonden items", summary);
+        Assert.Contains("Sent Items", summary);      // the leftover keeps its name
+        Assert.Contains("Postvak IN", summary);
+        Assert.DoesNotContain("Sent Mail", summary);
+        // Without the list: stored names, but for the Inbox.
+        var bare = Dutch(() => Make(null).SelectedFoldersSummary);
+        Assert.Contains("Sent Mail", bare);
+        Assert.Contains("Postvak IN", bare);
+        Assert.Contains("Sent Mail", English(() => Make(id => gmail).SelectedFoldersSummary));
+        Assert.Equal("Sent Mail", view.Folders[0].FolderDisplayName);   // stored names unchanged
     }
 
     [Fact]

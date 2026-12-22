@@ -31,6 +31,17 @@ public partial class ViewManagerViewModel : ObservableObject
     public MessageFilter     CurrentFilter    { get; }
     public MessageSort       CurrentSort      { get; }
 
+    /// <summary>
+    /// An account's folders as the folder tree has them, or null when they aren't loaded
+    /// (<see cref="MainViewModel.FoldersOf(Guid)"/>). A view's folders are shown by the name the tree
+    /// gives them, so a special folder reads in the UI language; without it they keep their stored
+    /// names, but for the Inbox.
+    /// </summary>
+    public Func<Guid, IReadOnlyList<MailFolderModel>?>? FoldersOf { get; init; }
+
+    private string ShownFolderName(ViewFolder f) =>
+        FolderPaths.Shown(f.FolderFullName, f.FolderDisplayName, FoldersOf?.Invoke(f.AccountId));
+
     // ── Saved views list ──────────────────────────────────────────────────────────
 
     public ObservableCollection<SavedView> SavedViews { get; }
@@ -119,7 +130,7 @@ public partial class ViewManagerViewModel : ObservableObject
     public string SelectedFoldersSummary =>
         SelectedView == null ? string.Empty
         : SelectedView.Folders.Count > 0
-            ? string.Join(" + ", SelectedView.Folders.Select(f => StringsHelper.Format(Strings.ViewManagerVm_AccountFolder, f.AccountDisplayName, FolderPaths.Shown(f.FolderFullName, f.FolderDisplayName))))
+            ? string.Join(" + ", SelectedView.Folders.Select(f => StringsHelper.Format(Strings.ViewManagerVm_AccountFolder, f.AccountDisplayName, ShownFolderName(f))))
         : !string.IsNullOrEmpty(SelectedView.VirtualFolderKey)
             ? Capitalized(VirtualFolderDisplayName(SelectedView.VirtualFolderKey))
         : Strings.ViewManagerVm_NoFolders;
@@ -433,7 +444,7 @@ public partial class ViewManagerViewModel : ObservableObject
         {
             FolderConflictDetected?.Invoke(this, new FolderConflictEventArgs(
                 CurrentFolder.ShownName,
-                SelectedView.Folders.Select(f => FolderPaths.Shown(f.FolderFullName, f.FolderDisplayName)).ToList(),
+                SelectedView.Folders.Select(ShownFolderName).ToList(),
                 CombinedFolderName(SelectedView),
                 offersReplace: !IsSavedSearch(SelectedView)));
             // The code-behind calls ResolveConflict after the user responds.

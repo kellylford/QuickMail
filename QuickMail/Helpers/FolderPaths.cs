@@ -19,21 +19,23 @@ public static class FolderPaths
         if (folder.ParentId == null)
         {
             if (folder.IsAppNamedInbox || string.IsNullOrWhiteSpace(folder.FullName)) return folder.ShownName;
-            // The folder's own name as the folder tree shows it: a top-level folder is its name, and
-            // a special folder worded by its kind ("[Gmail]/Sent Mail") ends its path with that word.
-            // The rest of the path is worded as the folders it names are.
+            // Each part as the folder tree shows it: the folder's own name last ("[Gmail]/Sent Mail"
+            // ends "Verzonden items" in Dutch), and before it the nearest folder above it in the
+            // list, by its own path. Parts not in the list keep their names, but for the Inbox.
             var stored = folder.DisplayName;
             if (string.Equals(folder.FullName, stored, StringComparison.Ordinal)) return folder.ShownName;
             if (stored.Length > 0 && folder.FullName.Length > stored.Length + 1
                 && folder.FullName.EndsWith(stored, StringComparison.Ordinal))
             {
                 var prefix = folder.FullName[..^stored.Length];   // ends with the separator
-                // The parent as the list has it, so each part reads as the tree shows it.
-                if (byId.TryGetValue(prefix[..^1], out var parent) && parent.ParentId == null && !parent.IsHeader)
-                    return Build(parent, byId) + prefix[^1] + folder.ShownName;
-                return FriendlyPath(prefix, byId) + folder.ShownName;
+                var sep = prefix[^1];
+                for (int i = prefix.Length - 1; i > 0; i--)
+                    if (prefix[i] == sep && byId.TryGetValue(prefix[..i], out var above)
+                        && above.ParentId == null && !above.IsHeader)
+                        return Build(above, byId) + prefix[i..] + folder.ShownName;
+                return FriendlyInbox(prefix) + folder.ShownName;
             }
-            return FriendlyPath(folder.FullName, byId);
+            return FriendlyInbox(folder.FullName);
         }
 
         var segments = new List<string> { folder.ShownName };
@@ -68,10 +70,10 @@ public static class FolderPaths
             if (byId.TryGetValue(fullName, out var folder))
                 return FriendlyInbox(Build(folder, byId));
         }
-        // The stored name is English; the Inbox QuickMail names, and the special folders, are worded
-        // in the UI language.
+        // Not in the list (it hasn't loaded, or the folder is gone): only the Inbox QuickMail names is
+        // worded, since a special folder can't be told from another of the same name without it.
         if (string.IsNullOrWhiteSpace(fallbackDisplayName))
-            return FriendlyPath(fullName);
+            return FriendlyInbox(fullName);
         return Shown(fullName, FriendlyInbox(fallbackDisplayName));
     }
 
@@ -92,16 +94,28 @@ public static class FolderPaths
         && string.Equals(storedName, InboxStoredName, StringComparison.Ordinal);
 
     /// <summary>
-    /// <paramref name="storedName"/> as shown: the Inbox's name in the UI language when it is the
-    /// Inbox QuickMail names; a top-level special folder's name in the UI language when its stored
-    /// name is a common English one (see <see cref="WordedSpecialName(string?)"/>); else the stored
-    /// name as it is. For names kept with saved views, the startup folder and messages, which stay
-    /// English.
+    /// <paramref name="storedName"/> as shown when the account's folder list isn't known: the Inbox's
+    /// name in the UI language when it is the Inbox QuickMail names, else the stored name as it is.
+    /// A special folder can't be told from another folder of the same name without the list, so it
+    /// keeps its stored name here; pass the list to word it.
     /// </summary>
     public static string Shown(string? fullName, string storedName) =>
-        IsAppNamedInbox(fullName, storedName) ? Resources.Strings.Folder_InboxName
-        : IsTopLevelPath(fullName, storedName) && WordedSpecialName(storedName) is { } worded ? worded
-        : storedName;
+        IsAppNamedInbox(fullName, storedName) ? Resources.Strings.Folder_InboxName : storedName;
+
+    /// <summary>
+    /// The name of the folder at <paramref name="fullName"/>, stored as <paramref name="storedName"/>
+    /// with a saved view, the startup folder or a message, as the folder tree shows it: that
+    /// folder's <see cref="MailFolderModel.ShownName"/> when it is in <paramref name="accountFolders"/>
+    /// (the account's folders), else as <see cref="Shown(string?, string)"/> has it.
+    /// </summary>
+    public static string Shown(string? fullName, string storedName, IReadOnlyList<MailFolderModel>? accountFolders)
+    {
+        if (accountFolders is not null && !string.IsNullOrEmpty(fullName))
+            foreach (var f in accountFolders)
+                if (!f.IsHeader && string.Equals(f.FullName, fullName, StringComparison.Ordinal))
+                    return f.ShownName;
+        return Shown(fullName, storedName);
+    }
 
     // ── Special folders (Drafts, Sent, Trash, Junk, Archive) ──────────────────────────────────────
     //
@@ -112,11 +126,13 @@ public static class FolderPaths
     //    "Sent Items" still reads "Sent Items".
     //  - The name is one of the common English names for that kind. A folder the server already
     //    names in another language ("Verzonden") keeps its name.
-    //  - It is the account's own special folder, as QuickMail knows it: an IMAP or POP3 folder the
-    //    backend gives that kind (MailFolderModel.ShownName), or, where only a path and a stored name
-    //    are known, a top-level folder whose path is its name. A Microsoft 365 folder's path is an
-    //    opaque id and its MailFolderModel has a ParentId, so its special folders keep the names the
-    //    mailbox gives them, as its Inbox does.
+    //  - It is the account's own special folder: an IMAP or POP3 folder the backend gives that kind
+    //    (MailFolderModel.ShownName). A Microsoft 365 folder has a ParentId, so its special folders
+    //    keep the names the mailbox gives them, as its Inbox does.
+    // Only a folder model can tell, so a site that knows a folder by its path and stored name looks
+    // it up in the account's folder list (Shown with the list, Describe, Build) and shows its
+    // ShownName, exactly as the tree does. When the list isn't there (before it has loaded, or the
+    // folder is gone) the stored name stays as it is, rather than risk wording the wrong folder.
 
     private static readonly (SpecialFolderKind Kind, string Key, string[] Names)[] SpecialFolderNames =
     [
@@ -142,20 +158,6 @@ public static class FolderPaths
         return null;
     }
 
-    /// <summary>
-    /// The name in the UI language for a folder stored as <paramref name="storedName"/> when that is
-    /// a common English name of any special folder, else null. For sites that know a folder only by
-    /// its path and name, not its kind.
-    /// </summary>
-    public static string? WordedSpecialName(string? storedName)
-    {
-        if (string.IsNullOrWhiteSpace(storedName)) return null;
-        foreach (var (_, key, names) in SpecialFolderNames)
-            if (IsOneOf(storedName, names))
-                return Translated(key);
-        return null;
-    }
-
     private static bool IsOneOf(string name, string[] names)
     {
         foreach (var n in names)
@@ -173,11 +175,6 @@ public static class FolderPaths
         return current is null || string.Equals(current, neutral, StringComparison.Ordinal) ? null : current;
     }
 
-    // A top-level IMAP or POP3 folder: its path is its name. Never a Microsoft 365 folder, whose
-    // path is an opaque id.
-    private static bool IsTopLevelPath(string? fullName, string? storedName) =>
-        !string.IsNullOrEmpty(fullName) && string.Equals(fullName, storedName, StringComparison.Ordinal);
-
     // The Inbox in the UI language ("Postvak IN/Receipts" in Dutch). Display only: the path itself,
     // which rules, views and the cache keep, stays INBOX.
     private static string FriendlyInbox(string path)
@@ -188,39 +185,4 @@ public static class FolderPaths
             return Resources.Strings.Folder_InboxName + path[5..];
         return path;
     }
-
-    /// <summary>
-    /// An IMAP or POP3 path as shown: the Inbox in the UI language, as <see cref="FriendlyInbox"/>
-    /// has it, and a top-level special folder at its start worded too ("Archief/2024" in Dutch for
-    /// "Archive/2024"). Folders below it keep their own names. When the folder at the top is in
-    /// <paramref name="byId"/> (keyed by path), its own <see cref="MailFolderModel.ShownName"/>
-    /// decides, so a path and the folder tree always agree; the name alone decides only when the
-    /// folder list isn't known. Never for a Microsoft 365 path, which is built from names the
-    /// mailbox gives.
-    /// </summary>
-    internal static string FriendlyPath(string path, IReadOnlyDictionary<string, MailFolderModel>? byId = null)
-    {
-        var inbox = FriendlyInbox(path);
-        if (!string.Equals(inbox, path, StringComparison.Ordinal)) return inbox;
-        if (WordedSpecialName(path) is { } whole)
-            return byId is not null && byId.TryGetValue(path, out var folder) ? folder.ShownName : whole;
-        foreach (var (_, _, names) in SpecialFolderNames)
-            foreach (var name in names)
-                if (path.Length > name.Length
-                    && path.StartsWith(name, StringComparison.OrdinalIgnoreCase)
-                    && IsPathSeparator(path[name.Length]))
-                {
-                    var stored = path[..name.Length];
-                    var top = byId is not null && byId.TryGetValue(stored, out var topFolder)
-                        ? topFolder.ShownName
-                        : WordedSpecialName(stored) ?? stored;
-                    return top + path[name.Length..];
-                }
-        return path;
-    }
-
-    // IMAP separators are "/" and "." in practice; never a letter, digit, space or the hyphen and
-    // underscore folder names use, so "Sent Items" is not "Sent" followed by a separator.
-    private static bool IsPathSeparator(char c) =>
-        !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c) && c != '-' && c != '_';
 }
