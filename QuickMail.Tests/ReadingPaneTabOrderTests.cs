@@ -22,40 +22,30 @@ public class ReadingPaneTabOrderTests
     public void WithABodyNotReadyYetShiftTabFromTheAccountsGoesToTheLastHeaderField() =>
         Assert.Equal(TabStop.LastHeaderField, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: true, bodyReady: false));
 
-    /// <summary>#106: with no message open, the message panel comes before the accounts, as it always has.</summary>
+    /// <summary>
+    /// With no message open, Shift+Tab from the accounts goes to WPF's own last Tab stop in the window, the
+    /// one Tab wraps from: the message list, the calendar's Delete button, an open search bar or the tab
+    /// strip, whatever is showing. It used to be a case per situation (#106, #1245), and the calendar's
+    /// case was a trap: it went to the event list, whose Shift+Tab came back to the accounts.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void WithNoMessageOpenShiftTabFromTheAccountsGoesToTheMessagePanel(bool bodyReady) =>
-        Assert.Equal(TabStop.MessagePanel, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: false, bodyReady));
+    public void WithNoMessageOpenShiftTabFromTheAccountsGoesToTheLastTabStopInTheWindow(bool bodyReady) =>
+        Assert.Equal(TabStop.LastInWindow, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen: false, bodyReady));
 
-    /// <summary>
-    /// In the calendar, Shift+Tab from the accounts goes to the calendar's last button, the reverse of Tab
-    /// wrapping from it to the accounts. It went to the event list, and the event list's Shift+Tab went
-    /// back to the accounts: a trap.
-    /// </summary>
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    public void InTheCalendarShiftTabFromTheAccountsGoesToTheCalendarsLastButton(bool isMessageOpen, bool bodyReady) =>
-        Assert.Equal(TabStop.CalendarEnd, ReadingPaneTabOrder.BeforeAccountList(isMessageOpen, bodyReady, isCalendarView: true));
-
+    /// <summary>The last stop comes from WPF, and a list or tree there is entered on its selected row.</summary>
     [Fact]
-    public void TheCalendarsLastTabStopIsItsDeleteButton()
+    public void TheLastTabStopComesFromWpf()
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
-        Assert.Contains("FocusCalendarLastTabStop(); break;", Method(code, "private async void AccountList_PreviewKeyDown("), StringComparison.Ordinal);
-        Assert.Contains("CalendarDeleteButton.Focus()", code, StringComparison.Ordinal);
+        var keys = Method(code, "private async void AccountList_PreviewKeyDown(");
+        Assert.Contains("FocusLastTabStopInWindow(); break;", keys, StringComparison.Ordinal);
 
-        // Delete must stay the last calendar control in document order, or Tab would wrap from something
-        // else and Shift+Tab from the accounts would no longer be its reverse.
-        var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
-        var pane = xaml[xaml.IndexOf("x:Name=\"CalendarPane\"", StringComparison.Ordinal)..];
-        pane = pane[..pane.IndexOf("x:Name=\"MessageList\"", StringComparison.Ordinal)];
-        var afterDelete = pane[pane.IndexOf("x:Name=\"CalendarDeleteButton\"", StringComparison.Ordinal)..];
-        Assert.DoesNotContain("<Button", afterDelete, StringComparison.Ordinal);
-        Assert.DoesNotContain("<RadioButton", afterDelete, StringComparison.Ordinal);
+        var last = Method(code, "private void FocusLastTabStopInWindow(");
+        Assert.Contains("MoveFocus(new TraversalRequest(FocusNavigationDirection.Last))", last, StringComparison.Ordinal);
+        Assert.Contains("FocusActiveMessagePanel();", last, StringComparison.Ordinal);
+        Assert.Contains("IsFocusInMessagePanel()", last, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -72,6 +62,25 @@ public class ReadingPaneTabOrderTests
 
         var xaml = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml"));
         Assert.Contains("PreviewKeyDown=\"MonthGrid_PreviewKeyDown\"", xaml, StringComparison.Ordinal);
+
+        // The message list, its trees and the mail search box share the one helper.
+        foreach (var handler in new[] { "MessageList_PreviewKeyDown(", "ConversationTree_PreviewKeyDown(",
+                                        "SenderGroupTree_PreviewKeyDown(", "ToGroupTree_PreviewKeyDown(" })
+            Assert.Contains("TryShiftTabToFolderTree(e)", Method(code, "private async void " + handler), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// With an appointment search open, Tab from the search box goes on to New, the next stop. It went to
+    /// the event list, so Tab looped list, details, views, buttons, search box, list and never reached New,
+    /// Edit, Delete or the accounts, while Shift+Tab went through them.
+    /// </summary>
+    [Fact]
+    public void TabFromTheCalendarSearchBoxGoesOn()
+    {
+        var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
+        var box = Method(code, "private void CalendarSearchBox_PreviewKeyDown(");
+        Assert.DoesNotContain("Key.Tab", box, StringComparison.Ordinal);
+        Assert.Contains("e.Key == Key.Down", box, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -101,9 +110,9 @@ public class ReadingPaneTabOrderTests
     {
         var code = File.ReadAllText(Path.Combine(RepoRoot(), "QuickMail", "Views", "MainWindow.xaml.cs"));
         var keys = Method(code, "private async void AccountList_PreviewKeyDown(");
-        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady, _vm.IsCalendarView)", keys, StringComparison.Ordinal);
+        Assert.Contains("ReadingPaneTabOrder.BeforeAccountList(_vm.IsMessageOpen, _webViewReady)", keys, StringComparison.Ordinal);
         Assert.Contains("EnterMessageBodyFromEnd();", keys, StringComparison.Ordinal);
-        Assert.Contains("FocusActiveMessagePanel();", keys, StringComparison.Ordinal);
+        Assert.Contains("FocusLastTabStopInWindow();", keys, StringComparison.Ordinal);
 
         // TabInto from the end, as WPF's own reverse navigation enters a hosted window. A Focus() first would
         // run the focus script, which moves the page to its first text.

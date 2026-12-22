@@ -1744,8 +1744,7 @@
                                         MinWidth="64" Margin="0,0,6,0" Click="CalendarNew_Click"/>
                                 <Button Content="_Edit" AutomationProperties.Name="Edit appointment"
                                         MinWidth="64" Margin="0,0,6,0" Click="CalendarEdit_Click"/>
-                                <Button x:Name="CalendarDeleteButton"
-                                        Content="De_lete" AutomationProperties.Name="Delete appointment"
+                                <Button Content="De_lete" AutomationProperties.Name="Delete appointment"
                                         MinWidth="64" Click="CalendarDelete_Click"/>
                             </StackPanel>
                         </DockPanel>

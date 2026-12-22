@@ -1,42 +1,41 @@
 namespace QuickMail.Helpers;
 
 /// <summary>
-/// Shift+Tab from the main window's account list (#1245). With a message open, Tab goes message list,
-/// Subject, From, To, Cc, Date, attachments, message body, account list, folder tree, message list; so
-/// Shift+Tab from the account list goes back into the message body, at its last link, and the body's
-/// own Shift+Tab carries on back through the links and out to the header fields. It used to go straight
-/// to the message list, and the reading pane could not be reached backwards. WPF's own reverse wrap
-/// stops at the account list (#106), which is why this is decided by hand.
+/// Where Shift+Tab from the main window's account list goes. WPF's own reverse wrap stops at the account
+/// list (#106), so the window does it by hand, and it must be the exact reverse of Tab wrapping from the
+/// last stop to the account list.
 ///
 /// <para>
-/// In the calendar, Tab goes event list (or Month grid), details, the view radio group, the period
-/// buttons, Go To Date, the search box when it shows, New, Edit, Delete, then the account list. The
-/// calendar's buttons come after everything else in the pane in document order, so Delete is the stop
-/// before the accounts whether or not a message is open behind the calendar. Shift+Tab from the
-/// account list used to go to the event list, whose Shift+Tab skipped the folder tree for the account
-/// list: a trap that never reached the tree, the buttons or the details.
+/// The last stop is WPF's to say, not a list of cases: the window asks WPF for its last Tab stop
+/// (<see cref="TabStop.LastInWindow"/>), which is by definition where Tab wraps from, whatever pane,
+/// view or bar is showing. That replaced a case per situation (the message panel in #106, the reading
+/// pane in #1245, then the calendar), each of which went wrong when something new came after it: the
+/// calendar's buttons, an open search bar, the tab strip.
+/// </para>
+///
+/// <para>
+/// Hand-routed only where WPF cannot go. With a message open, Tab goes message list, Subject, From, To,
+/// Cc, Date, attachments, message body, account list; WPF's last stop is then the body's host, and
+/// focusing that does not enter the page at its last link the way reverse Tab should (#1245). Without a
+/// body yet, the last header field stands in.
 /// </para>
 /// </summary>
 public static class ReadingPaneTabOrder
 {
     public enum TabStop
     {
-        /// <summary>The active message panel: the list or a tree.</summary>
-        MessagePanel,
+        /// <summary>WPF's last Tab stop in the window: the one Tab wraps to the account list from.</summary>
+        LastInWindow,
         /// <summary>The message body, on the last element Tab reaches in the page.</summary>
         MessageBodyEnd,
         /// <summary>The last header field (attachments if any, else Date): a message open with no body yet.</summary>
         LastHeaderField,
-        /// <summary>The calendar's last button, Delete.</summary>
-        CalendarEnd,
     }
 
     /// <param name="isMessageOpen">A message is open in the reading pane (or a tab).</param>
     /// <param name="bodyReady">The reading pane's WebView2 is ready to take focus.</param>
-    /// <param name="isCalendarView">The calendar is showing in place of the message list.</param>
-    public static TabStop BeforeAccountList(bool isMessageOpen, bool bodyReady, bool isCalendarView = false) =>
-        isCalendarView ? TabStop.CalendarEnd
-        : !isMessageOpen ? TabStop.MessagePanel
+    public static TabStop BeforeAccountList(bool isMessageOpen, bool bodyReady) =>
+        !isMessageOpen ? TabStop.LastInWindow
         : bodyReady    ? TabStop.MessageBodyEnd
         :                TabStop.LastHeaderField;
 }
