@@ -47,7 +47,8 @@ public class MailFolderModel
 
     /// <summary>
     /// The name as shown and spoken: the Inbox QuickMail names in the UI language ("Postvak IN" in
-    /// Dutch), the account's own Drafts, Sent, Trash, Junk and Archive in the UI language when the
+    /// Dutch), the account's own Drafts, Sent, Trash, Junk and Archive (and Gmail's All Mail,
+    /// Important and Starred) in the UI language when the
     /// server names them in English (<see cref="WordedSpecialName"/>), every other folder by
     /// <see cref="DisplayName"/>. Display only: never stored or compared.
     /// </summary>
