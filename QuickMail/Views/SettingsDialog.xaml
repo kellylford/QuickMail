@@ -32,7 +32,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" >
                         <!-- Message List Group -->
-                        <GroupBox Header="Message _List" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="Message list settings">
+                        <GroupBox Header="Message List" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="Message list settings">
                             <StackPanel>
                                 <!-- Preview Lines -->
                                 <StackPanel>
@@ -80,7 +80,7 @@
                         </GroupBox>
 
                         <!-- View Group -->
-                        <GroupBox Header="_View" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="View settings">
+                        <GroupBox Header="View" Padding="10" Margin="0,0,0,15" AutomationProperties.Name="View settings">
                             <StackPanel>
                                 <!-- View Mode -->
                                 <StackPanel>
@@ -113,7 +113,7 @@
                         </GroupBox>
 
                         <!-- Sync Group -->
-                        <GroupBox Header="_Sync" Padding="10" AutomationProperties.Name="Synchronization settings">
+                        <GroupBox Header="Sync" Padding="10" AutomationProperties.Name="Synchronization settings">
                             <StackPanel>
                                 <!-- Sync Days -->
                                 <StackPanel>
@@ -136,7 +136,7 @@
                                 <!-- Initial Sync Count -->
                                 <StackPanel Margin="0,8,0,0">
                                     <Label x:Name="InitialSyncLabel"
-                                           Content="Initial fetch _count:"
+                                           Content="_Initial fetch count:"
                                            Target="{Binding ElementName=InitialSyncCombo}"
                                            FontWeight="SemiBold"/>
                                     <ComboBox x:Name="InitialSyncCombo"
@@ -206,7 +206,7 @@
                         </GroupBox>
 
                         <!-- Mail Actions Group -->
-                        <GroupBox Header="Mail _Actions" Padding="10" Margin="0,10,0,0"
+                        <GroupBox Header="Mail Actions" Padding="10" Margin="0,10,0,0"
                                   AutomationProperties.Name="Mail action settings">
                             <StackPanel>
                                 <CheckBox Content="Confirm before emptying _trash"
@@ -278,7 +278,7 @@
                         </GroupBox>
 
                         <!-- Notifications Group -->
-                        <GroupBox Header="_Notifications" Padding="10" Margin="0,10,0,0"
+                        <GroupBox Header="Notifications" Padding="10" Margin="0,10,0,0"
                                   AutomationProperties.Name="Notification settings">
                             <StackPanel>
                                 <CheckBox Content="Show a _notification when new mail arrives"
@@ -302,7 +302,7 @@
                         </GroupBox>
 
                         <!-- Desktop Shortcut Group -->
-                        <GroupBox Header="Desktop Shortc_ut" Padding="10" Margin="0,10,0,0"
+                        <GroupBox Header="Desktop Shortcut" Padding="10" Margin="0,10,0,0"
                                   AutomationProperties.Name="Desktop shortcut settings">
                             <StackPanel>
                                 <CheckBox Content="Keep a QuickMail shortcut _on the desktop"
@@ -313,7 +313,7 @@
                         </GroupBox>
 
                         <!-- Composing Group -->
-                        <GroupBox Header="Com_posing" Padding="10" Margin="0,10,0,0"
+                        <GroupBox Header="Composing" Padding="10" Margin="0,10,0,0"
                                   AutomationProperties.Name="Composing settings">
                             <StackPanel>
                                 <CheckBox x:Name="ConfirmBeforeSendCheckBox"
@@ -416,7 +416,7 @@
                         </GroupBox>
 
                         <!-- Screen Reader Announcements Group -->
-                        <GroupBox Header="Screen Reader _Announcements" Padding="10" Margin="0,10,0,0"
+                        <GroupBox Header="Screen Reader Announcements" Padding="10" Margin="0,10,0,0"
                                   AutomationProperties.Name="Screen reader announcement settings">
                             <StackPanel>
                                 <CheckBox Content="Enable custom _announcements"
@@ -431,7 +431,7 @@
                                           Margin="16,0,0,0"
                                           AutomationProperties.HelpText="Instructional hints, such as how to use the search box"/>
 
-                                <CheckBox Content="Announce loading and sync _status"
+                                <CheckBox Content="Announce l_oading and sync status"
                                           IsChecked="{Binding AnnounceStatus, Mode=TwoWay}"
                                           Margin="16,4,0,0"
                                           AutomationProperties.HelpText="Background loading and sync progress"/>
@@ -451,12 +451,12 @@
                                           IsChecked="{Binding AnnounceSpellingWhileTyping, Mode=TwoWay}"
                                           Margin="16,4,0,0"/>
 
-                                <CheckBox Content="Announce spelling errors while _navigating"
+                                <CheckBox Content="Announce spelling errors while na_vigating"
                                           IsChecked="{Binding AnnounceSpellingWhileNavigating, Mode=TwoWay}"
                                           Margin="16,4,0,0"
                                           AutomationProperties.HelpText="When the caret moves into a misspelled word. Ctrl+F7 and Ctrl+Shift+F7 always announce spelling regardless of this setting"/>
 
-                                <CheckBox Content="Announce spelling _suggestions"
+                                <CheckBox Content="Announce spelling su_ggestions"
                                           IsChecked="{Binding AnnounceSpellingSuggestions, Mode=TwoWay}"
                                           Margin="16,4,0,0"
                                           AutomationProperties.HelpText="Suggestions are read when a misspelling is announced"/>
@@ -500,7 +500,7 @@
                                           Margin="16,4,0,0"
                                           AutomationProperties.Name="Show field labels in the contact list"/>
 
-                                <CheckBox Content="Show field labels in the _calendar event list"
+                                <CheckBox Content="Show field labels in the calendar _event list"
                                           IsChecked="{Binding CalendarListShowFieldLabels, Mode=TwoWay}"
                                           Margin="16,4,0,0"
                                           AutomationProperties.Name="Show field labels in the calendar event list"/>
@@ -561,7 +561,7 @@
                         </GroupBox>
 
                         <!-- Account Sign-In Group -->
-                        <GroupBox Header="Account _Sign-In" Padding="10" Margin="0,0,0,15"
+                        <GroupBox Header="Account Sign-In" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="Account sign-in settings">
                             <StackPanel>
                                 <CheckBox Content="Sign in with _Google for Gmail accounts"
@@ -597,7 +597,7 @@
                         </GroupBox>
 
                         <!-- QuickMail Logging Group -->
-                        <GroupBox Header="QuickMail _Logging" Padding="10" Margin="0,0,0,15"
+                        <GroupBox Header="QuickMail Logging" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="QuickMail logging settings">
                             <StackPanel>
                                 <CheckBox Content="Enable _logging"
@@ -615,7 +615,7 @@
                         </GroupBox>
 
                         <!-- Connection Diagnostics Group -->
-                        <GroupBox Header="_Connection Diagnostics" Padding="10" Margin="0,0,0,15"
+                        <GroupBox Header="Connection Diagnostics" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="Connection diagnostics settings">
                             <StackPanel>
                                 <CheckBox Content="_Record connection diagnostics"
@@ -627,7 +627,7 @@
                         </GroupBox>
 
                         <!-- Log Format Group -->
-                        <GroupBox Header="_Log Format" Padding="10" Margin="0,0,0,15"
+                        <GroupBox Header="Log Format" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="Log format settings">
                             <StackPanel KeyboardNavigation.TabNavigation="Once"
                                         KeyboardNavigation.DirectionalNavigation="Cycle"
@@ -653,7 +653,7 @@
 
                         <!-- Diagnostics (debug builds only, #175). The toggle is session-only
                              and never written to config.ini. -->
-                        <GroupBox Header="_Diagnostics (debug)" Padding="10" Margin="0,0,0,15"
+                        <GroupBox Header="Diagnostics (debug)" Padding="10" Margin="0,0,0,15"
                                   AutomationProperties.Name="Diagnostics settings"
                                   Visibility="{Binding IsDebugDiagnosticsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                             <StackPanel>

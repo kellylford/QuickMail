@@ -1,5 +1,12 @@
 # QuickMail v0.8.85 Release Notes
 
+## Changed
+
+- Ctrl+F4 closes a message window, as Ctrl+W and Escape do. It works from the message body too.
+
+## Fixed
+
+- In Settings, the group headings no longer have access keys. On the General tab, pressing a letter that a heading shared, such as Alt+A, could stop at one setting and never reach the others. On the Advanced tab, Alt+S and Alt+C now reach Save and Cancel, and Alt+L and Alt+D reach every setting with those letters. Some settings on the General tab have new letters: Initial fetch count is Alt+I, Announce loading and sync status is Alt+O, Announce spelling errors while navigating is Alt+V, Announce spelling suggestions is Alt+G, and Show field labels in the calendar event list is Alt+E. No setting on the General tab shares a letter with Save or Cancel.
 
 ## Reporting Issues
 
